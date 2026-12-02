@@ -163,3 +163,25 @@ test("schema-backed operation calls infer wire types, validate transformed input
   assert.equal((await createOperationClient([op], { host: {}, allow: ["read"], digest }).run(op, { names: ["a"] })).status, "denied")
   assert.deepEqual(JSON.parse(JSON.stringify(describeOperations([op]))), describeOperations([op]))
 })
+
+test("trusted extension operations use the same wire schemas, transforms and dispatch in separate config module instances", async t => {
+  const { writeFile } = await import("node:fs/promises")
+  const { projectOperations } = await import("../packages/cli/src/operations.ts")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/ext-ops-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineTypedOperation, portableSchema, schema } from "@docs-sdk-dev/core"
+    import {defineExtension} from "@docs-sdk-dev/core/extensions"
+    const normalized = portableSchema({"~standard": { version: 1, vendor: "fixture", validate(value) {
+      return typeof value === "string" ? {value:value.length} : {issues:[{message:"Expected text."}]}
+    }}}, {type:"string"}, {type:"number"})
+    export default {extensions:[defineExtension({id:"measure", version:"1", operations:[defineTypedOperation({
+      id:"text.measure",version:1,summary:"Measure the text",effect:"read",changes:[],projectCode:"required",idempotent:true,
+      input:schema.object({text:normalized}),output:normalized,run:async ({text})=>"x".repeat(text)})]})]}`)
+  await assert.rejects(projectOperations(root, true, false), { code: "DOCS_PROJECT_CODE_DENIED" })
+  const registry = await projectOperations(root, true, true)
+  const response = await execute(root, { operation: "text.measure", input: { text: "hello" } }, ["read"], true, registry)
+  assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
+  assert.equal(response.result, 5)
+  assert.equal(describeOperations(registry).find(op => op.id === "text.measure")?.output.type, "number")
+})

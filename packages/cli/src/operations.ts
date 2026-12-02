@@ -6,7 +6,7 @@ import { configMigration } from "./load-config.js"
 import { appendFile, mkdir, readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import { canonicalJson, documentEntityId, sectionEntityId, variantId, createSearchRecordBuilder, createSemanticShardEncoder, relationTypes, defineOperation, DocsError, executeOperation, validateSchema, type AuditRecord, type Context, type Identity, type JsonSchema,
-  type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
+  type Manifest, type ProjectionCache, type RelationType, type ProviderCacheStore, type Operation, type OperationEffect, type OperationRequest } from "@docs-sdk-dev/core"
 import { sharedPageContext, createReader, documentKey, createSearch, createSemanticLoader, evaluateRetrieval, openPinnedReader, type RetrievalDataset,
   type SearchIndex } from "@docs-sdk-dev/core/reader"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
@@ -1315,6 +1315,21 @@ export async function audit(root: string, record: AuditRecord) {
   await appendFile(resolve(root, ".docs-sdk/audit.jsonl"), JSON.stringify({ at: new Date().toISOString(), ...record }) + "\n")
 }
 
-export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true) {
-  return executeOperation(operations, request, { host: { root }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
+/** Only an explicitly trusted project may contribute executable operations. */
+export async function projectOperations(root: string, includeExtensions: boolean, allowProjectCode: boolean): Promise<readonly Operation<any, any, Host>[]> {
+  if (!includeExtensions) return operations
+  if (!allowProjectCode) throw new DocsError("DOCS_PROJECT_CODE_DENIED", "Discovering extension operations requires project code.")
+  const project = await loadProject(root, await capture(root))
+  const extra: readonly Operation<any, any, Host>[] = project.registry?.operations ?? []
+  const ids = new Set(operations.map(item => item.id))
+  for (const item of extra) {
+    if (ids.has(item.id) || item.effect === "read" && item.changes.some(change => change !== "host-state"))
+      throw new DocsError("DOCS_EXTENSION_CONFLICT", "Conflicting operation ID or state change declaration.", { field: item.id })
+    ids.add(item.id)
+  }
+  return [...operations, ...extra]
+}
+
+export function execute(root: string, request: OperationRequest, allow: readonly OperationEffect[] = ["read", "write"], allowProjectCode = true, registry: readonly Operation<any, any, Host>[] = operations) {
+  return executeOperation(registry, request, { host: { root }, allow, allowProjectCode, digest, onAudit: record => audit(root, record) })
 }

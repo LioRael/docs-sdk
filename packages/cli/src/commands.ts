@@ -72,10 +72,10 @@ export const commands: readonly Command[] = [
 export const utilityCommands: readonly { name: string; arguments: string; summary: string }[] = [
   { name: "typegen", arguments: "[publication-dir [--pin <inventory-sha256>]]", summary: "Print TypeScript declarations for the published document IDs, sections and module exports." },
   { name: "dev", arguments: "[--port <port>] [--workbench]", summary: "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page." },
-  { name: "op", arguments: "<id> [input-json|-] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
-  { name: "operations", arguments: "", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
+  { name: "op", arguments: "<id> [input-json|-] [--extensions] [--allow read|read,write] [--no-project-code]", summary: "Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin." },
+  { name: "operations", arguments: "[--extensions]", summary: "Print every operation's ID, version, effect and input and output schemas as JSON." },
   { name: "guide", arguments: "[--advanced]", summary: "Print the agent guide for the installed version." },
-  { name: "mcp", arguments: "[--advanced] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory." },
+  { name: "mcp", arguments: "[--advanced [--extensions]] [--allow read|read,write] [--no-project-code] | --remote <site-url> [--pin <sha256>]", summary: "Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory." },
 ]
 
 /** Every command accepts `--root <dir>` to name the project, for callers that cannot set the working directory. */

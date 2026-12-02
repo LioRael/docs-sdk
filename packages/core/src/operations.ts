@@ -49,7 +49,9 @@ export interface Operation<Input = any, Output = any, Host = unknown> {
 export const defineOperation = <Input, Output, Host>(operation: Operation<Input, Output, Host>) => operation
 
 type AnySchema = PortableSchema<any, any>
-const validators = new WeakMap<Operation, { input: AnySchema; output: AnySchema }>()
+// Project config and host dispatch may import separate copies of Core.
+const runtimeSchemas = Symbol.for("@docs-sdk-dev/core/operation-schemas")
+type SchemaBacked = { [runtimeSchemas]?: { input: AnySchema; output: AnySchema } }
 declare const wireTypes: unique symbol
 type TypedOperation<I, O, H, Wire, Result> = Operation<I, O, H> & { readonly [wireTypes]?: [Wire, Result] }
 
@@ -58,8 +60,8 @@ export function defineTypedOperation<I extends AnySchema, O extends AnySchema, H
   definition: Omit<Operation<SchemaOutput<I>, SchemaInput<O>, H>, "input" | "output"> & { input: I; output: O }
 ): TypedOperation<SchemaOutput<I>, SchemaInput<O>, H, SchemaInput<I>, SchemaOutput<O>> {
   const { input, output, ...rest } = definition
-  const operation = { ...rest, input: input.jsonSchema, output: output.jsonSchema }
-  validators.set(operation, { input, output })
+  const operation = { ...rest, input: input.jsonSchema, output: output.outputJsonSchema ?? output.jsonSchema }
+  Object.defineProperty(operation, runtimeSchemas, { value: { input, output } })
   return operation
 }
 
@@ -196,19 +198,16 @@ export async function executeOperation<Host>(registry: readonly Operation<any, a
 
   let response: OperationResponse
   try {
-    const schemas = validators.get(operation)
+    const schemas = (operation as SchemaBacked)[runtimeSchemas]
     const parsed = schemas ? await schemas.input["~standard"].validate(input) : { value: input }
     if (parsed.issues) return finish(respond("invalid", schemaIssues(parsed.issues, "input", "DOCS_OPERATION_INPUT")))
     const result = await operation.run(parsed.value, options.host)
-    const problems = validateSchema(operation.output, result, "result")
+    const projected = schemas ? await schemas.output["~standard"].validate(result) : { value: result }
+    if (projected.issues) return finish(respond("error", schemaIssues(projected.issues, "result", "DOCS_OPERATION_OUTPUT")))
+    const problems = validateSchema(operation.output, projected.value, "result")
     response = problems.length
       ? respond("error", problems.map(issue => error("DOCS_OPERATION_OUTPUT", `Result breaks the ${operation.id} contract: ${issue.message}`, { field: issue.path })))
-      : respond("ok", [], result)
-    if (!problems.length && schemas) {
-      const parsed = await schemas.output["~standard"].validate(result)
-      response = parsed.issues ? respond("error", schemaIssues(parsed.issues, "result", "DOCS_OPERATION_OUTPUT"))
-        : respond("ok", [], parsed.value)
-    }
+      : respond("ok", [], projected.value)
   } catch (cause) {
     response = respond("error", [isDocsError(cause) ? cause.diagnostic() as Diagnostic
       : error("DOCS_OPERATION_FAILED", cause instanceof Error ? cause.message : String(cause))])

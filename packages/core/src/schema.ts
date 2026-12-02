@@ -3,14 +3,15 @@ import type { StandardSchemaV1 } from "./frontmatter.js"
 
 export interface PortableSchema<Input, Output = Input> extends StandardSchemaV1<Input, Output> {
   readonly jsonSchema: JsonSchema
+  readonly outputJsonSchema?: JsonSchema
 }
 type AnySchema = PortableSchema<any, any>
 export type SchemaInput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["input"]
 export type SchemaOutput<S extends AnySchema> = NonNullable<S["~standard"]["types"]>["output"]
 
 /** Attach a portable wire contract to an existing Standard Schema validator. */
-export function portableSchema<I, O>(validator: StandardSchemaV1<I, O>, jsonSchema: JsonSchema): PortableSchema<I, O> {
-  return { "~standard": validator["~standard"], jsonSchema }
+export function portableSchema<I, O>(validator: StandardSchemaV1<I, O>, jsonSchema: JsonSchema, outputJsonSchema?: JsonSchema): PortableSchema<I, O> {
+  return { "~standard": validator["~standard"], jsonSchema, ...(outputJsonSchema && { outputJsonSchema }) }
 }
 
 function standardIssues(issues: { path: string; message: string }[]) {
@@ -63,7 +64,7 @@ export const schema = {
     return portableSchema<SchemaInput<S>[], SchemaOutput<S>[]>({ "~standard": { version: 1, vendor: "docs-sdk", validate(value) {
       if (!Array.isArray(value)) return { issues: [{ message: "Expected array." }] }
       return validateMembers(value.map((member, i) => [i, item, member]), pairs => pairs.map(([, value]) => value))
-    } } }, jsonSchema)
+    } } }, jsonSchema, item.outputJsonSchema && { type: "array", items: item.outputJsonSchema })
   },
   object<const F extends Fields>(fields: F): PortableSchema<ObjectValue<F, "input">, ObjectValue<F, "output">> {
     const entries = Object.entries(fields)
@@ -75,6 +76,7 @@ export const schema = {
       const members: Member[] = entries.filter(([key]) => Object.hasOwn(value as object, key))
         .map(([key, field]) => [key, field, (value as Record<string, unknown>)[key]])
       return validateMembers(members, pairs => Object.fromEntries(pairs) as ObjectValue<F, "output">)
-    } } }, jsonSchema)
+    } } }, jsonSchema, entries.some(([, field]) => field.outputJsonSchema) ? { ...jsonSchema,
+      properties: Object.fromEntries(entries.map(([key, field]) => [key, field.outputJsonSchema ?? field.jsonSchema])) } : undefined)
   },
 }

@@ -61,19 +61,20 @@ try {
     } else if (pinFlag !== -1) throw new Error("--pin applies to docs mcp --remote <site-url>.")
     else {
       const { serveMcp } = await import("./mcp.js")
-      await serveMcp({ root, advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
+      await serveMcp({ root, extensions: args.includes("--extensions"), advanced: args.includes("--advanced"), allowProjectCode: !args.includes("--no-project-code"), allow: (allowFlag === -1 ? "read" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[] })
     }
   } else if (command === "operations") {
     const { describeOperations } = await import("@docs-sdk-dev/core")
-    const { operations } = await import("./operations.js")
-    console.log(JSON.stringify(describeOperations(operations), null, 2))
+    const { projectOperations } = await import("./operations.js")
+    console.log(JSON.stringify(describeOperations(await projectOperations(root, args.includes("--extensions"), !args.includes("--no-project-code"))), null, 2))
   } else if (command === "op") {
     const allowFlag = args.indexOf("--allow")
     const allow = (allowFlag === -1 ? "read,write" : args[allowFlag + 1] ?? "").split(",") as OperationEffect[]
-    const positional = args.filter((arg, index) => arg !== "--no-project-code" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
+    const positional = args.filter((arg, index) => arg !== "--no-project-code" && arg !== "--extensions" && (allowFlag === -1 || (index !== allowFlag && index !== allowFlag + 1)))
     const input = positional[1] === "-" ? JSON.parse(await readText(process.stdin)) : json(positional[1], {})
-    const { execute } = await import("./operations.js")
-    const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"))
+    const { execute, projectOperations } = await import("./operations.js")
+    const registry = await projectOperations(root, args.includes("--extensions"), !args.includes("--no-project-code"))
+    const response = await execute(root, { operation: positional[0] ?? "", input }, allow, !args.includes("--no-project-code"), registry)
     if (response.status !== "ok" || failed(response.result)) process.exitCode = 1
     console.log(JSON.stringify(response, null, 2))
   } else {
