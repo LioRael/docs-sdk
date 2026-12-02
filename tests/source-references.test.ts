@@ -51,3 +51,13 @@ test("registered islands preserve the named source export and legacy module path
     { name: "Named", module: "site/widgets.tsx", export: "Panel" },
   ])
 })
+
+test("an explicitly filtered component extracts real named properties from open or union props and rejects missing names", async () => {
+  const declaration = 'type Props = { [key: string]: unknown; action: string } | { action: number }; export declare function Button(props: Props): void;'
+  const ctx = { scope:"ui", files:["ui.d.ts"], glob:()=>[], stat:async()=>undefined, read:async()=>({text:declaration,revision:"pin"}) }
+  const options={ entry:"ui.d.ts",select:["Button"] }
+  await assert.rejects(components(options)(ctx),/Expected concrete object props/)
+  const [record]=await components({...options,props:{Button:["action"]}})(ctx)
+  assert.deepEqual(record?.entities?.filter(e=>e.type==="prop").map(e=>e.id),["prop:ui/button#action"])
+  await assert.rejects(components({...options,props:{Button:["sketch"]}})(ctx),/Missing selected prop sketch/)
+})

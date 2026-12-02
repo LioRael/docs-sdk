@@ -280,7 +280,6 @@ export function createCompiler(read: ReadSource,
     }
     return projectExample(prepared, effective)
   }
-  const reusable = (!resolveLink || options.linkRevision !== undefined) && (!components || options.componentsRevision !== undefined)
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
   function valueProjection(context: Record<string, string>, source: string) {
     const provenance: Provenance[] = []
@@ -352,12 +351,15 @@ export function createCompiler(read: ReadSource,
         if (!spec || spec.writable === false || !grant?.read.includes(key) || !grant.write?.includes(key) || grant.scope?.locked?.includes(key))
           throw new DocsError("DOCS_CONTEXT_UNAUTHORIZED", "Cannot bind " + component + " to " + key, { source, line })
       }) : undefined
+    // Only MDX consults registered components while compiling an unprepared tree. Prepared trees can contain live reads.
+    const usesRegistry = source.endsWith(".mdx") && !!components
+    const reusable = !included && (!resolveLink || options.linkRevision !== undefined) && (!usesRegistry || options.componentsRevision !== undefined)
     const key = JSON.stringify([source, loaded.text, section, headingLevel, resolveLink ? options.linkRevision : null, footnoteScope,
-      components ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
-    let rendered = reusable && !included ? cache.get(key) : undefined
+      usesRegistry ? options.componentsRevision : null, !!options.renderPlan, ...(grouped ? [effective] : [])])
+    let rendered = reusable ? cache.get(key) : undefined
     if (!rendered) {
       rendered = compileMarkdown(loaded.text, source, section, headingLevel, resolveLink, footnoteScope, localComponents, included?.tree, options.renderPlan)
-      if (reusable && !included) cache.set(key, rendered)
+      if (reusable) cache.set(key, rendered)
     }
     const widget = "widget" in content ? content.widget : undefined
     if (widget) checkWidget(widget, rendered.markdown, source, section)

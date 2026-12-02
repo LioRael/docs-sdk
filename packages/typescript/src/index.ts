@@ -118,7 +118,7 @@ const isMember = (node: ts.Node): node is Member => ts.isPropertySignature(node)
  * Extract from a host-owned, type-checked Program. The host maps each contributing source file to
  * a stable source identity and the revision of those exact bytes, including imported declarations.
  */
-export function extractProgramComponent(program: ts.Program, input: { source: string; export: string },
+export function extractProgramComponent(program: ts.Program, input: { source: string; export: string; props?: readonly string[] },
   locate: (file: ts.SourceFile) => SourceLocation): ExtractedComponent {
   const fail = (message: string): never => { throw new DocsError("DOCS_COMPONENT_PROPS", message, { source: input.source }) }
   const checker = program.getTypeChecker()
@@ -143,12 +143,18 @@ export function extractProgramComponent(program: ts.Program, input: { source: st
   const result: ExtractedComponent = { name: input.export, ...(symbol.name !== input.export && { declarationName: symbol.name }), ...locate(declaration.getSourceFile()),
     propsType: "{}", range: range(declaration), props: [] }
   const type = propsType()
-  if (!type) return result
-  if (type.isUnion() || !(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection))) fail("Expected concrete object props.")
-  if (checker.getIndexInfosOfType(type).length) fail("Props with index signatures require a handwritten reference.")
+  if (!type) {
+    if (input.props?.length) fail(`Missing selected prop ${input.props[0]} of ${input.export}.`)
+    return result
+  }
+  if (!(type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) && !(input.props && type.isUnion()))
+    fail(`Expected concrete object props for ${input.export}.`)
+  if (!input.props && checker.getIndexInfosOfType(type).length) fail("Props with index signatures require a handwritten reference.")
   const flags = ts.TypeFormatFlags.NoTruncation
   result.propsType = checker.typeToString(type, declaration, flags)
-  for (const prop of checker.getPropertiesOfType(type)) {
+  const properties = input.props ? [...new Set(input.props)].map(name => checker.getPropertyOfType(type, name) ??
+    fail(`Missing selected prop ${name} of ${input.export}.`)) : checker.getPropertiesOfType(type)
+  for (const prop of properties) {
     const declarations = prop.getDeclarations() ?? []
     const node = prop.valueDeclaration ?? declarations[0] ?? fail(`Missing declaration for ${prop.name}.`)
     const location = (item: ts.Declaration): PropDeclaration => ({ ...locate(item.getSourceFile()), symbol: prop.name })

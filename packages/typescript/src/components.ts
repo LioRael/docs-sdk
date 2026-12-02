@@ -50,6 +50,8 @@ export interface PublicComponent {
   source: string
 }
 export interface ComponentOptions { entry?: string | readonly string[] | ModuleSource | PackageSource | FileSource; packageJson?: string; exclude?: readonly string[]; tsconfig?: string; select?: readonly string[];
+  /** Limit a component's reference to these declared properties, including components that accept arbitrary attributes. */
+  props?: Readonly<Record<string, readonly string[]>>
   onUncertain?: (candidate: PublicComponent) => void;
   id?: (name: string) => string; filter?: (candidate: PublicComponent) => boolean;
   classify?: (candidate: PublicComponent, inferred: boolean) => boolean;
@@ -159,7 +161,7 @@ export function components(options: ComponentOptions) {
         if (!(options.classify?.(candidate, inferred) ?? (selection ? true : inferred))) continue
         if (seen.get(name) === declaration) continue
         seen.set(name, declaration)
-        const component = extractProgramComponent(program, { source: path, export: name }, file => {
+        const component = extractProgramComponent(program, { source: path, export: name, props: options.props?.[name] }, file => {
           const input = sources.get(file.fileName)!
           return { source: file.fileName.slice(1), revision: input.revision, git: input.git }
         })
