@@ -449,8 +449,8 @@ try {
       },
     })
     const host = { read, scope: "consumer" }
-    const [record] = await makeSource("site/disclosure.tsx")(host)
-    assert.equal(record.data, await readFile("site/disclosure.tsx", "utf8"))
+    const [record] = await makeSource("disclosure.tsx")(host)
+    assert.equal(record.data, await readFile("disclosure.tsx", "utf8"))
     await assert.rejects(makeSource(17)(host), { code: "DOCS_SOURCE_INVALID" })
     const component = await extractComponent(read, { source: "disclosure.tsx", export: "Disclosure" })
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
