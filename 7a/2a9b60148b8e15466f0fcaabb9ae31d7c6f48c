@@ -1,0 +1,27 @@
+packages/core/src/providers.ts
+  s_82470075271117::t_ac4def40d5ad09 24-25,28-49,98
+packages/core/src/resources.ts
+  s_82470075271117::t_ac4def40d5ad09 3-4,28,154-163
+packages/core/src/resource-discovery.ts
+  s_82470075271117::t_ac4def40d5ad09 1-68
+packages/cli/src/project.ts
+  s_82470075271117::t_ac4def40d5ad09 18,277,304-315,325
+tests/resources.test.ts
+  s_82470075271117::t_4459b93fabfb55 81-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7a2a9b60148b8e15466f0fcaabb9ae31d7c6f48c",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
