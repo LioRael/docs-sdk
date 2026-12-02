@@ -1,0 +1,25 @@
+packages/cli/src/dev-builder.ts
+  s_82470075271117::t_5f58f2ac62eacf 25,27
+packages/cli/src/dev.ts
+  s_82470075271117::t_5f58f2ac62eacf 27
+scripts/competitive/source-cache.mjs
+  s_82470075271117::t_ea12c4b0c9d733 1-86
+tests/source-cache.test.ts
+  s_82470075271117::t_a4d9f53fbf713e 118-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "258aa6a43001421be6b8a5d502f7c0a32d98b62b",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
