@@ -1,4 +1,5 @@
-import { DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { skillPublication } from "./skill-publication.js"
+import { DocsError, type Identity, type Manifest } from "@docs-sdk-dev/core"
 
 type StandardTarget = "web" | "markdown" | "semantic" | "search"
 
@@ -7,12 +8,13 @@ export interface DeliveryAdapter {
   id: string
   version: string
   requires: readonly StandardTarget[]
-  deliver(manifest: Readonly<Manifest>): Promise<Readonly<Record<string, string | Uint8Array>>>
+  deliver(manifest: Readonly<Manifest>, host: { package?: { name: string; version: string }; markdown(document: Identity, section?: string): string | undefined }): Promise<Readonly<Record<string, string | Uint8Array>>>
 }
 export interface PublicationConfig { targets: readonly (StandardTarget | DeliveryAdapter)[] }
 export const publish = {
   web: () => "web" as const, markdown: () => "markdown" as const,
   semantic: () => "semantic" as const, search: () => "search" as const,
+  skills: skillPublication,
   custom: (adapter: DeliveryAdapter) => adapter,
 }
 export function definePublication(config: PublicationConfig): PublicationConfig {

@@ -51,3 +51,34 @@ test("independent checkouts at different depths publish the same web inventory",
   }
   assert.equal(revisions[1], revisions[0])
 })
+
+test("the opt-in skill target publishes only selected references and detects changed instructions and docs", async t => {
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const root = await mkdtemp(resolve(directory, "published-skill-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, "package.json"), JSON.stringify({ name: "use-garden", version: "1.2.3", type: "module" }))
+  await writeFile(resolve(root, "content/pages/guide/water.md"), "# Water\n\nWater weekly.")
+  await writeFile(resolve(root, "content/pages/guide/soil.md"), "# Soil\n\nUnselected reference.")
+  await writeFile(resolve(root, "docs.config.ts"), `import {publish} from "@docs-sdk-dev/cli/config"
+export default {publication:{targets:[publish.skills([{name:"gardener",description:"Care for a garden.",instructions:"Read the watering guide.",
+references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}]}])]}}`)
+  async function build() {
+    const result = await buildSite(root)
+    const pinned = await openPinnedReader(result.inventoryRevision, { sha256: digest, readBytes: path => readFile(resolve(root, result.directory, path)) })
+    const prefix = "delivery/skills/gardener/"
+    const receipt = JSON.parse(await pinned.readText(prefix + "receipt.json"))
+    assert.deepEqual(receipt.package, { name: "use-garden", version: "1.2.3" })
+    assert.equal(receipt.buildRevision, result.buildRevision)
+    assert.equal(receipt.instructionsSha256, digest(await pinned.readText(prefix + "SKILL.md")))
+    assert.equal(receipt.references[0].sha256, digest(await pinned.readText(prefix + "references/watering.md")))
+    await assert.rejects(pinned.readText(prefix + "references/soil.md"), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    return receipt
+  }
+  const original = await build()
+  await writeFile(resolve(root, "content/pages/guide/water.md"), "# Water\n\nWater when dry.")
+  const updated = await build()
+  assert.notEqual(updated.references[0].sha256, original.references[0].sha256)
+  assert.equal(updated.instructionsSha256, original.instructionsSha256)
+})

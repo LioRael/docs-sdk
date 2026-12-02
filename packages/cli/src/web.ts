@@ -1,6 +1,6 @@
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
+import { documentKey, exampleModuleKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "./snapshot-inputs.js"
@@ -485,9 +485,21 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
     if (selected.custom.size) {
       const deliveries = []
+      const byKey = new Map(documents.map(doc => [doc.key, doc]))
+      const pkg = JSON.parse(snapshot?.files.get("package.json")?.text ?? "{}")
+      const host = {
+        ...(typeof pkg.name === "string" && typeof pkg.version === "string" && { package: { name: pkg.name, version: pkg.version } }),
+        markdown(identity: import("@docs-sdk-dev/reader").Identity, sectionId?: string) {
+          const doc = byKey.get(documentKey(identity))
+          if (!doc) return
+          if (sectionId === undefined) return markdown(documentMarkdown(doc))
+          const section = doc.sections.find(item => item.id === sectionId)
+          if (section) return markdown(sectionMarkdown(section))
+        },
+      }
       for (const adapter of selected.custom.values()) {
         const files = []
-        for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest)))) {
+        for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest), host))) {
           if (!isPublicationPath(name)) throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", { source: name })
           const path = `delivery/${adapter.id}/${name}`
           if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
