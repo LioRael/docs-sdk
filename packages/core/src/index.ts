@@ -13,3 +13,4 @@ export * from "./components.js"
 export * from "./frontmatter.js"
 
 export * from "./schema.js"
+export * from "./diagnostics.js"

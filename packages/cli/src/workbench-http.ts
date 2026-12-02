@@ -1,3 +1,4 @@
+import { isDocsError, operationDiagnostic } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { IncomingMessage, ServerResponse } from "node:http"
@@ -58,6 +59,6 @@ export function workbenchHandler(root: string) {
         default: send(404, "text/plain", "Unknown Workbench operation."); return
       }
       send(200, "application/json", JSON.stringify(result))
-    } catch (error) { send(400, "application/json", JSON.stringify({ error: error instanceof Error ? error.message : String(error) })) }
+    } catch (error) { send(400, "application/json", JSON.stringify({ error: error instanceof Error ? error.message : String(error), ...(isDocsError(error) && { diagnostics: [operationDiagnostic(error)] }) })) }
   }
 }

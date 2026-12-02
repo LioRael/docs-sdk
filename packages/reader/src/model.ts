@@ -42,16 +42,25 @@ export function isDocsError(value: unknown): value is DocsError {
   return value instanceof DocsError || value instanceof Error && docsErrorBrand in value
 }
 
+export interface DiagnosticFix {
+  title: string
+  operation: string
+  version: number
+  input: Readonly<Record<string, unknown>>
+  source: string
+  sourceRevision: string
+}
+
 export class DocsError extends Error {
   readonly [docsErrorBrand] = true
-  readonly severity = "error"
+  readonly severity = "error" as const
   constructor(readonly code: string, message: string, readonly location: {
     source?: string; section?: string; field?: string; document?: string; line?: number
-  } = {}) {
+  } = {}, readonly fixes?: readonly DiagnosticFix[]) {
     super(message)
   }
 
   diagnostic() {
-    return { code: this.code, severity: this.severity, message: this.message, ...this.location }
+    return { code: this.code, severity: this.severity, message: this.message, ...this.location, ...(this.fixes?.length && { fixes: this.fixes }) }
   }
 }

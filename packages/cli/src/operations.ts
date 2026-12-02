@@ -1,3 +1,4 @@
+import { diagnose } from "./diagnostics.js"
 import { applyScaffold, previewScaffold, type ScaffoldInput } from "./scaffold.js"
 import { readingContext } from "@docs-sdk-dev/reader"
 import { listRegistry, previewRegistry, applyRegistry, type RegistryInput } from "./template-registry.js"
@@ -720,6 +721,18 @@ export const operations = [
     output: { type: "object", required: ["buildRevision", "inventoryRevision", "files"],
       properties: { ...diffReceipt.properties, files: offset, against: sha256, changes: artifactChanges } },
     run: (input: Parameters<typeof verifySite>[1], { root }: Host) => verifySite(root, input),
+  }),
+  defineOperation({
+    id: "docs.diagnostics", version: 1, reads: ["sources", "host-state"], projectCode: "required",
+    summary: "Locate documentation problems and their evidence, waivers and available repair previews.",
+    effect: "read", changes: [], idempotent: true, input: snapshotPinInput,
+    output: { type: "object", required: ["snapshotRevision", "status", "diagnostics"], properties: {
+      snapshotRevision: sha256, status: { enum: ["pass", "fail"] },
+      diagnostics: { type: "array", items: { type: "object", required: ["domain", "code", "severity", "message", "detail"],
+        properties: { domain: text, code: text, severity: { enum: ["error", "warning", "info"] }, message: text, detail: { type: "object" },
+          location: { type: "object" }, related: provenance, waived: text, fixes: { type: "array" } } } },
+    } },
+    run: ({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) => diagnose(root, expectedSnapshot),
   }),
   defineOperation({
     id: "docs.validate", version: 1, reads: ["sources", "host-state"], projectCode: "required", summary: "Compile the project without writing output.",

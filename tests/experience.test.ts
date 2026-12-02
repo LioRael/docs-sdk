@@ -417,6 +417,14 @@ test("installed registry templates preview, pin, upgrade and protect editable co
   assert.equal((await resolveTemplate()).revision, initial.pin.revision)
   await publish("1.1.0", "Second edition.")
   await assert.rejects(resolveTemplate(), { code: "DOCS_TEMPLATE_INVALID_CONFIG" })
+  const { diagnose } = await import("../packages/cli/src/diagnostics.ts")
+  const diagnosis = await diagnose(root)
+  assert.equal(diagnosis.status, "fail")
+  const [fix] = diagnosis.diagnostics[0]!.fixes!
+  assert.equal(fix?.operation, "template.registry.preview")
+  assert.deepEqual(fix.input, input)
+  assert.equal(fix.sourceRevision, digest(await readFile(target)))
+
   await assert.rejects(applyRegistry(root, { ...input, review: initial.review }), { code: "DOCS_PLAN_STALE" })
   const copy = { ...input, mode: "copy" as const }
   const upgrade = await previewRegistry(root, copy)

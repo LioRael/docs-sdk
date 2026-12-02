@@ -46,7 +46,9 @@ export async function loadRegistryTemplate(root: string, bytes: string, source: 
   if (pin.mode !== "package") throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected copy or package mode.", { source })
   const current = await lookup(root, pin)
   if (current.pin.version !== pin.version || current.pin.revision !== pin.revision)
-    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Installed template differs from its pin. Preview the registry upgrade.", { source })
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Installed template differs from its pin. Preview the registry upgrade.", { source },
+      [{ title: "Preview the installed template upgrade", operation: "template.registry.preview", version: 1,
+        input: { package: pin.package, name: pin.name, mode: pin.mode }, source, sourceRevision: digest(bytes) }])
   return { ...dataTemplate(canonicalJson(current.definition), source), revision: pin.revision }
 }
 

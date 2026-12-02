@@ -21,6 +21,7 @@ export const commands: readonly Command[] = [
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
   { name: "rollback", arguments: "<revision> <expected-current>", operation: "docs.rollback" },
   { name: "verify", arguments: "[--revision <sha256>] [--against <dist-dir>]", operation: "docs.verify" },
+  { name: "diagnostics", arguments: "[--expected-snapshot <sha256>]", operation: "docs.diagnostics" },
   { name: "validate", arguments: "[--expected-snapshot <sha256>]", operation: "docs.validate" },
   { name: "content-replace", arguments: "<request-json>", operation: "content.replace" },
   { name: "content-upgrade", arguments: "preview <request-json>", operation: "content.upgrade.preview" },
@@ -136,6 +137,7 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         throw new Error("Expected module publish [--expected-snapshot <sha256>].")
       return { operation: "module.publish", input: args.length === 1 ? {} : { expectedSnapshot: args[2] } }
     case "build":
+    case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")
       return { operation: `docs.${name}`, ...(pin >= 0 && { input: { expectedSnapshot: args[pin + 1] ?? "" } }) }
