@@ -657,15 +657,25 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       completed.set(page, document)
       return document
     }
+    const privateIds = new Set(definition.privateFacts?.map(fact => fact.id))
+    const publicVariants = new Set([...definition.entities ?? [], ...owners.flatMap(owner => owner.entities ?? []), ...nativeEntities.values()]
+      .filter(fact => privateIds.has(fact.id)).map(fact => canonicalJson([fact.id, fact.context ?? {}])))
     function attachImports(document: Document, source: string) {
-      if (imported?.size) for (const section of document.sections) for (const artifact of section.artifacts) {
-        const external = artifact.derivedFrom?.filter(id => imported.has(id)) ?? []
-        if (!external.length) continue
-        artifact.derivedFrom = artifact.derivedFrom!.filter(id => !imported.has(id))
-        for (const id of new Set(external)) {
+      if (!privateIds.size && !imported?.size) return
+      for (const section of document.sections) for (const artifact of section.artifacts) {
+        const localEvidence = artifact.derivedFrom?.filter(id => {
+          if (imported?.has(id)) return true
+          if (!privateIds.has(id)) return false
+          const selected = facts?.resolve(id, document.identity.dimensions)
+          return selected?.status === "exact" && !publicVariants.has(canonicalJson([id, selected.value.context]))
+        }) ?? []
+        if (!localEvidence.length) continue
+        const ids = new Set(localEvidence)
+        artifact.derivedFrom = artifact.derivedFrom!.filter(id => !ids.has(id))
+        for (const id of ids) {
           const resolved = facts!.resolve(id, document.identity.dimensions)
           if (resolved.status !== "exact") throw new DocsError("DOCS_CONTENT_REFERENCE", "Unresolved imported fact: " + id, { source })
-          artifact.externalReferences = [...artifact.externalReferences ?? [], ...resolved.value.externalReferences ?? []]
+          if (resolved.value.externalReferences?.length) artifact.externalReferences = [...artifact.externalReferences ?? [], ...resolved.value.externalReferences]
           for (const item of resolved.value.provenance) if (!artifact.provenance.some(p => p.source === item.source && p.revision === item.revision)) artifact.provenance.push(item)
         }
       }

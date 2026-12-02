@@ -5,6 +5,13 @@ import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } fr
 /** One capture and one project authority. Distinct configured instances have independent results. */
 export function sourceSession(read: ReadSource, files: readonly string[], readDeclaration?: SourceContext["readDeclaration"], collections: readonly SourceCollection<any>[] = []) {
   const results = new Map<SourceInstance<any>, { scope: string; records: Promise<readonly SourceRecord<any>[]> }>()
+  const dependencies = new Map<SourceInstance<any>, Set<SourceInstance<any>>>()
+  function dependsOn(source: SourceInstance<any>, target: SourceInstance<any>, visited = new Set<SourceInstance<any>>()): boolean {
+    if (source === target) return true
+    if (visited.has(source)) return false
+    visited.add(source)
+    return [...dependencies.get(source) ?? []].some(child => dependsOn(child, target, visited))
+  }
   const fileSet = new Set(files)
   const scopes = new Map<SourceInstance<any>, Set<string>>()
   for (const collection of collections) {
@@ -17,8 +24,15 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
   function load(source: SourceInstance<any>, scope: string) {
     const existing = results.get(source)
     if (existing) return existing
+    const children = new Set<SourceInstance<any>>()
+    dependencies.set(source, children)
     const context: SourceContext = { scope, read, files, readDeclaration,
-      resolveSource: child => load(child, child.sourceId ?? scope).records,
+      resolveSource(child) {
+        if (dependsOn(child, source)) throw new DocsError("DOCS_SOURCE_CYCLE", "Source dependency cycle from " +
+          (source.sourceId ?? scope) + " to " + (child.sourceId ?? scope) + ".", { source: source.sourceId ?? scope })
+        children.add(child)
+        return load(child, child.sourceId ?? scope).records
+      },
       glob: (pattern, options) => files.filter(path => posix.matchesGlob(path, pattern)
         && !options?.exclude?.some(exclude => posix.matchesGlob(path, exclude))).sort(),
       async stat(path) { return fileSet.has(path) ? { revision: (await read(path)).revision } : undefined },

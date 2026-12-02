@@ -909,3 +909,34 @@ test("source enrichment joins by stable key and exact edition with field provena
   await assert.rejects(session.select({ id: "bad", from: enrichSource(base, { ...join, from: async () => [], required: true }) }), { code: "DOCS_SOURCE_CONFLICT" })
   await assert.rejects(session.select({ id: "bad", from: enrichSource(base, { ...join, as: "name" }) }), { code: "DOCS_SOURCE_CONFLICT" })
 })
+
+test("a private standalone source projects only the selected field with verified provenance", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-source-private-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const { symlink } = await import("node:fs/promises")
+  await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "facts.json"), '{"public":"Earth","secret":"hidden-test-value"}')
+  await writeFile(join(root, "docs.config.ts"), `
+import { defineSource } from "@docs-sdk-dev/core/authoring"
+export default { sources: [defineSource({ id:"planets", async discover({read}) {return [{id:"earth",source:"facts.json", value:JSON.parse((await read("facts.json")).text)}]},extract(seed){return seed.value} })] }
+`)
+  await writeFile(join(root, "content/pages/guide/planet.mdx"), '# Planet\n\n<Value ref="record:planets/earth" select="public" />')
+  const snapshot = await capture(root), definition = await loadProject(root, snapshot)
+  const pages = await project(snapshot, definition).compile()
+  const { index, diagnostics } = buildSemanticIndex(pages, { entities: definition.entities, digest })
+  assert.deepEqual(diagnostics, [])
+  const output = pages[0]!.sections[0]!.artifacts[0]!
+  assert.match(output.markdown, /Earth/)
+  assert.ok(output.provenance.some(p => p.source === "facts.json" && p.revision === snapshot.files.get("facts.json")!.revision))
+  assert.ok(!JSON.stringify([pages, index]).includes("hidden-test-value"))
+})
+
+test("concurrent source dependency cycles reject without waiting on each other's pending result", async () => {
+  const { sourceSession } = await import("../packages/cli/src/source-session.ts")
+  type Source = import("@docs-sdk-dev/core/authoring").SourceInstance<string>
+  const a: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(b), { sourceId: "a" })
+  const b: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(a), { sourceId: "b" })
+  const session = sourceSession(async () => { throw Error("no reads expected") }, [])
+  await assert.rejects(session.select({ id: "cyclic", from: [a, b] }), { code: "DOCS_SOURCE_CYCLE" })
+})
