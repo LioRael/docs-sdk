@@ -24,3 +24,7 @@ The [migration receipt](../scripts/competitive/fumadocs-hosted-results.json) des
 Resource coverage distinguishes plans from materialized facts in a caller-pinned publication. Unrelated selectors remain ambiguous until the author supplies a priority, and explicit fallback reports the effective context. Native examples can share a resource ID while individual page placements lock different contexts. [Resolver and publication tests](../tests/resources.test.ts) · [Native browser scenarios](../tests/registered-examples.spec.ts)
 
 Skills publication writes the selected documentation and its package receipt. An independent Reader can compare an installed copy with two pinned releases before updating local instructions or references. [Installed-copy review](../tests/publication-targets.test.ts)
+
+Six [framework-specific migration skills](../skills) ship with the CLI. The tarball test runs each skill's preview and pinned write and compares all written files with the reviewed bytes. Across five complete tagged upstream directories, 48 of 713 inputs built with their old URL redirects, 488 had a direct migration finding and 177 depended on blocked inputs. Each source file has a [migration outcome and diagnostic](framework-migration-receipts.md).
+
+Every published page identifies its Markdown, the project manifest and the agent index through HTML head links. These links resolve under a deployment prefix, and the Markdown link follows client navigation. [Mounted-site browser test](../tests/site-mount.spec.ts)
