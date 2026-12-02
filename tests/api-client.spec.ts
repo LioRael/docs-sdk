@@ -35,7 +35,13 @@ test("the SDK console and an external Swagger UI execute the same verified API",
       await page.getByRole("button", { name: "Execute", exact: true }).click()
       expect((await received).status()).toBe(204)
       await expect(page.locator(".live-responses-table")).toContainText("204")
-    } finally { await new Promise<void>(done => server.close(() => done())) }
+    } finally {
+      await new Promise<void>(done => {
+        server.close(() => done())
+        // Chromium can preconnect without sending a request. Node 22 may keep that socket past test teardown.
+        server.closeAllConnections()
+      })
+    }
     await writeFile(resolve(directory, "downloads/sessions.openapi.json"), "{}")
     await expect(createApiClientServer(directory, inventoryRevision)).rejects.toThrow(/differ/)
   } finally { await rm(root, { recursive: true, force: true }) }
