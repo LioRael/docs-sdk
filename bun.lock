@@ -77,7 +77,7 @@
       "name": "@docs-sdk-dev/example-embedded-solid",
       "dependencies": {
         "@docs-sdk-dev/core": "workspace:*",
-        "@docs-sdk-dev/framework-solid": "workspace:*",
+        "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/solid": "0.1.0-beta.16",
         "solid-js": "2.0.3",

@@ -1,11 +1,12 @@
-import { SectionSearch } from "@docs-sdk-dev/framework-solid/search-ui"
+import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import { createMemo, Loading, useContext } from "solid-js"
-import { DocsProvider, createDocsRuntime, useDocument } from "@docs-sdk-dev/framework-solid"
+import { DocsProvider, createDocsRuntime } from "@docs-sdk-dev/solid"
+import { Document, useCurrentDocument } from "@docs-sdk-dev/solid/document"
 import type { Identity } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
-function HelpArticle(props: { identity: Identity; href?: (route: string) => string | undefined }) {
-  const resolve = useDocument(() => props.identity)
+function HelpArticle(props: { href?: (route: string) => string | undefined }) {
+  const current = useCurrentDocument()
   const runtime = useContext(DocsProvider)
   async function search(text: string, identity: Identity, limit: number) {
     const hits = await runtime.search(text, { context: identity.dimensions, limit })
@@ -16,31 +17,19 @@ function HelpArticle(props: { identity: Identity; href?: (route: string) => stri
       return route ? [{ ...hit, route }] : []
     })
   }
-  const related = createMemo(async () => {
-    const result = resolve()
-    if (result.status !== "exact") return []
-    return search(result.document.title, result.document.identity, 3)
-  })
-  const body = createMemo(async () => {
-    const result = resolve()
-    return result.status === "exact" ? (await result.read())?.markdown : undefined
-  })
-  const article = () => {
-    const result = resolve()
-    if (result.status !== "exact") return <p>Help unavailable for this edition.</p>
-    return <article><h1>{result.document.title}</h1><p>{result.document.description}</p>
-      <Loading fallback={<p>Loading article…</p>}><pre>{body()}</pre></Loading>
-      <SectionSearch label="Search help" empty={query => query ? "No matching sections" : "Search this publication"} failure="Search unavailable"
-        search={text => search(text, result.document.identity, 8)}
-        navigate={route => location.assign(route)} />
-      <Loading><nav aria-label="Related sections">{related().map(hit => <a href={hit.route}>{hit.heading || hit.title} </a>)}</nav></Loading>
-    </article>
-  }
-  return <aside aria-label="Product help">{article()}</aside>
+  const related = createMemo(async () => search(current().document.title, current().document.identity, 3))
+  return <><Document.Title /><Document.Description /><Document.Content loading={<p>Loading article…</p>} />
+    <SectionSearch label="Search help" empty={query => query ? "No matching sections" : "Search this publication"} failure="Search unavailable"
+      search={text => search(text, current().document.identity, 8)}
+      navigate={route => location.assign(route)} />
+    <Loading><nav aria-label="Related sections">{related().map(hit => <a href={hit.route}>{hit.heading || hit.title} </a>)}</nav></Loading>
+  </>
 }
 
 export function ProductHelp(props: { manifest: Manifest; readText: (path: string) => Promise<string>; identity: Identity; href?: (route: string) => string | undefined }) {
   return <DocsProvider value={createDocsRuntime(props.manifest, props.readText)}>
-    <HelpArticle identity={props.identity} href={props.href} />
+    <aside aria-label="Product help"><Document.Root identity={props.identity} fallback={() => <p>Help unavailable for this edition.</p>}>
+      <HelpArticle href={props.href} />
+    </Document.Root></aside>
   </DocsProvider>
 }

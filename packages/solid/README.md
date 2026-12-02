@@ -64,3 +64,23 @@ For custom hosts, `mountContentIslands(root, registry, { signal })` from `/islan
 Add `--browser` to check Chromium paint, no-JavaScript reading, soft navigation, island disposal and retained heap across eight transitions. The [benchmark record](../../docs/hybrid-rendering-benchmark.md) includes a static baseline.
 
 A manifest-only host can call `reader.navigation(identity)` to obtain the default sidebar, including localized directory labels for a zero-config publication. Named views are available to layout and region overrides through `props.navigation.views`. The `/navigation` entry exports `Breadcrumb`, `Pagination` and `navigationWindow` alongside the disclosure tree. Pass the same placement state to each component to preserve the selected path when a document occurs twice.
+
+## Document and reading surfaces
+
+Within `DocsProvider`, `Document.Root` resolves a string such as `"guide/install"` or a full identity against the runtime Reader. Its fallback receives unresolved states. The parts live at `@docs-sdk-dev/solid/document`.
+
+```tsx
+<Document.Root identity={identity} fallback={result => <p>{result.status}</p>}>
+  <Document.Title />
+  <Document.Description />
+  <Document.Content loading={<p>Loading…</p>} render={markdown => <HostMarkdown text={markdown} />} />
+  <Document.Source href={source => host.sourceUrl(source)} />
+  <Document.EditLink href={(source, page) => host.editUrl(source, page)}>Edit</Document.EditLink>
+</Document.Root>
+```
+
+`Document.Content` reads the published Markdown lazily. It defaults to escaped preformatted text. `Document.Section` reads one section or passes its descriptor to host children. `Document.Metadata` renders frontmatter pairs, with optional value formatting. `Document.Source` shows provenance paths and inclusive line ranges. Links come from the host. `Document.LastUpdated` uses `meta.updatedAt` or the host's `when(page)` callback. `Document.EditLink` checks the presenter's editable entry source and renders only when the host returns an edit URL.
+
+The `/reading` entry supplies `Reading.Progress` (percentage or indeterminate), `observeReadingProgress` for an optional scroll surface, and `Reading.Preference` with a `Reading.Mode` shortcut for the `mode` preference. Supply labels, supported values, a current-value accessor and an optional change callback. Hosts control persistence. The `/feedback` entry exposes `Feedback.Root`, `Feedback.Trigger` and `Feedback.Status` over a host-owned `createFeedbackBehavior({ allowed, submit })`. The same behavior serves UI and host actions, rechecking permissions on every submission.
+
+Breadcrumbs and pagination are available under `/navigation`. `Reference.Link` lives at `/content` and the interactive reference preview at `/content/interactive`.
