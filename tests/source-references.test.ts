@@ -61,3 +61,45 @@ test("an explicitly filtered component extracts real named properties from open 
   assert.deepEqual(record?.entities?.filter(e=>e.type==="prop").map(e=>e.id),["prop:ui/button#action"])
   await assert.rejects(components({...options,props:{Button:["sketch"]}})(ctx),/Missing selected prop sketch/)
 })
+
+test("verification declarations inherit per variant without altering portable fallbacks or client descriptors", async () => {
+  const { groupExamples, projectExample, webExampleVariants } = await import("@docs-sdk-dev/core")
+  const checks = { types: true, build: true }
+  const single = defineExample({ id:"single", source:"site/single.tsx", markdown:"Static single.", verify:checks })
+  checks.build = false
+  assert.deepEqual(single.example.verify,{types:true,build:true})
+  const group = defineExample({ id:"button", markdown:"Static group.", verify:{types:true,build:true}, variants:[
+    {when:{framework:"solid"},source:"site/solid.tsx",verify:{build:false,render:true},markdown:"Static Solid."},
+    {when:{framework:"react"},source:"site/react.tsx"},
+  ] })
+  assert.deepEqual(group.example.verify,{types:true,build:true})
+  const variants=group.example.variants!
+  assert.deepEqual(variants.map(v=>v.verify),[{types:true,build:true},{types:true,build:false,render:true}])
+  assert.equal(projectExample(group,{framework:"solid"}).markdown,"Static Solid.")
+  assert.equal(projectExample(group,{framework:"other"}).markdown,"Static group.")
+  assert.ok(webExampleVariants(variants)!.every(v=>!("verify" in v)))
+  const nested=groupExamples("button","Outer fallback.",[group],{types:false,render:false})
+  assert.deepEqual(nested.example.variants!.map(v=>v.verify),[
+    {types:true,render:false,build:true},{types:true,render:true,build:false},
+  ])
+  const legacy=defineExample({id:"old",source:"old.tsx",markdown:"Still readable."})
+  assert.ok(!("verify" in legacy.example))
+  assert.ok(!("verify" in groupExamples("old","Still readable.",[legacy]).example.variants![0]!))
+})
+
+test("malformed verification is rejected on an example, a group and a discovered candidate", async () => {
+  const { examples } = await import("@docs-sdk-dev/core/sources")
+  const entry = { id:"button",source:"button.tsx",markdown:"Static." }
+  const invalid = { code:"DOCS_EXAMPLE_INVALID",location:{source:"button",field:"verify"} }
+  for (const verify of [true,null,[],{types:"yes"},{build:null},{render:undefined},{test:true},new Date()]) {
+    assert.throws(()=>defineExample({...entry,verify:verify as never}),invalid)
+    assert.throws(()=>defineExample({id:"button",markdown:"Static.",verify:verify as never,variants:[{when:{},source:entry.source}]}),invalid)
+    assert.throws(()=>defineExample({id:"button",markdown:"Static.",variants:[{when:{},source:entry.source,verify:verify as never}]}),invalid)
+  }
+  const scan = (verify: unknown) => examples({root:"site",discover:[
+    () => [{id:"button",module:"button.tsx",markdown:"Static.",verify:verify as never}],
+  ]})({scope:"guide",files:["site/button.tsx"],glob:()=>["site/button.tsx"],stat:async()=>undefined,
+    read:async()=>({text:"export default () => null",revision:"r1"})})
+  assert.deepEqual((await scan({types:true}))[0]?.example?.example.verify,{types:true})
+  await assert.rejects(async()=>scan({render:1}),invalid)
+})

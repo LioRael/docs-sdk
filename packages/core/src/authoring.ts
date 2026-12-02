@@ -10,6 +10,7 @@ export { doc, entity, packageDoc, include, reference, type DocumentExport } from
 export { defineView } from "@docs-sdk-dev/reader/collection"
 export { markdown } from "./template.js"
 export type { Collection, Entry, Template }
+export type { ExampleVerification } from "./model.js"
 
 export { enrichSource } from "./enrich-source.js"
 

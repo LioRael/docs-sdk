@@ -113,3 +113,46 @@ An authored page at `content/pages/components/button.md` takes precedence for th
 ## Scan public entry points
 
 In a discovered collection, use `components({ entry: ["src/index.ts", "src/forms.ts"] })` with `componentTemplate()` from `@docs-sdk-dev/typescript`. A shared declaration re-exported by two barrels under the same name produces one entry. An explicit alias gets its own public identity. Use `filter({ name, entry, source })` to exclude a candidate, `classify(candidate, inferred)` to refine component recognition, or `map(component)` to supply a stable ID, title and description. The scanner analyzes captured source without importing the component module.
+
+## Verify a registered example
+
+Use `defineExample` when a guide or template needs a named example. A registration can declare which checks must pass for its module export. The Markdown fallback is also what readers see when JavaScript is unavailable.
+
+```ts title="docs.config.ts"
+import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const tabs = defineExample({
+  id: "tabs/basic",
+  source: source.module("src/tabs-example.tsx", { export: "TabsExample" }),
+  markdown: "Use the arrow keys to move between tabs.",
+  verify: { types: true, build: true, render: true },
+})
+
+export default defineConfig({ examples: [tabs] })
+```
+
+Place `<Example ref="tabs/basic" />` in an MDX page. For trusted project code, run:
+
+```sh
+docs build
+docs verify-examples --example tabs/basic --allow-execute --json
+```
+
+The type check uses the project's checker. The build check compiles the registered export. The render check opens its published page in Chromium and activates the example. Install Playwright and its Chromium browser in the project for render checks. Rebuild after changing a source that the published preview uses. A failed or skipped requested check gives the command a nonzero exit code.
+
+Omit `--example` to check all registrations with an enabled check. For a group with `variants`, the group’s `verify` declaration supplies defaults. A variant can override individual checks, including setting one to `false`.
+
+To publish these results for an offline Reader, register the evidence provider alongside the same examples before the first build:
+
+```ts
+import { exampleVerificationProvider } from "@docs-sdk-dev/cli/example-verification"
+
+const examples = [tabs]
+export default defineConfig({
+  examples,
+  providers: [exampleVerificationProvider({ report: "content/example-report.json", examples })],
+})
+```
+
+Capture the command's JSON to a temporary file outside the project, then copy the complete report to the configured path. Save a failed run too when readers should see the failure. Rebuild the site to publish the report. The provider checks the example declaration and the captured inputs. A subsequent source change invalidates the previous result until the corresponding example is checked again.

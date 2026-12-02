@@ -27,6 +27,10 @@ import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs
 export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
 
 
+function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevision?: string) {
+  return digest(JSON.stringify(environmentRevision ? [inputs, environmentRevision] : inputs))
+}
+
 export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<string, { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>()
   const publicAssets = new Map<string, Uint8Array>()
@@ -54,7 +58,7 @@ export async function capture(root: string, authorized?: SourceAccess) {
   await walk("")
   await mountGitSources(root, files, publicAssets, authorized)
   const inputs = [...files].map(([path, file]) => [path, file.revision])
-  const revision = digest(JSON.stringify(environment ? [inputs, environment.revision] : inputs))
+  const revision = snapshotDigest(inputs, environment?.revision)
   return { files, publicAssets, revision, ...(environment && { environment }) }
 }
 
@@ -364,6 +368,11 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const providers = definition.providers
     definition = { ...definition, providers: await verifyResult(() => prepareProviders(providers, {
       files: allowedFiles, read: extraction.read,
+      snapshotRevisionWith(path, previousRevision) {
+        const inputs = [...snapshot.files].flatMap(([file, input]) => file !== path
+          ? [[file, input.revision]] : previousRevision ? [[file, previousRevision]] : [])
+        return snapshotDigest(inputs, snapshot.environment?.revision)
+      },
     }, extraction)) }
   }
   collectionHost.set(definition, host)
