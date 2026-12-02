@@ -9,7 +9,7 @@ export function createScrollSpyBehavior(options: {
 }) {
   const { surface, scrollRoot } = options
   const win = (surface.nodeType === 9 ? surface as Document : surface.ownerDocument)!.defaultView!
-  const controller = new AbortController()
+  const controller = new win.AbortController()
   const signal = controller.signal
   let frame = 0
   let entries: { link: HTMLAnchorElement; target: Element }[] = []
@@ -39,7 +39,8 @@ export function createScrollSpyBehavior(options: {
       let anchor: string
       try { anchor = decodeURIComponent(link.hash.slice(1)) } catch { return [] }
       const target = options.target(anchor)
-      return target ? [{ link, target: target.matches("section") ? target.querySelector(":scope > h2") ?? target : target }] : []
+      if (!target || !surface.contains(target) || scrollRoot && !scrollRoot.contains(target)) return []
+      return [{ link, target: target.matches("section") ? target.querySelector(":scope > h2") ?? target : target }]
     })
     ordered = [...new Set(entries.map(entry => entry.target))].sort((left, right) => left === right ? 0 : left.compareDocumentPosition(right) & 4 ? -1 : 1)
     active = undefined
@@ -47,19 +48,23 @@ export function createScrollSpyBehavior(options: {
     schedule()
   }
   // Switching tabs or opening a disclosure changes heading visibility without moving the scroll root.
-  const observer = new MutationObserver(records => {
-    if (records.some(record => record.type === "childList")) refresh()
+  const observer = new win.MutationObserver(records => {
+    if (records.some(record => record.type === "childList" || record.attributeName === "id" || record.attributeName === "href")) refresh()
     else schedule()
   })
+  const resize = scrollRoot && win.ResizeObserver ? new win.ResizeObserver(schedule) : undefined
   function destroy() {
     controller.abort()
     observer.disconnect()
+    resize?.disconnect()
     win.cancelAnimationFrame(frame)
     options.signal?.removeEventListener("abort", destroy)
   }
   if (options.signal?.aborted) destroy()
   else {
-    observer.observe(surface, { attributes: true, attributeFilter: ["hidden", "open"], childList: !!options.observeChanges, subtree: true })
+    observer.observe(surface, { attributes: true, attributeFilter: options.observeChanges ? ["hidden", "open", "id", "href"] : ["hidden", "open"], childList: !!options.observeChanges, subtree: true })
+    if (scrollRoot) resize?.observe(scrollRoot)
+    surface.addEventListener("load", schedule, {capture:true,signal})
     ;(scrollRoot ?? win).addEventListener("scroll", schedule, { passive: true, signal })
     win.addEventListener("resize", schedule, { signal })
     options.signal?.addEventListener("abort", destroy, { once: true })

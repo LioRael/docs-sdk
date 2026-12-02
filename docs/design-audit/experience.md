@@ -177,7 +177,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 07 L339 | Registry dependency and source copy, pin/diff/revert | tests/eject.test.ts, tests/installed-theme.test.ts and packages/cli/src/registry-install.ts. Non-template package dependency uses ordinary package imports. |
 | 07 L340 | Default MDX, composition, extensions and typing | tests/default-mdx.test.ts, tests/content-registry.test.ts, tests/embedded-solid.spec.ts and tests/source-views.test.ts. |
 | 07 L341 | Concurrent dev/build/eval, errors and cancellation | tests/isolated-build.test.ts terminates a real CLI process during isolated build, contract check and pinned eval, compares the active publication and baseline bytes, then performs an independent source-edit race and retries evaluation. |
-| 07 L342 | Task-oriented CLI, starter and comparative DX | tests/commands.test.ts, tests/starter.test.ts and docs/experience-architecture-acceptance.md. Historical comparison only. |
+| 07 L342 | Task-oriented CLI, starter and comparative DX | tests/commands.test.ts and tests/starter.test.ts cover the CLI. docs/competitive-blume-maintenance.md links the pinned Blume 2.2.7 lock and per-command results from four rounds. docs/experience-architecture-acceptance.md records the historical Fumadocs comparison. |
 | 07 L343 | Compatibility, pinned artifacts, static path and cross-framework islands | tests/documentation-dependency.test.ts, tests/hybrid-render.test.ts and tests/registered-examples.spec.ts. |
 
 ### 09 · Minimum acceptance, line 120
@@ -196,7 +196,7 @@ Line numbers refer to the numbered Space exports used for this review. The phase
 | 09 L120 | Keyboard and responsive viewport | tests/navigation-host.spec.ts and tests/reading-layouts.spec.ts; physical devices excluded. |
 | 09 L120 | Reduced motion | packages/solid/src/anchor-navigation.ts; automated behavior only. |
 | 09 L120 | Static/no-script reading | tests/theme.spec.ts |
-| 09 L120 | Visual-to-implementation trace | docs/experience-theme-review/README.md records review, withdrawal and selected design. |
+| 09 L120 | Visual-to-implementation trace | docs/experience-theme-review/README.md records review, withdrawal and selected design. scripts/compare-theme.ts compares rendered pixels from two static publications in desktop light, desktop dark and narrow light viewports. |
 
 ### 10 · Content behaviors and public parts
 
@@ -318,3 +318,11 @@ The RFC contains design sketches as well as executable calls. The guide test cre
 ## Verification on this worktree
 
 Type checking, packaged authoring guides and the repository Site build passed. The 18 targeted Node suites passed 95 tests covering source installation, public MDX, rendering and registry contracts, standalone hosts, navigation and isolated building. The four Chromium suites `embedded-solid`, `navigation-host`, `reading-layouts` and `search-behavior` passed 9 tests. The checked-out registry consumer installed an auto-discovered source and an imported navigation extension, built a real Site and read the resulting article and navigation label. This run did not repeat the historical migration, benchmarking, publishing or device experiments.
+
+### Recheck against 7436c628
+
+The four Space texts still match the original line ranges in this matrix. The independent recheck covered the public authoring guide for 05 L207, direct CMS and Source views and default MDX/registry contracts for 07 L332 and L340, installed and embedded themes for 09 L119–120, and semantic rendering, example fallbacks and embedded outlines for 10 L82–94, L113–114 and L167–173. The ten targeted Node files passed 37 tests. Type checking passed. Chromium passed the consumer SSG/theme, keyboard navigation and two embedded outline cases.
+
+The previous outline test installed its target lookup inside one pane and scrolled after changing its contents. It could not detect an out-of-pane heading returned by a global lookup or a changed active heading when the pane resized without scrolling. The new case in `tests/navigation-host.spec.ts` places two documents on one screen, resizes the nested scroll pane, retargets a TOC link and loads an image above the active heading. It checks the current link after each transition. The shared scroll spy now confines targets to the host's surface and scroll root, observes the root's size and schedules measurements after resource loads.
+
+The fresh checks used Chromium on a desktop host. Historical package, deployment, visual comparison and maintenance measurements retain their original fixture and revision boundaries.
