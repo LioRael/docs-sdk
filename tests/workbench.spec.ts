@@ -13,7 +13,9 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const server = await serveDev(root, { port: 0, workbench: true, log() {} })
   try {
+    const loaded = page.waitForResponse(response => response.url().endsWith("/__docs/workbench/source"))
     await page.goto(new URL("/__docs/workbench", server.url).href)
+    expect((await loaded).status()).toBe(200)
     const editor = page.getByRole("textbox", { name: "Page source" })
     await expect(editor).toHaveValue(original)
     const updated = original.replace("First", "Second")
