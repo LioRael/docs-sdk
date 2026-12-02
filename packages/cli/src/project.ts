@@ -563,7 +563,10 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     }))
     const outputs: Document[][] = await Promise.all(collections.map((collection, index) => discovered[index] ? [] : compileCollection(collection)))
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
-    const bindings = validated.some(page => /\{\{entity:|ref\(["']entity:|<(?:Value|Reference)\b/.test(page.text ?? snapshot.files.get(page.file)?.text ?? ""))
+    const bindings = validated.some(page => {
+      const text = page.text ?? snapshot.files.get(page.file)?.text ?? ""
+      return text.includes("{{entity:") || page.file.endsWith(".mdx") && /ref\(["']entity:|<(?:Value|Reference)\b/.test(text)
+    })
     const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
