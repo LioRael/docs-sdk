@@ -1,0 +1,43 @@
+bun.lock
+  s_82470075271117::t_99e642e17a1944 146
+content/pages/guide/authoring.mdx
+  s_82470075271117::t_b28bba1b9a3423 46,69-77
+packages/cli/package.json
+  s_82470075271117::t_69bec777af7b7c 63
+packages/cli/src/config.ts
+  s_82470075271117::t_1998c581af4be6 1
+packages/cli/src/folder-metadata.ts
+  s_82470075271117::t_0ef8327e1e870d 1-63
+packages/cli/src/navigation-edit.ts
+  s_82470075271117::t_78b18040dded7f 8-9,22,26
+packages/cli/src/project.ts
+  s_82470075271117::t_51768a411ad50b 1,93,104,108,110
+packages/cli/src/source-operations.ts
+  s_82470075271117::t_06a3a71da67f03 118-119,130-136
+packages/core/src/pages.ts
+  s_82470075271117::t_4fe5cc4ec234fc 193-195,197,202,204,206,226-230,254-257,269
+packages/site/src/config.ts
+  s_82470075271117::t_c566abb570ab50 1
+tests/git-source.test.ts
+  s_82470075271117::t_0c81ee05c479fd 135-144
+tests/navigation-edit.test.ts
+  s_82470075271117::t_59ae8995caa85f 47-77
+tests/progressive-start.test.ts
+  s_82470075271117::t_8d512b122db51e 16,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1d568fd7d3ef9e24ae4497ba355f3973ca955ff",
+  "prompts": {},
+  "sessions": {
+    "s_82470075271117": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235c7-bc35-7c40-af4c-25136032813d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
