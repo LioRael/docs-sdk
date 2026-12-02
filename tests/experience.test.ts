@@ -940,3 +940,24 @@ test("concurrent source dependency cycles reject without waiting on each other's
   const session = sourceSession(async () => { throw Error("no reads expected") }, [])
   await assert.rejects(session.select({ id: "cyclic", from: [a, b] }), { code: "DOCS_SOURCE_CYCLE" })
 })
+
+test("a configured discover/extract source validates its options and record schema and reads snapshot JSON", async () => {
+  const { defineSource } = await import("@docs-sdk-dev/core/authoring")
+  const strings: import("@docs-sdk-dev/core").StandardSchemaV1<string> = { "~standard": { version: 1 as const, vendor: "fixture", validate(value: unknown) {
+    return typeof value === "string" ? { value } : { issues: [{ message: "Expected a string" }] }
+  } } }
+  const inventory = defineSource({
+    id: "inventory", options: strings, record: strings,
+    async discover(path, context) {
+      const input = await context.read.json(path)
+      assert.ok(Array.isArray(input))
+      return input.map((value: string, index) => ({ id: String(index), source: path, value }))
+    },
+    extract(seed) { return seed.value },
+  })
+  const context = (text: string) => ({ scope: "inventory", read: async () => ({ text, revision: digest(text) }),
+    files: ["data.json"], glob: () => [], stat: async () => undefined })
+  assert.equal((await inventory("data.json")(context('["first"]')))[0]?.data, "first")
+  await assert.rejects(async () => inventory("data.json")(context("[false]")), { code: "DOCS_SOURCE_INVALID", location: { source: "data.json", field: "0" } })
+  await assert.rejects(async () => inventory("data.json")(context("oops")), { code: "DOCS_SOURCE_INVALID", location: { source: "data.json" } })
+})

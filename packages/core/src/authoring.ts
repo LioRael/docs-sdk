@@ -37,18 +37,34 @@ export interface SourceCollection<Data> {
   sortBy?: keyof Data & string
 }
 
+export interface SourceAdapterContext extends SourceContext {
+  read: ReadSource & { json(path: string): Promise<unknown> }
+}
+function adapterContext(context: SourceContext): SourceAdapterContext {
+  const read = Object.assign((path: string) => context.read(path), { async json(path: string): Promise<unknown> {
+    const file = await context.read(path)
+    try { return JSON.parse(file.text) } catch { throw new DocsError("DOCS_SOURCE_INVALID", "Expected valid JSON.", { source: path }) }
+  } })
+  return { ...context, read }
+}
+
 type Seed = { id: string; source: string; title?: string }
 type Discovery<Item extends Seed, Data> = {
+  options?: never
   id: string
-  discover(context: SourceContext): readonly Item[] | Promise<readonly Item[]>
-  extract(seed: Item, context: SourceContext): Data | Promise<Data>
+  discover(context: SourceAdapterContext): readonly Item[] | Promise<readonly Item[]>
+  extract(seed: Item, context: SourceAdapterContext): Data | Promise<Data>
 }
 type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & { title?: string; document?: PageInput }
 type Loader<Options, Data> = {
   id: string
   options: StandardSchemaV1<any, Options>
   record?: StandardSchemaV1<any, Data>
-  load(options: Options, context: SourceContext): { records: readonly LoadedRecord<Data>[] } | Promise<{ records: readonly LoadedRecord<Data>[] }>
+  load(options: Options, context: SourceAdapterContext): { records: readonly LoadedRecord<Data>[] } | Promise<{ records: readonly LoadedRecord<Data>[] }>
+}
+type ConfiguredDiscovery<Item extends Seed, Options, Data> = Omit<Loader<Options, Data>, "load"> & {
+  discover(options: Options, context: SourceAdapterContext): readonly Item[] | Promise<readonly Item[]>
+  extract(seed: Item, context: SourceAdapterContext): Data | Promise<Data>
 }
 async function sourceValue<T>(schema: StandardSchemaV1<any, T>, value: unknown, source: string, field: string) {
   const result = await schema["~standard"].validate(value)
@@ -61,16 +77,20 @@ async function sourceValue<T>(schema: StandardSchemaV1<any, T>, value: unknown, 
 }
 
 /** Discover and extract captured records, or configure a schema-validated, data-only loader. */
-export function defineSource<Item extends Seed, Data>(adapter: Discovery<Item, Data>): SourceInstance<Data>
+export function defineSource<Input, Item extends Seed, Options, Data>(adapter: ConfiguredDiscovery<Item, Options, Data> & { options: StandardSchemaV1<Input, Options> }): (options: Input) => SourceInstance<Data>
 export function defineSource<Input, Options, Data>(adapter: Loader<Options, Data> & { options: StandardSchemaV1<Input, Options> }): (options: Input) => SourceInstance<Data>
-export function defineSource<Item extends Seed, Options, Data>(adapter: Discovery<Item, Data> | Loader<Options, Data>): SourceInstance<Data> | ((options: any) => SourceInstance<Data>) {
-  if ("load" in adapter) return (options: unknown) => Object.assign(async (context: SourceContext) => {
+export function defineSource<Item extends Seed, Data>(adapter: Discovery<Item, Data>): SourceInstance<Data>
+export function defineSource<Item extends Seed, Options, Data>(adapter: Discovery<Item, Data> | Loader<Options, Data> | ConfiguredDiscovery<Item, Options, Data>): SourceInstance<Data> | ((options: any) => SourceInstance<Data>) {
+  if (adapter.options) return (options: unknown) => Object.assign(async (host: SourceContext) => {
+    const context = adapterContext(host)
     const config = await sourceValue(adapter.options, options, adapter.id, "options")
-    const { records } = await adapter.load(config, context)
+    const records = "load" in adapter ? (await adapter.load(config, context)).records :
+      await Promise.all((await adapter.discover(config, context)).map(async seed => ({ ...seed, data: await adapter.extract(seed, context) })))
     return Promise.all(records.map(async record => ({ ...record, title: record.title ?? record.id,
       data: adapter.record ? await sourceValue(adapter.record, record.data, record.source ?? adapter.id, record.id) : record.data })))
   }, { sourceId: adapter.id })
-  return Object.assign(async (context: SourceContext) => {
+  return Object.assign(async (host: SourceContext) => {
+    const context = adapterContext(host)
     const seeds = await adapter.discover(context)
     return Promise.all(seeds.map(async seed => ({
       ...seed, title: seed.title ?? seed.id, data: await adapter.extract(seed, context),
