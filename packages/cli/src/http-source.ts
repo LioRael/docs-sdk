@@ -3,8 +3,9 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
 
-type HttpSource = { kind: "http-json"; url: string; bearerEnv?: string }
-type Pin = { schemaVersion: 1; kind: "http-json"; source: string; url: string; sha256: string }
+type Pagination = { items: string; next: string; parameter: string }
+type HttpSource = { kind: "http-json"; url: string; bearerEnv?: string; timeoutMs?: number; pagination?: Pagination }
+type Pin = { schemaVersion: 1; kind: "http-json"; source: string; url: string; sha256: string; pagination?: Pagination; pages?: string[] }
 const limit = 16 * 1024 * 1024
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const invalid = (source: string, message: string) => new DocsError("DOCS_HTTP_SOURCE", message, { source })
@@ -16,12 +17,21 @@ function endpoint(name: string, spec: HttpSource) {
     || url.username || url.password || url.hash || url.search)
     throw invalid(name, "Use HTTPS or loopback HTTP with a credential-free endpoint path.")
   if (spec.bearerEnv !== undefined && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(spec.bearerEnv)) throw invalid(name, "Expected a bearer token environment variable name.")
+  if (spec.timeoutMs !== undefined && (!Number.isSafeInteger(spec.timeoutMs) || spec.timeoutMs <= 0 || spec.timeoutMs > 120_000))
+    throw invalid(name, "Expected timeoutMs between 1 and 120000.")
+  if (spec.pagination !== undefined && (!spec.pagination || ![spec.pagination.items, spec.pagination.next, spec.pagination.parameter]
+    .every(field => typeof field === "string" && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(field)) || spec.pagination.items === spec.pagination.next))
+    throw invalid(name, "Pagination requires an items field, a distinct next cursor field and a query parameter.")
   return url
 }
 function pin(name: string, spec: HttpSource, text: string): Pin {
   const value = JSON.parse(text)
   if (value?.schemaVersion !== 1 || value.kind !== "http-json" || value.source !== name || value.url !== endpoint(name, spec).href
     || typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) throw invalid(name, "The HTTP source lock differs from its declaration.")
+  if (value.pagination?.items !== spec.pagination?.items || value.pagination?.next !== spec.pagination?.next ||
+    value.pagination?.parameter !== spec.pagination?.parameter || (spec.pagination && (!Array.isArray(value.pages) ||
+    !value.pages.length || value.pages.length > 100 || value.pages.some((hash: unknown) => typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)))))
+    throw invalid(name, "The HTTP pagination declaration differs from its tracked lock.")
   return value
 }
 async function cached(root: string, expected: string) {
@@ -36,19 +46,9 @@ async function replace(path: string, bytes: Uint8Array | string) {
   } finally { await rm(candidate, { force: true }) }
 }
 
-export async function syncHttpSource(root: string, name: string, spec: HttpSource, action: "sync" | "restore",
-  checkConfig: () => Promise<void>) {
-  const url = endpoint(name, spec)
-  const file = name + ".http-lock.json", path = join(root, file)
-  const previous = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error })
-  if (action === "restore" && !previous) throw invalid(name, "Sync the HTTP source to create a tracked lock.")
-  const tracked = action === "restore" ? pin(name, spec, previous!) : undefined
-  const receipt = (sha256: string) => ({ source: name, lock: file, revision: sha256, files: 1, ownership: "upstream" })
-  if (tracked && await cached(root, tracked.sha256)) return receipt(tracked.sha256)
-  const token = spec.bearerEnv && process.env[spec.bearerEnv]
-  if (spec.bearerEnv && !token) throw invalid(name, "Set the configured bearer token environment variable before synchronization.")
+async function readPage(name: string, url: URL, token: string | undefined, signal: AbortSignal, remaining: number) {
   const response = await fetch(url, { headers: { Accept: "application/json", ...(token && { Authorization: "Bearer " + token }) },
-    redirect: "manual", signal: AbortSignal.timeout(30_000) })
+    redirect: "manual", signal })
   if (!response.ok || !response.body) {
     await response.body?.cancel()
     throw invalid(name, "The HTTP source returned status " + response.status + ".")
@@ -61,20 +61,58 @@ export async function syncHttpSource(root: string, name: string, spec: HttpSourc
       const { done, value } = await reader.read()
       if (done) break
       total += value.length
-      if (total > limit) { await reader.cancel(); throw invalid(name, "The HTTP snapshot exceeds 16 MiB.") }
+      if (total > remaining) { await reader.cancel(); throw invalid(name, "The HTTP snapshot exceeds 16 MiB.") }
       chunks.push(value)
     }
   } finally { reader.releaseLock() }
-  const bytes = Buffer.concat(chunks), sha256 = digest(bytes)
-  if (tracked && tracked.sha256 !== sha256) throw invalid(name, "The remote bytes differ from the tracked revision.")
-  try { JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } catch { throw invalid(name, "Expected a UTF-8 JSON response.") }
+  const bytes = Buffer.concat(chunks)
+  try { return { bytes, data: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) } }
+  catch { throw invalid(name, "Expected a UTF-8 JSON response.") }
+}
+
+export async function syncHttpSource(root: string, name: string, spec: HttpSource, action: "sync" | "restore",
+  checkConfig: () => Promise<void>) {
+  const url = endpoint(name, spec)
+  const file = name + ".http-lock.json", path = join(root, file)
+  const previous = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error })
+  if (action === "restore" && !previous) throw invalid(name, "Sync the HTTP source to create a tracked lock.")
+  const tracked = action === "restore" ? pin(name, spec, previous!) : undefined
+  const receipt = (sha256: string) => ({ source: name, lock: file, revision: sha256, files: 1, ownership: "upstream" })
+  if (tracked && await cached(root, tracked.sha256)) return receipt(tracked.sha256)
+  const token = spec.bearerEnv && process.env[spec.bearerEnv]
+  if (spec.bearerEnv && !token) throw invalid(name, "Set the configured bearer token environment variable before synchronization.")
+  const signal = AbortSignal.timeout(spec.timeoutMs ?? 30_000)
+  const pageUrl = new URL(url)
+  const seen = new Set<string>()
+  const pages: string[] = [], rows: unknown[] = []
+  let remaining = limit
+  let bytes: Buffer
+  for (;;) {
+    const page = await readPage(name, pageUrl, token, signal, remaining)
+    remaining -= page.bytes.length
+    if (!spec.pagination) { bytes = page.bytes; break }
+    const { items, next, parameter } = spec.pagination
+    if (!page.data || !Object.hasOwn(page.data, items) || !Array.isArray(page.data[items]))
+      throw invalid(name, "A paginated response must contain the declared item array.")
+    for (const row of page.data[items]) rows.push(row)
+    pages.push(digest(page.bytes))
+    const cursor = Object.hasOwn(page.data, next) ? page.data[next] : undefined
+    if (cursor === null || cursor === undefined) { bytes = Buffer.from(JSON.stringify(rows)); break }
+    if (typeof cursor !== "string" || !cursor || seen.has(cursor) || pages.length >= 100)
+      throw invalid(name, "Expected a fresh string cursor within the 100-page limit.")
+    seen.add(cursor)
+    pageUrl.searchParams.set(parameter, cursor)
+  }
+  const sha256 = digest(bytes)
+  if (tracked && (tracked.sha256 !== sha256 || spec.pagination && JSON.stringify(tracked.pages) !== JSON.stringify(pages)))
+    throw invalid(name, "The remote bytes differ from the tracked revision.")
   await checkConfig()
   const current = await readFile(path, "utf8").catch(error => { if (error.code !== "ENOENT") throw error })
   if (current !== previous) throw new DocsError("DOCS_WRITE_CONFLICT", "Tracked source lock changed during synchronization.", { source: file })
   await mkdir(join(root, ".docs-sdk/http"), { recursive: true, mode: 0o700 })
   await replace(join(root, ".docs-sdk/http", sha256), bytes)
   if (action === "sync") {
-    const lock: Pin = { schemaVersion: 1, kind: "http-json", source: name, url: url.href, sha256 }
+    const lock: Pin = { schemaVersion: 1, kind: "http-json", source: name, url: url.href, sha256, ...(spec.pagination && { pagination: spec.pagination, pages }) }
     const text = JSON.stringify(lock, null, 2) + "\n"
     if (previous !== text) await replace(path, text)
   }

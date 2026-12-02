@@ -66,3 +66,45 @@ test("an authorized HTTP sync pins bytes and a fresh build reads selected articl
   await assert.rejects(sync, /status 302/)
   assert.equal(hits, 4)
 })
+
+test("cursor sync fixes an entire batch to one revision and preserves the old lock on page failures", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-paged-http-"))
+  const query = "private-fixture-cursor"
+  const observed: string[] = []
+  let mode = "normal"
+  const server = createServer((request, response) => {
+    const url = new URL(request.url!, "http://localhost")
+    observed.push(url.search)
+    if (mode === "stall") return
+    const last = url.searchParams.has("after")
+    if (last && mode === "fail") { response.writeHead(503).end(); return }
+    response.end(JSON.stringify({ articles: [{ id: last ? "second" : "first" }], next: !last || mode === "loop" ? query : null }))
+  }).listen(0, "127.0.0.1")
+  t.after(async () => { server.closeAllConnections(); server.close(); await rm(root, { recursive: true, force: true }) })
+  await once(server, "listening")
+  const address = server.address()
+  assert.ok(address && typeof address === "object")
+  const spec = { kind: "http-json", url: "http://127.0.0.1:" + address.port + "/posts",
+    pagination: { items: "articles", next: "next", parameter: "after" }, timeoutMs: 3000 }
+  const configure = () => writeFile(join(root, "docs.sources.json"), JSON.stringify({ schemaVersion: 1, sources: { cms: spec } }))
+  await configure()
+  const update = () => updateGitSource(root, "cms", "sync")
+  const first = await update()
+  const lockPath = join(root, first.lock)
+  const lock = await readFile(lockPath, "utf8")
+  assert.deepEqual(observed, ["", "?after=" + query])
+  assert.equal(lock.includes(query), false)
+  assert.equal(JSON.parse(lock).pages.length, 2)
+  assert.deepEqual(JSON.parse((await capture(root)).files.get("sources/cms/snapshot.json")!.text), [{id:"first"},{id:"second"}])
+  for (const [failure, message] of [["loop", /fresh string cursor/], ["fail", /status 503/]] as const) {
+    mode = failure
+    await assert.rejects(update, message)
+    assert.equal(await readFile(lockPath, "utf8"), lock)
+  }
+  mode = "stall"
+  spec.timeoutMs = 50
+  await configure()
+  await assert.rejects(update, { name: "TimeoutError" })
+  assert.equal(await readFile(lockPath, "utf8"), lock)
+  assert.equal((await updateGitSource(root, "cms", "restore")).revision, first.revision)
+})
