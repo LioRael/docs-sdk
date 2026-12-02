@@ -75,7 +75,7 @@ test("an independent host navigates the public tree by keyboard and tracks async
 test("an embedded outline tracks the visible heading when an earlier panel replaces the active panel", async ({ page }) => {
   const origin = "https://outline.test"
   await page.route(`${origin}/scroll-spy.js`, route => route.fulfill({ contentType: "text/javascript",
-    path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/solid/scroll-spy")) }))
+    path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy")) }))
   await page.route(`${origin}/`, route => route.fulfill({ contentType: "text/html", body: `<!doctype html><title>Panel outline</title><main>
     <button>Change panel</button><nav><a href="#first">First</a> <a href="#last">Last</a></nav>
     <article style="height:160px;overflow:auto"><section><h2 id="first">First</h2></section>
@@ -145,7 +145,7 @@ test("the Site sidebar keeps named placements and their keyboard disclosure acro
 test("an embedded outline follows a resized pane and retargeted links without selecting a neighboring document", async ({page}) => {
   const origin = "https://embedded-outline.test"
   await page.route(origin + "/spy.js", route => route.fulfill({contentType:"text/javascript",
-    path:fileURLToPath(import.meta.resolve("@docs-sdk-dev/solid/scroll-spy"))}))
+    path:fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy"))}))
   await page.route(origin + "/", route => route.fulfill({contentType:"text/html",body:`<!doctype html>
     <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other{position:fixed;top:0}</style>
     <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
