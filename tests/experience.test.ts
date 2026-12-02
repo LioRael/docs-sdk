@@ -5,7 +5,7 @@ import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import test from "node:test"
 import { defineCollection, doc, extendTemplate, legacyPages } from "@docs-sdk-dev/core/authoring"
-import { componentTemplate, components } from "@docs-sdk-dev/typescript"
+import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
 import { openDocs } from "@docs-sdk-dev/reader"
 import { capture, digest, loadProject, project } from "../packages/cli/src/project.ts"
@@ -462,7 +462,7 @@ test("a real installed library's README and declarations open as attributed thir
   const output = await mkdtemp(join(tmpdir(), "docs-adapted-"))
   t.after(() => rm(output, { recursive: true, force: true }))
   const options = { from: resolve("."), package: "picocolors", version: "1.1.1", provider: "consumer-handbook", output,
-    sources: [{ name: "readme", path: "README.md", kind: "markdown" }, { name: "colors", path: "types.d.ts", kind: "declaration" }] as const }
+    sources: [{ name: "readme", path: "README.md", kind: "markdown" }, typescriptDeclarations({ name: "colors", path: "types.d.ts", exports: { formatter: "Formatter" } })] as const }
   const release = await adaptDependencyDocs(options)
   assert.equal(release.status, "published")
   const opened = await openDocumentModule(release.inventoryRevision, release.software, { sha256: digest, readBytes: path => readFile(join(release.directory, path)) })
@@ -475,6 +475,15 @@ test("a real installed library's README and declarations open as attributed thir
     assert.equal(result.adaptation?.source.sha256, digest(await readFile(resolve("node_modules/picocolors", source.path))))
     assert.match(result.value.markdown, /picocolors@1.1.1/)
   }
+  const fact = await opened.readExport("formatter")
+  assert.equal(fact.status, "exact")
+  assert.equal(fact.kind, "entity")
+  assert.equal(fact.adaptation?.provider, options.provider)
+  assert.deepEqual(fact.value.provenance[0].range, { start: 1, end: 1 })
+  assert.equal(fact.value.provenance[0].evidence, "extracted")
+  assert.match((fact.value.data as { declaration: string }).declaration, /input: string \| number/)
+  assert.equal((await adaptDependencyDocs({ ...options, sources: [typescriptDeclarations({ name: "colors", path: "types.d.ts",
+    exports: { missing: "UnknownColor" } })] })).reason, "facts-missing")
   assert.equal((await adaptDependencyDocs({ ...options, version: "0.0.1" })).reason, "version-mismatch")
   assert.equal((await adaptDependencyDocs({ ...options, sources: [{ name: "missing", path: "missing.md", kind: "markdown" }] })).reason, "sources-missing")
 })

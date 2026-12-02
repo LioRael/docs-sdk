@@ -127,11 +127,12 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       dimensions = readingContext(pinned.manifest.preferences, dimensions)
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const, export: name }
       const target = module.exports[name]!
+      const attribution = module.adaptation && { provider: module.adaptation.provider, source: module.adaptation.sources[name]! }
       if ("entity" in target) {
         if (!facts) throw new Error("Public fact requires a semantic index.")
         const result = await facts.resolve(target.entity, dimensions)
         if (result.status !== "exact") return result
-        return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value }
+        return { status: "exact" as const, kind: "entity" as const, software, inventoryRevision, export: name, entity: target.entity, value: result.value, ...(attribution && { adaptation: attribution }) }
       }
       const result = pinned.reader.resolveCompatible({ scope: target.scope, id: target.id, dimensions })
       if (result.status !== "exact") return result
@@ -139,7 +140,7 @@ export async function openDocumentModule(inventoryRevision: string, software: Do
       if (!value) throw new Error(`Missing published export ${name}.`)
       const path = target.section === undefined ? result.value.markdown : result.value.sections.find(section => section.id === target.section)!.markdown
       return { status: "exact" as const, kind: "markdown" as const, software, inventoryRevision, export: name,
-        ...(module.adaptation && { adaptation: { provider: module.adaptation.provider, source: module.adaptation.sources[name]! } }),
+        ...(attribution && { adaptation: attribution }),
         entity: target.section === undefined ? documentEntityId(target) : sectionEntityId(target, target.section),
         route: result.value.route, losses: (result.value.losses ?? []).filter(loss => target.section === undefined || loss.section === target.section),
         contentSha256: pinned.artifact(path).sha256, identity: result.value.identity, value }

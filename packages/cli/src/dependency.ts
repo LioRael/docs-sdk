@@ -13,6 +13,7 @@ export async function publishDocumentation(options: {
   /** Parent of content-addressed releases, e.g. the sidecar's docs/ directory. */
   output: string
   expectedSnapshot?: string
+  facts?: readonly import("@docs-sdk-dev/core").EntityInput[]
   adaptation?: DocumentModule["adaptation"]
   exports?: Record<string, DocumentExport>
   imports?: Record<string, ModuleImport>
@@ -28,7 +29,7 @@ export async function publishDocumentation(options: {
   const declaration = options.exports === undefined ? projectDefinition.module : options
   const module = decodeDocumentModule({ schemaVersion: 1, software: { name, version }, ...(options.adaptation && { adaptation: options.adaptation }), exports: declaration?.exports, imports: options.imports ?? declaration?.imports })
   const compiled = await project(snapshot, projectDefinition).compile()
-  const { index } = validateSemantics(compiled, projectDefinition)
+  const { index } = validateSemantics(compiled, options.facts?.length ? { ...projectDefinition, entities: [...projectDefinition.entities ?? [], ...options.facts] } : projectDefinition)
   const pages = new Map<string, Set<string | undefined>>()
   const entities = new Set<string>()
   for (const target of Object.values(module.exports)) {
