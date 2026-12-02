@@ -5,6 +5,7 @@ import type { ComponentValue, IslandActivation } from "@docs-sdk-dev/core"
 
 export interface IslandMount {
   context?: import("@docs-sdk-dev/core/context").ContextController
+  bindings?: Readonly<Record<string, {key: string; writable: boolean}>>
   signal: AbortSignal
   host: HTMLElement
   props: Record<string, ComponentValue>
@@ -47,6 +48,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       const inline = wrapper.tagName === "SPAN"
       try {
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
+        const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings ? JSON.parse(wrapper.dataset.docsBindings) : undefined
         const mount = await registry[name]!()
         if (signal.aborted || !root.contains(wrapper)) return
         const doc = wrapper.ownerDocument
@@ -55,7 +57,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         if (options.agentConfirmation) host.dataset.agentConfirm = options.agentConfirmation(name)
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
-        const dispose = mount({ host, props, children, inline, signal, context: options.context?.(name) })
+        const dispose = mount({ host, props, children, inline, signal, bindings, context: options.context?.(name) })
         if (signal.aborted) { dispose(); return }
         const returnFocus = trigger !== undefined && doc.activeElement === trigger
         signal.addEventListener("abort", () => {

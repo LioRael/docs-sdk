@@ -39,3 +39,12 @@ test("providers declare stable references and report nested missing values and c
   assert.throws(() => resolveValue(value.compute("version"), { computed: {version: (_, read) => ({value: read(value.compute("version"))})} }, at), {code: "DOCS_VALUE_CYCLE", location: at})
   assert.throws(() => resolveValue(value.data("field"), {data: {}}, at), {code: "DOCS_VALUE_MISSING", location: at})
 })
+test("writable MDX bindings require site authorization at the actual source line", async () => {
+  const components = componentRegistry([{ name: "Slider", props: {value: {type: "number"}}, markdown: () => "Slider" }])
+  const compiler = createCompiler(async () => ({text: '\n<Slider bind:value="context.radius" />', revision: "v1"}), undefined, undefined, {
+    components, values: {context: {radius: 8}},
+    contextBridge: {keys: [{id: "radius", default: 8}], grants: {Slider: {read: ["radius"]}}},
+  })
+  await assert.rejects(compiler.page({id: "radius", scope: "guide", title: "Radius", file: "guide.mdx"}),
+    {code: "DOCS_CONTEXT_UNAUTHORIZED", location: {source: "guide.mdx", line: 2}})
+})

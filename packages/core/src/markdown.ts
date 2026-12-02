@@ -22,7 +22,8 @@ import { componentProps, type ComponentFramework, type IslandActivation, type Co
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
  * `fallback` keeps the compiled children for an island to mount with.
  */
-interface ComponentNode { example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
+type PropBindings = Record<string, { key: string; writable: boolean }>
+interface ComponentNode { bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
@@ -107,7 +108,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   // An island receives the compiled children; the projection is what readers see until it mounts.
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
-  return { type: "element", tagName, properties: { dataDocsComponent: component.name, ...(component.contentType && { dataDocsType: component.contentType }), dataDocsProps: component.props,
+  return { type: "element", tagName, properties: { dataDocsComponent: component.name, ...(component.contentType && { dataDocsType: component.contentType }), dataDocsProps: component.props, ...(component.bindings && {dataDocsBindings: JSON.stringify(component.bindings)}),
     ...(component.island && { dataDocsIsland: "", ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
 } } as {}
 
@@ -134,8 +135,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -207,7 +208,7 @@ function isBlock(node: Node): node is Block {
     "paragraph", "table", "thematicBreak"].includes(node.type)
 }
 
-type Jsx = { type: string; name?: string | null; attributes?: { type: string; name?: string; value?: unknown }[]; children?: unknown[]; value?: string }
+type Jsx = { bindings?: PropBindings; type: string; name?: string | null; attributes?: { type: string; name?: string; value?: unknown }[]; children?: unknown[]; value?: string }
 const calloutLabels: Record<string, string> = { info: "Note", note: "Note", warn: "Warning", warning: "Warning",
   error: "Danger", danger: "Danger", success: "Tip", tip: "Tip", idea: "Tip" }
 
@@ -598,7 +599,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
+  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static", activation: definition.activation,
     children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
@@ -920,7 +921,7 @@ export type ResolveMdxFact = (entity: string, selector: string | undefined, pin:
 
 /** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
 export async function prepareIncludes(text: string, source: string, level: number, context: Record<string, string>, resolve?: ResolvePackageInclude, resolveDocument?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, components?: ComponentRegistry,
-  readValue?: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue, plainMarkdown = false) {
+  readValue?: (ref: ValueReference, line?: number) => import("./content-schema.js").JsonValue, plainMarkdown = false, authorizeBinding?: (component: string, key: string, line?: number) => void) {
   const tree = plainMarkdown ? parser.parse(text) : parseMdx(text)
   const receipts: IncludedMarkdown[] = []
   function bind(node: Node): Node {
@@ -933,12 +934,25 @@ export async function prepareIncludes(text: string, source: string, level: numbe
       if (node.type === "link" || node.type === "image" || node.type === "definition") node.url = project(node.url)
       if (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? "")) node.value = project(node.value)
       for (const attr of element.attributes ?? []) {
+        if (attr.name?.startsWith("bind:")) {
+          const ref = typeof attr.value === "string" && parseValueReference(attr.value)
+          if (!ref || ref.kind !== "context" || ref.select) throw new DocsError("DOCS_VALUE_BINDING", "Bind requires a writable context key.", {source, line})
+          authorizeBinding?.(name ?? "", ref.key, line)
+          const prop = attr.name.slice(5)
+          const bindings = element.bindings ??= Object.create(null)
+          bindings[prop] = {key: ref.key, writable: true}
+          attr.name = prop
+          attr.value = {type: "mdxJsxAttributeValueExpression", value: JSON.stringify(readValue(ref, line))}
+          continue
+        }
         const expression = attr.value as { type?: string; value?: string } | undefined
         if (expression?.type !== "mdxJsxAttributeValueExpression" || typeof expression.value !== "string") continue
         const literal = /^ref\(\s*("(?:[^"\\]|\\.)*")\s*\)$/.exec(expression.value.trim())
         if (!literal) continue
         const reference = parseValueReference(JSON.parse(literal[1]!))
         if (!reference) throw new DocsError("DOCS_VALUE_REFERENCE", "Invalid value expression " + expression.value, { source, line })
+        if (reference.kind === "context" && !reference.select && attr.name)
+          (element.bindings ??= Object.create(null))[attr.name] = {key: reference.key, writable: false}
         expression.value = JSON.stringify(readValue(reference, line))
       }
     }

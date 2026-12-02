@@ -85,6 +85,13 @@ test("MDX and template examples load the named exports and dispose each framewor
     await expect(page.getByRole("button", {name: "Second 0"})).toBeVisible()
     await page.locator(".playground-reset").click()
     await expect(page.getByRole("button", {name: "First 0"})).toBeVisible()
+    await staticPage.goto(new URL("/guide/binding/", server.url).href)
+    await expect(staticPage.getByText("VueReading fallback 8")).toBeVisible()
+    await page.goto(new URL("/guide/binding/", server.url).href)
+    const dial = page.getByRole("slider", {name: "Radius"})
+    await expect(dial).toHaveValue("8")
+    await dial.press("ArrowRight")
+    for (const name of ["React", "Solid", "Vue", "Svelte"]) await expect(page.getByText(name + " bound 9", {exact: true})).toBeVisible()
     expect(errors).toEqual([])
   } finally {
     await noScript.close()

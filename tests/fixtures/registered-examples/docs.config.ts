@@ -1,4 +1,4 @@
-import { defineExample, schema, source } from "@docs-sdk-dev/core"
+import { defineComponent, defineExample, schema, source } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const examples = (["solid", "react", "vue", "svelte"] as const).map(framework => defineExample({
@@ -13,11 +13,20 @@ const templateExamples = examples.map(asset => asset.example.framework === "reac
     execution: { framework: "react" }, markdown: asset.markdown!, context: asset.example.context })
   : asset)
 
+const readers = [
+  {name: "ReactReading", framework: "react", web: source.module("site/bindings.tsx", {export: "ReactReading"})},
+  {name: "SolidReading", framework: "solid", web: "site/solid-reading.tsx"},
+  {name: "VueReading", framework: "vue", web: "site/vue-reading.vue"},
+  {name: "SvelteReading", framework: "svelte", web: "site/svelte-reading.svelte"},
+] as const
 export default defineConfig({
+  components: [defineComponent({name: "Dial", framework: "react", web: source.module("site/bindings.tsx", {export: "Dial"}), props: {value: {type: "number"}}, markdown: ({props}) => "Dial " + props.value}),
+    ...readers.map(reader => defineComponent({...reader, props: {radius: {type: "number"}}, markdown: ({props}) => reader.name + " fallback " + props.radius}))],
   examples: [...examples, defineExample({id: "controlled", source: source.module("site/react.tsx", {export: "Counter"}), execution: {framework: "react"},
     markdown: "Portable controlled counter.", propsSchema: schema.object({label: schema.string()}), initialProps: {label: "First"} })],
-  site: {context: { keys: [{id: "radius", default: 8}], grants: Object.fromEntries(examples.map(({example}) =>
-    [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])) }},
+  site: {context: { keys: [{id: "radius", default: 8}], grants: { ...Object.fromEntries(examples.map(({example}) =>
+    [example.id, {read: ["radius"], ...(example.id === "react-counter" && {write: ["radius"]})}])),
+    ...Object.fromEntries(readers.map(reader => [reader.name, {read: ["radius"]}])), Dial: {read: ["radius"], write: ["radius"]} } }},
   collections: [{
     id: "examples", scope: "reference",
     load: () => [{ id: "counters", title: "Generated counters", data: {} }],

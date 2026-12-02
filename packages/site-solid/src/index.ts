@@ -84,12 +84,13 @@ function Children({ nodes, inline }) {
 }
 export function mount(Component, props, nodes, host, inline) {
   const root = createRoot(host)
-  root.render(createElement(Component, props, nodes.length ? createElement(Children, { nodes, inline }) : undefined))
-  return () => root.unmount()
+  const update = input => root.render(createElement(Component, input, nodes.length ? createElement(Children, { nodes, inline }) : undefined))
+  update(props)
+  return Object.assign(() => root.unmount(), { update })
 }
 `,
   // The children are the default slot.
-  vue: `import { createApp, h, onMounted, ref } from "vue"
+  vue: `import { createApp, h, onMounted, ref, shallowRef } from "vue"
 const Children = {
   props: ["nodes", "inline"],
   setup(props) {
@@ -99,21 +100,28 @@ const Children = {
   },
 }
 export function mount(Component, props, nodes, host, inline) {
-  const app = createApp({ render: () => h(Component, props, nodes.length ? { default: () => h(Children, { nodes, inline }) } : undefined) })
+  const current = shallowRef(props)
+  const app = createApp({ render: () => h(Component, current.value, nodes.length ? { default: () => h(Children, { nodes, inline }) } : undefined) })
   app.mount(host)
-  return () => app.unmount()
+  return Object.assign(() => app.unmount(), { update: input => { current.value = input } })
 }
 `,
   // The children are the \`children\` snippet, which a component renders with {@render children?.()}.
   svelte: `import { createRawSnippet, mount as mountComponent, unmount } from "svelte"
+import { writable, fromStore } from "svelte/store"
 export function mount(Component, props, nodes, host, inline) {
   const tag = inline ? "span" : "div"
   const children = nodes.length ? createRawSnippet(() => ({
     render: () => "<" + tag + ' data-docs-children-root="" style="display: contents"></' + tag + ">",
     setup(element) { element.replaceChildren(...nodes) },
   })) : undefined
-  const component = mountComponent(Component, { target: host, props: children ? { ...props, children } : props })
-  return () => { void unmount(component) }
+  const state = writable(props)
+  const current = fromStore(state)
+  const reactiveProps = {}
+  for (const key of Object.keys(props)) Object.defineProperty(reactiveProps, key, { enumerable: true, get: () => current.current[key] })
+  if (children) reactiveProps.children = children
+  const component = mountComponent(Component, { target: host, props: reactiveProps })
+  return Object.assign(() => { void unmount(component) }, { update: state.set })
 }
 `,
 }
