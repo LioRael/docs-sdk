@@ -1,0 +1,155 @@
+{
+  "pages": [
+    {
+      "id": "install",
+      "route": "/examples/cli/version/v1/locale/en/install/",
+      "scope": [
+        "examples",
+        "cli"
+      ],
+      "dimensions": {
+        "version": "v1",
+        "locale": "en"
+      },
+      "title": "Install the CLI for v1",
+      "source": "examples/cli/@version=v1/@locale=en/install.md",
+      "headings": [
+        {
+          "id": "section-example-version",
+          "text": "Example version",
+          "depth": 2
+        }
+      ],
+      "markdown": "/llms/examples/cli/version/v1/locale/en/install/index.md"
+    },
+    {
+      "id": "install",
+      "route": "/examples/cli/version/v2/locale/ar/install/",
+      "scope": [
+        "examples",
+        "cli"
+      ],
+      "dimensions": {
+        "version": "v2",
+        "locale": "ar"
+      },
+      "title": "تثبيت واجهة سطر الأوامر",
+      "source": "examples/cli/@version=v2/@locale=ar/install.md",
+      "headings": [
+        {
+          "id": "section-التحقق-من-التثبيت",
+          "text": "التحقق من التثبيت",
+          "depth": 2
+        }
+      ],
+      "markdown": "/llms/examples/cli/version/v2/locale/ar/install/index.md"
+    },
+    {
+      "id": "install",
+      "route": "/examples/cli/version/v2/locale/en/install/",
+      "scope": [
+        "examples",
+        "cli"
+      ],
+      "dimensions": {
+        "version": "v2",
+        "locale": "en"
+      },
+      "title": "Install the CLI",
+      "source": "examples/cli/@version=v2/@locale=en/install.md",
+      "headings": [
+        {
+          "id": "section-example-version",
+          "text": "Example version",
+          "depth": 2
+        }
+      ],
+      "markdown": "/llms/examples/cli/version/v2/locale/en/install/index.md"
+    },
+    {
+      "id": "install",
+      "route": "/examples/cli/version/v2/locale/fr/install/",
+      "scope": [
+        "examples",
+        "cli"
+      ],
+      "dimensions": {
+        "version": "v2",
+        "locale": "fr"
+      },
+      "title": "Installer la CLI",
+      "source": "examples/cli/@version=v2/@locale=fr/install.md",
+      "headings": [
+        {
+          "id": "section-version-de-lexemple",
+          "text": "Version de l’exemple",
+          "depth": 2
+        }
+      ],
+      "markdown": "/llms/examples/cli/version/v2/locale/fr/install/index.md"
+    },
+    {
+      "id": "variants",
+      "route": "/reference/variants/",
+      "scope": [
+        "reference"
+      ],
+      "dimensions": {},
+      "title": "Document variants",
+      "source": "reference/variants.md",
+      "headings": [
+        {
+          "id": "section-stable-identity",
+          "text": "Stable identity",
+          "depth": 2
+        },
+        {
+          "id": "section-customize-public-urls",
+          "text": "Customize public URLs",
+          "depth": 2
+        },
+        {
+          "id": "section-available-combinations",
+          "text": "Available combinations",
+          "depth": 2
+        },
+        {
+          "id": "section-set-publication-defaults",
+          "text": "Set publication defaults",
+          "depth": 2
+        },
+        {
+          "id": "section-track-translations",
+          "text": "Track translations",
+          "depth": 2
+        },
+        {
+          "id": "section-check-required-editions",
+          "text": "Check required editions",
+          "depth": 2
+        },
+        {
+          "id": "section-publish-localized-alternates",
+          "text": "Publish localized alternates",
+          "depth": 2
+        },
+        {
+          "id": "section-translate-the-navigation-and-controls",
+          "text": "Translate the navigation and controls",
+          "depth": 2
+        },
+        {
+          "id": "section-configure-the-sidebar",
+          "text": "Configure the sidebar",
+          "depth": 2
+        },
+        {
+          "id": "section-switch-between-scopes",
+          "text": "Switch between scopes",
+          "depth": 2
+        }
+      ],
+      "markdown": "/llms/reference/variants/index.md"
+    }
+  ]
+}

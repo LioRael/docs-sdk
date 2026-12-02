@@ -506,6 +506,7 @@ async function captureConfig(root: string, inputs: Map<string, MigrationInput>) 
 
 /** Compute the reviewed output bytes from the same input strings that supplied diagnostics and link fixes. */
 async function prepareMigration(root: string, options: MigrationOptions & { expectedPlan?: string }) {
+  if (options.from === "lenso") return (await import("./lenso-migration.js")).prepareLensoMigration(root, options)
   const inputs = new Map<string, MigrationInput>()
   const assets = new Map<string, string>()
   const copies = new Map<string,GitBookAsset>()

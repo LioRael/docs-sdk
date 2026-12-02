@@ -1,10 +1,10 @@
 import { posix } from "node:path"
 import type { MigrationDiagnostic } from "./migrate.js"
 
-export const migrationFrameworks = ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra", "gitbook"] as const
+export const migrationFrameworks = ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra", "gitbook", "lenso"] as const
 export type MigrationFramework = typeof migrationFrameworks[number]
 export const defaultContentDirectory: Record<MigrationFramework, string> = {
-  fumadocs: "content/docs", mintlify: "docs", docusaurus: "docs", starlight: "src/content/docs", vitepress: "docs", nextra: "content", gitbook: ".",
+  fumadocs: "content/docs", mintlify: "docs", docusaurus: "docs", starlight: "src/content/docs", vitepress: "docs", nextra: "content", gitbook: ".", lenso: ".",
 }
 
 export function sourceUrl(framework: MigrationFramework, base: string, folder: string, filename: string, meta: Record<string, unknown>) {

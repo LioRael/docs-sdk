@@ -1,0 +1,104 @@
+import { translations } from "./examples/translations.ts"
+import { exampleComponents } from "./examples/component-reference.ts"
+import vue from "@vitejs/plugin-vue"
+import { svelte } from "@sveltejs/vite-plugin-svelte"
+import react from "@vitejs/plugin-react"
+import { definePlugin } from "lenso-docs/plugins"
+import { defineConfig } from "lenso-docs/config"
+import { commandReference, lensoExtension } from "lenso-docs/plugins/command-reference"
+import { codeModuleReference } from "lenso-docs/plugins/code-modules"
+import { openapi } from "lenso-docs/plugins/openapi"
+import { typescriptReference } from "lenso-docs/plugins/typescript"
+import { tokenReference } from "lenso-docs/plugins/tokens"
+
+export default defineConfig({
+  title: "Lenso Docs",
+  theme: { file: "examples/site/theme.tsx", styles: "examples/site/theme.css" },
+  requiredVariants: [{ scope: "examples/cli", id: "install", dimensions: { version: "v2", locale: "fr" } }],
+  translations,
+  dimensions: ["version", "locale", "framework"],
+  previewAdapters: { react: () => react(), vue: () => vue(), svelte: () => svelte() },
+  navigation: {
+    sidebar: { levels: ["group", "folder"] },
+    switchers: [
+      { label: "Documentation sections", depth: 1, as: "tabs", at: "header", mobile: { as: "select", at: "sidebar" } },
+      { label: "Reference section", depth: 2, scope: "reference", as: "select", at: "sidebar" },
+    ],
+  },
+  plugins: [
+    exampleComponents,
+    tokenReference({ source: "examples/tokens/site.tokens.json", description: "Color and spacing tokens with semantic aliases for documentation controls." }),
+  ],
+  scopes: {
+    guide: {
+      title: "Guides",
+      plugins: [definePlugin({
+        name: "guide-examples",
+        components: {
+          MdxCounter: {
+            module: "./packages/lenso-docs/src/solid/examples/mdx-counter.tsx",
+            editor: {
+              props: { type: "object", required: ["initial"], properties: {
+                initial: { type: "number", title: "Initial count", default: 0 },
+              }, additionalProperties: false },
+              children: "none",
+            },
+            agent({ props }) {
+              if (typeof props.initial !== "number") throw new Error("Supply the numeric initial count.")
+              return `The counter starts at ${props.initial}. Increase count adds one.`
+            },
+          },
+        },
+      })],
+    },
+    "examples/cli": { title: "CLI examples" },
+    reference: {
+      plugins: [definePlugin({
+        name: "reference-diagnostics",
+        diagnostics: [{
+          id: "DOCS_REFERENCE_SOURCE_MISSING",
+          check({ page }) {
+            return page.origin && !page.origin.sources.length ? [{
+              severity: "error",
+              message: "Generated reference pages must identify their source files.",
+              suggestion: "Declare sources on the collection entry.",
+              reference: "/guide/collections/#section-track-source-files",
+            }] : []
+          },
+        }],
+      })],
+    },
+    "reference/sdk/configuration": {
+      plugins: [typescriptReference({
+        source: "lenso-docs/config", scope: "", title: "Configuration API",
+        exports: ["defineConfig", "DocsConfig", "ThemePreset", "PreviewAdapter"],
+      })],
+    },
+    "reference/api": {
+      title: "API reference",
+      plugins: [openapi({ source: "packages/lenso-docs/examples/openapi/catalog.yaml", scope: "" })],
+    },
+    "reference/code": {
+      title: "Code modules",
+      plugins: [codeModuleReference({ source: "packages/lenso-docs/lenso.modules.toml", scope: "" })],
+    },
+    "reference/cli": {
+      title: "CLI reference",
+      plugins: [
+        commandReference({
+          executable: "lenso",
+          scope: "",
+          load: lensoExtension("packages/lenso-docs/extensions/lenso-cli/extension.toml"),
+        }),
+        commandReference({
+          name: "structured-command-reference",
+          executable: "lenso",
+          scope: "structured",
+          load: lensoExtension("packages/lenso-docs/extensions/lenso-cli/structured/extension.toml"),
+        }),
+      ],
+    },
+    "reference/cli/docs": { title: "Docs commands", sidebar: "folder" },
+    "reference/cli/structured": { title: "Structured Host", sidebar: "folder" },
+  },
+})
