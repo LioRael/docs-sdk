@@ -1,0 +1,78 @@
+import { DocsError, type Provenance, type ReadSource } from "./model.js"
+import { isProviderAssetPath, type ProviderAsset } from "./providers.js"
+import { resolveContext, type Context } from "./semantic.js"
+
+export interface BuildInput {
+  /** A semantic variant ID, stable across changes to its source path. */
+  key: string
+  file: string
+  text: string
+  context: Context
+  source: readonly Provenance[]
+}
+export interface BuildEntry {
+  entry: string
+  css?: readonly string[]
+  assets?: readonly string[]
+}
+export interface BuildProfile {
+  id: string
+  version: string
+  kind: string
+  match: Context
+  /** Lockfiles, plugin configuration and additional source modules consumed by this build. */
+  inputs?: readonly string[]
+  runtime?: Readonly<Record<string, string>>
+  build(group: readonly BuildInput[], inputs: ReadonlyMap<string, string>): Promise<{
+    files: readonly ProviderAsset[]
+    entries: Readonly<Record<string, BuildEntry>>
+  }>
+}
+export function defineBuildProfile(base: BuildProfile, overrides?: Partial<BuildProfile>): BuildProfile {
+  return overrides ? { ...base, ...overrides, match: { ...base.match, ...overrides.match },
+    inputs: [...new Set([...base.inputs ?? [], ...overrides.inputs ?? []])],
+    runtime: { ...base.runtime, ...overrides.runtime } } : base
+}
+export interface ResourceBundle extends BuildEntry {
+  profile: string
+  version: string
+  runtime: Readonly<Record<string, string>>
+  environment: Provenance[]
+}
+
+export function selectBuildProfile(profiles: readonly BuildProfile[], kind: string, context: Context) {
+  const matches = resolveContext(profiles.filter(profile => profile.kind === kind).map(profile => ({ context: profile.match, profile })), context)
+  if (matches.status === "ambiguous") throw new DocsError("DOCS_BUILD_PROFILE_AMBIGUOUS", "Multiple build profiles match this resource variant.", { field: kind })
+  if (matches.status === "exact") return matches.value.profile
+}
+
+export async function buildResourceGroups(provider: string, groups: Map<BuildProfile, BuildInput[]>, read: ReadSource) {
+  const assets: ProviderAsset[] = []
+  const bundles = new Map<string, ResourceBundle>()
+  for (const [profile, group] of groups) {
+    const paths = [...new Set(profile.inputs ?? [])].sort()
+    const captured = await Promise.all(paths.map(path => read(path)))
+    const environment = paths.map((source, index) => ({ source, revision: captured[index]!.revision }))
+    const output = await profile.build(group, new Map(paths.map((path, index) => [path, captured[index]!.text])))
+    const prefix = "resource-assets/" + provider + "/" + profile.id + "/"
+    const files = new Set<string>()
+    for (const file of output.files) {
+      if (!isProviderAssetPath(file.path) || files.has(file.path) || !(file.bytes instanceof Uint8Array))
+        throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "Expected unique relative asset paths and bytes.", { source: file.path })
+      files.add(file.path)
+      assets.push({ path: prefix + file.path, bytes: file.bytes })
+    }
+    function published(path: string) {
+      if (!files.has(path)) throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "Build entry references a missing output.", { source: path })
+      return prefix + path
+    }
+    if (group.length !== Object.keys(output.entries).length) throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "Expected one entry per compiled resource.", { source: profile.id })
+    for (const input of group) {
+      const entry = output.entries[input.key]
+      if (!entry) throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "The build omitted a resource.", { source: input.key })
+      bundles.set(input.key, { profile: profile.id, version: profile.version, runtime: { ...profile.runtime }, environment,
+        entry: published(entry.entry), css: entry.css?.map(published) ?? [], assets: entry.assets?.map(published) ?? [] })
+    }
+  }
+  return { assets, bundles }
+}

@@ -1,3 +1,5 @@
+export { defineBuildProfile, type BuildProfile, type BuildEntry, type BuildInput, type ResourceBundle } from "./resource-build.js"
+import { buildResourceGroups, selectBuildProfile, type BuildProfile, type BuildInput } from "./resource-build.js"
 import { validateContext, type ContextPolicy } from "@docs-sdk-dev/reader"
 import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
@@ -26,6 +28,7 @@ export interface ResourceExecution {
 }
 export interface ResourceProject {
   id: string
+  buildProfiles?: readonly BuildProfile[]
   policy?: ContextPolicy
   discover?: readonly ResourceDiscovery[]
   sources: readonly ResourceSource[]
@@ -105,6 +108,7 @@ export function createResourceResolver(project: ResourceProject) {
 }
 
 export interface MaterializedResource {
+  source: string
   text: string
   context: Context
   provenance: Provenance[]
@@ -141,7 +145,7 @@ export function createResourceRuntime(project: ResourceProject) {
         await step.validate?.(text, execution)
       }
       signal?.throwIfAborted()
-      return { text, context, provenance, steps: lineage }
+      return { source: source.source, text, context, provenance, steps: lineage }
     }
     // A caller with its own cancellation scope never cancels another caller's work.
     if (signal) return execute()
@@ -172,24 +176,49 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
   const requests = new Map<string, ResourceVariant>()
   for (const item of [...project.sources, ...project.targets]) requests.set(variantId(item.id, item.context), item)
   const inputs = new Set<string>()
+  const profiles = project.buildProfiles ?? []
+  const profileIDs = new Set<string>()
+  for (const profile of profiles) {
+    if (!/^[a-z0-9][a-z0-9._-]*$/i.test(project.id) || !/^[a-z0-9][a-z0-9._-]*$/i.test(profile.id) || !profile.version || profileIDs.has(profile.id))
+      throw problem(profile.id, "Build profiles need a unique path-safe ID, a version and a path-safe provider ID.")
+    profileIDs.add(profile.id)
+  }
   for (const target of requests.values()) {
     const plan = runtime.plan(target)
     if (!("source" in plan)) continue // Inspection can explain a planned failure before a build.
+    const selected = selectBuildProfile(profiles, target.id.split(":")[0]!, plan.context)
+    for (const path of selected?.inputs ?? []) inputs.add(path)
     inputs.add(plan.source.source)
     for (const name of plan.steps) for (const path of project.steps.find(step => step.id === name)!.inputs ?? []) inputs.add(path)
   }
-  return { resources: project, id: project.id, revision: canonicalJson([project.policy ?? null, project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
-    inputs: [...inputs].sort(), declaration: { outputs: ["entities"] },
+  return { resources: project, id: project.id, revision: canonicalJson([profiles.map(({ build, ...metadata }) => metadata), project.policy ?? null, project.sources, project.targets, project.steps.map(({ transform, validate, supports, ...spec }) => spec)]),
+    inputs: [...inputs].sort(), declaration: { outputs: profiles.length ? ["entities", "assets"] : ["entities"] },
     async collect(read) {
       const entities: EntityInput[] = []
+      const groups = new Map<BuildProfile, BuildInput[]>()
       const published = new Set<string>()
       for (const request of requests.values()) {
-        const { context, text, steps, provenance } = await runtime.materialize(request, read)
+        const { source, context, text, steps, provenance } = await runtime.materialize(request, read)
         const key = variantId(request.id, context)
         if (published.has(key)) continue
         published.add(key)
-        entities.push({ id: request.id, type: request.id.split(":")[0]!, context, data: { text, steps }, provenance })
+        const kind = request.id.split(":")[0]!
+        const profile = selectBuildProfile(profiles, kind, context)
+        if (profile) {
+          const group = groups.get(profile) ?? []
+          group.push({ key, context, text, file: source, source: provenance })
+          groups.set(profile, group)
+        }
+        entities.push({ id: request.id, type: kind, context, data: { text, steps }, provenance })
       }
-      return { recordFactRevisions: true, entities }
+      const { assets, bundles } = await buildResourceGroups(project.id, groups, read)
+      for (const entity of entities) {
+        const bundle = bundles.get(variantId(entity.id, entity.context))
+        if (bundle) {
+          entity.data = { ...(entity.data as { text: string; steps: MaterializedResource["steps"] }), bundle }
+          entity.provenance = [...entity.provenance, ...bundle.environment]
+        }
+      }
+      return { recordFactRevisions: true, entities, assets }
     } }
 }

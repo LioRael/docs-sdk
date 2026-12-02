@@ -115,3 +115,36 @@ test("sparse named profiles and compatibility rules distinguish an illegal combi
   assert.equal(resources.plan({ ...request, context: { framework: "vue", style: "tokens" } }).status, "unavailable")
   assert.equal(resources.plan({ ...request, context: { framework: "vue", style: "css" } }).status, "incompatible")
 })
+
+test("the Site profile publishes executable Vite entries, styles and pinned build inputs only for matched variants", async t => {
+  const directory = resolve(".docs-sdk")
+  await mkdir(directory, { recursive: true })
+  const root = await mkdtemp(join(directory, "resource-bundle-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content"), { recursive: true })
+  await writeFile(join(root, "content/accent.css"), ".example { color: rebeccapurple }")
+  await writeFile(join(root, "content/message.ts"), 'import "./accent.css"; export const message: string = "built by profile"')
+  await writeFile(join(root, "docs.config.ts"), `
+import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
+import { publish } from "@docs-sdk-dev/cli/config"
+export default { publication: { targets: [publish.semantic()] }, providers: [resourceProvider({
+  id:"demo", steps:[], targets:[],
+  sources:[{id:"example:message",context:{framework:"web"},source:"content/message.ts"}],
+  buildProfiles:[viteBuildProfile({id:"web",version:"1",kind:"example",match:{framework:"web"},inputs:["content/accent.css"]}),
+    {id:"absent",version:"1",kind:"example",match:{framework:"other"},inputs:["missing.txt"],build(){throw Error("unused profile ran")}}]
+})] }`)
+  const build = await buildSite(root)
+  const pinned = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: path => readFile(join(root, build.directory, path)) })
+  assert.ok(pinned.manifest.semantic)
+  const result = await createSemanticLoader(pinned.manifest.semantic, pinned.readText).resolve("example:message", { framework: "web" })
+  assert.equal(result.status, "exact")
+  if (result.status !== "exact") return
+  const { bundle } = result.value.data as { bundle: import("@docs-sdk-dev/core/resources").ResourceBundle }
+  assert.equal(bundle.profile, "web")
+  assert.equal(bundle.environment[0]?.revision, digest(".example { color: rebeccapurple }"))
+  assert.equal(bundle.css?.length, 1)
+  assert.match(await pinned.readText(bundle.css![0]!), /\.example/)
+  const code = await pinned.readText(bundle.entry)
+  assert.equal((await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"))).message, "built by profile")
+})

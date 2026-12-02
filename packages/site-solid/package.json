@@ -21,6 +21,10 @@
     "assets"
   ],
   "exports": {
+    "./build-profile": {
+      "types": "./dist/build-profile.d.ts",
+      "default": "./dist/build-profile.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
