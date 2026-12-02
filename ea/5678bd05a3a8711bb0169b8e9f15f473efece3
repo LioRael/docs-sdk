@@ -1,0 +1,28 @@
+packages/reader/src/module.ts
+  s_c86777ada0407e::t_f16212389ae624 12,26-33,85,139
+packages/cli/src/dependency.ts
+  s_c86777ada0407e::t_f16212389ae624 4,16,29,99-100
+tests/experience.test.ts
+  s_c86777ada0407e::t_0268a58672abc2 422-439,441-444
+  s_c86777ada0407e::t_b120d059a10b09 440
+packages/cli/src/dependency-adapter.ts
+  s_c86777ada0407e::t_f16212389ae624 1-55
+packages/cli/README.md
+  s_c86777ada0407e::t_fd211310c7d56e 38-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea5678bd05a3a8711bb0169b8e9f15f473efece3",
+  "prompts": {},
+  "sessions": {
+    "s_c86777ada0407e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23524-2bea-7222-bc57-72344aa2d14e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
