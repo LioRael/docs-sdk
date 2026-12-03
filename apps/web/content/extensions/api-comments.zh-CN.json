@@ -466,5 +466,9 @@
   "Marks text inside a code block that annotates the code, such as a queried type, so copying leaves it out.": "标记代码块中用于注解代码的文本（如查询的类型），复制时会排除这些文本。",
   "The text a reader copies from a rendered code block: its code, without annotations.": "读者从渲染后的代码块复制的文本：只有代码，不含注解。",
   "Run `next dev` over a publication that rebuilds as project inputs change. Each build is announced to open pages,\nand pages that render `DocsDevRefresh` from `@docs-sdk-dev/next/server` refresh in place.": "运行 `next dev`，并在项目输入变化时重新构建发布物。每次构建都会通知已打开的页面，渲染了 `@docs-sdk-dev/next/server` 中 `DocsDevRefresh` 的页面会原地刷新。",
-  "Refresh open pages in place after `devNext` rebuilds the publication. Render it once in the root layout. It renders\nnothing in production or outside `devNext`, and production builds leave its client code out.": "`devNext` 重新构建发布物后，原地刷新已打开的页面。在根布局中渲染一次。在生产环境或 `devNext` 之外不渲染任何内容，生产构建也不包含它的客户端代码。"
+  "Refresh open pages in place after `devNext` rebuilds the publication. Render it once in the root layout. It renders\nnothing in production or outside `devNext`, and production builds leave its client code out.": "`devNext` 重新构建发布物后，原地刷新已打开的页面。在根布局中渲染一次。在生产环境或 `devNext` 之外不渲染任何内容，生产构建也不包含它的客户端代码。",
+  "A queried type or an expected error, shown under its line and indented to its column.": "查询的类型或预期的错误，显示在所在行下方，并缩进到对应列。",
+  "A run of one code token, with the type a reader can see for it and whether an expected error covers it.": "一个代码词法单元中的一段文本，附带读者可以看到的类型，以及是否被预期的错误覆盖。",
+  "Split annotated code into lines of runs a renderer can wrap: each run has at most one type and one error state.\n`tokens` are the highlighted tokens of each line, whose text joins to that line; without them each line is one run.": "把带注解的代码拆成多行文本段，供渲染器包装：每段最多带一个类型和一种错误状态。\n`tokens` 是每行高亮后的词法单元，拼接起来等于该行文本；不传时每行是一段。",
+  "Enable the tooltip for every Twoslash block in the document, including blocks this call has not seen before.\nCalls share one tooltip; it is removed when every caller's signal has aborted.": "为文档中的每个 Twoslash 代码块启用类型提示框，包括本次调用之前未见过的代码块。\n多次调用共用同一个提示框；所有调用方的 signal 都中止后，提示框会被移除。"
 }

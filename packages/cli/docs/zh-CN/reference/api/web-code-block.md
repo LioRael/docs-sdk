@@ -4,6 +4,16 @@
 
 从 `@docs-sdk-dev/web/code-block` 导入。完整签名见已安装入口的 TypeScript 声明。
 
+### AnnotatedCodeLine
+
+### AnnotatedCodeNote
+
+查询的类型或预期的错误，显示在所在行下方，并缩进到对应列。
+
+### AnnotatedCodePiece
+
+一个代码词法单元中的一段文本，附带读者可以看到的类型，以及是否被预期的错误覆盖。
+
 ### CodeAnnotation
 
 显示代码中带说明（如类型或错误）的一段范围。偏移量以 UTF-16 码元计。
@@ -21,6 +31,11 @@
 在构建时注解代码块；返回 undefined 时保持原样。
 
 ### CodeSource
+
+### annotatedCodeLines
+
+把带注解的代码拆成多行文本段，供渲染器包装：每段最多带一个类型和一种错误状态。
+`tokens` 是每行高亮后的词法单元，拼接起来等于该行文本；不传时每行是一段。
 
 ### codeAnnotationAttribute
 

@@ -30,6 +30,22 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### CallbackRead
 
+### CodeAnnotation
+
+A range of the shown code with a message, such as a type or an error. Offsets are UTF-16 code units.
+
+### CodeAnnotationInput
+
+A fenced code block a code annotator may annotate. `meta` is the rest of the fence's info string.
+
+### CodeAnnotations
+
+Type information for one code block. Offsets index into `code`, the code readers see.
+
+### CodeAnnotator
+
+Annotate a code block at build time, or return undefined to leave it as it is.
+
 ### CodeSearchPolicy
 
 ### Collection

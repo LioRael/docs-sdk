@@ -170,6 +170,28 @@ test("Twoslash shows types in code blocks without changing the code readers copy
   await page.mouse.move(0, 0)
   await expect(tooltip).toBeHidden()
 
+  // Keyboard readers reach the types through one Tab stop per block and move between identifiers with arrow keys.
+  const identifiers = block.locator("[data-docs-type]")
+  await block.focus()
+  await page.keyboard.press("Tab")
+  await expect(identifiers.first()).toBeFocused()
+  await expect(block.locator('[data-docs-type][tabindex="0"]')).toHaveCount(1)
+  await expect(tooltip).toHaveText((await identifiers.first().getAttribute("data-docs-type"))!)
+  await page.keyboard.press("ArrowRight")
+  await expect(identifiers.nth(1)).toBeFocused()
+  await expect(identifiers.nth(1)).toHaveAttribute("aria-describedby", "docs-code-tooltip")
+  await expect(tooltip).toContainText((await identifiers.nth(1).getAttribute("data-docs-type"))!)
+  await page.keyboard.press("End")
+  await expect(identifiers.last()).toBeFocused()
+  await page.keyboard.press("Home")
+  await expect(identifiers.first()).toBeFocused()
+  await expect(identifiers.first()).toHaveAttribute("tabindex", "0")
+  await page.keyboard.press("Escape")
+  await expect(tooltip).toBeHidden()
+  await expect(identifiers.first()).toBeFocused()
+  await page.keyboard.press("Shift+Tab")
+  await expect(block).toBeFocused()
+
   const failing = page.locator("pre[data-docs-twoslash]").nth(1)
   await expect(failing.locator("[data-docs-code-error]")).toHaveText("count")
   await expect(failing.locator('[data-docs-code-note="error"]')).toContainText(

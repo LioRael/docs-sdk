@@ -12,6 +12,7 @@ import {
   type WebPublication,
 } from "@docs-sdk-dev/node/internal/web-publication"
 import { writePackageIslands } from "@docs-sdk-dev/node"
+import type { CodeAnnotator } from "@docs-sdk-dev/core"
 import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
@@ -24,6 +25,11 @@ const defaultPublication = ".docs-sdk/next-publication.json"
 interface NextPublicationOptions {
   privateOutput?: string
   nativeRoutes?: NativeRoutes
+  /**
+   * Annotates `twoslash` code blocks while the publication is prepared, such as `createTwoslashAnnotator()` from
+   * `@docs-sdk-dev/typescript/twoslash`. Pages then show types without running TypeScript on the server.
+   */
+  annotateCode?: CodeAnnotator
 }
 type PublicationOptions = NativeRoutes | NextPublicationOptions
 
@@ -42,12 +48,13 @@ export async function buildPublication(
 async function preparePublication(
   root: string,
   output: string,
-  { nativeRoutes, privateOutput }: NextPublicationOptions,
+  { nativeRoutes, privateOutput, annotateCode }: NextPublicationOptions,
   cache?: ReturnType<typeof createWebPublicationCache>,
 ) {
   return writeWebPublication(root, output, undefined, {
     privateOutput,
     cache,
+    annotateCode,
     async beforePublish(publication) {
       await verifyNativeWebInputs(root, publication)
       await prepareNativeViews(root, publication, nativeRoutes)

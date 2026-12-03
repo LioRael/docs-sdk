@@ -30,6 +30,22 @@
 
 ### CallbackRead
 
+### CodeAnnotation
+
+显示代码中带说明（如类型或错误）的一段范围。偏移量以 UTF-16 码元计。
+
+### CodeAnnotationInput
+
+代码注解器可以注解的围栏代码块。`meta` 是围栏信息字符串中语言之后的部分。
+
+### CodeAnnotations
+
+一个代码块的类型信息。偏移量指向 `code`，即读者看到的代码。
+
+### CodeAnnotator
+
+在构建时注解代码块；返回 undefined 时保持原样。
+
 ### CodeSearchPolicy
 
 ### Collection

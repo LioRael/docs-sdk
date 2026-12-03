@@ -489,6 +489,8 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [@docs-sdk-dev/web/choices](./zh-CN/reference/api/web-choices.md)
 - [@docs-sdk-dev/web/code-block](./reference/api/web-code-block.md)
 - [@docs-sdk-dev/web/code-block](./zh-CN/reference/api/web-code-block.md)
+- [@docs-sdk-dev/web/code-types](./reference/api/web-code-types.md)
+- [@docs-sdk-dev/web/code-types](./zh-CN/reference/api/web-code-types.md)
 - [@docs-sdk-dev/web/compiled-publication](./reference/api/web-compiled-publication.md)
 - [@docs-sdk-dev/web/compiled-publication](./zh-CN/reference/api/web-compiled-publication.md)
 - [@docs-sdk-dev/web/content-anchors](./reference/api/web-content-anchors.md)

@@ -135,6 +135,7 @@
 | [`@docs-sdk-dev/web/appearance`](web-appearance.md) |
 | [`@docs-sdk-dev/web/choices`](web-choices.md) |
 | [`@docs-sdk-dev/web/code-block`](web-code-block.md) |
+| [`@docs-sdk-dev/web/code-types`](web-code-types.md) |
 | [`@docs-sdk-dev/web/compiled-publication`](web-compiled-publication.md) |
 | [`@docs-sdk-dev/web/content-anchors`](web-content-anchors.md) |
 | [`@docs-sdk-dev/web/context-bridge`](web-context-bridge.md) |

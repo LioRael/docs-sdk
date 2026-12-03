@@ -41,3 +41,5 @@ React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-de
 启用相应 Solid 主题插件时，导入 `@docs-sdk-dev/solid/banner.css` 和 `@docs-sdk-dev/solid/page-actions.css`。组合方式见[外观指南](../site/appearance.md#组合插件)。
 
 [图片放大主题插件](../site/appearance.md#允许读者放大图片)使用 `@docs-sdk-dev/solid/image-zoom.css`。
+
+Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](../site/appearance.md#show-types-in-code-blocks)。

@@ -252,6 +252,7 @@
 - [@docs-sdk-dev/web/appearance](./reference/api/web-appearance.md)
 - [@docs-sdk-dev/web/choices](./reference/api/web-choices.md)
 - [@docs-sdk-dev/web/code-block](./reference/api/web-code-block.md)
+- [@docs-sdk-dev/web/code-types](./reference/api/web-code-types.md)
 - [@docs-sdk-dev/web/compiled-publication](./reference/api/web-compiled-publication.md)
 - [@docs-sdk-dev/web/content-anchors](./reference/api/web-content-anchors.md)
 - [@docs-sdk-dev/web/context-bridge](./reference/api/web-context-bridge.md)

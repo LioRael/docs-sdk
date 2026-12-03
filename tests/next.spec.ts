@@ -667,3 +667,33 @@ test("authored tabs preserve their server fallback and activate the matching hea
   await expect(page.getByRole("tab", { name: "Defaults" })).toHaveAttribute("aria-selected", "true")
   await expect(page.getByText("The default configuration is ready to use.")).toBeVisible()
 })
+
+test("Next renders Twoslash types prepared with its publication for pointer and keyboard readers", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
+  await page.goto(origin + "/guide/types")
+  const block = page.locator("pre[data-docs-twoslash]")
+  await expect(block).toContainText("^ const label: string")
+  const tooltip = page.getByRole("tooltip")
+  const latest = block.locator('[data-docs-type="const latest: Release"]').first()
+  await latest.scrollIntoViewIfNeeded()
+  await latest.hover()
+  await expect(tooltip).toHaveText("const latest: Release")
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toBeHidden()
+
+  const identifiers = block.locator("[data-docs-type]")
+  await block.focus()
+  await page.keyboard.press("Tab")
+  await expect(identifiers.first()).toBeFocused()
+  await expect(tooltip).toHaveText((await identifiers.first().getAttribute("data-docs-type"))!)
+  await page.keyboard.press("ArrowRight")
+  await expect(identifiers.nth(1)).toBeFocused()
+  await expect(identifiers.nth(1)).toHaveAttribute("aria-describedby", "docs-code-tooltip")
+
+  await page.getByRole("button", { name: "Copy code" }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'interface Release {\n  version: string\n}\nconst latest: Release = { version: "1.0.0" }\nconst label = `v${latest.version}`',
+  )
+})
