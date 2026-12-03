@@ -407,6 +407,18 @@ function allowedView(plan: AccessViewPlan, documents: readonly Document[], denie
     }
   }
 
+  let gatedReferences: Set<string> | undefined
+  function visibleReference(reference: string, context: Context) {
+    if (!gatedReferences) {
+      gatedReferences = new Set(plan.facts.map(({ entity }) => entity.id))
+      for (const document of documents) {
+        gatedReferences.add(documentEntityId(document.identity))
+        for (const section of document.sections) gatedReferences.add(sectionEntityId(document.identity, section.id))
+      }
+    }
+    return !gatedReferences.has(reference) || letsRead(reference, context)
+  }
+
   const selected = documents.flatMap((document, i): Document[] => {
     if (denied.has(docNode(i))) return []
     const { access: _access, accessOrigins: _origins, sections, entities: _entities, dimensionDeclarations: _axes,
@@ -423,6 +435,16 @@ function allowedView(plan: AccessViewPlan, documents: readonly Document[], denie
       // Generation targets can retain input values even when one projection is redacted.
       return [{ ...sectionData, artifacts: allowed, ...(generation && allowed.length === artifacts.length && { generation }) }]
     })
+    if (parts.some(section => section.artifacts.some(artifact => artifact.outline?.length))) {
+      const visibleAnchors = new Set(pageAnchors({ ...document, sections: parts }))
+      for (const section of parts) for (const artifact of section.artifacts) {
+        if (!artifact.outline) continue
+        artifact.outline = artifact.outline.map(({ parent, reference, ...entry }) => ({ ...entry,
+          ...(parent && visibleAnchors.has(parent) && { parent }),
+          ...(reference && visibleReference(reference, document.identity.dimensions) && { reference }),
+        }))
+      }
+    }
     const actions = plan.actions?.[document.key]
     const metadata = actions && Array.isArray(meta?.actions) ? { ...meta, actions: meta.actions.filter((_, index) =>
       !actions[index] || !denied.has(actions[index]!)) } : meta

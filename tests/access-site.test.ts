@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
-import { planAccessView, publicAccessView, requestAccessView, type EntityInput } from "@docs-sdk-dev/core"
+import { planAccessView, publicAccessView, requestAccessView, content, projectContent, semanticOutline, type Document, type EntityInput } from "@docs-sdk-dev/core"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { buildSite } from "../packages/site/src/build.ts"
@@ -50,6 +50,32 @@ test("an authorized graph preserves registered relations and hides their denied 
   const authorized = createWebPublicationView(await requestAccessView(plan, [], access, request), "fixture")
   assert.deepEqual(authorized.semantic.entities.map(entity => entity.id), ["symbol:generated", "symbol:inputs"])
   assert.deepEqual(authorized.semantic.relations.map(relation => relation.type), ["catalog/uses"])
+})
+
+test("outline links stay readable without disclosing a protected parent anchor or reference", async () => {
+  const access = defineAccess({ context: request => request.headers.has("authorization"), policies: { member: value => value } })
+  const identity = { scope: "guide", id: "outline", dimensions: {} }
+  const document: Document = {
+    identity, key: JSON.stringify([identity.scope, identity.id, []]), route: "/guide/outline/", title: "Outline",
+    sections: [
+      { id: "restricted-zone", title: "Restricted zone", access: ["member"], artifacts: [{ html: "<p>Hidden</p>", markdown: "Hidden", provenance: [] }] },
+      { id: "public", artifacts: [{ ...projectContent(content.group([{
+        ...content.paragraph("Visible notes"),
+        outline: { kind: "note", text: "Visible notes", level: 3, anchor: "notes", parent: "restricted-zone", reference: "symbol:private" },
+      }])), provenance: [] }] },
+    ],
+    mode: "template", provenance: [], omitted: [],
+  }
+  const entities: EntityInput[] = [{ id: "symbol:private", type: "symbol", data: { name: "private" }, provenance: [], access: ["member"] }]
+  const plan = planAccessView([document], { access, entities })!
+  const visible = publicAccessView(plan, [document]).documents
+  assert.deepEqual(semanticOutline(visible[0]!), [{ anchor: "notes", kind: "note", text: "Visible notes", level: 3, section: "public" }])
+  assert.doesNotMatch(JSON.stringify(createWebPublicationView(publicAccessView(plan, [document]), "fixture").manifest), /restricted-zone|symbol:private/)
+  const request = new Request("https://docs.example", { headers: { authorization: "fixture" } })
+  const authorized = await requestAccessView(plan, [document], access, request)
+  const note = semanticOutline(authorized.documents[0]!).find(entry => entry.anchor === "notes")
+  assert.equal(note?.parent, "restricted-zone")
+  assert.equal(note?.reference, "symbol:private")
 })
 
 test("the native Site splits public artifacts and reevaluates host sessions at every private surface", async t => {
