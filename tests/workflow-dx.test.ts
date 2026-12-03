@@ -61,6 +61,32 @@ test("new previews flat content and applies only a current, permitted review", a
   assert.match(text, /Discovered through content-directory/)
 })
 
+test("explain uses effective navigation and the public access view", async (t) => {
+  const { root, put } = await fixture(t)
+  await put("content/guide/_meta.json", '{"defaults":{"navigation":{"hidden":true}}}')
+  await put("content/guide/visible.md", "# Discoverable by route")
+  await put("content/private/_meta.json", '{"defaults":{"access":"member"}}')
+  await put("content/private/record.md", "# Confidential runbook")
+  await put(
+    "docs.config.ts",
+    `
+    import { defineAccess } from "@docs-sdk-dev/core"
+    export default { access: defineAccess({ context: () => ({}), policies: { member: () => false } }) }
+  `,
+  )
+  const hidden = await explainProject(root, { target: "/guide/visible/" })
+  assert.ok("navigation" in hidden && "defaults" in hidden)
+  assert.equal(hidden.navigation?.reason, "hidden-by-effective-metadata")
+  assert.ok(
+    hidden.defaults?.some(
+      ({ field, source }) => field === "navigation" && source === "content/guide/_meta.json",
+    ),
+  )
+  const denied = await explainProject(root, { target: "/private/record/" })
+  assert.equal(denied.status, "not-found")
+  assert.doesNotMatch(JSON.stringify(denied), /Confidential|content\/private/)
+})
+
 test("fix changes the parsed link destination and leaves prose and code intact", async (t) => {
   const { root, put } = await fixture(t)
   const source = "# Start\n\n[Current](/old/)\n\n`[Example](/old/)`\n"

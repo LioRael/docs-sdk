@@ -387,7 +387,10 @@ function discoveredProjectPages(
   candidate?: { file: string; text: string },
   allowDirectory = false,
   config?: ProjectDefinition["pageDiscovery"],
-  explicitFiles?: ReadonlySet<string>,
+  {
+    explicitFiles,
+    metadataOnly,
+  }: { explicitFiles?: ReadonlySet<string>; metadataOnly?: boolean } = {},
 ) {
   const standard = snapshotFiles(snapshot).filter(
     ({ source }) => !source || !explicitFiles?.has(source),
@@ -437,17 +440,21 @@ function discoveredProjectPages(
     files = [...files, ...candidateInput]
   }
   return discoverPages(
-    files.map((file) =>
-      candidate && candidate.file === (file.source ?? file.path)
-        ? { ...file, text: candidate.text }
-        : file,
-    ),
+    files
+      .filter(({ path }) => !metadataOnly || /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path))
+      .map((file) =>
+        candidate && candidate.file === (file.source ?? file.path)
+          ? { ...file, text: candidate.text }
+          : file,
+      ),
     pagesDirectory,
     { generated: true },
   )
 }
 export const pageTitles = (snapshot: Snapshot) =>
-  discoveredProjectPages(snapshot, undefined, plainDirectorySnapshots.has(snapshot)).titles
+  discoveredProjectPages(snapshot, undefined, plainDirectorySnapshots.has(snapshot), undefined, {
+    metadataOnly: true,
+  }).titles
 /** Site-wide configuration evaluated by the project, including the visible folder labels and effective redirects. */
 export function presentationRevision(
   site: ProjectDefinition["site"],
@@ -1321,7 +1328,7 @@ export function project(
     candidate,
     plainDirectoryProjects.has(definition),
     definition.pageDiscovery,
-    new Set(declaredPages.map(({ file }) => file)),
+    { explicitFiles: new Set(declaredPages.map(({ file }) => file)) },
   )
   const authoredPages = [
     ...discovery.pages.map(pageInput),

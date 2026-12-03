@@ -159,6 +159,16 @@ function formatWorkflow(command: string | undefined, value: Record<string, unkno
     if (value.source) lines.push("Source " + value.source)
     if (value.discovery) lines.push("Discovered through " + value.discovery)
     if (value.enabledBy) lines.push("Enabled through " + value.enabledBy)
+    if (value.theme) lines.push("Theme " + value.theme)
+    if (value.layout !== undefined) lines.push("Layout " + value.layout)
+    const context = value.context as
+      { dimensions: Record<string, string>; defaults: string[]; locked?: string[] } | undefined
+    if (context) {
+      const dimensions = Object.entries(context.dimensions).map(([key, value]) => key + "=" + value)
+      if (dimensions.length) lines.push("Edition " + dimensions.join(" · "))
+      if (context.defaults.length) lines.push("Context defaults " + context.defaults.join(", "))
+      if (context.locked?.length) lines.push("Context locks " + context.locked.join(", "))
+    }
     const template = value.template as { id?: string; source?: string } | undefined
     if (template?.id)
       lines.push("Template " + template.id + (template.source ? " · " + template.source : ""))
