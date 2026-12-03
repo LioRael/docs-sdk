@@ -123,15 +123,16 @@ export async function loadScopedContext() {
     for (const axis of here.state.definitions) {
       if (axis.kind === "preference" && axis.url === false) continue
       const override = overrides?.[axis.name]
+      const siteLocale = axis.name === "locale" && axis.owner.kind === "project"
+      const defaultLocale = siteLocale ? manifest.dimensionPolicy?.defaultLocale : undefined
       const value =
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
-        (axis.name === "locale" &&
-        next.dimensions.locale !== manifest.dimensionPolicy?.defaultLocale
+        (siteLocale && next.dimensions.locale !== defaultLocale
           ? next.dimensions.locale
           : undefined) ??
         here.identity.dimensions[axis.name] ??
-        (axis.name === "locale" ? manifest.dimensionPolicy?.defaultLocale : undefined) ??
+        defaultLocale ??
         (axis.contextKey &&
         !axis.persistence &&
         Object.hasOwn(manifest.preferences ?? {}, axis.name)
