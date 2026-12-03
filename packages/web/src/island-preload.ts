@@ -55,7 +55,8 @@ const priorities: Record<IslandPreloadReason, number> = { intent: 0, eager: 1, "
 const documents = new WeakMap<Document, ReturnType<typeof resourceQueue>>()
 
 function resourceQueue(document: Document) {
-  const cache = new Map<string, Promise<"failed" | "loaded">>()
+  const cache = new Set<string>()
+  const completed = new Map<string, HTMLLinkElement>()
   const pending: Job[] = []
   let active = 0
   let route: string | undefined
@@ -66,8 +67,7 @@ function resourceQueue(document: Document) {
       if (next < 0) return
       const job = pending.splice(next, 1)[0]!
       if (job.signal.aborted) { job.complete("canceled"); continue }
-      const existing = cache.get(job.key)
-      if (existing) { job.complete("reused"); continue }
+      if (cache.has(job.key)) { job.complete("reused"); continue }
       const { file } = job
       // Hints emitted by the host share the same browser request mode.
       const hinted = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"],link[rel="preload"][as="style"],link[rel="stylesheet"]'))
@@ -94,12 +94,21 @@ function resourceQueue(document: Document) {
         link.onload = () => finish("loaded")
         link.onerror = () => finish("failed")
       })
-      cache.set(job.key, request)
+      cache.add(job.key)
       active++
       document.head.append(link)
       void request.then(result => {
         active--
         if (result === "failed") cache.delete(job.key)
+        else {
+          completed.set(job.key, link)
+          if (completed.size > 128) {
+            const [key, oldest] = completed.entries().next().value!
+            oldest.remove()
+            completed.delete(key)
+            cache.delete(key)
+          }
+        }
         if (!job.signal.aborted) job.complete(result)
         drain()
       })
@@ -148,9 +157,7 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
   documents.set(document, queue)
   const scheduled = new Set<string>()
   const near = new Map<Element, () => void>()
-  const observer = win && typeof win.IntersectionObserver === "function" ? new win.IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) near.get(entry.target)?.()
-  }, { rootMargin: "800px" }) : undefined
+  let observer: IntersectionObserver | undefined
   signal.addEventListener("abort", () => { observer?.disconnect(); near.clear(); queue.cancel(signal) }, { once: true })
 
   const lifetimes = new WeakMap<AbortSignal, AbortSignal>()
@@ -213,14 +220,17 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
     const selected = policy === "auto" ? (activation === "manual" || activation === "interaction" ? "intent"
       : activation === "idle" ? "idle" : activation === "eager" || activation === "immediate" ? "eager" : "near-viewport") : policy
     if (selected === "eager") preload(resource, "eager", lifetime)
-    if (selected === "near-viewport" && observer) {
+    if (selected === "near-viewport" && typeof win.IntersectionObserver === "function") {
+      const nearObserver = observer ??= new win.IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) near.get(entry.target)?.()
+      }, { rootMargin: "800px" })
       near.set(wrapper, () => {
-        observer.unobserve(wrapper)
+        nearObserver.unobserve(wrapper)
         near.delete(wrapper)
         preload(resource, "near-viewport", lifetime)
       })
-      observer.observe(wrapper)
-      watchSignal.addEventListener("abort", () => { observer.unobserve(wrapper); near.delete(wrapper) }, { once: true })
+      nearObserver.observe(wrapper)
+      watchSignal.addEventListener("abort", () => { nearObserver.unobserve(wrapper); near.delete(wrapper) }, { once: true })
     }
     if (selected === "idle") {
       if (typeof win.requestIdleCallback === "function") {

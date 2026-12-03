@@ -14,6 +14,8 @@ export function activateContentIsland(wrapper: HTMLElement): Promise<void> | und
   return result
 }
 
+export type IslandState = "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"
+
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export interface IslandOptions {
   signal: AbortSignal
@@ -28,7 +30,7 @@ export interface IslandOptions {
   defaultPreload?: IslandPreload
   preloadBudget?: Partial<IslandPreloadBudget>
   onPreload?(event: IslandPreloadEvent): void
-  onState?(name: string, state: "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"): void
+  onState?(name: string, state: IslandState): void
   portalRoot?(wrapper: HTMLElement): Element | ShadowRoot
   activateLabel?(name: string): string
   agentConfirmation?(name: string): string
@@ -91,7 +93,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       preloader ??= createIslandPreloader(wrapper.ownerDocument, {signal, budget: options.preloadBudget, onEvent: options.onPreload})
       preloader.watch(wrapper, resource, preload, policy)
     }
-    function reportState(state: Parameters<NonNullable<IslandOptions["onState"]>>[1]) {
+    function reportState(state: IslandState) {
       const report = options.onState
       if (report) queueMicrotask(() => report(name, state))
     }
@@ -99,7 +101,10 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       const cached = prepared.get(load)
       if (cached) return cached
       reportState("preparing")
-      const pending = Promise.resolve().then(load).then(mount => {
+      const pending = Promise.resolve().then(() => {
+        signal.throwIfAborted()
+        return load()
+      }).then(mount => {
         if (!signal.aborted) reportState("prepared")
         return mount
       }).catch(error => {
