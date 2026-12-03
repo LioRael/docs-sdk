@@ -155,6 +155,11 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal)
   }
+  if (document.querySelector("[data-docs-ask-ai]")) {
+    const module = await import("./ask-ai.ts")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-banner-dismiss]")) {
     const module = await import("./banner.ts")
     if (signal.aborted) return

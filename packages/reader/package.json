@@ -28,6 +28,10 @@
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
     },
+    "./ask": {
+      "types": "./dist/ask.d.ts",
+      "default": "./dist/ask.js"
+    },
     "./composition": {
       "types": "./dist/composition.d.ts",
       "default": "./dist/composition.js"

@@ -86,6 +86,65 @@ export default defineTheme({ extends: verifiedExamplesTheme() })
 
 An example with several variants, such as one per framework, passes only when every variant does. By default readers see only passed examples. Set `show: ["passed", "failed", "stale"]` to also flag failed checks and checks made before the example or its environment changed. Readers then never take an outdated check for a current one. The badge reads the recorded facts, so it disappears when a change makes the record stale.
 
+## Answer questions with AI
+
+`askAiTheme` adds an Ask AI button to the corner of every page. It opens a dialog where readers ask a question about your documentation. Give it the endpoint that answers:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { askAiTheme } from "@docs-sdk-dev/solid/ask-ai"
+import "@docs-sdk-dev/solid/ask-ai.css"
+
+export default defineTheme({ extends: askAiTheme({ endpoint: "/api/ask" }) })
+```
+
+Docs SDK doesn't pick a model or hold an API key. Serve the endpoint with `createAskHandler` from `@docs-sdk-dev/reader/ask`. It takes an opened publication and a function that writes the answer. For each question, it finds the best-matching sections with the publication's search index and passes their Markdown to your function. It then returns the answer with links to those sections. This handler answers with Claude through the Anthropic SDK:
+
+```ts title="ask.ts"
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import Anthropic from "@anthropic-ai/sdk"
+import { openDocs } from "@docs-sdk-dev/reader"
+import { createAskHandler } from "@docs-sdk-dev/reader/ask"
+
+export async function openAskHandler(directory: string, inventoryRevision: string) {
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host: {
+      readBytes: (path) => readFile(join(directory, path)),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    },
+  })
+  const client = new Anthropic()
+  return createAskHandler({
+    docs,
+    async answer({ question, sources, signal }) {
+      const pages = sources
+        .map((source) => `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`)
+        .join("\n\n")
+      const response = await client.beta.messages.create(
+        {
+          model: "claude-opus-5-5",
+          max_tokens: 16000,
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          system:
+            "Answer questions about this product's documentation in plain text. Use only the pages provided. " +
+            "When they don't answer the question, say so.",
+          messages: [{ role: "user", content: `${pages}\n\nQuestion: ${question}` }],
+        },
+        { signal },
+      )
+      if (response.stop_reason === "refusal") return "I can't answer that question."
+      return response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("")
+    },
+  })
+}
+```
+
+The handler accepts `POST` requests and works in any server that uses the standard `Request` and `Response` objects, such as a Next.js route handler or Hono. It cites sections without their text. It reads only the publication's public sections, so content behind access rules never reaches the model. A dialog question carries the page's reading context, such as its language, and search uses it to choose sections. `limit` sets how many sections the handler passes (5 by default), and `maxQuestionLength` caps the question (500 characters by default). Answers appear as plain text, never as HTML. Readers without JavaScript don't see the button.
+
 ## Combine plugins
 
 Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:
