@@ -200,14 +200,18 @@ const stepsPlayground = defineExample({
   preload: "intent",
 })
 
+const playgroundFile = directory + "/playground.solid.tsx"
 const playground = defineExample({
   id: "framework-playground",
-  source: source.module(surfaces, { export: "PreviewLabel" }),
-  files: [surfaces],
+  source: source.module(playgroundFile, { export: "PlaygroundExample" }),
+  files: [playgroundFile],
   execution: { framework: "solid" },
-  markdown: "Edit the link label and reset it to Read the guide.",
-  propsSchema: schema.object({ label: schema.string() }),
-  initialProps: { label: "Read the guide" },
+  markdown: "Edit the link label or switch its destination between Hosts and Components.",
+  propsSchema: schema.object({
+    label: schema.string(),
+    destination: schema.enum(["Hosts", "Components"]),
+  }),
+  initialProps: { label: "Read the guide", destination: "Hosts" },
   preload: "intent",
 })
 

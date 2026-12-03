@@ -15,6 +15,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemText,
   SelectLabel,
   SelectTrigger,
   SelectValue,
@@ -173,52 +174,66 @@ function ExampleWorkspace(props: {
                   const value = () => editor().values()[control.name]
                   if (control.kind === "boolean")
                     return (
-                      <label class="control" data-kind="boolean">
-                        <span>{control.name}</span>
-                        <Switch
-                          checked={value() === true}
-                          onCheckedChange={(checked) => editor().set(control.name, checked)}
-                        >
-                          <SwitchThumb />
-                        </Switch>
+                      <label class="playground-row">
+                        <span class="playground-prop-name">{control.name}</span>
+                        <span class="playground-prop-value">
+                          <Switch
+                            checked={value() === true}
+                            onCheckedChange={(checked) => editor().set(control.name, checked)}
+                          >
+                            <SwitchThumb />
+                          </Switch>
+                        </span>
                       </label>
                     )
                   if (control.kind === "select") {
+                    const options = [...(control.options ?? [])]
                     return (
-                      <Select
-                        value={typeof value() === "string" ? (value() as string) : null}
-                        onValueChange={(next) => editor().set(control.name, next ?? undefined)}
-                        placeholder="—"
-                      >
-                        <SelectLabel>{control.name}</SelectLabel>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <For each={control.options ?? []}>
-                            {(option) => <SelectItem value={option}>{option}</SelectItem>}
-                          </For>
-                        </SelectContent>
-                      </Select>
+                      <div class="playground-row">
+                        <Select
+                          value={typeof value() === "string" ? (value() as string) : null}
+                          onValueChange={(next) => editor().set(control.name, next ?? undefined)}
+                          items={options}
+                          placeholder="—"
+                        >
+                          <SelectLabel class="playground-prop-name">{control.name}</SelectLabel>
+                          <span class="playground-prop-value">
+                            <SelectTrigger class="playground-select-trigger">
+                              <SelectValue />
+                            </SelectTrigger>
+                          </span>
+                          <SelectContent class="playground-select-panel" alignItemWithTrigger>
+                            <For each={options}>
+                              {(option) => (
+                                <SelectItem class="playground-select-option" value={option}>
+                                  <SelectItemText>{option}</SelectItemText>
+                                </SelectItem>
+                              )}
+                            </For>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     )
                   }
                   return (
-                    <Field class="control" data-kind={control.kind}>
-                      <FieldLabel>{control.name}</FieldLabel>
-                      <Input
-                        type={control.kind === "number" ? "number" : "text"}
-                        value={value() === undefined ? "" : String(value())}
-                        onValueChange={(text) =>
-                          editor().set(
-                            control.name,
-                            control.kind === "number"
-                              ? text === ""
-                                ? undefined
-                                : Number(text)
-                              : text,
-                          )
-                        }
-                      />
+                    <Field class="playground-row">
+                      <FieldLabel class="playground-prop-name">{control.name}</FieldLabel>
+                      <span class="playground-prop-value">
+                        <Input
+                          type={control.kind === "number" ? "number" : "text"}
+                          value={value() === undefined ? "" : String(value())}
+                          onValueChange={(text) =>
+                            editor().set(
+                              control.name,
+                              control.kind === "number"
+                                ? text === ""
+                                  ? undefined
+                                  : Number(text)
+                                : text,
+                            )
+                          }
+                        />
+                      </span>
                     </Field>
                   )
                 }}

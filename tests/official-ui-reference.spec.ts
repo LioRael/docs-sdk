@@ -61,6 +61,7 @@ test("the official Table opens the preview and offers source without props", asy
 test("the official Playground edits its live example through the shared props panel", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + components + "examples/playground/#interactive-preview")
   const frame = page.locator("[data-docs-example-frame]")
   await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toBeVisible()
@@ -68,7 +69,77 @@ test("the official Playground edits its live example through the shared props pa
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await props.click()
   await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open the docs")
-  await expect(frame.getByRole("link", { name: "Open the docs", exact: true })).toBeVisible()
+  const link = frame.getByRole("link", { name: "Open the docs", exact: true })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute("href", "/framework/hosts/")
+
+  const destination = frame.getByRole("combobox", { name: "destination", exact: true })
+  await expect(destination).toHaveText("Hosts")
+  const row = frame.locator(".playground-row").filter({
+    has: page.getByRole("combobox", { name: "destination", exact: true }),
+  })
+  const label = row.getByText("destination", { exact: true })
+  const { x: labelX, y: labelY, height: labelHeight } = (await label.boundingBox())!
+  const { x: triggerX, y: triggerY, height: triggerHeight } = (await destination.boundingBox())!
+  expect(triggerX).toBeGreaterThan(labelX)
+  expect(Math.abs(labelY + labelHeight / 2 - (triggerY + triggerHeight / 2))).toBeLessThan(1)
+
+  await destination.press("Enter")
+  const list = page.getByRole("listbox")
+  await expect(list.getByRole("option", { name: "Hosts", exact: true })).toBeVisible()
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await expect(list).toBeHidden()
+  await expect(destination).toHaveText("Components")
+  await expect(link).toHaveAttribute("href", "/framework/components/")
+  await frame.getByRole("button", { name: "Reset props", exact: true }).click()
+  await expect(destination).toHaveText("Hosts")
+  await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toHaveAttribute(
+    "href",
+    "/framework/hosts/",
+  )
+})
+
+test("the official prop select fills its inline cell and opens over its selected value", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto(base + components + "examples/playground/#interactive-preview")
+  const frame = page.locator("[data-docs-example-frame]")
+  await frame.getByRole("button", { name: "Props", exact: true }).click()
+  const trigger = frame.getByRole("combobox", { name: "destination", exact: true })
+  const triggerBounds = (await trigger.boundingBox())!
+  const cellBounds = (await frame
+    .locator(".playground-prop-value")
+    .filter({
+      has: page.getByRole("combobox", { name: "destination", exact: true }),
+    })
+    .boundingBox())!
+  await expect(trigger).toHaveCSS("border-top-width", "0px")
+  await expect(trigger).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  expect(triggerBounds.width).toBeGreaterThanOrEqual(cellBounds.width - 1)
+  expect(triggerBounds.height).toBe(cellBounds.height)
+
+  const list = page.getByRole("listbox", { name: "destination", exact: true })
+  for (const [current, next] of [
+    ["Hosts", "Components"],
+    ["Components", "Hosts"],
+  ] as const) {
+    await trigger.click()
+    const selected = list.getByRole("option", { name: current, selected: true, exact: true })
+    await expect(selected).toBeVisible()
+    const value = trigger.locator("[data-slot=select-value]")
+    const item = selected.locator("[data-slot=select-item-text]")
+    await expect
+      .poll(async () => {
+        const a = (await value.boundingBox())!
+        const b = (await item.boundingBox())!
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+      })
+      .toBeLessThan(1)
+    await list.getByRole("option", { name: next, exact: true }).click()
+    await expect(trigger).toHaveText(next)
+  }
 })
 
 test("the official Steps example switches between its live preview and actual source", async ({
@@ -95,6 +166,22 @@ test("the official Steps example switches between its live preview and actual so
   await expect(props).toHaveAttribute("aria-expanded", "false")
   await expect(start).toBeHidden()
   await props.click()
+  const rows = frame.locator(".playground-row")
+  await expect(rows).toHaveCount(2)
+  for (const row of await rows.all()) {
+    const { label, input, right } = await row.evaluate((element) => {
+      const label = element.querySelector(".playground-prop-name")!.getBoundingClientRect()
+      const input = element.querySelector("input")!.getBoundingClientRect()
+      return {
+        label: label.toJSON(),
+        input: input.toJSON(),
+        right: element.getBoundingClientRect().right,
+      }
+    })
+    expect(input.left).toBeGreaterThanOrEqual(label.right - 1)
+    expect(input.top).toBeLessThan(label.bottom)
+    expect(input.right).toBeLessThanOrEqual(right + 1)
+  }
   await start.fill("4")
   await firstTitle.fill("Inspect")
   await expect(list).toHaveAttribute("start", "4")
