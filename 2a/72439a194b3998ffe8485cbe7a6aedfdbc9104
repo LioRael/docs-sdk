@@ -1,0 +1,19 @@
+packages/site/src/site-access.ts
+  s_93da80a2caae9c::t_18ab31e590c160 25-27,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a72439a194b3998ffe8485cbe7a6aedfdbc9104",
+  "prompts": {},
+  "sessions": {
+    "s_93da80a2caae9c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392d-40d3-7fc3-b44e-939f8fe0eeb4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
