@@ -1,5 +1,5 @@
 ---
-translatedFrom: "3f5faa6a1343701547959f3754cd6e019f9a2ea28bfdef2cbeae31a97bcb79e9"
+translatedFrom: "d487b1714b3db0f899d493744571136364dbd4f6d8b894fe752244f240c27458"
 description: "通过字节读取器打开文档，在无需界面的情况下选择版本并读取章节。"
 ---
 
@@ -7,7 +7,7 @@ description: "通过字节读取器打开文档，在无需界面的情况下选
 
 用 `@docs-sdk-dev/reader` 的 `openDocs` 打开发布物。较早版本的入口见[软件包兼容性](/zh-CN/reference/compatibility/)。宿主负责文件读取和 SHA-256。Node 宿主可使用发布目录，以及构建或部署时记录的产物清单修订版。
 
-```ts
+```ts twoslash
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -35,7 +35,7 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
 
 下面的脚本针对本手册的发布物运行。在装有独立 Reader 和 TypeScript 运行器的项目中，把它保存为 `inspect.mts`。传入发布后的目录及构建返回的产物清单修订版，即可保证读取自同一次发布。
 
-```ts
+```ts twoslash
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"

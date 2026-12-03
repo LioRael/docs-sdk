@@ -2,7 +2,7 @@
 
 The default theme supplies a reading column, navigation, a page outline, search, and appearance controls. Start with a token when a site needs a brand color. The same setting applies to links and controls throughout the site.
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
@@ -153,7 +153,7 @@ See the [Ask AI plugin API](../reference/api/solid-ask-ai.md) and the [Ask handl
 
 `twoslashTheme` shows TypeScript types in code blocks. Readers point at an identifier to see its type and documentation. It needs `@docs-sdk-dev/typescript` installed next to `@docs-sdk-dev/solid`:
 
-```tsx
+```tsx twoslash
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
 import "@docs-sdk-dev/solid/twoslash.css"
@@ -171,6 +171,15 @@ const config = defineConfig({ site: { title: "Acme" } })
 //    ^?
 ```
 ````
+
+This site uses the plugin, so the same block shows its types here. Point at `defineConfig` or `site`:
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const config = defineConfig({ site: { title: "Acme" } })
+//    ^?
+```
 
 [Twoslash](https://twoslash.netlify.app/) checks each marked block at build time, so pages ship no compiler. A `// ^?` comment shows the type of the identifier its caret points at, under that line. A `// ---cut---` line hides the setup code above it, and `// @errors: 2322` shows an error the example means to make. A block with an error it does not declare fails the build with `DOCS_TWOSLASH`, so these examples always type-check. Blocks import packages from the project's `node_modules`, and see Node's types when `@types/node` is installed. Set `root` when the build runs from another folder, and `compilerOptions` for options every block shares. The published Markdown keeps each block as written, and copying copies the code readers see, without the types.
 

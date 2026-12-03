@@ -177,3 +177,19 @@ test("the document and resource previews load data from the published revision",
   const version = page.getByLabel("Published resource version")
   await expect(version).toHaveText(/Schema version \d+ · \d+ published documents/)
 })
+
+test("the official site shows Twoslash types and page actions from its opt-in plugins", async ({
+  page,
+}) => {
+  await page.goto(base + "/site/appearance/")
+  await expect(page.locator("[data-docs-page-actions]")).toContainText("Open in Claude")
+  const demo = page.locator("pre[data-docs-twoslash]").filter({ hasText: "const config" })
+  await expect(demo).toContainText("^ const config: DocsConfig")
+  const target = demo.locator('[data-docs-type^="(alias) defineConfig"]').first()
+  await target.scrollIntoViewIfNeeded()
+  // Scroll first: the scroll a hover would cause hides the tooltip until the pointer moves again.
+  await target.hover()
+  await expect(page.getByRole("tooltip")).toContainText("defineConfig")
+  await page.goto(base + "/zh-CN/site/appearance/")
+  await expect(page.locator("[data-docs-page-actions]")).toContainText("在 Claude 中打开")
+})

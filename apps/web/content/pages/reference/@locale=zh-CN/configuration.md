@@ -1,5 +1,5 @@
 ---
-translatedFrom: "205853758162cc337e4291189390faa533e06194e5a89877b6a7b30ddfc73d0d"
+translatedFrom: "6858a1461a6c5f7857f1a9f4f7b609e313d245e5f4994ce82989a1f9466d4bf6"
 description: "查看影响资源发现、导航、发布和检查的项目设置。"
 ---
 
@@ -7,7 +7,7 @@ description: "查看影响资源发现、导航、发布和检查的项目设置
 
 只有 `content/pages` 的项目无需配置文件即可构建。需要修改默认设置时，在项目根目录添加 `docs.config.ts`。使用 `@docs-sdk-dev/site/config` 的 `defineConfig`，编辑器就能检查配置。
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
@@ -86,7 +86,7 @@ const section = "body" satisfies SectionId<typeof document>
 
 下面的配置工厂从构建捕获的输入读取公开源站。验证前在部署环境中设置它。已捕获输入变化后，需要创建新快照。
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig(({ environment }) => ({

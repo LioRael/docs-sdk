@@ -1,5 +1,5 @@
 ---
-translatedFrom: "07d48dc4fbba254cf197bb8b7101ed799d3ec3296d05fe1c34c0f321724a531c"
+translatedFrom: "3e66083c6c90cb1e2ebe47f837b7065cd923c42a7e8c19c26686abd405d86148"
 description: "设置强调色、添加样式表，或组合原生主题。"
 ---
 
@@ -7,7 +7,7 @@ description: "设置强调色、添加样式表，或组合原生主题。"
 
 默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可先调整主题令牌。站内的链接和控件会共用这个设置。
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
@@ -158,7 +158,7 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
 
 `twoslashTheme` 会在代码块中显示 TypeScript 类型。读者把指针移到标识符上，即可看到它的类型和文档。使用前，需要在 `@docs-sdk-dev/solid` 旁安装 `@docs-sdk-dev/typescript`：
 
-```tsx
+```tsx twoslash
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
 import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
 import "@docs-sdk-dev/solid/twoslash.css"
@@ -176,6 +176,15 @@ const config = defineConfig({ site: { title: "Acme" } })
 //    ^?
 ```
 ````
+
+本站启用了这个插件，因此同一个代码块在这里会显示类型。把指针移到 `defineConfig` 或 `site` 上试试：
+
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const config = defineConfig({ site: { title: "Acme" } })
+//    ^?
+```
 
 [Twoslash](https://twoslash.netlify.app/) 在构建时检查每个标记的代码块，页面不需要附带编译器。`// ^?` 注释会在所在行下方显示插入符所指标识符的类型。`// ---cut---` 会隐藏其上方的准备代码，`// @errors: 2322` 会显示示例有意产生的错误。如果代码块出现未声明的错误，构建会以 `DOCS_TWOSLASH` 失败，因此这些示例始终能通过类型检查。代码块从项目的 `node_modules` 导入包；安装了 `@types/node` 时，还能使用 Node 的类型。构建在其他目录运行时，请设置 `root`；所有代码块共用的编译选项用 `compilerOptions` 设置。发布的 Markdown 会保留代码块的原文，复制时只复制读者看到的代码，不包含类型。
 
