@@ -8,7 +8,7 @@ For access-controlled pages, provide semantic `body` or `projection.markdown` so
 
 After changing a hybrid page, compare the order and anchors of its visible sections with the published Markdown and Outline. Use semantic content or a Markdown projection to explain the view to a reader without the web UI. For an interactive route, test the production build both without JavaScript and with the actual interaction. Keep build-only dependencies outside client modules. Read the published content when the task needs facts from an untrusted project.
 
-For organization, read the installed navigation guide. Use a folder's existing metadata to place the page. A locale or version that changes *which edition is published* belongs in its dimensions. A runtime choice such as a preferred package manager belongs in reading context. Build and inspect the identity, dimensions and actual route of each requested edition.
+For organization, read the installed navigation guide. Use a folder's existing metadata to place the page. A locale or version that changes _which edition is published_ belongs in its dimensions. A runtime choice such as a preferred package manager belongs in reading context. Build and inspect the identity, dimensions and actual route of each requested edition.
 
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 

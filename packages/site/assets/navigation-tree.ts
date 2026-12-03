@@ -37,7 +37,8 @@ function update(current: ChildNode, next: ChildNode) {
     if (attr.name !== "open" && !next.hasAttribute(attr.name)) current.removeAttribute(attr.name)
   }
   for (const attr of Array.from(next.attributes)) {
-    if (attr.name !== "open" && current.getAttribute(attr.name) !== attr.value) current.setAttribute(attr.name, attr.value)
+    if (attr.name !== "open" && current.getAttribute(attr.name) !== attr.value)
+      current.setAttribute(attr.name, attr.value)
   }
   if (disclosure) {
     const [summary, ...content] = Array.from(next.childNodes)
@@ -54,7 +55,7 @@ export function patchChildren(parent: Element, next: ChildNode[]) {
     if (siblings) siblings.push(node)
     else available.set(id, [node])
   }
-  const ordered = next.map(node => {
+  const ordered = next.map((node) => {
     const existing = available.get(key(node))?.shift()
     if (!existing) return document.importNode(node, true)
     update(existing, node)

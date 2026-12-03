@@ -3,18 +3,36 @@ import { createReadStream } from "node:fs"
 import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { decodeArtifactInventory, diffArtifacts, isPublicationPath, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
+import {
+  decodeArtifactInventory,
+  diffArtifacts,
+  isPublicationPath,
+  type ArtifactInventory,
+} from "@docs-sdk-dev/core/reader"
 
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
-const invalid = (message: string, source = inventoryPath) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+const invalid = (message: string, source = inventoryPath) =>
+  new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
 
 /** Publication order determines document navigation, including the default edition order. */
-export function documentOrderDiffers(before: readonly { key: string }[], after: readonly { key: string }[]) {
-  return before.length !== after.length || after.some((document, position) => document.key !== before[position]!.key)
+export function documentOrderDiffers(
+  before: readonly { key: string }[],
+  after: readonly { key: string }[],
+) {
+  return (
+    before.length !== after.length ||
+    after.some((document, position) => document.key !== before[position]!.key)
+  )
 }
 
-export async function readArtifactRange(directory: string, path: string, offset: number, length: number, expected?: ArtifactInventory["files"][string]) {
+export async function readArtifactRange(
+  directory: string,
+  path: string,
+  offset: number,
+  length: number,
+  expected?: ArtifactInventory["files"][string],
+) {
   const filename = resolve(directory, path)
   if (!expected) {
     const file = await open(filename, "r")
@@ -27,7 +45,9 @@ export async function readArtifactRange(directory: string, path: string, offset:
         total += bytesRead
       }
       return bytes.subarray(0, total)
-    } finally { await file.close() }
+    } finally {
+      await file.close()
+    }
   }
 
   const selected = Buffer.alloc(Math.min(length, Math.max(0, expected.bytes - offset)))
@@ -54,7 +74,8 @@ async function scan(directory: string, buildRevision: string, captureManifest = 
   async function visit(prefix: string) {
     for (const entry of await readdir(join(directory, prefix), { withFileTypes: true })) {
       const path = prefix + entry.name
-      if (!isPublicationPath(path)) throw invalid("Expected a relative publication artifact path.", path)
+      if (!isPublicationPath(path))
+        throw invalid("Expected a relative publication artifact path.", path)
       if (path === inventoryPath && entry.isFile()) continue
       if (entry.isDirectory()) directories.push(path + "/")
       else if (entry.isFile()) paths.push(path)
@@ -90,7 +111,9 @@ async function scan(directory: string, buildRevision: string, captureManifest = 
           bytes += bytesRead
           digest.update(buffer.subarray(0, bytesRead))
         }
-      } finally { await file.close() }
+      } finally {
+        await file.close()
+      }
       files[path] = { bytes, sha256: digest.digest("hex") }
     }
   }
@@ -109,30 +132,54 @@ export async function sealArtifacts(directory: string, buildRevision: string) {
 export async function verifyArtifacts(directory: string, expectedRevision?: string) {
   directory = await realpath(directory)
   const path = join(directory, inventoryPath)
-  const stat = await lstat(path).catch(error => {
-    if (error.code === "ENOENT") throw new DocsError("DOCS_ARTIFACT_INVENTORY_MISSING", "No artifact inventory. Rebuild with a version that writes artifacts.json.")
+  const stat = await lstat(path).catch((error) => {
+    if (error.code === "ENOENT")
+      throw new DocsError(
+        "DOCS_ARTIFACT_INVENTORY_MISSING",
+        "No artifact inventory. Rebuild with a version that writes artifacts.json.",
+      )
     throw error
   })
   if (!stat.isFile()) throw invalid("Expected a regular artifact inventory.")
   const bytes = await readFile(path)
   const revision = sha256(bytes)
-  if (expectedRevision !== undefined && revision !== expectedRevision) throw invalid("Inventory revision differs from the expected SHA-256.")
+  if (expectedRevision !== undefined && revision !== expectedRevision)
+    throw invalid("Inventory revision differs from the expected SHA-256.")
   const inventory = decodeArtifactInventory(bytes)
   const scanned = await scan(directory, inventory.buildRevision, true)
   const changes = diffArtifacts(inventory, scanned.inventory)
   const [changed] = [...changes.added, ...changes.modified, ...changes.removed]
-  if (changed !== undefined) throw invalid(`Published bytes differ from the inventory: ${changed}.`, changed)
+  if (changed !== undefined)
+    throw invalid(`Published bytes differ from the inventory: ${changed}.`, changed)
   if (!scanned.manifestBytes) throw invalid("Missing manifest.json.")
   let manifest
-  try { manifest = JSON.parse(scanned.manifestBytes.toString("utf8")) } catch { throw invalid("Invalid manifest JSON.", "manifest.json") }
-  if (manifest?.buildRevision !== inventory.buildRevision) throw invalid("Manifest and inventory name different builds.")
+  try {
+    manifest = JSON.parse(scanned.manifestBytes.toString("utf8"))
+  } catch {
+    throw invalid("Invalid manifest JSON.", "manifest.json")
+  }
+  if (manifest?.buildRevision !== inventory.buildRevision)
+    throw invalid("Manifest and inventory name different builds.")
   return { revision, inventory, snapshot: (manifest as Manifest).snapshot }
 }
 
-export async function verifySite(root: string, options: { expectedRevision?: string; against?: string }) {
+export async function verifySite(
+  root: string,
+  options: { expectedRevision?: string; against?: string },
+) {
   const current = await verifyArtifacts(resolve(root, "dist/site"), options.expectedRevision)
-  const baseline = options.against ? await verifyArtifacts(resolve(root, options.against)) : undefined
-  return { buildRevision: current.inventory.buildRevision, inventoryRevision: current.revision,
-    files: Object.keys(current.inventory.files).length, ...(baseline ? { against: baseline.revision,
-      changes: diffArtifacts(baseline.inventory, current.inventory) } : {}) }
+  const baseline = options.against
+    ? await verifyArtifacts(resolve(root, options.against))
+    : undefined
+  return {
+    buildRevision: current.inventory.buildRevision,
+    inventoryRevision: current.revision,
+    files: Object.keys(current.inventory.files).length,
+    ...(baseline
+      ? {
+          against: baseline.revision,
+          changes: diffArtifacts(baseline.inventory, current.inventory),
+        }
+      : {}),
+  }
 }

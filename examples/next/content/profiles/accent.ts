@@ -5,7 +5,18 @@ export function mount({ host }: { host: HTMLElement }) {
   button.className = "profile-feedback"
   button.textContent = "Accent profile"
   const signal = new AbortController()
-  button.addEventListener("click", () => { button.textContent = "Accent activated" }, { signal: signal.signal })
+  button.addEventListener(
+    "click",
+    () => {
+      button.textContent = "Accent activated"
+    },
+    { signal: signal.signal },
+  )
   host.append(button)
-  return { dispose: () => { signal.abort(); button.remove() } }
+  return {
+    dispose: () => {
+      signal.abort()
+      button.remove()
+    },
+  }
 }

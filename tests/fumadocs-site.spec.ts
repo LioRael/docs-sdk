@@ -7,18 +7,23 @@ import { once } from "node:events"
 import { handbook } from "../examples/fumadocs/src/server.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
 
-test("the host routes authored help and provider-backed reference pages through one Fumadocs tree", async ({ page }) => {
+test("the host routes authored help and provider-backed reference pages through one Fumadocs tree", async ({
+  page,
+}) => {
   const dir = await mkdtemp(join(tmpdir(), "handbook-"))
   try {
     const faq = join(dir, "faq.mdx")
-    const prose = '# Licensing\n\n<SupportNote title="Renewal">\n\nKeep your **receipt**.\n\n</SupportNote>'
+    const prose =
+      '# Licensing\n\n<SupportNote title="Renewal">\n\nKeep your **receipt**.\n\n</SupportNote>'
     await writeFile(faq, prose)
-    const spec = JSON.parse(await readFile("apps/playground/content/api/components.openapi.json", "utf8"))
+    const spec = JSON.parse(
+      await readFile("apps/playground/content/api/components.openapi.json", "utf8"),
+    )
     const file = join(dir, "registry.json")
     await writeFile(file, JSON.stringify(spec))
     let live = await handbook(faq, file)
-    const server = createFetchServer("http://localhost", request => live(request))
-    await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
+    const server = createFetchServer("http://localhost", (request) => live(request))
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
     try {
       const address = server.address()
       if (!address || typeof address === "string") throw new Error("Missing handbook listener")
@@ -64,18 +69,33 @@ test("the host routes authored help and provider-backed reference pages through 
       await menu.getByRole("link", { name: "Browse registry" }).click()
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Browse registry")
       await menu.getByRole("link", { name: "Licensing" }).click()
-      await expect(page.getByRole("article").locator("strong").filter({ hasText: "invoice" })).toBeVisible()
-    } finally { await new Promise<void>(done => server.close(() => done())) }
-  } finally { await rm(dir, { recursive: true, force: true }) }
+      await expect(
+        page.getByRole("article").locator("strong").filter({ hasText: "invoice" }),
+      ).toBeVisible()
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()))
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 
-test("compiled host disclosures work even when a page has no portable projection", async ({ page }) => {
-  const host = fork("src/generated.mjs", ["--serve"], { cwd: resolve("examples/fumadocs"),
-    execArgv: ["--import", "tsx", "--import", "./src/register-mdx.mjs"], env: { ...process.env, PORT: "0" } })
+test("compiled host disclosures work even when a page has no portable projection", async ({
+  page,
+}) => {
+  const host = fork("src/generated.mjs", ["--serve"], {
+    cwd: resolve("examples/fumadocs"),
+    execArgv: ["--import", "tsx", "--import", "./src/register-mdx.mjs"],
+    env: { ...process.env, PORT: "0" },
+  })
   const exited = once(host, "exit")
   try {
-    const origin = await Promise.race([once(host, "message").then(([value]) => String(value)),
-      exited.then(([code]) => { throw new Error("Fumadocs host exited with " + code) })])
+    const origin = await Promise.race([
+      once(host, "message").then(([value]) => String(value)),
+      exited.then(([code]) => {
+        throw new Error("Fumadocs host exited with " + code)
+      }),
+    ])
     await page.goto(origin + "/support/licensing")
     const summary = page.locator("summary")
     const receipt = page.getByText("receipt", { exact: true })
@@ -87,7 +107,9 @@ test("compiled host disclosures work even when a page has no portable projection
     await expect(receipt).toBeHidden()
     const alternate = page.getByRole("link", { name: "Read as Markdown" })
     await expect(alternate).toHaveAttribute("href", "?format=markdown")
-    const portable = await page.request.get(new URL((await alternate.getAttribute("href"))!, page.url()).href)
+    const portable = await page.request.get(
+      new URL((await alternate.getAttribute("href"))!, page.url()).href,
+    )
     expect(portable.status()).toBe(200)
     expect(await portable.text()).toContain("Keep your **receipt**")
     await page.goto(origin + "/support/terms")
@@ -96,14 +118,20 @@ test("compiled host disclosures work even when a page has no portable projection
     await expect(alternate).toHaveCount(0)
     const missing = await page.request.get(page.url() + "?format=markdown")
     expect(missing.status()).toBe(406)
-    expect(await missing.json()).toMatchObject({ code: "DOCS_PROJECTION_MISSING", source: "terms.mdx", line: 7 })
+    expect(await missing.json()).toMatchObject({
+      code: "DOCS_PROJECTION_MISSING",
+      source: "terms.mdx",
+      line: 7,
+    })
   } finally {
     host.kill()
     await exited
   }
 })
 
-test("an explicitly adapted executable Fumadocs page keeps its portable projection and opens on demand in an isolated frame", async ({ page }) => {
+test("an explicitly adapted executable Fumadocs page keeps its portable projection and opens on demand in an isolated frame", async ({
+  page,
+}) => {
   const { execFileSync } = await import("node:child_process")
   const { mkdir, symlink } = await import("node:fs/promises")
   const { serveDev } = await import("../packages/cli/dist/dev.js")
@@ -111,21 +139,33 @@ test("an explicitly adapted executable Fumadocs page keeps its portable projecti
   await mkdir(join(project, "public"))
   await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")
   const host = resolve("examples/fumadocs")
-  const rendered = JSON.parse(execFileSync(process.execPath, ["--import", "tsx", "--import", "./src/register-mdx.mjs", "./src/generated.mjs"], { cwd: host, encoding: "utf8" }))
+  const rendered = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ["--import", "tsx", "--import", "./src/register-mdx.mjs", "./src/generated.mjs"],
+      { cwd: host, encoding: "utf8" },
+    ),
+  )
   const terms = rendered.find((item: { url: string }) => item.url === "/support/terms")
   await writeFile(join(project, "public/legacy.html"), terms.html)
-  await writeFile(join(project, "legacy.mdx"), await readFile(join(host, "content/support/terms.mdx")))
+  await writeFile(
+    join(project, "legacy.mdx"),
+    await readFile(join(host, "content/support/terms.mdx")),
+  )
   await writeFile(join(project, "portable.md"), "Renew within fourteen days of expiration.")
-  await writeFile(join(project, "docs.config.ts"), `import { legacyPages } from "@docs-sdk-dev/core/authoring"
-    export default { collections: [legacyPages({ id: "handbook", pages: [{ id: "terms", title: "Terms", source: "legacy.mdx", url: "/legacy.html", projection: "portable.md" }] })] }`)
+  await writeFile(
+    join(project, "docs.config.ts"),
+    `import { legacyPages } from "@docs-sdk-dev/core/authoring"
+    export default { collections: [legacyPages({ id: "handbook", pages: [{ id: "terms", title: "Terms", source: "legacy.mdx", url: "/legacy.html", projection: "portable.md" }] })] }`,
+  )
   const server = await serveDev(project, { port: 0, log() {} })
   try {
     const requests: string[] = []
-    page.on("request", request => requests.push(request.url()))
+    page.on("request", (request) => requests.push(request.url()))
     await page.goto(new URL("/handbook/terms/", server.url).href)
     await expect(page.getByText("Renew within fourteen days of expiration.")).toBeVisible()
     await expect(page.locator("iframe")).toHaveCount(0)
-    expect(requests.some(url => url.endsWith("/legacy.html"))).toBe(false)
+    expect(requests.some((url) => url.endsWith("/legacy.html"))).toBe(false)
     await page.getByRole("button", { name: "Open interactive page" }).press("Enter")
     await expect(page.locator("iframe")).toHaveAttribute("sandbox", "")
     const frame = page.frameLocator("iframe")
@@ -133,6 +173,11 @@ test("an explicitly adapted executable Fumadocs page keeps its portable projecti
     await expect(frame.getByText("Renew within 14 days of expiration.")).toBeVisible()
     await page.getByRole("button", { name: "Close interactive page" }).click()
     await expect(page.locator("iframe")).toHaveCount(0)
-    expect(await readFile(join(project, "dist/site/content/handbook/terms/index.md"), "utf8")).toContain("fourteen days")
-  } finally { await server.close(); await rm(project, { recursive: true, force: true }) }
+    expect(
+      await readFile(join(project, "dist/site/content/handbook/terms/index.md"), "utf8"),
+    ).toContain("fourteen days")
+  } finally {
+    await server.close()
+    await rm(project, { recursive: true, force: true })
+  }
 })

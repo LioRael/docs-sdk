@@ -16,6 +16,8 @@ for (const pattern of workspaces) {
   }
 }
 if (missing.length) {
-  console.error(`Workspace packages are not installed: ${missing.join(", ")}.\nRun bun install --frozen-lockfile, then try again.`)
+  console.error(
+    `Workspace packages are not installed: ${missing.join(", ")}.\nRun bun install --frozen-lockfile, then try again.`,
+  )
   process.exit(1)
 }

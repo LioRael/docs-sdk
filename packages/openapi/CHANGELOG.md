@@ -7,6 +7,7 @@
 - b294c68: Contribute all operations, schemas and fields from an OpenAPI catalogue, including schemas without an operation or reference page.
 
   When a site publishes only provider data, its root redirects to the manifest.
+
 - 600e0e5: Publish the reachable model graph for an OpenAPI operation, including field and schema references, recursive types and source evidence for same-name file aliases.
 
 ### Patch Changes

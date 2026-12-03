@@ -1,5 +1,11 @@
 import { DocsError, type ContentProvider, type TemplateDefinition } from "@docs-sdk-dev/core"
-import type { Connection, CollectionDefinition, SourceCollectionDefinition, SourceInstance, ProjectView } from "@docs-sdk-dev/core/authoring"
+import type {
+  Connection,
+  CollectionDefinition,
+  SourceCollectionDefinition,
+  SourceInstance,
+  ProjectView,
+} from "@docs-sdk-dev/core/authoring"
 import type { ProjectContext } from "@docs-sdk-dev/core/context"
 import type { Extension } from "@docs-sdk-dev/core/extensions"
 import type { ComponentDefinition } from "@docs-sdk-dev/core"
@@ -28,54 +34,98 @@ export async function loadProjectResources(
     const descriptor = typeof candidate === "string" ? projectResourceFile(candidate) : candidate
     if (!descriptor) continue
     const { kind, file, id } = descriptor
-    const invalid = (expected: string) => new DocsError("DOCS_RESOURCE_INVALID",
-      `Default-export ${expected} from this .${kind} file.`, { source: file })
+    const invalid = (expected: string) =>
+      new DocsError(
+        "DOCS_RESOURCE_INVALID",
+        `Default-export ${expected} from this .${kind} file.`,
+        { source: file },
+      )
     let value: unknown
     try {
       value = (await importFile(file)).default
     } catch (error) {
-      if (kind !== "extension" || error instanceof DocsError || error instanceof Error && "docsModuleSource" in error) throw error
-      const missing = error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND"
-      throw new DocsError("DOCS_EXTENSION_LOAD", missing
-        ? "An activation import could not be resolved. Install the package and check its public export."
-        : "The extension activation module failed to load. Check the module and its configuration.", { source: file })
+      if (
+        kind !== "extension" ||
+        error instanceof DocsError ||
+        (error instanceof Error && "docsModuleSource" in error)
+      )
+        throw error
+      const missing =
+        error instanceof Error && "code" in error && error.code === "ERR_MODULE_NOT_FOUND"
+      throw new DocsError(
+        "DOCS_EXTENSION_LOAD",
+        missing
+          ? "An activation import could not be resolved. Install the package and check its public export."
+          : "The extension activation module failed to load. Check the module and its configuration.",
+        { source: file },
+      )
     }
-    const object = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+    const object =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : undefined
     switch (kind) {
       case "template":
-        if (!object || !Array.isArray(object.sections)) throw invalid("a template from defineTemplate()")
+        if (!object || !Array.isArray(object.sections))
+          throw invalid("a template from defineTemplate()")
         resources.templates.push({ value: object as unknown as TemplateDefinition<any>, file, id })
         break
       case "provider":
       case "source":
         if (object && typeof object.collect === "function" && typeof object.id === "string") {
-          resources.providers.push({ value: object as unknown as ContentProvider, file, legacy: kind === "provider" })
+          resources.providers.push({
+            value: object as unknown as ContentProvider,
+            file,
+            legacy: kind === "provider",
+          })
         } else if (kind === "source" && typeof value === "function") {
           resources.sources.push({ value: value as SourceInstance<any>, file, id })
         } else throw invalid(kind === "source" ? "a configured Source" : "a content provider")
         break
       case "collection":
-        if (!object || typeof object.load !== "function" && typeof object.from !== "function" && !Array.isArray(object.from))
+        if (
+          !object ||
+          (typeof object.load !== "function" &&
+            typeof object.from !== "function" &&
+            !Array.isArray(object.from))
+        )
           throw invalid("a collection from defineCollection()")
-        resources.collections.push({ value: object as unknown as CollectionDefinition<any> | SourceCollectionDefinition<any>, file, id })
+        resources.collections.push({
+          value: object as unknown as CollectionDefinition<any> | SourceCollectionDefinition<any>,
+          file,
+          id,
+        })
         break
       case "view": {
-        const view = object && !isPageView(object) && object.id === undefined ? { ...object, id } : object
-        if (!isSourceView(view) && !isComposedView(view) && !isPageView(view)) throw invalid("a source, composed or native page view")
+        const view =
+          object && !isPageView(object) && object.id === undefined ? { ...object, id } : object
+        if (!isSourceView(view) && !isComposedView(view) && !isPageView(view))
+          throw invalid("a source, composed or native page view")
         resources.views.push({ value: view, file })
         break
       }
       case "component":
-        if (!object || typeof object.name !== "string") throw invalid("a component with an MDX name from defineComponent()")
+        if (!object || typeof object.name !== "string")
+          throw invalid("a component with an MDX name from defineComponent()")
         resources.components.push({ value: object as unknown as ComponentDefinition<any>, file })
         break
       case "context":
-        if (!object || !Array.isArray(object.keys) || !object.grants || !object.preferences || !object.dimensions)
+        if (
+          !object ||
+          !Array.isArray(object.keys) ||
+          !object.grants ||
+          !object.preferences ||
+          !object.dimensions
+        )
           throw invalid("a project context from defineContext({ keys, grants })")
         resources.contexts.push({ value: object as unknown as ProjectContext, file })
         break
       case "connection":
-        if (object?.kind !== "connection" || object.id !== undefined && typeof object.id !== "string") throw invalid("a connection from defineConnection()")
+        if (
+          object?.kind !== "connection" ||
+          (object.id !== undefined && typeof object.id !== "string")
+        )
+          throw invalid("a connection from defineConnection()")
         resources.connections.push({ value: object as Connection, file, id })
         break
       case "extension":
@@ -89,17 +139,28 @@ export async function loadProjectResources(
 }
 
 /** Direct imports and discovered entries share object identity. Independent definitions need distinct IDs. */
-export function indexResources<T>(kind: string, entries: readonly Located<T>[], key: (entry: Located<T>) => string | undefined, dedupe = true) {
+export function indexResources<T>(
+  kind: string,
+  entries: readonly Located<T>[],
+  key: (entry: Located<T>) => string | undefined,
+  dedupe = true,
+) {
   const ids = new Map<string, Located<T>>()
   const values = new Set<T>()
   for (const entry of entries) {
     if (dedupe && values.has(entry.value)) continue
     const id = key(entry)
-    if (!id) throw new DocsError("DOCS_RESOURCE_INVALID", `Give this ${kind} a stable ID.`, { source: entry.file })
+    if (!id)
+      throw new DocsError("DOCS_RESOURCE_INVALID", `Give this ${kind} a stable ID.`, {
+        source: entry.file,
+      })
     const prior = ids.get(id)
-    if (prior) throw new DocsError("DOCS_PROJECT_INVALID",
-      `Duplicate ${kind} ${id}. Previous definition: ${prior.file}. Use distinct IDs or import the same definition.`,
-      { source: entry.file })
+    if (prior)
+      throw new DocsError(
+        "DOCS_PROJECT_INVALID",
+        `Duplicate ${kind} ${id}. Previous definition: ${prior.file}. Use distinct IDs or import the same definition.`,
+        { source: entry.file },
+      )
     ids.set(id, entry)
     values.add(entry.value)
   }

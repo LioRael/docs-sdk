@@ -1,6 +1,9 @@
 // tsx otherwise treats a .ts config as CommonJS when its directory has no ESM package manifest.
 function configImport(parent) {
-  return parent && (parent.endsWith("?docs-config-entry") || parent.includes("tsx-namespace=docs-config-"))
+  return (
+    parent &&
+    (parent.endsWith("?docs-config-entry") || parent.includes("tsx-namespace=docs-config-"))
+  )
 }
 
 export const resolve = async (specifier, context, next) => {

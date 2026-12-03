@@ -43,7 +43,10 @@ export async function prepareLensoMigration(
   if (
     (source !== "." && !localPath(source)) ||
     !/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/.test(target) ||
-    (options.scope && !options.scope.split("/").every((segment) => /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(segment))) ||
+    (options.scope &&
+      !options.scope
+        .split("/")
+        .every((segment) => /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(segment))) ||
     options.i18n
   )
     throw new DocsError(
@@ -73,7 +76,9 @@ export async function prepareLensoMigration(
     })
     if (!resolved) return undefined
     if (resolved !== path || !(await lstat(path)).isFile())
-      throw new DocsError("DOCS_OPERATION_INPUT", "Expected a regular local file.", { source: sourceName(file) })
+      throw new DocsError("DOCS_OPERATION_INPUT", "Expected a regular local file.", {
+        source: sourceName(file),
+      })
     const text = await readFile(path, "utf8")
     inputs.set(file, digest(text))
     return text
@@ -81,21 +86,29 @@ export async function prepareLensoMigration(
   const configFile = sourceName("docs.config.ts"),
     config = reviewLensoConfig((await read("docs.config.ts"))!, configFile, diagnostics)
   const inventory = await read("dist/_docs/manifest.json", true)
-  const manifest: { pages: LegacyPage[] } | undefined = (inventory && JSON.parse(inventory)) || undefined
+  const manifest: { pages: LegacyPage[] } | undefined =
+    (inventory && JSON.parse(inventory)) || undefined
   const oldByFile = new Map(manifest?.pages.map((p) => [p.source, p])),
     oldRoutes = new Set(manifest?.pages.map((p) => p.route))
   const documents = new Map<string, { row: MigratedPage; text: string; old?: LegacyPage }>()
   const review = (file: string, line: number, message: string) => {
-    diagnostics.push({ source: sourceName(file), line, code: "MIGRATE_LENSO_PAGE", severity: "error", message })
-    if (!skipped.some((s) => s.file === sourceName(file))) skipped.push({ file: sourceName(file), reason: message })
+    diagnostics.push({
+      source: sourceName(file),
+      line,
+      code: "MIGRATE_LENSO_PAGE",
+      severity: "error",
+      message,
+    })
+    if (!skipped.some((s) => s.file === sourceName(file)))
+      skipped.push({ file: sourceName(file), reason: message })
   }
   async function walk(dir: string) {
     if ((await realpath(resolve(directory, dir))) !== resolve(directory, dir))
       throw new DocsError("DOCS_OPERATION_INPUT", "Cannot migrate a linked source directory.", {
         source: sourceName(dir),
       })
-    for (const entry of (await readdir(resolve(directory, dir), { withFileTypes: true })).sort((a, b) =>
-      a.name.localeCompare(b.name),
+    for (const entry of (await readdir(resolve(directory, dir), { withFileTypes: true })).sort(
+      (a, b) => a.name.localeCompare(b.name),
     )) {
       const file = posix.join(dir, entry.name),
         path = file.slice(5)
@@ -119,7 +132,9 @@ export async function prepareLensoMigration(
         old = oldByFile.get(path)
       try {
         if (manifest && !old)
-          throw Error("This source is absent from the old publication. Review its visibility before including it.")
+          throw Error(
+            "This source is absent from the old publication. Review its visibility before including it.",
+          )
         const header = parsePageFrontmatter(text.split("\n"), sourceName(file))
         for (const name of ["draft", "private", "hidden", "unlisted"])
           if (header.values[name] === true) {
@@ -140,7 +155,13 @@ export async function prepareLensoMigration(
           config.dimensions,
         )
         if (old && old.route !== route)
-          throw Error("The legacy route " + old.route + " differs from " + route + ". Configure an explicit placement.")
+          throw Error(
+            "The legacy route " +
+              old.route +
+              " differs from " +
+              route +
+              ". Configure an explicit placement.",
+          )
         if (
           old &&
           (old.id !== page.id ||
@@ -154,7 +175,11 @@ export async function prepareLensoMigration(
         const constructs = path.endsWith(".mdx") ? inspectMdx(page.text) : []
         const unsupported = constructs.find((c) => !c.supported)
         if (unsupported) {
-          review(file, unsupported.line ?? 1, "Port the upstream MDX behavior for " + unsupported.name + ".")
+          review(
+            file,
+            unsupported.line ?? 1,
+            "Port the upstream MDX behavior for " + unsupported.name + ".",
+          )
           continue
         }
         const row = {
@@ -172,7 +197,11 @@ export async function prepareLensoMigration(
         pages.push(row)
         documents.set(path, { row, text, old })
       } catch (error) {
-        review(file, error instanceof DocsError ? (error.location.line ?? 1) : 1, (error as Error).message)
+        review(
+          file,
+          error instanceof DocsError ? (error.location.line ?? 1) : 1,
+          (error as Error).message,
+        )
       }
     }
   }
@@ -191,7 +220,8 @@ export async function prepareLensoMigration(
       line: 1,
       severity: "warning",
       code: "MIGRATE_LENSO_INVENTORY",
-      message: "Provide dist/_docs/manifest.json to verify the old published URLs and heading fragments.",
+      message:
+        "Provide dist/_docs/manifest.json to verify the old published URLs and heading fragments.",
     })
   const migratedRoutes = new Set([...documents.values()].map((d) => d.row.route))
   const collections = config.collections.filter(
@@ -212,7 +242,11 @@ export async function prepareLensoMigration(
           ),
       )
     ) {
-      review("docs.config.ts", 1, "Review collection " + c.id + " because its entries differ from the old publication.")
+      review(
+        "docs.config.ts",
+        1,
+        "Review collection " + c.id + " because its entries differ from the old publication.",
+      )
       continue
     }
     const expression =
@@ -220,7 +254,10 @@ export async function prepareLensoMigration(
         ? JSON.stringify(c.literal)
         : "data" + c.field!.map((k) => "[" + JSON.stringify(k) + "]").join("")
     const type =
-      c.field?.reduceRight((shape, key) => "{ " + JSON.stringify(key) + ": " + shape + " }", "string") ?? "unknown"
+      c.field?.reduceRight(
+        (shape, key) => "{ " + JSON.stringify(key) + ": " + shape + " }",
+        "string",
+      ) ?? "unknown"
     rendered.push(
       [
         "  defineCollection({",
@@ -243,7 +280,9 @@ export async function prepareLensoMigration(
         config.dimensions,
       )
       if (migratedRoutes.has(route))
-        throw new DocsError("DOCS_MIGRATION_CONFLICT", "Two Lenso sources claim " + route, { source: configFile })
+        throw new DocsError("DOCS_MIGRATION_CONFLICT", "Two Lenso sources claim " + route, {
+          source: configFile,
+        })
       migratedRoutes.add(route)
       pages.push({
         scope: c.scope,
@@ -273,7 +312,9 @@ export async function prepareLensoMigration(
       const href = link.url.split(/[?#]/)[0]!
       if (!href || /^(?:[a-z]+:|\/\/)/i.test(href)) continue
       const dest = posix.normalize(posix.join(posix.dirname(path), href))
-      const route = href.startsWith("/") ? href : (documents.get(dest)?.row.route ?? oldByFile.get(dest)?.route)
+      const route = href.startsWith("/")
+        ? href
+        : (documents.get(dest)?.row.route ?? oldByFile.get(dest)?.route)
       if (!route || !link.pathRange) {
         review("docs/" + path, link.line ?? 1, "Review unresolved local destination " + href + ".")
         continue
@@ -290,7 +331,8 @@ export async function prepareLensoMigration(
         }
         to = options.sourceBasePath.replace(/\/$/, "") + route
       }
-      text = text.slice(0, offset + link.pathRange.start) + to + text.slice(offset + link.pathRange.end)
+      text =
+        text.slice(0, offset + link.pathRange.start) + to + text.slice(offset + link.pathRange.end)
     }
     if (doc.old?.headings?.length) {
       const expected = doc.old.headings
@@ -309,14 +351,27 @@ export async function prepareLensoMigration(
         const heading = /^(#{2,6})\s+(.+)$/.exec(line)
         if (!heading) continue
         const h = expected[index++]
-        if (!h || h.depth !== heading[1]!.length || h.text !== heading[2] || !/^[\p{L}\p{N}_-]+$/u.test(h.id)) {
-          review("docs/" + path, i + 1, "Review this legacy heading and its published fragment identifier.")
+        if (
+          !h ||
+          h.depth !== heading[1]!.length ||
+          h.text !== heading[2] ||
+          !/^[\p{L}\p{N}_-]+$/u.test(h.id)
+        ) {
+          review(
+            "docs/" + path,
+            i + 1,
+            "Review this legacy heading and its published fragment identifier.",
+          )
           break
         }
         lines[i] += " [#" + h.id + "]"
       }
       if (index !== expected.length)
-        review("docs/" + path, 1, "Review the published heading inventory before converting the page.")
+        review(
+          "docs/" + path,
+          1,
+          "Review the published heading inventory before converting the page.",
+        )
       text = lines.join("\n")
     }
     if (!skipped.some((s) => s.file === doc.row.file)) outputs.set("content/pages/" + path, text)
@@ -326,14 +381,19 @@ export async function prepareLensoMigration(
   do {
     removed = false
     const deferred = new Set(
-      [...documents].filter(([path]) => !outputs.has("content/pages/" + path)).map(([, doc]) => doc.row.route),
+      [...documents]
+        .filter(([path]) => !outputs.has("content/pages/" + path))
+        .map(([, doc]) => doc.row.route),
     )
     for (const [path, doc] of documents) {
       const file = "content/pages/" + path,
         current = outputs.get(file)
       if (current === undefined) continue
       let text = current
-      for (const link of markdownLinks(current, { mdx: path.endsWith(".mdx"), sourceRanges: true }).reverse()) {
+      for (const link of markdownLinks(current, {
+        mdx: path.endsWith(".mdx"),
+        sourceRanges: true,
+      }).reverse()) {
         const route = link.url.split(/[?#]/)[0]!
         if (!deferred.has(route) || !link.pathRange) continue
         if (!options.sourceBasePath || !oldRoutes.has(route)) {
@@ -381,12 +441,18 @@ export async function prepareLensoMigration(
       review(
         sourceFile,
         1,
-        "Port " + old.source + " through an explicit Source or Template and verify " + old.route + ".",
+        "Port " +
+          old.source +
+          " through an explicit Source or Template and verify " +
+          old.route +
+          ".",
       )
   }
   const outConfig = [
     'import { defineConfig } from "@docs-sdk-dev/cli/config"',
-    ...(rendered.length ? ['import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"'] : []),
+    ...(rendered.length
+      ? ['import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"']
+      : []),
     "",
     "export default defineConfig({",
     "  site: { title: " + JSON.stringify(config.title) + " },",
@@ -396,9 +462,19 @@ export async function prepareLensoMigration(
     "",
   ].join("\n")
   outputs.set("docs.config.ts", outConfig)
-  const files = [...outputs].map(([path, text]) => ({ path, bytes: Buffer.byteLength(text), sha256: digest(text) }))
+  const files = [...outputs].map(([path, text]) => ({
+    path,
+    bytes: Buffer.byteLength(text),
+    sha256: digest(text),
+  }))
   const planRevision = digest(
-    canonicalJson({ target, inputs: [...inputs], files, diagnostics, sourceBasePath: options.sourceBasePath ?? null }),
+    canonicalJson({
+      target,
+      inputs: [...inputs],
+      files,
+      diagnostics,
+      sourceBasePath: options.sourceBasePath ?? null,
+    }),
   )
   if (options.expectedPlan && options.expectedPlan !== planRevision)
     throw new DocsError("DOCS_PLAN_STALE", "The reviewed Lenso inputs or converted output changed.")

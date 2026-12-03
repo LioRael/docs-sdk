@@ -1,13 +1,28 @@
 import type { Provenance } from "./model.js"
 
 /** Entity types with first-party meaning. Providers may contribute other lowercase types. */
-export type EntityType = "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
-export const relationTypes = ["contains", "references", "implements", "demonstrates", "requires",
-  "supersedes", "derivedFrom", "localizedFrom", "variantOf"] as const
-export type RelationType = typeof relationTypes[number] | `${string}/${string}`
+export type EntityType =
+  "document" | "section" | "component" | "prop" | "api" | "example" | "symbol" | (string & {})
+export const relationTypes = [
+  "contains",
+  "references",
+  "implements",
+  "demonstrates",
+  "requires",
+  "supersedes",
+  "derivedFrom",
+  "localizedFrom",
+  "variantOf",
+] as const
+export type RelationType = (typeof relationTypes)[number] | `${string}/${string}`
 export type Context = Record<string, string>
 /** A reference to one independently verified publication, with an explicit target edition request. */
-export interface ExternalReference { project: string; inventoryRevision: string; entity: string; context?: Context }
+export interface ExternalReference {
+  project: string
+  inventoryRevision: string
+  entity: string
+  context?: Context
+}
 export type Evidence = "declared" | "extracted" | "inferred"
 
 export interface RelationInput {
@@ -100,12 +115,44 @@ export interface SemanticShard {
   schemaVersion: 1
   subject: string
   sources: Provenance[]
-  entities: { id: string; type: EntityType; variants: { context: Context; priority?: number; schemaVersion?: number; externalReferences?: ExternalReference[]; revision: string; factRevision?: string; provenanceRevision?: string; data: unknown; provenance: number[] }[] }[]
-  relations: { propagatesImpact?: true; factRevision?: string; provenanceRevision?: string; type: RelationType; source: string; target: string; evidence: Evidence; context?: Context; targetContext?: Context; order?: number; provenance: number[] }[]
+  entities: {
+    id: string
+    type: EntityType
+    variants: {
+      context: Context
+      priority?: number
+      schemaVersion?: number
+      externalReferences?: ExternalReference[]
+      revision: string
+      factRevision?: string
+      provenanceRevision?: string
+      data: unknown
+      provenance: number[]
+    }[]
+  }[]
+  relations: {
+    propagatesImpact?: true
+    factRevision?: string
+    provenanceRevision?: string
+    type: RelationType
+    source: string
+    target: string
+    evidence: Evidence
+    context?: Context
+    targetContext?: Context
+    order?: number
+    provenance: number[]
+  }[]
 }
 
 export interface SemanticDiagnostic {
-  code: "DOCS_ENTITY_SCHEMA" | "DOCS_ENTITY_INVALID_ID" | "DOCS_ENTITY_CONFLICT" | "DOCS_RELATION_CONFLICT" | "DOCS_RELATION_CONTEXT" | "DOCS_RELATION_UNKNOWN"
+  code:
+    | "DOCS_ENTITY_SCHEMA"
+    | "DOCS_ENTITY_INVALID_ID"
+    | "DOCS_ENTITY_CONFLICT"
+    | "DOCS_RELATION_CONFLICT"
+    | "DOCS_RELATION_CONTEXT"
+    | "DOCS_RELATION_UNKNOWN"
   severity: "error"
   message: string
   entity?: string
@@ -114,13 +161,16 @@ export interface SemanticDiagnostic {
 }
 
 const entityPattern = /^[a-z][a-z0-9-]*:[^\s@]+$/
-const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
+const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
 
-const escapeDimension = (value: string) => value.replace(/[%=,]/g, char => "%" + char.charCodeAt(0).toString(16))
+const escapeDimension = (value: string) =>
+  value.replace(/[%=,]/g, (char) => "%" + char.charCodeAt(0).toString(16))
 
 export function contextKey(context: Context | undefined) {
-  return Object.entries(context ?? {}).sort(([left], [right]) => sort(left, right))
-    .map(([key, value]) => `${escapeDimension(key)}=${escapeDimension(value)}`).join(",")
+  return Object.entries(context ?? {})
+    .sort(([left], [right]) => sort(left, right))
+    .map(([key, value]) => `${escapeDimension(key)}=${escapeDimension(value)}`)
+    .join(",")
 }
 /**
  * Exact means every dimension the variant declares equals the request. Extra requested dimensions are ignored, so a
@@ -132,12 +182,16 @@ export type Resolution<Value> =
   | { status: "unsupported-context"; available: Context[] }
   | { status: "ambiguous"; candidates: Context[] }
 
-export function resolveContext<Value extends { context: Context; priority?: number }>(variants: readonly Value[], request: Context): Resolution<Value> {
+export function resolveContext<Value extends { context: Context; priority?: number }>(
+  variants: readonly Value[],
+  request: Context,
+): Resolution<Value> {
   if (!variants.length) return { status: "not-found" }
   const groups = new Map<string, { keys: string[]; values: Value[] }>()
   for (const value of variants) {
     const keys = Object.keys(value.context).sort()
-    if (!keys.every(key => Object.hasOwn(request, key) && request[key] === value.context[key])) continue
+    if (!keys.every((key) => Object.hasOwn(request, key) && request[key] === value.context[key]))
+      continue
     // Matching selectors with identical axes necessarily agree on every value.
     const shape = JSON.stringify(keys)
     const group = groups.get(shape)
@@ -147,17 +201,22 @@ export function resolveContext<Value extends { context: Context; priority?: numb
   const maximal: Value[] = []
   const selectors: Context[] = []
   for (const group of [...groups.values()].sort((a, b) => b.keys.length - a.keys.length)) {
-    if (selectors.some(other => group.keys.every(key => Object.hasOwn(other, key)))) continue
+    if (selectors.some((other) => group.keys.every((key) => Object.hasOwn(other, key)))) continue
     selectors.push(group.values[0]!.context)
     for (const value of group.values) maximal.push(value)
   }
   let priority = -Infinity
   for (const candidate of maximal) priority = Math.max(priority, candidate.priority ?? 0)
-  const preferred = maximal.filter(candidate => (candidate.priority ?? 0) === priority)
+  const preferred = maximal.filter((candidate) => (candidate.priority ?? 0) === priority)
   if (preferred.length === 1) return { status: "exact", value: preferred[0]! }
-  if (preferred.length) return { status: "ambiguous", candidates: preferred.map(value => value.context)
-    .sort((a, b) => sort(contextKey(a), contextKey(b))) }
-  return { status: "unsupported-context", available: variants.map(variant => variant.context) }
+  if (preferred.length)
+    return {
+      status: "ambiguous",
+      candidates: preferred
+        .map((value) => value.context)
+        .sort((a, b) => sort(contextKey(a), contextKey(b))),
+    }
+  return { status: "unsupported-context", available: variants.map((variant) => variant.context) }
 }
 
 export const variantId = (entity: string, context?: Context) => {
@@ -165,7 +224,13 @@ export const variantId = (entity: string, context?: Context) => {
   return key ? `${entity}@${key}` : entity
 }
 /** Escape delimiters within endpoint IDs while retaining the common human-readable form. */
-export function relationId(type: RelationType, source: string, target: string, context?: Context, targetContext?: Context) {
+export function relationId(
+  type: RelationType,
+  source: string,
+  target: string,
+  context?: Context,
+  targetContext?: Context,
+) {
   const escape = (id: string) => id.replaceAll("%", "%25").replaceAll("->", "%2D%3E")
   const id = variantId(`${type}:${escape(source)}->${escape(target)}`, context)
   return targetContext === undefined ? id : `edition:${canonicalJson([id, targetContext])}`
@@ -185,12 +250,16 @@ export function shardKey(id: string) {
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`
   if (value && typeof value === "object") {
-    return `{${Object.entries(value).filter(([, item]) => item !== undefined).sort(([left], [right]) => sort(left, right))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`
+    return `{${Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .sort(([left], [right]) => sort(left, right))
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`)
+      .join(",")}}`
   }
   return JSON.stringify(value) ?? "null"
 }
 
-export const documentEntityId = (identity: { scope: string; id: string }) => `document:${identity.scope}/${identity.id}`
+export const documentEntityId = (identity: { scope: string; id: string }) =>
+  `document:${identity.scope}/${identity.id}`
 export const sectionEntityId = (identity: { scope: string; id: string }, section: string) =>
   `section:${identity.scope}/${identity.id}#${section}`

@@ -4,7 +4,8 @@ import { SearchDialog } from "@docs-sdk-dev/react/client"
 
 export function Page({ page }) {
   return createElement(DocsPage, {
-    page, siteTitle: "{{name}}",
+    page,
+    siteTitle: "{{name}}",
     search: createElement(SearchDialog, { endpoint: "/_docs/search" }),
   })
 }

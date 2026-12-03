@@ -7,12 +7,28 @@ export default sdkReference({
     "@docs-sdk-dev/site/config": {
       id: "site-config",
       title: "Site configuration",
-      exports: ["defineConfig", "DocsConfig", "defineMeta", "defineComponent", "defineTheme", "defineTokens"],
+      exports: [
+        "defineConfig",
+        "DocsConfig",
+        "defineMeta",
+        "defineComponent",
+        "defineTheme",
+        "defineTokens",
+      ],
     },
     "@docs-sdk-dev/core/authoring": {
       id: "core-authoring",
       title: "Sources and authoring",
-      exports: ["files", "defineSource", "SourceCollection", "defineCollection", "defineView", "defineTemplate", "extendTemplate", "defineModule"],
+      exports: [
+        "files",
+        "defineSource",
+        "SourceCollection",
+        "defineCollection",
+        "defineView",
+        "defineTemplate",
+        "extendTemplate",
+        "defineModule",
+      ],
     },
     "@docs-sdk-dev/core/context": {
       id: "core-context",
@@ -22,12 +38,26 @@ export default sdkReference({
     "@docs-sdk-dev/core/extensions": {
       id: "core-extensions",
       title: "Extensions",
-      exports: ["defineExtension", "Extension", "defineContentType", "defineEntityType", "defineRelationType", "createRegistry"],
+      exports: [
+        "defineExtension",
+        "Extension",
+        "defineContentType",
+        "defineEntityType",
+        "defineRelationType",
+        "createRegistry",
+      ],
     },
     "@docs-sdk-dev/reader": {
       id: "reader",
       title: "Portable Reader",
-      exports: ["openDocs", "createReader", "doc", "packageDoc", "semanticOutline", "defineOutline"],
+      exports: [
+        "openDocs",
+        "createReader",
+        "doc",
+        "packageDoc",
+        "semanticOutline",
+        "defineOutline",
+      ],
     },
     "@docs-sdk-dev/reader/node": {
       id: "reader-node",

@@ -3,7 +3,8 @@ import type { Navigation } from "@docs-sdk-dev/core/reader"
 import type { ThemeContent } from "./renderers.js"
 
 type RegionName = "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination"
-type AccessRegionName = "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
+type AccessRegionName =
+  "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
 export interface ThemeAccessProps<Node> {
   login?: string
@@ -24,7 +25,18 @@ export interface ThemeRegionProps<Node> {
   children: Node
 }
 
-export type DocsRegions<Node> = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search" | "articleHeader" | "content" | "pagination", () => Node>
+export type DocsRegions<Node> = Record<
+  | "header"
+  | "navigation"
+  | "article"
+  | "outline"
+  | "footer"
+  | "search"
+  | "articleHeader"
+  | "content"
+  | "pagination",
+  () => Node
+>
 
 export interface DocsLayoutProps<Node> {
   document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
@@ -34,8 +46,11 @@ export interface DocsLayoutProps<Node> {
   regions: DocsRegions<Node>
 }
 
-export type NativeDocsTheme<Node> = Partial<Record<RegionName, (props: ThemeRegionProps<Node>) => Node>> & ThemeContent<Node> & {
-  Layout?(props: DocsLayoutProps<Node>): Node
-  FullLayout?(props: DocsLayoutProps<Node>): Node
-  EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
-} & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>
+export type NativeDocsTheme<Node> = Partial<
+  Record<RegionName, (props: ThemeRegionProps<Node>) => Node>
+> &
+  ThemeContent<Node> & {
+    Layout?(props: DocsLayoutProps<Node>): Node
+    FullLayout?(props: DocsLayoutProps<Node>): Node
+    EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+  } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>

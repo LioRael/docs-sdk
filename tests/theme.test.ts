@@ -1,18 +1,45 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { siteSettings } from "../packages/cli/src/web.ts"
-import { defineConfig, defineTheme, defineTokens, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/site/config"
+import {
+  defineConfig,
+  defineTheme,
+  defineTokens,
+  defineRenderers,
+  defineThemeProfile,
+} from "@docs-sdk-dev/site/config"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
-  const preset = defineTheme({ id: "manual", title: "Manual", tokens: {
-    code: { syntax: "ayu" }, colors: { accent: "#abc", text: { dark: "#eee" } }, layout: { sidebarWidth: "18rem" },
-  } })
-  const config = defineConfig({ site: { theme: { presets: [preset], preset: "manual", density: "compact", contrast: "increased",
-    tokens: { code: { syntax: { dark: "github-high-contrast" } }, colors: { accent: { light: "#345" } } } } } })
+  const preset = defineTheme({
+    id: "manual",
+    title: "Manual",
+    tokens: {
+      code: { syntax: "ayu" },
+      colors: { accent: "#abc", text: { dark: "#eee" } },
+      layout: { sidebarWidth: "18rem" },
+    },
+  })
+  const config = defineConfig({
+    site: {
+      theme: {
+        presets: [preset],
+        preset: "manual",
+        density: "compact",
+        contrast: "increased",
+        tokens: {
+          code: { syntax: { dark: "github-high-contrast" } },
+          colors: { accent: { light: "#345" } },
+        },
+      },
+    },
+  })
   const base = resolveTheme()
   const result = resolveTheme(config.site!.theme)
-  assert.deepEqual([base.preset, base.appearance, base.density, base.contrast, base.cssMode], ["default", "system", "comfortable", "standard", "extend"])
+  assert.deepEqual(
+    [base.preset, base.appearance, base.density, base.contrast, base.cssMode],
+    ["default", "system", "comfortable", "standard", "extend"],
+  )
   assert.deepEqual([result.light.colors.accent, result.dark.colors.accent], ["#345", "#abc"])
   assert.equal(result.light.code.syntax, "ayu")
   assert.equal(result.dark.code.syntax, "github-high-contrast")
@@ -28,42 +55,74 @@ test("theme resolution is isolated, serializable and inherits individual appeara
 
 test("built-in presets resolve distinct tokens and accept site overrides", () => {
   const ui = resolveTheme()
-  const fuma = resolveTheme({ preset: "fumadocs", density: "compact", contrast: "increased", tokens: {
-    colors: { canvas: { light: "#fff" } }, layout: { sidebarWidth: "300px" },
-  } })
+  const fuma = resolveTheme({
+    preset: "fumadocs",
+    density: "compact",
+    contrast: "increased",
+    tokens: {
+      colors: { canvas: { light: "#fff" } },
+      layout: { sidebarWidth: "300px" },
+    },
+  })
   assert.equal(ui.light.layout.sidebarWidth, "256px")
   assert.equal(fuma.light.layout.sidebarWidth, "300px")
   assert.equal(fuma.light.colors.canvas, "#fff")
   assert.equal(fuma.dark.colors.canvas, "#121212")
   assert.equal(fuma.light.colors.border, "#707070")
   assert.equal(fuma.light.spacing.navigationInset, ".12rem")
-  assert.throws(() => resolveTheme({ presets: [{ id: "fumadocs", title: "Duplicate" }] }), /duplicate preset fumadocs/)
+  assert.throws(
+    () => resolveTheme({ presets: [{ id: "fumadocs", title: "Duplicate" }] }),
+    /duplicate preset fumadocs/,
+  )
 })
 
 test("invalid themes identify the configuration field, including unused registrations", () => {
   const p = { id: "x", title: "X" }
   for (const [input, field] of [
-    [{ preset: "unknown" }, "preset"], [{ presets: [p, p] }, "presets"], [{ presets: {} }, "presets"],
-    [{ presets: [{ id: "default", title: "X" }] }, "id"], [{ presets: [{ ...p, tokens: { other: {} } }] }, "other"],
-    [{ tokens: { code: { syntax: { dark: "missing" } } } }, "syntax.dark"], [{ tokens: { code: { lineNumbers: "yes" } } }, "lineNumbers"],
-    [{ density: "dark" }, "density"], [{ contrast: null }, "contrast"], [{ appearance: "auto" }, "appearance"],
-    [{ cssMode: "add" }, "cssMode"], [{ tokens: { colors: [] } }, "colors"], [{ tokens: { colors: { accent: { dim: "#fff" } } } }, "dim"],
-    [{ tokens: { colors: { accent: "red; color: green" } } }, "accent"], [{ tokens: { layout: { sidebarWidth: -1 } } }, "sidebarWidth"],
-    [{ tokens: { layout: { mobileBreakpoint: "1000px", narrowBreakpoint: "999px" } } }, "mobileBreakpoint"], [{ tokens: { typography: { body: {} } } }, "body"],
+    [{ preset: "unknown" }, "preset"],
+    [{ presets: [p, p] }, "presets"],
+    [{ presets: {} }, "presets"],
+    [{ presets: [{ id: "default", title: "X" }] }, "id"],
+    [{ presets: [{ ...p, tokens: { other: {} } }] }, "other"],
+    [{ tokens: { code: { syntax: { dark: "missing" } } } }, "syntax.dark"],
+    [{ tokens: { code: { lineNumbers: "yes" } } }, "lineNumbers"],
+    [{ density: "dark" }, "density"],
+    [{ contrast: null }, "contrast"],
+    [{ appearance: "auto" }, "appearance"],
+    [{ cssMode: "add" }, "cssMode"],
+    [{ tokens: { colors: [] } }, "colors"],
+    [{ tokens: { colors: { accent: { dim: "#fff" } } } }, "dim"],
+    [{ tokens: { colors: { accent: "red; color: green" } } }, "accent"],
+    [{ tokens: { layout: { sidebarWidth: -1 } } }, "sidebarWidth"],
+    [
+      { tokens: { layout: { mobileBreakpoint: "1000px", narrowBreakpoint: "999px" } } },
+      "mobileBreakpoint",
+    ],
+    [{ tokens: { typography: { body: {} } } }, "body"],
   ] as const) {
-    assert.throws(() => resolveTheme(input as unknown as ThemeConfig), { code: "DOCS_SITE_INVALID", message: new RegExp(field) })
+    assert.throws(() => resolveTheme(input as unknown as ThemeConfig), {
+      code: "DOCS_SITE_INVALID",
+      message: new RegExp(field),
+    })
   }
 })
 
-
 test("validating replacement mode requires a captured stylesheet", () => {
-  assert.throws(() => siteSettings({ theme: { cssMode: "replace" } }, [], false),
-    { code: "DOCS_SITE_INVALID", message: /site.theme.cssMode replace requires site\/style.css/ })
+  assert.throws(() => siteSettings({ theme: { cssMode: "replace" } }, [], false), {
+    code: "DOCS_SITE_INVALID",
+    message: /site.theme.cssMode replace requires site\/style.css/,
+  })
 })
 
 test("Site config composes a complete theme and also accepts legacy token presets", () => {
-  const base = defineTheme({ Layout: props => props.regions.article(), renderers: defineRenderers({ heading: null }) })
-  const theme = defineTheme({ extends: base, profiles: { print: defineThemeProfile({ renderers: { link: null } }) } })
+  const base = defineTheme({
+    Layout: (props) => props.regions.article(),
+    renderers: defineRenderers({ heading: null }),
+  })
+  const theme = defineTheme({
+    extends: base,
+    profiles: { print: defineThemeProfile({ renderers: { link: null } }) },
+  })
   assert.equal(theme.Layout, base.Layout)
   assert.equal(theme.renderers?.heading, null)
   assert.equal(theme.profiles?.print?.renderers.link, null)

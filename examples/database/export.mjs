@@ -6,7 +6,9 @@ import { pathToFileURL } from "node:url"
 export function exportArticles(path) {
   const db = new DatabaseSync(path, { readOnly: true })
   try {
-    const articles = db.prepare("SELECT id, title, body FROM help_articles WHERE published = 1 ORDER BY id").all()
+    const articles = db
+      .prepare("SELECT id, title, body FROM help_articles WHERE published = 1 ORDER BY id")
+      .all()
     return { schemaVersion: 1, articles }
   } finally {
     db.close()

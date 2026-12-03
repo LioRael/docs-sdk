@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url"
  * create-docs-sdk: a new documentation project with its pages as files, the site and the agent setup, depending on
  * the Docs SDK packages of this release. It writes only into a new or empty folder.
  */
-const own = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+const own = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+  version: string
+}
 const template = fileURLToPath(new URL("../template/", import.meta.url))
 
 const hosts = fileURLToPath(new URL("../hosts/", import.meta.url))
@@ -19,7 +21,8 @@ export function starterArgs(args: readonly string[]) {
     const arg = args[i]!
     if (arg === "--framework" && !framework) {
       const choice = args[++i]
-      if (choice !== "solid" && choice !== "react" && choice !== "next") throw new Error("Expected --framework solid, react or next.")
+      if (choice !== "solid" && choice !== "react" && choice !== "next")
+        throw new Error("Expected --framework solid, react or next.")
       framework = choice
     } else if (!arg.startsWith("-") && !positionals.length) positionals.push(arg)
     else throw new Error("Expected one new or empty directory and an optional --framework.")
@@ -28,12 +31,19 @@ export function starterArgs(args: readonly string[]) {
 }
 
 /** Create a project in `target`; returns the files written, relative to it. */
-export async function createProject(target: string, options: { name?: string; version?: string; framework?: StarterFramework } = {}) {
+export async function createProject(
+  target: string,
+  options: { name?: string; version?: string; framework?: StarterFramework } = {},
+) {
   const directory = resolve(target)
   await mkdir(directory, { recursive: true })
-  const existing = (await readdir(directory)).filter(name => name !== ".git")
+  const existing = (await readdir(directory)).filter((name) => name !== ".git")
   if (existing.length) throw new Error(`${target} is not empty. Choose a new folder.`)
-  const name = (options.name ?? basename(directory)).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-._]+/, "") || "docs"
+  const name =
+    (options.name ?? basename(directory))
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^[-._]+/, "") || "docs"
   const version = options.version ?? own.version
   await cp(template, directory, { recursive: true })
   // npm never publishes a file named .gitignore, so the template carries it as gitignore.
@@ -44,23 +54,42 @@ export async function createProject(target: string, options: { name?: string; ve
     const packagePath = join(directory, "package.json")
     const manifest = JSON.parse(await readFile(packagePath, "utf8"))
     manifest.dependencies = {
-      "@docs-sdk-dev/cli": "{{version}}", "@docs-sdk-dev/core": "{{version}}",
-      "@docs-sdk-dev/react": "{{version}}", react: "19.3.1", "react-dom": "19.3.1",
-      ...(framework === "next" ? { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" } : { "@docs-sdk-dev/node": "{{version}}" }),
+      "@docs-sdk-dev/cli": "{{version}}",
+      "@docs-sdk-dev/core": "{{version}}",
+      "@docs-sdk-dev/react": "{{version}}",
+      react: "19.3.1",
+      "react-dom": "19.3.1",
+      ...(framework === "next"
+        ? { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" }
+        : { "@docs-sdk-dev/node": "{{version}}" }),
     }
-    manifest.devDependencies = { "@types/node": "22.20.5", "@types/react": "19.3.3", "@types/react-dom": "19.3.0", typescript: "6.0.3",
-      ...(framework === "react" && { esbuild: "0.28.2" }) }
+    manifest.devDependencies = {
+      "@types/node": "22.20.5",
+      "@types/react": "19.3.3",
+      "@types/react-dom": "19.3.0",
+      typescript: "6.0.3",
+      ...(framework === "react" && { esbuild: "0.28.2" }),
+    }
     manifest.scripts = {
-      "prepare-docs": framework === "next" ? "node prepare.mjs" : "docs prepare-web", check: "docs check", typecheck: "tsc --noEmit",
+      "prepare-docs": framework === "next" ? "node prepare.mjs" : "docs prepare-web",
+      check: "docs check",
+      typecheck: "tsc --noEmit",
       dev: framework === "next" ? "node dev.mjs" : "node server.mjs --dev",
       build: "npm run prepare-docs && node build.mjs",
       start: framework === "next" ? "next start" : "node server.mjs",
     }
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
-    await writeFile(join(directory, "AGENTS.md"), "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n")
+    await writeFile(
+      join(directory, "AGENTS.md"),
+      "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n",
+    )
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")
-      await writeFile(ignore, (await readFile(ignore, "utf8")) + ".next/\nnext-env.d.ts\n*.tsbuildinfo\n/app/(docs-sdk-native)/\n")
+      await writeFile(
+        ignore,
+        (await readFile(ignore, "utf8")) +
+          ".next/\nnext-env.d.ts\n*.tsbuildinfo\n/app/(docs-sdk-native)/\n",
+      )
     }
   }
   const written: string[] = []
@@ -78,4 +107,3 @@ export async function createProject(target: string, options: { name?: string; ve
   await fill(directory)
   return written.sort()
 }
-

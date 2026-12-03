@@ -11,9 +11,11 @@ export function mount(signal: AbortSignal) {
     return [...outline.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')]
   }
 
-  const items = anchors(first).flatMap(link => {
+  const items = anchors(first).flatMap((link) => {
     const target = document.getElementById(decodeURIComponent(link.hash.slice(1)))
-    const heading = target?.matches("section") ? target.querySelector<HTMLElement>(":scope > h2") ?? target : target
+    const heading = target?.matches("section")
+      ? (target.querySelector<HTMLElement>(":scope > h2") ?? target)
+      : target
     return heading ? [{ heading, href: link.getAttribute("href"), label: link.textContent }] : []
   })
   if (!items.length) return
@@ -30,7 +32,7 @@ export function mount(signal: AbortSignal) {
   const segment = document.createElementNS(svgNamespace, "path")
   const motion = matchMedia("(prefers-reduced-motion: no-preference)")
 
-  const tracks = outlines.flatMap(outline => {
+  const tracks = outlines.flatMap((outline) => {
     const listNode = outline.querySelector<HTMLElement>(".fumadocs-toc-list")
     if (!listNode) return []
     const list = listNode
@@ -50,7 +52,13 @@ export function mount(signal: AbortSignal) {
     activeTrack.append(highlight)
     visual.append(svg, activeTrack, thumb)
     list.prepend(visual)
-    const points: { href: string | null; top: number; bottom: number; start: number; end: number }[] = []
+    const points: {
+      href: string | null
+      top: number
+      bottom: number
+      start: number
+      end: number
+    }[] = []
     function measure() {
       const bounds = list.getBoundingClientRect()
       if (!bounds.height) return
@@ -72,7 +80,13 @@ export function mount(signal: AbortSignal) {
           path += ` ${curve}`
         } else path = `M${x} ${top}`
         path += ` L${x} ${bottom}`
-        points.push({ href: link.getAttribute("href"), top, bottom, start: length, end: length + bottom - top })
+        points.push({
+          href: link.getAttribute("href"),
+          top,
+          bottom,
+          start: length,
+          end: length + bottom - top,
+        })
         length += bottom - top
         previous = { x, bottom }
       }
@@ -82,29 +96,42 @@ export function mount(signal: AbortSignal) {
       highlight.setAttribute("d", path)
       thumb.style.offsetPath = `path("${path}")`
     }
-    return { list, links, activeTrack, thumb, points, measure,
-      centered: null as HTMLAnchorElement | null }
+    return {
+      list,
+      links,
+      activeTrack,
+      thumb,
+      points,
+      measure,
+      centered: null as HTMLAnchorElement | null,
+    }
   })
 
   function render(center = true) {
-    const active = visible.size ? items.filter(({ heading }) => visible.has(heading)) : items.filter(({ heading }) => heading === primary)
-    const activeHrefs = new Set(active.map(item => item.href))
+    const active = visible.size
+      ? items.filter(({ heading }) => visible.has(heading))
+      : items.filter(({ heading }) => heading === primary)
+    const activeHrefs = new Set(active.map((item) => item.href))
     const firstActive = active[0]
     const lastActive = active.at(-1)
     if (firstActive && lastActive) {
       const start = items.indexOf(firstActive)
       const end = items.indexOf(lastActive)
       if (!lastRange || start !== lastRange.start || end !== lastRange.end) {
-        lastRange = { start, end, movingUp: lastRange !== undefined && (start < lastRange.start || end < lastRange.end) }
+        lastRange = {
+          start,
+          end,
+          movingUp: lastRange !== undefined && (start < lastRange.start || end < lastRange.end),
+        }
       }
     }
     if (label) label.textContent = firstActive?.label ?? ""
     if (popover) {
       const index = lastActive ? items.indexOf(lastActive) + 1 : 0
-      popover.style.setProperty("--toc-progress", String(100 * index / items.length))
+      popover.style.setProperty("--toc-progress", String((100 * index) / items.length))
     }
 
-    const currentHref = items.find(item => item.heading === primary)?.href
+    const currentHref = items.find((item) => item.heading === primary)?.href
     for (const track of tracks) {
       const { list, links, activeTrack, thumb, points } = track
       let currentLink: HTMLAnchorElement | undefined
@@ -116,8 +143,8 @@ export function mount(signal: AbortSignal) {
           currentLink = link
         } else link.removeAttribute("aria-current")
       }
-      const firstPosition = points.find(point => activeHrefs.has(point.href))
-      const lastPosition = points.findLast(point => activeHrefs.has(point.href))
+      const firstPosition = points.find((point) => activeHrefs.has(point.href))
+      const lastPosition = points.findLast((point) => activeHrefs.has(point.href))
       if (firstPosition && lastPosition) {
         activeTrack.style.clipPath = `polygon(0 ${firstPosition.top}px, 100% ${firstPosition.top}px, 100% ${lastPosition.bottom}px, 0 ${lastPosition.bottom}px)`
         thumb.style.offsetDistance = `${lastRange?.movingUp ? firstPosition.start : lastPosition.end}px`
@@ -127,32 +154,44 @@ export function mount(signal: AbortSignal) {
         thumb.style.opacity = "0"
       }
       const scroll = list.closest<HTMLElement>(".fumadocs-toc-scroll")
-      if (center && currentLink && scroll && scroll.clientHeight && currentLink !== track.centered) {
+      if (
+        center &&
+        currentLink &&
+        scroll &&
+        scroll.clientHeight &&
+        currentLink !== track.centered
+      ) {
         const viewport = scroll.getBoundingClientRect()
         const target = currentLink.getBoundingClientRect()
-        scroll.scrollBy({ top: target.top + target.height / 2 - viewport.top - viewport.height / 2,
-          behavior: motion.matches && track.centered ? "smooth" : "instant" })
+        scroll.scrollBy({
+          top: target.top + target.height / 2 - viewport.top - viewport.height / 2,
+          behavior: motion.matches && track.centered ? "smooth" : "instant",
+        })
         track.centered = currentLink
       }
     }
   }
 
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const heading = entry.target as HTMLElement
-      if (entry.intersectionRatio >= .9) visible.add(heading)
-      else visible.delete(heading)
-    }
-    if (!primary || !visible.has(primary)) {
-      const center = (entries[0]?.rootBounds?.height ?? innerHeight) / 2
-      primary = items.find(({ heading }) => visible.has(heading))?.heading
-        ?? items.findLast(({ heading }) => {
-          const rect = heading.getBoundingClientRect()
-          return rect.height > 0 && rect.top < center
-        })?.heading
-    }
-    render()
-  }, { threshold: .9 })
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const heading = entry.target as HTMLElement
+        if (entry.intersectionRatio >= 0.9) visible.add(heading)
+        else visible.delete(heading)
+      }
+      if (!primary || !visible.has(primary)) {
+        const center = (entries[0]?.rootBounds?.height ?? innerHeight) / 2
+        primary =
+          items.find(({ heading }) => visible.has(heading))?.heading ??
+          items.findLast(({ heading }) => {
+            const rect = heading.getBoundingClientRect()
+            return rect.height > 0 && rect.top < center
+          })?.heading
+      }
+      render()
+    },
+    { threshold: 0.9 },
+  )
   for (const { heading } of items) observer.observe(heading)
 
   const resize = new ResizeObserver(() => {
@@ -188,37 +227,65 @@ export function mount(signal: AbortSignal) {
     })
     panelResize.observe(panelScroll)
     disclosure.addEventListener("toggle", syncPanel, { signal })
-    signal.addEventListener("abort", () => {
-      panelResize.disconnect()
-      cancelAnimationFrame(panelFrame)
-    }, { once: true })
+    signal.addEventListener(
+      "abort",
+      () => {
+        panelResize.disconnect()
+        cancelAnimationFrame(panelFrame)
+      },
+      { once: true },
+    )
     syncPanel()
   }
   for (const outline of outlines) {
-    outline.addEventListener("click", event => {
-      if (!(event.target instanceof Element) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-      const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]')
-      const heading = items.find(item => item.href === link?.getAttribute("href"))?.heading
-      if (!heading) return
-      primary = heading
-      if (disclosure && popover?.contains(outline)) {
-        disclosure.open = false
-        heading.tabIndex = -1
-        heading.focus({ preventScroll: true })
-      }
-      render(false)
-    }, { signal })
+    outline.addEventListener(
+      "click",
+      (event) => {
+        if (
+          !(event.target instanceof Element) ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.shiftKey
+        )
+          return
+        const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]')
+        const heading = items.find((item) => item.href === link?.getAttribute("href"))?.heading
+        if (!heading) return
+        primary = heading
+        if (disclosure && popover?.contains(outline)) {
+          disclosure.open = false
+          heading.tabIndex = -1
+          heading.focus({ preventScroll: true })
+        }
+        render(false)
+      },
+      { signal },
+    )
   }
-  document.addEventListener("click", event => {
-    if (disclosure?.open && event.target instanceof Node && !popover?.contains(event.target)) disclosure.open = false
-  }, { signal })
-  popover?.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || !disclosure?.open) return
-    disclosure.open = false
-    trigger?.focus()
-  }, { signal })
-  signal.addEventListener("abort", () => {
-    observer.disconnect()
-    resize.disconnect()
-  }, { once: true })
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (disclosure?.open && event.target instanceof Node && !popover?.contains(event.target))
+        disclosure.open = false
+    },
+    { signal },
+  )
+  popover?.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape" || !disclosure?.open) return
+      disclosure.open = false
+      trigger?.focus()
+    },
+    { signal },
+  )
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect()
+      resize.disconnect()
+    },
+    { once: true },
+  )
 }

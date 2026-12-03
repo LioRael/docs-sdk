@@ -5,8 +5,12 @@ import { extname, relative, resolve, sep } from "node:path"
 import { gzipSync } from "node:zlib"
 
 const mime = {
-  ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 }
 export async function serve(directory) {
   const root = resolve(directory)
@@ -23,7 +27,9 @@ export async function serve(directory) {
       if (inside === ".." || inside.startsWith(".." + sep)) throw new Error("Path outside the site")
       const ext = extname(file)
       const type = mime[ext] ?? "application/octet-stream"
-      const gzip = type !== "font/woff2" && type !== "application/octet-stream" &&
+      const gzip =
+        type !== "font/woff2" &&
+        type !== "application/octet-stream" &&
         request.headers["accept-encoding"]?.split(/[, ]+/).includes("gzip")
       const key = JSON.stringify([file, !!gzip])
       let bytes = assets.get(key)
@@ -32,10 +38,14 @@ export async function serve(directory) {
         bytes = gzip ? gzipSync(body, { level: 6 }) : body
         assets.set(key, bytes)
       }
-      response.writeHead(200, {
-        "Content-Type": type, "Content-Length": bytes.length, "Cache-Control": "no-store",
-        ...(gzip && { "Content-Encoding": "gzip" }),
-      }).end(bytes)
+      response
+        .writeHead(200, {
+          "Content-Type": type,
+          "Content-Length": bytes.length,
+          "Cache-Control": "no-store",
+          ...(gzip && { "Content-Encoding": "gzip" }),
+        })
+        .end(bytes)
     } catch {
       response.writeHead(404).end()
     }

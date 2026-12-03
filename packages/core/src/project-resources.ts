@@ -11,7 +11,9 @@ export interface Connection {
   readonly [option: string]: unknown
 }
 
-export function defineConnection<const C extends Readonly<Record<string, unknown>> & { id?: string }>(connection: C): C & Connection {
+export function defineConnection<
+  const C extends Readonly<Record<string, unknown>> & { id?: string },
+>(connection: C): C & Connection {
   return { ...connection, kind: "connection" }
 }
 

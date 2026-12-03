@@ -1,10 +1,37 @@
-import { semanticOutline, selectNavigationView, type PublishedNavigation, type OutlineView, type OutlineDocument } from "@docs-sdk-dev/reader"
+import {
+  semanticOutline,
+  selectNavigationView,
+  type PublishedNavigation,
+  type OutlineView,
+  type OutlineDocument,
+} from "@docs-sdk-dev/reader"
 import { documentKey } from "./document-reader.js"
 import type { EditionPolicy } from "./editions.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
-import { createDirectoryNavigation, type NavigableDocument, type NavigationItem, type NavigationGroup, type NavigationNode } from "@docs-sdk-dev/reader"
-export { localizedText, localizedTitles, scopeLabel, type LocalizedText, type NavigableDocument, type NavigationItem, type NavigationGroup, type NavigationNode } from "@docs-sdk-dev/reader"
-export interface EditionLink { label: string; dimensions: Record<string, string>; route: string; title: string; current: boolean }
+import {
+  createDirectoryNavigation,
+  type NavigableDocument,
+  type NavigationItem,
+  type NavigationGroup,
+  type NavigationNode,
+} from "@docs-sdk-dev/reader"
+export {
+  localizedText,
+  localizedTitles,
+  scopeLabel,
+  type LocalizedText,
+  type NavigableDocument,
+  type NavigationItem,
+  type NavigationGroup,
+  type NavigationNode,
+} from "@docs-sdk-dev/reader"
+export interface EditionLink {
+  label: string
+  dimensions: Record<string, string>
+  route: string
+  title: string
+  current: boolean
+}
 
 export interface Navigation {
   /** Exact published views available to theme regions and embedded layouts in this edition. */
@@ -20,9 +47,12 @@ export interface Navigation {
   next?: NavigationItem
 }
 
-const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
+const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
 export const editionLabel = (dimensions: Record<string, string>) =>
-  Object.entries(dimensions).sort(([left], [right]) => sort(left, right)).map(([, value]) => value).join(" · ")
+  Object.entries(dimensions)
+    .sort(([left], [right]) => sort(left, right))
+    .map(([, value]) => value)
+    .join(" · ")
 
 /**
  * Navigation lists each document entity once, in first-appearance order within its scope. The link targets the
@@ -30,8 +60,11 @@ export const editionLabel = (dimensions: Record<string, string>) =>
  * locale and version where one exists. This is a navigation preference, not fact resolution: Readers still
  * resolve exact contexts. `editions` lists every edition of the current document when there is more than one.
  */
-export function buildNavigation(documents: readonly NavigableDocument[], current: NavigableDocument,
-  options: NavigationOptions = {}): Navigation {
+export function buildNavigation(
+  documents: readonly NavigableDocument[],
+  current: NavigableDocument,
+  options: NavigationOptions = {},
+): Navigation {
   return createNavigation(documents, options).for(current)
 }
 
@@ -50,23 +83,42 @@ export interface NavigationOptions {
   editions?: EditionPolicy
 }
 
-export function createNavigation(documents: readonly NavigableDocument[], options: NavigationOptions = {}) {
+export function createNavigation(
+  documents: readonly NavigableDocument[],
+  options: NavigationOptions = {},
+) {
   // Switchers come from the Editions primitive, so the site, agents and embedded apps resolve editions alike.
-  const editionModel = createEditions(documents, { dimensions: options.dimensions, editions: options.editions, declarations: options.declarations })
-  const names = [...new Set(options.views?.map(view => view.name))]
+  const editionModel = createEditions(documents, {
+    dimensions: options.dimensions,
+    editions: options.editions,
+    declarations: options.declarations,
+  })
+  const names = [...new Set(options.views?.map((view) => view.name))]
   const directory = createDirectoryNavigation(documents)
   return {
     for(current: NavigableDocument): Navigation {
       const { variants: editions, ...navigation } = directory.for(current, options.labels)
       return {
         ...navigation,
-        ...(options.views && { views: Object.fromEntries(names.flatMap(name => {
-          const view = selectNavigationView(options.views!, name, current.identity.dimensions)
-          return view ? [[name, view]] : []
-        })) }),
+        ...(options.views && {
+          views: Object.fromEntries(
+            names.flatMap((name) => {
+              const view = selectNavigationView(options.views!, name, current.identity.dimensions)
+              return view ? [[name, view]] : []
+            }),
+          ),
+        }),
         switchers: editionModel.state(current).dimensions,
-        editions: editions.length < 2 ? [] : editions.map(document => ({ label: editionLabel(document.identity.dimensions),
-          dimensions: document.identity.dimensions, route: document.route, title: document.title, current: document.key === current.key })),
+        editions:
+          editions.length < 2
+            ? []
+            : editions.map((document) => ({
+                label: editionLabel(document.identity.dimensions),
+                dimensions: document.identity.dimensions,
+                route: document.route,
+                title: document.title,
+                current: document.key === current.key,
+              })),
       }
     },
   }
@@ -86,7 +138,11 @@ export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBrea
   let node = sections.find(active)
   while (node) {
     const first = node.items[0]
-    breadcrumbs.push({ scope: node.scope, label: node.label, ...(first && !first.current && { route: first.route }) })
+    breadcrumbs.push({
+      scope: node.scope,
+      label: node.label,
+      ...(first && !first.current && { route: first.route }),
+    })
     node = node.children.find(active)
   }
   return breadcrumbs
@@ -96,17 +152,37 @@ export function scopeBreadcrumbs(sections: readonly NavigationNode[]): ScopeBrea
  * What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
  * (nested one level under a titled section). Deeper headings stay out so the list stays short.
  */
-export interface OutlineItem { anchor: string; text: string; level: number }
+export interface OutlineItem {
+  anchor: string
+  text: string
+  level: number
+}
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
 export function pageOutline(document: OutlineDocument): OutlineItem[] {
-  const decorated = document.sections.some(section => section.outline?.length || section.artifacts?.some(source => source.outline?.length))
-  const labels = decorated ? new Map(semanticOutline(document).map(entry => [entry.anchor, entry.text])) : undefined
-  return document.sections.flatMap(section => {
-    const headings = section.artifacts?.flatMap(artifact => artifact.headings ?? []) ?? section.headings ?? []
-    const top = Math.min(...headings.map(heading => heading.depth))
-    const inner = headings.filter(heading => heading.depth === top)
-      .map(heading => ({ anchor: heading.id, text: labels?.get(heading.id) ?? heading.text, level: section.title ? 2 as const : 1 as const }))
-    return section.title ? [{ anchor: section.id, text: labels?.get(section.id) ?? section.title, level: 1 as const }, ...inner] : inner
+  const decorated = document.sections.some(
+    (section) =>
+      section.outline?.length || section.artifacts?.some((source) => source.outline?.length),
+  )
+  const labels = decorated
+    ? new Map(semanticOutline(document).map((entry) => [entry.anchor, entry.text]))
+    : undefined
+  return document.sections.flatMap((section) => {
+    const headings =
+      section.artifacts?.flatMap((artifact) => artifact.headings ?? []) ?? section.headings ?? []
+    const top = Math.min(...headings.map((heading) => heading.depth))
+    const inner = headings
+      .filter((heading) => heading.depth === top)
+      .map((heading) => ({
+        anchor: heading.id,
+        text: labels?.get(heading.id) ?? heading.text,
+        level: section.title ? (2 as const) : (1 as const),
+      }))
+    return section.title
+      ? [
+          { anchor: section.id, text: labels?.get(section.id) ?? section.title, level: 1 as const },
+          ...inner,
+        ]
+      : inner
   })
 }
 
@@ -126,8 +202,9 @@ export function localeAlternates(documents: readonly NavigableDocument[]) {
   }
   const alternates = new Map<string, { locale: string; route: string }[]>()
   for (const group of groups.values()) {
-    if (new Set(group.map(document => document.identity.dimensions.locale)).size < 2) continue
-    const links = group.map(document => ({ locale: document.identity.dimensions.locale!, route: document.route }))
+    if (new Set(group.map((document) => document.identity.dimensions.locale)).size < 2) continue
+    const links = group
+      .map((document) => ({ locale: document.identity.dimensions.locale!, route: document.route }))
       .sort((left, right) => sort(left.locale, right.locale))
     for (const document of group) alternates.set(document.key, links)
   }
@@ -135,11 +212,21 @@ export function localeAlternates(documents: readonly NavigableDocument[]) {
 }
 
 /** The project file a person edits to change a page: its entry source, never a package template. */
-export function editSource(document: { provenance: readonly { source: string; layer?: string; git?: { ownership: "upstream" } }[] }) {
-  return document.provenance.find(item => item.layer === "entry" && !item.git && !item.source.startsWith("@"))?.source
+export function editSource(document: {
+  provenance: readonly { source: string; layer?: string; git?: { ownership: "upstream" } }[]
+}) {
+  return document.provenance.find(
+    (item) => item.layer === "entry" && !item.git && !item.source.startsWith("@"),
+  )?.source
 }
 
-export function documentParts(document: NavigableDocument & Parameters<typeof pageOutline>[0],
-  navigation: ReturnType<typeof createNavigation>, view?: OutlineView) {
-  return { navigation: navigation.for(document), outline: view ? semanticOutline(document as OutlineDocument, view) : pageOutline(document) }
+export function documentParts(
+  document: NavigableDocument & Parameters<typeof pageOutline>[0],
+  navigation: ReturnType<typeof createNavigation>,
+  view?: OutlineView,
+) {
+  return {
+    navigation: navigation.for(document),
+    outline: view ? semanticOutline(document as OutlineDocument, view) : pageOutline(document),
+  }
 }

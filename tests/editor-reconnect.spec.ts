@@ -10,7 +10,7 @@ import { join, resolve } from "node:path"
 async function focusAtEnd(page: Page) {
   const editor = page.getByRole("textbox")
   await editor.focus()
-  await editor.evaluate(element => {
+  await editor.evaluate((element) => {
     const selection = window.getSelection()!
     selection.selectAllChildren(element)
     selection.collapseToEnd()
@@ -22,20 +22,40 @@ async function appendText(page: Page, text: string) {
   await page.keyboard.insertText(text)
 }
 
-test("built editors recover committed Chinese input after a host restart and isolate pending steps in a new window", async ({ browser }) => {
+test("built editors recover committed Chinese input after a host restart and isolate pending steps in a new window", async ({
+  browser,
+}) => {
   test.setTimeout(60000)
   const dir = await mkdtemp(join(tmpdir(), "docs-sdk-reconnect-"))
   const output = join(dir, "web")
-  await build({ root: resolve("examples/editor"), configFile: resolve("examples/editor/vite.config.ts"),
-    build: { outDir: output }, logLevel: "error" })
+  await build({
+    root: resolve("examples/editor"),
+    configFile: resolve("examples/editor/vite.config.ts"),
+    build: { outDir: output },
+    logLevel: "error",
+  })
   let stop: (() => Promise<void>) | undefined
   async function start() {
-    const child = fork("tests/fixtures/editor-room-server.mjs", [], { execArgv: ["--experimental-sqlite"],
-      env: { ...process.env, DOCS_EDITOR_DRAFT_DB: join(dir, "draft.sqlite"), DOCS_EDITOR_PREVIEW_DIR: output }, stdio: ["ignore", "ignore", "inherit", "ipc"] })
+    const child = fork("tests/fixtures/editor-room-server.mjs", [], {
+      execArgv: ["--experimental-sqlite"],
+      env: {
+        ...process.env,
+        DOCS_EDITOR_DRAFT_DB: join(dir, "draft.sqlite"),
+        DOCS_EDITOR_PREVIEW_DIR: output,
+      },
+      stdio: ["ignore", "ignore", "inherit", "ipc"],
+    })
     const exited = once(child, "exit")
-    stop = async () => { child.kill("SIGKILL"); await exited }
-    const url = await Promise.race([once(child, "message").then(([url]) => new URL(String(url))),
-      exited.then(() => { throw new Error("Editor host exited before listening.") })])
+    stop = async () => {
+      child.kill("SIGKILL")
+      await exited
+    }
+    const url = await Promise.race([
+      once(child, "message").then(([url]) => new URL(String(url))),
+      exited.then(() => {
+        throw new Error("Editor host exited before listening.")
+      }),
+    ])
     return url.port
   }
 
@@ -44,18 +64,34 @@ test("built editors recover committed Chinese input after a host restart and iso
   let dropAcknowledgement = false
   const proxy = createServer((incoming, outgoing) => {
     const url = new URL(incoming.url!, "http://editor.test")
-    if (url.hostname !== "editor.test") { outgoing.writeHead(404).end(); return }
-    const upstream = request({ hostname: "127.0.0.1", port, path: url.pathname + url.search, method: incoming.method,
-      headers: { ...incoming.headers, host: "127.0.0.1:" + port } }, response => {
-      if (dropAcknowledgement && incoming.method === "POST" && url.pathname === "/draft" && response.statusCode === 200) {
-        dropAcknowledgement = false
-        response.resume()
-        outgoing.writeHead(502).end()
-        return
-      }
-      outgoing.writeHead(response.statusCode!, response.headers)
-      response.pipe(outgoing)
-    })
+    if (url.hostname !== "editor.test") {
+      outgoing.writeHead(404).end()
+      return
+    }
+    const upstream = request(
+      {
+        hostname: "127.0.0.1",
+        port,
+        path: url.pathname + url.search,
+        method: incoming.method,
+        headers: { ...incoming.headers, host: "127.0.0.1:" + port },
+      },
+      (response) => {
+        if (
+          dropAcknowledgement &&
+          incoming.method === "POST" &&
+          url.pathname === "/draft" &&
+          response.statusCode === 200
+        ) {
+          dropAcknowledgement = false
+          response.resume()
+          outgoing.writeHead(502).end()
+          return
+        }
+        outgoing.writeHead(response.statusCode!, response.headers)
+        response.pipe(outgoing)
+      },
+    )
     upstream.on("error", () => outgoing.writeHead(502).end())
     incoming.pipe(upstream)
   })
@@ -80,7 +116,12 @@ test("built editors recover committed Chinese input after a host restart and iso
     const composed = opening + " 時間"
     await focusAtEnd(page)
     const ime = await page.context().newCDPSession(page)
-    const compose = (text: string) => ime.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length })
+    const compose = (text: string) =>
+      ime.send("Input.imeSetComposition", {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      })
     try {
       await compose(" shijian")
       await compose(" 時間")
@@ -90,10 +131,14 @@ test("built editors recover committed Chinese input after a host restart and iso
       await expect(editor).toContainText("候選")
       await compose("")
       await expect(editor).toHaveText(composed)
-    } finally { await ime.detach() }
+    } finally {
+      await ime.detach()
+    }
     const sync = page.getByRole("button", { name: "Sync draft" })
     dropAcknowledgement = true
-    const originalPost = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/draft"))
+    const originalPost = page.waitForRequest(
+      (request) => request.method() === "POST" && request.url().endsWith("/draft"),
+    )
     await sync.click()
     const originalClient = (await originalPost).postDataJSON().client
     await expect(page.getByRole("status")).toHaveText("Draft update failed.")
@@ -102,7 +147,9 @@ test("built editors recover committed Chinese input after a host restart and iso
     await appendText(page, " Offline.")
     port = await start()
     const opened = page.waitForEvent("popup")
-    await page.evaluate(() => { window.open(location.href, "_blank") })
+    await page.evaluate(() => {
+      window.open(location.href, "_blank")
+    })
     const popup = await opened
     try {
       expect(await popup.evaluate(() => !!window.opener)).toBe(true)
@@ -111,12 +158,16 @@ test("built editors recover committed Chinese input after a host restart and iso
       await appendText(popup, " Separate tab.")
       await popup.reload()
       await expect(popup.getByRole("status")).toHaveText("Recovered local edits")
-      const popupPost = popup.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/draft"))
+      const popupPost = popup.waitForRequest(
+        (request) => request.method() === "POST" && request.url().endsWith("/draft"),
+      )
       await popup.getByRole("button", { name: "Sync draft" }).click()
       expect((await popupPost).postDataJSON().client).not.toBe(originalClient)
       await expect(popup.getByRole("status")).toHaveText("Synced")
       await expect(editor).toHaveText(composed + " Offline.")
-    } finally { await popup.close() }
+    } finally {
+      await popup.close()
+    }
     await page.evaluate(() => {
       // Previous builds saved checkpoints without a version or history marker.
       const key = "docs-sdk:network-draft:" + location.pathname
@@ -125,7 +176,7 @@ test("built editors recover committed Chinese input after a host restart and iso
       sessionStorage.setItem(key, JSON.stringify(saved))
       history.replaceState(null, "")
     })
-    await page.route("**/draft", route => route.abort("internetdisconnected"))
+    await page.route("**/draft", (route) => route.abort("internetdisconnected"))
     await page.reload()
     await expect(page.getByRole("status")).toHaveText("Recovered local edits")
     await expect(editor).toHaveText(composed + " Offline.")
@@ -144,7 +195,7 @@ test("built editors recover committed Chinese input after a host restart and iso
   } finally {
     await Promise.all([peer.close(), page.close()])
     proxy.closeAllConnections()
-    await new Promise<void>(done => proxy.close(() => done()))
+    await new Promise<void>((done) => proxy.close(() => done()))
     await stop?.()
     await rm(dir, { recursive: true, force: true })
   }

@@ -2,14 +2,14 @@
 
 On the 17 Markdown guides in this repository, projecting Markdown and search text together took **372.39 ms** per corpus at the median. Requesting HTML as well took **444.77 ms**. Omitting HTML reduced median elapsed time by **16.3%** in this run. Both requested strings matched the complete projection for every guide.
 
-| Operation over all 17 guides | Median (ms) | P90 (ms) | Output |
-| --- | ---: | ---: | ---: |
-| Markdown, HTML and search text | 444.77 | 609.55 | 505,935 UTF-16 code units |
-| Markdown and search text | 372.39 | 599.19 | 310,223 UTF-16 code units |
-| Markdown only | 354.75 | 510.15 | 171,143 UTF-16 code units |
-| Search text only | 386.80 | 692.71 | 139,080 UTF-16 code units |
-| Custom plain-text target | 412.76 | 705.71 | 139,097 UTF-16 code units |
-| Decode and validate structured JSON | 2.40 | 3.71 | 657 top-level blocks |
+| Operation over all 17 guides        | Median (ms) | P90 (ms) |                    Output |
+| ----------------------------------- | ----------: | -------: | ------------------------: |
+| Markdown, HTML and search text      |      444.77 |   609.55 | 505,935 UTF-16 code units |
+| Markdown and search text            |      372.39 |   599.19 | 310,223 UTF-16 code units |
+| Markdown only                       |      354.75 |   510.15 | 171,143 UTF-16 code units |
+| Search text only                    |      386.80 |   692.71 | 139,080 UTF-16 code units |
+| Custom plain-text target            |      412.76 |   705.71 | 139,097 UTF-16 code units |
+| Decode and validate structured JSON |        2.40 |     3.71 |      657 top-level blocks |
 
 The custom plain-text target reads the SDK's search projection and terminates each document with a newline. It includes inline code and image descriptions, and omits fenced code. The structured reader decodes the serialized tree with `JSON.parse` and validates it with `isContentTree` from the dependency-free Reader. It returns the input blocks directly without running a text or HTML projector. These operations serve different output contracts.
 

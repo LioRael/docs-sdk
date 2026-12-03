@@ -1,12 +1,32 @@
 import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
-import { doc, createNavigation, createReader, createSearch, createSemanticLoader, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
+import {
+  doc,
+  createNavigation,
+  createReader,
+  createSearch,
+  createSemanticLoader,
+  type SearchResult,
+  type SearchIndex,
+  documentParts,
+  type Manifest,
+  type NavigableDocument,
+  type NavigationOptions,
+  type Resolution,
+} from "@docs-sdk-dev/core/reader"
 
-export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]) {
+export function createDocumentPresenter(
+  documents: readonly NavigableDocument[],
+  options?: NavigationOptions,
+  outline?: Manifest["outlineView"],
+) {
   const navigation = createNavigation(documents, options)
-  return (document: Parameters<typeof documentParts>[0]) => documentParts(document, navigation, outline)
+  return (document: Parameters<typeof documentParts>[0]) =>
+    documentParts(document, navigation, outline)
 }
 
-export type RuntimeSearchOptions = NonNullable<Parameters<ReturnType<typeof createSearch>["query"]>[1]> & { signal?: AbortSignal }
+export type RuntimeSearchOptions = NonNullable<
+  Parameters<ReturnType<typeof createSearch>["query"]>[1]
+> & { signal?: AbortSignal }
 
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>
@@ -19,7 +39,10 @@ export interface RuntimeReader {
   manifest: Manifest
   reader: DocsRuntime["reader"]
   readText(path: string): Promise<string>
-  resolve?(id: string, context?: Context): Resolution<EntityVariant> | Promise<Resolution<EntityVariant>>
+  resolve?(
+    id: string,
+    context?: Context,
+  ): Resolution<EntityVariant> | Promise<Resolution<EntityVariant>>
   search?(text: string, options?: RuntimeSearchOptions): SearchResult[] | Promise<SearchResult[]>
 }
 
@@ -32,18 +55,37 @@ export interface ReaderRuntimeOptions<R = undefined> {
 
 type RuntimeFacts = { resolve(id: string, context?: Context): Promise<Resolution<EntityVariant>> }
 
-export function createDocsRuntime<R>(options: ReaderRuntimeOptions<R> & { registry: R }): DocsRuntime & {
-  registry: R; facts: RuntimeFacts
+export function createDocsRuntime<R>(
+  options: ReaderRuntimeOptions<R> & { registry: R },
+): DocsRuntime & {
+  registry: R
+  facts: RuntimeFacts
 }
-export function createDocsRuntime<R = undefined>(options: ReaderRuntimeOptions<R>): DocsRuntime & {
-  registry: R | undefined; facts: RuntimeFacts
+export function createDocsRuntime<R = undefined>(
+  options: ReaderRuntimeOptions<R>,
+): DocsRuntime & {
+  registry: R | undefined
+  facts: RuntimeFacts
 }
-export function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, navigation?: NavigationOptions): DocsRuntime
-export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>, readText?: (path: string) => Promise<string>, navigation?: NavigationOptions) {
+export function createDocsRuntime(
+  manifest: Manifest,
+  readText: (path: string) => Promise<string>,
+  navigation?: NavigationOptions,
+): DocsRuntime
+export function createDocsRuntime<R>(
+  source: Manifest | ReaderRuntimeOptions<R>,
+  readText?: (path: string) => Promise<string>,
+  navigation?: NavigationOptions,
+) {
   const options = "reader" in source ? source : undefined
-  const publication: RuntimeReader = "reader" in source ? source.reader : {
-    manifest: source, reader: createReader(source, readText!), readText: readText!,
-  }
+  const publication: RuntimeReader =
+    "reader" in source
+      ? source.reader
+      : {
+          manifest: source,
+          reader: createReader(source, readText!),
+          readText: readText!,
+        }
   const { manifest } = publication
   const search = options?.search ?? publication.search?.bind(publication)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
@@ -51,13 +93,25 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
   return {
     registry: options?.registry,
     reader: publication.reader,
-    facts: { async resolve(id: string, context: Context = {}) {
-      if (publication.resolve) return publication.resolve(id, context)
-      if (!manifest.semantic) return { status: "not-found" as const }
-      facts ??= createSemanticLoader(manifest.semantic, path => publication.readText(path))
-      return facts.resolve(id, context)
-    } },
-    present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
+    facts: {
+      async resolve(id: string, context: Context = {}) {
+        if (publication.resolve) return publication.resolve(id, context)
+        if (!manifest.semantic) return { status: "not-found" as const }
+        facts ??= createSemanticLoader(manifest.semantic, (path) => publication.readText(path))
+        return facts.resolve(id, context)
+      },
+    },
+    present: createDocumentPresenter(
+      manifest.documents,
+      {
+        views: manifest.navigationViews,
+        declarations: manifest.dimensionDeclarations,
+        editions: manifest.dimensionPolicy,
+        dimensions: manifest.dimensionPolicy?.order,
+        ...(options?.navigation ?? navigation),
+      },
+      manifest.outlineView,
+    ),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
       if (search) {
@@ -66,8 +120,13 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
         return hits
       }
       if (!manifest.search || !text.trim()) return []
-      index ??= publication.readText(manifest.search.path).then(raw => createSearch(JSON.parse(raw) as SearchIndex))
-        .catch(error => { index = undefined; throw error })
+      index ??= publication
+        .readText(manifest.search.path)
+        .then((raw) => createSearch(JSON.parse(raw) as SearchIndex))
+        .catch((error) => {
+          index = undefined
+          throw error
+        })
       // An abandoned query does not cancel a shared index load used by other consumers.
       const loaded = await index
       queryOptions?.signal?.throwIfAborted()
@@ -77,16 +136,22 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
 }
 
 type Page = Manifest["documents"][number]
-export type DocumentState = Exclude<Resolution<Page>, { status: "exact" }> | (ReturnType<typeof documentParts> & {
-  status: "exact"
-  document: Page
-  read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
-})
+export type DocumentState =
+  | Exclude<Resolution<Page>, { status: "exact" }>
+  | (ReturnType<typeof documentParts> & {
+      status: "exact"
+      document: Page
+      read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
+    })
 
 export function resolveDocument(runtime: DocsRuntime, target: Identity | string): DocumentState {
   const result = runtime.reader.resolve(typeof target === "string" ? doc(target) : target)
   if (result.status !== "exact") return result
   const document = result.value
-  return { status: "exact", document, ...runtime.present(document),
-    read: (section?: string) => runtime.reader.read(document.identity, section) }
+  return {
+    status: "exact",
+    document,
+    ...runtime.present(document),
+    read: (section?: string) => runtime.reader.read(document.identity, section),
+  }
 }

@@ -20,13 +20,23 @@ export function prefer(value: string | null) {
   try {
     if (!value || (value === "system" && fallback === "system")) localStorage.removeItem(key)
     else localStorage.setItem(key, value)
-  } catch { /* Keep the choice for this page. */ }
+  } catch {
+    /* Keep the choice for this page. */
+  }
 }
 
 export function syncAppearance() {
-  try { apply(localStorage.getItem(key)) } catch { apply(null) }
-  window.addEventListener("storage", event => {
+  try {
+    apply(localStorage.getItem(key))
+  } catch {
+    apply(null)
+  }
+  window.addEventListener("storage", (event) => {
     if (event.key !== key && event.key !== null) return
-    try { if (event.storageArea === localStorage) apply(localStorage.getItem(key)) } catch { /* Storage is unavailable. */ }
+    try {
+      if (event.storageArea === localStorage) apply(localStorage.getItem(key))
+    } catch {
+      /* Storage is unavailable. */
+    }
   })
 }

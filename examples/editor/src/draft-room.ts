@@ -5,8 +5,16 @@ import { openStepJournal, type LoggedStep } from "./step-journal.js"
 import { Step } from "prosemirror-transform"
 import { editorDocument, portableDocument } from "./adapter.js"
 
-const initial: ContentTree = { schemaVersion: 1, blocks: [{ type: "paragraph", blockId: "notice",
-  children: [{ type: "text", value: "The garden is open." }] }] }
+const initial: ContentTree = {
+  schemaVersion: 1,
+  blocks: [
+    {
+      type: "paragraph",
+      blockId: "notice",
+      children: [{ type: "text", value: "The garden is open." }],
+    },
+  ],
+}
 
 export async function openDraftRoom(path?: string) {
   const journal = path ? await openStepJournal(path, initial) : undefined
@@ -54,16 +62,26 @@ export async function openDraftRoom(path?: string) {
       return
     }
     refresh()
-    if (batch.epoch !== epoch) { res.writeHead(409).end(); return }
-    if (!Number.isSafeInteger(batch.version) || batch.version < 0 || batch.version > log.length ||
-      typeof batch.client !== "string" || !Array.isArray(batch.steps)) {
+    if (batch.epoch !== epoch) {
+      res.writeHead(409).end()
+      return
+    }
+    if (
+      !Number.isSafeInteger(batch.version) ||
+      batch.version < 0 ||
+      batch.version > log.length ||
+      typeof batch.client !== "string" ||
+      !Array.isArray(batch.steps)
+    ) {
       res.writeHead(400).end(JSON.stringify({ error: "Invalid draft update." }))
       return
     }
     if (batch.version === log.length && batch.steps.length) {
       const entries = batch.steps.map((step: unknown) => ({ client: batch.client, step }))
       let candidate
-      try { candidate = apply(entries) } catch {
+      try {
+        candidate = apply(entries)
+      } catch {
         res.writeHead(400).end(JSON.stringify({ error: "Invalid draft update." }))
         return
       }

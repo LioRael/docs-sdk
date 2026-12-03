@@ -22,8 +22,15 @@ export function useDocsSearch() {
   return useDocsRuntime().search
 }
 
-export function useContextValue(context: ContextController, key: string, serverValue: ReturnType<ContextController["get"]>) {
-  const subscribe = useCallback((change: () => void) => context.subscribe(key, change), [context, key])
+export function useContextValue(
+  context: ContextController,
+  key: string,
+  serverValue: ReturnType<ContextController["get"]>,
+) {
+  const subscribe = useCallback(
+    (change: () => void) => context.subscribe(key, change),
+    [context, key],
+  )
   const snapshot = useCallback(() => context.get(key), [context, key])
   const serverSnapshot = useCallback(() => serverValue, [serverValue])
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot)

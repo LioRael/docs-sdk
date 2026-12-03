@@ -9,13 +9,13 @@ import { readPublicationArtifacts } from "@docs-sdk-dev/core/document-reader"
 const site = await realpath(process.argv[2] ?? "apps/playground/dist/site")
 const output = resolve(process.argv[3] ?? ".vercel/output")
 const fn = resolve(output, "functions/api/document.func")
-const sha256 = bytes => createHash("sha256").update(bytes).digest("hex")
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex")
 function filePath(directory, path) {
-  if (path.includes("\\") || path.split("/").some(part => !part || part === "." || part === ".."))
+  if (path.includes("\\") || path.split("/").some((part) => !part || part === "." || part === ".."))
     throw new Error("Invalid published artifact path: " + path)
   return resolve(directory, path)
 }
-const host = { readBytes: path => readFile(filePath(site, path)), sha256 }
+const host = { readBytes: (path) => readFile(filePath(site, path)), sha256 }
 const pin = sha256(await host.readBytes("artifacts.json"))
 const expectedPin = process.argv[4]
 if (expectedPin !== undefined && pin !== expectedPin)
@@ -36,7 +36,11 @@ for await (const { path, bytes } of readPublicationArtifacts(pin, host)) {
     for (const { from, to } of manifest.redirects ?? []) {
       const path = (base + from).replace(/\/$/, "")
       const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      routes.push({ src: "^" + escaped + "/?$", status: 301, headers: { Location: to.startsWith("/") ? base + to : to } })
+      routes.push({
+        src: "^" + escaped + "/?$",
+        status: 301,
+        headers: { Location: to.startsWith("/") ? base + to : to },
+      })
     }
     for (const page of manifest.documents) contentPaths.add(page.markdown)
   }
@@ -49,7 +53,23 @@ for await (const { path, bytes } of readPublicationArtifacts(pin, host)) {
     await writeFile(target, bytes)
   }
 }
-execFileSync("bun", ["build", fileURLToPath(new URL("../src/vercel-document.ts", import.meta.url)), "--target=node", "--format=esm", "--outfile=" + resolve(fn, "index.mjs")])
-await writeFile(resolve(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs24.x", handler: "index.mjs",
-  launcherType: "Nodejs", environment: { INVENTORY_SHA256: pin } }))
-await writeFile(resolve(output, "config.json"), JSON.stringify({ version: 3, routes: [...routes, { handle: "filesystem" }] }))
+execFileSync("bun", [
+  "build",
+  fileURLToPath(new URL("../src/vercel-document.ts", import.meta.url)),
+  "--target=node",
+  "--format=esm",
+  "--outfile=" + resolve(fn, "index.mjs"),
+])
+await writeFile(
+  resolve(fn, ".vc-config.json"),
+  JSON.stringify({
+    runtime: "nodejs24.x",
+    handler: "index.mjs",
+    launcherType: "Nodejs",
+    environment: { INVENTORY_SHA256: pin },
+  }),
+)
+await writeFile(
+  resolve(output, "config.json"),
+  JSON.stringify({ version: 3, routes: [...routes, { handle: "filesystem" }] }),
+)

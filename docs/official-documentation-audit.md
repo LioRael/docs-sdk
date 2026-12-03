@@ -4,43 +4,43 @@ The December 2026 site split separates the product manual in `apps/web` from the
 
 ## Previous page inventory
 
-| Previous input under content/pages | Official destination or disposition |
-| --- | --- |
-| guide/overview.md | Get Started → Introduction and Choosing an approach. Discard the old sample catalog. |
-| guide/getting-started.md | Get Started → Quick Start and Installation. Shared-template maintenance moves to Framework → Generate reference documentation. |
-| guide/agents.md | Build with an Agent → Documentation for agents, workflows and validation. Protocol configuration also appears in Reference → Command line. |
-| guide/authoring.mdx | Site → Write a page; grammar and native JSON in Reference → Content syntax. Interactive coverage stays in the playground. |
-| guide/mdx-components.md | Framework → Embed documentation in a Solid application and Reference → Content syntax. |
-| guide/editions.md | Site → Publish languages and versions. |
-| guide/reading-preferences.mdx | Framework → Embed documentation in a Solid application. Keep only the behavior required by playground tests. |
-| guide/configuration.md | Reference → Configuration; task-specific navigation, appearance and hosting instructions in Site. |
-| guide/deploy.md | Site → Deploy a static site; portable targets in SDK → Publish documentation as a dependency. |
-| guide/search.md | Site → Help readers find an answer. The Disclosure retrieval dataset stays in the playground. |
-| guide/contracts.md | SDK → Check contracts and change impact. |
-| guide/impact.md | Merged into the contracts guide and the diagnostic reference. |
-| guide/editors.md | Reference → Configuration covers the LSP command and editor setup. |
-| guide/existing-host.md | SDK → Read a pinned publication; host rendering in Framework. Runnable hosts stay under examples. |
-| guide/primitives.md | Split by owner: Framework content integration, SDK identity, Reader, publication and Reference API. |
-| guide/component-reference.md | Framework → Generate reference documentation and generated TypeScript reference. |
-| guide/api-reference.md | Framework → Generate reference documentation and generated OpenAPI reference. |
-| guide/generating-documentation.md | Framework → Bring existing content into a publication and Generate reference documentation. |
-| guide/portable-publication.md | SDK → Publish documentation as a dependency. |
-| guide/migrate-from-fumadocs.md | Reference → Migrate an existing manual. Contributor benchmark recipes remain in internal docs. |
-| guide/migrate-from-lenso-docs.md | Reference → Migrate an existing manual, with importer names from the installed CLI. |
-| components/@locale=en/accessibility.mdx | Playground localization and accessibility fixture. |
-| components/@locale=fr/accessibility.mdx | Playground paired translation fixture. |
-| components/@locale=en/callout-check.md | Playground contract-check fixture. |
-| _meta.json, guide/_meta.json | Replaced by goal-based navigation in the official application. |
+| Previous input under content/pages      | Official destination or disposition                                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| guide/overview.md                       | Get Started → Introduction and Choosing an approach. Discard the old sample catalog.                                                       |
+| guide/getting-started.md                | Get Started → Quick Start and Installation. Shared-template maintenance moves to Framework → Generate reference documentation.             |
+| guide/agents.md                         | Build with an Agent → Documentation for agents, workflows and validation. Protocol configuration also appears in Reference → Command line. |
+| guide/authoring.mdx                     | Site → Write a page; grammar and native JSON in Reference → Content syntax. Interactive coverage stays in the playground.                  |
+| guide/mdx-components.md                 | Framework → Embed documentation in a Solid application and Reference → Content syntax.                                                     |
+| guide/editions.md                       | Site → Publish languages and versions.                                                                                                     |
+| guide/reading-preferences.mdx           | Framework → Embed documentation in a Solid application. Keep only the behavior required by playground tests.                               |
+| guide/configuration.md                  | Reference → Configuration; task-specific navigation, appearance and hosting instructions in Site.                                          |
+| guide/deploy.md                         | Site → Deploy a static site; portable targets in SDK → Publish documentation as a dependency.                                              |
+| guide/search.md                         | Site → Help readers find an answer. The Disclosure retrieval dataset stays in the playground.                                              |
+| guide/contracts.md                      | SDK → Check contracts and change impact.                                                                                                   |
+| guide/impact.md                         | Merged into the contracts guide and the diagnostic reference.                                                                              |
+| guide/editors.md                        | Reference → Configuration covers the LSP command and editor setup.                                                                         |
+| guide/existing-host.md                  | SDK → Read a pinned publication; host rendering in Framework. Runnable hosts stay under examples.                                          |
+| guide/primitives.md                     | Split by owner: Framework content integration, SDK identity, Reader, publication and Reference API.                                        |
+| guide/component-reference.md            | Framework → Generate reference documentation and generated TypeScript reference.                                                           |
+| guide/api-reference.md                  | Framework → Generate reference documentation and generated OpenAPI reference.                                                              |
+| guide/generating-documentation.md       | Framework → Bring existing content into a publication and Generate reference documentation.                                                |
+| guide/portable-publication.md           | SDK → Publish documentation as a dependency.                                                                                               |
+| guide/migrate-from-fumadocs.md          | Reference → Migrate an existing manual. Contributor benchmark recipes remain in internal docs.                                             |
+| guide/migrate-from-lenso-docs.md        | Reference → Migrate an existing manual, with importer names from the installed CLI.                                                        |
+| components/@locale=en/accessibility.mdx | Playground localization and accessibility fixture.                                                                                         |
+| components/@locale=fr/accessibility.mdx | Playground paired translation fixture.                                                                                                     |
+| components/@locale=en/callout-check.md  | Playground contract-check fixture.                                                                                                         |
+| _meta.json, guide/_meta.json            | Replaced by goal-based navigation in the official application.                                                                             |
 
 ## Generated content and public surface
 
-| Previous collection | Decision |
-| --- | --- |
-| Component pages (Disclosure editions, Callout and embedded help) | Preserve source and assertions in the playground. Use a retention calculator in the Framework guide to teach a real island with a portable projection. |
-| Example API operations from the component OpenAPI file | Playground. The official guide builds references from a user's versioned OpenAPI file. |
-| Reader hosts | Merge host choices into the Reader and Framework guides. |
-| 0.0.1 sample release | Keep its template coverage in the playground. It is not a release history for the current site. |
-| CLI operation and command pages | Publish argument forms and summaries from the installed CLI command and operation registries, with full machine-readable schemas available through the CLI. |
+| Previous collection                                              | Decision                                                                                                                                                    |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Component pages (Disclosure editions, Callout and embedded help) | Preserve source and assertions in the playground. Use a retention calculator in the Framework guide to teach a real island with a portable projection.      |
+| Example API operations from the component OpenAPI file           | Playground. The official guide builds references from a user's versioned OpenAPI file.                                                                      |
+| Reader hosts                                                     | Merge host choices into the Reader and Framework guides.                                                                                                    |
+| 0.0.1 sample release                                             | Keep its template coverage in the playground. It is not a release history for the current site.                                                             |
+| CLI operation and command pages                                  | Publish argument forms and summaries from the installed CLI command and operation registries, with full machine-readable schemas available through the CLI. |
 
 The production API collection uses the TypeScript consumer resolver and `extractSdkExports` over the installed declaration files. Its selection covers Site configuration, Core authoring, context, extensions, portable Reader, installed-package Reader, Linker, Solid runtime, TypeScript and OpenAPI. The generator requires each selected name to resolve, publishes its symbol with declaration provenance, and links the rendered section to the extracted fact. The remaining public exports stay discoverable through package type declarations. CLI and TypeScript reference pages share the publication pipeline with authored Markdown.
 

@@ -13,13 +13,29 @@
         "summary": "List components",
         "description": "Return every published component, newest first.",
         "parameters": [
-          { "name": "framework", "in": "query", "required": false, "description": "Filter the list to components with an example for this framework, such as solid.", "schema": { "type": "string" } },
-          { "name": "limit", "in": "query", "required": false, "description": "Maximum number of components to return. Default 50.", "schema": { "type": "integer" } }
+          {
+            "name": "framework",
+            "in": "query",
+            "required": false,
+            "description": "Filter the list to components with an example for this framework, such as solid.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of components to return. Default 50.",
+            "schema": { "type": "integer" }
+          }
         ],
         "responses": {
           "200": {
             "description": "The components, newest first.",
-            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Component" } } } }
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Component" } }
+              }
+            }
           }
         }
       }
@@ -30,12 +46,20 @@
         "summary": "Get a component",
         "description": "Return one component by its ID.",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "description": "Component ID, such as disclosure.", "schema": { "type": "string" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Component ID, such as disclosure.",
+            "schema": { "type": "string" }
+          }
         ],
         "responses": {
           "200": {
             "description": "The component.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Component" } } }
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Component" } }
+            }
           },
           "404": { "description": "No component has this ID." }
         }
@@ -46,16 +70,26 @@
         "description": "Replace a component's metadata. Requires a publisher token.",
         "security": [{ "publisherToken": [] }],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "description": "Component ID, such as disclosure.", "schema": { "type": "string" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Component ID, such as disclosure.",
+            "schema": { "type": "string" }
+          }
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ComponentInput" } } }
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ComponentInput" } }
+          }
         },
         "responses": {
           "200": {
             "description": "The updated component.",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Component" } } }
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Component" } }
+            }
           },
           "401": { "description": "The publisher token is missing or invalid." }
         }
@@ -64,7 +98,11 @@
   },
   "components": {
     "securitySchemes": {
-      "publisherToken": { "type": "http", "scheme": "bearer", "description": "A token issued to component publishers." }
+      "publisherToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A token issued to component publishers."
+      }
     },
     "schemas": {
       "Component": {
@@ -73,8 +111,15 @@
         "properties": {
           "id": { "type": "string", "description": "Stable component ID." },
           "name": { "type": "string", "description": "Display name." },
-          "frameworks": { "type": "array", "items": { "type": "string" }, "description": "Frameworks with a runnable example." },
-          "deprecated": { "type": "boolean", "description": "Whether new code should avoid the component." }
+          "frameworks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Frameworks with a runnable example."
+          },
+          "deprecated": {
+            "type": "boolean",
+            "description": "Whether new code should avoid the component."
+          }
         }
       },
       "ComponentInput": {
@@ -82,7 +127,10 @@
         "required": ["name"],
         "properties": {
           "name": { "type": "string", "description": "Display name." },
-          "deprecated": { "type": "boolean", "description": "Whether new code should avoid the component." }
+          "deprecated": {
+            "type": "boolean",
+            "description": "Whether new code should avoid the component."
+          }
         }
       }
     }

@@ -5,7 +5,9 @@ import { serve } from "./bench-static-server.mjs"
 const [site, react, next, count = "5"] = process.argv.slice(2)
 const samples = Number(count)
 if (!site || !react || !next || !Number.isSafeInteger(samples) || samples < 1)
-  throw new Error("Usage: node scripts/bench-native-interaction.mjs <solid-site-output> <react-origin> <next-origin> [samples]")
+  throw new Error(
+    "Usage: node scripts/bench-native-interaction.mjs <solid-site-output> <react-origin> <next-origin> [samples]",
+  )
 
 const solid = await serve(site)
 const targets = [
@@ -15,7 +17,9 @@ const targets = [
 ]
 let browser
 try {
-  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE || undefined })
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_EXECUTABLE || undefined,
+  })
   for (let trial = 0; trial < samples; trial++) {
     const offset = trial % targets.length
     for (const [host, origin, route] of [...targets.slice(offset), ...targets.slice(0, offset)]) {
@@ -28,12 +32,15 @@ try {
         await protocol.send("Network.enable")
         await protocol.send("Network.setCacheDisabled", { cacheDisabled: true })
         await protocol.send("Network.emulateNetworkConditions", {
-          offline: false, latency: 25, downloadThroughput: 1_000_000, uploadThroughput: 500_000,
+          offline: false,
+          latency: 25,
+          downloadThroughput: 1_000_000,
+          uploadThroughput: 500_000,
         })
         await protocol.send("Emulation.setCPUThrottlingRate", { rate: 4 })
 
         const scripts = new Map()
-        const collect = response => {
+        const collect = (response) => {
           const path = new URL(response.url())
           if (path.origin === origin && path.pathname.endsWith(".js"))
             scripts.set(response.url(), response)
@@ -48,11 +55,15 @@ try {
         const clipboard = await page.evaluate(() => navigator.clipboard.readText())
         if (clipboard !== "npm install example" && clipboard !== "npm install example\n")
           throw new Error("The copy control returned unexpected content.")
-        const dclMs = await page.evaluate(() => Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd))
-        const initialJS = await Promise.all([...scripts.values()].map(response => response.body()))
+        const dclMs = await page.evaluate(() =>
+          Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),
+        )
+        const initialJS = await Promise.all(
+          [...scripts.values()].map((response) => response.body()),
+        )
         const scriptGzip = initialJS.reduce((total, body) => total + gzipSync(body).length, 0)
         const sidebarLinks = await page.locator(".sidebar a").count()
-        const htmlGzip = gzipSync((await document.body())).length
+        const htmlGzip = gzipSync(await document.body()).length
 
         const link = page.locator(".sidebar a[href*='/guide/writing']").first()
         await link.waitFor()
@@ -60,8 +71,21 @@ try {
         await link.click()
         await page.getByRole("heading", { level: 1, name: "Writing pages" }).waitFor()
         const navigationMs = Math.round(performance.now() - selected)
-        console.log(JSON.stringify({ host, trial, dclMs, copyMs, navigationMs, scriptGzip, sidebarLinks, htmlGzip }))
-      } finally { await context.close() }
+        console.log(
+          JSON.stringify({
+            host,
+            trial,
+            dclMs,
+            copyMs,
+            navigationMs,
+            scriptGzip,
+            sidebarLinks,
+            htmlGzip,
+          }),
+        )
+      } finally {
+        await context.close()
+      }
     }
   }
 } finally {

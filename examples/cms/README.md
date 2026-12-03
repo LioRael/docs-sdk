@@ -2,11 +2,11 @@
 
 This project declares three independent sources. Copy the configuration for the CMS you use and set its endpoint and environment variable. Each source can also read a locally captured JSON response by pointing `file` to a tracked project input. No vendor SDK is required.
 
-| Source | API contract and request | Published record |
-| --- | --- | --- |
-| Notion | [List block children](https://developers.notion.com/reference/get-block-children), `Notion-Version: 2025-09-03`. Replace the block ID. The example follows `next_cursor` with `start_cursor`. | One document for the configured parent. Its CMS fact retains the ordered upstream blocks, block IDs and edit timestamps. |
-| Sanity | [GROQ query](https://www.sanity.io/docs/http-reference/query) against the dated `v2025-02-19` endpoint. Set the project ID, dataset and selected fields. Remove `bearerEnv` for a public dataset. | Each document retains its `_id`, `_rev` and complete returned record, including Portable Text annotations. |
-| Contentful | [Content Delivery API](https://www.contentful.com/developers/docs/references/content-delivery-api/), using the published entries endpoint for one environment, content type and locale. | Each entry retains its `sys.id`, `sys.updatedAt`, locale and returned fields, including the Rich Text tree. |
+| Source     | API contract and request                                                                                                                                                                          | Published record                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Notion     | [List block children](https://developers.notion.com/reference/get-block-children), `Notion-Version: 2025-09-03`. Replace the block ID. The example follows `next_cursor` with `start_cursor`.     | One document for the configured parent. Its CMS fact retains the ordered upstream blocks, block IDs and edit timestamps. |
+| Sanity     | [GROQ query](https://www.sanity.io/docs/http-reference/query) against the dated `v2025-02-19` endpoint. Set the project ID, dataset and selected fields. Remove `bearerEnv` for a public dataset. | Each document retains its `_id`, `_rev` and complete returned record, including Portable Text annotations.               |
+| Contentful | [Content Delivery API](https://www.contentful.com/developers/docs/references/content-delivery-api/), using the published entries endpoint for one environment, content type and locale.           | Each entry retains its `sys.id`, `sys.updatedAt`, locale and returned fields, including the Rich Text tree.              |
 
 Run the ordinary CLI in the project directory. A deployment using all three example sources runs all three sync commands.
 

@@ -19,19 +19,29 @@ function fixtureApi() {
       return
     }
     let body = ""
-    request.on("data", chunk => { body += chunk })
+    request.on("data", (chunk) => {
+      body += chunk
+    })
     request.on("end", () => {
       response.setHeader("Access-Control-Expose-Headers", "X-Request-Id")
       response.setHeader("X-Request-Id", "req-7")
-      response.writeHead(cors ? 200 : 403, { "Content-Type": "application/json" }).end(JSON.stringify({
-        method: request.method, path: url.pathname, dryRun: url.searchParams.get("dryRun"),
-        authorization: request.headers.authorization ?? null, trace: request.headers["x-trace"] ?? null, body: body ? JSON.parse(body) : null,
-      }))
+      response.writeHead(cors ? 200 : 403, { "Content-Type": "application/json" }).end(
+        JSON.stringify({
+          method: request.method,
+          path: url.pathname,
+          dryRun: url.searchParams.get("dryRun"),
+          authorization: request.headers.authorization ?? null,
+          trace: request.headers["x-trace"] ?? null,
+          body: body ? JSON.parse(body) : null,
+        }),
+      )
     })
   })
 }
 
-test("readers send an API request from a reference page and read the response", async ({ page }) => {
+test("readers send an API request from a reference page and read the response", async ({
+  page,
+}) => {
   // A full, uncached site build runs first; on a busy CI runner it alone can approach the default 30 seconds.
   test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
@@ -39,28 +49,84 @@ test("readers send an API request from a reference page and read the response", 
   const api = fixtureApi()
   let site: Awaited<ReturnType<typeof serveDev>> | undefined
   try {
-    await new Promise<void>(done => api.listen(0, "127.0.0.1", done))
+    await new Promise<void>((done) => api.listen(0, "127.0.0.1", done))
     const server = `http://127.0.0.1:${(api.address() as { port: number }).port}`
     await mkdir(resolve(root, "content/api"), { recursive: true })
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-    await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\nRead the [API](/reference/update-order/).\n")
-    await writeFile(resolve(root, "content/api/shop.json"), JSON.stringify({ openapi: "3.1.0", info: { title: "Shop", version: "1" },
-      servers: [{ url: server }], components: { securitySchemes: { token: { type: "http", scheme: "bearer" } } },
-      paths: {
-        "/orders/{id}": { patch: { operationId: "updateOrder", summary: "Update an order", description: "Change an order.", security: [{ token: [] }],
-          parameters: [{ name: "id", in: "path", required: true, description: "Order ID.", schema: { type: "string" }, example: "o-1" },
-            { name: "dryRun", in: "query", required: true, description: "Validate only.", schema: { type: "boolean" } },
-            { name: "X-Trace", in: "header", description: "Trace ID.", schema: { type: "string" } }],
-          requestBody: { required: true, content: { "application/json": { schema: { type: "object" }, example: { paid: true } } } },
-          responses: { "200": { description: "Updated." } } } },
-        "/blocked": { get: { operationId: "blocked", summary: "Blocked call", description: "No CORS.", responses: { "200": { description: "Never read." } } } },
-      } }, null, 2))
-    await writeFile(resolve(root, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/site/config"
+    await writeFile(
+      resolve(root, "content/pages/guide/start.md"),
+      "# Start\n\nRead the [API](/reference/update-order/).\n",
+    )
+    await writeFile(
+      resolve(root, "content/api/shop.json"),
+      JSON.stringify(
+        {
+          openapi: "3.1.0",
+          info: { title: "Shop", version: "1" },
+          servers: [{ url: server }],
+          components: { securitySchemes: { token: { type: "http", scheme: "bearer" } } },
+          paths: {
+            "/orders/{id}": {
+              patch: {
+                operationId: "updateOrder",
+                summary: "Update an order",
+                description: "Change an order.",
+                security: [{ token: [] }],
+                parameters: [
+                  {
+                    name: "id",
+                    in: "path",
+                    required: true,
+                    description: "Order ID.",
+                    schema: { type: "string" },
+                    example: "o-1",
+                  },
+                  {
+                    name: "dryRun",
+                    in: "query",
+                    required: true,
+                    description: "Validate only.",
+                    schema: { type: "boolean" },
+                  },
+                  {
+                    name: "X-Trace",
+                    in: "header",
+                    description: "Trace ID.",
+                    schema: { type: "string" },
+                  },
+                ],
+                requestBody: {
+                  required: true,
+                  content: {
+                    "application/json": { schema: { type: "object" }, example: { paid: true } },
+                  },
+                },
+                responses: { "200": { description: "Updated." } },
+              },
+            },
+            "/blocked": {
+              get: {
+                operationId: "blocked",
+                summary: "Blocked call",
+                description: "No CORS.",
+                responses: { "200": { description: "Never read." } },
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    )
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `import { defineConfig } from "@docs-sdk-dev/site/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
 export default defineConfig({ site: { title: "Shop" },
   collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/shop.json" }, read)] })
-`)
+`,
+    )
     site = await serveDev(root, { port: 0, log() {} })
     const origin = new URL(site.url).origin
 
@@ -69,15 +135,19 @@ export default defineConfig({ site: { title: "Shop" },
     expect(markdown).not.toMatch(/Try it|Send request|CORS/)
 
     const errors: string[] = []
-    page.on("pageerror", error => errors.push(error.message))
+    page.on("pageerror", (error) => errors.push(error.message))
     const scripts: string[] = []
-    page.on("request", request => { if (request.resourceType() === "script") scripts.push(request.url()) })
+    page.on("request", (request) => {
+      if (request.resourceType() === "script") scripts.push(request.url())
+    })
     await page.goto(`${origin}/guide/start/`)
     await expect(page.locator("h1")).toHaveText("Start")
-    expect(scripts.some(url => url.includes("api-request"))).toBe(false)
+    expect(scripts.some((url) => url.includes("api-request"))).toBe(false)
 
     // Soft navigation keeps the window and mounts the panel on the new page.
-    await page.evaluate(() => { (window as unknown as { kept: boolean }).kept = true })
+    await page.evaluate(() => {
+      ;(window as unknown as { kept: boolean }).kept = true
+    })
     await page.locator(".prose").getByRole("link", { name: "API", exact: true }).click()
     await expect(page.locator("h1")).toHaveText("Update an order")
     expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true)
@@ -111,7 +181,9 @@ export default defineConfig({ site: { title: "Shop" },
     await expect(output).toContainText('"paid": false')
     await panel.getByText("Response headers").click()
     await expect(panel.locator(".api-request-headers")).toContainText("req-7")
-    const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))
+    const stored = await page.evaluate(() =>
+      JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]),
+    )
     expect(stored).not.toContain("s3cret")
 
     await page.goto(`${origin}/reference/blocked/`)
@@ -121,7 +193,7 @@ export default defineConfig({ site: { title: "Shop" },
     expect(errors).toEqual([])
   } finally {
     await site?.close()
-    await new Promise<void>(done => api.close(() => done()))
+    await new Promise<void>((done) => api.close(() => done()))
     await rm(root, { recursive: true, force: true })
   }
 })

@@ -11,9 +11,17 @@ const config = {
   output: "standalone",
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   outputFileTracingIncludes: { "/**": [publication, "./.docs-sdk/next-private.json"] },
-  turbopack: { rules: { "*.svelte": { loaders: [svelteLoader], as: "*.js" }, "*.vue": { loaders: [vueLoader], as: "*.js" } } },
+  turbopack: {
+    rules: {
+      "*.svelte": { loaders: [svelteLoader], as: "*.js" },
+      "*.vue": { loaders: [vueLoader], as: "*.js" },
+    },
+  },
   webpack(config) {
-    config.module.rules.push({ test: /\.svelte$/, use: [svelteLoader] }, { test: /\.vue$/, use: [vueLoader] })
+    config.module.rules.push(
+      { test: /\.svelte$/, use: [svelteLoader] },
+      { test: /\.vue$/, use: [vueLoader] },
+    )
     return config
   },
   redirects: () => publicationRedirects(publication),

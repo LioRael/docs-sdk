@@ -11,5 +11,11 @@
     "strict": true
   },
   "files": ["package.json"],
-  "include": ["content/**/*.ts", "content/**/*.tsx", "docs.config.ts", "site/**/*.ts", "site/**/*.tsx"]
+  "include": [
+    "content/**/*.ts",
+    "content/**/*.tsx",
+    "docs.config.ts",
+    "site/**/*.ts",
+    "site/**/*.tsx"
+  ]
 }

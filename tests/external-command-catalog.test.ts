@@ -10,7 +10,7 @@ import { digest } from "../packages/node/src/project.ts"
 const example = "examples/command-catalog"
 const source = "content/sources/acme.json"
 
-test("external CLI discovery publishes exact alias metadata and traces its workflow contract", async t => {
+test("external CLI discovery publishes exact alias metadata and traces its workflow contract", async (t) => {
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })
   const root = await mkdtemp(resolve(workspace, "command-catalog-"))
@@ -20,22 +20,32 @@ test("external CLI discovery publishes exact alias metadata and traces its workf
 
   const build = await buildSite(root)
   const site = resolve(root, build.directory)
-  const publication = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: path => readFile(resolve(site, path)) })
+  const publication = await openPinnedReader(build.inventoryRevision, {
+    sha256: digest,
+    readBytes: (path) => readFile(resolve(site, path)),
+  })
   const original = await readFile(resolve(root, source), "utf8")
   const acme = JSON.parse(original).commands[0]
-  const lenso = JSON.parse(await readFile(resolve(root, "content/sources/lenso.json"), "utf8")).commands[0]
+  const lenso = JSON.parse(await readFile(resolve(root, "content/sources/lenso.json"), "utf8"))
+    .commands[0]
   assert.equal(publication.manifest.documents.length, 16)
   assert.ok(publication.manifest.semantic)
   const semantic = createSemanticLoader(publication.manifest.semantic, publication.readText)
   const hello = await semantic.resolve("command:acme/hello")
   assert.equal(hello.status, "exact")
   assert.deepEqual(hello.value.data, acme)
-  assert.deepEqual(hello.value.provenance, [{ source, symbol: "/commands/0", revision: digest(original) }])
+  assert.deepEqual(hello.value.provenance, [
+    { source, symbol: "/commands/0", revision: digest(original) },
+  ])
   const cache = await semantic.resolve("command:lenso/cache/path")
   assert.equal(cache.status, "exact")
   assert.deepEqual(cache.value.data, lenso)
-  assert.deepEqual((await semantic.relations("section:acme/hello#contract", { type: "derivedFrom" })).map(edge => edge.target),
-    ["command:acme/hello"])
+  assert.deepEqual(
+    (await semantic.relations("section:acme/hello#contract", { type: "derivedFrom" })).map(
+      (edge) => edge.target,
+    ),
+    ["command:acme/hello"],
+  )
 
   const markdown = await publication.readText("content/acme/hello/index.md")
   assert.ok(markdown.includes("`--name` (text). Who to greet"))
@@ -43,7 +53,10 @@ test("external CLI discovery publishes exact alias metadata and traces its workf
   assert.ok(markdown.includes('"effects": []') && markdown.includes('"verification": null'))
   assert.ok(markdown.includes("Who should Acme greet?"))
   assert.match(await publication.readText("acme/hello/index.html"), /<code>acme\/hello<\/code>/)
-  assert.match(await publication.readText("content/lenso/cache.path/index.md"), /did not declare a workflow contract/)
+  assert.match(
+    await publication.readText("content/lenso/cache.path/index.md"),
+    /did not declare a workflow contract/,
+  )
 })
 
 test("the external catalog rejects malformed schemas and duplicate aliases with their source key", async () => {
@@ -52,11 +65,25 @@ test("the external catalog rejects malformed schemas and duplicate aliases with 
   const original = JSON.parse(text)
   for (const [input, message] of [
     ["{", /Invalid command catalog JSON/],
-    [JSON.stringify({ ...original, schema_version: 2 }), /Expected a schema-version-1 command catalog/],
-    [JSON.stringify({ ...original, commands: [{ ...original.commands[0], cli_input_schema: [] }] }), /\/commands\/0: Invalid command entry/],
-    [JSON.stringify({ ...original, commands: [original.commands[0], original.commands[0]] }), /\/commands\/1: Duplicate command hello/],
+    [
+      JSON.stringify({ ...original, schema_version: 2 }),
+      /Expected a schema-version-1 command catalog/,
+    ],
+    [
+      JSON.stringify({
+        ...original,
+        commands: [{ ...original.commands[0], cli_input_schema: [] }],
+      }),
+      /\/commands\/0: Invalid command entry/,
+    ],
+    [
+      JSON.stringify({ ...original, commands: [original.commands[0], original.commands[0]] }),
+      /\/commands\/1: Duplicate command hello/,
+    ],
   ] as const) {
-    await assert.rejects(async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
-      { code: "DOCS_COMMAND_CATALOG", location: { source }, message })
+    await assert.rejects(
+      async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
+      { code: "DOCS_COMMAND_CATALOG", location: { source }, message },
+    )
   }
 })

@@ -12,22 +12,49 @@ const template = defineTemplate<{ markdown: string }>({
 })
 
 /** Generate a command catalog from the installed CLI's command and operation registries. */
-export function cliReference({ scope = "cli", id = "commands", title = "Command catalog" }: {
+export function cliReference({
+  scope = "cli",
+  id = "commands",
+  title = "Command catalog",
+}: {
   scope?: string
   id?: string
   title?: string
 } = {}) {
-  return defineExtension({ id: "presets/cli-reference/" + scope, version: "1", collections: [
-    defineCollection({ id: scope, scope, template, load() {
-      const summaries = new Map(operations.map(operation => [operation.id, operation.summary]))
-      const catalog = [...utilityCommands, ...commands.map(command => ({ ...command, summary: summaries.get(command.operation)! }))]
-      const escape = (text: string) => text.replaceAll("|", "\\|")
-      const rows = catalog.map(entry => {
-        const command = ["docs", entry.name, entry.arguments].filter(Boolean).join(" ")
-        return `| \`${escape(command)}\` | ${escape(entry.summary)} |`
-      })
-      return [{ id, title, description: "Look up CLI commands, accepted arguments and their purpose.",
-        data: { markdown: ["| Command | Purpose |", "| --- | --- |", ...rows].join("\n") } }]
-    } }),
-  ] })
+  return defineExtension({
+    id: "presets/cli-reference/" + scope,
+    version: "1",
+    collections: [
+      defineCollection({
+        id: scope,
+        scope,
+        template,
+        load() {
+          const summaries = new Map(
+            operations.map((operation) => [operation.id, operation.summary]),
+          )
+          const catalog = [
+            ...utilityCommands,
+            ...commands.map((command) => ({
+              ...command,
+              summary: summaries.get(command.operation)!,
+            })),
+          ]
+          const escape = (text: string) => text.replaceAll("|", "\\|")
+          const rows = catalog.map((entry) => {
+            const command = ["docs", entry.name, entry.arguments].filter(Boolean).join(" ")
+            return `| \`${escape(command)}\` | ${escape(entry.summary)} |`
+          })
+          return [
+            {
+              id,
+              title,
+              description: "Look up CLI commands, accepted arguments and their purpose.",
+              data: { markdown: ["| Command | Purpose |", "| --- | --- |", ...rows].join("\n") },
+            },
+          ]
+        },
+      }),
+    ],
+  })
 }

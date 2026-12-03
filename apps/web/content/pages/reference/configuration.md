@@ -18,20 +18,20 @@ export default defineConfig({
 })
 ```
 
-| Setting | When to use it |
-| --- | --- |
-| `site.title` | Names the site in the header, page titles and agent index. The default is “Documentation”. |
-| `site.url` | Sets the public origin and optional path prefix. An absolute URL enables the sitemap and canonical URLs. |
-| `site.editUrl` | Sets the edit-link pattern. Include `{path}` for the source file. |
-| `site.theme` | Sets appearance, tokens, renderers or layout. Start with [appearance](/site/appearance/). |
-| `site.navigation` | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`. |
-| `dimensions`, `scopes` | Declare editions globally or in a specific scope. |
-| `preferences` | Declare choices that select instructions within an edition. |
-| `resourceDiscovery` | Override the roots, include patterns or exclude patterns used to find resource files. Patterns use project-relative paths. |
-| `components` | Register named MDX components with portable output. |
-| `contracts` | Set check severities and justified exceptions. |
-| `redirects` | Map an old route to its current destination. |
-| `publication` | Select delivery targets. The default builds a full website. |
+| Setting                | When to use it                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `site.title`           | Names the site in the header, page titles and agent index. The default is “Documentation”.                                 |
+| `site.url`             | Sets the public origin and optional path prefix. An absolute URL enables the sitemap and canonical URLs.                   |
+| `site.editUrl`         | Sets the edit-link pattern. Include `{path}` for the source file.                                                          |
+| `site.theme`           | Sets appearance, tokens, renderers or layout. Start with [appearance](/site/appearance/).                                  |
+| `site.navigation`      | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`.                        |
+| `dimensions`, `scopes` | Declare editions globally or in a specific scope.                                                                          |
+| `preferences`          | Declare choices that select instructions within an edition.                                                                |
+| `resourceDiscovery`    | Override the roots, include patterns or exclude patterns used to find resource files. Patterns use project-relative paths. |
+| `components`           | Register named MDX components with portable output.                                                                        |
+| `contracts`            | Set check severities and justified exceptions.                                                                             |
+| `redirects`            | Map an old route to its current destination.                                                                               |
+| `publication`          | Select delivery targets. The default builds a full website.                                                                |
 
 Use files under `content/` for resources. The default discovery recognizes `.template`, `.source`, `.connection`, `.view`, `.collection`, `.component`, `.context` and `.extension` files ending in `.ts`, `.mts`, `.js` or `.mjs`. These files can sit beside pages. Use `resourceDiscovery.roots` to choose other directories inside the project and `exclude` to omit a matching file. A project with `docs.inputs.json` must capture any custom directories outside the standard inputs. Embedded hosts can pass resource arrays directly. See [project structure](/get-started/project-structure/) and [extension activation](/framework/extensions/).
 

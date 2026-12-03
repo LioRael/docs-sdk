@@ -4,7 +4,9 @@ import { resolve } from "node:path"
 import { createSemanticLoader, type Manifest } from "@docs-sdk-dev/reader"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
-test("a shared reading context selects runnable examples and follows navigation into the Inspector", async ({ page }) => {
+test("a shared reading context selects runnable examples and follows navigation into the Inspector", async ({
+  page,
+}) => {
   test.setTimeout(90_000)
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/contextual-example-"))
@@ -12,9 +14,14 @@ test("a shared reading context selects runnable examples and follows navigation 
   try {
     await mkdir(resolve(root, "site"))
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-    await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\n[Show previews](/guide/play/)\n")
+    await writeFile(
+      resolve(root, "content/pages/guide/start.md"),
+      "# Start\n\n[Show previews](/guide/play/)\n",
+    )
     await writeFile(resolve(root, "content/install.mdx"), '<PackageInstall packages="relay" />')
-    await writeFile(resolve(root, "docs.config.ts"), `
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `
       import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
       const variants = [["legacy", "v1"], ["current", "v2"]]
       const template = defineTemplate({ id: "previews", source: "docs.config.ts", sections: [
@@ -32,20 +39,27 @@ test("a shared reading context selects runnable examples and follows navigation 
         collections: [
         defineCollection({ id: "previews", scope: "guide", template, load: () => [{ id: "play", title: "Play", data: {} }] })
       ] }
-    `)
+    `,
+    )
     for (const name of ["legacy", "current"]) {
-      await writeFile(resolve(root, "site/" + name + ".tsx"), `export default function Demo(){ return <p>Running ${name} API</p> }`)
+      await writeFile(
+        resolve(root, "site/" + name + ".tsx"),
+        `export default function Demo(){ return <p>Running ${name} API</p> }`,
+      )
     }
     server = await serveDev(root, { port: 0, log() {} })
     const loaded: string[] = []
-    page.on("request", request => {
+    page.on("request", (request) => {
       const name = new URL(request.url()).pathname.match(/\/(legacy|current)-[^/]+\.js$/)?.[1]
       if (name) loaded.push(name)
     })
     await page.goto(new URL("/guide/start/?ctx.version=v1&ctx.product=cloud", server.url).href)
     await page.getByRole("link", { name: "Show previews" }).click()
     await expect(page).toHaveTitle("Play · Examples")
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://guide.example/guide/play/")
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://guide.example/guide/play/",
+    )
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Play")
     const run = page.getByRole("button", { name: /^Run .* example$/ })
     await expect(run).toHaveCount(1)
@@ -55,14 +69,27 @@ test("a shared reading context selects runnable examples and follows navigation 
     await page.getByRole("link", { name: "Inspect this page" }).click()
     await expect(page).toHaveTitle("Inspect · Play")
     await expect(page.getByText("site/legacy.tsx:1–1 · declared", { exact: true })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Used by" }).locator("+ ul")).toContainText("document:guide/start → references → document:guide/play")
-    await expect(page.getByText("section:guide/play#demo → derivedFrom → example:legacy", { exact: true })).toBeVisible()
-    await expect(page.getByText(/section:guide\/play#demo · .*no recorded verifier check/)).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Impact of editing these sources" }).locator("+ ul")).toContainText("document:guide/play")
+    await expect(page.getByRole("heading", { name: "Used by" }).locator("+ ul")).toContainText(
+      "document:guide/start → references → document:guide/play",
+    )
+    await expect(
+      page.getByText("section:guide/play#demo → derivedFrom → example:legacy", { exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByText(/section:guide\/play#demo · .*no recorded verifier check/),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: "Impact of editing these sources" }).locator("+ ul"),
+    ).toContainText("document:guide/play")
     await expect(page.getByText("product = cloud", { exact: true })).toBeVisible()
     await expect(page.getByText("version = v1", { exact: true })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Return to document" })).toHaveAttribute("href", /\/guide\/play\/\?.*ctx.version=v1/)
-    await page.goto(new URL("/guide/play/?ctx.version=v2&ctx.product=cloud&pm=npm", server.url).href)
+    await expect(page.getByRole("link", { name: "Return to document" })).toHaveAttribute(
+      "href",
+      /\/guide\/play\/\?.*ctx.version=v1/,
+    )
+    await page.goto(
+      new URL("/guide/play/?ctx.version=v2&ctx.product=cloud&pm=npm", server.url).href,
+    )
     await expect(run).toHaveCount(1)
     await run.click()
     await expect(page.getByText("Running current API")).toBeVisible()
@@ -72,21 +99,32 @@ test("a shared reading context selects runnable examples and follows navigation 
     await expect(page.getByText("Running current API")).toHaveCount(0)
     await page.getByRole("tab", { name: "npm", exact: true }).click()
     await expect(run).toHaveCount(1)
-    await page.goto(new URL("/guide/play/?ctx.version=v2&ctx.product=desktop&pm=npm", server.url).href)
+    await page.goto(
+      new URL("/guide/play/?ctx.version=v2&ctx.product=desktop&pm=npm", server.url).href,
+    )
     await expect(page.getByText(/This example requires/)).toHaveCount(2)
     await expect(run).toHaveCount(0)
     expect(loaded).toEqual(["legacy", "current"])
     const output = resolve(root, "dist/site")
     const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))
-    const facts = createSemanticLoader(manifest.semantic!, file => readFile(resolve(output, file), "utf8"))
+    const facts = createSemanticLoader(manifest.semantic!, (file) =>
+      readFile(resolve(output, file), "utf8"),
+    )
     const fact = await facts.resolve("section:guide/play#demo", {})
-    expect(fact.status === "exact" && fact.value.data).toMatchObject({ examples: [
-      { id: "legacy", context: { version: "v1", product: "cloud" } },
-      { id: "current", context: { version: "v2", product: "cloud", packageManager: "npm" } },
-    ] })
-    expect(await readFile(resolve(output, "guide/play/index.html"), "utf8")).not.toContain("__docs/inspect")
+    expect(fact.status === "exact" && fact.value.data).toMatchObject({
+      examples: [
+        { id: "legacy", context: { version: "v1", product: "cloud" } },
+        { id: "current", context: { version: "v2", product: "cloud", packageManager: "npm" } },
+      ],
+    })
+    expect(await readFile(resolve(output, "guide/play/index.html"), "utf8")).not.toContain(
+      "__docs/inspect",
+    )
     for (const file of await readdir(resolve(output, "assets"))) {
-      if (file.endsWith(".js")) expect(await readFile(resolve(output, "assets", file), "utf8")).not.toContain("__docs/inspect")
+      if (file.endsWith(".js"))
+        expect(await readFile(resolve(output, "assets", file), "utf8")).not.toContain(
+          "__docs/inspect",
+        )
     }
   } finally {
     await server?.close()

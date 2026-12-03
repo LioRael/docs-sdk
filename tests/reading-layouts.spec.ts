@@ -6,18 +6,31 @@ import { serveDev } from "../packages/cli/src/dev.ts"
 
 const fixture = resolve("examples/reading-themes")
 for (const theme of ["archive", "scrub"] as const) {
-  test(`${theme} runs from the same theme package in a static Site and an embedded Solid host`, async ({ page, browser }) => {
+  test(`${theme} runs from the same theme package in a static Site and an embedded Solid host`, async ({
+    page,
+    browser,
+  }) => {
     test.setTimeout(60_000)
     page.setDefaultTimeout(5_000)
     await mkdir(resolve(".docs-sdk"), { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/reading-layout-"))
-    const embedded = await createServer({ root: fixture, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+    const embedded = await createServer({
+      root: fixture,
+      server: { host: "127.0.0.1", port: 0 },
+      logLevel: "error",
+    })
     let site: Awaited<ReturnType<typeof serveDev>> | undefined
-    const noscript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+    const noscript = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 390, height: 844 },
+    })
     try {
       await cp(resolve(fixture, "content"), resolve(root, "content"), { recursive: true })
-      await writeFile(resolve(root, "docs.config.ts"), `import { ${theme} } from "@docs-sdk-dev/example-reading-themes/config"
-export default { site: { title: "Delivery handbook", theme: ${theme} } }`)
+      await writeFile(
+        resolve(root, "docs.config.ts"),
+        `import { ${theme} } from "@docs-sdk-dev/example-reading-themes/config"
+export default { site: { title: "Delivery handbook", theme: ${theme} } }`,
+      )
       site = await serveDev(root, { port: 0, log() {} })
       const address = new URL("/guide/recovery/", site.url).href
       const staticPage = await noscript.newPage()
@@ -26,14 +39,19 @@ export default { site: { title: "Delivery handbook", theme: ${theme} } }`)
       const staticLayout = staticPage.locator(".reading-" + theme)
       await expect(staticLayout.getByRole("heading", { name: "Recovery handbook" })).toBeVisible()
       if (theme === "archive") {
-        await expect(staticLayout.getByRole("link", { name: "Recovery handbook", exact: true })).toHaveAttribute("aria-current", "page")
+        await expect(
+          staticLayout.getByRole("link", { name: "Recovery handbook", exact: true }),
+        ).toHaveAttribute("aria-current", "page")
         await staticLayout.locator(".archive-index > summary").press("Enter")
       }
       await staticLayout.getByRole("link", { name: "Verify delivery", exact: true }).first().click()
       await expect(staticPage).toHaveURL(/#verify-delivery$/)
       expect(await staticPage.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
       await embedded.listen()
-      for (const url of [address, new URL("?theme=" + theme, embedded.resolvedUrls!.local[0]!).href]) {
+      for (const url of [
+        address,
+        new URL("?theme=" + theme, embedded.resolvedUrls!.local[0]!).href,
+      ]) {
         await page.goto(url)
         const layout = page.locator(".reading-" + theme)
         await expect(layout.getByRole("heading", { level: 1 })).toBeVisible()
@@ -67,16 +85,25 @@ export default { site: { title: "Delivery handbook", theme: ${theme} } }`)
   })
 }
 
-test("the official shell serves an inherited Site and a responsive embedded panel", async ({ page }) => {
+test("the official shell serves an inherited Site and a responsive embedded panel", async ({
+  page,
+}) => {
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/official-layout-"))
-  const embedded = await createServer({ root: fixture, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const embedded = await createServer({
+    root: fixture,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   let site: Awaited<ReturnType<typeof serveDev>> | undefined
   try {
     await cp(resolve(fixture, "content"), resolve(root, "content"), { recursive: true })
     await mkdir(resolve(root, "site"))
-    await writeFile(resolve(root, "site/theme.tsx"), `import { defineSolidTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
-export default defineSolidTheme({ extends: uiSdkTheme, Header: p => <div data-custom-header>{p.children}</div> })`)
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `import { defineSolidTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
+export default defineSolidTheme({ extends: uiSdkTheme, Header: p => <div data-custom-header>{p.children}</div> })`,
+    )
     site = await serveDev(root, { port: 0, log() {} })
     await page.goto(new URL("/guide/recovery/", site.url).href)
     await expect(page.locator("[data-custom-header] [data-slot=docs-header]")).toBeVisible()
@@ -86,7 +113,8 @@ export default defineSolidTheme({ extends: uiSdkTheme, Header: p => <div data-cu
     await page.goto(new URL("?theme=default", embedded.resolvedUrls!.local[0]!).href)
     const grid = page.locator(".docs-ui-panel [data-docs-layout]")
     await expect(grid.locator(":scope > article")).toBeVisible()
-    const columns = () => grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)
+    const columns = () =>
+      grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length)
     await page.setViewportSize({ width: 1200, height: 800 })
     await expect.poll(columns).toBe(3)
     await page.setViewportSize({ width: 390, height: 800 })

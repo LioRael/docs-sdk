@@ -2,11 +2,30 @@ import { readFileSync } from "node:fs"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { documentationDiagnostics, buildSemanticIndex, createProjectionCache, duplicateAnchors, inspectMdx, isDocsError, markdownLinks, pageBodyOffset,
-  semanticComponents, type ComponentDefinition, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
+import {
+  documentationDiagnostics,
+  buildSemanticIndex,
+  createProjectionCache,
+  duplicateAnchors,
+  inspectMdx,
+  isDocsError,
+  markdownLinks,
+  pageBodyOffset,
+  semanticComponents,
+  type ComponentDefinition,
+  type Document,
+  type SemanticIndex,
+} from "@docs-sdk-dev/core"
 import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
-import { capture, digest, loadProject, pagesDirectory, project, type Snapshot } from "@docs-sdk-dev/node/internal/project"
+import {
+  capture,
+  digest,
+  loadProject,
+  pagesDirectory,
+  project,
+  type Snapshot,
+} from "@docs-sdk-dev/node/internal/project"
 import { brokenLinkMessage } from "./web.js"
 
 /**
@@ -15,13 +34,34 @@ import { brokenLinkMessage } from "./web.js"
  * an unsaved page is compiled on its own against that result, so a keystroke never rebuilds the site.
  */
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { version: string }
 
 type Id = string | number
-interface Message { jsonrpc?: string; id?: Id | null; method?: string; params?: any; result?: unknown; error?: unknown }
-interface Position { line: number; character: number }
-interface Range { start: Position; end: Position }
-interface Diagnostic { range: Range; severity: 1 | 2 | 3 | 4; code?: string; source: "docs-sdk"; message: string }
+interface Message {
+  jsonrpc?: string
+  id?: Id | null
+  method?: string
+  params?: any
+  result?: unknown
+  error?: unknown
+}
+interface Position {
+  line: number
+  character: number
+}
+interface Range {
+  start: Position
+  end: Position
+}
+interface Diagnostic {
+  range: Range
+  severity: 1 | 2 | 3 | 4
+  code?: string
+  source: "docs-sdk"
+  message: string
+}
 type Model = ReturnType<typeof project>
 
 /** A project compiled from the files on disk; recaptured after a save or a watched file change. */
@@ -49,7 +89,8 @@ interface OpenDocument {
 }
 
 const severities = { error: 1, warning: 2, info: 3 } as const
-const ignored = (path: string) => /(^|\/)(node_modules|dist|\.git|\.docs-sdk|test-results|playwright-report)(\/|$)/.test(path)
+const ignored = (path: string) =>
+  /(^|\/)(node_modules|dist|\.git|\.docs-sdk|test-results|playwright-report)(\/|$)/.test(path)
 const isPage = (file: string) => file.startsWith(pagesDirectory + "/") && /\.mdx?$/.test(file)
 const sourceOf = (document: Document) => document.provenance[0]?.source
 const external = /^(?:[a-z][a-z0-9+.-]*:|[/?#])/i
@@ -59,7 +100,8 @@ function lineIndex(text: string) {
   const starts = [0]
   for (let index = 0; index < text.length; index++) if (text[index] === "\n") starts.push(index + 1)
   const position = (offset: number): Position => {
-    let low = 0, high = starts.length - 1
+    let low = 0,
+      high = starts.length - 1
     while (low < high) {
       const middle = (low + high + 1) >> 1
       if (starts[middle]! <= offset) low = middle
@@ -67,22 +109,43 @@ function lineIndex(text: string) {
     }
     return { line: low, character: offset - starts[low]! }
   }
-  const offset = (position: Position) => Math.min(text.length, (starts[position.line] ?? text.length) + position.character)
-  const lineText = (line: number) => text.slice(starts[line] ?? text.length, (starts[line + 1] ?? text.length + 1) - 1).replace(/\r$/, "")
+  const offset = (position: Position) =>
+    Math.min(text.length, (starts[position.line] ?? text.length) + position.character)
+  const lineText = (line: number) =>
+    text
+      .slice(starts[line] ?? text.length, (starts[line + 1] ?? text.length + 1) - 1)
+      .replace(/\r$/, "")
   /** A whole line, for diagnostics whose column is unknown. `line` is 1-based, as in Docs SDK diagnostics. */
   const line = (number = 1): Range => {
     const index = Math.max(0, Math.min(starts.length - 1, number - 1))
-    return { start: { line: index, character: 0 }, end: { line: index, character: lineText(index).length } }
+    return {
+      start: { line: index, character: 0 },
+      end: { line: index, character: lineText(index).length },
+    }
   }
-  return { position, offset, lineText, line, range: (start: number, end: number): Range => ({ start: position(start), end: position(end) }), count: starts.length }
+  return {
+    position,
+    offset,
+    lineText,
+    line,
+    range: (start: number, end: number): Range => ({ start: position(start), end: position(end) }),
+    count: starts.length,
+  }
 }
 
 /** Blank the frontmatter but keep every offset, so Markdown positions are positions in the buffer. */
 function maskFrontmatter(text: string, file: string) {
   let end = 0
-  try { end = pageBodyOffset(text, file) } catch {
+  try {
+    end = pageBodyOffset(text, file)
+  } catch {
     const close = text.startsWith("---") ? text.indexOf("\n---", 3) : -1
-    end = close === -1 ? 0 : text.indexOf("\n", close + 4) === -1 ? text.length : text.indexOf("\n", close + 4)
+    end =
+      close === -1
+        ? 0
+        : text.indexOf("\n", close + 4) === -1
+          ? text.length
+          : text.indexOf("\n", close + 4)
   }
   return end ? text.slice(0, end).replace(/[^\r\n]/g, " ") + text.slice(end) : text
 }
@@ -90,19 +153,33 @@ function maskFrontmatter(text: string, file: string) {
 /** The closing `---` line of the frontmatter, or -1 when the page has none. */
 function frontmatterEnd(lines: ReturnType<typeof lineIndex>) {
   if (lines.lineText(0).trim() !== "---") return -1
-  for (let line = 1; line < lines.count; line++) if (lines.lineText(line).trim() === "---") return line
+  for (let line = 1; line < lines.count; line++)
+    if (lines.lineText(line).trim() === "---") return line
   return lines.count
 }
 
 function componentMarkdown(name: string, definition?: ComponentDefinition) {
-  if (!definition) return `**<${name}>** · built-in component\n\nA Docs SDK component with a built-in text projection.`
-  const props = Object.entries(definition.props ?? {}).map(([prop, spec]) =>
-    `- \`${prop}\`: ${spec.type}${spec.required ? ", required" : ""}${spec.values ? ` (${spec.values.map(value => JSON.stringify(value)).join(" | ")})` : ""}${spec.description ? ` — ${spec.description}` : ""}`)
+  if (!definition)
+    return `**<${name}>** · built-in component\n\nA Docs SDK component with a built-in text projection.`
+  const props = Object.entries(definition.props ?? {}).map(
+    ([prop, spec]) =>
+      `- \`${prop}\`: ${spec.type}${spec.required ? ", required" : ""}${spec.values ? ` (${spec.values.map((value) => JSON.stringify(value)).join(" | ")})` : ""}${spec.description ? ` — ${spec.description}` : ""}`,
+  )
   const web = definition.web
-  const module = typeof web === "string" ? web : web && (web.kind === "package-module" ? web.specifier : web.path) + "#" + web.export
-  return [`**<${name}>** · project component`, definition.description, props.length ? `Props:\n\n${props.join("\n")}` : "No props.",
-    module ? `Interactive on the web: \`${module}\`${definition.framework === "react" ? " (React)" : ""}.` : undefined]
-    .filter(Boolean).join("\n\n")
+  const module =
+    typeof web === "string"
+      ? web
+      : web && (web.kind === "package-module" ? web.specifier : web.path) + "#" + web.export
+  return [
+    `**<${name}>** · project component`,
+    definition.description,
+    props.length ? `Props:\n\n${props.join("\n")}` : "No props.",
+    module
+      ? `Interactive on the web: \`${module}\`${definition.framework === "react" ? " (React)" : ""}.`
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join("\n\n")
 }
 
 function propSnippet(name: string, type: string) {
@@ -115,8 +192,10 @@ function anchorsOf(document: Document) {
   for (const section of document.sections) {
     anchors.set(section.id, (section as { title?: string }).title ?? `${section.id} section`)
     for (const artifact of section.artifacts) {
-      for (const heading of artifact.headings ?? []) if (!anchors.has(heading.id)) anchors.set(heading.id, heading.text)
-      for (const anchor of artifact.anchors ?? []) if (!anchors.has(anchor)) anchors.set(anchor, anchor)
+      for (const heading of artifact.headings ?? [])
+        if (!anchors.has(heading.id)) anchors.set(heading.id, heading.text)
+      for (const anchor of artifact.anchors ?? [])
+        if (!anchors.has(anchor)) anchors.set(anchor, anchor)
     }
   }
   return anchors
@@ -127,8 +206,20 @@ function headingLine(text: string, anchor: string | undefined, document: Documen
   if (!anchor) return 0
   const title = anchorsOf(document).get(anchor)
   const lines = text.split("\n")
-  const plain = (value: string) => value.replace(/[`*_]/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<[^>]*>/g, "").replace(/\s*\{#[^}]*\}\s*$/, "").trim()
-  const found = lines.findIndex(line => /^#{1,6}\s/.test(line) && (line.includes(`{#${anchor}}`) || (title !== undefined && plain(line.replace(/^#{1,6}\s+/, "").replace(/\s+#+\s*$/, "")) === plain(title))))
+  const plain = (value: string) =>
+    value
+      .replace(/[`*_]/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s*\{#[^}]*\}\s*$/, "")
+      .trim()
+  const found = lines.findIndex(
+    (line) =>
+      /^#{1,6}\s/.test(line) &&
+      (line.includes(`{#${anchor}}`) ||
+        (title !== undefined &&
+          plain(line.replace(/^#{1,6}\s+/, "").replace(/\s+#+\s*$/, "")) === plain(title))),
+  )
   return Math.max(0, found)
 }
 
@@ -155,7 +246,8 @@ export function createLanguageServer(options: LanguageServerOptions) {
   let shuttingDown = false
   let requests = 0
 
-  const notify = (method: string, params: unknown) => options.send({ jsonrpc: "2.0", method, params })
+  const notify = (method: string, params: unknown) =>
+    options.send({ jsonrpc: "2.0", method, params })
   const fileOf = (uri: string) => {
     if (!uri.startsWith("file:")) return undefined
     const path = fileURLToPath(uri)
@@ -166,7 +258,8 @@ export function createLanguageServer(options: LanguageServerOptions) {
   }
   const uriOf = (file: string) => pathToFileURL(resolve(root, file)).href
   const textOf = (current: Base, file: string) =>
-    [...documents.values()].find(document => document.file === file)?.text ?? current.snapshot?.files.get(file)?.text
+    [...documents.values()].find((document) => document.file === file)?.text ??
+    current.snapshot?.files.get(file)?.text
 
   async function build(): Promise<Base> {
     let snapshot: Snapshot | undefined
@@ -182,7 +275,8 @@ export function createLanguageServer(options: LanguageServerOptions) {
           break
         } catch (error) {
           const source = isDocsError(error) ? error.location.source : undefined
-          if (!source || !source.startsWith(pagesDirectory + "/") || !files.files.has(source)) throw error
+          if (!source || !source.startsWith(pagesDirectory + "/") || !files.files.has(source))
+            throw error
           files = { ...files, files: new Map([...files.files].filter(([path]) => path !== source)) }
         }
       }
@@ -195,9 +289,14 @@ export function createLanguageServer(options: LanguageServerOptions) {
 
   function current() {
     const started = generation
-    base ??= build().then(result => {
+    base ??= build().then((result) => {
       // A project module edited while it loaded: try again with a fresh snapshot.
-      if (started === generation && isDocsError(result.error) && result.error.code === "DOCS_PLAN_STALE") base = undefined
+      if (
+        started === generation &&
+        isDocsError(result.error) &&
+        result.error.code === "DOCS_PLAN_STALE"
+      )
+        base = undefined
       return result
     })
     return base
@@ -212,24 +311,41 @@ export function createLanguageServer(options: LanguageServerOptions) {
   function semanticIndex(current: Base) {
     if (current.index !== undefined) return current.index ?? undefined
     try {
-      current.index = buildSemanticIndex(current.documents, { digest, registry: current.definition?.registry, entities: current.definition?.entities, relations: current.definition?.relations }).index
-    } catch { current.index = null }
+      current.index = buildSemanticIndex(current.documents, {
+        digest,
+        registry: current.definition?.registry,
+        entities: current.definition?.entities,
+        relations: current.definition?.relations,
+      }).index
+    } catch {
+      current.index = null
+    }
     return current.index ?? undefined
   }
 
   /** Every check that can run on one page without a site build, on the text in the editor. */
-  async function diagnose(open: OpenDocument, reason: "open" | "change" | "save"): Promise<Diagnostic[]> {
+  async function diagnose(
+    open: OpenDocument,
+    reason: "open" | "change" | "save",
+  ): Promise<Diagnostic[]> {
     const file = open.file
     if (!file || !isPage(file)) return []
     const text = open.text
     const lines = lineIndex(text)
     const found: (Diagnostic & { precise?: boolean })[] = []
-    const add = (code: string | undefined, message: string, range: Range, severity: Diagnostic["severity"] = 1, precise = false) =>
+    const add = (
+      code: string | undefined,
+      message: string,
+      range: Range,
+      severity: Diagnostic["severity"] = 1,
+      precise = false,
+    ) =>
       found.push({ range, severity, ...(code && { code }), source: "docs-sdk", message, precise })
     const report = (error: unknown) => {
       if (isDocsError(error)) {
         const { source, line } = error.location
-        if (source && source !== file) add(error.code, `${source}${line ? `:${line}` : ""}: ${error.message}`, lines.line(1))
+        if (source && source !== file)
+          add(error.code, `${source}${line ? `:${line}` : ""}: ${error.message}`, lines.line(1))
         else add(error.code, error.message, lines.line(line))
         return
       }
@@ -237,22 +353,36 @@ export function createLanguageServer(options: LanguageServerOptions) {
       const place = error as { line?: number; column?: number; reason?: string; message?: string }
       if (typeof place.line === "number") {
         const start = { line: place.line - 1, character: Math.max(0, (place.column ?? 1) - 1) }
-        add(undefined, place.reason ?? place.message ?? String(error), { start, end: { line: start.line, character: lines.lineText(start.line).length } })
+        add(undefined, place.reason ?? place.message ?? String(error), {
+          start,
+          end: { line: start.line, character: lines.lineText(start.line).length },
+        })
       } else add(undefined, error instanceof Error ? error.message : String(error), lines.line(1))
     }
 
     const project = await current()
     if (!project.model) {
       const error = project.error
-      add(isDocsError(error) ? error.code : undefined, `The project did not load: ${isDocsError(error) && error.location.source
-        ? `${error.location.source}${error.location.line ? `:${error.location.line}` : ""}: ` : ""}${error instanceof Error ? error.message : String(error)}`, lines.line(1))
+      add(
+        isDocsError(error) ? error.code : undefined,
+        `The project did not load: ${
+          isDocsError(error) && error.location.source
+            ? `${error.location.source}${error.location.line ? `:${error.location.line}` : ""}: `
+            : ""
+        }${error instanceof Error ? error.message : String(error)}`,
+        lines.line(1),
+      )
       return found.map(({ precise: _, ...item }) => item)
     }
     const model = project.model
     const mdx = file.endsWith(".mdx")
     const masked = maskFrontmatter(text, file)
     let links: ReturnType<typeof markdownLinks> = []
-    try { links = markdownLinks(masked, { mdx, sourceRanges: true }) } catch { /* The compile below reports the syntax error. */ }
+    try {
+      links = markdownLinks(masked, { mdx, sourceRanges: true })
+    } catch {
+      /* The compile below reports the syntax error. */
+    }
 
     // Relative file links resolve to pages here; report each one that does not, at its destination. The page then
     // compiles with an external placeholder of the same length in its place, so its other links are still checked.
@@ -260,78 +390,157 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const placeholders = new Set<string>()
     for (const link of [...links].reverse()) {
       if (link.media || external.test(link.url) || !link.range) continue
-      try { model.resolveLink(file, link.url) } catch (error) {
+      try {
+        model.resolveLink(file, link.url)
+      } catch (error) {
         if (!isDocsError(error)) continue
         add(error.code, error.message, lines.range(link.range.start, link.range.end), 1, true)
         const length = link.range.end - link.range.start
         if (length < 2) continue
         const placeholder = "a:" + "x".repeat(length - 2)
         placeholders.add(placeholder)
-        draftText = draftText.slice(0, link.range.start) + placeholder + draftText.slice(link.range.end)
+        draftText =
+          draftText.slice(0, link.range.start) + placeholder + draftText.slice(link.range.end)
       }
     }
     if (mdx) {
       try {
-        for (const construct of inspectMdx(masked, { components: model.components })) if (!construct.supported)
-          add("DOCS_PROJECTION_MISSING", construct.kind === "jsx"
-            ? `<${construct.name}> has no text projection. Declare it with defineComponent in the project configuration, or use a built-in component.`
-            : `${construct.kind === "esm" ? "Imports and exports" : "Expressions"} do not run in pages, so ${construct.name} has no text projection.`, lines.line(construct.line))
-      } catch { /* Reported by the compile below. */ }
+        for (const construct of inspectMdx(masked, { components: model.components }))
+          if (!construct.supported)
+            add(
+              "DOCS_PROJECTION_MISSING",
+              construct.kind === "jsx"
+                ? `<${construct.name}> has no text projection. Declare it with defineComponent in the project configuration, or use a built-in component.`
+                : `${construct.kind === "esm" ? "Imports and exports" : "Expressions"} do not run in pages, so ${construct.name} has no text projection.`,
+              lines.line(construct.line),
+            )
+      } catch {
+        /* Reported by the compile below. */
+      }
     }
 
     let compiled: Awaited<ReturnType<Model["draft"]>> | undefined
-    try { compiled = await model.draft(file, draftText) } catch (error) { report(error) }
+    try {
+      compiled = await model.draft(file, draftText)
+    } catch (error) {
+      report(error)
+    }
     if (compiled) {
       const document = compiled.document
       open.document = document
-      const at = project.documents.findIndex(item => sourceOf(item) === file)
-      const others = project.documents.filter(item => sourceOf(item) !== file)
-      const site = at === -1 ? [...others, document] : [...others.slice(0, at), document, ...others.slice(at)]
-      for (const other of others) if (other.key === document.key || other.route.toLowerCase() === document.route.toLowerCase())
-        add("DOCS_DOCUMENT_DUPLICATE", `${sourceOf(other) ?? other.key} has the same identity or route (${document.route}); set a different id or slug.`, lines.line(1))
-      for (const broken of model.siteLinks(site, item => item === document)) {
+      const at = project.documents.findIndex((item) => sourceOf(item) === file)
+      const others = project.documents.filter((item) => sourceOf(item) !== file)
+      const site =
+        at === -1 ? [...others, document] : [...others.slice(0, at), document, ...others.slice(at)]
+      for (const other of others)
+        if (
+          other.key === document.key ||
+          other.route.toLowerCase() === document.route.toLowerCase()
+        )
+          add(
+            "DOCS_DOCUMENT_DUPLICATE",
+            `${sourceOf(other) ?? other.key} has the same identity or route (${document.route}); set a different id or slug.`,
+            lines.line(1),
+          )
+      for (const broken of model.siteLinks(site, (item) => item === document)) {
         if (broken.source !== file || placeholders.has(broken.url)) continue
-        const link = links.find(item => item.url === broken.url && item.line === broken.line && item.range)
-        add("DOCS_LINK_BROKEN", brokenLinkMessage(broken), link?.range ? lines.range(link.range.start, link.range.end) : lines.line(broken.line), 1, !!link)
+        const link = links.find(
+          (item) => item.url === broken.url && item.line === broken.line && item.range,
+        )
+        add(
+          "DOCS_LINK_BROKEN",
+          brokenLinkMessage(broken),
+          link?.range ? lines.range(link.range.start, link.range.end) : lines.line(broken.line),
+          1,
+          !!link,
+        )
       }
       for (const duplicate of duplicateAnchors([document]))
-        add("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on this page, so links to it are ambiguous. Rename the heading.`,
-          lines.line(headingLine(text, duplicate.anchor, document) + 1))
+        add(
+          "DOCS_ANCHOR_DUPLICATE",
+          `The anchor #${duplicate.anchor} appears twice on this page, so links to it are ambiguous. Rename the heading.`,
+          lines.line(headingLine(text, duplicate.anchor, document) + 1),
+        )
       // Contracts need the semantic index of the whole site: per keystroke only while that stays fast.
-      if (reason !== "change" || (project.contractMs ?? 0) < 200) open.contracts = contracts(project, site, file, lines)
+      if (reason !== "change" || (project.contractMs ?? 0) < 200)
+        open.contracts = contracts(project, site, file, lines)
     }
-    found.push(...open.contracts ?? [])
+    found.push(...(open.contracts ?? []))
 
     // One diagnostic per problem and line; a precise range wins over a whole line.
     const seen = new Set<string>()
-    return found.sort((left, right) => Number(!!right.precise) - Number(!!left.precise)).filter(item => {
-      const key = `${item.code}:${item.range.start.line}:${item.code === "DOCS_LINK_BROKEN" ? item.message : ""}`
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    }).map(({ precise: _, ...item }) => item).sort((left, right) => left.range.start.line - right.range.start.line)
+    return found
+      .sort((left, right) => Number(!!right.precise) - Number(!!left.precise))
+      .filter((item) => {
+        const key = `${item.code}:${item.range.start.line}:${item.code === "DOCS_LINK_BROKEN" ? item.message : ""}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      .map(({ precise: _, ...item }) => item)
+      .sort((left, right) => left.range.start.line - right.range.start.line)
   }
 
-  function contracts(project: Base, site: Document[], file: string, lines: ReturnType<typeof lineIndex>): Diagnostic[] {
+  function contracts(
+    project: Base,
+    site: Document[],
+    file: string,
+    lines: ReturnType<typeof lineIndex>,
+  ): Diagnostic[] {
     const started = performance.now()
     const definition = project.definition!
     const result: Diagnostic[] = []
     try {
-      const { index, diagnostics } = buildSemanticIndex(site, { digest, registry: definition.registry, entities: definition.entities, relations: definition.relations })
-      const only = new Set(index.entities.flatMap(entity => entity.variants
-        .filter(variant => variant.provenance.some(item => item.source === file)).map(variant => variant.variantId)))
-      const report = checkContracts(index, createSemanticReader(index), { config: definition.contracts, additionalContracts: definition.contractRules, only })
-      const findings = report.findings.filter(item => !item.waived && only.has(item.entity))
-      const page = site.find(item => sourceOf(item) === file)
-      const issues = documentationDiagnostics({ findings, semantic: diagnostics, providers: definition.providerReceipts, documents: page ? [page] : [] })
+      const { index, diagnostics } = buildSemanticIndex(site, {
+        digest,
+        registry: definition.registry,
+        entities: definition.entities,
+        relations: definition.relations,
+      })
+      const only = new Set(
+        index.entities.flatMap((entity) =>
+          entity.variants
+            .filter((variant) => variant.provenance.some((item) => item.source === file))
+            .map((variant) => variant.variantId),
+        ),
+      )
+      const report = checkContracts(index, createSemanticReader(index), {
+        config: definition.contracts,
+        additionalContracts: definition.contractRules,
+        only,
+      })
+      const findings = report.findings.filter((item) => !item.waived && only.has(item.entity))
+      const page = site.find((item) => sourceOf(item) === file)
+      const issues = documentationDiagnostics({
+        findings,
+        semantic: diagnostics,
+        providers: definition.providerReceipts,
+        documents: page ? [page] : [],
+      })
       for (const issue of issues) {
-        if (issue.location?.source !== file && !(issue.domain === "contract" && issue.related?.some(item => item.source === file))) continue
-        const evidence = issue.related?.find(item => item.source === file && item.range)
-        result.push({ range: lines.line(issue.location?.line ?? evidence?.range?.start), severity: severities[issue.severity], code: issue.code,
-          source: "docs-sdk", message: issue.message })
+        if (
+          issue.location?.source !== file &&
+          !(issue.domain === "contract" && issue.related?.some((item) => item.source === file))
+        )
+          continue
+        const evidence = issue.related?.find((item) => item.source === file && item.range)
+        result.push({
+          range: lines.line(issue.location?.line ?? evidence?.range?.start),
+          severity: severities[issue.severity],
+          code: issue.code,
+          source: "docs-sdk",
+          message: issue.message,
+        })
       }
     } catch (error) {
-      if (isDocsError(error)) result.push({ range: lines.line(1), severity: 1, code: error.code, source: "docs-sdk", message: error.message })
+      if (isDocsError(error))
+        result.push({
+          range: lines.line(1),
+          severity: 1,
+          code: error.code,
+          source: "docs-sdk",
+          message: error.message,
+        })
     }
     project.contractMs = performance.now() - started
     return result
@@ -340,16 +549,21 @@ export function createLanguageServer(options: LanguageServerOptions) {
   function schedule(open: OpenDocument, reason: "open" | "change" | "save") {
     clearTimeout(open.timer)
     const version = open.version
-    open.timer = setTimeout(async () => {
-      try {
-        const diagnostics = await diagnose(open, reason)
-        // A newer edit has its own run; only the result for the text on screen is published.
-        if (documents.get(open.uri) === open && open.version === version)
-          notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
-      } catch (error) {
-        process.stderr.write(`docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`)
-      }
-    }, reason === "change" ? debounce : 0)
+    open.timer = setTimeout(
+      async () => {
+        try {
+          const diagnostics = await diagnose(open, reason)
+          // A newer edit has its own run; only the result for the text on screen is published.
+          if (documents.get(open.uri) === open && open.version === version)
+            notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
+        } catch (error) {
+          process.stderr.write(
+            `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
+          )
+        }
+      },
+      reason === "change" ? debounce : 0,
+    )
   }
 
   /** The page a link names, from the current page, by site route, relative file or a redirect. */
@@ -357,36 +571,55 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const hash = url.indexOf("#")
     const path = (hash === -1 ? url : url.slice(0, hash)).split("?")[0]!
     let fragment: string | undefined
-    try { fragment = hash === -1 ? undefined : decodeURIComponent(url.slice(hash + 1)) } catch { fragment = url.slice(hash + 1) }
-    const own = open.document ?? project.documents.find(item => sourceOf(item) === open.file)
+    try {
+      fragment = hash === -1 ? undefined : decodeURIComponent(url.slice(hash + 1))
+    } catch {
+      fragment = url.slice(hash + 1)
+    }
+    const own = open.document ?? project.documents.find((item) => sourceOf(item) === open.file)
     if (!path) return own && { document: own, fragment }
     let route: string | undefined
-    if (path.startsWith("/")) route = path.endsWith("/") || /\.[a-z0-9]+$/i.test(path) ? path : path + "/"
+    if (path.startsWith("/"))
+      route = path.endsWith("/") || /\.[a-z0-9]+$/i.test(path) ? path : path + "/"
     else if (!external.test(path)) {
-      try { route = project.model?.resolveLink(open.file!, path).split(/[?#]/)[0] } catch { return undefined }
+      try {
+        route = project.model?.resolveLink(open.file!, path).split(/[?#]/)[0]
+      } catch {
+        return undefined
+      }
     }
     if (!route) return undefined
-    const redirect = project.definition?.redirects?.find(item => item.from === route || item.from + "/" === route)
+    const redirect = project.definition?.redirects?.find(
+      (item) => item.from === route || item.from + "/" === route,
+    )
     if (redirect) route = redirect.to.split(/[?#]/)[0]!
     if (route === "/" && project.documents[0]) return { document: project.documents[0], fragment }
-    const document = project.documents.find(item => item.route.toLowerCase() === route!.toLowerCase())
+    const document = project.documents.find(
+      (item) => item.route.toLowerCase() === route!.toLowerCase(),
+    )
     return document && { document, fragment }
   }
 
   function linkAt(open: OpenDocument, offset: number) {
     try {
-      return markdownLinks(maskFrontmatter(open.text, open.file!), { mdx: open.file!.endsWith(".mdx"), sourceRanges: true })
-        .find(link => link.range && link.range.start <= offset && offset <= link.range.end)
-    } catch { return undefined }
+      return markdownLinks(maskFrontmatter(open.text, open.file!), {
+        mdx: open.file!.endsWith(".mdx"),
+        sourceRanges: true,
+      }).find((link) => link.range && link.range.start <= offset && offset <= link.range.end)
+    } catch {
+      return undefined
+    }
   }
 
   /** A component name under the cursor, in an opening or closing tag. */
   function componentAt(text: string, offset: number) {
-    let start = offset, end = offset
+    let start = offset,
+      end = offset
     while (start > 0 && /[A-Za-z0-9]/.test(text[start - 1]!)) start--
     while (end < text.length && /[A-Za-z0-9]/.test(text[end]!)) end++
     const name = text.slice(start, end)
-    if (!/^[A-Z]/.test(name) || !/<\/?$/.test(text.slice(Math.max(0, start - 2), start))) return undefined
+    if (!/^[A-Z]/.test(name) || !/<\/?$/.test(text.slice(Math.max(0, start - 2), start)))
+      return undefined
     return { name, start, end }
   }
 
@@ -396,23 +629,40 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const end = frontmatterEnd(lines)
     if (position.line <= 0 || position.line >= end) return undefined
     let key = position.line
-    while (key > 0 && /^\s|^$/.test(lines.lineText(key)) && !/^references\s*:/.test(lines.lineText(key))) key--
+    while (
+      key > 0 &&
+      /^\s|^$/.test(lines.lineText(key)) &&
+      !/^references\s*:/.test(lines.lineText(key))
+    )
+      key--
     if (!/^references\s*:/.test(lines.lineText(key))) return undefined
     const line = lines.lineText(position.line)
     for (const match of line.matchAll(/[a-z]+:[^\s"',\]]+/g)) {
-      if (match.index! <= position.character && position.character <= match.index! + match[0].length && !/^(?:object|revision|references):/.test(match[0]))
+      if (
+        match.index! <= position.character &&
+        position.character <= match.index! + match[0].length &&
+        !/^(?:object|revision|references):/.test(match[0])
+      )
         return { id: match[0], start: match.index!, end: match.index! + match[0].length }
     }
   }
 
   function entityMarkdown(index: SemanticIndex | undefined, id: string) {
-    const entity = index?.entities.find(item => item.id === id)
+    const entity = index?.entities.find((item) => item.id === id)
     if (!entity) return `**${id}**\n\nNo entity has this ID in the current project.`
     const [variant] = entity.variants
-    const origin = variant?.provenance.find(item => item.range) ?? variant?.provenance[0]
-    return [`**${id}** · ${entity.type}`, origin ? `Source: \`${origin.source}${origin.range ? `:${origin.range.start}-${origin.range.end}` : ""}\`` : undefined,
-      entity.variants.length > 1 ? `${entity.variants.length} editions: ${entity.variants.map(item => item.variantId).join(", ")}` : undefined]
-      .filter(Boolean).join("\n\n")
+    const origin = variant?.provenance.find((item) => item.range) ?? variant?.provenance[0]
+    return [
+      `**${id}** · ${entity.type}`,
+      origin
+        ? `Source: \`${origin.source}${origin.range ? `:${origin.range.start}-${origin.range.end}` : ""}\``
+        : undefined,
+      entity.variants.length > 1
+        ? `${entity.variants.length} editions: ${entity.variants.map((item) => item.variantId).join(", ")}`
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n\n")
   }
 
   async function complete(params: any) {
@@ -425,20 +675,35 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const position: Position = params.position
     const offset = lines.offset(position)
     const prefix = lines.lineText(position.line).slice(0, position.character)
-    const edit = (start: number, label: string) => ({ range: { start: { line: position.line, character: start }, end: position }, newText: label })
+    const edit = (start: number, label: string) => ({
+      range: { start: { line: position.line, character: start }, end: position },
+      newText: label,
+    })
 
     // Entity IDs in the frontmatter's references.
     const fence = frontmatterEnd(lines)
     if (position.line > 0 && position.line < fence) {
-      const item = /^(\s*-\s*(?:object:\s*)?["']?)([^\s"']*)$/.exec(prefix) ?? /^(\s+object:\s*["']?)([^\s"']*)$/.exec(prefix)
+      const item =
+        /^(\s*-\s*(?:object:\s*)?["']?)([^\s"']*)$/.exec(prefix) ??
+        /^(\s+object:\s*["']?)([^\s"']*)$/.exec(prefix)
       let key = position.line - 1
       while (key > 0 && /^\s|^$/.test(lines.lineText(key))) key--
-      if (!item || !/^references\s*:/.test(lines.lineText(key))) return { isIncomplete: false, items: [] }
+      if (!item || !/^references\s*:/.test(lines.lineText(key)))
+        return { isIncomplete: false, items: [] }
       const index = semanticIndex(project)
-      return { isIncomplete: false, items: (index?.entities ?? []).map(entity => {
-        const origin = entity.variants[0]?.provenance[0]
-        return { label: entity.id, kind: 18, detail: entity.type, ...(origin && { documentation: `Source: ${origin.source}` }), textEdit: edit(item[1]!.length, entity.id) }
-      }) }
+      return {
+        isIncomplete: false,
+        items: (index?.entities ?? []).map((entity) => {
+          const origin = entity.variants[0]?.provenance[0]
+          return {
+            label: entity.id,
+            kind: 18,
+            detail: entity.type,
+            ...(origin && { documentation: `Source: ${origin.source}` }),
+            textEdit: edit(item[1]!.length, entity.id),
+          }
+        }),
+      }
     }
 
     const link = /\]\(\s*<?([^()\s>]*)$/.exec(prefix) ?? /\bhref=["']([^"']*)$/.exec(prefix)
@@ -449,12 +714,29 @@ export function createLanguageServer(options: LanguageServerOptions) {
       if (hash !== -1) {
         const found = target(project, open, partial.slice(0, hash))
         if (!found) return { isIncomplete: false, items: [] }
-        return { isIncomplete: false, items: [...anchorsOf(found.document)].map(([anchor, title]) => ({
-          label: anchor, kind: 18, detail: title, filterText: anchor, textEdit: edit(start + hash + 1, anchor) })) }
+        return {
+          isIncomplete: false,
+          items: [...anchorsOf(found.document)].map(([anchor, title]) => ({
+            label: anchor,
+            kind: 18,
+            detail: title,
+            filterText: anchor,
+            textEdit: edit(start + hash + 1, anchor),
+          })),
+        }
       }
       if (!partial.startsWith("/")) return { isIncomplete: false, items: [] }
-      return { isIncomplete: false, items: project.documents.map(document => ({ label: document.route, kind: 17, detail: document.title,
-        ...(document.description && { documentation: document.description }), filterText: document.route, textEdit: edit(start, document.route) })) }
+      return {
+        isIncomplete: false,
+        items: project.documents.map((document) => ({
+          label: document.route,
+          kind: 17,
+          detail: document.title,
+          ...(document.description && { documentation: document.description }),
+          filterText: document.route,
+          textEdit: edit(start, document.route),
+        })),
+      }
     }
 
     if (!open.file.endsWith(".mdx")) return { isIncomplete: false, items: [] }
@@ -462,11 +744,27 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const name = /<([A-Z][A-Za-z0-9]*)?$/.exec(prefix)
     if (name) {
       const start = position.character - (name[1]?.length ?? 0)
-      return { isIncomplete: false, items: [
-        ...[...components.values()].map(definition => ({ label: definition.name, kind: 7, detail: "project component",
-          documentation: { kind: "markdown", value: componentMarkdown(definition.name, definition) }, textEdit: edit(start, definition.name) })),
-        ...semanticComponents.map(component => ({ label: component, kind: 7, detail: "built-in component", textEdit: edit(start, component) })),
-      ] }
+      return {
+        isIncomplete: false,
+        items: [
+          ...[...components.values()].map((definition) => ({
+            label: definition.name,
+            kind: 7,
+            detail: "project component",
+            documentation: {
+              kind: "markdown",
+              value: componentMarkdown(definition.name, definition),
+            },
+            textEdit: edit(start, definition.name),
+          })),
+          ...semanticComponents.map((component) => ({
+            label: component,
+            kind: 7,
+            detail: "built-in component",
+            textEdit: edit(start, component),
+          })),
+        ],
+      }
     }
 
     // Props inside an opening tag of a project component.
@@ -479,22 +777,52 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const value = /\s([A-Za-z_][\w-]*)=(["'])([^"']*)$/.exec(attributes)
     if (value) {
       const spec = definition.props?.[value[1]!]
-      return { isIncomplete: false, items: (spec?.values ?? []).map(option => ({ label: option, kind: 12, textEdit: edit(position.character - value[3]!.length, option) })) }
+      return {
+        isIncomplete: false,
+        items: (spec?.values ?? []).map((option) => ({
+          label: option,
+          kind: 12,
+          textEdit: edit(position.character - value[3]!.length, option),
+        })),
+      }
     }
-    const quotes = (attributes.match(/"/g)?.length ?? 0) % 2 + (attributes.match(/'/g)?.length ?? 0) % 2
+    const quotes =
+      ((attributes.match(/"/g)?.length ?? 0) % 2) + ((attributes.match(/'/g)?.length ?? 0) % 2)
     const braces = (attributes.match(/\{/g)?.length ?? 0) - (attributes.match(/\}/g)?.length ?? 0)
     const word = /\s([A-Za-z_][\w-]*)?$/.exec(attributes)
     if (quotes || braces || !word) return { isIncomplete: false, items: [] }
     // Props given anywhere in the tag, before or after the cursor.
     const close = open.text.indexOf(">", offset)
     const rest = close === -1 || close - offset > 4000 ? "" : open.text.slice(offset, close)
-    const used = new Set([...(attributes + " " + rest).matchAll(/\s([A-Za-z_][\w-]*)(?==|\s|$|\/)/g)].map(match => match[1]))
+    const used = new Set(
+      [...(attributes + " " + rest).matchAll(/\s([A-Za-z_][\w-]*)(?==|\s|$|\/)/g)].map(
+        (match) => match[1],
+      ),
+    )
     const start = position.character - (word[1]?.length ?? 0)
-    return { isIncomplete: false, items: Object.entries(definition.props ?? {}).filter(([prop]) => !used.has(prop) || prop === word[1]).map(([prop, spec]) => ({
-      label: prop, kind: 10, detail: `${spec.type}${spec.required ? ", required" : ""}`,
-      ...(spec.description || spec.values ? { documentation: [spec.description, spec.values && `One of ${spec.values.join(", ")}.`].filter(Boolean).join("\n\n") } : {}),
-      ...(snippets ? { insertTextFormat: 2, textEdit: edit(start, propSnippet(prop, spec.type)) } : { textEdit: edit(start, prop) }),
-    })) }
+    return {
+      isIncomplete: false,
+      items: Object.entries(definition.props ?? {})
+        .filter(([prop]) => !used.has(prop) || prop === word[1])
+        .map(([prop, spec]) => ({
+          label: prop,
+          kind: 10,
+          detail: `${spec.type}${spec.required ? ", required" : ""}`,
+          ...(spec.description || spec.values
+            ? {
+                documentation: [
+                  spec.description,
+                  spec.values && `One of ${spec.values.join(", ")}.`,
+                ]
+                  .filter(Boolean)
+                  .join("\n\n"),
+              }
+            : {}),
+          ...(snippets
+            ? { insertTextFormat: 2, textEdit: edit(start, propSnippet(prop, spec.type)) }
+            : { textEdit: edit(start, prop) }),
+        })),
+    }
   }
 
   async function hover(params: any) {
@@ -505,27 +833,55 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const project = await current()
     const lines = lineIndex(open.text)
     const offset = lines.offset(params.position)
-    const reply = (value: string, start: number, end: number) => ({ contents: { kind: "markdown", value }, range: lines.range(start, end) })
+    const reply = (value: string, start: number, end: number) => ({
+      contents: { kind: "markdown", value },
+      range: lines.range(start, end),
+    })
 
     const reference = referenceAt(open, params.position)
     if (reference) {
       const start = lines.offset({ line: params.position.line, character: reference.start })
-      return reply(entityMarkdown(semanticIndex(project), reference.id), start, start + reference.id.length)
+      return reply(
+        entityMarkdown(semanticIndex(project), reference.id),
+        start,
+        start + reference.id.length,
+      )
     }
     const link = linkAt(open, offset)
     if (link?.range) {
       const found = target(project, open, link.url)
-      if (!found) return reply(external.test(link.url) && !/^[/?#]/.test(link.url) ? `External link: ${link.url}` : `No page answers \`${link.url}\`.`, link.range.start, link.range.end)
+      if (!found)
+        return reply(
+          external.test(link.url) && !/^[/?#]/.test(link.url)
+            ? `External link: ${link.url}`
+            : `No page answers \`${link.url}\`.`,
+          link.range.start,
+          link.range.end,
+        )
       const { document, fragment } = found
       const anchor = fragment === undefined ? undefined : anchorsOf(document).get(fragment)
-      return reply([`**${document.title}**`, document.description, `\`${document.route}\` · \`${sourceOf(document) ?? document.key}\``,
-        fragment === undefined ? undefined : anchor ? `Section: ${anchor} (\`#${fragment}\`)` : `This page has no section or heading \`#${fragment}\`.`]
-        .filter(Boolean).join("\n\n"), link.range.start, link.range.end)
+      return reply(
+        [
+          `**${document.title}**`,
+          document.description,
+          `\`${document.route}\` · \`${sourceOf(document) ?? document.key}\``,
+          fragment === undefined
+            ? undefined
+            : anchor
+              ? `Section: ${anchor} (\`#${fragment}\`)`
+              : `This page has no section or heading \`#${fragment}\`.`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        link.range.start,
+        link.range.end,
+      )
     }
     const component = open.file.endsWith(".mdx") ? componentAt(open.text, offset) : undefined
     if (component) {
       const definition = project.model?.components.get(component.name)
-      if (!definition && !(semanticComponents as readonly string[]).includes(component.name)) return null
+      if (!definition && !(semanticComponents as readonly string[]).includes(component.name))
+        return null
       return reply(componentMarkdown(component.name, definition), component.start, component.end)
     }
     return null
@@ -539,12 +895,17 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const project = await current()
     const lines = lineIndex(open.text)
     const offset = lines.offset(params.position)
-    const location = (file: string, line = 0) => ({ uri: uriOf(file), range: { start: { line, character: 0 }, end: { line, character: 0 } } })
+    const location = (file: string, line = 0) => ({
+      uri: uriOf(file),
+      range: { start: { line, character: 0 }, end: { line, character: 0 } },
+    })
 
     const reference = referenceAt(open, params.position)
     if (reference) {
-      const entity = semanticIndex(project)?.entities.find(item => item.id === reference.id)
-      const origin = entity?.variants[0]?.provenance.find(item => item.range) ?? entity?.variants[0]?.provenance[0]
+      const entity = semanticIndex(project)?.entities.find((item) => item.id === reference.id)
+      const origin =
+        entity?.variants[0]?.provenance.find((item) => item.range) ??
+        entity?.variants[0]?.provenance[0]
       return origin ? location(origin.source, Math.max(0, (origin.range?.start ?? 1) - 1)) : null
     }
     const link = linkAt(open, offset)
@@ -553,17 +914,30 @@ export function createLanguageServer(options: LanguageServerOptions) {
       const source = found && sourceOf(found.document)
       if (!found || !source) return null
       const text = textOf(project, source)
-      return location(source, text === undefined ? 0 : headingLine(text, found.fragment, found.document))
+      return location(
+        source,
+        text === undefined ? 0 : headingLine(text, found.fragment, found.document),
+      )
     }
     const component = open.file.endsWith(".mdx") ? componentAt(open.text, offset) : undefined
     const declared = component && project.model?.components.get(component.name)
     if (!declared || !project.snapshot) return null
-    const entry = project.definition?.componentSources?.get(declared.name) ?? discoverConfig(project.snapshot.files).entry
+    const entry =
+      project.definition?.componentSources?.get(declared.name) ??
+      discoverConfig(project.snapshot.files).entry
     const locations = []
     if (entry) {
       const text = project.snapshot.files.get(entry)?.text ?? ""
       const pattern = new RegExp(`name\\s*:\\s*["'\`]${declared.name}["'\`]`)
-      locations.push(location(entry, Math.max(0, text.split("\n").findIndex(line => pattern.test(line)))))
+      locations.push(
+        location(
+          entry,
+          Math.max(
+            0,
+            text.split("\n").findIndex((line) => pattern.test(line)),
+          ),
+        ),
+      )
     }
     if (typeof declared.web === "string") locations.push(location(declared.web))
     else if (declared.web?.kind === "module") locations.push(location(declared.web.path))
@@ -572,25 +946,34 @@ export function createLanguageServer(options: LanguageServerOptions) {
 
   /** Handle one message. Requests return a response; notifications return undefined. */
   async function handle(message: Message): Promise<object | undefined> {
-    if (message?.jsonrpc !== "2.0") return message?.id != null ? { jsonrpc: "2.0", id: message.id, error: { code: -32600, message: "Invalid JSON-RPC request." } } : undefined
+    if (message?.jsonrpc !== "2.0")
+      return message?.id != null
+        ? {
+            jsonrpc: "2.0",
+            id: message.id,
+            error: { code: -32600, message: "Invalid JSON-RPC request." },
+          }
+        : undefined
     // A response to one of the server's own requests.
     if (message.method === undefined) return undefined
     const id = message.id
     const params = message.params ?? {}
-    const reply = (result: unknown) => id == null ? undefined : { jsonrpc: "2.0", id, result }
+    const reply = (result: unknown) => (id == null ? undefined : { jsonrpc: "2.0", id, result })
     switch (message.method) {
       case "initialize": {
         const folder = params.workspaceFolders?.[0]?.uri ?? params.rootUri
-        if (!options.root && typeof folder === "string" && folder.startsWith("file:")) root = fileURLToPath(folder)
+        if (!options.root && typeof folder === "string" && folder.startsWith("file:"))
+          root = fileURLToPath(folder)
         else if (!options.root && typeof params.rootPath === "string") root = params.rootPath
         realRoot = await realpath(root).catch(() => root)
         snippets = !!params.capabilities?.textDocument?.completion?.completionItem?.snippetSupport
-        watchRegistration = !!params.capabilities?.workspace?.didChangeWatchedFiles?.dynamicRegistration
+        watchRegistration =
+          !!params.capabilities?.workspace?.didChangeWatchedFiles?.dynamicRegistration
         return reply({
           capabilities: {
             positionEncoding: "utf-16",
             textDocumentSync: { openClose: true, change: 2, save: { includeText: false } },
-            completionProvider: { triggerCharacters: ["/", "#", "<", " ", "(", "\"", ":"] },
+            completionProvider: { triggerCharacters: ["/", "#", "<", " ", "(", '"', ":"] },
             hoverProvider: true,
             definitionProvider: true,
           },
@@ -598,9 +981,26 @@ export function createLanguageServer(options: LanguageServerOptions) {
         })
       }
       case "initialized":
-        if (watchRegistration) options.send({ jsonrpc: "2.0", id: `docs-sdk-${++requests}`, method: "client/registerCapability", params: { registrations: [{
-          id: "docs-sdk-watch", method: "workspace/didChangeWatchedFiles",
-          registerOptions: { watchers: [{ globPattern: "**/*.{md,mdx,json,ts,tsx,js,mjs,cjs,mts,cts,yaml,yml,css}" }, { globPattern: "public/**" }] } }] } })
+        if (watchRegistration)
+          options.send({
+            jsonrpc: "2.0",
+            id: `docs-sdk-${++requests}`,
+            method: "client/registerCapability",
+            params: {
+              registrations: [
+                {
+                  id: "docs-sdk-watch",
+                  method: "workspace/didChangeWatchedFiles",
+                  registerOptions: {
+                    watchers: [
+                      { globPattern: "**/*.{md,mdx,json,ts,tsx,js,mjs,cjs,mts,cts,yaml,yml,css}" },
+                      { globPattern: "public/**" },
+                    ],
+                  },
+                },
+              ],
+            },
+          })
         return undefined
       case "shutdown":
         shuttingDown = true
@@ -613,7 +1013,10 @@ export function createLanguageServer(options: LanguageServerOptions) {
         // A page the last snapshot did not have was probably just created on disk.
         if (open.file && isPage(open.file) && base) {
           const snapshot = (await base).snapshot
-          if (snapshot && !snapshot.files.has(open.file)) { generation++; base = undefined }
+          if (snapshot && !snapshot.files.has(open.file)) {
+            generation++
+            base = undefined
+          }
         }
         schedule(open, "open")
         return undefined
@@ -625,7 +1028,10 @@ export function createLanguageServer(options: LanguageServerOptions) {
           if (!change.range) open.text = change.text
           else {
             const lines = lineIndex(open.text)
-            open.text = open.text.slice(0, lines.offset(change.range.start)) + change.text + open.text.slice(lines.offset(change.range.end))
+            open.text =
+              open.text.slice(0, lines.offset(change.range.start)) +
+              change.text +
+              open.text.slice(lines.offset(change.range.end))
           }
         }
         open.version = params.textDocument.version ?? open.version + 1
@@ -636,7 +1042,9 @@ export function createLanguageServer(options: LanguageServerOptions) {
         invalidate()
         return undefined
       case "workspace/didChangeWatchedFiles": {
-        const changed = (params.changes ?? []).map((change: { uri: string }) => fileOf(change.uri)).filter((file: string | undefined) => file && !ignored(file))
+        const changed = (params.changes ?? [])
+          .map((change: { uri: string }) => fileOf(change.uri))
+          .filter((file: string | undefined) => file && !ignored(file))
         if (changed.length) invalidate()
         return undefined
       }
@@ -644,15 +1052,28 @@ export function createLanguageServer(options: LanguageServerOptions) {
         const open = documents.get(params.textDocument?.uri)
         if (open) clearTimeout(open.timer)
         documents.delete(params.textDocument?.uri)
-        notify("textDocument/publishDiagnostics", { uri: params.textDocument?.uri, diagnostics: [] })
+        notify("textDocument/publishDiagnostics", {
+          uri: params.textDocument?.uri,
+          diagnostics: [],
+        })
         return undefined
       }
-      case "textDocument/completion": return reply(await complete(params))
-      case "textDocument/hover": return reply(await hover(params))
-      case "textDocument/definition": return reply(await definition(params))
-      case "exit": return undefined
+      case "textDocument/completion":
+        return reply(await complete(params))
+      case "textDocument/hover":
+        return reply(await hover(params))
+      case "textDocument/definition":
+        return reply(await definition(params))
+      case "exit":
+        return undefined
       default:
-        return id == null ? undefined : { jsonrpc: "2.0", id, error: { code: -32601, message: `Method ${message.method} is not supported.` } }
+        return id == null
+          ? undefined
+          : {
+              jsonrpc: "2.0",
+              id,
+              error: { code: -32601, message: `Method ${message.method} is not supported.` },
+            }
     }
   }
   return { handle, shuttingDown: () => shuttingDown }
@@ -675,13 +1096,27 @@ export async function serveLsp(options: Omit<LanguageServerOptions, "send">) {
       try {
         const response = server.handle(message)
         // Requests answer when ready; later notifications need not wait for a slow first compile.
-        if (isRequest) void response.then(result => { if (result) write(result) }, error => {
-          process.stderr.write(`docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`)
-          write({ jsonrpc: "2.0", id: message.id, error: { code: -32603, message: "Internal error." } })
-        })
+        if (isRequest)
+          void response.then(
+            (result) => {
+              if (result) write(result)
+            },
+            (error) => {
+              process.stderr.write(
+                `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
+              )
+              write({
+                jsonrpc: "2.0",
+                id: message.id,
+                error: { code: -32603, message: "Internal error." },
+              })
+            },
+          )
         else await response
       } catch (error) {
-        process.stderr.write(`docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`)
+        process.stderr.write(
+          `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
+        )
       }
     })
   }
@@ -691,13 +1126,18 @@ export async function serveLsp(options: Omit<LanguageServerOptions, "send">) {
       const header = buffer.indexOf("\r\n\r\n")
       if (header === -1) break
       const length = /Content-Length:\s*(\d+)/i.exec(buffer.subarray(0, header).toString("ascii"))
-      if (!length) { buffer = buffer.subarray(header + 4); continue }
+      if (!length) {
+        buffer = buffer.subarray(header + 4)
+        continue
+      }
       const end = header + 4 + Number(length[1])
       if (buffer.length < end) break
       const body = buffer.subarray(header + 4, end).toString("utf8")
       buffer = buffer.subarray(end)
       let message: Message
-      try { message = JSON.parse(body) } catch {
+      try {
+        message = JSON.parse(body)
+      } catch {
         write({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } })
         continue
       }

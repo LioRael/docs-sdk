@@ -2,7 +2,10 @@
   "name": "docs-sdk-website",
   "private": true,
   "type": "module",
-  "scripts": { "build": "docs build", "dev": "docs dev" },
+  "scripts": {
+    "build": "docs build",
+    "dev": "docs dev"
+  },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",
     "@docs-sdk-dev/core": "workspace:*",

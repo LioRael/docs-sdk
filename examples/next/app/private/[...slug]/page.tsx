@@ -4,7 +4,8 @@ import { SearchDialog } from "@docs-sdk-dev/react/client"
 import { docs } from "../../../lib/docs"
 
 type Props = { params: Promise<{ slug: string[] }> }
-const pathFor = (slug: readonly string[]) => "/private/" + slug.map(part => encodeURIComponent(part)).join("/")
+const pathFor = (slug: readonly string[]) =>
+  "/private/" + slug.map((part) => encodeURIComponent(part)).join("/")
 const origin = () => process.env.DOCS_PUBLIC_ORIGIN ?? "http://localhost:3000"
 
 export async function generateMetadata({ params }: Props) {

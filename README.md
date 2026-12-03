@@ -17,11 +17,11 @@ For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). A
 
 ## Choose a layer
 
-| What you want to build | Start here |
-| --- | --- |
-| A documentation site, from Markdown to deployment | [Docs Site](apps/web/content/pages/site) |
-| A documentation experience inside an existing app | [Docs Framework](apps/web/content/pages/framework) |
-| A documentation producer or a reader for another tool | [Docs SDK](apps/web/content/pages/sdk) |
+| What you want to build                                | Start here                                         |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| A documentation site, from Markdown to deployment     | [Docs Site](apps/web/content/pages/site)           |
+| A documentation experience inside an existing app     | [Docs Framework](apps/web/content/pages/framework) |
+| A documentation producer or a reader for another tool | [Docs SDK](apps/web/content/pages/sdk)             |
 
 ## Work on this repository
 

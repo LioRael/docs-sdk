@@ -3,7 +3,11 @@ import { join, resolve, sep } from "node:path"
 import { ignoredInput, snapshotSelection } from "./snapshot-inputs.js"
 
 /** Subscribe to source directories individually so generated staging trees never become watched inputs. */
-export function watchInputs(root: string, includes: (path: string) => boolean, onChange: () => void) {
+export function watchInputs(
+  root: string,
+  includes: (path: string) => boolean,
+  onChange: () => void,
+) {
   const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
   let timer: NodeJS.Timeout | undefined
   let closed = false
@@ -30,12 +34,18 @@ export function watchInputs(root: string, includes: (path: string) => boolean, o
         if (entry.isDirectory() && includes(child)) visit(child)
       }
     }
-    try { visit("") } catch (error) {
+    try {
+      visit("")
+    } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
       // A concurrent rename removed an entry after enumeration. Its parent is already watched.
       return
     }
-    for (const [directory, { watcher }] of watchers) if (!seen.has(directory)) { watcher.close(); watchers.delete(directory) }
+    for (const [directory, { watcher }] of watchers)
+      if (!seen.has(directory)) {
+        watcher.close()
+        watchers.delete(directory)
+      }
   }
 
   function close() {
@@ -52,12 +62,21 @@ export async function watchProjectInputs(root: string, prepare: () => Promise<un
   let pending = false
   let ready = false
   let running: Promise<void> | undefined
-  const watch = watchInputs(root, path => {
-    const parts = path.split(sep)
-    const name = parts.at(-1)!
-    return !parts.some(ignoredInput) && name !== "next-env.d.ts" && name !== ".DS_Store" && !name.endsWith(".tsbuildinfo") &&
-      (!selection || selection.includes(parts.join("/")))
-  }, rebuild)
+  const watch = watchInputs(
+    root,
+    (path) => {
+      const parts = path.split(sep)
+      const name = parts.at(-1)!
+      return (
+        !parts.some(ignoredInput) &&
+        name !== "next-env.d.ts" &&
+        name !== ".DS_Store" &&
+        !name.endsWith(".tsbuildinfo") &&
+        (!selection || selection.includes(parts.join("/")))
+      )
+    },
+    rebuild,
+  )
 
   function rebuild() {
     pending = true
@@ -69,9 +88,13 @@ export async function watchProjectInputs(root: string, prepare: () => Promise<un
           selection = await snapshotSelection(root)
           watch.refresh()
           await prepare()
-        } catch (error) { console.error(error instanceof Error ? error.message : error) }
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : error)
+        }
       }
-    })().finally(() => { running = undefined })
+    })().finally(() => {
+      running = undefined
+    })
   }
 
   try {

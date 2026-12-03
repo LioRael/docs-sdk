@@ -13,23 +13,32 @@ interface Package {
 test("package dependency edges preserve the standalone and framework boundaries", async () => {
   const entries = await readdir("packages", { withFileTypes: true })
   const packages = new Map<string, Package>()
-  for (const entry of entries.filter(item => item.isDirectory())) {
-    const manifest: Package = JSON.parse(await readFile("packages/" + entry.name + "/package.json", "utf8"))
+  for (const entry of entries.filter((item) => item.isDirectory())) {
+    const manifest: Package = JSON.parse(
+      await readFile("packages/" + entry.name + "/package.json", "utf8"),
+    )
     packages.set(manifest.name, manifest)
   }
 
   function dependencies(name: string, path: string[] = []): Set<string> {
     assert.ok(!path.includes(name), "Dependency cycle: " + [...path, name].join(" → "))
     const pkg = packages.get(name)
-    const edges = [...Object.keys(pkg?.dependencies ?? {}), ...Object.keys(pkg?.peerDependencies ?? {})
-      .filter(dependency => !pkg?.peerDependenciesMeta?.[dependency]?.optional)]
-    return new Set(edges.flatMap(dependency => [dependency, ...dependencies(dependency, [...path, name])]))
+    const edges = [
+      ...Object.keys(pkg?.dependencies ?? {}),
+      ...Object.keys(pkg?.peerDependencies ?? {}).filter(
+        (dependency) => !pkg?.peerDependenciesMeta?.[dependency]?.optional,
+      ),
+    ]
+    return new Set(
+      edges.flatMap((dependency) => [dependency, ...dependencies(dependency, [...path, name])]),
+    )
   }
 
   const prefix = "@docs-sdk-dev/"
   const check = (name: string, forbidden: readonly string[]) => {
     const installed = dependencies(prefix + name)
-    for (const dependency of forbidden) assert.equal(installed.has(dependency), false, name + " installs " + dependency)
+    for (const dependency of forbidden)
+      assert.equal(installed.has(dependency), false, name + " installs " + dependency)
   }
   for (const name of packages.keys()) dependencies(name)
   assert.equal(dependencies(prefix + "reader").size, 0)
@@ -40,5 +49,8 @@ test("package dependency edges preserve the standalone and framework boundaries"
   check("next", ["solid-js", "vite", prefix + "site", prefix + "cli"])
   check("site", ["react", "next", prefix + "cli"])
   check("cli", ["vite", "react", "solid-js", prefix + "site"])
-  assert.deepEqual([...packages.values()].filter(pkg => pkg.bin?.docs).map(pkg => pkg.name), [prefix + "cli"])
+  assert.deepEqual(
+    [...packages.values()].filter((pkg) => pkg.bin?.docs).map((pkg) => pkg.name),
+    [prefix + "cli"],
+  )
 })

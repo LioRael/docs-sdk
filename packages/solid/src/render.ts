@@ -6,14 +6,26 @@ import { rendererFor, type ContentRenderContext, type ContentRenderers } from ".
 const raw = (html: string) => ssr(html) as unknown as JSX.Element
 
 /** Build-time Solid rendering over the compiler's sanitized HTML and resolved element ranges. */
-export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom">, context: ContentRenderContext, renderers?: ContentRenderers) {
+export function renderArtifact(
+  artifact: Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom">,
+  context: ContentRenderContext,
+  renderers?: ContentRenderers,
+) {
   if (!artifact.renderPlan || !renderers || !Object.keys(renderers).length) return artifact.html
   const original = artifact.html
   function wrap(node: RenderSegment, children: JSX.Element) {
-    return [raw(original.slice(node.start, node.contentStart)), children, raw(original.slice(node.contentEnd, node.end))]
+    return [
+      raw(original.slice(node.start, node.contentStart)),
+      children,
+      raw(original.slice(node.contentEnd, node.end)),
+    ]
   }
   // Adjacent static siblings stay one untouched slice, including their nesting, whitespace and escaping.
-  function renderRange(segments: readonly RenderSegment[], start: number, end: number): JSX.Element[] | undefined {
+  function renderRange(
+    segments: readonly RenderSegment[],
+    start: number,
+    end: number,
+  ): JSX.Element[] | undefined {
     let cursor = start
     let result: JSX.Element[] | undefined
     for (const node of segments) {
@@ -22,12 +34,28 @@ export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | 
       if (renderer && node.island) {
         const slot = node.slot
         const visibleEnd = slot?.start ?? node.contentEnd
-        const visibleNodes = slot ? node.children.filter(child => child.end <= visibleEnd) : node.children
-        const portable = renderRange(visibleNodes, node.contentStart, visibleEnd) ?? raw(original.slice(node.contentStart, visibleEnd))
-        const retained = slot && (renderRange(node.children.filter(child => child.start >= slot.start && child.end <= slot.end), slot.start, slot.end) ?? raw(original.slice(slot.start, slot.end)))
+        const visibleNodes = slot
+          ? node.children.filter((child) => child.end <= visibleEnd)
+          : node.children
+        const portable =
+          renderRange(visibleNodes, node.contentStart, visibleEnd) ??
+          raw(original.slice(node.contentStart, visibleEnd))
+        const retained =
+          slot &&
+          (renderRange(
+            node.children.filter((child) => child.start >= slot.start && child.end <= slot.end),
+            slot.start,
+            slot.end,
+          ) ??
+            raw(original.slice(slot.start, slot.end)))
         const children = [portable, retained]
-        output = renderer({ node, context, children, renderDefault: () => wrap(node, children),
-          renderIslandFallback: render => wrap(node, [render(portable), retained]) })
+        output = renderer({
+          node,
+          context,
+          children,
+          renderDefault: () => wrap(node, children),
+          renderIslandFallback: (render) => wrap(node, [render(portable), retained]),
+        })
       } else {
         const nested = renderRange(node.children, node.contentStart, node.contentEnd)
         if (!renderer && !nested) continue
@@ -44,12 +72,25 @@ export function renderArtifact(artifact: Pick<Artifact, "html" | "renderPlan" | 
   }
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
-  if (!reference && artifact.renderKinds && !artifact.renderKinds.some(kind => {
-    const entry = renderers[kind]
-    return typeof entry === "function" || !!entry && (!!entry.default || Object.values(entry.variants ?? {}).some(Boolean))
-  })) return original
-  return renderToString(() => {
-    const children = renderRange(artifact.renderPlan!, 0, original.length) ?? raw(original)
-    return fragment && reference ? reference({ node: fragment, context, children, renderDefault: () => children }) : children
-  }, { noScripts: true })
+  if (
+    !reference &&
+    artifact.renderKinds &&
+    !artifact.renderKinds.some((kind) => {
+      const entry = renderers[kind]
+      return (
+        typeof entry === "function" ||
+        (!!entry && (!!entry.default || Object.values(entry.variants ?? {}).some(Boolean)))
+      )
+    })
+  )
+    return original
+  return renderToString(
+    () => {
+      const children = renderRange(artifact.renderPlan!, 0, original.length) ?? raw(original)
+      return fragment && reference
+        ? reference({ node: fragment, context, children, renderDefault: () => children })
+        : children
+    },
+    { noScripts: true },
+  )
 }

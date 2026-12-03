@@ -2,12 +2,12 @@
 
 The published upstream articles cover 465 source files across English, Traditional Chinese and Japanese. The unadapted migration accepts 48 of these files. A source adapter for this host builds every applicable framework version of 258 files and some versions of three more. The other 204 files have no native output in this trial. Each language counts separately. [Pinned Fumadocs source](https://github.com/fuma-nama/fumadocs/tree/794a87cef5cef0c130a207d64fcd0c79a1fd5516/apps/docs/content/docs)
 
-| Concrete route outcome | Count |
-| --- | ---: |
-| Native Site document with verified HTML and Markdown | 696 |
-| Direct migration errors | 441 |
-| Linked to a document the migration could not build | 15 |
-| All applicable article routes | 1,152 |
+| Concrete route outcome                               | Count |
+| ---------------------------------------------------- | ----: |
+| Native Site document with verified HTML and Markdown |   696 |
+| Direct migration errors                              |   441 |
+| Linked to a document the migration could not build   |    15 |
+| All applicable article routes                        | 1,152 |
 
 The host defines five framework values. Eighteen localized source files narrow their applicability with frontmatter `staticParams`. Honoring those lists removes 57 combinations from the possible 1,209. Every source file contributes at least one actual route. The source adapter strips route groups, expands parameterized folders, materializes declared framework conditions and resolves framework-relative document links. It expands tracked file includes and literal code regions from the same Git revision. Two known installation components use the commands and prose from their upstream implementations. Core projects literal tab labels, including positional labels declared in an MDX array.
 

@@ -27,7 +27,10 @@ test.beforeAll(async () => {
   test.setTimeout(240_000)
   scratch = await mkdtemp(join(tmpdir(), "docs-next-private-"))
   await writeFile(join(scratch, "sessions.json"), JSON.stringify(sessions))
-  await run("bun", ["run", "build"], { cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" } })
+  await run("bun", ["run", "build"], {
+    cwd: app,
+    env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" },
+  })
   const deployment = join(scratch, "deployment")
   const deployedApp = join(deployment, "examples/next")
   await cp(join(app, ".next/standalone"), deployment, { recursive: true })
@@ -36,10 +39,20 @@ test.beforeAll(async () => {
   await once(probe, "listening")
   const address = probe.address()
   if (!address || typeof address === "string") throw new Error("Expected a loopback port.")
-  await new Promise<void>((resolve, reject) => probe.close(error => error ? reject(error) : resolve()))
+  await new Promise<void>((resolve, reject) =>
+    probe.close((error) => (error ? reject(error) : resolve())),
+  )
   server = spawn(process.execPath, ["server.js"], {
-    cwd: deployedApp, env: { ...process.env, PORT: String(address.port), HOSTNAME: "127.0.0.1", NODE_ENV: "production",
-      NEXT_TELEMETRY_DISABLED: "1", DOCS_FIXTURE_SESSIONS_FILE: join(scratch, "sessions.json") }, stdio: ["ignore", "pipe", "pipe"],
+    cwd: deployedApp,
+    env: {
+      ...process.env,
+      PORT: String(address.port),
+      HOSTNAME: "127.0.0.1",
+      NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
+      DOCS_FIXTURE_SESSIONS_FILE: join(scratch, "sessions.json"),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
   const errors: Buffer[] = []
@@ -47,7 +60,10 @@ test.beforeAll(async () => {
   const lines = createInterface({ input: server.stdout! })
   for await (const line of lines) {
     const found = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0]
-    if (found) { origin = found; break }
+    if (found) {
+      origin = found
+      break
+    }
   }
   expect(origin, Buffer.concat(errors).toString()).toBeTruthy()
 })
@@ -58,32 +74,49 @@ test.afterAll(async () => {
   if (scratch) await rm(scratch, { recursive: true, force: true })
 })
 
-test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({ browser, request }) => {
+test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({
+  browser,
+  request,
+}) => {
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
-  expect(Object.keys(manifest.routes).some(path => path.includes("private"))).toBe(false)
-  const client = await readFile(join(app, ".next/server/app/[...slug]/page_client-reference-manifest.js"), "utf8")
+  expect(Object.keys(manifest.routes).some((path) => path.includes("private"))).toBe(false)
+  const client = await readFile(
+    join(app, ".next/server/app/[...slug]/page_client-reference-manifest.js"),
+    "utf8",
+  )
   expect(client).toContain("/react/dist/copy.js")
-  expect(client).not.toMatch(/packages\/(react\/dist\/content|next\/dist\/server|node\/dist\/project)\.js/)
+  expect(client).not.toMatch(
+    /packages\/(react\/dist\/content|next\/dist\/server|node\/dist\/project)\.js/,
+  )
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
   expect(staticHtml).not.toContain("data-docs-anchor-contract=")
-  const scripts = [...staticHtml.matchAll(/<script[^>]+src="\/_next\/(static\/[^"?]+\.js)"/g)].map(match => match[1]!)
+  const scripts = [...staticHtml.matchAll(/<script[^>]+src="\/_next\/(static\/[^"?]+\.js)"/g)].map(
+    (match) => match[1]!,
+  )
   expect(scripts.length).toBeGreaterThan(0)
   for (const path of new Set(scripts)) {
     const script = await readFile(join(app, ".next", path), "utf8")
     expect(script).not.toContain("Next author count")
   }
   const publicData = await readFile(join(app, ".docs-sdk/next-publication.json"), "utf8")
-  expect(publicData).not.toMatch(/Confidential release marker|Internal release|confidential\.tsx|protectedNativeModules/)
+  expect(publicData).not.toMatch(
+    /Confidential release marker|Internal release|confidential\.tsx|protectedNativeModules/,
+  )
   const generatedRoutes = await readdir(join(app, "app/(docs-sdk-native)"), { recursive: true })
-  expect(generatedRoutes.some(path => path.includes("confidential"))).toBe(false)
+  expect(generatedRoutes.some((path) => path.includes("confidential"))).toBe(false)
   for (const relative of [".next/static", ".next/server/app"]) {
     const files = await readdir(join(app, relative), { recursive: true, withFileTypes: true })
-    for (const file of files.filter(item => item.isFile() && (relative.endsWith("/static") || /\.(?:rsc|html)$/.test(item.name)))) {
+    for (const file of files.filter(
+      (item) =>
+        item.isFile() && (relative.endsWith("/static") || /\.(?:rsc|html)$/.test(item.name)),
+    )) {
       const built = await readFile(join(file.parentPath, file.name), "utf8")
-      expect(built).not.toMatch(/Confidential release marker|data-private-author-view|Sandstone code name|Glacier code name|Canary readiness checklist/)
+      expect(built).not.toMatch(
+        /Confidential release marker|data-private-author-view|Sandstone code name|Glacier code name|Canary readiness checklist/,
+      )
     }
   }
   const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
@@ -97,11 +130,15 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     await expect(page.locator("h2#install")).toHaveText("Install")
     await page.getByRole("link", { name: "reference", exact: true }).click()
     await expect(page.locator("h2#settings")).toHaveText("Settings")
-  } finally { await context.close() }
+  } finally {
+    await context.close()
+  }
 
   const cached = await request.get(origin + "/guide/start")
   expect(cached.headers()["cache-control"]).toContain("s-maxage=60")
-  await expect.poll(async () => (await request.get(origin + "/guide/start")).headers()["x-nextjs-cache"]).toBe("HIT")
+  await expect
+    .poll(async () => (await request.get(origin + "/guide/start")).headers()["x-nextjs-cache"])
+    .toBe("HIT")
   const markdown = await request.get(origin + "/api/markdown/guide/start")
   expect(markdown.headers()["content-type"]).toContain("text/markdown")
   expect(await markdown.text()).toContain("## Install")
@@ -114,15 +151,23 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(oldRoute.headers.get("location")).toBe("/guide/start/")
   const privateUrl = origin + "/private/guide/confidential"
   const caller = cookie(privateToken)
-  const [denied, permitted] = await Promise.all([request.get(privateUrl), request.get(privateUrl, caller)])
+  const [denied, permitted] = await Promise.all([
+    request.get(privateUrl),
+    request.get(privateUrl, caller),
+  ])
   expect(denied.status()).toBe(404)
   expect(permitted.status()).toBe(200)
   expect(permitted.headers()["cache-control"]).toContain("no-store")
   const privateHtml = await permitted.text()
   expect(privateHtml).toContain(privateText)
   expect(privateHtml).toContain("data-private-author-view")
-  expect((await request.get(origin + "/api/markdown/private/guide/confidential")).status()).toBe(404)
-  const privateMarkdown = await request.get(origin + "/api/markdown/private/guide/confidential", caller)
+  expect((await request.get(origin + "/api/markdown/private/guide/confidential")).status()).toBe(
+    404,
+  )
+  const privateMarkdown = await request.get(
+    origin + "/api/markdown/private/guide/confidential",
+    caller,
+  )
   expect(privateMarkdown.headers()["cache-control"]).toBe("private, no-store")
   expect(await privateMarkdown.text()).toContain(privateText)
   expect(await (await request.get(privateUrl)).text()).not.toContain(privateText)
@@ -131,12 +176,15 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect((await request.get(origin + "/guide/confidential")).status()).toBe(404)
 })
 
-test("Next enforces document, block, tenant and asset access across request endpoints", async ({ request }) => {
+test("Next enforces document, block, tenant and asset access across request endpoints", async ({
+  request,
+}) => {
   const member = cookie(privateToken)
   const paid = cookie("south-paid")
   const staff = cookie("north-staff")
   const page = "/private/guide/releases"
-  const get = (path: string, caller?: ReturnType<typeof cookie>) => request.get(origin + path, caller)
+  const get = (path: string, caller?: ReturnType<typeof cookie>) =>
+    request.get(origin + path, caller)
   const [memberPage, paidPage] = await Promise.all([get(page, member), get(page, paid)])
   expect(memberPage.status()).toBe(200)
   expect(await memberPage.text()).not.toContain("Early release window")
@@ -145,7 +193,9 @@ test("Next enforces document, block, tenant and asset access across request endp
   expect((await get("/private/guide/operations", paid)).status()).toBe(404)
   expect((await get("/private/guide/operations", staff)).status()).toBe(200)
   expect((await get("/private/north/handbook", paid)).status()).toBe(404)
-  const prefetched = await request.get(origin + page, { headers: { ...paid.headers, Purpose: "prefetch" } })
+  const prefetched = await request.get(origin + page, {
+    headers: { ...paid.headers, Purpose: "prefetch" },
+  })
   expect(prefetched.status()).toBe(404)
   expect(await prefetched.text()).not.toContain("Early release window")
 
@@ -165,7 +215,10 @@ test("Next enforces document, block, tenant and asset access across request endp
   expect(await (await get("/api/search?q=" + marker, member)).json()).toEqual([])
   expect(await (await get("/api/search?q=" + marker, paid)).text()).toContain(marker)
   const call = async (method: string, params: object, caller: ReturnType<typeof cookie>) => {
-    const result = await request.post(origin + "/api/mcp", { ...caller, data: { jsonrpc: "2.0", id: 1, method, params } })
+    const result = await request.post(origin + "/api/mcp", {
+      ...caller,
+      data: { jsonrpc: "2.0", id: 1, method, params },
+    })
     expect(result.status()).toBe(200)
     expect(result.headers()["cache-control"]).toBe("private, no-store")
     return result.json()
@@ -176,11 +229,17 @@ test("Next enforces document, block, tenant and asset access across request endp
   const deniedMcp = await call("resources/read", { uri }, member)
   expect(deniedMcp.error.code).toBe(-32002)
   expect(JSON.stringify(await call("resources/list", {}, member))).not.toContain("South handbook")
-  expect(JSON.stringify(await call("tools/call", { name: "docs_context", arguments: { query: marker } }, paid))).toContain(marker)
+  expect(
+    JSON.stringify(
+      await call("tools/call", { name: "docs_context", arguments: { query: marker } }, paid),
+    ),
+  ).toContain(marker)
 
   const asset = "/protected-assets/release-window.txt"
   expect((await get(asset, member)).status()).toBe(404)
-  const authorized = await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })
+  const authorized = await request.get(origin + asset, {
+    headers: { ...paid.headers, "If-None-Match": "*" },
+  })
   expect(authorized.status()).toBe(200)
   expect(await authorized.text()).toContain("Canary readiness checklist")
   expect(authorized.headers().etag).toBeUndefined()
@@ -192,13 +251,21 @@ test("Next enforces document, block, tenant and asset access across request endp
     expect((await get(fact, paid)).status()).toBe(404)
     expect(await (await get("/api/search?q=" + marker, paid)).json()).toEqual([])
     expect((await call("resources/read", { uri }, paid)).error.code).toBe(-32002)
-    expect((await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })).status()).toBe(404)
+    expect(
+      (
+        await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })
+      ).status(),
+    ).toBe(404)
   } finally {
     await writeFile(join(scratch, "sessions.json"), JSON.stringify(sessions))
   }
 })
 
-test("native RSC, client-authored pages and custom layouts share published semantics", async ({ page, browser, request }) => {
+test("native RSC, client-authored pages and custom layouts share published semantics", async ({
+  page,
+  browser,
+  request,
+}) => {
   const prerender = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(prerender.routes["/guide/native-author"].initialRevalidateSeconds).toBe(60)
   expect(prerender.routes["/guide/native-client"].initialRevalidateSeconds).toBe(60)
@@ -210,15 +277,22 @@ test("native RSC, client-authored pages and custom layouts share published seman
     await expect(document.getByText("Compiled on the server")).toBeVisible()
     await expect(document.locator("h2#portable-setup")).toHaveText("Portable setup")
     await expect(document.getByText("Extra presentation notes.")).toBeVisible()
-    await expect(document.locator("nav").getByRole("link", { name: "Portable setup", exact: true })).toHaveAttribute("href", "#portable-setup")
-  } finally { await noScript.close() }
+    await expect(
+      document.locator("nav").getByRole("link", { name: "Portable setup", exact: true }),
+    ).toHaveAttribute("href", "#portable-setup")
+  } finally {
+    await noScript.close()
+  }
 
   await page.goto(origin + "/guide/native-author")
   const button = page.getByRole("button", { name: "Next author count 0" })
   await expect(button).toHaveAttribute("data-context-ready", "true")
   await button.click()
   await expect(page.getByRole("button", { name: "Next author count 1" })).toBeVisible()
-  await page.getByRole("navigation", { name: "Documentation", exact: true }).getByRole("link", { name: "Getting started", exact: true }).click()
+  await page
+    .getByRole("navigation", { name: "Documentation", exact: true })
+    .getByRole("link", { name: "Getting started", exact: true })
+    .click()
   await expect(page.locator("html")).not.toHaveAttribute("data-author-counter", "mounted")
 
   await page.goto(origin + "/guide/native-client")
@@ -226,25 +300,37 @@ test("native RSC, client-authored pages and custom layouts share published seman
   await page.getByRole("button", { name: "Next author count 0" }).click()
   await expect(page.getByRole("button", { name: "Next author count 1" })).toBeVisible()
   await page.goto(origin + "/guide/native-layout")
-  await expect(page.locator("[data-custom-view-layout]").getByRole("heading", { name: "Custom author layout" })).toBeVisible()
+  await expect(
+    page
+      .locator("[data-custom-view-layout]")
+      .getByRole("heading", { name: "Custom author layout" }),
+  ).toBeVisible()
 
   const markdown = await (await request.get(origin + "/api/markdown/guide/native-author")).text()
   expect(markdown).toContain("## Portable setup")
   expect(markdown).not.toContain("Extra presentation notes")
   const fallback = await (await request.get(origin + "/api/markdown/guide/native-layout")).text()
   expect(fallback).toContain("portable reading alternative")
-  const result = await (await request.get(origin + "/api/search?q=universal%20authoring%20fixture")).json()
-  expect(result.some((hit: { route: string }) => hit.route.split("#")[0] === "/guide/native-author/")).toBe(true)
+  const result = await (
+    await request.get(origin + "/api/search?q=universal%20authoring%20fixture")
+  ).json()
+  expect(
+    result.some((hit: { route: string }) => hit.route.split("#")[0] === "/guide/native-author/"),
+  ).toBe(true)
 })
 
-test("the shared Copy primitive and UI SDK command palette work from the keyboard", async ({ page }) => {
+test("the shared Copy primitive and UI SDK command palette work from the keyboard", async ({
+  page,
+}) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
   await page.goto(origin + "/guide/start")
   const copy = page.getByRole("button", { name: "Copy code" })
   await copy.focus()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("npm install @docs-sdk-dev/next")
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "npm install @docs-sdk-dev/next",
+  )
 
   const trigger = page.getByRole("button", { name: "Search documentation" })
   await trigger.focus()
@@ -261,7 +347,9 @@ test("the shared Copy primitive and UI SDK command palette work from the keyboar
   await expect(trigger).toBeFocused()
 })
 
-test("a registered Solid island mounts from a Next RSC document after activation", async ({ page }) => {
+test("a registered Solid island mounts from a Next RSC document after activation", async ({
+  page,
+}) => {
   await page.goto(origin + "/guide/preview")
   await expect(page.getByText("Press the counter to increase its displayed value.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Solid count 0" })).toHaveCount(0)
@@ -281,14 +369,19 @@ test("Vue and Svelte preview modules stay idle until their own activation", asyn
   await expect(page.getByRole("button", { name: "Open Solid counter" })).toBeVisible()
 })
 
-test("compiled bindings drive tabs, variants and shareable URLs in React", async ({ browser, page }) => {
+test("compiled bindings drive tabs, variants and shareable URLs in React", async ({
+  browser,
+  page,
+}) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
     const fallback = await context.newPage()
     await fallback.goto(origin + "/guide/runtime")
     await expect(fallback.getByText("Node reads the configuration.")).toBeVisible()
     await expect(fallback.getByText("Bun reads the configuration.")).toBeHidden()
-  } finally { await context.close() }
+  } finally {
+    await context.close()
+  }
   await page.goto(origin + "/guide/runtime?ctx.runtime=bun")
   await expect(page.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
   await expect(page.getByText("Bun reads the configuration.")).toBeVisible()
@@ -305,11 +398,15 @@ test("compiled bindings drive tabs, variants and shareable URLs in React", async
 
 test("React opens a scoped reference and edits and resets a lazy playground", async ({ page }) => {
   let references = 0
-  page.on("request", request => { if (request.url().includes("/api/agent/guide/start")) references++ })
+  page.on("request", (request) => {
+    if (request.url().includes("/api/agent/guide/start")) references++
+  })
   await page.goto(origin + "/guide/reference")
   expect(references).toBe(0)
   await page.getByRole("button", { name: "Preview Installation guide" }).press("Enter")
-  await expect(page.locator("pre").filter({ hasText: "This content is compiled by Docs SDK" })).toContainText("npm install @docs-sdk-dev/next")
+  await expect(
+    page.locator("pre").filter({ hasText: "This content is compiled by Docs SDK" }),
+  ).toContainText("npm install @docs-sdk-dev/next")
   expect(references).toBe(1)
   await page.getByRole("button", { name: "Run badge example" }).press("Enter")
   await expect(page.getByText("Demo badge", { exact: true })).toBeVisible()
@@ -322,16 +419,26 @@ test("React opens a scoped reference and edits and resets a lazy playground", as
 
 test("the default package manager binding restores a supported URL choice", async ({ page }) => {
   await page.goto(origin + "/guide/reference?pm=pnpm")
-  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute("aria-selected", "true")
-  await expect(page.getByRole("tabpanel").filter({ hasText: "pnpm add @docs-sdk-dev/next" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "pnpm", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await expect(
+    page.getByRole("tabpanel").filter({ hasText: "pnpm add @docs-sdk-dev/next" }),
+  ).toBeVisible()
   await page.getByRole("tab", { name: "Bun", exact: true }).click()
   await expect(page).toHaveURL(/pm=bun$/)
-  await expect(page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" })).toBeVisible()
+  await expect(
+    page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" }),
+  ).toBeVisible()
 })
 
-test("Next ships only selected profile scripts, styles and source with the traced publication", async ({ page, request }) => {
+test("Next ships only selected profile scripts, styles and source with the traced publication", async ({
+  page,
+  request,
+}) => {
   const loaded = new Set<string>()
-  page.on("request", event => {
+  page.on("request", (event) => {
     const path = new URL(event.url()).pathname
     if (path.startsWith("/resource-assets/")) loaded.add(path)
   })
@@ -343,32 +450,43 @@ test("Next ships only selected profile scripts, styles and source with the trace
   await activate.click()
   await page.getByRole("button", { name: "Plain profile" }).click()
   await expect(page.getByRole("button", { name: "Plain activated" })).toBeVisible()
-  expect([...loaded].some(path => path.includes("/accent/"))).toBe(false)
+  expect([...loaded].some((path) => path.includes("/accent/"))).toBe(false)
   await page.getByRole("tab", { name: "Accent" }).click()
   await expect(page.getByText("Activate the accent profile to see the example.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Plain activated" })).toHaveCount(0)
   await activate.click()
   const accented = page.getByRole("button", { name: "Accent profile" })
   await expect(accented).toHaveCSS("color", "rgb(102, 51, 153)")
-  const css = [...loaded].find(path => path.includes("/accent/") && path.endsWith(".css"))!
+  const css = [...loaded].find((path) => path.includes("/accent/") && path.endsWith(".css"))!
   expect(css).toBeTruthy()
   const response = await request.get(origin + css)
   expect(response.headers()["content-type"]).toContain("text/css")
-  expect((await request.get(origin + css, { headers: { "if-none-match": response.headers().etag! } })).status()).toBe(304)
+  expect(
+    (
+      await request.get(origin + css, { headers: { "if-none-match": response.headers().etag! } })
+    ).status(),
+  ).toBe(304)
   await page.getByText("Example source", { exact: true }).click()
   await expect(page.locator("details[open] code")).toContainText('import "./accent.css"')
-  expect([...loaded].some(path => path.endsWith(".svg"))).toBe(true)
-  expect((await request.get(origin + "/resource-assets/profile-fixture/unused/missing.js")).status()).toBe(404)
+  expect([...loaded].some((path) => path.endsWith(".svg"))).toBe(true)
+  expect(
+    (await request.get(origin + "/resource-assets/profile-fixture/unused/missing.js")).status(),
+  ).toBe(404)
 })
 
-test("authored tabs preserve their server fallback and activate the matching heading", async ({ browser, page }) => {
+test("authored tabs preserve their server fallback and activate the matching heading", async ({
+  browser,
+  page,
+}) => {
   const staticBrowser = await browser.newContext({ javaScriptEnabled: false })
   try {
     const staticPage = await staticBrowser.newPage()
     await staticPage.goto(origin + "/guide/reference")
     await expect(staticPage.getByText("The default configuration is ready to use.")).toBeVisible()
     await expect(staticPage.locator("#overrides")).toBeVisible()
-  } finally { await staticBrowser.close() }
+  } finally {
+    await staticBrowser.close()
+  }
 
   await page.goto(origin + "/guide/reference#overrides")
   const advanced = page.getByRole("tab", { name: "Advanced" })

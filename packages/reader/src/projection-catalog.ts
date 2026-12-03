@@ -12,22 +12,49 @@ export interface PublicationProjection {
 }
 export interface PublicationProjectionCatalog {
   schemaVersion: 1
-  deliveries?: readonly { id: string; version: string; requires?: readonly PublicationProjection["target"][]; files: readonly string[] }[]
+  deliveries?: readonly {
+    id: string
+    version: string
+    requires?: readonly PublicationProjection["target"][]
+    files: readonly string[]
+  }[]
   targets: readonly PublicationProjection[]
 }
 
 /** Delivery contracts for the standard static publisher. */
-export function createPublicationProjectionCatalog(codeBlocks: CodeSearchPolicy = "exclude"): PublicationProjectionCatalog {
+export function createPublicationProjectionCatalog(
+  codeBlocks: CodeSearchPolicy = "exclude",
+): PublicationProjectionCatalog {
   const document = {
-    entityTypes: ["document", "section"], relations: "content-links", context: "document-edition",
-    requiredManifestFields: ["documents"], sourceEvidence: "manifest-provenance", recordsDocumentLosses: true,
+    entityTypes: ["document", "section"],
+    relations: "content-links",
+    context: "document-edition",
+    requiredManifestFields: ["documents"],
+    sourceEvidence: "manifest-provenance",
+    recordsDocumentLosses: true,
   } as const
-  return { schemaVersion: 1, targets: [
-    { target: "web", ...document },
-    { target: "markdown", ...document },
-    { target: "semantic", entityTypes: "indexed", relations: "indexed", context: "entity-variant",
-      requiredManifestFields: ["semantic"], sourceEvidence: "semantic-provenance" },
-    { target: "search", entityTypes: ["section"], relations: "omitted", context: "section-edition",
-      requiredManifestFields: ["search"], sourceEvidence: "source-paths", codeBlocks },
-  ] }
+  return {
+    schemaVersion: 1,
+    targets: [
+      { target: "web", ...document },
+      { target: "markdown", ...document },
+      {
+        target: "semantic",
+        entityTypes: "indexed",
+        relations: "indexed",
+        context: "entity-variant",
+        requiredManifestFields: ["semantic"],
+        sourceEvidence: "semantic-provenance",
+      },
+      {
+        target: "search",
+        entityTypes: ["section"],
+        relations: "omitted",
+        context: "section-edition",
+        requiredManifestFields: ["search"],
+        sourceEvidence: "source-paths",
+        codeBlocks,
+      },
+    ],
+  }
 }

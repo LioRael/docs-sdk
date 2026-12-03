@@ -1,4 +1,9 @@
-import { navigationPath, type NavigationNode, type PublishedNavigation, type NavigationPlacement } from "@docs-sdk-dev/core/reader"
+import {
+  navigationPath,
+  type NavigationNode,
+  type PublishedNavigation,
+  type NavigationPlacement,
+} from "@docs-sdk-dev/core/reader"
 
 export function firstDirectoryRoute(node: NavigationNode): string | undefined {
   if (node.items[0]) return node.items[0].route
@@ -9,9 +14,13 @@ export function firstDirectoryRoute(node: NavigationNode): string | undefined {
 }
 
 /** A host supplies the current document and, optionally, a placement retained by its router. */
-export function createNavigationBehavior(view: PublishedNavigation, documentKey: string, placement?: string) {
+export function createNavigationBehavior(
+  view: PublishedNavigation,
+  documentKey: string,
+  placement?: string,
+) {
   const path = navigationPath(view, documentKey, placement)
-  const active = new Set(path.breadcrumbs.map(node => node.id))
+  const active = new Set(path.breadcrumbs.map((node) => node.id))
   // A canonical route opens its first placement. Preserve every sibling when a window could hide a link
   // that cannot become current, such as an external URL or a repeated placement.
   let reachable: Set<string> | undefined
@@ -29,19 +38,33 @@ export function createNavigationBehavior(view: PublishedNavigation, documentKey:
       }
       for (const node of view.nodes) visit(node)
     }
-    return nodes.every(node => reachable!.has(node.id))
+    return nodes.every((node) => reachable!.has(node.id))
   }
-  return { ...path, canWindow, nodes: view.nodes, expanded: path.breadcrumbs.filter(node => node.children).map(node => node.id),
-    isActive: (node: NavigationPlacement) => active.has(node.id) }
+  return {
+    ...path,
+    canWindow,
+    nodes: view.nodes,
+    expanded: path.breadcrumbs.filter((node) => node.children).map((node) => node.id),
+    isActive: (node: NavigationPlacement) => active.has(node.id),
+  }
 }
 
 /** A window keeps the first and last siblings and the links into adjacent windows reachable without JavaScript. */
-export function navigationWindow<T>(items: readonly T[], active: (item: T) => boolean, size = 20): readonly (T | null)[] {
+export function navigationWindow<T>(
+  items: readonly T[],
+  active: (item: T) => boolean,
+  size = 20,
+): readonly (T | null)[] {
   if (!Number.isInteger(size) || size < 1 || items.length <= size) return items
   const position = Math.max(0, items.findIndex(active))
-  const start = position - position % size
+  const start = position - (position % size)
   const end = Math.min(start + size, items.length)
-  const selected = new Set([0, Math.max(0, start - 1), Math.min(end, items.length - 1), items.length - 1])
+  const selected = new Set([
+    0,
+    Math.max(0, start - 1),
+    Math.min(end, items.length - 1),
+    items.length - 1,
+  ])
   for (let index = start; index < end; index++) selected.add(index)
   const window: (T | null)[] = []
   let previous = -1

@@ -6,43 +6,79 @@ import { resolve } from "node:path"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
-test("Context resolves the published edition while Check reads current source diagnostics", async t => {
+test("Context resolves the published edition while Check reads current source diagnostics", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/context-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   for (const version of ["v1", "v2"]) {
     const directory = resolve(root, "content/pages/guide/@version=" + version)
     await mkdir(directory, { recursive: true })
-    await writeFile(resolve(directory, "install.md"), "# Install\n\n## Orchard\n\nRun orchard-" + version + ".\n\n## Unrelated\n\nOther instructions.")
+    await writeFile(
+      resolve(directory, "install.md"),
+      "# Install\n\n## Orchard\n\nRun orchard-" +
+        version +
+        ".\n\n## Unrelated\n\nOther instructions.",
+    )
   }
   await buildSite(root)
   const cli = resolve("packages/cli/dist/cli.js")
-  const publishedOnly = spawnSync(process.execPath, [cli, "context", "orchard", '{"version":"v2"}',
-    "--no-project-code", "--root", root], { encoding: "utf8" })
+  const publishedOnly = spawnSync(
+    process.execPath,
+    [cli, "context", "orchard", '{"version":"v2"}', "--no-project-code", "--root", root],
+    { encoding: "utf8" },
+  )
   assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
   assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
   await writeFile(resolve(root, "content/pages/guide/home.md"), "# Garden guide")
   await buildSite(root)
-  const fromPage = spawnSync(process.execPath, [cli, "context", "orchard", "--page",
-    "https://manual.example/guide/version/v2/install/?pm=pnpm", "--root", root], { encoding: "utf8" })
+  const fromPage = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "context",
+      "orchard",
+      "--page",
+      "https://manual.example/guide/version/v2/install/?pm=pnpm",
+      "--root",
+      root,
+    ],
+    { encoding: "utf8" },
+  )
   assert.equal(fromPage.status, 0, fromPage.stderr)
   assert.deepEqual(JSON.parse(fromPage.stdout).context, { version: "v2", packageManager: "pnpm" })
   assert.deepEqual(JSON.parse(fromPage.stdout).results, JSON.parse(publishedOnly.stdout).results)
-  const shared = await execute(root, { operation: "docs.context", input: { query: "orchard", page: "/guide/home/?ctx.version=v1&ctx.product=orchard&pm=bun" } })
+  const shared = await execute(root, {
+    operation: "docs.context",
+    input: { query: "orchard", page: "/guide/home/?ctx.version=v1&ctx.product=orchard&pm=bun" },
+  })
   assert.equal(shared.status, "ok")
-  const answer = shared.result as { context: Record<string, string>; results: { markdown: string }[] }
+  const answer = shared.result as {
+    context: Record<string, string>
+    results: { markdown: string }[]
+  }
   assert.deepEqual(answer.context, { version: "v1", product: "orchard", packageManager: "bun" })
   assert.match(answer.results[0]!.markdown, /orchard-v1/)
-  const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], { encoding: "utf8" })
+  const denied = spawnSync(process.execPath, [cli, "check", "--root", root, "--no-project-code"], {
+    encoding: "utf8",
+  })
   assert.equal(denied.status, 1)
   assert.equal(JSON.parse(denied.stderr).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")
   const server = createMcpServer({ root, allow: ["read"], allowProjectCode: false })
   const context = async (dimensions: Record<string, string>) => {
-    const response = await server.handle({ jsonrpc: "2.0", id: 1, method: "tools/call",
-      params: { name: "docs_context", arguments: { query: "orchard", context: dimensions } } })
+    const response = await server.handle({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "docs_context", arguments: { query: "orchard", context: dimensions } },
+    })
     assert.ok(response && "result" in response)
-    const body = response.result as { structuredContent: { status: string; results: { markdown: string; provenance: { source: string }[] }[];
-      gaps: { status: string }[] } }
+    const body = response.result as {
+      structuredContent: {
+        status: string
+        results: { markdown: string; provenance: { source: string }[] }[]
+        gaps: { status: string }[]
+      }
+    }
     return body.structuredContent
   }
   const missing = await context({})
@@ -55,36 +91,64 @@ test("Context resolves the published edition while Check reads current source di
   assert.equal(published.results.length, 1)
   assert.match(published.results[0]!.markdown, /## Orchard[\s\S]*orchard-v2/)
   assert.doesNotMatch(published.results[0]!.markdown, /Unrelated/)
-  assert.ok(published.results[0]!.provenance.some(p => p.source === file))
+  assert.ok(published.results[0]!.provenance.some((p) => p.source === file))
   const checked = await execute(root, { operation: "contracts.check", input: { changed: true } })
   assert.equal(checked.diagnostics[0]?.code, "DOCS_LINK_BROKEN")
   assert.equal(checked.diagnostics[0]?.source, file)
-  const mixed = await execute(root, { operation: "docs.context", input: { query: "orchard", from: "../" } })
+  const mixed = await execute(root, {
+    operation: "docs.context",
+    input: { query: "orchard", from: "../" },
+  })
   assert.equal(mixed.status, "invalid")
 })
 
-test("an agent can inspect a fallback and retrieve a translation from its shared URL", async t => {
+test("an agent can inspect a fallback and retrieve a translation from its shared URL", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/scoped-agent-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await writeFile(resolve(root, "docs.config.ts"), 'export default {scopes:{guides:{dimensions:{locale:{values:["en","fr"],fallback:"en"}}}}}')
-  for (const [id, locale] of [["intro","en"],["install","en"],["install","fr"]]) {
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'export default {scopes:{guides:{dimensions:{locale:{values:["en","fr"],fallback:"en"}}}}}',
+  )
+  for (const [id, locale] of [
+    ["intro", "en"],
+    ["install", "en"],
+    ["install", "fr"],
+  ]) {
     const folder = resolve(root, "content/pages/guides/@locale=" + locale)
     await mkdir(folder, { recursive: true })
     await writeFile(resolve(folder, id + ".md"), "# " + id + "\n\nOrchard " + locale)
   }
   await buildSite(root)
   const cli = resolve("packages/cli/dist/cli.js")
-  const inspected = spawnSync(process.execPath, [cli, "context", "--document", '{"scope":"guides","id":"intro"}',
-    '{"locale":"fr"}', "--no-project-code", "--root", root], {encoding:"utf8"})
+  const inspected = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "context",
+      "--document",
+      '{"scope":"guides","id":"intro"}',
+      '{"locale":"fr"}',
+      "--no-project-code",
+      "--root",
+      root,
+    ],
+    { encoding: "utf8" },
+  )
   assert.equal(inspected.status, 0, inspected.stderr)
   const report = JSON.parse(inspected.stdout)
   assert.equal(report.status, "fallback")
   assert.equal(report.resolved.locale, "en")
   assert.equal(report.requested.locale, "fr")
   assert.equal(report.definitions[0].id, "scope:guides:locale")
-  const response = await execute(root, {operation:"docs.context", input:{query:"orchard",page:"/guides/locale/en/intro/?ctx.locale=fr"}})
+  const response = await execute(root, {
+    operation: "docs.context",
+    input: { query: "orchard", page: "/guides/locale/en/intro/?ctx.locale=fr" },
+  })
   assert.equal(response.status, "ok")
-  const answer = response.result as {results:{route:string}[]}
-  assert.deepEqual(answer.results.map(match => match.route).sort(), ["/guides/locale/en/intro/#body", "/guides/locale/fr/install/#body"])
+  const answer = response.result as { results: { route: string }[] }
+  assert.deepEqual(answer.results.map((match) => match.route).sort(), [
+    "/guides/locale/en/intro/#body",
+    "/guides/locale/fr/install/#body",
+  ])
 })

@@ -1,6 +1,15 @@
 import { accessRules, type AccessDefinition, type AccessRules } from "@docs-sdk-dev/core/access"
-import { compileNavigationViews, DocsError, planAccessView, publicAccessView, requestAccessView,
-  type AccessViewPlan, type AccessView, type Document, type SemanticIndex } from "@docs-sdk-dev/core"
+import {
+  compileNavigationViews,
+  DocsError,
+  planAccessView,
+  publicAccessView,
+  requestAccessView,
+  type AccessViewPlan,
+  type AccessView,
+  type Document,
+  type SemanticIndex,
+} from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
@@ -10,38 +19,106 @@ import { digest } from "./digest.js"
 export type PublicationAccessPlan = AccessViewPlan
 export type PublicationAccessView = AccessView
 
-type AccessProject = Pick<ProjectDefinition, "access" | "assetAccess" | "site" | "publication" | "providerAssets" |
-  "entities" | "privateFacts" | "relations" | "registry" | "redirects" | "editions" | "dimensions" | "urls" | "inheritedAssetAccess">
+type AccessProject = Pick<
+  ProjectDefinition,
+  | "access"
+  | "assetAccess"
+  | "site"
+  | "publication"
+  | "providerAssets"
+  | "entities"
+  | "privateFacts"
+  | "relations"
+  | "registry"
+  | "redirects"
+  | "editions"
+  | "dimensions"
+  | "urls"
+  | "inheritedAssetAccess"
+>
 
-export function publicationAssetBytes(definition: Pick<AccessProject, "providerAssets">, snapshot: Snapshot) {
+export function publicationAssetBytes(
+  definition: Pick<AccessProject, "providerAssets">,
+  snapshot: Snapshot,
+) {
   const assets = new Map<string, Uint8Array>()
   function add(path: string, bytes: Uint8Array) {
-    if (assets.has(path)) throw new DocsError("DOCS_ACCESS_INVALID", "Asset path has multiple sources.", { source: path })
+    if (assets.has(path))
+      throw new DocsError("DOCS_ACCESS_INVALID", "Asset path has multiple sources.", {
+        source: path,
+      })
     assets.set(path, bytes)
   }
   for (const [path, bytes] of snapshot.publicAssets) add(path.slice("public".length), bytes)
   for (const [path, bytes] of definition.providerAssets ?? []) add("/" + path, bytes)
-  for (const [path, file] of snapshot.files) if (path.startsWith("protected-assets/"))
-    add("/" + path, file.bytes?.() ?? Buffer.from(file.text))
+  for (const [path, file] of snapshot.files)
+    if (path.startsWith("protected-assets/"))
+      add("/" + path, file.bytes?.() ?? Buffer.from(file.text))
   return assets
 }
 
-export function planPublicationAccess(definition: AccessProject, documents: readonly Document[], snapshot: Snapshot): PublicationAccessPlan | undefined {
-  const { access, site, publication, assetAccess, inheritedAssetAccess, entities, privateFacts, relations } = definition
-  if (access !== undefined && (!access || typeof access.session !== "function" || !Array.isArray(access.names)))
-    throw new DocsError("DOCS_ACCESS_INVALID", "Use defineAccess to create the server access definition.", { field: "access" })
-  if (assetAccess !== undefined && (!assetAccess || typeof assetAccess !== "object" || Array.isArray(assetAccess)))
-    throw new DocsError("DOCS_ACCESS_INVALID", "assetAccess maps published paths to access policies.", { field: "assetAccess" })
+export function planPublicationAccess(
+  definition: AccessProject,
+  documents: readonly Document[],
+  snapshot: Snapshot,
+): PublicationAccessPlan | undefined {
+  const {
+    access,
+    site,
+    publication,
+    assetAccess,
+    inheritedAssetAccess,
+    entities,
+    privateFacts,
+    relations,
+  } = definition
+  if (
+    access !== undefined &&
+    (!access || typeof access.session !== "function" || !Array.isArray(access.names))
+  )
+    throw new DocsError(
+      "DOCS_ACCESS_INVALID",
+      "Use defineAccess to create the server access definition.",
+      { field: "access" },
+    )
+  if (
+    assetAccess !== undefined &&
+    (!assetAccess || typeof assetAccess !== "object" || Array.isArray(assetAccess))
+  )
+    throw new DocsError(
+      "DOCS_ACCESS_INVALID",
+      "assetAccess maps published paths to access policies.",
+      { field: "assetAccess" },
+    )
   const siteRules = accessRules(site?.access, "site.access")
   const publicationRules = accessRules(publication?.access, "publication.access")
-  const protectedFiles = [...snapshot.files.keys()].filter(path => path.startsWith("protected-assets/"))
-  if (!protectedFiles.length && !access && !siteRules.length && !publicationRules.length && !assetAccess && !inheritedAssetAccess &&
-    !entities?.some(entity => entity.access?.length) && !privateFacts?.some(entity => entity.access?.length) &&
-    !documents.some(document => document.access?.length || document.accessOrigins?.length || document.entities?.some(entity => entity.access?.length) ||
-      document.sections.some(section => section.access?.length || section.artifacts.some(artifact => artifact.access?.length)))) return
+  const protectedFiles = [...snapshot.files.keys()].filter((path) =>
+    path.startsWith("protected-assets/"),
+  )
+  if (
+    !protectedFiles.length &&
+    !access &&
+    !siteRules.length &&
+    !publicationRules.length &&
+    !assetAccess &&
+    !inheritedAssetAccess &&
+    !entities?.some((entity) => entity.access?.length) &&
+    !privateFacts?.some((entity) => entity.access?.length) &&
+    !documents.some(
+      (document) =>
+        document.access?.length ||
+        document.accessOrigins?.length ||
+        document.entities?.some((entity) => entity.access?.length) ||
+        document.sections.some(
+          (section) =>
+            section.access?.length || section.artifacts.some((artifact) => artifact.access?.length),
+        ),
+    )
+  )
+    return
 
   const bytes = publicationAssetBytes(definition, snapshot)
-  const assets = new Map<string, AccessRules>([...bytes.keys()].map(path => [path, []]))
+  const assets = new Map<string, AccessRules>([...bytes.keys()].map((path) => [path, []]))
   const aliases = new Map<string, string[]>()
   for (const [path, content] of bytes) {
     const revision = digest(content)
@@ -51,40 +128,92 @@ export function planPublicationAccess(definition: AccessProject, documents: read
   }
   function bind(path: string, rules: AccessRules) {
     if (!path.startsWith("/") || !isPublicationPath(path.slice(1)) || !assets.has(path))
-      throw new DocsError("DOCS_ACCESS_INVALID", "Access rule names an unknown asset. Use its published root-relative path.", { source: path, field: "assetAccess" })
+      throw new DocsError(
+        "DOCS_ACCESS_INVALID",
+        "Access rule names an unknown asset. Use its published root-relative path.",
+        { source: path, field: "assetAccess" },
+      )
     assets.set(path, [...assets.get(path)!, ...rules])
   }
   for (const [path, rule] of Object.entries(assetAccess ?? {})) {
-    if (rule === undefined) throw new DocsError("DOCS_ACCESS_INVALID", "An asset requires a named access policy.", { source: path, field: "assetAccess" })
+    if (rule === undefined)
+      throw new DocsError("DOCS_ACCESS_INVALID", "An asset requires a named access policy.", {
+        source: path,
+        field: "assetAccess",
+      })
     bind(path, accessRules(rule, path))
   }
-  for (const [path, rules] of inheritedAssetAccess ?? []) bind(path.startsWith("/") ? path : "/" + path, rules)
+  for (const [path, rules] of inheritedAssetAccess ?? [])
+    bind(path.startsWith("/") ? path : "/" + path, rules)
 
-  const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions, definition.urls)
-  const plan = planAccessView(documents, { access, enabled: !!(access && site?.auth), site: siteRules,
-    publication: publicationRules, assets, assetAliases: [...aliases.values()].filter(paths => paths.length > 1),
-    url: site?.url, entities, privateFacts, relations, redirects,
-    relationTypes: definition.registry && [...definition.registry.relations.values()] })
-  for (const path of protectedFiles) if (!plan?.privateAssets.includes("/" + path))
-    throw new DocsError("DOCS_ACCESS_INVALID", "A file under protected-assets requires an effective access policy.", { source: path, field: "assetAccess" })
+  const redirects = projectRedirects(
+    documents,
+    definition.redirects,
+    definition.editions,
+    definition.dimensions,
+    definition.urls,
+  )
+  const plan = planAccessView(documents, {
+    access,
+    enabled: !!(access && site?.auth),
+    site: siteRules,
+    publication: publicationRules,
+    assets,
+    assetAliases: [...aliases.values()].filter((paths) => paths.length > 1),
+    url: site?.url,
+    entities,
+    privateFacts,
+    relations,
+    redirects,
+    relationTypes: definition.registry && [...definition.registry.relations.values()],
+  })
+  for (const path of protectedFiles)
+    if (!plan?.privateAssets.includes("/" + path))
+      throw new DocsError(
+        "DOCS_ACCESS_INVALID",
+        "A file under protected-assets requires an effective access policy.",
+        { source: path, field: "assetAccess" },
+      )
   return plan
 }
 
-export function publicPublicationAccess(plan: PublicationAccessPlan, documents: readonly Document[]) {
+export function publicPublicationAccess(
+  plan: PublicationAccessPlan,
+  documents: readonly Document[],
+) {
   return publicAccessView(plan, documents)
 }
 
-export function populateAccessPresentation(plan: PublicationAccessPlan, definition: ProjectDefinition, documents: readonly Document[],
-  index: SemanticIndex, snapshot: Snapshot) {
-  plan.dimensionDeclarations = [...definition.dimensionDeclarations ?? [], ...documents.flatMap(document => document.dimensionDeclarations ?? [])]
+export function populateAccessPresentation(
+  plan: PublicationAccessPlan,
+  definition: ProjectDefinition,
+  documents: readonly Document[],
+  index: SemanticIndex,
+  snapshot: Snapshot,
+) {
+  plan.dimensionDeclarations = [
+    ...(definition.dimensionDeclarations ?? []),
+    ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
+  ]
   plan.editions = definition.editions
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) plan.navigationTitles = titles
   const views = definition.site?.navigation?.views
-  if (views || definition.registry?.ordered.some(extension => extension.navigation))
-    plan.navigationViews = compileNavigationViews(views, documents, index, definition.registry?.ordered, titles)
+  if (views || definition.registry?.ordered.some((extension) => extension.navigation))
+    plan.navigationViews = compileNavigationViews(
+      views,
+      documents,
+      index,
+      definition.registry?.ordered,
+      titles,
+    )
 }
 
-export function requestPublicationAccess(plan: PublicationAccessPlan, documents: readonly Document[], access: AccessDefinition, request: Request) {
+export function requestPublicationAccess(
+  plan: PublicationAccessPlan,
+  documents: readonly Document[],
+  access: AccessDefinition,
+  request: Request,
+) {
   return requestAccessView(plan, documents, access, request)
 }

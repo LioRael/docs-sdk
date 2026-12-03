@@ -4,7 +4,12 @@ import { connection } from "next/server.js"
 import type { Metadata } from "next"
 import { cache } from "react"
 import type { Document } from "@docs-sdk-dev/core"
-import { localeAlternates, type SearchResult, type createSearch, type createSemanticReader } from "@docs-sdk-dev/core/reader"
+import {
+  localeAlternates,
+  type SearchResult,
+  type createSearch,
+  type createSemanticReader,
+} from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server"
 import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
@@ -22,7 +27,11 @@ export interface NativeViews {
   modules: Readonly<Record<string, () => Promise<NativePageModule>>>
 }
 
-interface RouteView { revision: string; module: string; view: NativePageModule }
+interface RouteView {
+  revision: string
+  module: string
+  view: NativePageModule
+}
 
 export interface DocsPublication {
   manifest: Manifest
@@ -34,12 +43,15 @@ export interface DocsPublication {
   readResource?(path: string): Awaitable<WebResourceAsset | undefined>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
-  search?(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Awaitable<readonly SearchResult[]>
+  search?(
+    text: string,
+    options?: Parameters<ReturnType<typeof createSearch>["query"]>[1],
+  ): Awaitable<readonly SearchResult[]>
   serveMcp?(request: Request): Awaitable<Response>
 }
 
 function route(slug: readonly string[]) {
-  const parts = slug.map(part => encodeURIComponent(part))
+  const parts = slug.map((part) => encodeURIComponent(part))
   return parts.length ? "/" + parts.join("/") + "/" : "/"
 }
 
@@ -48,30 +60,67 @@ function routeParams(path: string) {
 }
 
 const assetTypes = new Map([
-  ["js", "text/javascript"], ["mjs", "text/javascript"], ["css", "text/css"], ["txt", "text/plain"], ["json", "application/json"],
-  ["svg", "image/svg+xml"], ["png", "image/png"], ["jpg", "image/jpeg"], ["webp", "image/webp"], ["gif", "image/gif"],
-  ["avif", "image/avif"], ["woff", "font/woff"], ["woff2", "font/woff2"], ["wasm", "application/wasm"],
+  ["js", "text/javascript"],
+  ["mjs", "text/javascript"],
+  ["css", "text/css"],
+  ["txt", "text/plain"],
+  ["json", "application/json"],
+  ["svg", "image/svg+xml"],
+  ["png", "image/png"],
+  ["jpg", "image/jpeg"],
+  ["webp", "image/webp"],
+  ["gif", "image/gif"],
+  ["avif", "image/avif"],
+  ["woff", "font/woff"],
+  ["woff2", "font/woff2"],
+  ["wasm", "application/wasm"],
 ])
 
 function index({ manifest }: DocsPublication) {
-  const routes = new Map(manifest.documents.map(page => [route(routeParams(page.route).slug), page]))
-  const present = createDocumentPresenter(manifest.documents, { views: manifest.navigationViews,
-    declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order }, manifest.outlineView)
+  const routes = new Map(
+    manifest.documents.map((page) => [route(routeParams(page.route).slug), page]),
+  )
+  const present = createDocumentPresenter(
+    manifest.documents,
+    {
+      views: manifest.navigationViews,
+      declarations: manifest.dimensionDeclarations,
+      editions: manifest.dimensionPolicy,
+      dimensions: manifest.dimensionPolicy?.order,
+    },
+    manifest.outlineView,
+  )
   return { routes, present, languages: localeAlternates(manifest.documents) }
 }
 
-function metadata(page: PageEntry | undefined, base: string, languages: ReturnType<typeof localeAlternates>): Metadata {
+function metadata(
+  page: PageEntry | undefined,
+  base: string,
+  languages: ReturnType<typeof localeAlternates>,
+): Metadata {
   if (!page) return {}
   const alternates = languages.get(page.key)
-  return { title: page.title, description: page.description, alternates: { canonical: base + page.route,
-    ...(alternates && { languages: Object.fromEntries(alternates.map(item => [item.locale, base + item.route])) }),
-  } }
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: {
+      canonical: base + page.route,
+      ...(alternates && {
+        languages: Object.fromEntries(alternates.map((item) => [item.locale, base + item.route])),
+      }),
+    },
+  }
 }
 
 function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
   const result = new Headers(init.headers)
   result.set("cache-control", "private, no-store")
-  const vary = new Set(result.get("vary")?.toLowerCase().split(/\s*,\s*/))
+  const vary = new Set(
+    result
+      .get("vary")
+      ?.toLowerCase()
+      .split(/\s*,\s*/),
+  )
   if (!vary.has("*")) {
     vary.add("authorization")
     vary.add("cookie")
@@ -101,26 +150,62 @@ export function createDocs(settings: {
     }
     return { publication, lookup, entry: lookup.routes.get(route(slug)) }
   }
-  async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined,
-    { private: restricted, resources, routeView }: { private?: true; resources?: false; routeView?: RouteView } = {}): Promise<PresentedPage | null> {
+  async function present(
+    publication: DocsPublication,
+    lookup: ReturnType<typeof index>,
+    entry: PageEntry | undefined,
+    {
+      private: restricted,
+      resources,
+      routeView,
+    }: { private?: true; resources?: false; routeView?: RouteView } = {},
+  ): Promise<PresentedPage | null> {
     if (!entry) return null
     const document = await publication.readDocument(entry)
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
     const context = publication.readContext?.(entry)
-    if (routeView && (routeView.revision !== publication.manifest.buildRevision || routeView.module !== document.nativeView?.module)) return null
-    const native = routeView?.view ?? (document.nativeView && await publication.readNativeView?.(document.nativeView.module))
+    if (
+      routeView &&
+      (routeView.revision !== publication.manifest.buildRevision ||
+        routeView.module !== document.nativeView?.module)
+    )
+      return null
+    const native =
+      routeView?.view ??
+      (document.nativeView && (await publication.readNativeView?.(document.nativeView.module)))
     if (document.nativeView && !native?.default && !restricted)
       throw new Error(`No native view in this publication for ${entry.route}.`)
-    if (restricted && native?.default && Reflect.get(native.default, "$$typeof") === Symbol.for("react.client.reference"))
+    if (
+      restricted &&
+      native?.default &&
+      Reflect.get(native.default, "$$typeof") === Symbol.for("react.client.reference")
+    )
       throw new Error(`The protected native view for ${entry.route} must be a Server Component.`)
-    if (native && document.nativeView?.layout === "custom" && (!native.Layout || Reflect.get(native.Layout, "$$typeof") === Symbol.for("react.client.reference")))
-      throw new Error(`The native Layout for ${entry.route} must be a Server Component. Place "use client" components inside the layout instead.`)
-    return { document, ...lookup.present(entry), ...(native?.default && { native }), ...(context && { context }), ...(restricted && { private: true }),
-      ...(resources !== false && publication.readResource && { resourceBase: base }) }
+    if (
+      native &&
+      document.nativeView?.layout === "custom" &&
+      (!native.Layout ||
+        Reflect.get(native.Layout, "$$typeof") === Symbol.for("react.client.reference"))
+    )
+      throw new Error(
+        `The native Layout for ${entry.route} must be a Server Component. Place "use client" components inside the layout instead.`,
+      )
+    return {
+      document,
+      ...lookup.present(entry),
+      ...(native?.default && { native }),
+      ...(context && { context }),
+      ...(restricted && { private: true }),
+      ...(resources !== false && publication.readResource && { resourceBase: base }),
+    }
   }
 
-  async function contextFor(publication: DocsPublication, entry: PageEntry | undefined, section?: string) {
+  async function contextFor(
+    publication: DocsPublication,
+    entry: PageEntry | undefined,
+    section?: string,
+  ) {
     if (!entry || !publication.reader) return null
     const excerpt = await publication.reader.read(entry.identity, section)
     if (!excerpt) return null
@@ -133,31 +218,55 @@ export function createDocs(settings: {
 
   function resourcePath(path: readonly string[]) {
     const name = ["resource-assets", ...path].join("/")
-    return path.length && path.every(part => !part.includes("/")) && isProviderAssetPath(name) ? name : undefined
+    return path.length && path.every((part) => !part.includes("/")) && isProviderAssetPath(name)
+      ? name
+      : undefined
   }
 
-  async function assetFor(publication: DocsPublication, name: string | undefined, request: Request | undefined, isPrivate: boolean) {
-    const missing = () => isPrivate ? privateResponse(null, { status: 404 }) : new Response(null, { status: 404 })
+  async function assetFor(
+    publication: DocsPublication,
+    name: string | undefined,
+    request: Request | undefined,
+    isPrivate: boolean,
+  ) {
+    const missing = () =>
+      isPrivate ? privateResponse(null, { status: 404 }) : new Response(null, { status: 404 })
     if (!name || !isPublicationPath(name)) return missing()
     const asset = await publication.readResource?.(name)
     if (!asset) return missing()
-    const assetHeaders = { "x-content-type-options": "nosniff",
-      "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream" }
+    const assetHeaders = {
+      "x-content-type-options": "nosniff",
+      "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream",
+    }
     const body = request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64")
-    if (isPrivate) return privateResponse(body, { headers: { ...assetHeaders,
-      "content-security-policy": "sandbox; default-src 'none'" } })
+    if (isPrivate)
+      return privateResponse(body, {
+        headers: { ...assetHeaders, "content-security-policy": "sandbox; default-src 'none'" },
+      })
     const etag = '"' + asset.sha256 + '"'
-    const validators = request?.headers.get("if-none-match")?.split(",").map(tag => tag.trim().replace(/^W\//, ""))
-    const responseHeaders = { ...assetHeaders, etag, "cache-control": "public, max-age=0, must-revalidate" }
-    if (validators?.includes(etag) || validators?.includes("*")) return new Response(null, { status: 304, headers: responseHeaders })
+    const validators = request?.headers
+      .get("if-none-match")
+      ?.split(",")
+      .map((tag) => tag.trim().replace(/^W\//, ""))
+    const responseHeaders = {
+      ...assetHeaders,
+      etag,
+      "cache-control": "public, max-age=0, must-revalidate",
+    }
+    if (validators?.includes(etag) || validators?.includes("*"))
+      return new Response(null, { status: 304, headers: responseHeaders })
     return new Response(body, { headers: responseHeaders })
   }
 
   async function forRequest(request: Request) {
     await connection()
     const publicView = await settings.publicPublication()
-    const publication = isAccessPrefetch(request) || publicView.accessRequired === false || !settings.accessPublication
-      ? publicView : await settings.accessPublication(request, publicView.manifest.buildRevision)
+    const publication =
+      isAccessPrefetch(request) ||
+      publicView.accessRequired === false ||
+      !settings.accessPublication
+        ? publicView
+        : await settings.accessPublication(request, publicView.manifest.buildRevision)
     if (publication.manifest.buildRevision !== publicView.manifest.buildRevision)
       throw new Error("The request publication does not match the public build revision.")
     let lookup: ReturnType<typeof index> | undefined
@@ -177,7 +286,8 @@ export function createDocs(settings: {
         return metadata(entry, base, lookup.languages)
       },
       getRedirect(slug: readonly string[]) {
-        if (!entryFor(slug).entry) return publication.manifest.redirects?.find(item => item.from === route(slug))?.to
+        if (!entryFor(slug).entry)
+          return publication.manifest.redirects?.find((item) => item.from === route(slug))?.to
       },
       getAgentContext(slug: readonly string[], section?: string) {
         return contextFor(publication, entryFor(slug).entry, section)
@@ -189,7 +299,7 @@ export function createDocs(settings: {
         return publication.resolve?.(...args) ?? { status: "not-found" as const }
       },
       async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
-        return await publication.search?.(text, options) ?? []
+        return (await publication.search?.(text, options)) ?? []
       },
       getResourceAsset(path: readonly string[]) {
         return assetFor(publication, resourcePath(path), request, true)
@@ -200,14 +310,20 @@ export function createDocs(settings: {
       async mcp() {
         const response = await publication.serveMcp?.(request)
         if (!response || response.status === 304) return privateResponse(null, { status: 404 })
-        return privateResponse(response.body, { status: response.status, statusText: response.statusText, headers: response.headers })
+        return privateResponse(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        })
       },
       response: privateResponse,
     }
   }
 
   // React's server cache is request-local, so page metadata and body share an authorization decision.
-  const pageView = cache(async (href: string) => forRequest(new Request(href, { headers: await headers() })))
+  const pageView = cache(async (href: string) =>
+    forRequest(new Request(href, { headers: await headers() })),
+  )
 
   return {
     forRequest,
@@ -226,34 +342,46 @@ export function createDocs(settings: {
     async generateStaticParams({ excludeNative = false }: { excludeNative?: boolean } = {}) {
       const publication = await settings.publicPublication()
       const pages = publication.manifest.documents
-      if (!excludeNative) return pages.map(entry => routeParams(entry.route))
-      const eligible = await Promise.all(pages.map(async entry => entry.route !== "/" && !(await publication.readDocument(entry)).nativeView ? routeParams(entry.route) : undefined))
-      return eligible.filter(entry => entry !== undefined)
+      if (!excludeNative) return pages.map((entry) => routeParams(entry.route))
+      const eligible = await Promise.all(
+        pages.map(async (entry) =>
+          entry.route !== "/" && !(await publication.readDocument(entry)).nativeView
+            ? routeParams(entry.route)
+            : undefined,
+        ),
+      )
+      return eligible.filter((entry) => entry !== undefined)
     },
     async getPrivatePage(slug: readonly string[]) {
       await connection()
       const publication = await settings.authorizePrivate?.()
       if (!publication) return null
       const lookup = index(publication)
-      return present(publication, lookup, lookup.routes.get(route(slug)), { private: true, resources: false })
+      return present(publication, lookup, lookup.routes.get(route(slug)), {
+        private: true,
+        resources: false,
+      })
     },
     async getResourceAsset(path: readonly string[], request?: Request) {
       return assetFor(await settings.publicPublication(), resourcePath(path), request, false)
     },
     async getRedirect(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)
-      if (!entry) return publication.manifest.redirects?.find(item => item.from === route(slug))?.to
+      if (!entry)
+        return publication.manifest.redirects?.find((item) => item.from === route(slug))?.to
     },
     async getAgentContext(slug: readonly string[], section?: string) {
       const { publication, entry } = await publicPage(slug)
       return contextFor(publication, entry, section)
     },
     async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
-      return (await settings.publicPublication()).resolve?.(...args) ?? { status: "not-found" as const }
+      return (
+        (await settings.publicPublication()).resolve?.(...args) ?? { status: "not-found" as const }
+      )
     },
     async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
       const publication = await settings.publicPublication()
-      return await publication.search?.(text, options) ?? []
+      return (await publication.search?.(text, options)) ?? []
     },
     async getMarkdown(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)

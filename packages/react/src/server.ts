@@ -3,9 +3,22 @@ import type { Document } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
 import { ScrollSpy } from "./reading.js"
-import { documentRendererProfile, mergeRenderers, nativePageDocument, nativeViewAnchorContract, nativeViewAnchorContractAttribute, type NativePageDocument } from "@docs-sdk-dev/web/renderers"
+import {
+  documentRendererProfile,
+  mergeRenderers,
+  nativePageDocument,
+  nativeViewAnchorContract,
+  nativeViewAnchorContractAttribute,
+  type NativePageDocument,
+} from "@docs-sdk-dev/web/renderers"
 import { DocumentContent, defaultRenderers } from "./content.js"
-import { AdjacentPages, EditionNavigation, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
+import {
+  AdjacentPages,
+  EditionNavigation,
+  NavigationTree,
+  TableOfContents,
+  type DocsLink,
+} from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
 import { ContextSurface } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
@@ -16,7 +29,10 @@ export * from "./navigation.js"
 export * from "./theme.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
 export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-export { createCompiledPublication, type CompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+export {
+  createCompiledPublication,
+  type CompiledPublication,
+} from "@docs-sdk-dev/web/compiled-publication"
 
 export interface PresentedPage {
   document: Document
@@ -52,55 +68,154 @@ function pageLayout(page: PresentedPage, theme: ReactDocsTheme, surface: "page" 
 }
 
 interface PageOptions {
-  page: PresentedPage; theme?: ReactDocsTheme; profile?: string; siteTitle?: string; link?: DocsLink; search?: ReactNode; footer?: ReactNode
+  page: PresentedPage
+  theme?: ReactDocsTheme
+  profile?: string
+  siteTitle?: string
+  link?: DocsLink
+  search?: ReactNode
+  footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
 }
 
-function documentShell({ page, theme, profile, siteTitle, link, search, footer, access, surface }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
+function documentShell({
+  page,
+  theme,
+  profile,
+  siteTitle,
+  link,
+  search,
+  footer,
+  access,
+  surface,
+}: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = native && document.nativeView?.layout
   const outline = native && !document.nativeView?.semantic ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
-  const windowSize = navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
+  const windowSize =
+    navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = document.identity.dimensions.locale ?? "en"
   const region = { document, navigation, locale, siteTitle }
-  const slot = (component: "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", children: ReactNode) => {
+  const slot = (
+    component: "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination",
+    children: ReactNode,
+  ) => {
     const Region = theme[component]
     return Region ? createElement(Region, { ...region, children }) : children
   }
-  const semantic = () => createElement(DocumentContent, { document, locale, profile: rendererProfile, surface,
-    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)), resourceBase: page.resourceBase, nativeBody: !!native })
-  const content = native ? () => createElement(native.default,
-    { key: document.key, document: nativePageDocument(document), children: document.nativeView?.semantic ? semantic() : undefined }) : semantic
-  const articleHeader = () => slot("ArticleHeader",
-    createElement("header", { className: "article-head", "data-slot": "docs-title" },
-      createElement("h1", null, document.title),
-      document.description && createElement("p", { className: "article-lead" }, document.description)))
+  const semantic = () =>
+    createElement(DocumentContent, {
+      document,
+      locale,
+      profile: rendererProfile,
+      surface,
+      renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)),
+      resourceBase: page.resourceBase,
+      nativeBody: !!native,
+    })
+  const content = native
+    ? () =>
+        createElement(native.default, {
+          key: document.key,
+          document: nativePageDocument(document),
+          children: document.nativeView?.semantic ? semantic() : undefined,
+        })
+    : semantic
+  const articleHeader = () =>
+    slot(
+      "ArticleHeader",
+      createElement(
+        "header",
+        { className: "article-head", "data-slot": "docs-title" },
+        createElement("h1", null, document.title),
+        document.description &&
+          createElement("p", { className: "article-lead" }, document.description),
+      ),
+    )
   const pagination = () => slot("Pagination", createElement(AdjacentPages, { navigation, link }))
   const Layout = pageLayout(page, theme, surface)
-  const body = nativeLayout === false ? content() : createElement(Layout, {
-    ...region, regions: {
-      header: surface === "embedded" ? empty : () => slot("Header", createElement("header",
-        { className: "bar", "data-slot": "docs-header" }, createElement("a", { href: "/", className: "brand" }, siteTitle), search,
-        access && createElement(DocsAccess, { ...access, theme }))),
-      search: surface === "embedded" ? () => search : empty,
-      footer: () => slot("Footer", footer), pagination, content, articleHeader,
-      article: () => createElement("main", null, createElement("article", null, !native && articleHeader(),
-        createElement(EditionNavigation, { editions: navigation.editions, link }), content(), pagination())),
-      navigation: () => slot("Sidebar", createElement(NavigationTree, { sections: navigation.sections, link, windowSize })),
-      outline: nativeLayout === "full" ? empty : () => slot("Outline", createElement(TableOfContents, { items: outline })),
+  const body =
+    nativeLayout === false
+      ? content()
+      : createElement(Layout, {
+          ...region,
+          regions: {
+            header:
+              surface === "embedded"
+                ? empty
+                : () =>
+                    slot(
+                      "Header",
+                      createElement(
+                        "header",
+                        { className: "bar", "data-slot": "docs-header" },
+                        createElement("a", { href: "/", className: "brand" }, siteTitle),
+                        search,
+                        access && createElement(DocsAccess, { ...access, theme }),
+                      ),
+                    ),
+            search: surface === "embedded" ? () => search : empty,
+            footer: () => slot("Footer", footer),
+            pagination,
+            content,
+            articleHeader,
+            article: () =>
+              createElement(
+                "main",
+                null,
+                createElement(
+                  "article",
+                  null,
+                  !native && articleHeader(),
+                  createElement(EditionNavigation, { editions: navigation.editions, link }),
+                  content(),
+                  pagination(),
+                ),
+              ),
+            navigation: () =>
+              slot(
+                "Sidebar",
+                createElement(NavigationTree, { sections: navigation.sections, link, windowSize }),
+              ),
+            outline:
+              nativeLayout === "full"
+                ? empty
+                : () => slot("Outline", createElement(TableOfContents, { items: outline })),
+          },
+        })
+  return createElement(
+    "div",
+    {
+      className: nativeLayout === false ? undefined : "docs-ui-panel",
+      "data-docs-page": "",
+      ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
-  })
-  return createElement("div", { className: nativeLayout === false ? undefined : "docs-ui-panel", "data-docs-page": "",
-    ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }) }, body,
-    nativeLayout !== false && nativeLayout !== "full" && outline.length > 0 && createElement(ScrollSpy))
+    body,
+    nativeLayout !== false &&
+      nativeLayout !== "full" &&
+      outline.length > 0 &&
+      createElement(ScrollSpy),
+  )
 }
 
-export function DocsPage({ page, theme = uiSdkTheme, siteTitle = "Documentation", surface = "page", ...options }: PageOptions): ReactNode {
+export function DocsPage({
+  page,
+  theme = uiSdkTheme,
+  siteTitle = "Documentation",
+  surface = "page",
+  ...options
+}: PageOptions): ReactNode {
   const layout = documentShell({ page, theme, siteTitle, surface, ...options })
-  const view = page.context ? createElement(ContextSurface, { key: page.document.key, contract: page.context,
-    edition: page.document.identity.dimensions, children: layout }) : layout
+  const view = page.context
+    ? createElement(ContextSurface, {
+        key: page.document.key,
+        contract: page.context,
+        edition: page.document.identity.dimensions,
+        children: layout,
+      })
+    : layout
   return page.private ? createElement(ProtectedPage, { children: view }) : view
 }

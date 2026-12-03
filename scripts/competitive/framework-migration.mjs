@@ -8,28 +8,53 @@ import { applyMigration, migrateDocumentation } from "../../packages/cli/dist/mi
 import { buildSite } from "../../packages/cli/dist/operations.js"
 
 const repo = fileURLToPath(new URL("../../", import.meta.url))
-const pins = JSON.parse(await readFile(join(repo, "tests/fixtures/framework-migrations/pins.json"), "utf8"))
+const pins = JSON.parse(
+  await readFile(join(repo, "tests/fixtures/framework-migrations/pins.json"), "utf8"),
+)
 const policy = {
   mintlify: { source: "docs", base: "/", extras: [] },
-  docusaurus: { source: "website/docs", base: "/docs", extras: ["website/sidebars.js", "website/sidebars.ts"] },
+  docusaurus: {
+    source: "website/docs",
+    base: "/docs",
+    extras: ["website/sidebars.js", "website/sidebars.ts"],
+  },
   starlight: { source: "docs/src/content/docs", base: "/", extras: ["docs/astro.config.mjs"] },
   vitepress: { source: "docs/en", base: "/", extras: ["docs/.vitepress"] },
   nextra: { source: "docs/app", base: "/", extras: [] },
 }
 
 const [from, checkout, output] = process.argv.slice(2)
-if (!Object.hasOwn(policy, from) || !checkout) throw Error("Use node scripts/competitive/framework-migration.mjs <framework> <pinned-checkout> [receipt.json]")
-const pin = pins[from], settings = policy[from]
-const revision = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], { encoding: "utf8" }).trim()
+if (!Object.hasOwn(policy, from) || !checkout)
+  throw Error(
+    "Use node scripts/competitive/framework-migration.mjs <framework> <pinned-checkout> [receipt.json]",
+  )
+const pin = pins[from],
+  settings = policy[from]
+const revision = execFileSync("git", ["-C", checkout, "rev-parse", "HEAD"], {
+  encoding: "utf8",
+}).trim()
 if (revision !== pin.sha) throw Error("Expected upstream commit " + pin.sha)
 const paths = [settings.source, ...settings.extras]
-const changed = execFileSync("git", ["-C", checkout, "status", "--porcelain", "--untracked-files=all", "--", ...paths], { encoding: "utf8" }).trim()
+const changed = execFileSync(
+  "git",
+  ["-C", checkout, "status", "--porcelain", "--untracked-files=all", "--", ...paths],
+  { encoding: "utf8" },
+).trim()
 if (changed) throw Error("The selected corpus differs from its upstream commit.")
-const expected = execFileSync("git", ["-C", checkout, "ls-tree", "-r", "--name-only", "HEAD", "--", ...paths], { encoding: "utf8" }).trim().split("\n").filter(Boolean)
+const expected = execFileSync(
+  "git",
+  ["-C", checkout, "ls-tree", "-r", "--name-only", "HEAD", "--", ...paths],
+  { encoding: "utf8" },
+)
+  .trim()
+  .split("\n")
+  .filter(Boolean)
 for (const path of expected) await stat(join(checkout, path))
 const root = await mkdtemp(join(tmpdir(), "docs-framework-corpus-" + from + "-"))
 for (const path of [settings.source, ...settings.extras]) {
-  const present = await stat(join(checkout, path)).catch(error => { if (error.code !== "ENOENT") throw error })
+  const present = await stat(join(checkout, path)).catch((error) => {
+    if (error.code !== "ENOENT") throw error
+  })
   if (present) {
     await mkdir(join(root, dirname(path)), { recursive: true })
     await cp(join(checkout, path), join(root, path), { recursive: true })
@@ -39,22 +64,37 @@ const input = { from, source: settings.source, scope: "reference", sourceBasePat
 const plan = await migrateDocumentation(root, input)
 const counts = {}
 for (const row of plan.diagnostics) counts[row.code] = (counts[row.code] ?? 0) + 1
-const receipt = { framework: from, repository: pin.repo, tag: pin.tag, revision, source: settings.source, planRevision: plan.planRevision,
-  summary: plan.summary, diagnostics: counts,
-  skipped: plan.skipped.map(entry => ({
+const receipt = {
+  framework: from,
+  repository: pin.repo,
+  tag: pin.tag,
+  revision,
+  source: settings.source,
+  planRevision: plan.planRevision,
+  summary: plan.summary,
+  diagnostics: counts,
+  skipped: plan.skipped.map((entry) => ({
     ...entry,
-    findings: plan.diagnostics.filter(row => row.severity === "error" && row.source === entry.file).map(({ code, line, message }) => ({ code, line, message })),
-  })), pages: plan.pages.map(({ file, route, oldUrl }) => ({ file, route, oldUrl })), build: null }
+    findings: plan.diagnostics
+      .filter((row) => row.severity === "error" && row.source === entry.file)
+      .map(({ code, line, message }) => ({ code, line, message })),
+  })),
+  pages: plan.pages.map(({ file, route, oldUrl }) => ({ file, route, oldUrl })),
+  build: null,
+}
 try {
   await applyMigration(root, { ...input, expectedPlan: plan.planRevision })
   await symlink(join(repo, "node_modules"), join(root, "node_modules"), "dir")
-  await writeFile(join(root, "docs.config.ts"), 'import {migratedRedirects,migratedNavigation} from "./content/pages/reference/redirects.ts";export default {redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'import {migratedRedirects,migratedNavigation} from "./content/pages/reference/redirects.ts";export default {redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}',
+  )
   const site = await buildSite(root)
   const out = join(root, site.directory)
   const manifest = JSON.parse(await readFile(join(out, "manifest.json"), "utf8"))
-  const documents = new Map(manifest.documents.map(doc => [doc.route, doc]))
-  const skipped = new Set(plan.skipped.map(entry => entry.file))
-  const ready = plan.pages.filter(page => !skipped.has(page.file))
+  const documents = new Map(manifest.documents.map((doc) => [doc.route, doc]))
+  const skipped = new Set(plan.skipped.map((entry) => entry.file))
+  const ready = plan.pages.filter((page) => !skipped.has(page.file))
   assert.equal(documents.size, ready.length)
   let redirects = 0
   for (const page of ready) {
@@ -67,10 +107,26 @@ try {
       redirects++
     }
   }
-  receipt.build = { documents: site.documents, redirects, inventoryRevision: site.inventoryRevision }
+  receipt.build = {
+    documents: site.documents,
+    redirects,
+    inventoryRevision: site.inventoryRevision,
+  }
 } catch (error) {
-  receipt.build = { error: error.code ?? error.name, message: error.message, location: error.location }
+  receipt.build = {
+    error: error.code ?? error.name,
+    message: error.message,
+    location: error.location,
+  }
   process.exitCode = 1
 }
 if (output) await writeFile(output, JSON.stringify(receipt, null, 2) + "\n")
-console.log(JSON.stringify({ root, framework: from, summary: receipt.summary, diagnostics: counts, build: receipt.build }))
+console.log(
+  JSON.stringify({
+    root,
+    framework: from,
+    summary: receipt.summary,
+    diagnostics: counts,
+    build: receipt.build,
+  }),
+)

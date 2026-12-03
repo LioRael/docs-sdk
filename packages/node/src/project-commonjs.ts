@@ -12,11 +12,19 @@ const evaluating = new AsyncLocalStorage<ReadonlySet<string>>()
 
 export class StaleCommonJsModule extends DocsError {
   constructor(source: string) {
-    super("DOCS_PLAN_STALE", "A cached CommonJS module belongs to an earlier snapshot. Start a fresh Docs host.", { source })
+    super(
+      "DOCS_PLAN_STALE",
+      "A cached CommonJS module belongs to an earlier snapshot. Start a fresh Docs host.",
+      { source },
+    )
   }
 }
 
-export function createCommonJsScope(root: string, files: ReadonlyMap<string, string>, imports: Set<string>) {
+export function createCommonJsScope(
+  root: string,
+  files: ReadonlyMap<string, string>,
+  imports: Set<string>,
+) {
   const prefix = root.endsWith(sep) ? root : root + sep
 
   return async function runWithCommonJs<T>(run: () => Promise<T>, verify: () => Promise<void>) {
@@ -40,11 +48,14 @@ export function createCommonJsScope(root: string, files: ReadonlyMap<string, str
         if (known === undefined) revisionsToRecord.set(module, revision)
         for (const child of module.children) modules.add(child)
       }
-      try { await verify() } catch (error) {
+      try {
+        await verify()
+      } catch (error) {
         for (const module of revisionsToRecord.keys()) unverified.add(module)
         throw error
       }
-      for (const [module, revision] of revisionsToRecord) if (revision !== undefined) revisions.set(module, revision)
+      for (const [module, revision] of revisionsToRecord)
+        if (revision !== undefined) revisions.set(module, revision)
       return result
     }
 
@@ -53,11 +64,13 @@ export function createCommonJsScope(root: string, files: ReadonlyMap<string, str
     // Native CommonJS can share a module object across namespaces. Record its revision before the next scope inspects it.
     const earlier = pending.get(root)
     let release!: () => void
-    const promise = new Promise<void>(resolve => { release = resolve })
+    const promise = new Promise<void>((resolve) => {
+      release = resolve
+    })
     pending.set(root, promise)
     try {
       await earlier
-      return await evaluating.run(new Set([...active ?? [], root]), inspect)
+      return await evaluating.run(new Set([...(active ?? []), root]), inspect)
     } finally {
       release()
       if (pending.get(root) === promise) pending.delete(root)

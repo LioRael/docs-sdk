@@ -4,32 +4,49 @@ import { createElement, useEffect, useRef, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import { Button } from "@ui-sdk/react/button"
 import { createScrollSpyBehavior } from "@docs-sdk-dev/web/scroll-spy"
-import { mountContentIslands, type IslandLoader, type IslandOptions } from "@docs-sdk-dev/web/islands"
+import {
+  mountContentIslands,
+  type IslandLoader,
+  type IslandOptions,
+} from "@docs-sdk-dev/web/islands"
 
 export function ScrollSpy(): ReactNode {
   const marker = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const surface = marker.current?.closest<HTMLElement>("[data-docs-page]")
     if (!surface) return
-    const spy = createScrollSpyBehavior({ surface, observeChanges: true,
-      links: () => Array.from(surface.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']")),
-      target: anchor => surface.ownerDocument.getElementById(anchor),
+    const spy = createScrollSpyBehavior({
+      surface,
+      observeChanges: true,
+      links: () =>
+        Array.from(surface.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']")),
+      target: (anchor) => surface.ownerDocument.getElementById(anchor),
     })
     return spy.destroy
   }, [])
   return createElement("span", { ref: marker, hidden: true })
 }
 
-export function useIslands(root: { current: ParentNode | null }, registry: Readonly<Record<string, IslandLoader>>,
-  options: Omit<IslandOptions, "signal">) {
+export function useIslands(
+  root: { current: ParentNode | null },
+  registry: Readonly<Record<string, IslandLoader>>,
+  options: Omit<IslandOptions, "signal">,
+) {
   useEffect(() => {
     if (!root.current) return
     const lifetime = new AbortController()
-    mountContentIslands(root.current, registry, { ...options, signal: lifetime.signal }, (host, label, activate) => {
-      const control = createRoot(host)
-      control.render(createElement(Button, { onClick: event => activate(event.currentTarget) }, label))
-      return () => control.unmount()
-    })
+    mountContentIslands(
+      root.current,
+      registry,
+      { ...options, signal: lifetime.signal },
+      (host, label, activate) => {
+        const control = createRoot(host)
+        control.render(
+          createElement(Button, { onClick: (event) => activate(event.currentTarget) }, label),
+        )
+        return () => control.unmount()
+      },
+    )
     return () => lifetime.abort()
   }, [root, registry, options])
 }

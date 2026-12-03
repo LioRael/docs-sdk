@@ -6,5 +6,7 @@ export async function GET(request: Request) {
   if (!id || id.length > 300) return facts.response(null, { status: 400 })
   const fact = await facts.resolveFact(id)
   if (fact.status !== "exact") return facts.response(null, { status: 404 })
-  return facts.response(JSON.stringify(fact.value), { headers: { "content-type": "application/json; charset=utf-8" } })
+  return facts.response(JSON.stringify(fact.value), {
+    headers: { "content-type": "application/json; charset=utf-8" },
+  })
 }

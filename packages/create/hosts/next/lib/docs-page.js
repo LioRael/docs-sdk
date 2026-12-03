@@ -6,6 +6,12 @@ export { docs } from "./docs.js"
 
 export function renderDocsPage(page) {
   if (!page) notFound()
-  return <DocsPage page={page} siteTitle="{{name}}" link={Link}
-    search={<SearchDialog endpoint="/api/search" />} />
+  return (
+    <DocsPage
+      page={page}
+      siteTitle="{{name}}"
+      link={Link}
+      search={<SearchDialog endpoint="/api/search" />}
+    />
+  )
 }

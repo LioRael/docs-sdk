@@ -4,51 +4,116 @@ import { execFileSync, spawnSync } from "node:child_process"
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { formatDiagnostics, formatResult, outputFormat, plain, withoutOutputFlags } from "../packages/cli/src/human.ts"
+import {
+  formatDiagnostics,
+  formatResult,
+  outputFormat,
+  plain,
+  withoutOutputFlags,
+} from "../packages/cli/src/human.ts"
 
 test("a terminal gets text and a pipe gets JSON unless a flag chooses", () => {
   assert.equal(outputFormat([], true), "text")
   assert.equal(outputFormat([], false), "json")
   assert.equal(outputFormat(["--json"], true), "json")
   assert.equal(outputFormat(["--format", "text"], false), "text")
-  assert.equal(outputFormat(["--format", "markdown"], false), "json", "impact keeps its own --format markdown")
+  assert.equal(
+    outputFormat(["--format", "markdown"], false),
+    "json",
+    "impact keeps its own --format markdown",
+  )
   assert.deepEqual(withoutOutputFlags(["q", "--json", "--format", "text"]), ["q"])
   assert.deepEqual(withoutOutputFlags(["--format", "markdown"]), ["--format", "markdown"])
 })
 
-test("check findings read as severity, contract, location, message and entity, errors first and waived last", async t => {
+test("check findings read as severity, contract, location, message and entity, errors first and waived last", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-human-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await writeFile(join(root, "button.tsx"), "export interface Props {\n  label: string\n}\n")
-  const text = formatResult("check", { status: "fail", checked: 3, summary: { errors: 1, warnings: 1, waived: 1 }, findings: [
-    { contract: "component-has-example", severity: "warning", entity: "component:ui/button", message: "No example.", evidence: [] },
-    { contract: "prop-has-description", severity: "error", entity: "prop:ui/button#label", message: "The prop has no description.",
-      evidence: [{ source: "button.tsx", range: { start: 2, end: 2 } }] },
-    { contract: "component-has-example", severity: "warning", entity: "component:ui/internal", message: "No example.", waived: "Not public.", evidence: [] },
-  ] }, root, plain)
-  assert.equal(text, [
-    "error prop-has-description  button.tsx:2\n  The prop has no description.\n  2 |   label: string\n  prop:ui/button#label",
-    "warning component-has-example\n  No example.\n  component:ui/button",
-    "waived component-has-example\n  No example.\n  component:ui/internal\n  Waived: Not public.",
-    "✗ Checked 3 facts: 1 error, 1 warning, 1 waived.",
-  ].join("\n\n") + "\n")
-  assert.equal(formatResult("search", { results: [] }, root, plain), undefined, "commands without a text form print JSON")
-  assert.equal(formatDiagnostics([{ code: "DOCS_X", severity: "error", message: "Broken.", source: "missing.md", line: 4 }], root, plain),
-    "error DOCS_X  missing.md:4\n  Broken.\n", "an unreadable file still names its location")
+  const text = formatResult(
+    "check",
+    {
+      status: "fail",
+      checked: 3,
+      summary: { errors: 1, warnings: 1, waived: 1 },
+      findings: [
+        {
+          contract: "component-has-example",
+          severity: "warning",
+          entity: "component:ui/button",
+          message: "No example.",
+          evidence: [],
+        },
+        {
+          contract: "prop-has-description",
+          severity: "error",
+          entity: "prop:ui/button#label",
+          message: "The prop has no description.",
+          evidence: [{ source: "button.tsx", range: { start: 2, end: 2 } }],
+        },
+        {
+          contract: "component-has-example",
+          severity: "warning",
+          entity: "component:ui/internal",
+          message: "No example.",
+          waived: "Not public.",
+          evidence: [],
+        },
+      ],
+    },
+    root,
+    plain,
+  )
+  assert.equal(
+    text,
+    [
+      "error prop-has-description  button.tsx:2\n  The prop has no description.\n  2 |   label: string\n  prop:ui/button#label",
+      "warning component-has-example\n  No example.\n  component:ui/button",
+      "waived component-has-example\n  No example.\n  component:ui/internal\n  Waived: Not public.",
+      "✗ Checked 3 facts: 1 error, 1 warning, 1 waived.",
+    ].join("\n\n") + "\n",
+  )
+  assert.equal(
+    formatResult("search", { results: [] }, root, plain),
+    undefined,
+    "commands without a text form print JSON",
+  )
+  assert.equal(
+    formatDiagnostics(
+      [{ code: "DOCS_X", severity: "error", message: "Broken.", source: "missing.md", line: 4 }],
+      root,
+      plain,
+    ),
+    "error DOCS_X  missing.md:4\n  Broken.\n",
+    "an unreadable file still names its location",
+  )
 })
 
-test("the CLI prints readable errors on request and keeps JSON in a pipe", async t => {
+test("the CLI prints readable errors on request and keeps JSON in a pipe", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-human-cli-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await writeFile(join(root, "package.json"), '{"type":"module"}')
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/pages/guide/a.md"), "# A\n\nSee [missing](/guide/nope/).\n")
-  const cli = (...args: string[]) => spawnSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "validate", "--root", root, ...args], { encoding: "utf8" })
+  const cli = (...args: string[]) =>
+    spawnSync(
+      process.execPath,
+      [resolve("packages/cli/dist/cli.js"), "validate", "--root", root, ...args],
+      { encoding: "utf8" },
+    )
   const text = cli("--format", "text")
   assert.equal(text.status, 1)
-  assert.equal(text.stderr, "error DOCS_REFERENCE_UNKNOWN  content/pages/guide/a.md:3\n  Unresolved documentation link /guide/nope/.\n  3 | See [missing](/guide/nope/).\n")
+  assert.equal(
+    text.stderr,
+    "error DOCS_REFERENCE_UNKNOWN  content/pages/guide/a.md:3\n  Unresolved documentation link /guide/nope/.\n  3 | See [missing](/guide/nope/).\n",
+  )
   const piped = cli()
   assert.equal(piped.status, 1)
   assert.equal(JSON.parse(piped.stderr).diagnostics[0].code, "DOCS_REFERENCE_UNKNOWN")
-  assert.match(execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "--help"], { encoding: "utf8" }), /^Usage: docs <command>/)
+  assert.match(
+    execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "--help"], {
+      encoding: "utf8",
+    }),
+    /^Usage: docs <command>/,
+  )
 })

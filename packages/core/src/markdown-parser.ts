@@ -7,10 +7,14 @@ const createParser = () => unified().use(remarkParse).use(remarkGfm)
 export const markdownParser = /* @__PURE__ */ createParser()
 
 /** The same visible words are used whether the producer still owns the tree or the index parses emitted Markdown. */
-export function visibleMarkdownText(tree: ReturnType<typeof markdownParser.parse>, includeCode: boolean) {
+export function visibleMarkdownText(
+  tree: ReturnType<typeof markdownParser.parse>,
+  includeCode: boolean,
+) {
   const words: string[] = []
-  function visit(node: typeof tree.children[number]) {
-    if (node.type === "text" || node.type === "inlineCode" || includeCode && node.type === "code") words.push(node.value)
+  function visit(node: (typeof tree.children)[number]) {
+    if (node.type === "text" || node.type === "inlineCode" || (includeCode && node.type === "code"))
+      words.push(node.value)
     else if (node.type === "image" || node.type === "imageReference") words.push(node.alt ?? "")
     else if ("children" in node) node.children.forEach(visit)
   }
@@ -22,10 +26,14 @@ export function visibleMarkdownText(tree: ReturnType<typeof markdownParser.parse
 export function headingPositions(markdown: string) {
   return treeHeadingPositions(markdownParser.parse(markdown), 0)
 }
-export function treeHeadingPositions(tree: ReturnType<typeof markdownParser.parse>, leadingLines: number) {
+export function treeHeadingPositions(
+  tree: ReturnType<typeof markdownParser.parse>,
+  leadingLines: number,
+) {
   const positions: { line: number; depth: number }[] = []
   function visit(node: ReturnType<typeof markdownParser.parse>["children"][number]) {
-    if (node.type === "heading" && node.position) positions.push({ line: node.position.start.line - 1 - leadingLines, depth: node.depth })
+    if (node.type === "heading" && node.position)
+      positions.push({ line: node.position.start.line - 1 - leadingLines, depth: node.depth })
     else if ("children" in node) node.children.forEach(visit)
   }
   tree.children.forEach(visit)
@@ -33,18 +41,33 @@ export function treeHeadingPositions(tree: ReturnType<typeof markdownParser.pars
 }
 
 /** Keep parse evidence only as long as the compiled projection is reachable. Disk-loaded projections parse on demand. */
-export const projectedHeadings = new WeakMap<readonly unknown[], { text: string; positions: ReturnType<typeof headingPositions>; words: { include: string; exclude: string } }>()
+export const projectedHeadings = new WeakMap<
+  readonly unknown[],
+  {
+    text: string
+    positions: ReturnType<typeof headingPositions>
+    words: { include: string; exclude: string }
+  }
+>()
 
 /** Map rendered anchors to whole-line ranges in the exact emitted section text. */
-export function headingRanges(markdown: string, section: {
-  title?: string
-  headings?: readonly unknown[]
-  headingIndexes?: { count: number; indexes: number[] }
-}, locate = headingPositions): [number, number][] {
+export function headingRanges(
+  markdown: string,
+  section: {
+    title?: string
+    headings?: readonly unknown[]
+    headingIndexes?: { count: number; indexes: number[] }
+  },
+  locate = headingPositions,
+): [number, number][] {
   const positions = locate(markdown).slice(section.title ? 1 : 0)
   if (positions.length !== (section.headingIndexes?.count ?? section.headings?.length)) return []
   const lineStarts = [0]
-  for (let offset = markdown.indexOf("\n"); offset !== -1; offset = markdown.indexOf("\n", offset + 1))
+  for (
+    let offset = markdown.indexOf("\n");
+    offset !== -1;
+    offset = markdown.indexOf("\n", offset + 1)
+  )
     lineStarts.push(offset + 1)
   const ranges: [number, number][] = []
   const ancestors: number[] = []
@@ -55,5 +78,5 @@ export function headingRanges(markdown: string, section: {
     ranges.push([start, markdown.length])
     ancestors.push(index)
   }
-  return section.headingIndexes?.indexes.map(index => ranges[index]!) ?? ranges
+  return section.headingIndexes?.indexes.map((index) => ranges[index]!) ?? ranges
 }

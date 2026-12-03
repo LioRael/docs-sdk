@@ -31,9 +31,13 @@ function prompt(layer: typeof goal.default, existing: boolean) {
       ? "Inspect this repository, its package manager, installed versions and existing docs. Preserve its working routes, scripts and AGENTS.md."
       : "Use a new directory. Check the available release and install only what this task requires.",
     "Start with the official docs-sdk Skill from the matching npm CLI package. Read node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md and follow the relevant reference. If the CLI is not installed, inspect the matching @docs-sdk-dev/cli npm tarball in a temporary directory. If that release has no Skill, use its bundled docs, README and public types.",
-    layer === "Site" && !existing ? "Scaffold with npm create docs-sdk@latest handbook, then run the generated project scripts." : "",
+    layer === "Site" && !existing
+      ? "Scaffold with npm create docs-sdk@latest handbook, then run the generated project scripts."
+      : "",
     "Use public APIs from that version. Report the checks you ran, the files changed and how to try the result.",
-  ].filter(Boolean).join("\n\n")
+  ]
+    .filter(Boolean)
+    .join("\n\n")
 }
 
 export default defineTemplate({
@@ -42,7 +46,7 @@ export default defineTemplate({
       title: "What are you building?",
       content: content.tabs({
         bind: goal,
-        items: goalChoices.map(value => ({
+        items: goalChoices.map((value) => ({
           value,
           label: goals[value].label,
           content: content.paragraph(goals[value].summary),
@@ -53,16 +57,18 @@ export default defineTemplate({
       title: "Copy the task",
       content: content.tabs({
         bind: project,
-        items: ({ context }) => context.options(project).map(label => ({
-          value: label,
-          label,
-          content: content.code(prompt(context.get(goal), label === "Existing project"), "text"),
-        })),
+        items: ({ context }) =>
+          context.options(project).map((label) => ({
+            value: label,
+            label,
+            content: content.code(prompt(context.get(goal), label === "Existing project"), "text"),
+          })),
       }),
     },
     manual: {
       title: "Set up manually",
-      content: "Follow [Installation](/get-started/installation/) for setup, [Deploy a site](/site/deploy/) for static hosting or Site SSR, or [Render a guide on the server](/framework/rendering/#render-a-guide-on-the-server) for an application-owned route.",
+      content:
+        "Follow [Installation](/get-started/installation/) for setup, [Deploy a site](/site/deploy/) for static hosting or Site SSR, or [Render a guide on the server](/framework/rendering/#render-a-guide-on-the-server) for an application-owned route.",
     },
   },
 })

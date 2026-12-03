@@ -14,14 +14,18 @@ export interface CachedSource {
 
 /** A successful build replaces one generation. Concurrent or abandoned builds never share pending writes. */
 export function createSourceCache() {
-  let generation = 0, hits = 0, loads = 0
+  let generation = 0,
+    hits = 0,
+    loads = 0
   let committed = new Map<string, CachedSource>()
   return {
     stats: () => ({ hits, loads }),
     begin() {
       const token = ++generation
-      const previous = committed, next = new Map<string, CachedSource>()
-      let reused = 0, extracted = 0
+      const previous = committed,
+        next = new Map<string, CachedSource>()
+      let reused = 0,
+        extracted = 0
       return {
         get: (key: string) => previous.get(key),
         save(key: string, value: CachedSource, hit: boolean) {
@@ -41,4 +45,7 @@ export function createSourceCache() {
   }
 }
 export type SourceCacheTransaction = ReturnType<ReturnType<typeof createSourceCache>["begin"]>
-export interface SourceReuse { cache: SourceCacheTransaction; hostRevision: string }
+export interface SourceReuse {
+  cache: SourceCacheTransaction
+  hostRevision: string
+}

@@ -1,1 +1,494 @@
-{"type":"command_catalog","schema_version":1,"commands":[{"path":["cache","path"],"workflow":"lenso/cache-path","about":"Show the per-user shared cache directory","provider":"lenso","arguments":[],"provider_version":null,"cli_input_schema":{"properties":{},"type":"object"},"contract":null},{"path":["config"],"workflow":"lenso/config","about":"Inspect the root declaration without loading extensions","provider":"lenso","arguments":[],"provider_version":null,"cli_input_schema":{"properties":{},"type":"object"},"contract":null},{"path":["ext","add"],"workflow":"lenso/ext-add","about":"Add an extension and review its dependency tree and grants","provider":"lenso","arguments":[{"name":"extension","help":"Official name, @namespace/name, or explicit source","positional":true,"kind":"text"},{"name":"id","help":"Provider ID for explicit sources","positional":false,"kind":"text"},{"name":"constraint","help":"Semantic version requirement","positional":false,"kind":"text"},{"name":"token-env","help":"Explicit GitHub credential environment variable","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"constraint":{"description":"Semantic version requirement","type":"string"},"extension":{"description":"Official name, @namespace/name, or explicit source","type":"string"},"id":{"description":"Provider ID for explicit sources","type":"string"},"token-env":{"description":"Explicit GitHub credential environment variable","type":"string"}},"type":"object"},"contract":null},{"path":["ext","configure"],"workflow":"lenso/ext-configure","about":"Review configuration and grants for an installed extension","provider":"lenso","arguments":[{"name":"extension","help":"Installed provider ID","positional":true,"kind":"text"},{"name":"token-env","help":"Explicit GitHub credential environment variable","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"extension":{"description":"Installed provider ID","type":"string"},"token-env":{"description":"Explicit GitHub credential environment variable","type":"string"}},"type":"object"},"contract":null},{"path":["ext","remove"],"workflow":"lenso/ext-remove","about":"Remove a direct extension selection","provider":"lenso","arguments":[{"name":"extension","help":"Provider ID","positional":true,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"extension":{"description":"Provider ID","type":"string"}},"type":"object"},"contract":null},{"path":["ext","tree"],"workflow":"lenso/ext-tree","about":"Show resolved extensions and dependency edges","provider":"lenso","arguments":[],"provider_version":null,"cli_input_schema":{"properties":{},"type":"object"},"contract":null},{"path":["init"],"workflow":"lenso/init","about":"Configure Lenso in an existing project","provider":"lenso","arguments":[{"name":"preset","help":"Official name or preset manifest URL/path","positional":false,"kind":"text"},{"name":"token-env","help":"Explicit GitHub credential environment variable","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"preset":{"description":"Official name or preset manifest URL/path","type":"string"},"token-env":{"description":"Explicit GitHub credential environment variable","type":"string"}},"type":"object"},"contract":null},{"path":["migrate"],"workflow":"lenso/migrate","about":"Migrate experimental .lenso/project.json installations","provider":"lenso","arguments":[],"provider_version":null,"cli_input_schema":{"properties":{},"type":"object"},"contract":null},{"path":["new"],"workflow":"lenso/new","about":"Create a project from an optional preset","provider":"lenso","arguments":[{"name":"directory","help":"New project directory","positional":true,"kind":"text"},{"name":"preset","help":"Official name or preset manifest URL/path","positional":false,"kind":"text"},{"name":"token-env","help":"Explicit GitHub credential environment variable","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"directory":{"description":"New project directory","type":"string"},"preset":{"description":"Official name or preset manifest URL/path","type":"string"},"token-env":{"description":"Explicit GitHub credential environment variable","type":"string"}},"type":"object"},"contract":null},{"path":["package"],"workflow":"lenso/package","about":"Build release assets from a prebuilt local extension","provider":"lenso","arguments":[{"name":"id","help":"Author package ID from lenso.registry.toml","positional":false,"kind":"text"},{"name":"out","help":"Output directory relative to the project (default dist/lenso)","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"id":{"description":"Author package ID from lenso.registry.toml","type":"string"},"out":{"description":"Output directory relative to the project (default dist/lenso)","type":"string"}},"type":"object"},"contract":null},{"path":["preset","apply"],"workflow":"lenso/preset-apply","about":"Apply a versioned extension composition","provider":"lenso","arguments":[{"name":"preset","help":"Official name or preset manifest URL/path","positional":true,"kind":"text"},{"name":"token-env","help":"Explicit GitHub credential environment variable","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"preset":{"description":"Official name or preset manifest URL/path","type":"string"},"token-env":{"description":"Explicit GitHub credential environment variable","type":"string"}},"type":"object"},"contract":null},{"path":["preset","remove"],"workflow":"lenso/preset-remove","about":"Remove a preset selection while keeping shared packages","provider":"lenso","arguments":[{"name":"preset","help":"Preset identity or official short name","positional":true,"kind":"text"}],"provider_version":null,"cli_input_schema":{"properties":{"preset":{"description":"Preset identity or official short name","type":"string"}},"type":"object"},"contract":null},{"path":["publish"],"workflow":"lenso/publish","about":"Package, verify and publish an extension to GitHub Releases","provider":"lenso","arguments":[{"name":"github","help":"Publish through GitHub Releases","positional":false,"kind":"flag"},{"name":"repo","help":"Target owner/repo (defaults to GITHUB_REPOSITORY in Actions)","positional":false,"kind":"text"},{"name":"id","help":"Author package ID from lenso.registry.toml","positional":false,"kind":"text"},{"name":"target","help":"Remote target ref/commit (Actions GITHUB_SHA or HEAD by default)","positional":false,"kind":"text"},{"name":"out","help":"Prepared artifact directory relative to the project","positional":false,"kind":"text"},{"name":"api","help":"Explicit compatible GitHub API base","positional":false,"kind":"text"},{"name":"token-env","help":"Credential environment variable (otherwise GH_TOKEN or GITHUB_TOKEN)","positional":false,"kind":"text"},{"name":"draft","help":"Upload and verify assets, leaving the release as a draft","positional":false,"kind":"flag"},{"name":"dry-run","help":"Prepare and validate local assets without GitHub requests","positional":false,"kind":"flag"}],"provider_version":null,"cli_input_schema":{"properties":{"api":{"description":"Explicit compatible GitHub API base","type":"string"},"draft":{"description":"Upload and verify assets, leaving the release as a draft","type":"boolean"},"dry-run":{"description":"Prepare and validate local assets without GitHub requests","type":"boolean"},"github":{"description":"Publish through GitHub Releases","type":"boolean"},"id":{"description":"Author package ID from lenso.registry.toml","type":"string"},"out":{"description":"Prepared artifact directory relative to the project","type":"string"},"repo":{"description":"Target owner/repo (defaults to GITHUB_REPOSITORY in Actions)","type":"string"},"target":{"description":"Remote target ref/commit (Actions GITHUB_SHA or HEAD by default)","type":"string"},"token-env":{"description":"Credential environment variable (otherwise GH_TOKEN or GITHUB_TOKEN)","type":"string"}},"type":"object"},"contract":null},{"path":["self","update"],"workflow":"lenso/self-update","about":"Update the native CLI executable","provider":"lenso","arguments":[{"name":"check","help":"Check for an update without changing files","positional":false,"kind":"flag"},{"name":"version","help":"Install an exact release version (permits downgrade)","positional":false,"kind":"text"},{"name":"adopt","help":"Take ownership of an unmanaged executable","positional":false,"kind":"flag"}],"provider_version":null,"cli_input_schema":{"properties":{"adopt":{"description":"Take ownership of an unmanaged executable","type":"boolean"},"check":{"description":"Check for an update without changing files","type":"boolean"},"version":{"description":"Install an exact release version (permits downgrade)","type":"string"}},"type":"object"},"contract":null},{"path":["update"],"workflow":"lenso/update","about":"Refresh dependency pins from declared sources","provider":"lenso","arguments":[],"provider_version":null,"cli_input_schema":{"properties":{},"type":"object"},"contract":null}]}
+{
+  "type": "command_catalog",
+  "schema_version": 1,
+  "commands": [
+    {
+      "path": ["cache", "path"],
+      "workflow": "lenso/cache-path",
+      "about": "Show the per-user shared cache directory",
+      "provider": "lenso",
+      "arguments": [],
+      "provider_version": null,
+      "cli_input_schema": { "properties": {}, "type": "object" },
+      "contract": null
+    },
+    {
+      "path": ["config"],
+      "workflow": "lenso/config",
+      "about": "Inspect the root declaration without loading extensions",
+      "provider": "lenso",
+      "arguments": [],
+      "provider_version": null,
+      "cli_input_schema": { "properties": {}, "type": "object" },
+      "contract": null
+    },
+    {
+      "path": ["ext", "add"],
+      "workflow": "lenso/ext-add",
+      "about": "Add an extension and review its dependency tree and grants",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "extension",
+          "help": "Official name, @namespace/name, or explicit source",
+          "positional": true,
+          "kind": "text"
+        },
+        {
+          "name": "id",
+          "help": "Provider ID for explicit sources",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "constraint",
+          "help": "Semantic version requirement",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Explicit GitHub credential environment variable",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "constraint": { "description": "Semantic version requirement", "type": "string" },
+          "extension": {
+            "description": "Official name, @namespace/name, or explicit source",
+            "type": "string"
+          },
+          "id": { "description": "Provider ID for explicit sources", "type": "string" },
+          "token-env": {
+            "description": "Explicit GitHub credential environment variable",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["ext", "configure"],
+      "workflow": "lenso/ext-configure",
+      "about": "Review configuration and grants for an installed extension",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "extension",
+          "help": "Installed provider ID",
+          "positional": true,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Explicit GitHub credential environment variable",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "extension": { "description": "Installed provider ID", "type": "string" },
+          "token-env": {
+            "description": "Explicit GitHub credential environment variable",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["ext", "remove"],
+      "workflow": "lenso/ext-remove",
+      "about": "Remove a direct extension selection",
+      "provider": "lenso",
+      "arguments": [
+        { "name": "extension", "help": "Provider ID", "positional": true, "kind": "text" }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": { "extension": { "description": "Provider ID", "type": "string" } },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["ext", "tree"],
+      "workflow": "lenso/ext-tree",
+      "about": "Show resolved extensions and dependency edges",
+      "provider": "lenso",
+      "arguments": [],
+      "provider_version": null,
+      "cli_input_schema": { "properties": {}, "type": "object" },
+      "contract": null
+    },
+    {
+      "path": ["init"],
+      "workflow": "lenso/init",
+      "about": "Configure Lenso in an existing project",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "preset",
+          "help": "Official name or preset manifest URL/path",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Explicit GitHub credential environment variable",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "preset": {
+            "description": "Official name or preset manifest URL/path",
+            "type": "string"
+          },
+          "token-env": {
+            "description": "Explicit GitHub credential environment variable",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["migrate"],
+      "workflow": "lenso/migrate",
+      "about": "Migrate experimental .lenso/project.json installations",
+      "provider": "lenso",
+      "arguments": [],
+      "provider_version": null,
+      "cli_input_schema": { "properties": {}, "type": "object" },
+      "contract": null
+    },
+    {
+      "path": ["new"],
+      "workflow": "lenso/new",
+      "about": "Create a project from an optional preset",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "directory",
+          "help": "New project directory",
+          "positional": true,
+          "kind": "text"
+        },
+        {
+          "name": "preset",
+          "help": "Official name or preset manifest URL/path",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Explicit GitHub credential environment variable",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "directory": { "description": "New project directory", "type": "string" },
+          "preset": {
+            "description": "Official name or preset manifest URL/path",
+            "type": "string"
+          },
+          "token-env": {
+            "description": "Explicit GitHub credential environment variable",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["package"],
+      "workflow": "lenso/package",
+      "about": "Build release assets from a prebuilt local extension",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "id",
+          "help": "Author package ID from lenso.registry.toml",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "out",
+          "help": "Output directory relative to the project (default dist/lenso)",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "id": { "description": "Author package ID from lenso.registry.toml", "type": "string" },
+          "out": {
+            "description": "Output directory relative to the project (default dist/lenso)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["preset", "apply"],
+      "workflow": "lenso/preset-apply",
+      "about": "Apply a versioned extension composition",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "preset",
+          "help": "Official name or preset manifest URL/path",
+          "positional": true,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Explicit GitHub credential environment variable",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "preset": {
+            "description": "Official name or preset manifest URL/path",
+            "type": "string"
+          },
+          "token-env": {
+            "description": "Explicit GitHub credential environment variable",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["preset", "remove"],
+      "workflow": "lenso/preset-remove",
+      "about": "Remove a preset selection while keeping shared packages",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "preset",
+          "help": "Preset identity or official short name",
+          "positional": true,
+          "kind": "text"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "preset": { "description": "Preset identity or official short name", "type": "string" }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["publish"],
+      "workflow": "lenso/publish",
+      "about": "Package, verify and publish an extension to GitHub Releases",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "github",
+          "help": "Publish through GitHub Releases",
+          "positional": false,
+          "kind": "flag"
+        },
+        {
+          "name": "repo",
+          "help": "Target owner/repo (defaults to GITHUB_REPOSITORY in Actions)",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "id",
+          "help": "Author package ID from lenso.registry.toml",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "target",
+          "help": "Remote target ref/commit (Actions GITHUB_SHA or HEAD by default)",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "out",
+          "help": "Prepared artifact directory relative to the project",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "api",
+          "help": "Explicit compatible GitHub API base",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "token-env",
+          "help": "Credential environment variable (otherwise GH_TOKEN or GITHUB_TOKEN)",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "draft",
+          "help": "Upload and verify assets, leaving the release as a draft",
+          "positional": false,
+          "kind": "flag"
+        },
+        {
+          "name": "dry-run",
+          "help": "Prepare and validate local assets without GitHub requests",
+          "positional": false,
+          "kind": "flag"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "api": { "description": "Explicit compatible GitHub API base", "type": "string" },
+          "draft": {
+            "description": "Upload and verify assets, leaving the release as a draft",
+            "type": "boolean"
+          },
+          "dry-run": {
+            "description": "Prepare and validate local assets without GitHub requests",
+            "type": "boolean"
+          },
+          "github": { "description": "Publish through GitHub Releases", "type": "boolean" },
+          "id": { "description": "Author package ID from lenso.registry.toml", "type": "string" },
+          "out": {
+            "description": "Prepared artifact directory relative to the project",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Target owner/repo (defaults to GITHUB_REPOSITORY in Actions)",
+            "type": "string"
+          },
+          "target": {
+            "description": "Remote target ref/commit (Actions GITHUB_SHA or HEAD by default)",
+            "type": "string"
+          },
+          "token-env": {
+            "description": "Credential environment variable (otherwise GH_TOKEN or GITHUB_TOKEN)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["self", "update"],
+      "workflow": "lenso/self-update",
+      "about": "Update the native CLI executable",
+      "provider": "lenso",
+      "arguments": [
+        {
+          "name": "check",
+          "help": "Check for an update without changing files",
+          "positional": false,
+          "kind": "flag"
+        },
+        {
+          "name": "version",
+          "help": "Install an exact release version (permits downgrade)",
+          "positional": false,
+          "kind": "text"
+        },
+        {
+          "name": "adopt",
+          "help": "Take ownership of an unmanaged executable",
+          "positional": false,
+          "kind": "flag"
+        }
+      ],
+      "provider_version": null,
+      "cli_input_schema": {
+        "properties": {
+          "adopt": {
+            "description": "Take ownership of an unmanaged executable",
+            "type": "boolean"
+          },
+          "check": {
+            "description": "Check for an update without changing files",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "Install an exact release version (permits downgrade)",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "contract": null
+    },
+    {
+      "path": ["update"],
+      "workflow": "lenso/update",
+      "about": "Refresh dependency pins from declared sources",
+      "provider": "lenso",
+      "arguments": [],
+      "provider_version": null,
+      "cli_input_schema": { "properties": {}, "type": "object" },
+      "contract": null
+    }
+  ]
+}

@@ -12,18 +12,27 @@ export async function packagedDocs(root: string) {
   const web = resolve(root, "apps/web")
   const snapshot = await capture(web)
   const documents = await project(snapshot, await loadProject(web, snapshot)).compile()
-  const paths = new Map(documents.map(doc => [doc.route, doc.route.slice(1, -1) + ".md"]))
+  const paths = new Map(documents.map((doc) => [doc.route, doc.route.slice(1, -1) + ".md"]))
   const files = new Map<string, string>()
-  const index = [`# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`, "",
-    "Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.", ""]
+  const index = [
+    `# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`,
+    "",
+    "Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.",
+    "",
+  ]
   const titles = pageTitles(snapshot)
   let currentGroup = ""
   for (const doc of documents) {
     const path = paths.get(doc.route)!
-    const local = documentMarkdown(doc).replace(/\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g, (original, route, fragment = "") => {
-      const target = paths.get(route)
-      return target ? "](" + posix.relative(posix.dirname(path), target) + fragment + ")" : original
-    })
+    const local = documentMarkdown(doc).replace(
+      /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
+      (original, route, fragment = "") => {
+        const target = paths.get(route)
+        return target
+          ? "](" + posix.relative(posix.dirname(path), target) + fragment + ")"
+          : original
+      },
+    )
     files.set(path, local)
     const group = doc.identity.scope.split("/")[0]!
     if (group !== currentGroup) {
@@ -51,12 +60,23 @@ export async function packageGuides(root: string) {
     const source = join(stage, "source")
     const installation = files.get("get-started/installation.md")
     if (!installation) throw new Error("Missing official installation guide.")
-    await writeText(source, "package.json", JSON.stringify({ name: manifest.name, version: manifest.version }))
-    const portable = installation.replace(/\]\(([^):#\s]+)\.md(#[^)]+)?\)/g, (_, target, hash = "") =>
-      "](" + new URL(target + "/" + hash, "https://docs-sdk.dev/get-started/").href + ")")
+    await writeText(
+      source,
+      "package.json",
+      JSON.stringify({ name: manifest.name, version: manifest.version }),
+    )
+    const portable = installation.replace(
+      /\]\(([^):#\s]+)\.md(#[^)]+)?\)/g,
+      (_, target, hash = "") =>
+        "](" + new URL(target + "/" + hash, "https://docs-sdk.dev/get-started/").href + ")",
+    )
     await writeText(source, "content/pages/get-started/installation.md", portable)
     const docs = join(stage, "docs")
-    const release = await publishDocumentation({ root: source, output: docs, exports: { installation: { scope: "get-started", id: "installation" } } })
+    const release = await publishDocumentation({
+      root: source,
+      output: docs,
+      exports: { installation: { scope: "get-started", id: "installation" } },
+    })
     for (const [path, text] of files) await writeText(docs, path, text)
     const skills = join(stage, "skills")
     for (const entry of await readdir(join(root, "skills"), { withFileTypes: true })) {
@@ -74,9 +94,22 @@ export async function packageGuides(root: string) {
       await rm(join(cli, dir), { recursive: true, force: true })
       await cp(join(stage, dir), join(cli, dir), { recursive: true })
     }
-    await writeText(cli, "package.json", JSON.stringify({ ...manifest, docsSdk: {
-      schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision,
-    } }, null, 2) + "\n")
+    await writeText(
+      cli,
+      "package.json",
+      JSON.stringify(
+        {
+          ...manifest,
+          docsSdk: {
+            schemaVersion: 1,
+            distribution: "embedded",
+            inventoryRevision: release.inventoryRevision,
+          },
+        },
+        null,
+        2,
+      ) + "\n",
+    )
     return { guides: files.size - 1, inventory: release.inventoryRevision }
   } finally {
     await rm(stage, { recursive: true, force: true })

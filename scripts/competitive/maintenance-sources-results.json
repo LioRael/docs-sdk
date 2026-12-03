@@ -232,14 +232,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "3b4fda6e4c40d16cf7794a9698a518222e1897f6cfa98f33164de80f9e828492"
     },
@@ -338,14 +331,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "7f6bb8e449dfaf40f0bc923439809639d3dc4b5eec10fcf589ff60093e474ae4"
     },
@@ -411,14 +397,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "874b5f3f3f87bea08b5db75a1e8b446f367e499634b63a57d20abcfc196c9463"
     },
@@ -517,14 +496,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "2dbfeef360c9e35a7aebe44ba0dc82db4cb121cd00239e5bf64b12c22092f38a"
     },
@@ -590,17 +562,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "d5203c493313e4ca5610dff235d73defa9901ab22ee8ab78549e072136aebeb6"
     },
@@ -699,14 +661,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "5d2262f115d71a09b3dada8164c69bf09692f9a8c5b58fbb81e39134513db1c7"
     },
@@ -772,14 +727,7 @@
           "reasoning_output_tokens": 0
         }
       ],
-      "contextCalls": [
-        [
-          "batch"
-        ],
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["batch"], ["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "dc4be867a08723449f2433ea66c5cd32e780ca2ebeb4b6eb384ab69f4e9c87f5"
     },

@@ -2,13 +2,17 @@ import type { DeliveryAdapter } from "./publication-targets.js"
 
 /** A separate experimental tool page. The ordinary documentation pages do not reference its scripts. */
 export function webMcp(): DeliveryAdapter {
-  return { id: "webmcp", version: "1", requires: ["markdown"], async deliver() {
-    return {
-      "index.html": `<!doctype html><html lang="en"><meta charset="utf-8"><title>Documentation tools</title>
+  return {
+    id: "webmcp",
+    version: "1",
+    requires: ["markdown"],
+    async deliver() {
+      return {
+        "index.html": `<!doctype html><html lang="en"><meta charset="utf-8"><title>Documentation tools</title>
 <h1>Documentation tools</h1><p id="status">Read the published documentation below.</p>
 <a href="../../llms.txt">Documentation index</a> · <a href="../../llms-full.txt">Full Markdown</a>
 <script type="module" src="./start.js"></script></html>`,
-      "start.js": `const context = document.modelContext
+        "start.js": `const context = document.modelContext
 if (typeof context?.registerTool === "function") {
   const ready = import("./tools.js").then(module => module.register(context))
   context.waitForToolsUntil?.(ready)
@@ -16,7 +20,7 @@ if (typeof context?.registerTool === "function") {
     .catch(() => { document.querySelector("#status").textContent = "Browser tools are unavailable. Use the documentation links below." })
 }
 `,
-      "tools.js": `const root = new URL("../../", import.meta.url)
+        "tools.js": `const root = new URL("../../", import.meta.url)
 async function load(path) {
   const url = new URL(path, root)
   if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) throw new Error("Invalid publication path.")
@@ -39,6 +43,7 @@ export async function register(context) {
   })
 }
 `,
-    }
-  } }
+      }
+    },
+  }
 }
