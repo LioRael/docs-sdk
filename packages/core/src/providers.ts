@@ -2,6 +2,7 @@ import { createExtractionSession } from "./extraction.js"
 import type { FileSource } from "./source-reference.js"
 import { DocsError, type ReadSource } from "./model.js"
 import { factPayload, variantId, type EntityInput, type RelationContribution } from "./semantic.js"
+import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 
 export { type ProviderDiagnostic, type ProviderDeclaration, type ProviderOutputKind, type ProviderReceipt } from "@docs-sdk-dev/reader"
 import { providerOutputKinds, type ProviderDiagnostic, type ProviderDeclaration, type ProviderReceipt } from "@docs-sdk-dev/reader"
@@ -9,7 +10,7 @@ export function isProviderAssetPath(path: string) {
   return typeof path === "string" && !/[\\:?#%\x00-\x1f]/.test(path) && path.split("/").every(part => part && part !== "." && part !== "..")
 }
 
-export interface ProviderAsset { path: string; bytes: Uint8Array }
+export interface ProviderAsset { path: string; bytes: Uint8Array; access?: AccessRule }
 export interface ProviderOutput {
   /** Bind the exact emitted fact bytes to this provider's input receipt when the host supplies a digest. */
   recordFactRevisions?: boolean
@@ -100,6 +101,7 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
   const relations: RelationContribution[] = []
   const receipts: ProviderReceipt[] = []
   const assets = new Map<string, Uint8Array>()
+  const assetAccess = new Map<string, AccessRules>()
   for (const provider of providers) {
     if (provider.prepare) throw new DocsError("DOCS_PROVIDER_INVALID", "Prepare this provider with a captured file list before collecting it.", { source: provider.id })
     if (!provider.id || !provider.revision || ids.has(provider.id))
@@ -131,11 +133,14 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     if (declaration) verifyProviderOutput(provider.id, declaration, result)
     for (const relation of result.relations ?? []) relations.push(relation)
     for (const entity of result.entities) entities.push(entity)
+    const inheritedAccess = result.entities.flatMap(entity => entity.access ?? [])
     const emitted = (result.assets ?? []).map(asset => {
       if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative asset path and bytes.", { source: provider.id })
       if (assets.has(asset.path)) throw new DocsError("DOCS_PROVIDER_ASSET", `Duplicate provider asset ${asset.path}.`, { source: provider.id })
       const bytes = new Uint8Array(asset.bytes)
       assets.set(asset.path, bytes)
+      const rules = [...inheritedAccess, ...accessRules(asset.access, asset.path)]
+      if (rules.length) assetAccess.set(asset.path, rules)
       return { path: asset.path, bytes: bytes.byteLength, ...(digestAsset && { revision: digestAsset(bytes) }) }
     }).sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
     if (key && !reused) await reuse!.cache.set(provider.id, { key, output: structuredClone(result) })
@@ -149,5 +154,5 @@ export async function runProviders(providers: readonly ContentProvider[], read: 
     receipts.push(receipt)
     session.providers.set(provider.id, { facts: result.entities, receipt, captured: !!declared })
   }
-  return { entities, relations, receipts, assets }
+  return { entities, relations, receipts, assets, assetAccess }
 }

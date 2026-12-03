@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises"
-import { documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
-import { createReader, createSearch, createSemanticReader } from "@docs-sdk-dev/core/reader"
-import type { WebPublication } from "@docs-sdk-dev/node/internal/web-publication"
+import type { AccessDefinition } from "@docs-sdk-dev/core/access"
+import { openWebPublicationView, type WebPublication } from "@docs-sdk-dev/node/internal/web-publication-reader"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import type { DocsPublication } from "./server.js"
 
 /** Reuse only an application-designated public release. Request-authorized loaders can open an independent publication. */
@@ -20,33 +20,22 @@ export function publicPublication(file: string) {
 }
 
 export async function openPublication(file: string): Promise<DocsPublication> {
-  const { manifest, documents, search, semantic, contexts, resources }: WebPublication = JSON.parse(await readFile(file, "utf8"))
-  const pages = new Map(documents.map(page => [page.key, page]))
-  let searcher: ReturnType<typeof createSearch> | undefined
-  let facts: ReturnType<typeof createSemanticReader> | undefined
-  function readDocument(entry: { key: string }): Document {
-    const page = pages.get(entry.key)
-    if (!page) throw new Error("Missing compiled document: " + entry.key)
-    return page
-  }
-  const markdown = new Map<string, () => string>()
-  for (const record of manifest.documents) {
-    markdown.set(record.markdown, () => documentMarkdown(readDocument(record)))
-    for (const section of record.sections) markdown.set(section.markdown, () => {
-      const selected = readDocument(record).sections.find(item => item.id === section.id)
-      if (!selected) throw new Error("Missing compiled section: " + section.id)
-      return sectionMarkdown(selected)
-    })
-  }
-  const reader = createReader(manifest, async path => {
-    const read = markdown.get(path)
-    if (!read) throw new Error("Missing publication Markdown: " + path)
-    return read()
-  })
-  return { manifest, readDocument, reader, readContext: page => contexts && Object.hasOwn(contexts, page.key) ? contexts[page.key] : undefined,
-    ...(resources && { readResource: (path: string) => Object.hasOwn(resources, path) ? resources[path] : undefined }),
-    readMarkdown: page => documentMarkdown(readDocument(page)),
-    search: (text, options) => (searcher ??= createSearch(search)).query(text, options).results,
-    ...(semantic && { resolve: (id, context) => (facts ??= createSemanticReader(semantic)).resolve(id, context) }),
+  const publication: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  return docsPublication(publication)
+}
+
+export function openAccessPublication(file: string, access: AccessDefinition) {
+  return async (request: Request, publicRevision: string): Promise<DocsPublication> =>
+    docsPublication(await openWebPublicationView(file, access, request, publicRevision))
+}
+
+function docsPublication(publication: WebPublication) {
+  return {
+    ...createCompiledPublication(publication),
+    accessRequired: publication.accessRequired === true,
+    async serveMcp(request: Request) {
+      const { servePublicationMcp } = await import("@docs-sdk-dev/node/internal/publication-mcp")
+      return servePublicationMcp(request, publication)
+    },
   }
 }

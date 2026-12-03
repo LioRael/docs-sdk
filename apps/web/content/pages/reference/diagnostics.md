@@ -10,6 +10,9 @@ Start with the failing command and its first located error. `docs diagnostics --
 | --- | --- |
 | `DOCS_LINK_BROKEN` | Resolve the destination as a page, redirect or public file. For a fragment, inspect the headings in the built target edition. |
 | `DOCS_SITE_INVALID` | Read the named configuration field and its expected type in [Site configuration](/reference/api/site-config/). |
+| `DOCS_ACCESS_INVALID` | Inspect the named declaration. Check that an access definition is configured, every policy name exists and any asset URL resolves to an input. |
+| `DOCS_ACCESS_DELIVERY` | The selected output cannot safely serve restricted content. Use a matching [server publication](/site/access/#build-and-deploy). |
+| `DOCS_ACCESS_UNSUPPORTED` | Move the rule to a supported enclosing block, section, template or asset. The compiler reports the unsafe projection. |
 | `DOCS_CONTRACT_FAILED` | Open the named entity and rule. Update its source or the applicable contract policy. |
 | `DOCS_PLAN_STALE` | The reviewed inputs or candidate changed. Generate a new preview, review the differences and apply that revision. |
 | `DOCS_CONTENT_JSON` | Check the reported block, property and line. Native documents require valid JSON and unique block IDs. |

@@ -2,8 +2,11 @@ import type { SourceCollection } from "./authoring.js"
 import { markdownParser } from "./markdown-parser.js"
 import remarkStringify from "remark-stringify"
 import { DocsError } from "./model.js"
+import type { AccessRule } from "./access.js"
 
 export interface LegacyPage {
+  access?: AccessRule
+  editionAccess?: AccessRule
   id: string
   title: string
   /** Original executable MDX, read solely for attribution and revision tracking. */
@@ -66,6 +69,7 @@ export function legacyPages(options: { id: string; pages: readonly LegacyPage[] 
         const markdown = text && page.projectionFormat === "document" ? hostedDocument(text, url) : text
         const subject = "legacy:" + scope + "/" + page.id
         return { id: page.id, title: page.title, dimensions: page.dimensions, source: page.source,
+          ...(page.access !== undefined && { access: page.access }), ...(page.editionAccess !== undefined && { editionAccess: page.editionAccess }),
           data: { title: page.title, url, scripts: page.scripts === true, subject, source: page.projection ?? page.source,
             hasProjection: !!text, markdown: (markdown ? markdown + "\n\n" : "") + "[Open the legacy page](<" + url + ">)" },
           entities: [{ id: subject, type: "legacy", context: page.dimensions, data: { url, scripts: page.scripts === true },

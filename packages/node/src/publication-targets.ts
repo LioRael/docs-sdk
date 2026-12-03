@@ -11,7 +11,7 @@ export interface DeliveryAdapter {
   requires: readonly StandardTarget[]
   deliver(manifest: Readonly<Manifest>, host: { package?: { name: string; version: string }; markdown(document: Identity, section?: string): string | undefined }): Promise<Readonly<Record<string, string | Uint8Array>>>
 }
-export interface PublicationConfig { targets: readonly (StandardTarget | DeliveryAdapter)[] }
+export interface PublicationConfig { targets: readonly (StandardTarget | DeliveryAdapter)[]; access?: import("@docs-sdk-dev/core/access").AccessRule }
 export const publish = {
   web: () => "web" as const, markdown: () => "markdown" as const,
   semantic: () => "semantic" as const, search: () => "search" as const,

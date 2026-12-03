@@ -18,6 +18,7 @@ import rehypeStringify from "rehype-stringify"
 import { DocsError, type ProjectionLoss } from "./model.js"
 import { pageBodyOffset } from "./pages.js"
 import { componentProps, type ComponentFramework, type IslandActivation, type ComponentRegistry } from "./components.js"
+import { markdownAccessSegments } from "./access-content.js"
 
 /**
  * A project component's projection in the tree: transparent in Markdown, a `data-docs-component` wrapper on the web.
@@ -604,9 +605,13 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       if (!isContentTree({ schemaVersion: 1, blocks: result })) throw new Error("Expected portable content blocks.")
       const { toNode } = contentNodes(undefined, source, [])
       projected = result.flatMap((block): Node[] => {
+        rejectUnscopedBlockAccess(block, source)
         const original = originals.get(block)
         if (original) return [original]
-        if (block.type === "markdown") return parser.parse(block.value).children
+        if (block.type === "markdown") {
+          rejectUnscopedAccess(block.value, source)
+          return parser.parse(block.value).children
+        }
         if (block.type === "media") return [mediaParagraph(block)]
         return [toNode(block)]
       })
@@ -614,6 +619,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       const callback = definition.projection?.markdown ?? definition.markdown!
       const text = callback({ props: props as never, children: asMarkdown() })
       if (typeof text !== "string") throw new Error("markdown projection must return Markdown text.")
+      rejectUnscopedAccess(text, source)
       projected = parser.parse(text).children
     }
   } catch (error) {
@@ -975,6 +981,7 @@ export interface IncludedMarkdown {
   reference?: import("./semantic.js").ExternalReference
   references?: readonly import("./semantic.js").ExternalReference[]
   derivedFrom?: string
+  dependencyContext?: import("./semantic.js").Context
   losses?: readonly ProjectionLoss[]
   url?: string
 }
@@ -983,7 +990,7 @@ export type ResolvePackageInclude = (target: PackageInclude, context: Record<str
 export type ResolveDocumentInclude = (target: { ref: string; section?: string }, context: Record<string, string>, source: string) => Promise<IncludedMarkdown>
 
 export type ResolveMdxFact = (entity: string, selector: string | undefined, pin: string | undefined,
-  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"] }
+  context: Record<string, string>, source: string) => { entity: string; text: string; url?: string; provenance: IncludedMarkdown["provenance"]; reference?: IncludedMarkdown["reference"]; context?: IncludedMarkdown["dependencyContext"] }
 
 /** Resolve complete block elements from the MDX tree. Published text enters as ordinary Markdown. */
 /** Recognize scope delimiters only in ordinary top-level Markdown paragraphs. Code and quoted examples stay literal. */
@@ -1128,7 +1135,9 @@ export async function prepareIncludes(text: string, source: string, level: numbe
       }
       if (!resolveFact) throw new DocsError("DOCS_CONTENT_REFERENCE", "This host cannot resolve " + props[key] + ".", { source, line: node.position?.start.line })
       const fact = resolveFact(props[key], name === "Value" ? props.select ?? "" : undefined, props.factRevision, context, source)
-      receipts.push({ markdown: "", provenance: fact.provenance, ...(fact.reference ? { reference: fact.reference } : { derivedFrom: fact.entity }) })
+      receipts.push({ markdown: "", provenance: fact.provenance, ...(fact.reference ? { reference: fact.reference } : {
+        derivedFrom: fact.entity, ...(fact.context && { dependencyContext: fact.context }),
+      }) })
       const child = fact.url ? { type: "link" as const, url: fact.url, children: [{ type: "text" as const, value: fact.text }] }
         : { type: "text" as const, value: fact.text }
       return (element.type === "mdxJsxFlowElement" ? { type: "paragraph", children: [child] } : child) as Node
@@ -1151,6 +1160,7 @@ export async function prepareIncludes(text: string, source: string, level: numbe
       if (!resolve) throw new DocsError("DOCS_CONTENT_REFERENCE", "Declare the package and its publication pin in packageIncludes.", at)
       result = await resolve({ package: props.package, export: props.export }, context, source)
     } else throw new DocsError("DOCS_CONTENT_REFERENCE", "Include expects literal ref and optional section, or package and export.", at)
+    rejectUnscopedAccess(result.markdown, source)
     const included = parser.parse(result.markdown)
     const headings = included.children.filter(child => child.type === "heading")
     const shift = Math.max(0, level + 1 - Math.min(...headings.map(h => h.depth)))
@@ -1184,6 +1194,7 @@ export async function prepareIncludes(text: string, source: string, level: numbe
 
 export function compileMarkdown(text: string, source: string, section?: string, headingLevel = 1, resolveLink?: ResolveLink, footnoteScope?: string,
   components?: ComponentRegistry, preparedTree?: ReturnType<typeof parseMdx>, renderPlan = false) {
+  rejectUnscopedAccess(text, source)
   const isMdx = source.endsWith(".mdx")
   const tree = preparedTree ?? (isMdx ? parseMdx(text) : parser.parse(text))
   const losses: ProjectionLoss[] = []
@@ -1349,6 +1360,7 @@ function compileTree(...args: Parameters<typeof prepareProjection>) {
 
 /** Markdown is authoritative. Offsets refer to UTF-16 positions in this exact source string. */
 export function parseContentMarkdown(source: string) {
+  rejectUnscopedAccess(source, "content.md")
   const tree = parser.parse(source)
   const ranges = tree.children.map(nodeRange)
   const blocks = tree.children.map((node, i) => portableBlock(node, () => source.slice(ranges[i]!.start, ranges[i]!.end)))
@@ -1455,6 +1467,7 @@ export function parseContentMdx(source: string, options: MdxSourceOptions & {
   aliases?: ReadonlyMap<string, typeof semanticComponents[number]>
 } = {}) {
   const file = options.file ?? "content.mdx"
+  rejectUnscopedAccess(source, file)
   const tree = parseMdx(options.page ? maskMdxFrontmatter(source, file) : source)
   const ranges = tree.children.map(nodeRange)
   const losses: ProjectionLoss[] = []
@@ -1482,6 +1495,16 @@ export function parseContentMdx(source: string, options: MdxSourceOptions & {
     return losses.length === start ? block : { ...block, losses: losses.slice(start) }
   })
   return { source, ranges, losses, content: { schemaVersion: 1 as const, blocks } }
+}
+
+function rejectUnscopedAccess(text: string, source: string) {
+  if (markdownAccessSegments(text, source))
+    throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Compile restricted Markdown as a document or fragment with access rules.", { source })
+}
+
+function rejectUnscopedBlockAccess(block: LiteralBlock, source: string) {
+  if ("access" in block && block.access !== undefined)
+    throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Compile restricted blocks as part of an access-aware document.", { source })
 }
 
 function portableBlock(node: Node, fallback: () => string): LiteralBlock {
@@ -1572,6 +1595,7 @@ function contentNodes(annotations: ReadonlyMap<string, AnnotationProjection> | u
       children: item.blocks.map(toNode) })),
   })
   function toNode(block: Exclude<LiteralBlock, { type: "markdown" | "media" }>): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
+    rejectUnscopedBlockAccess(block, source)
     if (block.type === "blockquote") return { type: "blockquote", children: block.blocks.map(toNode) }
     if (block.type === "codeBlock") return { type: "code", value: block.value, lang: block.language ?? null, meta: block.meta ?? null }
     if (block.type === "list") return toList(block)
@@ -1612,9 +1636,11 @@ function contentBlockTree(blocks: readonly LiteralBlock[], annotations: Readonly
     children = []
   }
   for (const [index, block] of blocks.entries()) {
+    rejectUnscopedBlockAccess(block, source)
     if (boundaries.has(index)) { flush(); boundaries.set(index, parts.length) }
     const before = renderMarkCount()
     if (block.type === "markdown") {
+      rejectUnscopedAccess(block.value, source)
       flush()
       parts.push(block.value)
     } else if (block.type === "heading" && block.outline) {

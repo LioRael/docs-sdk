@@ -1,4 +1,5 @@
 export * from "./model.js"
+export { defineAccess, createAccessSession, type AccessDefinition, type AccessResource, type AccessRule } from "./access.js"
 export * from "./reader.js"
 export * from "./template.js"
 export * from "./outputs.js"
@@ -25,3 +26,5 @@ export * from "./context.js"
 export * from "./values.js"
 
 export { createGenerationCache, defineDerivedSection, type GenerationPlan, type GenerationRevision } from "./generation.js"
+
+export { planAccessView, publicAccessView, requestAccessView, type AccessView, type AccessViewPlan } from "./access-view.js"

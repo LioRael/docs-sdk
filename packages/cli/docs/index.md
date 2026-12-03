@@ -28,6 +28,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Publish languages and versions](./site/editions.md)
 - [Customize the reading experience](./site/appearance.md)
 - [Help readers find an answer](./site/search.md)
+- [Access control](./site/access.md)
 - [Deploy a site](./site/deploy.md)
 
 ## Docs Framework

@@ -29,6 +29,7 @@ function artifacts(panels: readonly Artifact[], active: Artifact, html: string):
   return {
     ...active,
     renderPlan: undefined,
+    ...(active.dependencyContexts && { dependencyContexts: undefined }),
     html,
     provenance: panels.flatMap((p) => p.provenance),
     losses: panels.flatMap((p) => p.losses ?? []),

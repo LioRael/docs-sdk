@@ -7,8 +7,7 @@ import { publishedTypes, sendAsset } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
-export async function serveSite(root: string, options: { port?: number; host?: string } = {}) {
-  const directory = await realpath(resolve(root, "dist/site"))
+export async function openSiteRequestHandler(root: string, directory: string) {
   const inventory = decodeArtifactInventory(await readFile(join(directory, inventoryPath)))
   const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
   if (!/^[a-f0-9]{64}$/.test(manifest.buildRevision) || manifest.buildRevision !== inventory.buildRevision)
@@ -23,12 +22,14 @@ export async function serveSite(root: string, options: { port?: number; host?: s
   pages.add("/")
   const redirects = new Map(manifest.redirects?.map(rule => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
+  const access = render.protected && await (await import("./site-access.js")).openSiteRequestAccess(privateDirectory, manifest, render)
 
   async function respond(request: IncomingMessage, response: ServerResponse) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
+    const reading = request.method === "GET" || request.method === "HEAD"
+    function methodNotAllowed() {
       response.writeHead(405, { allow: "GET, HEAD" }).end()
-      return
     }
+    if (!access && !reading) return methodNotAllowed()
     const target = request.url ?? "/"
     if (!target.startsWith("/") || target.startsWith("//") || /[\\\r\n]/.test(target)) {
       response.writeHead(400).end()
@@ -38,15 +39,17 @@ export async function serveSite(root: string, options: { port?: number; host?: s
     function redirect(status: number, location: string) {
       response.writeHead(status, { location }).end()
     }
-    if (base && (url.pathname === "/" || url.pathname === base)) return redirect(302, base + "/" + url.search)
+    if (base && (url.pathname === "/" || url.pathname === base) && reading) return redirect(302, base + "/" + url.search)
     function html(route: string, status: number) {
       const rendered = render(route)
       if (rendered === undefined) throw new Error("No renderer for the published route " + route)
       const body = base ? mountHtml(rendered, base) : rendered
-      response.writeHead(status, { "content-type": "text/html; charset=utf-8", "content-length": Buffer.byteLength(body), "cache-control": "no-cache" })
+      const protectedMiss = access && status === 404
+      response.writeHead(status, { "content-type": "text/html; charset=utf-8", "content-length": Buffer.byteLength(body),
+        "cache-control": protectedMiss ? "private, no-store" : "no-cache", ...(protectedMiss && { vary: "Authorization, Cookie" }) })
       response.end(request.method === "HEAD" ? undefined : body)
     }
-    if (base && !url.pathname.startsWith(base + "/")) return html("/404.html", 404)
+    if (base && !url.pathname.startsWith(base + "/")) return reading ? html("/404.html", 404) : methodNotAllowed()
     let path: string
     try { path = decodeURIComponent(url.pathname.slice(base.length)) }
     catch { response.writeHead(400).end(); return }
@@ -56,6 +59,9 @@ export async function serveSite(root: string, options: { port?: number; host?: s
     }
     const route = path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
     const directoryRoute = route.endsWith("/") ? route : route + "/"
+    const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
+    if (access && await access(request, response, url, path, directoryRoute, files.has(name))) return
+    if (!reading) return methodNotAllowed()
     const destination = redirects.get(directoryRoute)
     if (destination !== undefined) {
       const location = new URL(destination.startsWith("/") ? base + destination : destination, "http://localhost")
@@ -65,9 +71,8 @@ export async function serveSite(root: string, options: { port?: number; host?: s
     if (route !== directoryRoute && (pages.has(directoryRoute) || files.has(directoryRoute.slice(1) + "index.html")))
       return redirect(308, url.pathname + "/" + url.search)
     if (route === "/" && !manifest.documents.length) return redirect(302, base + "/manifest.json" + url.search)
-    if (pages.has(route)) return html(route, 200)
+    if (pages.has(route) && !access) return html(route, 200)
     if (path === "/404.html") return html("/404.html", 404)
-    const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
     if (files.has(name)) {
       const file = await realpath(join(directory, name)).catch(() => undefined)
       if (file === join(directory, name)) {
@@ -79,14 +84,20 @@ export async function serveSite(root: string, options: { port?: number; host?: s
     return html("/404.html", 404)
   }
 
-  const host = options.host ?? "0.0.0.0"
-  const server = createServer((request, response) => {
+  return (request: IncomingMessage, response: ServerResponse) => {
     respond(request, response).catch(error => {
       console.error("Docs SDK request failed:", error)
       if (response.headersSent) response.destroy()
-      else response.writeHead(500).end("Internal server error")
+      else response.writeHead(500, access ? { "cache-control": "private, no-store", vary: "Authorization, Cookie" } : undefined).end("Internal server error")
     })
-  })
+  }
+}
+
+export async function serveSite(root: string, options: { port?: number; host?: string } = {}) {
+  const directory = await realpath(resolve(root, "dist/site"))
+  const handler = await openSiteRequestHandler(root, directory)
+  const host = options.host ?? "0.0.0.0"
+  const server = createServer(handler)
   await new Promise<void>((done, fail) => { server.once("error", fail); server.listen(options.port ?? 3000, host, done) })
   const address = server.address()
   if (!address || typeof address === "string") throw new Error("Expected a listening TCP server.")

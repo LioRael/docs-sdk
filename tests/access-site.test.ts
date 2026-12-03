@@ -1,0 +1,145 @@
+import assert from "node:assert/strict"
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import test from "node:test"
+import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
+import { buildSite } from "../packages/site/src/build.ts"
+import { serveSite } from "../packages/site/src/site-server.ts"
+import { publishDocumentation } from "../packages/cli/src/dependency.ts"
+
+test("named policies infer the host context and fail closed", async () => {
+  let contexts = 0
+  const access = defineAccess({
+    context: request => { contexts++; return { token: request.headers.get("authorization") } },
+    policies: {
+      member: ({ token }) => token === "valid",
+      paid: async ({ token }) => token === "valid",
+      unavailable: async () => { throw new Error("Session lookup failed") },
+    },
+  })
+  const rule = access.rule({ all: ["member"], any: ["paid"] })
+  if (false) {
+    // @ts-expect-error only registered policy names are accepted
+    access.rule("unknown")
+  }
+  const resource = { kind: "site" } as const
+  const session = createAccessSession(access, new Request("https://docs.example", { headers: { authorization: "valid" } }))
+  assert.equal(await session.allows([], resource), true)
+  assert.equal(contexts, 0)
+  assert.equal(await session.allows([rule], resource), true)
+  assert.equal(await session.allows(["paid", "member"], resource), true)
+  assert.equal(await session.allows(["missing"], resource), false)
+  assert.equal(await session.allows([{ any: ["unavailable", "paid"] }], resource), false)
+  assert.equal(contexts, 1)
+})
+
+test("the native Site splits public artifacts and reevaluates host sessions at every private surface", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/access-site-test-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp("examples/access-site", root, { recursive: true, filter: path =>
+    !["/dist", "/.docs-sdk", "/node_modules"].some(segment => path.endsWith(segment)) })
+  const config = join(root, "docs.config.ts")
+  const options = await readFile(config, "utf8")
+  await writeFile(join(root, "package.json"), JSON.stringify({ type: "module", name: "access-site-acceptance", version: "1.0.0" }))
+  await assert.rejects(buildSite(root), { code: "DOCS_ACCESS_DELIVERY" })
+  await assert.rejects(publishDocumentation({ root, output: join(root, "dist/docs"), exports: {
+    handbook: { scope: "guide", id: "handbook" },
+  } }), { code: "DOCS_ACCESS_DELIVERY" })
+  const publishedModule = await publishDocumentation({ root, output: join(root, "dist/docs"), exports: {
+    welcome: { scope: "guide", id: "welcome" },
+  } })
+  assert.match(await readFile(join(publishedModule.directory, "content/guide/welcome/index.md"), "utf8"), /plan a visit/)
+
+  const secret = process.env.DOCS_DEMO_PASSWORD
+  process.env.DOCS_DEMO_PASSWORD = "test-session-key"
+  t.after(() => { if (secret === undefined) delete process.env.DOCS_DEMO_PASSWORD; else process.env.DOCS_DEMO_PASSWORD = secret })
+  await writeFile(join(root, "content/pages/guide/composed.mdx"), '# Linked private guide\n\n<Include ref="guide/handbook" />\n')
+  const build = await buildSite(root, { ssr: true })
+  const publicPath = join(root, "dist/site")
+  const forbidden = /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\//
+  for (const file of await readdir(publicPath, { recursive: true, withFileTypes: true })) if (file.isFile())
+    assert.doesNotMatch(await readFile(join(file.parentPath, file.name), "utf8"), forbidden, file.name)
+
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(server.close)
+  const get = (path: string, cookie?: string, options: RequestInit = {}) => fetch(new URL(path, server.url),
+    { ...options, redirect: "manual", headers: { ...(cookie && { cookie }), ...options.headers } })
+  const login = async (account: string) => {
+    const response = await get("/session", undefined, { method: "POST", headers: {
+      "content-type": "application/json", authorization: "Bearer test-session-key",
+    }, body: JSON.stringify({ account }) })
+    assert.equal(response.status, 204)
+    return response.headers.get("set-cookie")!.split(";")[0]!
+  }
+  const noStore = (response: Response) => {
+    assert.match(response.headers.get("cache-control") ?? "", /private, no-store/)
+    assert.match(response.headers.get("vary") ?? "", /Authorization, Cookie/i)
+  }
+  const anonymous = await get("/guide/welcome/")
+  assert.equal(anonymous.status, 200)
+  assert.match(await anonymous.text(), /plan a visit/)
+  for (const path of ["/guide/pro/", "/guide/pro/index.html", "/content/guide/pro/index.md", "/content/guide/pro/sections/body.md",
+    "/protected-assets/calibration.txt", "/api/docs/markdown?route=/guide/pro/", "/api/docs/agent?route=/guide/pro/"]) {
+    const denied = await get(path)
+    assert.equal(denied.status, 404, path)
+    noStore(denied)
+    assert.doesNotMatch(await denied.text(), forbidden)
+  }
+  const member = await login("member")
+  const pro = await login("pro")
+  const staff = await login("internal")
+  const orchid = await login("orchid")
+  for (const [path, allowed, denied, marker] of [
+    ["/guide/member/", member, undefined, "eldermap"],
+    ["/guide/pro/", pro, member, "moonspanner"],
+    ["/internal/notes/", staff, pro, "compassforge"],
+    ["/guide/fern/", member, orchid, "greenfennel"],
+    ["/guide/orchid/", orchid, member, "purpleheath"],
+    ["/protected-assets/calibration.txt", pro, member, "silverwhistle"],
+    ["/api/docs/agent?route=/guide/pro/", pro, member, "moonspanner"],
+    ["/api/docs/markdown?route=/guide/pro/", pro, member, "moonspanner"],
+  ] as const) {
+    const result = await get(path, allowed)
+    assert.equal(result.status, 200, path)
+    noStore(result)
+    assert.match(await result.text(), new RegExp(marker))
+    const miss = await get(path, denied)
+    assert.equal(miss.status, 404, path)
+    noStore(miss)
+  }
+  assert.doesNotMatch(await (await get("/guide/handbook/", member)).text(), forbidden)
+  assert.match(await (await get("/guide/handbook/", pro)).text(), /silverwhistle/)
+  assert.doesNotMatch(await (await get("/guide/composed/", member)).text(), forbidden)
+  assert.match(await (await get("/guide/composed/", pro)).text(), /silverwhistle/)
+  assert.deepEqual((await (await get("/api/docs/search?q=silverwhistle", member)).json()).results, [])
+  assert.match(await (await get("/api/docs/search?q=silverwhistle", pro)).text(), /silverwhistle/)
+  assert.doesNotMatch(await (await get("/api/docs/semantic?id=document:internal/notes", pro)).text(), /Staff Notes/)
+  assert.match(await (await get("/api/docs/semantic?id=document:internal/notes", staff)).text(), /Staff Notes/)
+
+  const mcp = (cookie?: string) => get("/api/docs/mcp", cookie, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/list" }) })
+  assert.doesNotMatch(await (await mcp(member)).text(), /Equipment Ledger|Orchid Survey|Staff Notes/)
+  assert.match(await (await mcp(pro)).text(), /Equipment Ledger/)
+  const deniedPrefetch = await get("/guide/pro/", member, { headers: { purpose: "prefetch", "if-none-match": "*" } })
+  assert.equal(deniedPrefetch.status, 404)
+  noStore(deniedPrefetch)
+  const revoked = await get("/session", pro, { method: "DELETE" })
+  assert.equal(revoked.status, 204)
+  assert.equal((await get("/guide/pro/", pro)).status, 404)
+  assert.deepEqual((await (await get("/api/docs/search?q=moonspanner", pro)).json()).results, [])
+  assert.doesNotMatch(await (await mcp(pro)).text(), /Equipment Ledger/)
+
+  await writeFile(config, options.replace('environment.DOCS_DEMO_PRIVATE === "1"', "true"))
+  const whole = await buildSite(root, { ssr: true })
+  assert.notEqual(whole.buildRevision, build.buildRevision)
+  const privateServer = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(privateServer.close)
+  const anonymousWhole = await fetch(privateServer.url, { redirect: "manual" })
+  assert.equal(anonymousWhole.status, 302)
+  noStore(anonymousWhole)
+  assert.match(anonymousWhole.headers.get("location") ?? "", /^\/session(?:\?|$)/)
+  const privateApi = await fetch(new URL("/api/docs/search?q=station", privateServer.url))
+  assert.equal(privateApi.status, 401)
+  noStore(privateApi)
+})

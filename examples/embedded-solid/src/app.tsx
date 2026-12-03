@@ -4,6 +4,7 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { createSemanticReader } from "@docs-sdk-dev/core/reader"
 import { projectContent } from "@docs-sdk-dev/core/content"
 import { useComposedView } from "@docs-sdk-dev/solid/composition"
+import { createDocsRuntime } from "@docs-sdk-dev/solid"
 import { signInPlacement, extensions } from "../../content/src/sign-in.ts"
 import accountIndex from "virtual:product-help"
 import { ProductHelp } from "./help.tsx"
@@ -15,6 +16,7 @@ const readText = async (path: string) => {
   return response.text()
 }
 const manifest: Manifest = JSON.parse(await readText("manifest.json"))
+const runtime = createDocsRuntime(manifest, readText)
 const accountReader = createSemanticReader(accountIndex)
 function AccountHelp(props: { locale: string }) {
   const view = useComposedView(() => signInPlacement("help-panel", props.locale), () => accountReader, extensions)
@@ -26,5 +28,5 @@ window.addEventListener("hashchange", () => setIdentity(route()))
 render(() => <><nav aria-label="Help topics">{manifest.documents.filter(page => page.identity.scope === "guide")
   .map(page => <a href={"#" + page.identity.id}>{page.title} </a>)}</nav>
   <nav aria-label="Account help"><a href="#sign-in/en">Sign in</a> · <a href="#sign-in/zh" lang="zh">登录</a></nav>
-  {["sign-in/en", "sign-in/zh"].includes(identity().id) ? <AccountHelp locale={identity().id.slice(8)} /> : <ProductHelp manifest={manifest} identity={identity()} readText={readText} />}
+  {["sign-in/en", "sign-in/zh"].includes(identity().id) ? <AccountHelp locale={identity().id.slice(8)} /> : <ProductHelp runtime={runtime} identity={identity()} />}
 </>, document.querySelector("main")!)

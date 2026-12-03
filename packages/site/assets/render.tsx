@@ -9,8 +9,8 @@ import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { renderToString, type JSX } from "@solidjs/web"
-import { exampleModuleKey, type Document, type EditionPolicy } from "@docs-sdk-dev/core"
-import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type LocalizedText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
+import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
@@ -18,6 +18,8 @@ import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
+import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
+import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
@@ -59,7 +61,10 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
 }
 
 function defaultHtmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
-  site: { dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText>; dimensions?: readonly string[]; editions?: EditionPolicy }) {
+  site: SitePageRenderInput["site"]) {
+  const auth = site.auth
+  const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
+  const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
   const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
@@ -224,7 +229,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const previous = sidebarView ? sidebarView.previous : withinSection(navigation.previous)
   const next = sidebarView ? sidebarView.next : withinSection(navigation.next)
   const searchLocales = Object.keys(site.search ?? {}).filter(locale => locale !== "all")
-  const searchControl = () => <div class={fumadocs ? "search topbar-controls" : "search"} data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
+  const searchControl = () => auth?.dynamic ? !auth.status && <AccessLink href="/api/docs/search-page" text={labels.search} /> : <div class={fumadocs ? "search topbar-controls" : "search"} data-docs-search data-docs-context={JSON.stringify(document.identity.dimensions)}
     data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
     data-docs-search-locales={searchLocales.length > 1 ? JSON.stringify(searchLocales) : undefined}
     data-docs-search-index={site.search?.[lang] ?? site.search?.all ?? site.search?.[searchLocales[0]!] ?? "/search/all/"} hidden />
@@ -250,6 +255,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
           d="M8 .13c-4.42 0-8 3.6-8 8.07 0 3.57 2.3 6.58 5.47 7.65.4.08.55-.17.55-.39L6 13.96c-2.23.49-2.7-.95-2.7-.95-.35-.94-.88-1.18-.88-1.18-.73-.5.05-.5.05-.5.8.06 1.23.84 1.23.84.72 1.22 1.87.88 2.33.66.07-.52.28-.88.5-1.08-1.77-.19-3.64-.88-3.64-3.98 0-.88.32-1.6.82-2.16-.07-.2-.35-1.03.08-2.14 0 0 .68-.21 2.2.83a7.7 7.7 0 0 1 4 0c1.53-1.04 2.2-.83 2.2-.83.45 1.11.17 1.94.09 2.14.52.56.82 1.28.82 2.16 0 3.1-1.87 3.78-3.66 3.98.3.26.54.74.54 1.5v2.21c0 .22.14.47.54.4A8.1 8.1 0 0 0 16 8.2 8 8 0 0 0 8 .13" /></svg>
       </a>}
     </div> : !customLayout && searchControl()}
+    {auth && !auth.status && <AccessActions auth={auth} theme={theme} labels={labels} />}
     {fumadocs && sectionPicker(true)}
     {dimensionControls("header")}
   </>
@@ -273,11 +279,11 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   </nav>}</Sidebar>
   const outlineLink = (item: typeof outline[number]) => <OutlineLink entry={item} />
   const outlineLinks = () => outline.map(outlineLink)
-  const markdownHref = `/content${document.route}index.md`
+  const markdownHref = auth?.status || auth?.search ? undefined : `/content${document.route}index.md`
   const agentLinks = () => <>
-    <a href="/llms.txt">llms.txt</a>
-    <a href="/manifest.json">manifest.json</a>
-    <a href={markdownHref}>{labels.pageAsMarkdown}</a>
+    <a href={agentIndexHref}>llms.txt</a>
+    <a href={manifestHref}>manifest.json</a>
+    {markdownHref && <a href={markdownHref}>{labels.pageAsMarkdown}</a>}
   </>
   const fumaHeadings = fumadocs && !home ? semanticOutline(document, site.outlineView ?? { depth: [2, 6] })
     .map(item => ({ id: item.anchor, text: item.text, depth: item.level })) : []
@@ -366,6 +372,8 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {dimensionControls("document-header")}
   </>
   const content = () => <>
+    {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
+    {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
     {!customLayout && compactOutline()}
     {document.sections.map(section =>
       <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}
@@ -379,7 +387,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
             return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
           })()}></div>
-          {artifact.example && <>
+          {assets.script && artifact.example && <>
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
               data-docs-example-island={artifact.example.framework && exampleModuleKey(artifact.example)}
@@ -395,8 +403,8 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         </>)}
       </section>)}
     {fumadocs && <div class="source-links fumadocs-source-links">
-      <a href={`/content${document.route}index.md`}>{labels.viewAsMarkdown} <span aria-hidden="true">↗</span></a>
-      <a href="/llms.txt">{labels.agentIndex} <span aria-hidden="true">↗</span></a>
+      {markdownHref && <a href={markdownHref}>{labels.viewAsMarkdown} <span aria-hidden="true">↗</span></a>}
+      <a href={agentIndexHref}>{labels.agentIndex} <span aria-hidden="true">↗</span></a>
       {edit && <a href={edit}>{labels.editPage}</a>}
     </div>}
   </>
@@ -430,10 +438,10 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         {outlineLinks()}
       </nav>}
       <div class="outline-actions">
-        <a href={markdownHref} target="_blank" rel="noreferrer">
+        {markdownHref && <a href={markdownHref} target="_blank" rel="noreferrer">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
           {labels.openAsMarkdown}
-        </a>
+        </a>}
         {edit && <a class="edit" href={edit}>{labels.editPage}</a>}
         {outline.length > 1 && <a class="back-to-top" href="#">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 4-4 4 4m-4-4v8" /></svg>
@@ -452,7 +460,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     </nav>) : <nav aria-label={labels.onThisPage}>
       {outline.length > 0 && <p>{labels.onThisPage}</p>}{outlineLinks()}
     </nav>}
-    {!fumadocs && <a class="download" href={`/content${document.route}index.md`}>{labels.readAsMarkdown}</a>}
+    {!fumadocs && markdownHref && <a class="download" href={markdownHref}>{labels.readAsMarkdown}</a>}
     {!fumadocs && edit && <a class="edit" href={edit}>{labels.editPage}</a>}
   </aside>}</Outline>
   const footer = () => (!fumadocs || theme.Footer || customLayout) && <Footer {...region}><footer class="site-footer" data-slot="docs-footer">
@@ -467,7 +475,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     <div class={uiSdk ? "appearance footer-appearance" : "appearance"} data-docs-appearance hidden />
   </footer></Footer>
   const Layout = customLayout ?? (uiSdk ? uiSdkTheme.Layout : undefined)
-  const softNavigation = builtIn && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
+  const softNavigation = !auth?.dynamic && builtIn && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
   const PageLayout = localLayout ?? DefaultPageLayout
   const page = renderToString(() => <html lang={lang} data-docs-root="/" data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
     data-docs-theme={appearance === "system" ? undefined : appearance} data-docs-preset={assets.theme?.preset}
@@ -476,10 +484,13 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="docs-build" content={revision} />
-      <link rel="alternate" type="text/markdown" href={markdownHref} title={labels.pageAsMarkdown} />
-      <link rel="help" type="text/plain" href="/llms.txt" title={labels.agentIndex} />
-      <link rel="describedby" type="application/json" href="/manifest.json" title={labels.manifest} />
-      {fumadocs && <link rel="alternate" type="application/json" href="/manifest.json" title={labels.manifest} />}
+      {auth?.dynamic && <meta name="robots" content="noindex, noarchive" />}
+      {auth && <style innerHTML={".docs-access-link{width:max-content;white-space:nowrap}.docs-access-menu{position:relative}.docs-access-menu summary{cursor:pointer;max-inline-size:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docs-access-menu form{position:absolute;z-index:4;inset-inline-end:0;min-inline-size:max-content;padding:.5rem;background:Canvas;color:CanvasText;border:1px solid currentColor}.docs-access-search{display:flex;gap:.5rem;flex-wrap:wrap}.docs-access-search input{flex:1;min-inline-size:12rem}.docs-access-results{display:grid;gap:.75rem}.docs-access-results p{margin-block:.25rem 0}"} />}
+      {auth?.dynamic && <script innerHTML={'addEventListener("pagehide",()=>{document.documentElement.style.display="none"});addEventListener("pageshow",event=>{if(event.persisted)location.reload()});'} />}
+      {markdownHref && <link rel="alternate" type="text/markdown" href={markdownHref} title={labels.pageAsMarkdown} />}
+      <link rel="help" type="text/plain" href={agentIndexHref} title={labels.agentIndex} />
+      <link rel="describedby" type="application/json" href={manifestHref} title={labels.manifest} />
+      {fumadocs && <link rel="alternate" type="application/json" href={manifestHref} title={labels.manifest} />}
       <title>{document.title} · {site.title}</title>
       {document.description && <meta name="description" content={document.description} />}
       {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "kind": "document",
+  "title": "Release guide",
+  "access": "member",
+  "blocks": [
+    { "type": "markdown", "value": "Members can subscribe to release notices." },
+    { "type": "markdown", "blockId": "release-window", "value": "## Early release window\n\nPaid members get access to the canary release window.\n\n[Download the checklist](/protected-assets/release-window.txt).", "access": "pro" }
+  ]
+}

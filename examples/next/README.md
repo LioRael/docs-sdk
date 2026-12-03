@@ -1,17 +1,25 @@
 # Docs SDK in Next.js App Router
 
-From the repository root, run `bun install --frozen-lockfile` and `bun run build:packages`. Then run `bun run build` in this directory. The browser acceptance test copies the standalone deployment outside the workspace, adds `.next/static` and starts its `examples/next/server.js`. Open `/guide/start` on that server.
+Run `bun install --frozen-lockfile` and `bun run build:packages` from the repository root. In this directory, run `bun run build` and `bun run start`. Visit `/guide/start`.
 
-- `/guide/start`, `/guide/reference` and `/guide/preview` are prerendered. Public pages use a 60-second revalidation policy.
-- `/api/markdown/guide/start`, `/api/search?q=install` and `/api/agent/guide/start?section=body` read the public publication.
-- `/private/[...slug]` uses the request-time authorization hook. The browser test supplies a temporary publication and credential. Replace the fixture callback with your application's authorization and scoped document source before serving private content.
+- `/guide/start`, `/guide/reference` and `/guide/preview` are prerendered and use a 60-second revalidation policy.
+- `/private/guide/confidential` requires a member session. `/private/guide/releases` adds a section and attachment for paid members. `/private/guide/operations` requires an internal staff session.
+- `/private/north/handbook` and `/private/south/handbook` use the verified session's organization. The same request-scoped Reader backs pages, Markdown, search, Agent excerpts, semantic facts, and the MCP handler at `/api/mcp`.
 - `/guide/preview` loads its Solid, Vue or Svelte runtime and module when the corresponding island is activated. Vue and Svelte source files are compiled to JavaScript by the example's Next loaders.
-- `/guide/runtime` updates compiled tabs and a separate content variant from the document's authorized Context binding. Its URL accepts `?ctx.runtime=bun`.
-- `/guide/reference` has an on-demand section preview and a React playground with editable, resettable props.
-- `/guide/profiles` uses two registered Build Profiles. Switching the reading choice changes the portable fallback. Activating an example loads only the selected entry and its styles, and opening the source loads the exact captured file. The stylesheet lives inside the preview's shadow root.
+- `/guide/runtime` binds authored tabs and a separate content variant to the document's Context. Its URL accepts `?ctx.runtime=bun`.
+- `/guide/reference` has an on-demand section preview and a React playground with editable props.
+- `/guide/profiles` previews two Build Profiles. Activation loads the selected entry and its styles, and opening the source loads the captured file.
 
-The production wrapper checks the actual HTML emitted by Next. Custom renderers keep each canonical anchor once under the corresponding document section. Independent React hosts can run `checkRenderedDocumentAnchors` at their HTML response boundary.
+## Try a protected route
 
-For a standalone application, start with `docs init handbook --framework next`. Its build compiles the documentation before `next build`. A Vercel project can use the generated Next app as its root. Keep the compiled publication as a traced server input.
+The example reads an application-owned fixture session store from an absolute path set in `DOCS_FIXTURE_SESSIONS_FILE`. Create the file outside the application and use a test-only opaque key.
 
-For a preview of this workspace example, import the repository into a Vercel project, set the Root Directory to `examples/next`, and include files outside that directory in the build. The example's `vercel.json` installs the workspace, builds the SDK packages and compiles the publication before running Next. Use Node.js 22 and the preview environment. Without the browser fixture's temporary private publication and credential, the private route returns 404.
+```json
+{
+  "demo-token": { "organization": "north", "tier": "pro", "staff": true }
+}
+```
+
+Start the app with that environment variable. Send `Cookie: docs-session=demo-token` to `/private/guide/releases`, `/api/markdown/private/guide/releases`, or `/protected-assets/release-window.txt`. Remove the record and make the same requests to verify revocation. Replace the fixture resolver with your application's existing session lookup in a deployed project. Configure `DOCS_PUBLIC_ORIGIN` with its origin.
+
+The standalone browser acceptance test copies the deployment outside the repository, starts the production server, and verifies public ISR, private access, and revocation. The production wrapper checks canonical heading anchors in Next's emitted HTML. For a Vercel preview, set the root to `examples/next`, include files outside that directory in the build, and use Node.js 22. The example's `vercel.json` installs the workspace, builds the SDK packages and compiles the public and server-only publications. Without a session store, protected routes return 404.

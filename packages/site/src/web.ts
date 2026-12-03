@@ -7,13 +7,34 @@ import type { WithWeb } from "@docs-sdk-dev/node/internal/web-adapter"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { buildSite } from "./adapter.js"
+import { prepareSiteAccessBundle } from "./server-renderer.js"
 
-export const withWeb: WithWeb = async (root, snapshot, documents, callback, theme, stateRoot = root) => {
+export const withWeb: WithWeb = async (root, snapshot, documents, callback, theme, stateRoot = root, access) => {
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
   const output = join(stage, "public")
   try {
+    const protectedInputs = access && new Set([...access.privateSources, ...access.privateAssets.map(path => "public" + path)])
+    let accessBundleRevision: string | undefined
+    if (protectedInputs) {
+      if (!snapshot.files.has("docs.config.ts"))
+        throw new DocsError("DOCS_ACCESS_DELIVERY", "An access-aware Site needs docs.config.ts with a default export.")
+      const source = join(stage, "access-source")
+      await mkdir(source)
+      await materializeSnapshot(source, snapshot)
+      const bundle = await prepareSiteAccessBundle(join(stage, "site-server", "auth"), join(source, "docs.config.ts"))
+      accessBundleRevision = bundle.revision
+      for (const path of bundle.localInputs) protectedInputs.add(path)
+    }
+    function blocked(path: string) {
+      return protectedInputs && (path.startsWith("protected-assets/") || protectedInputs.has(path))
+    }
+    function blockedError(path: string) {
+      return new DocsError("DOCS_ACCESS_DELIVERY", "A public Web module imports a protected build input.", { source: path })
+    }
+    if (blocked("site/style.css")) throw blockedError("site/style.css")
+    const webSnapshot = protectedInputs ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) } : snapshot
     const declaredExamples = documents.flatMap(document => document.sections.flatMap(section =>
       // A playground also loads the component itself, to render it with the reader's props.
       section.artifacts.flatMap(artifact => [...artifact.example ? [artifact.example] : [], ...artifact.embeddedExamples ?? []])))
@@ -28,7 +49,7 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
     }
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache = process.env.DOCS_SDK_WEB_CACHE === "off" ? undefined : { directory: resolve(stateRoot, ".docs-sdk/cache/web"),
-      toolchain: toolchainState(snapshot.files).toolchain ?? "none" }
+      toolchain: digest(canonicalJson([toolchainState(snapshot.files).toolchain ?? "none", ...(protectedInputs ? [[...protectedInputs].sort()] : [])])) }
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const projectRoot = await realpath(root)
@@ -46,10 +67,14 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
-          await materializeSnapshot(directory, snapshot)
+          await materializeSnapshot(directory, webSnapshot)
         },
         moduleSource(file, phase) {
           const local = relative(projectRoot, file).split(sep).join("/")
+          if (blocked(local)) {
+            if (phase === "load") throw blockedError(local)
+            return undefined
+          }
           const packaged = packageFiles.get(local)
           if (packaged) return { get text() { return packaged.bytes.toString("utf8") }, revision: packaged.revision, bytes: () => packaged.bytes }
           if (local.startsWith("../") || isAbsolute(local) || local.split("/").some(ignoredInput)) return
@@ -70,7 +95,7 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
         projectionInputs[path] = revision
     }
     for (const path of ["site/style.css", "site/theme.tsx", "site/layout.tsx", "site/render-page.ts", "site/renderers.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
-    await callback({ ...build, projectionInputs, output })
+    await callback({ ...build, accessBundleRevision, projectionInputs, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
   }

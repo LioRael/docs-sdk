@@ -6,6 +6,7 @@ import { defineContext, defineDimensions, type DimensionDefinitions } from "@doc
 import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
 import { DocsError, documentDimensions, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
+import { accessRules, validateAccessRules, type AccessRules } from "@docs-sdk-dev/core/access"
 
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
@@ -41,11 +42,12 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
-  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession, readModule?: SourceContext["readMetadataModule"]): Promise<{ examples: import("@docs-sdk-dev/core").DefinedExample[]; pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; assets?: ReadonlyMap<string, Uint8Array>; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
+  prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession, readModule?: SourceContext["readMetadataModule"]): Promise<{ examples: import("@docs-sdk-dev/core").DefinedExample[]; pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; assets?: ReadonlyMap<string, Uint8Array>; assetAccess?: ReadonlyMap<string, AccessRules>; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
+  inheritedAssetAccess?: ReadonlyMap<string, AccessRules>
   collections: (read: ReadSource, entities: readonly EntityInput[], files?: readonly string[]) => Record<string, {
     id: string; generated?: boolean; discover?: (compiler: Compilation, options: Options) => Promise<DiscoveredEntry[]>; cache?: { revision: string; inputs: readonly string[] }; templateConfig?: string; templateOperations?: readonly "section.move"[]; template: Pick<Template<never>, "id" | "source" | "revision" | "contract" | "jsonSchema"> & {
       sections: readonly Pick<Template<never>["sections"][number], "id" | "title" | "required">[]
@@ -95,12 +97,27 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const declarations = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
   const dimensionDeclarations: import("@docs-sdk-dev/reader").DimensionDeclaration[] = []
   const source = entry ?? "docs.config.ts"
+  for (const [field, rule] of [["site.access", config.site?.access], ["publication.access", config.publication?.access]] as const)
+    validateAccessRules(accessRules(rule, field), config.access, field)
+  const navigationNodes = new Set<import("@docs-sdk-dev/core").NavigationDefinition>()
+  function checkNavigationAccess(nodes: readonly import("@docs-sdk-dev/core").NavigationDefinition[]) {
+    for (const node of nodes) {
+      if (!node || typeof node !== "object" || navigationNodes.has(node)) continue
+      navigationNodes.add(node)
+      if ("access" in node && node.access !== undefined)
+        throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the document or collection represented by this navigation item.", { source, field: "site.navigation" })
+      if (node.kind === "group" && Array.isArray(node.children)) checkNavigationAccess(node.children)
+    }
+  }
+  for (const view of Object.values(config.site?.navigation?.views ?? {})) if (Array.isArray(view)) checkNavigationAccess(view)
   if (config.scopes !== undefined && (!config.scopes || typeof config.scopes !== "object" || Array.isArray(config.scopes)))
     throw new DocsError("DOCS_PROJECT_INVALID", "scopes maps semantic identities to dimension definitions.", {source, field: "scopes"})
   if (declarations) dimensionDeclarations.push({owner: {kind: "project"}, definitions: declarations, source})
   for (const [scope, settings] of Object.entries(config.scopes ?? {})) {
     if (!scope.split("/").every(part => /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(part)) || !settings?.dimensions)
       throw new DocsError("DOCS_PROJECT_INVALID", "Expected a semantic scope with dimension definitions.", {source, field: "scopes." + scope})
+    if ("access" in settings && settings.access !== undefined)
+      throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to a collection to protect its documents.", { source, field: "scopes." + scope })
     dimensionDeclarations.push({owner: {kind: "scope", scope}, definitions: defineDimensions(settings.dimensions), source})
   }
   const axes: Record<string, import("@docs-sdk-dev/reader").Dimension> = Object.create(null)
@@ -161,6 +178,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   }
   // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
   const namedQueries = byId(views, "view")
+  for (const view of views) if ("access" in view && view.access !== undefined)
+    throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the source collection used by this view.", { source: viewSources.get(view) })
   const placed = new Set<string>()
   for (const page of composed) {
     const edition = JSON.stringify([page.scope, page.id, Object.entries(page.dimensions ?? {}).sort()])
@@ -191,6 +210,8 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     while (replacements.has(key)) {
       if (path.has(key)) throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Template replacement cycle at " + key, { source: entry })
       path.add(key)
+      if (template.sections.some(section => section.access !== undefined || section.inheritedAccess?.length))
+        throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Replace restricted template sections through template inheritance to retain their access rules.", { source: template.source })
       template = replacements.get(key)!
       key = qualified(template)
     }
@@ -211,6 +232,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
     const groups = new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
     for (const { from } of views) if (typeof from !== "function" && from.template && !groups.has(from.id)) groups.set(from.id, from)
+    for (const collection of groups.values()) validateAccessRules(accessRules(collection.access, collection.source ?? collection.id), config.access, collection.source ?? collection.id)
     return groups
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
@@ -229,11 +251,18 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         return { id: from.sourceId, from }
       })
       const placements = viewCollections(views, inputs)
-      const session = sourceSession(read, files, readDeclaration, [...inputs, ...independent, ...placements], inspect, reuse, extraction, readModule)
+      const viewParents = views.flatMap(view => typeof view.from === "function" || view.from.access === undefined ? [] : [view.from])
+      for (const collection of viewParents) validateAccessRules(accessRules(collection.access, collection.source ?? collection.id), config.access, collection.source ?? collection.id)
+      const session = sourceSession(read, files, readDeclaration, [...new Set([...inputs, ...viewParents]), ...independent,
+        ...placements.map(placement => {
+          const { access, ...configuration } = placement
+          return access === undefined ? placement : configuration
+        })], inspect, reuse, extraction, readModule)
       const privateFacts = independent.length ? (await session.collect(independent, false, record => !record.document)).entities : []
       prepared = { session, groups: effective }
       const collected = await session.collect(direct)
       const standalone = await session.collect(independent, false, record => !!record.document)
+      const templatedAssets = await session.collect(inputs.filter(collection => collection.template), false, record => !!record.assets?.length)
       const navigationViews = await placeSourceViews(session, views, placements, collected, standalone, viewSources,
         routeStyle(declarations ? Object.keys(axes) : dimensions as readonly string[] | undefined, urlPolicy(config.urls, editionPolicy(policy)), editionPolicy(policy)))
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
@@ -243,6 +272,13 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
         for (const record of await session.select(collection)) if (record.example)
           examples.set(JSON.stringify(record.example), record.example)
       }
+      for (const [path, bytes] of templatedAssets.assets) {
+        const prior = collected.assets.get(path)
+        if (prior && !Buffer.from(prior).equals(bytes)) throw new DocsError("DOCS_SOURCE_ASSET", "Conflicting source asset " + path, { source: path })
+        collected.assets.set(path, bytes)
+      }
+      for (const [path, rules] of templatedAssets.assetAccess)
+        collected.assetAccess.set(path, [...collected.assetAccess.get(path) ?? [], ...rules])
       return { ...collected, privateFacts, navigationViews, examples: [...examples.values()] }
     },
     collections(read, entities, files = []) {

@@ -6,6 +6,7 @@ import { DocsError } from "./model.js"
 import { validateData, type DataSchema, type InputOf, type OutputOf } from "./extension-schema.js"
 import { isLiteralProjection, isJsonValue, type AttributeSchema, type ContentBlock, type CustomBlock, type Inline, type InlineAnnotation, type InstanceBlock, type JsonValue, type LiteralBlock, type ParagraphBlock } from "./content-schema.js"
 import type { AnnotationProjection, BlockProjection } from "@docs-sdk-dev/reader/composition"
+import { accessRules, type AccessRule } from "./access.js"
 
 type InlineInput = string | Inline | readonly (string | Inline)[]
 const inlines = (value: InlineInput): Inline[] => (Array.isArray(value) ? value : [value]).map(item => typeof item === "string" ? { type: "text", value: item } : item)
@@ -24,6 +25,11 @@ const builtins = {
   dynamic: dynamicContent,
   tabs: boundTabs,
   group: (blocks: readonly ContentBlock[]) => ({ schemaVersion: 1 as const, blocks: [...blocks] }),
+  restrict<Block extends ContentBlock>(block: Block, access: AccessRule): Block & { access: AccessRule } {
+    if (block.access !== undefined) throw new DocsError("DOCS_ACCESS_INVALID", "Combine existing and additional block policies with all or any.")
+    accessRules(access)
+    return { ...block, access }
+  },
   text: (value: string): Inline => ({ type: "text", value }),
   inlineCode: (value: string): Inline => ({ type: "code", value }),
   markdown: (value: string): LiteralBlock => ({ type: "markdown", value }),

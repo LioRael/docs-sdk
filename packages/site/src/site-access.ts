@@ -1,0 +1,218 @@
+import { readFile, realpath, stat } from "node:fs/promises"
+import type { IncomingMessage, ServerResponse } from "node:http"
+import { extname, join } from "node:path"
+import { Readable } from "node:stream"
+import { pipeline } from "node:stream/promises"
+import { createManifest, documentMarkdown, llmsFullText, llmsText, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import { validateAccessRules } from "@docs-sdk-dev/core/access"
+import { createReader, createSearch, createSemanticReader, type Manifest } from "@docs-sdk-dev/core/reader"
+import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
+import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
+import { privateResponseHeaders as policyHeaders, servePublicationMcp } from "@docs-sdk-dev/node/internal/publication-mcp"
+import { mountHtml, mountMarkdown } from "@docs-sdk-dev/node/internal/site-mount"
+import { siteAccessAssets, siteAccessFile, type StoredSiteAccess } from "@docs-sdk-dev/node/internal/web"
+import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
+import { publishedTypes, sendAsset } from "./published-file.js"
+
+type Renderer = Awaited<ReturnType<typeof openSiteSsr>>
+const api = "/api/docs/"
+const safePath = (path: string) => path.startsWith("/") && !path.startsWith("//") && !/[\\\u0000-\u001f]|%(?:2f|5c)/i.test(path)
+
+function webRequest(request: IncomingMessage, response: ServerResponse, target: string, origin?: string) {
+  const hostname = request.socket.localAddress ?? "localhost"
+  const trustedOrigin = origin ?? `http://${hostname.includes(":") ? "[" + hostname + "]" : hostname}:${request.socket.localPort}`
+  const headers = new Headers()
+  for (const [key, values] of Object.entries(request.headers)) for (const value of Array.isArray(values) ? values : values === undefined ? [] : [values])
+    headers.append(key, value)
+  const abort = new AbortController()
+  response.once("close", () => { if (!response.writableFinished) abort.abort() })
+  const method = request.method ?? "GET"
+  const init = { method, headers, signal: abort.signal, ...(!["GET", "HEAD"].includes(method) && { body: Readable.toWeb(request), duplex: "half" }) }
+  return new Request(new URL(target, trustedOrigin), init as RequestInit)
+}
+
+async function sendResponse(request: IncomingMessage, response: ServerResponse, result: Response) {
+  const headers: Record<string, string | string[]> = Object.fromEntries(result.headers)
+  const cookies = result.headers.getSetCookie()
+  if (cookies.length) headers["set-cookie"] = cookies
+  if (headers.vary) headers.vary = [headers.vary, policyHeaders.vary].join(", ")
+  response.writeHead(result.status, { ...policyHeaders, ...headers, "cache-control": policyHeaders["cache-control"] })
+  if (!result.body || request.method === "HEAD") {
+    await result.body?.cancel()
+    response.end()
+    return
+  }
+  const reader = result.body.getReader()
+  async function* chunks() {
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) return
+        yield value
+      }
+    } finally {
+      await reader.cancel().catch(() => {})
+      reader.releaseLock()
+    }
+  }
+  await pipeline(chunks(), response)
+}
+
+function marker(title: string): Document {
+  return { identity: { scope: "site", id: "access", dimensions: {} }, key: "site-access", route: "/", title,
+    mode: "markdown", sections: [], omitted: [], provenance: [] }
+}
+
+export async function openSiteRequestAccess(directory: string, published: Manifest, render: Renderer) {
+  const stored: StoredSiteAccess = JSON.parse(await readFile(join(directory, siteAccessFile), "utf8"))
+  if (stored.format !== 1 || stored.revision !== published.buildRevision)
+    throw new Error("The access publication does not match the selected Site revision.")
+  const { auth, documents, plan } = stored
+  const access = await openSiteAccess(directory, stored.environment ?? [], stored.revision)
+  for (const node of Object.values(plan.nodes)) for (const gate of node.gates ?? []) validateAccessRules(gate.rules, access)
+  const base = published.basePath ?? ""
+  const authPaths = new Set([auth?.login, auth?.logout, auth?.denied, auth?.upgrade, ...auth?.routes ?? []]
+    .flatMap(path => path ? [path.replace(/\/$/, "")] : []))
+  const dynamicRoutes = new Set(plan.dynamicRoutes)
+  const assets = new Set(plan.privateAssets)
+  const allMarkdown = new Map<string, { document: string; section?: string }>()
+  for (const entry of createManifest(documents, stored.revision).documents) {
+    if (!dynamicRoutes.has(entry.route)) continue
+    allMarkdown.set("/" + entry.markdown, { document: entry.key })
+    for (const section of entry.sections) allMarkdown.set("/" + section.markdown, { document: entry.key, section: section.id })
+  }
+  const publicAliases = new Set(published.redirects?.map(rule => rule.from))
+  const privateAliases = new Set(plan.redirects.flatMap(({ value }) => publicAliases.has(value.from) ? [] : [value.from]))
+  const publishedPaths = new Set(published.documents.map(document => document.route))
+
+  return async function dispatch(request: IncomingMessage, response: ServerResponse, url: URL, path: string, route: string, publicFile: boolean) {
+    const endpoint = authPaths.has(path.replace(/\/$/, ""))
+    const operation = path.startsWith(api) ? path.slice(api.length) : undefined
+    const alias = privateAliases.has(route)
+    const asset = assets.has(path)
+    const originalMarkdown = allMarkdown.get(path)
+    const markdownPath = !!originalMarkdown || path.startsWith("/content/") && !publicFile
+    const html = route === "/" && (!publishedPaths.size || dynamicRoutes.has(documents[0]?.route ?? "")) || dynamicRoutes.has(route)
+      || alias || plan.siteRestricted && !publicFile && operation === undefined && !path.startsWith("/content/") && !path.includes(".")
+    if (!endpoint && operation === undefined && !asset && !markdownPath && !html) return false
+
+    const send = (body: string | null, status: number, type = "text/plain; charset=utf-8", headers: Record<string, string> = {}) => {
+      response.writeHead(status, { "content-type": type, ...policyHeaders, ...headers })
+      response.end(request.method === "HEAD" ? undefined : body)
+      return true
+    }
+    const json = (value: unknown, status = 200) => send(JSON.stringify(value), status, "application/json; charset=utf-8")
+    const method = request.method ?? "GET"
+    const readMethod = method === "GET" || method === "HEAD"
+    if (!endpoint && (operation === "mcp" ? method !== "POST" : !readMethod))
+      return send(null, 405, undefined, { allow: operation === "mcp" ? "POST" : "GET, HEAD" })
+    const input = webRequest(request, response, url.pathname + url.search, stored.origin)
+    if (endpoint) {
+      const result = await access.handle?.(input)
+      if (!result) return send("Not found", 404)
+      await sendResponse(request, response, result)
+      return true
+    }
+
+    const view = await requestPublicationAccess(plan, documents, access, input)
+    const query = url.searchParams
+    const login = auth?.login
+    const authState: SiteAuthPresentation = { login, logout: auth?.logout, denied: auth?.denied, upgrade: auth?.upgrade, account: view.account, dynamic: true }
+    const renderPage = (document: Document, status: number, publication?: ReturnType<typeof createWebPublicationView>) => {
+      const body = render.request(document, view.documents, { ...stored.site, auth: authState,
+        ...(!view.siteAllowed && { title: "Documentation", labels: undefined }),
+        dimensionManifest: publication?.manifest, context: publication?.contexts?.[document.key],
+        preferences: publication?.manifest.preferences, dimensions: publication?.manifest.dimensionPolicy?.order,
+        outlineView: publication?.manifest.outlineView, navigationViews: publication?.manifest.navigationViews,
+        titles: publication?.manifest.navigationTitles, editions: publication?.manifest.dimensionPolicy })
+      return send(base ? mountHtml(body, base) : body, status, "text/html; charset=utf-8")
+    }
+    if (!view.siteAllowed) {
+      const status = view.account ? 403 : 401
+      if (operation && operation !== "search-page") return json({ error: status === 401 ? "Sign in required" : "Access denied" }, status)
+      if (asset) return false
+      if (markdownPath) return json({ error: "Not found" }, 404)
+      if (login && !view.account) {
+        const next = url.pathname + url.search
+        const returnTo = safePath(next) ? `?returnTo=${encodeURIComponent(next)}` : ""
+        return send(null, 302, undefined, { location: base + login + returnTo })
+      }
+      authState.status = !view.account ? "sign-in" : auth?.upgrade ? "locked" : "denied"
+      return renderPage(marker(view.account ? "Access required" : "Sign in"), status)
+    }
+    if (asset) {
+      if (!view.allowsAsset(path)) return false
+      const file = join(directory, siteAccessAssets, path.slice(1))
+      const found = await realpath(file).catch(() => undefined)
+      if (found !== file) return send("Not found", 404)
+      const info = await stat(file)
+      if (!info.isFile()) return send("Not found", 404)
+      const type = publishedTypes[extname(path).toLowerCase()] ?? "application/octet-stream"
+      await sendAsset(request, response, file, type, info.size, policyHeaders["cache-control"], {
+        ...policyHeaders, "content-security-policy": "sandbox; default-src 'none'",
+        ...(/^text\/(?:html|javascript)|application\/octet-stream/.test(type) && { "content-disposition": "attachment" }),
+      })
+      return true
+    }
+    const publication = createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base })
+    const { manifest } = publication
+    const byKey = new Map(view.documents.map(document => [document.key, document]))
+    const byRoute = new Map(view.documents.map(document => [document.route, document]))
+    const readText = async (path: string) => {
+      for (const page of manifest.documents) {
+        const document = byKey.get(page.key)!
+        if (path === page.markdown) return mountedText(documentMarkdown(document))
+        const section = page.sections.findIndex(section => section.markdown === path)
+        if (section >= 0) return mountedText(sectionMarkdown(document.sections[section]!))
+      }
+      throw new Error("The authorized Markdown artifact was not found.")
+    }
+    const mountedText = (text: string) => base ? mountMarkdown(text, base) : text
+    if (operation === "mcp") {
+      await sendResponse(request, response, await servePublicationMcp(input, publication))
+      return true
+    }
+    if (operation === "manifest") return json(manifest)
+    if (operation === "llms.txt")
+      return send(mountedText(llmsText(manifest, stored.site.title, undefined, api + "llms-full.txt")), 200)
+    if (operation === "llms-full.txt") return send(llmsFullText(view.documents.map(document => ({ route: base + document.route,
+      dimensions: document.identity.dimensions, markdown: mountedText(documentMarkdown(document)) })), stored.site.title), 200)
+    const context = Object.fromEntries([...query].flatMap(([name, value]) =>
+      name === "locale" ? [[name, value]] : /^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(name) ? [[name.slice(4), value]] : []))
+    if (operation === "search" || operation === "search-page") {
+      const term = (query.get("q") ?? "").trim()
+      if (term.length > 500) return json({ error: "Search query is too long" }, 400)
+      const results = term ? createSearch(publication.search).query(term, { context, limit: 30 }).results : []
+      if (operation === "search") return json({ results: results.map(result => ({ ...result, route: base + result.route })) })
+      authState.search = { query: term, results }
+      return renderPage(marker("Search documentation"), 200, publication)
+    }
+    if (operation === "semantic") {
+      const id = query.get("id")
+      if (!id || id.length > 500) return json({ error: "An entity ID is required" }, 400)
+      const semantic = createSemanticReader(publication.semantic)
+      const result = query.get("trace") === "1" ? semantic.trace(id, context, { maxSteps: 64 }) : semantic.resolve(id, context)
+      return json(result, result.status === "not-found" ? 404 : 200)
+    }
+    if (operation === "markdown" || operation === "agent" || originalMarkdown) {
+      const requested = query.get("route") ?? ""
+      const local = base && requested.startsWith(base + "/") ? requested.slice(base.length) : requested
+      const document = originalMarkdown ? byKey.get(originalMarkdown.document) : byRoute.get(local.endsWith("/") ? local : local + "/")
+      const reader = createReader(manifest, readText)
+      const excerpt = document && await reader.read(document.identity, originalMarkdown?.section ?? query.get("section") ?? undefined,
+        originalMarkdown ? undefined : query.get("heading") ?? undefined)
+      if (!excerpt) return json({ error: "Not found" }, 404)
+      return operation === "agent" ? json({ ...excerpt, buildRevision: stored.revision }) : send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
+    }
+    if (markdownPath) return json({ error: "Not found" }, 404)
+    if (operation !== undefined) return json({ error: "Not found" }, 404)
+    const redirect = view.redirects.find(rule => rule.from === route)
+    if (redirect) return send(null, 302, undefined, { location: redirect.to.startsWith("/") ? base + redirect.to : redirect.to })
+    const page = byRoute.get(route) ?? (route === "/" ? view.documents[0] : undefined)
+    if (!page) return false
+    if (!path.endsWith("/") && !path.endsWith("/index.html"))
+      return send(null, 308, undefined, { location: base + route + url.search })
+    return renderPage(page, 200, publication)
+  }
+}

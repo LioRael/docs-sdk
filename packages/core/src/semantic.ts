@@ -1,14 +1,19 @@
 import type { Extension, createRegistry } from "./extensions.js"
 import { readEntityData } from "./extension-schema.js"
 import type { Document, Provenance } from "./model.js"
+import type { AccessRules } from "./access.js"
+import { contentAccessSegments } from "./access-content.js"
+import { isContentTree } from "./content-schema.js"
+import { DocsError } from "./model.js"
 import { type Context, type ExternalReference, type RelationType, type RelationInput, type RelationContribution,
-  type EntityInput, type EntityVariant, type SemanticEntity, type Relation, type SemanticIndex, type SemanticPointer,
+  type EntityInput as ReaderEntityInput, type EntityVariant, type SemanticEntity, type Relation, type SemanticIndex, type SemanticPointer,
   type SemanticShard, type SemanticDiagnostic, variantId, relationId, isEntityId, shardKey, canonicalJson, relationTypes,
   documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
 export { type EntityType, relationTypes, type RelationType, type Context, type ExternalReference, type Evidence,
-  type RelationInput, type RelationContribution, type EntityInput, type EntityVariant, type SemanticEntity, type Relation,
+  type RelationInput, type RelationContribution, type EntityVariant, type SemanticEntity, type Relation,
   type SemanticIndex, type SemanticPointer, type SemanticShard, type SemanticDiagnostic, contextKey, type Resolution,
   resolveContext, variantId, relationId, isEntityId, shardKey, canonicalJson, documentEntityId, sectionEntityId } from "@docs-sdk-dev/reader"
+export interface EntityInput<Data = unknown> extends ReaderEntityInput<Data> { access?: AccessRules }
 const builtInRelations = new Set<string>(relationTypes)
 const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
 const sort = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0
@@ -124,6 +129,8 @@ function assembleIndex(contributions: readonly Contribution[], translations: rea
   const evidenceRevision = (items: readonly Provenance[]) => options.digest(canonicalJson(orderedEvidence(items)))
 
   function add(input: EntityInput, origin: string) {
+    if (input.type === "fragment" && isContentTree(input.data) && contentAccessSegments(input.data, input.provenance[0]?.source ?? origin))
+      throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the whole standalone fragment fact or author the restricted blocks in a document.", { source: input.provenance[0]?.source ?? origin })
     if (!isEntityId(input.id) || !input.id.startsWith(`${input.type}:`)) {
       diagnostics.push({ code: "DOCS_ENTITY_INVALID_ID", severity: "error", entity: input.id, source: origin,
         message: `Entity ID ${input.id} must have the form ${input.type}:<path> without whitespace or @.` })

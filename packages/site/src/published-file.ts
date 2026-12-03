@@ -11,11 +11,12 @@ export const publishedTypes: Record<string, string> = {
 }
 
 /** Stream published bytes, including the single ranges used by browser media players. */
-export async function sendAsset(request: IncomingMessage, response: ServerResponse, file: string, type: string, size: number, cacheControl: string) {
+export async function sendAsset(request: IncomingMessage, response: ServerResponse, file: string, type: string, size: number, cacheControl: string,
+  extraHeaders?: Readonly<Record<string, string>>) {
   const media = /^(?:audio|video)\//.test(type)
   const range = media && request.method === "GET" && !request.headers["if-range"]
     ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "") : null
-  const headers = { "content-type": type, "cache-control": cacheControl, ...(media && { "accept-ranges": "bytes" }) }
+  const headers = { "content-type": type, "cache-control": cacheControl, ...extraHeaders, ...(media && { "accept-ranges": "bytes" }) }
   const start = range ? range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2])) : 0
   const end = range?.[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
   if (range && (!Number.isSafeInteger(start) || start > end)) {

@@ -1,9 +1,13 @@
 import { documentDimensions, canonicalJson, DocsError, documentKey, validateConfig, type createCompiler,
   type Document, type Entry, type PageInput, type TemplateConfig } from "@docs-sdk-dev/core"
 import { doc } from "@docs-sdk-dev/reader"
+import { accessRules } from "@docs-sdk-dev/core/access"
 
 interface Overlay {
   file: string
+  access?: PageInput["access"]
+  editionAccess?: PageInput["editionAccess"]
+  sectionAccess?: PageInput["sectionAccess"]
   dimensionDeclarations: ReturnType<typeof documentDimensions>
   patch: TemplateConfig
   data?: Record<string, unknown>
@@ -29,7 +33,8 @@ export function entryOverlays(input: PageInput[]) {
     if (fields.upstreamRevision !== undefined && (typeof fields.upstreamRevision !== "string" || !/^[0-9a-f]{64}$/.test(fields.upstreamRevision)))
       invalid("upstreamRevision must be the generated document digest.")
     if (page.text?.trim()) invalid("Use an explicit section override to place overlay prose.")
-    overlays.set(key, { file: page.file, dimensionDeclarations: documentDimensions(target.scope, {...page, id:target.id}, page.file), data: fields.data as Overlay["data"], pin: fields.upstreamRevision as Overlay["pin"],
+    overlays.set(key, { file: page.file, access: page.access, editionAccess: page.editionAccess, sectionAccess: page.sectionAccess,
+      dimensionDeclarations: documentDimensions(target.scope, {...page, id:target.id}, page.file), data: fields.data as Overlay["data"], pin: fields.upstreamRevision as Overlay["pin"],
       patch: { sections: fields.sections as TemplateConfig["sections"], order: fields.sectionOrder as TemplateConfig["order"] } })
     return false
   })
@@ -56,14 +61,26 @@ export function generatedCompiler(compiler: Compiler, overlays: ReadonlyMap<stri
       const patch = validateConfig(collection.template.sections.map(s => s.id), overlay.patch, overlay.file)
       const sections = { ...entry.sections }
       for (const [id, override] of Object.entries(patch.sections ?? {})) sections[id] = { ...sections[id], ...override }
+      const accessOrigins = [...entry.accessOrigins ?? []]
+      for (const kind of ["document", "edition"] as const) {
+        const rules = accessRules(kind === "document" ? overlay.access : overlay.editionAccess, overlay.file)
+        if (rules.length) accessOrigins.push({ resource: { kind, identity: page.identity, route: page.route }, rules })
+      }
       const updated = { ...entry, data: overlay.data ? { ...entry.data, ...overlay.data } : entry.data,
-        sections, order: patch.order ?? entry.order } as Entry<typeof entry.data>
+        sections, ...(accessOrigins.length && { accessOrigins }),
+        ...(overlay.sectionAccess && { sectionAccess: { ...entry.sectionAccess, ...overlay.sectionAccess } }),
+        order: patch.order ?? entry.order } as Entry<typeof entry.data>
       const [result] = await compiler.collection(collection, [updated], { ...settings, authoredSections: { source: overlay.file, sections: patch.sections } })
       const provenance = { source: overlay.file, layer: "entry" as const }
       return { ...result!, ...(overlay.dimensionDeclarations.length && {dimensionDeclarations: [...result!.dimensionDeclarations ?? [], ...overlay.dimensionDeclarations]}), origin: { ...origin, kind: "overlay" as const, authored: overlay.file },
-        provenance: [...result!.provenance, provenance], sections: result!.sections.map(section =>
-          overlay.data || patch.sections?.[section.id] ? { ...section, artifacts: section.artifacts.map(artifact =>
-            ({ ...artifact, provenance: [...artifact.provenance, provenance] })) } : section) } satisfies Document
+        provenance: [...result!.provenance, provenance], sections: result!.sections.map(section => {
+          const previous = page.sections.find(item => item.id === section.id)
+          const patched = !!(overlay.data || patch.sections?.[section.id] || overlay.sectionAccess?.[section.id])
+          if (!patched) return section
+          const access = [...previous?.access ?? [], ...section.access ?? []]
+          return { ...section, ...(access.length && { access }), artifacts: section.artifacts.map(artifact =>
+            ({ ...artifact, provenance: [...artifact.provenance, provenance] })) }
+        }) } satisfies Document
     }))
   } }
 }

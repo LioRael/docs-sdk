@@ -18,6 +18,8 @@ import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchReco
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
+import { planPublicationAccess, populateAccessPresentation, publicationAssetBytes, publicPublicationAccess, type PublicationAccessPlan, type PublicationAccessView } from "./access-publication.js"
+import type { ProjectDefinition } from "./load-config.js"
 import { capture, digest, generatedDirectories, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
 
 import { captureThemePackage, themePackagePrefix } from "./theme-packages.js"
@@ -127,7 +129,17 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   return files
 }
 
-export interface OutputOptions { ssr?: boolean; dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: import("./load-config.js").ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
+type SiteAuth = NonNullable<NonNullable<ProjectDefinition["site"]>["auth"]>
+interface AccessDelivery {
+  plan: PublicationAccessPlan
+  view: PublicationAccessView
+  definition: ProjectDefinition
+  documents: Document[]
+  files: readonly string[]
+  auth?: SiteAuth
+}
+
+export interface OutputOptions { ssr?: boolean; projectDefinition?: ProjectDefinition; accessDelivery?: AccessDelivery; dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
   site?: import("./config.js").DocsConfig["site"];
   redirects?: readonly Redirect[];
   /** The project's dimension order, for edition switchers. */
@@ -136,6 +148,25 @@ export interface OutputOptions { ssr?: boolean; dimensionDeclarations?: readonly
   editions?: EditionPolicy
   /** How edition URLs read (pairs or values, omitted defaults); redirects and scope roots follow it. */
   urls?: UrlPolicy }
+
+function siteAuth(auth: ProjectDefinition["site"], documents: readonly Document[], redirects: readonly Redirect[], files: readonly string[] = []): SiteAuth | undefined {
+  const settings = auth?.auth
+  if (settings === undefined) return undefined
+  const invalid = (message: string) => new DocsError("DOCS_ACCESS_INVALID", message, { field: "site.auth" })
+  if (!settings || typeof settings !== "object" || Array.isArray(settings) || Object.keys(settings).some(key => !["login", "logout", "denied", "upgrade", "routes"].includes(key))
+    || settings.routes !== undefined && !Array.isArray(settings.routes)) throw invalid("Configure site.auth with local login, logout, denied, upgrade or routes paths.")
+  const targets = [settings.login, settings.logout, settings.denied, settings.upgrade].filter(path => path !== undefined).concat(settings.routes ?? [])
+  const used = new Set([...documents.map(document => document.route), ...redirects.map(rule => rule.from), ...files.map(file => file.slice(6))].map(path => path.replace(/\/$/, "")))
+  for (const path of targets) {
+    if (typeof path !== "string" || !/^\/(?:[a-zA-Z0-9_.~-]+\/)*[a-zA-Z0-9_.~-]+\/?$/.test(path) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path))
+      throw invalid("Auth endpoints require a same-origin path, such as /auth/callback.")
+    const normalized = path.replace(/\/$/, "")
+    if (used.has(normalized) || normalized === "/api/docs" || normalized.startsWith("/api/docs/") || generated.has(normalized.slice(1))
+      || generatedDirectories.some(prefix => (normalized.slice(1) + "/").startsWith(prefix)))
+      throw invalid(`Auth endpoint ${path} conflicts with documentation output.`)
+  }
+  return settings
+}
 
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
 export function siteEditUrl(site?: { editUrl?: unknown }) {
@@ -251,7 +282,7 @@ export interface OutputBuilders {
 }
 
 export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
-  { ssr, snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
+  { ssr, snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, accessDelivery, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
   semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
@@ -259,7 +290,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   const assets = web ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true }) : []
   const generatedAssets = new Set(assets.filter(entry => entry.isFile())
     .map(entry => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/")))
-  const redirects = checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
+  const redirects = accessDelivery ? accessDelivery.view.redirects : checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
+  if (accessDelivery) {
+    const { definition } = accessDelivery
+    checkSite(accessDelivery.documents, definition.redirects, accessDelivery.files, {
+      editions: definition.editions, dimensions: definition.dimensions, urls: definition.urls, generatedAssets,
+    })
+    if (publicFiles) checkPublic(publicFiles, documents, redirects)
+  }
   const settings = siteSettings(site, publicFiles)
   const { root, title, editUrl, image, sidebar } = settings
   const prefix = siteBasePath(root)
@@ -274,11 +312,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   manifest.projections.targets = manifest.projections.targets.filter(item => selected.targets.has(item.target))
   if (providerReceipts?.length) manifest.providers = providerReceipts
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
-  const folderTitles = snapshot ? pageTitles(snapshot) : {}
+  const folders = snapshot ? pageTitles(snapshot) : {}
+  const folderTitles = accessDelivery ? Object.fromEntries(Object.entries(folders).filter(([scope]) => documents.some(({ identity }) =>
+    identity.scope === scope || identity.scope.startsWith(scope + "/")))) : folders
   const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
   if (titles) manifest.navigationTitles = titles
   if (site?.navigation?.views || registry?.ordered.some(extension => extension.navigation))
     manifest.navigationViews = compileNavigationViews(site?.navigation?.views, documents, semantics.index, registry?.ordered, titles)
+  if (accessDelivery?.view.navigationViews) manifest.navigationViews = accessDelivery.view.navigationViews
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
@@ -288,6 +329,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     try {
       const settings = {
         root, title, labels, preferences, editUrl, sidebar, titles,
+        auth: accessDelivery?.auth && { login: accessDelivery.auth.login, logout: accessDelivery.auth.logout },
         context: scoped ? dimensionContext(scoped.definitions(document.identity), site?.context) : site?.context,
         ...(scoped && document.key !== "404" && { dimensionManifest: manifest }),
         navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths,
@@ -336,7 +378,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     : [["all", siteRecords]]
   if (scoped && locales.length) searchSets.push(["all", siteRecords])
   const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
-  if (snapshot) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
+  if (snapshot && !accessDelivery) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls, dimensionDeclarations),
     projectionInputs: web?.projectionInputs ?? {},
@@ -401,7 +443,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       if (ssr) {
         const first = serverPages[0]
         if (documents.length && first && first.route !== "/") serverPages.push({ ...first, route: "/" })
-        await web.prepareSsr(serverStage(output), { documents, revision, pages: serverPages })
+        await web.prepareSsr(serverStage(output), { documents, revision, pages: serverPages, ...(accessDelivery && { protected: true }) })
       }
       await write("content/404/index.md", markdown(documentMarkdown(notFound)))
     }
@@ -455,14 +497,16 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   }
 }
 
-export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "publication" | "site">,
+export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "accessDelivery" | "projectDefinition" | "publication" | "site">,
   run: (output: string, web?: WebBuild) => Promise<void>, stateRoot = root, withWeb?: WithWeb) {
+  if (!options.accessDelivery && options.projectDefinition && planPublicationAccess(options.projectDefinition, documents, snapshot))
+    throw staticAccessError()
   if (publicationTargets(options.publication).targets.has("web")) {
     if (!withWeb) throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output.")
     return withWeb(root, snapshot, documents, async web => {
       await rm(join(web.output, ".vite/manifest.json"), { force: true })
       await run(web.output, web)
-    }, options.site?.theme, stateRoot)
+    }, options.site?.theme, stateRoot, options.accessDelivery?.plan)
   }
   const directory = resolve(stateRoot, ".docs-sdk")
   await mkdir(directory, { recursive: true })
@@ -474,24 +518,75 @@ export function publicationOptions(definition: import("./load-config.js").Projec
   const { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
     dimensionDeclarations, preferences, redirects, dimensions, editions, urls } = definition
   return { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
-    dimensionDeclarations, preferences, redirects, dimensions, editions, urls }
+    dimensionDeclarations, preferences, redirects, dimensions, editions, urls, projectDefinition: definition }
+}
+
+function staticAccessError() {
+  return new DocsError("DOCS_ACCESS_DELIVERY", "This publication requires request-time authorization. Build with docs build --ssr and deploy the matching server directory.")
+}
+
+export const siteAccessFile = "access.json"
+export const siteAccessAssets = "access-assets"
+
+export interface StoredSiteAccess {
+  format: 1
+  revision: string
+  plan: PublicationAccessPlan
+  documents: Document[]
+  auth?: SiteAuth
+  environment?: string[]
+  site: Pick<Parameters<import("./web-adapter.js").SiteRender>[4], "title" | "labels" | "sidebar">
+  presentation?: Parameters<typeof import("./web-publication.js").createWebPublicationView>[2]
+  origin?: string
+}
+
+async function storeSiteAccess(output: string, revision: string, snapshot: Snapshot, delivery: AccessDelivery) {
+  const directory = serverStage(output)
+  const { definition, plan } = delivery
+  const { root, title, sidebar } = siteSettings(definition.site)
+  const stored: StoredSiteAccess = { format: 1, revision, plan, documents: delivery.documents, auth: delivery.auth,
+    environment: Object.keys(snapshot.environment?.values ?? {}), site: { title, sidebar, labels: definition.site?.labels },
+    presentation: { context: definition.site?.context, outline: definition.site?.outline, searchCode: definition.site?.searchCode,
+      preferences: definition.preferences, dimensions: definition.dimensions },
+    ...(root && { origin: new URL(root).origin }) }
+  await writeFile(join(directory, siteAccessFile), JSON.stringify(stored), { mode: 0o600 })
+  const assets = publicationAssetBytes(definition, snapshot)
+  for (const path of plan.privateAssets) {
+    const name = path.slice(1)
+    if (!path.startsWith("/") || !isPublicationPath(name))
+      throw new DocsError("DOCS_ACCESS_INVALID", "Protected asset needs a safe publication path.", { source: path })
+    const bytes = assets.get(path)
+    if (bytes === undefined) throw new DocsError("DOCS_ACCESS_INVALID", "Protected asset is missing from the build inputs.", { source: path })
+    const target = join(directory, siteAccessAssets, name)
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, bytes, { mode: 0o600 })
+  }
 }
 
 export async function preparePublication(output: string, web: WebBuild | undefined, snapshot: Snapshot, documents: Document[],
   options: Omit<OutputOptions, "snapshot">, builders: OutputBuilders = {}) {
+  const { accessDelivery, projectDefinition } = options
+  if (!accessDelivery && projectDefinition && planPublicationAccess(projectDefinition, documents, snapshot)) throw staticAccessError()
+  if (accessDelivery && (!options.ssr || !web?.accessBundleRevision)) throw staticAccessError()
   // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
   // content: otherwise a changed web adapter with unchanged content would find its revision already published and
   // keep serving the old pages.
-  const { providerAssets, publication, registry, ...settings } = options
+  const { providerAssets, publication, registry, accessDelivery: _delivery, projectDefinition: _project, ...settings } = options
   const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
   const semantics = validateSemantics(documents, options, builders.entities?.build)
   const serverRevision = options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
   const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
   const revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
-    { ...settings, ...(serverRevision && { serverRevision }), ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
-  await writeOutputs(output, documents, revision, web, { ...options, snapshot }, builders, semantics)
+    { ...settings, ...(serverRevision && { serverRevision }), ...(accessDelivery && { accessRevision: digest(canonicalJson([accessDelivery.plan, accessDelivery.documents,
+      web!.accessBundleRevision, [...accessDelivery.definition.providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)])])) }),
+      ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
+  const publicFiles = accessDelivery && new Map([...snapshot.publicAssets].filter(([path]) => accessDelivery.view.allowsAsset(path.slice(6))))
+  const publicSnapshot = publicFiles ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !path.startsWith("public/") || publicFiles.has(path))),
+    publicAssets: publicFiles } : snapshot
+  await writeOutputs(output, documents, revision, web, { ...options, snapshot: publicSnapshot }, builders, semantics)
+  if (accessDelivery) await storeSiteAccess(output, revision, snapshot, accessDelivery)
   const sealed = await sealArtifacts(output, revision)
-  for (const [path, file] of snapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
+  for (const [path, file] of publicSnapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
   for (const provider of options.providerReceipts ?? []) {
     for (const asset of provider.assets ?? []) {
@@ -504,9 +599,46 @@ export async function preparePublication(output: string, web: WebBuild | undefin
 }
 
 export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root, withWeb?: WithWeb) {
-  if (options.ssr && !publicationTargets(options.publication).targets.has("web"))
+  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root, withWeb?: WithWeb, accessSsr = false) {
+  const targets = publicationTargets(options.publication)
+  const definition = options.projectDefinition
+  const plan = definition && planPublicationAccess(definition, documents, snapshot)
+  if (accessSsr && plan) options = { ...options, ssr: true }
+  if (options.ssr && !targets.targets.has("web"))
     throw new DocsError("DOCS_PUBLICATION_INVALID", "Request-time Site rendering requires the web publication target.")
+  const total = documents.length
+  if (definition && plan) {
+    if (!options.ssr || !withWeb) throw staticAccessError()
+    if (targets.custom.size) throw new DocsError("DOCS_ACCESS_DELIVERY", "Custom publication targets require an access-aware delivery host.")
+    const { index } = validateSemantics(documents, options, builders.entities?.build)
+    populateAccessPresentation(plan, definition, documents, index, snapshot)
+    const files = [...assetFiles(snapshot, definition.providerAssets) ?? [], ...plan.privateAssets.filter(path => path.startsWith("/protected-assets/"))
+      .map(path => "public" + path)]
+    const reserved = (path: string) => path === "/api/docs" || path.startsWith("/api/docs/")
+    if (files.some(file => reserved(file.slice(6))) || documents.some(document => reserved(document.route)) || definition.redirects?.some(rule => reserved(rule.from)))
+      throw new DocsError("DOCS_ACCESS_INVALID", "The /api/docs path is reserved by the access-aware Site.")
+    const auth = siteAuth(definition.site, documents, definition.redirects ?? [], files)
+    const view = publicPublicationAccess(plan, documents)
+    const accessDelivery = { plan, view, definition, documents, auth, files }
+    const publicAssets = new Map([...definition.providerAssets ?? []].filter(([path]) => view.allowsAsset("/" + path)))
+    const publicScopes = new Set(view.documents.flatMap(({ identity }) => identity.scope.split("/").map((_, index, parts) => parts.slice(0, index + 1).join("/"))))
+    const site = definition.site
+    const navigation = site?.navigation
+    options = { ...options, accessDelivery, entities: view.entities, relations: view.relations, providerAssets: publicAssets, providerReceipts: undefined,
+      contracts: undefined, contractRules: undefined, registry: undefined,
+      dimensionDeclarations: view.dimensionDeclarations, editions: view.editions,
+      site: site && { url: site.url, theme: site.theme, ...(!plan.siteRestricted && { title: site.title,
+        searchCode: site.searchCode, labels: site.labels, context: site.context,
+        image: site.image?.startsWith("/") && !view.allowsAsset(site.image) ? undefined : site.image,
+        editUrl: site.editUrl, navigation: navigation && { sidebar: navigation.sidebar,
+          titles: navigation.titles && Object.fromEntries(Object.entries(navigation.titles).filter(([scope]) => publicScopes.has(scope))) } }) },
+    }
+    documents = view.documents
+  } else if (definition?.site?.auth !== undefined) {
+    siteAuth(definition.site, documents, definition.redirects ?? [], assetFiles(snapshot, definition.providerAssets))
+    throw new DocsError("DOCS_ACCESS_INVALID", "Configure Site authentication endpoints with a request-authorized publication.", { field: "site.auth" })
+  }
+  options = { ...options, projectDefinition: undefined }
   let revision = ""
   let inventoryRevision = ""
   let compiledExamples = 0
@@ -549,5 +681,5 @@ export async function publish(root: string, snapshot: Snapshot, documents: Docum
   }, stateRoot, withWeb)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
-  return { ...(basePath && { basePath }), ...(options.ssr && { serverDirectory: "dist/server/" + revision }), buildRevision: revision, inventoryRevision, documents: documents.length, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
+  return { ...(basePath && { basePath }), ...(options.ssr && { serverDirectory: "dist/server/" + revision }), buildRevision: revision, inventoryRevision, documents: total, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
 }

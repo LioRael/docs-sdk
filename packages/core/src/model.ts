@@ -4,6 +4,9 @@ export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { EntityInput, EntityType } from "./semantic.js"
+import type { AccessResource, AccessRule, AccessRules } from "./access.js"
+
+export interface AccessOrigin { resource: AccessResource; rules: AccessRules }
 
 /** One prop a reader can change in an example's playground, and the value it starts with. */
 export interface ExampleControl {
@@ -43,6 +46,7 @@ export interface ExampleVariant extends ExampleModule { context: Context; markdo
 export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
 export interface ExampleAsset extends ExampleModule { groupFallbackHtml?: string; contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
 export interface Fragment {
+  access?: AccessRule
   /** A registered example placement authored in a template. */
   exampleRef?: string
   outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
@@ -59,9 +63,10 @@ export interface Fragment {
 }
 
 export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
-export type Content = (import("./bound-tabs.js").CallbackContent | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope }
+export type Content = (import("./bound-tabs.js").CallbackContent | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope; access?: AccessRule }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
+  access?: AccessRule
   before?: Contents | null
   replace?: Content | false | null
   after?: Contents | null
@@ -89,6 +94,8 @@ export interface Template<Data> {
     id: string
     title?: string
     required?: boolean
+    access?: AccessRule
+    inheritedAccess?: AccessRules
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
     build: (context: { data: Data; source: string; context?: Readonly<Record<string, string>> }) => Contents | null
     prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { plan?: import("./generation.js").GenerationPlan; key: string; generate(): Contents | null }
@@ -100,6 +107,11 @@ export interface Template<Data> {
   validateData?: (data: unknown) => data is Data
 }
 interface EntryMetadata {
+  access?: AccessRule
+  editionAccess?: AccessRule
+  inheritedAccess?: AccessRules
+  accessOrigins?: readonly AccessOrigin[]
+  sectionAccess?: Readonly<Record<string, AccessRule>>
   id: string
   title: string
   /** One or two sentences for search results, link previews and the HTML description. */
@@ -123,6 +135,7 @@ export type Entry<Data> = EntryMetadata & (
   | { replace: Content; data?: never; order?: never; sections?: never }
 )
 export interface Collection<Data> {
+  access?: AccessRule
   id: string
   scope: string
   template: Template<Data>
@@ -137,6 +150,9 @@ export interface Collection<Data> {
 export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
 
 export interface Artifact {
+  access?: AccessRules
+  blockId?: string
+  dependencyContexts?: Readonly<Record<string, readonly Context[]>>
   valueReads?: readonly import("./values.js").ValueObservation[]
   renderPlan?: readonly import("./render-plan.js").RenderSegment[]
   renderKinds?: readonly import("./render-plan.js").RenderKind[]
@@ -161,6 +177,7 @@ export interface Artifact {
   derivedFrom?: readonly string[]
 }
 export interface Section {
+  access?: AccessRules
   generation?: import("./generation.js").GenerationPlan
   id: string
   title?: string
@@ -169,6 +186,8 @@ export interface Section {
 export interface Translation { from: Record<string, string>; revision: string }
 
 export interface Document {
+  access?: AccessRules
+  accessOrigins?: readonly AccessOrigin[]
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
   identity: Identity & { dimensions: Record<string, string> }

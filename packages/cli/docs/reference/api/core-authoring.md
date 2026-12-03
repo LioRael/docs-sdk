@@ -52,6 +52,7 @@ export declare function defineSource<Item extends Seed, Data>(adapter: Discovery
 
 ```typescript
 export interface SourceCollection<Data> {
+    access?: AccessRule;
     id: string;
     scope?: string;
     source?: string;

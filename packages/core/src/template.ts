@@ -8,13 +8,21 @@ import { isContentTree, type ContentTree, type LiteralBlock } from "./content-sc
 import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/composition"
 import type { ComponentRegistry } from "./components.js"
 import { bindingMarkup, compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
-import { DocsError, type Collection, type Content, type Contents, type Document, type Identity,
+import { DocsError, type AccessOrigin, type Artifact, type Collection, type Content, type Contents, type Document, type Identity,
   type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
+import { accessRules, type AccessRule, type AccessRules } from "./access.js"
+import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
+import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
-import { isEntityId } from "./semantic.js"
+import { isEntityId, type Context } from "./semantic.js"
 import { createSemanticReader, documentKey } from "./reader.js"
 
 export interface PageInput {
+  access?: AccessRule
+  editionAccess?: AccessRule
+  inheritedAccess?: AccessRules
+  accessOrigins?: readonly AccessOrigin[]
+  sectionAccess?: Readonly<Record<string, AccessRule>>
   id: string
   scope: string
   title: string
@@ -42,6 +50,7 @@ export interface PageInput {
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
+export const defineDocument = <const Page extends PageInput>(page: Page): Page => page
 
 /**
  * A Markdown code span that shows `text` exactly: the backtick run around it is longer than any run inside, and a
@@ -76,11 +85,12 @@ function validateTemplateContract(contract: unknown, source: string) {
 }
 
 function checkContent(value: unknown) {
+  if (object(value)) accessRules(value.access)
   if (object(value) && ("include" in value || "reference" in value)) {
     if (value.source !== undefined && typeof value.source !== "string") return false
     const kind = "include" in value ? "include" : "reference"
     const target = value[kind]
-    if (!object(target) || Object.keys(value).some(key => key !== kind && key !== "source")) return false
+    if (!object(target) || Object.keys(value).some(key => key !== kind && key !== "source" && key !== "access")) return false
     const only = (...keys: string[]) => Object.keys(target).every(key => keys.includes(key))
     if (kind === "reference") return only("entity", "select", "factRevision")
       && typeof target.entity === "string" && isEntityId(target.entity)
@@ -93,9 +103,9 @@ function checkContent(value: unknown) {
       && (target.section === undefined || typeof target.section === "string" && identifier.test(target.section))
   }
   return object(value) && (
-    isContentTree(value) || (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).length === 1)
+    isContentTree(value) || (typeof value.file === "string" && value.file.length > 0 && Object.keys(value).every(key => key === "file" || key === "access"))
     || (typeof value.markdown === "string" && (value.source === undefined || typeof value.source === "string")
-      && Object.keys(value).every(key => key === "markdown" || key === "source"))
+      && Object.keys(value).every(key => key === "markdown" || key === "source" || key === "access"))
   )
 }
 
@@ -122,6 +132,7 @@ export function validateConfig(ids: readonly string[], value: unknown, source: s
       if (!valid.has(id)) throw new DocsError("DOCS_SECTION_UNKNOWN", `Unknown section ${id}.`, { source, section: id })
       if (!object(patch)) invalid("Expected a section override.", source, `sections.${id}`)
       for (const [key, field] of Object.entries(patch)) {
+        if (key === "access") { accessRules(field, source); continue }
         const accepted = key === "omit" ? typeof field === "boolean"
           : key === "title" ? field === null || typeof field === "string"
             : key === "replace" ? field === null || field === false || checkContent(field)
@@ -268,9 +279,42 @@ export function createCompiler(read: ReadSource,
     contextBridge?: import("./context.js").PublishedContext
     sectionGeneration?: { cache: ReturnType<typeof import("./generation.js").createGenerationCache<Contents | null>>; revision: string }
     values?: ValueEnvironment
+    validateAccess?(rules: AccessRules, source: string): void
+    recordAccessContexts?: boolean
     renderPlan?: boolean
     componentsRevision?: string } = {}) {
   const configuredDimensions = options.dimensionDefinitions
+  function validateAccess(rules: AccessRules, source: string) {
+    if (rules.length) options.validateAccess?.(rules, source)
+  }
+  function declaration(value: unknown, source: string) {
+    const rules = accessRules(value, source)
+    validateAccess(rules, source)
+    return rules
+  }
+  function validateOrigins(origins: readonly AccessOrigin[] | undefined, source: string) {
+    for (const origin of origins ?? []) validateAccess(origin.rules, source)
+    return origins ?? []
+  }
+  function dependencyContexts(known: Iterable<readonly [string, Context]>, unknown: Iterable<string> = []): Pick<Artifact, "dependencyContexts"> {
+    if (!options.recordAccessContexts) return {}
+    const excluded = new Set(unknown)
+    const entries = new Map<string, Context[]>()
+    for (const [id, context] of known) {
+      if (excluded.has(id)) continue
+      const contexts = entries.get(id) ?? []
+      contexts.push(context)
+      entries.set(id, contexts)
+    }
+    return entries.size ? { dependencyContexts: Object.fromEntries(entries) } : {}
+  }
+  function compositionContexts(dependencies: ReturnType<typeof composeContent>["dependencies"], facts: typeof options.facts, context: Context) {
+    if (!options.recordAccessContexts) return []
+    return dependencies.flatMap(({ entity }) => {
+      const result = facts?.resolve(entity, context)
+      return result?.status === "exact" ? [[entity, result.value.context] as const] : []
+    })
+  }
   const sectionGeneration = options.sectionGeneration
   const components = options.components?.size ? options.components : undefined
   const registeredAssets = components?.get("Example")?.exampleAssets
@@ -326,8 +370,46 @@ export function createCompiler(read: ReadSource,
       }, value: (ref: ValueReference, args: import("./content-schema.js").Arguments) => readValue(ref, undefined, args) }
     return { readValue, provenance, entities, projections, reads }
   }
+
+  function fileAccess(text: string, source: string) {
+    if (!/^(?:\ufeff)?---[ \t]*\r?\n/.test(text)) return undefined
+    const header = /^(?:\ufeff)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1]
+    if (header === undefined ? !/^[ \t]*["']?(?:access|editionAccess|sectionAccess)["']?[ \t]*:/m.test(text) : !/[:{}]/.test(header)) return undefined
+    const lines = text.split("\n")
+    const { values, end } = parsePageFrontmatter(lines, source)
+    if (values.access === undefined && values.editionAccess === undefined && values.sectionAccess === undefined) return undefined
+    const access = declaration(values.access, source)
+    const editionAccess = declaration(values.editionAccess, source)
+    const sections = sectionAccess(values.sectionAccess as PageInput["sectionAccess"], ["body"], source)
+    for (const rules of sections.values()) validateAccess(rules, source)
+    return { access, editionAccess, sectionAccess: sections.get("body") ?? [], text: "\n".repeat(end) + lines.slice(end).join("\n") }
+  }
+
+  async function fragments(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}, bridge = options.contextBridge, captured?: Awaited<ReturnType<ReadSource>>): Promise<Artifact[]> {
+    const source = "file" in content ? content.file : content.source ?? assembly.source
+    const rules = declaration(content.access, source)
+    const file = "file" in content ? captured ?? await read(source) : undefined
+    const input = text ?? file?.text ?? ("markdown" in content ? content.markdown : undefined)
+    const own = text === undefined && input !== undefined ? fileAccess(input, source) : undefined
+    const inherited = own ? [...rules, ...own.access, ...own.editionAccess, ...own.sectionAccess] : rules
+    const markdown = input === undefined ? undefined : markdownAccessSegments(own?.text ?? input, source)
+    const blocks = "blocks" in content ? contentAccessSegments(content, source) : undefined
+    const addAccess = (artifact: Artifact, additional: AccessRules = [], blockId?: string): Artifact => {
+      const access = [...inherited, ...additional, ...artifact.access ?? []]
+      validateAccess(additional, source)
+      return access.length ? { ...artifact, access, ...(blockId && { blockId }) } : artifact
+    }
+    if (markdown && ("example" in content && content.example || "widget" in content && content.widget))
+      throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the whole fragment that owns the widget or example.", { source })
+    if (markdown) return Promise.all(markdown.map(async ({ text, access }, index) => addAccess(
+      await fragment(content, assembly, section, headingLevel, text, `${footnoteScope ?? section ?? "body"}-${index}`, context, bridge, file), access)))
+    if (blocks) return Promise.all(blocks.map(async ({ content: tree, access, blockId }, index) => addAccess(
+      await fragment({ ...content, ...tree }, assembly, section, headingLevel, undefined, `${footnoteScope ?? section ?? "body"}-${index}`, context, bridge), access, blockId)))
+    return [addAccess(await fragment(content, assembly, section, headingLevel, text ?? own?.text, footnoteScope, context, bridge, file))]
+  }
+
   /** `text`, when given, replaces a file's text (such as a page with its frontmatter blanked); the file's revision stays. */
-  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}, bridge = options.contextBridge): Promise<import("./model.js").Artifact> {
+  async function fragment(content: Content, assembly: Provenance, section?: string, headingLevel?: number, text?: string, footnoteScope?: string, context: Record<string, string> = {}, bridge = options.contextBridge, file?: Awaited<ReturnType<ReadSource>>): Promise<Artifact> {
     const placement = content.contextScope
     if (placement) context = {...context, ...placement.values}
     const effective = {...Object.fromEntries(Object.entries(options.values?.context ?? {}).filter((entry): entry is [string,string] => typeof entry[1] === "string")), ...context}
@@ -350,8 +432,10 @@ export function createCompiler(read: ReadSource,
     const fallback = declaredExample?.fallbackBlocks
     const source = "file" in content ? content.file : content.source ?? (fallback && declaredExample?.example.source) ?? assembly.source
     if ("boundTabs" in content || "dynamicBody" in content) {
-      return projectCallbackContent(content, source, placement, effective, bridge, variant => valueProjection(variant, source), async (tree, variant) =>
-        fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge))
+      return projectCallbackContent(content, source, placement, effective, bridge, variant => valueProjection(variant, source), async (tree, variant) => {
+        if (contentAccessSegments(tree, source)) throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the enclosing content callback.", { source })
+        return fragment(tree, assembly, section, headingLevel, undefined, footnoteScope, variant, bridge)
+      })
     }
     if ("blocks" in content) {
       const values = valueProjection(context, source)
@@ -361,11 +445,11 @@ export function createCompiler(read: ReadSource,
       const rendered = projectContentBlocks(blocks, undefined, source, losses, undefined, resolveLink, { section, headingLevel, footnoteScope, renderPlan: options.renderPlan, templateTable: true, renderGroups: result.content.renderGroups })
       const derivedFrom = [...new Set([...content.derivedFrom ?? [], ...result.dependencies.map(dep => dep.entity), ...values.entities])]
       return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), losses: [...rendered.losses, ...losses], ...(derivedFrom.length && { derivedFrom }),
+        ...dependencyContexts(compositionContexts(result.dependencies, options.facts, context), [...content.derivedFrom ?? [], ...values.entities]),
         example: undefined, provenance: [{ source }, assembly, ...values.provenance, ...result.dependencies.flatMap(dep => dep.provenance)] }
     }
-    const file = "file" in content ? await read(source) : undefined
     const binding = "include" in content || "reference" in content ? bindingMarkup(content) : undefined
-    const loaded = file ? { text: text ?? file.text, revision: file.revision } : { text: binding ?? (content as { markdown: string }).markdown, revision: undefined }
+    const loaded = { text: text ?? file?.text ?? binding ?? (content as { markdown: string }).markdown, revision: file?.revision }
     const values = valueProjection(context, source)
     const includes = binding !== undefined || source.endsWith(".mdx") && /<(?:Include|Value|Reference|APIReference)\b|=\{\s*ref\(|\bbind:[\w-]+=/.test(loaded.text)
     const included = !fallback && (includes || hasValueToken(loaded.text) || /^:::(?:scope|example)\s/m.test(loaded.text))
@@ -406,16 +490,19 @@ export function createCompiler(read: ReadSource,
         message: `The interactive ${widget.description} appears on the web only.` }] : []),
     ]
     const { losses: _losses, ...output } = rendered
+    const exact = receipts.flatMap(({ derivedFrom, dependencyContext }) => derivedFrom && dependencyContext ? [[derivedFrom, dependencyContext] as const] : [])
     return {
       ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
       ...(values.reads.length && {valueReads:values.reads}),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),
+      ...dependencyContexts(exact, [...("derivedFrom" in content ? content.derivedFrom ?? [] : []), ...values.entities]),
       provenance: [{ source, ...(loaded.revision !== undefined && { revision: loaded.revision }) }, assembly, ...values.provenance, ...receipts.flatMap(item => item.provenance)],
     }
   }
 
   function baseDocument(scope: string, entry: { id: string; title: string; description?: string; slug?: string; placementRoute?: string;
+    access?: AccessRule; editionAccess?: AccessRule; inheritedAccess?: AccessRules; accessOrigins?: readonly AccessOrigin[];
     dimensionDeclarations?: Document["dimensionDeclarations"]; dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions; dimensions?: Record<string, string>; source?: string; entities?: Document["entities"]; translation?: Document["translation"]; provenance?: readonly Provenance[] },
     fallback: string) {
     const source = entry.source ?? fallback
@@ -428,7 +515,15 @@ export function createCompiler(read: ReadSource,
       invalid("A translation needs from (the differing dimensions) and the source revision it was made from.", source, "translation")
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
     const declarations = documentDimensions(scope, entry, source)
-    return { identity, key: documentKey(identity), route: routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute),
+    const route = routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute)
+    const accessOrigins = [...validateOrigins(entry.accessOrigins, source)]
+    for (const kind of ["document", "edition"] as const) {
+      const rules = declaration(kind === "document" ? entry.access : entry.editionAccess, source)
+      if (rules.length) accessOrigins.push({ resource: { kind, identity, route }, rules })
+    }
+    if (entry.inheritedAccess?.length) validateAccess(entry.inheritedAccess, source)
+    return { identity, key: documentKey(identity), route,
+      ...(accessOrigins.length && { accessOrigins }), ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
       ...(entry.placementRoute && {placementRoute:entry.placementRoute}),
       ...(declarations.length && {dimensionDeclarations: declarations}),
       title: entry.title, ...(entry.description ? { description: entry.description.trim() } : {}),
@@ -437,16 +532,19 @@ export function createCompiler(read: ReadSource,
       ...(entry.entities?.length ? { entities: entry.entities } : {}) }
   }
 
-  async function nativeBody(page: PageInput, content: ContentTree, context: Record<string,string>, facts?: ReturnType<typeof createSemanticReader>) {
+  async function nativeBody(page: PageInput, content: ContentTree, context: Record<string,string>, facts?: ReturnType<typeof createSemanticReader>, split = false) {
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
     const dependencies = [...page.derivedFrom ?? []]
+    let exact: ReturnType<typeof compositionContexts> = []
     const values = valueProjection(context, page.file)
     if (facts) {
-      const result = composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context }, facts, values.projections)
+      const result = split ? composeContent(content, { kind: "placement", placement: page.file }, context, values.projections, facts)
+        : composeView({ id: page.file, document: "fragment:" + page.scope + "/" + page.id, context }, facts, values.projections)
       blocks.push(...result.content.blocks)
       renderGroups = result.content.renderGroups
       dependencies.push(...result.dependencies.map(item => item.entity))
+      exact = compositionContexts(result.dependencies, facts, context)
       for (const item of result.dependencies) if (item.entity !== "fragment:" + page.scope + "/" + page.id)
         values.provenance.push(...item.provenance)
     } else for (const block of content.blocks) {
@@ -463,27 +561,49 @@ export function createCompiler(read: ReadSource,
     const projected = projectBlockValues(blocks, values.readValue)
     const losses = projected.flatMap(blockLosses)
     const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
-    return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses], provenance: [{ source: page.file,
+    return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses],
+      ...dependencyContexts(exact, [...page.derivedFrom ?? [], ...values.entities]), provenance: [{ source: page.file,
       revision: page.sourceRevision ?? (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
   }
 
   return {
     async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
+      if (page.meta && ["access", "editionAccess", "sectionAccess"].some(field => Object.hasOwn(page.meta!, field)))
+        throw new DocsError("DOCS_ACCESS_INVALID", "Declare access alongside page metadata.", { source: page.file, field: "access" })
       const base = baseDocument(page.scope, page, page.file)
       const origin = { source: page.file, layer: "entry" as const }
       const local = !options.dimensionDefinitions && base.dimensionDeclarations ? createDimensionRegistry([base], base.dimensionDeclarations) : undefined
       const {context, bridge} = projection(base.identity, local?.definitions(base.identity))
+      const body = sectionAccess(page.sectionAccess, ["body"], page.file).get("body") ?? []
+      validateAccess(body, page.file)
+      const file = !page.parts && !page.content ? await read(page.file) : undefined
+      const raw = file ? fileAccess(page.text ?? file.text, page.file) : undefined
+      if (raw) {
+        const origins: AccessOrigin[] = [...base.accessOrigins ?? []]
+        for (const kind of ["document", "edition"] as const) {
+          const rules = kind === "document" ? raw.access : raw.editionAccess
+          if (rules.length) origins.push({ resource: { kind, identity: base.identity, route: base.route }, rules })
+        }
+        if (origins.length) base.accessOrigins = origins
+      }
+      const segments = page.content && contentAccessSegments(page.content, page.file)
       const artifacts = page.parts
-        ? await Promise.all(page.parts.map(part => fragment(part, origin, "body", 1, undefined, undefined, context, bridge)))
-        : [page.content ? await nativeBody(page, page.content, context, facts) : await fragment({ file: page.file }, origin, "body", 1, page.text, undefined, context, bridge)]
+        ? (await Promise.all(page.parts.map(part => fragments(part, origin, "body", 1, undefined, undefined, context, bridge)))).flat()
+        : segments ? await Promise.all(segments.map(async ({ content, access, blockId }) => {
+          validateAccess(access, page.file)
+          return { ...await nativeBody(page, content, context, facts, true), ...(access.length && { access }), ...(blockId && { blockId }) }
+        })) : page.content ? [await nativeBody(page, page.content, context, facts)]
+          : await fragments({ file: page.file }, origin, "body", 1, raw?.text ?? page.text, undefined, context, bridge, file)
       if (page.git) for (const artifact of artifacts) for (const item of artifact.provenance)
         if (item.source === page.file) Object.assign(item, { git: page.git })
       return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
-        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts }], omitted: [] }
+        ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts,
+          ...(body.length || raw?.sectionAccess.length ? { access: [...body, ...raw?.sectionAccess ?? []] } : {}) }], omitted: [] }
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: { config?: unknown; definitionRevision: string; authoredSections?: { source: string; sections?: TemplateConfig["sections"] } }): Promise<Document[]> {
       const { template } = collection
+      const collectionAccess = declaration(collection.access, collection.source ?? collection.id)
       validateTemplateContract(template.contract, template.source)
       const contract = template.contract
       const ids = template.sections.map(section => section.id)
@@ -493,6 +613,11 @@ export function createCompiler(read: ReadSource,
       const configSource = collection.templateConfig ?? template.source
       const config = validateConfig(ids, options.config === undefined ? {} : options.config, configSource)
       const definitions = new Map(template.sections.map(section => [section.id, section]))
+      const sectionDefaults = new Map(template.sections.map(section => {
+        const inherited = section.inheritedAccess ?? []
+        validateAccess(inherited, template.source)
+        return [section.id, [...inherited, ...declaration(section.access, template.source), ...declaration(config.sections?.[section.id]?.access, configSource)]]
+      }))
       const sharedOrder = resolveOrder(ids, config.order ?? [], configSource)
       const bases = entries.map(entry => baseDocument(collection.scope, entry, entry.source ?? collection.source ?? template.source))
       const declarations = bases.flatMap(base => base.dimensionDeclarations ?? [])
@@ -501,13 +626,19 @@ export function createCompiler(read: ReadSource,
         const source = entry.source ?? collection.source ?? template.source
         const base = bases[index]!
         const {context, bridge} = projection(base.identity, localDimensions?.definitions(base.identity))
-        const common = { ...base, binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
+        const accessOrigins: AccessOrigin[] = [...base.accessOrigins ?? []]
+        if (collectionAccess.length) accessOrigins.push({ resource: { kind: "collection", id: collection.id, scope: collection.scope }, rules: collectionAccess })
+        const common = { ...base, ...(accessOrigins.length && { accessOrigins }), binding: collection.id, template: { id: template.id, revision: options.definitionRevision },
           provenance: [...base.provenance, ...template.ancestors?.map(parent => ({ source: parent.source, revision: parent.revision, layer: "template" as const })) ?? [], { source: template.source, revision: options.definitionRevision, layer: "template" as const },
             ...(collection.templateConfig ? [{ source: configSource, layer: "collection" as const }] : [])] }
         if (entry.replace !== undefined) {
           if (entry.sections !== undefined || entry.order !== undefined) invalid("Whole-page replacement cannot specify sections or order.", source)
-          const body = await fragment(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, context, bridge)
-          return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: [body] }], omitted: [] }
+          const body = await fragments(entry.replace, { source, layer: "entry", position: "body" }, "body", 1, undefined, undefined, context, bridge)
+          const declared = sectionAccess(entry.sectionAccess, ["body"], source).get("body") ?? []
+          validateAccess(declared, source)
+          const inherited = [...sectionDefaults.values()].flat()
+          const access = [...inherited, ...declared]
+          return { ...common, mode: "replacement" as const, sections: [{ id: "body", artifacts: body, ...(access.length && { access }) }], omitted: [] }
         }
         const entityType = contract?.entityType
         if (entityType !== undefined && !entry.entities?.some(entity => entity.type === entityType)) {
@@ -526,6 +657,8 @@ export function createCompiler(read: ReadSource,
         }
         if (template.validateData && !template.validateData(data)) invalid("Entry data does not match the template contract.", source, "data")
         const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
+        const entrySections = sectionAccess(entry.sectionAccess, ids, source)
+        for (const rules of entrySections.values()) validateAccess(rules, source)
         const order = own.order === undefined ? sharedOrder : resolveOrder(ids, own.order, source)
         const omitted: Document["omitted"] = []
         const sections: Document["sections"] = []
@@ -533,6 +666,7 @@ export function createCompiler(read: ReadSource,
           const definition = definitions.get(id)!
           const shared = config.sections && Object.hasOwn(config.sections, id) ? config.sections[id] : undefined
           const local = own.sections && Object.hasOwn(own.sections, id) ? own.sections[id] : undefined
+          const access = [...sectionDefaults.get(id) ?? [], ...entrySections.get(id) ?? [], ...declaration(local?.access, options.authoredSections?.source ?? source)]
           function select<Key extends keyof SectionOverride>(key: Key) {
             if (local?.[key] !== undefined) return { value: local[key], source: options.authoredSections?.sections?.[id]?.[key] !== undefined ? options.authoredSections.source : source, layer: "entry" as const }
             if (shared?.[key] !== undefined) return { value: shared[key], source: configSource, layer: "collection" as const }
@@ -564,19 +698,21 @@ export function createCompiler(read: ReadSource,
               [after.value, after, "after"],
             ] as const) {
               for (const item of array(contents)) {
-                const result = await fragment(item, { source: origin.source, layer: origin.layer, position },
+                const results = await fragments(item, { source: origin.source, layer: origin.layer, position },
                   id, title ? 2 : 1, undefined, id + "--" + artifacts.length, context, bridge)
-                const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
-                if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
-                  { source: loss.source, line: loss.line, section: id, document: base.key })
-                if (result.markdown) artifacts.push(result)
-                else if (result.example) throw new DocsError("DOCS_PROJECTION_MISSING", "Example has no text projection.", { source, section: id })
+                for (const result of results) {
+                  const loss = result.losses?.find(loss => loss.severity === "warning" && contract?.requiredProjections?.includes(loss.target))
+                  if (loss) throw new DocsError("DOCS_PROJECTION_MISSING", `Template ${template.id} requires the ${loss.target} projection. ${loss.message}`,
+                    { source: loss.source, line: loss.line, section: id, document: base.key })
+                  if (result.markdown) artifacts.push(result)
+                  else if (result.example) throw new DocsError("DOCS_PROJECTION_MISSING", "Example has no text projection.", { source, section: id })
+                }
               }
             }
           }
           if (!artifacts.length && definition.required) throw new DocsError("DOCS_REQUIRED_SECTION_EMPTY",
             `Required section ${id} must have content.`, { source: omit.value ? omit.source : source, section: id, document: base.key })
-          if (artifacts.length) sections.push({ id, title, artifacts, ...(generation && {generation}) })
+          if (artifacts.length) sections.push({ id, title, artifacts, ...(access.length && { access }), ...(generation && {generation}) })
           if (omit.value) omitted.push({ id, provenance: [{ source: omit.source, layer: omit.layer }] })
         }
         return { ...common, mode: "template" as const, customOrder: own.order !== undefined, sections, omitted }

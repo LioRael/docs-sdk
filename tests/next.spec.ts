@@ -1,29 +1,32 @@
 import { test, expect } from "@playwright/test"
 import { execFile, spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { promisify } from "node:util"
-import { buildPublication } from "@docs-sdk-dev/next/build"
 
 const run = promisify(execFile)
 const app = resolve("examples/next")
 const privateText = "Confidential release marker for the authorized fixture."
 const privateToken = "fixture-session"
+const sessions = {
+  [privateToken]: { organization: "north", tier: "member" },
+  "south-paid": { organization: "south", tier: "pro" },
+  "north-staff": { organization: "north", tier: "pro", staff: true },
+}
+const cookie = (token: string) => ({ headers: { cookie: "docs-session=" + token } })
 let scratch: string
 let server: ChildProcess
 let closed: Promise<unknown>
 let origin: string
 
 test.beforeAll(async () => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   scratch = await mkdtemp(join(tmpdir(), "docs-next-private-"))
-  await mkdir(join(scratch, "content/pages/guide"), { recursive: true })
-  await writeFile(join(scratch, "content/pages/guide/confidential.md"), "# Internal release\n\n" + privateText + "\n")
-  const publication = await buildPublication(scratch)
+  await writeFile(join(scratch, "sessions.json"), JSON.stringify(sessions))
   await run("bun", ["run", "build"], { cwd: app, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1" } })
   const deployment = join(scratch, "deployment")
   const deployedApp = join(deployment, "examples/next")
@@ -36,8 +39,7 @@ test.beforeAll(async () => {
   await new Promise<void>((resolve, reject) => probe.close(error => error ? reject(error) : resolve()))
   server = spawn(process.execPath, ["server.js"], {
     cwd: deployedApp, env: { ...process.env, PORT: String(address.port), HOSTNAME: "127.0.0.1", NODE_ENV: "production",
-      NEXT_TELEMETRY_DISABLED: "1", DOCS_PRIVATE_FIXTURE_TOKEN: privateToken,
-      DOCS_PRIVATE_FIXTURE_FILE: publication.file }, stdio: ["ignore", "pipe", "pipe"],
+      NEXT_TELEMETRY_DISABLED: "1", DOCS_FIXTURE_SESSIONS_FILE: join(scratch, "sessions.json") }, stdio: ["ignore", "pipe", "pipe"],
   })
   closed = once(server, "exit")
   const errors: Buffer[] = []
@@ -67,6 +69,13 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
   expect(staticHtml).not.toContain("data-docs-anchor-contract=")
+  for (const relative of [".next/static", ".next/server/app"]) {
+    const files = await readdir(join(app, relative), { recursive: true, withFileTypes: true })
+    for (const file of files.filter(item => item.isFile() && (relative.endsWith("/static") || /\.(?:rsc|html)$/.test(item.name)))) {
+      const built = await readFile(join(file.parentPath, file.name), "utf8")
+      expect(built).not.toMatch(/Confidential release marker|Sandstone code name|Glacier code name|Canary readiness checklist/)
+    }
+  }
   const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
   expect(referenceHtml).toMatch(/id="settings" data-reference-heading=""/)
 
@@ -94,7 +103,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(oldRoute.status).toBe(308)
   expect(oldRoute.headers.get("location")).toBe("/guide/start/")
   const privateUrl = origin + "/private/guide/confidential"
-  const caller = { headers: { cookie: "docs-session=" + privateToken } }
+  const caller = cookie(privateToken)
   const [denied, permitted] = await Promise.all([request.get(privateUrl), request.get(privateUrl, caller)])
   expect(denied.status()).toBe(404)
   expect(permitted.status()).toBe(200)
@@ -104,6 +113,73 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect((await request.get(origin + "/api/markdown/guide/confidential")).status()).toBe(404)
   expect(await (await request.get(origin + "/api/search?q=confidential")).json()).toEqual([])
   expect((await request.get(origin + "/guide/confidential")).status()).toBe(404)
+})
+
+test("Next enforces document, block, tenant and asset access across request endpoints", async ({ request }) => {
+  const member = cookie(privateToken)
+  const paid = cookie("south-paid")
+  const staff = cookie("north-staff")
+  const page = "/private/guide/releases"
+  const get = (path: string, caller?: ReturnType<typeof cookie>) => request.get(origin + path, caller)
+  const [memberPage, paidPage] = await Promise.all([get(page, member), get(page, paid)])
+  expect(memberPage.status()).toBe(200)
+  expect(await memberPage.text()).not.toContain("Early release window")
+  expect(paidPage.status()).toBe(200)
+  expect(await paidPage.text()).toContain("Early release window")
+  expect((await get("/private/guide/operations", paid)).status()).toBe(404)
+  expect((await get("/private/guide/operations", staff)).status()).toBe(200)
+  expect((await get("/private/north/handbook", paid)).status()).toBe(404)
+  const prefetched = await request.get(origin + page, { headers: { ...paid.headers, Purpose: "prefetch" } })
+  expect(prefetched.status()).toBe(404)
+  expect(await prefetched.text()).not.toContain("Early release window")
+
+  const article = "/private/south/handbook"
+  const marker = "Sandstone"
+  for (const endpoint of ["/api/markdown", "/api/agent"]) {
+    expect((await get(endpoint + article, member)).status()).toBe(404)
+    const response = await get(endpoint + article, paid)
+    expect(response.status()).toBe(200)
+    expect(await response.text()).toContain(marker)
+    expect(response.headers()["cache-control"]).toBe("private, no-store")
+    expect(response.headers().vary).toMatch(/authorization.*cookie/i)
+  }
+  const fact = "/api/fact?id=" + encodeURIComponent("document:private/south/handbook")
+  expect((await get(fact, member)).status()).toBe(404)
+  expect((await get(fact, paid)).status()).toBe(200)
+  expect(await (await get("/api/search?q=" + marker, member)).json()).toEqual([])
+  expect(await (await get("/api/search?q=" + marker, paid)).text()).toContain(marker)
+  const call = async (method: string, params: object, caller: ReturnType<typeof cookie>) => {
+    const result = await request.post(origin + "/api/mcp", { ...caller, data: { jsonrpc: "2.0", id: 1, method, params } })
+    expect(result.status()).toBe(200)
+    expect(result.headers()["cache-control"]).toBe("private, no-store")
+    return result.json()
+  }
+  const uri = "docs://site/content/private/south/handbook/index.md"
+  const allowedMcp = await call("resources/read", { uri }, paid)
+  expect(allowedMcp.result.contents[0].text).toContain(marker)
+  const deniedMcp = await call("resources/read", { uri }, member)
+  expect(deniedMcp.error.code).toBe(-32002)
+  expect(JSON.stringify(await call("resources/list", {}, member))).not.toContain("South handbook")
+  expect(JSON.stringify(await call("tools/call", { name: "docs_context", arguments: { query: marker } }, paid))).toContain(marker)
+
+  const asset = "/protected-assets/release-window.txt"
+  expect((await get(asset, member)).status()).toBe(404)
+  const authorized = await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })
+  expect(authorized.status()).toBe(200)
+  expect(await authorized.text()).toContain("Canary readiness checklist")
+  expect(authorized.headers().etag).toBeUndefined()
+  expect(authorized.headers()["cache-control"]).toBe("private, no-store")
+  try {
+    const { ["south-paid"]: revoked, ...remaining } = sessions
+    await writeFile(join(scratch, "sessions.json"), JSON.stringify(remaining))
+    expect((await get(page, paid)).status()).toBe(404)
+    expect((await get(fact, paid)).status()).toBe(404)
+    expect(await (await get("/api/search?q=" + marker, paid)).json()).toEqual([])
+    expect((await call("resources/read", { uri }, paid)).error.code).toBe(-32002)
+    expect((await request.get(origin + asset, { headers: { ...paid.headers, "If-None-Match": "*" } })).status()).toBe(404)
+  } finally {
+    await writeFile(join(scratch, "sessions.json"), JSON.stringify(sessions))
+  }
 })
 
 test("the shared Copy primitive and UI SDK command palette work from the keyboard", async ({ page }) => {

@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { writeWebPublication, type WebPublication } from "@docs-sdk-dev/node/internal/web-publication"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 
-export function buildPublication(root = process.cwd(), output = ".docs-sdk/next-publication.json") {
-  return writeWebPublication(root, output)
+export function buildPublication(root = process.cwd(), output = ".docs-sdk/next-publication.json", options?: { privateOutput?: string }) {
+  return writeWebPublication(root, output, undefined, options)
 }
 
 export async function publicationRedirects(file: string) {

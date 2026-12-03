@@ -1,6 +1,7 @@
 import { buildSemanticIndex, checkContracts, createSemanticReader, documentationDiagnostics, isDocsError, type DocsError } from "@docs-sdk-dev/core"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+import { planPublicationAccess, publicationAssetBytes } from "@docs-sdk-dev/node/internal/access-publication"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {
@@ -13,7 +14,9 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
     const documents = await project(snapshot, definition).compile()
     const errors: DocsError[] = []
     try {
-      const publicFiles = assetFiles(snapshot, definition.providerAssets)
+      const plan = planPublicationAccess(definition, documents, snapshot)
+      const publicFiles = plan ? [...publicationAssetBytes(definition, snapshot).keys()].map(path => "public" + path)
+        : assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
     } catch (error) {
