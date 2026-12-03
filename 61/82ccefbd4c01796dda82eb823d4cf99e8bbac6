@@ -1,0 +1,82 @@
+packages/cli/src/commands.ts
+  s_30498ec8267900::t_ecd049d32c4850 360
+  s_30498ec8267900::t_5a73b54882b767 313
+apps/web/content/pages/site/@locale=zh-CN/development.md
+  s_30498ec8267900::t_1909e1eb4575bb 2
+  s_30498ec8267900::t_1e891985709976 17
+.changeset/dev-hot-update.md
+  s_30498ec8267900::t_2c475be8b87eac 1-6
+packages/cli/docs/reference/cli/commands.md
+  s_30498ec8267900::t_eb2d158a56c0bf 8
+packages/cli/docs/reference/api/cli.md
+  s_30498ec8267900::t_eb2d158a56c0bf 17,19-22
+packages/site/assets/search-index.ts
+  s_30498ec8267900::t_6939221c639924 78-81
+tests/dev.test.ts
+  s_30498ec8267900::t_538909801dd1ee 406
+  s_30498ec8267900::t_15779e5589eeeb 366-405,407-422
+packages/site/assets/search.tsx
+  s_30498ec8267900::t_8c8368463c9e67 391
+  s_30498ec8267900::t_56591fcadcac96 205
+  s_30498ec8267900::t_dd15f1a266153e 25-27
+  s_30498ec8267900::t_9765d4a86e768b 504-509
+packages/cli/docs/reference/api/site-dev.md
+  s_30498ec8267900::t_eb2d158a56c0bf 13,15-18
+apps/web/content/pages/site/development.md
+  s_30498ec8267900::t_e688908d85d79a 17
+packages/cli/docs/zh-CN/site/development.md
+  s_30498ec8267900::t_eb2d158a56c0bf 12
+packages/site/src/dev.ts
+  s_30498ec8267900::t_88c730a6c809b5 21,23-26
+  s_30498ec8267900::t_8fd3f705e84cf6 38-39
+  s_30498ec8267900::t_7438856e4c22c3 297
+  s_30498ec8267900::t_7e69862e3e1e1f 221
+  s_30498ec8267900::t_2a42ff0c90a3b7 351-352
+  s_30498ec8267900::t_96f3ae69c56464 456-466,468
+  s_30498ec8267900::t_b62f132fc6537d 467
+  s_30498ec8267900::t_325689e65f079b 199-204,209-220,222-236,240-246
+  s_30498ec8267900::t_e9611c5fcdbf3c 487-488
+  s_30498ec8267900::t_a823f36c861722 496-498
+  s_30498ec8267900::t_9804bac35f8436 442-443
+  s_30498ec8267900::t_4ad6b574e9c69c 267
+  s_30498ec8267900::t_1f0131a07908b9 3
+  s_30498ec8267900::t_d35237e47732ef 262-266,268-291
+packages/cli/docs/site/development.md
+  s_30498ec8267900::t_eb2d158a56c0bf 12
+starter/README.md
+  s_30498ec8267900::t_f6cc78c0d50698 11
+packages/site/assets/client.tsx
+  s_30498ec8267900::t_4b5df442db86b2 208,210-211,215-216,220
+tests/dev-hot-update.spec.ts
+  s_30498ec8267900::t_2f97434635f553 1-39,42-114
+  s_30498ec8267900::t_29fb756eefdaec 41
+  s_30498ec8267900::t_f6fc71a5784e22 40
+packages/site/assets/routes.ts
+  s_30498ec8267900::t_cdfee5d9a22c84 321-335,337-338,341
+  s_30498ec8267900::t_9060c4af1f5fcd 109-111
+  s_30498ec8267900::t_5159532c82d21d 301
+  s_30498ec8267900::t_614ccbaa3080a4 349-373
+  s_30498ec8267900::t_4cecb74799e795 17-19
+  s_30498ec8267900::t_7d773f1f0638ba 376,402,408
+  s_30498ec8267900::t_f0d9d0750cd976 258-259,269-273,277-280
+  s_30498ec8267900::t_d9695e0d243a6a 174
+  s_30498ec8267900::t_2a02edbd11e02a 11-16,22-24,27-108,112-135,137-139
+  s_30498ec8267900::t_d097dcafa9a6a4 285-286
+  s_30498ec8267900::t_06c46633af6e07 210-216,220-224,229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6182ccefbd4c01796dda82eb823d4cf99e8bbac6",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
