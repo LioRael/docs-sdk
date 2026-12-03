@@ -68,7 +68,7 @@ test("eject previews, pins and applies local Site source, preserves edits and re
   await writeFile(
     component,
     (await readFile(component, "utf8")).replace(
-      "props => props.renderDefault()",
+      /\(?props\)?\s*=>\s*props\.renderDefault\(\)/,
       'props => <aside data-owned-callout="yes">{props.renderDefault()}</aside>',
     ),
   )
@@ -85,7 +85,7 @@ test("eject previews, pins and applies local Site source, preserves edits and re
         "if (props.themeLayout) return props.themeLayout()",
         'if (props.themeLayout) return <div data-owned="yes">{props.themeLayout()}</div>',
       )
-      .replace("data-docs-layout data-layout", 'data-docs-layout data-owned="yes" data-layout'),
+      .replace(/data-docs-layout(?=\s+data-layout\b)/, 'data-docs-layout data-owned="yes"'),
   )
   assert.match(await html(), /data-owned="yes"/)
   assert.equal((await execute(root, cmd("layout"))).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")

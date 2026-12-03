@@ -144,13 +144,11 @@ test("frontmatter is YAML: lists, nesting and multi-line values; unknown fields 
 
 test("the contract's list of page fields matches the fields pages read", async () => {
   const contracts = await readFile("packages/core/src/contracts.ts", "utf8")
-  assert.match(
-    contracts,
-    new RegExp(
-      `const pageFieldNames = ${JSON.stringify([...pageFields])
-        .replaceAll(",", ", ")
-        .replace(/[[\]]/g, "\\$&")}`,
-    ),
+  const declared = /const pageFieldNames = \[([^\]]*)\]/.exec(contracts)?.[1]
+  assert.ok(declared)
+  assert.deepEqual(
+    [...declared.matchAll(/"(\w+)"/g)].map((match) => match[1]),
+    [...pageFields],
   )
 })
 

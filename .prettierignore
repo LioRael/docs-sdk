@@ -25,5 +25,7 @@ pnpm-lock.yaml
 # Preserve imported fixtures, recorded content, and digest-bearing snapshots
 /tests/fixtures/
 /examples/runtime/content/snapshots/
+# Fumadocs compiles full MDX expressions that Prettier's MDX parser treats as prose.
+/examples/fumadocs/content/support/terms.mdx
 *.fixture
 *.snap

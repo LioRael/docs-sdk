@@ -220,6 +220,8 @@ test("public/ is copied byte for byte, checked against generated output, and att
     // docs validate checks site settings too, so a bad one fails before a build would.
     const settings = resolve(root, "content/settings.ts")
     const original = await readFile(settings, "utf8")
+    const siteDefinition = /^export const site = \{(?:[^\n]*\}$|[\s\S]*?^\})/m
+    assert.match(original, siteDefinition)
     const validate = async () =>
       await execute(root, { operation: "docs.validate", input: {} }, ["read"])
     assert.equal((await validate()).status, "ok")
@@ -232,7 +234,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
       await writeFile(
         settings,
         original.replace(
-          /^export const site = \{.*\}$/m,
+          siteDefinition,
           `export const site = { url: "https://docs-sdk.dev", ${setting} }`,
         ),
       )
@@ -246,7 +248,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
     await writeFile(
       settings,
       original.replace(
-        /^export const site = \{.*\}$/m,
+        siteDefinition,
         'export const site = { url: "https://docs-sdk.dev", image: "/images/logo.png" }',
       ),
     )

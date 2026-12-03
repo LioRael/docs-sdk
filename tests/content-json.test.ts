@@ -105,7 +105,7 @@ test("the help host reviews a complete native migration while preserving unrelat
     upgraded.source,
     old
       .replace('"attrs": "api:sessions/signIn"', '"attrs": {"entity":"api:sessions/signIn"}')
-      .replace('a session." }', 'a session.", "version": 2 }'),
+      .replace('a session."', 'a session.", "version": 2'),
   )
   assert.equal(reviewHelpUpgrade(upgraded.source).source, upgraded.source)
   const range = upgraded.ranges[1]!
@@ -231,7 +231,7 @@ test("review the blog's legacy tag annotation without touching its publication m
     next.source,
     old
       .replace('"attrs": "Shade"', '"attrs": {"tag":"Shade"}')
-      .replace('"afternoon shade" }] }', '"afternoon shade" }], "version": 2 }'),
+      .replace(/("afternoon shade"\s*}\s*\])/, '$1, "version": 2'),
   )
   assert.equal(reviewTagUpgrade(next.source, file).source, next.source)
 })

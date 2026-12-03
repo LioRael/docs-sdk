@@ -36,8 +36,8 @@ test("published sidebars preserve reachability with full, section and window nav
     await writeFile(
       definition,
       (await readFile(definition, "utf8")).replace(
-        "navigation: { titles:",
-        'navigation: { sidebar: "section", titles:',
+        /(navigation:\s*\{)\s*titles:/,
+        '$1 sidebar: "section", titles:',
       ),
     )
     const snapshot = await capture(root)
