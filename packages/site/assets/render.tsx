@@ -399,8 +399,9 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {!fumadocs && editionNavigation()}
     {dimensionControls("document-header")}
   </>
+  const islandPreviews = assets.script && !auth?.dynamic ? theme.islandPreviews : undefined
   const formatArtifact = (artifact: Artifact, section: Pick<Section, "id" | "title">, index: number) => {
-    const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
+    const body = renderers || islandPreviews ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers, islandPreviews) : artifact.html
     if (body !== artifact.html) checkRenderedContent(artifact, body)
     const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
       `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
@@ -450,12 +451,11 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       {(["prev", "next"] as const).map((direction) => {
         const neighbor = direction === "prev" ? previous : next
         const label = direction === "prev" ? labels.previousPage : labels.nextPage
-        const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
-        return neighbor?.route && <Link class={fumadocs && direction === "next" ? "next" : undefined} href={neighbor.route} data-docs-prefetch={direction === "next" && nextHints?.length ? JSON.stringify({ revision: assets.islandResources!.revision, files: nextHints }) : undefined}>{fumadocs ? <>
+        return neighbor?.route && <a rel={direction} class={fumadocs && direction === "next" ? "next" : undefined} href={neighbor.route} data-docs-prefetch={direction === "next" && nextHints?.length ? JSON.stringify({ revision: assets.islandResources!.revision, files: nextHints }) : undefined}>{fumadocs ? <>
           <span class="fumadocs-adjacent-title"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
             {neighbor.title}</span><span>{label}</span>
-        </> : <><span>{label}</span>{uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}</>}</Link>
+        </> : <><span>{label}</span>{uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}</>}</a>
       })}
     </PageNavigation.Root></Pagination>
   const articleMetadata = {

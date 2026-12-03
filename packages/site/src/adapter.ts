@@ -276,7 +276,7 @@ function mathPlugin(enabled: boolean): Plugin {
     load: key => key === "\0" + id ? "export default undefined" : undefined }
 }
 
-function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean }): Plugin {
+function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
   const id = client ? "virtual:docs-theme-client" : virtualTheme
@@ -290,7 +290,11 @@ function themePlugin(file?: string, installed?: string, client = false, local?: 
     }
   }, load(key) {
     if (key !== virtual) return
-    if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
+    if (client) {
+      const source = installed ?? (local?.client ? "/site/theme-client.ts" : undefined)
+      const load = source ? `() => import(${JSON.stringify(source)})` : "undefined"
+      return `export const loadThemeClient = ${load}; export const themeClientOnReading = ${!!installed}`
+    }
     const source = installed ?? (file && "/" + file)
     const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
     const theme = local?.renderers ? `import renderers from "/site/renderers.tsx"
@@ -494,7 +498,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -565,7 +569,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true, options.local), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (hydrateNative) {

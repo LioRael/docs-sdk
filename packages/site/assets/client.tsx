@@ -1,5 +1,5 @@
 import {loadDimensions, scoped} from "./package-manager.ts"
-import { loadThemeClient } from "virtual:docs-theme-client"
+import { loadThemeClient, themeClientOnReading } from "virtual:docs-theme-client"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
@@ -37,8 +37,11 @@ async function mountPage(initial = false) {
     }
     if (signal.aborted) return
   }
-  if (loadThemeClient) void loadThemeClient().then(({ mountTheme }) => {
-    if (!signal.aborted) mountTheme(document, signal)
+  const hasIslandSnapshots = !!document.querySelector("[data-docs-ssr-markup]")
+  const themeClient = (themeClientOnReading || hasIslandSnapshots)
+    ? loadThemeClient?.().catch(error => { report(error); return undefined }) : undefined
+  if (themeClient) void themeClient.then(module => {
+    if (!signal.aborted) module?.mountTheme?.(document, signal)
   }).catch(report)
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
@@ -65,25 +68,41 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal, context)
   }
-  let scheduling: IslandScheduling | undefined
-  const next = document.querySelector<HTMLElement>("[data-docs-prefetch]")
-  if (next || document.head.querySelector("[data-docs-island-resources]")) {
+  const setupScheduling = async () => {
     const [plan, { createIslandPreloader }] = await Promise.all([import("./island-plan.ts"), import("@docs-sdk-dev/web/islands")])
-    if (signal.aborted) return
-    const resources = plan.readIslandResources(document)
-    const preloader = createIslandPreloader(document, { signal })
-    if (resources) scheduling = { resources, preloader }
-    if (next?.dataset.docsPrefetch) {
-      const resource = plan.mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/",
-        JSON.parse(next.dataset.docsPrefetch) as IslandResource)
-      const warm = () => preloader.preload(resource, "navigation")
-      for (const event of ["pointerenter", "focusin", "touchstart"]) next.addEventListener(event, warm, { signal, passive: true })
+    if (!signal.aborted) return { plan, preloader: createIslandPreloader(document, { signal }) }
+  }
+  let scheduling: IslandScheduling | undefined
+  let schedulingSetup: ReturnType<typeof setupScheduling> | undefined
+  const next = document.querySelector<HTMLAnchorElement>("a[data-docs-prefetch]")
+  if (next?.dataset.docsPrefetch) {
+    const raw = next.dataset.docsPrefetch
+    const warm = () => {
+      schedulingSetup ??= setupScheduling()
+      void schedulingSetup.then(setup => {
+        if (!setup || signal.aborted) return
+        const resource = setup.plan.mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/",
+          JSON.parse(raw) as IslandResource)
+        setup.preloader.preload(resource, "navigation")
+      }).catch(report)
+    }
+    for (const anchor of document.querySelectorAll<HTMLAnchorElement>('a[rel="next"]')) {
+      if (anchor.href !== next.href) continue
+      for (const event of ["pointerenter", "focusin", "touchstart"]) anchor.addEventListener(event, warm, { signal, passive: true })
     }
   }
+  if (document.head.querySelector("[data-docs-island-resources]")) {
+    schedulingSetup ??= setupScheduling()
+    const setup = await schedulingSetup
+    if (!setup || signal.aborted) return
+    const resources = setup.plan.readIslandResources(document)
+    if (resources) scheduling = { resources, preloader: setup.preloader }
+  }
   if (document.querySelector("[data-docs-island]")) {
-    const module = await import("./components.tsx")
+    const [module, custom] = await Promise.all([import("./components.tsx"),
+      hasIslandSnapshots ? themeClient : undefined])
     if (signal.aborted) return
-    module.mount(signal, document, context, scheduling)
+    module.mount(signal, document, context, scheduling, custom?.islandLoaders)
   }
   if (document.querySelector('[data-docs-widget="legacy-page"]')) {
     const legacy = await import("./legacy-page.tsx")

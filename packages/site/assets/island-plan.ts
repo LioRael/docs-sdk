@@ -46,11 +46,11 @@ export function planIslands(document: Pick<Document, "sections" | "identity">, r
 
   for (const section of document.sections) for (const artifact of section.artifacts) {
     // Render order and amount of preceding text are a conservative screen-position estimate.
-    const nearStart = precedingText < 800
+    const nearStart = (offset?: number) => precedingText + (offset ?? artifact.markdown.length) < 800
     for (const island of artifact.islands ?? []) {
       const early = island.preload === "eager" || (!island.preload || island.preload === "auto") &&
         (island.activation === "eager" || island.activation === "immediate" ||
-          nearStart && (!island.activation || island.activation === "visible"))
+          nearStart(island.offset) && (!island.activation || island.activation === "visible"))
       include(components, resources.components, island.name, early)
     }
     for (const example of [...artifact.embeddedExamples ?? [], ...artifact.example ? [artifact.example] : []]) {
@@ -68,7 +68,7 @@ export function planIslands(document: Pick<Document, "sections" | "identity">, r
         : Object.entries(example.context ?? {}).every(([key, value]) => fixedContext[key] === value) && example
       for (const variant of variants) {
         const early = variant === active && (variant.preload === "eager" ||
-          (!variant.preload || variant.preload === "auto") && nearStart && (inlineExamples || variant.resource || variant.framework && !variant.controls))
+          (!variant.preload || variant.preload === "auto") && nearStart(example.offset) && (inlineExamples || !!variant.resource || !!variant.framework && !variant.controls))
         if (variant.resource) {
           const preview = early && resourcePreviewPlan(variant.resource, path => path.split("/").map(encodeURIComponent).join("/"))
           if (preview) candidates.push(preview)
