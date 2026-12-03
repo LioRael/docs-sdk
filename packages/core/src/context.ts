@@ -151,9 +151,11 @@ export function defineContext(
     }
   }
   const dimensionChoices = choices(dimensions)
+  const readingChoices = choices(preferences)
+  const bound = [...new Set([...Object.keys(dimensionChoices), ...Object.keys(readingChoices)])]
   return {
     keys: publishedKeys,
-    ...(dimensions.length && { dimensionKeys: Object.keys(dimensionChoices) }),
+    ...(bound.length && { dimensionKeys: bound }),
     grants,
     dimensions: Object.fromEntries(
       Object.entries(dimensionChoices).map(([id, choice]) => [
@@ -167,7 +169,7 @@ export function defineContext(
         },
       ]),
     ),
-    preferences: choices(preferences),
+    preferences: readingChoices,
   }
 }
 

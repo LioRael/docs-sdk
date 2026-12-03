@@ -141,7 +141,7 @@ export function createPageContextPresenter(manifest: Manifest, base = manifest.b
             namespace: preferences?.namespace,
             account: preferences?.account,
             legacyBasePath: base.replace(/\/$/, "") + "/",
-            migrateLegacyContext: manifest.migrateLegacyContext,
+            migrateLegacyContext: manifest.migrateLegacyContext === true,
           }
         : undefined,
     }

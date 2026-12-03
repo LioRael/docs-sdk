@@ -97,7 +97,10 @@ export async function loadScopedContext() {
       const value =
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
-        here.identity.dimensions[axis.name]
+        here.identity.dimensions[axis.name] ??
+        (!axis.persistence && Object.hasOwn(manifest.preferences ?? {}, axis.name)
+          ? here.state.resolved[axis.name]
+          : undefined)
       if (value && names.has(axis.id)) requested[axis.name] = value
       else if (value) url.searchParams.set("want." + axis.id, value)
     }
@@ -122,8 +125,14 @@ export async function loadScopedContext() {
       requested: { ...next.dimensions, ...target.requested, ...requested },
     })
     if (result.document) url.pathname = root + result.document.route.replace(/^\//, "")
+    // Keep the existing `pm` parameter ahead of generated Context query parameters.
+    if (
+      requested.packageManager &&
+      result.document?.identity.dimensions.packageManager !== requested.packageManager
+    )
+      url.searchParams.set("pm", requested.packageManager)
     for (const [name, value] of Object.entries(requested)) {
-      if (result.document?.identity.dimensions[name] !== value)
+      if (name !== "packageManager" && result.document?.identity.dimensions[name] !== value)
         url.searchParams.set(contextParameter(name), value)
     }
     return url.href
