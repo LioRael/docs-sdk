@@ -57,9 +57,6 @@ export async function createProject(target: string, options: { name?: string; ve
       start: framework === "next" ? "next start" : "node server.mjs",
     }
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
-    const configPath = join(directory, "docs.config.ts")
-    const config = await readFile(configPath, "utf8")
-    await writeFile(configPath, config.replace("@docs-sdk-dev/site/config", "@docs-sdk-dev/cli/config"))
     await writeFile(join(directory, "AGENTS.md"), "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n")
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")

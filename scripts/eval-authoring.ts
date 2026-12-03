@@ -272,8 +272,10 @@ async function gradeProject(root: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [action, run] = process.argv.slice(2)
-  if (action !== "prepare" && (action !== "grade" || !run)) throw new Error(`Use prepare [${tasks.join("|")}] or grade <run>.`)
-  const result = action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
+  if (action !== "dx" && action !== "prepare" && (action !== "grade" || !run))
+    throw new Error(`Use dx, prepare [${tasks.join("|")}] or grade <run>.`)
+  const result = action === "dx" ? await (await import("./eval-content-dx.ts")).evalContentDx()
+    : action === "prepare" ? await prepareAuthoringEval(run) : await gradeAuthoringEval(run!)
   console.log(JSON.stringify(result, null, 2))
   if ("pass" in result && !result.pass) process.exitCode = 1
 }

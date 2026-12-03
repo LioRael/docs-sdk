@@ -50,10 +50,12 @@ try {
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
+    await assert.rejects(readFile(join(project, "docs.config.ts")), { code: "ENOENT" })
     if (framework === "next") {
-      const config = join(project, "docs.config.ts")
-      const source = await readFile(config, "utf8")
-      await writeFile(config, source.replace("defineConfig({", 'defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }],'))
+      await writeFile(join(project, "docs.config.ts"), `
+        import { defineConfig } from "@docs-sdk-dev/cli/config"
+        export default defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+      `)
     }
     const guide = join(project, "content/pages/guide")
     await writeFile(join(guide, "author.tsx"), `

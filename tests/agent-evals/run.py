@@ -12,14 +12,14 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from tasks import TASKS, grade, prepare, snapshots
+from tasks import DEFAULT_TASKS, DX_TASKS, TASKS, grade, prepare, snapshots
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument("--runtime", required=True, type=Path)
 ARGS.add_argument("--out", required=True, type=Path)
-ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=DEFAULT_TASKS)
 ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C"], default=["A", "B", "C"])
 ARGS.add_argument("--docs", type=Path, default=ROOT / "packages/cli/docs")
 ARGS.add_argument("--skill", type=Path, default=ROOT / "skills/docs-sdk")
@@ -183,7 +183,7 @@ def run_case(case):
         return result
 
     try:
-        checks = grade(root, task, run)
+        checks = grade(root, task, run, initial)
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
         checks = {"grader error": str(exc)}
     events = [
@@ -261,9 +261,21 @@ def run_case(case):
         "changedFiles": sorted(changed),
         "removed": removed,
     }
+    if task in DX_TASKS:
+        outcome["dx"] = {
+            "changedFiles": len(changed) + len(removed),
+            "globalConfigurationFiles": len(
+                [
+                    path for path in final
+                    if path.startswith(("docs.config.", "content/project."))
+                ]
+            ),
+            "firstBuildAndGradePassed": outcome["complete"] and outcome["firstBuild"] is True,
+        }
     save(case_dir / "result.json", outcome)
     print(task, arm, "pass" if outcome["complete"] else "fail", elapsed, flush=True)
     shutil.rmtree(root)
+    return outcome
 
 
 args.out.mkdir(parents=True, exist_ok=True)
@@ -283,6 +295,17 @@ save(
     },
 )
 with ThreadPoolExecutor(max_workers=args.jobs) as workers:
-    list(
+    outcomes = list(
         workers.map(run_case, [(task, arm) for task in args.tasks for arm in args.arms])
     )
+for arm in args.arms:
+    measured = [result for result in outcomes if result["arm"] == arm and "dx" in result]
+    if measured:
+        observed = [result for result in measured if result["firstBuild"] is not None]
+        first_passes = sum(result["dx"]["firstBuildAndGradePassed"] for result in observed)
+        save(args.out / f"content-dx-{arm}.json", {
+            "submitted": len(measured),
+            "observedFirstBuilds": len(observed),
+            "firstBuildAndGradePasses": first_passes,
+            "firstBuildAndGradeRate": first_passes / len(observed) if observed else None,
+        })
