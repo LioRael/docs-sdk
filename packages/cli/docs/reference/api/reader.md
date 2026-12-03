@@ -68,7 +68,7 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
     }) | {
         status: "unavailable";
         available: Context[];
@@ -124,9 +124,30 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
         status: "exact" | "fallback";
         value: {
+            markdown: string;
+            id: string;
+            title?: string;
+            provenance: import("./model.js").Provenance[];
+            outline?: import("./outline.js").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+        } | {
             markdown: string;
             key: string;
             identity: import("./model.js").Identity & {
@@ -174,27 +195,6 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
             heading: {
                 id: string;
@@ -242,6 +242,27 @@ export declare function openDocs({ revision, host, packages, }: {
         };
         value: {
             markdown: string;
+            id: string;
+            title?: string;
+            provenance: import("./model.js").Provenance[];
+            outline?: import("./outline.js").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+        } | {
+            markdown: string;
             key: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
@@ -288,27 +309,6 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
             heading: {
                 id: string;
@@ -384,7 +384,7 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
         entity: string;
         adaptation?: {
             provider: string;
@@ -473,7 +473,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -529,9 +529,30 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: {
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            } | {
                 markdown: string;
                 key: string;
                 identity: import("./model.js").Identity & {
@@ -579,27 +600,6 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
                 heading: {
                     id: string;
@@ -688,7 +688,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -744,9 +744,30 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: {
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            } | {
                 markdown: string;
                 key: string;
                 identity: import("./model.js").Identity & {
@@ -794,27 +815,6 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
                 heading: {
                     id: string;
@@ -861,6 +861,27 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             value: {
                 markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            } | {
+                markdown: string;
                 key: string;
                 identity: import("./model.js").Identity & {
                     dimensions: Record<string, string>;
@@ -907,27 +928,6 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
                 heading: {
                     id: string;
@@ -1003,7 +1003,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -1235,7 +1235,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         };
         context(identity: import("./model.js").Identity, request?: import("./dimension-runtime.js").DimensionRequest): import("./dimension-runtime.js").DimensionInspection<{
             key: string;
@@ -1358,6 +1358,27 @@ export declare function openDocs({ revision, host, packages, }: {
         resolve(identity: import("./model.js").Identity): import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
         read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string): Promise<{
             markdown: string;
+            id: string;
+            title?: string;
+            provenance: import("./model.js").Provenance[];
+            outline?: import("./outline.js").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+        } | {
+            markdown: string;
             key: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
@@ -1404,27 +1425,6 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
             heading: {
                 id: string;
@@ -1705,7 +1705,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             losses?: (ProjectionLoss & {
                 section: string;
             })[];
-        }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
     };
     context(identity: Identity, request?: DimensionRequest): DimensionInspection<{
         key: string;
@@ -1848,6 +1848,32 @@ export declare function createReader(manifest: Manifest, readText: (path: string
      */
     read(identity: Identity, sectionId?: string, headingId?: string): Promise<{
         markdown: string;
+        id: string;
+        title?: string;
+        provenance: Provenance[];
+        /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+        outline?: OutlineContribution[];
+        headings?: {
+            id: string;
+            text: string;
+            depth: number;
+        }[];
+        /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
+        headingRanges?: readonly (readonly [
+            number,
+            number
+        ])[];
+        /** Exact Markdown ranges for independent semantic outline anchors. */
+        outlineRanges?: Record<string, readonly [
+            number,
+            number
+        ]>;
+        /** A separately inventoried artifact for a short heading in a large section. */
+        headingFiles?: Record<number, string>;
+        /** Present when the Markdown heading order differs from the rendered anchors. */
+        headingIndexes?: MarkdownHeadingIndexes;
+    } | {
+        markdown: string;
         key: string;
         identity: Identity & {
             dimensions: Record<string, string>;
@@ -1901,32 +1927,6 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         losses?: (ProjectionLoss & {
             section: string;
         })[];
-    } | {
-        markdown: string;
-        id: string;
-        title?: string;
-        provenance: Provenance[];
-        /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-        outline?: OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        /** Exact Markdown ranges for independent semantic outline anchors. */
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        /** A separately inventoried artifact for a short heading in a large section. */
-        headingFiles?: Record<number, string>;
-        /** Present when the Markdown heading order differs from the rendered anchors. */
-        headingIndexes?: MarkdownHeadingIndexes;
     } | {
         heading: {
             id: string;
