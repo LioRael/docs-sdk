@@ -175,18 +175,10 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
             name: Name;
         }>["to"]}:${string}`;
-    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => {
+    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => typeof options & {
         type: Name;
-        source: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
-            name: Name;
-        }>["from"]}:${string}`;
-        target: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
-            name: Name;
-        }>["to"]}:${string}`;
-        order?: number | undefined;
-        provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
-        sourceContext?: Context | undefined;
-        targetContext?: Context | undefined;
+        source: typeof from.entity;
+        target: typeof to.entity;
     };
     dimensions: RegisteredDimensions<Dimensions<Dependencies<E[number]>>>;
     context(request?: ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>): ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>;

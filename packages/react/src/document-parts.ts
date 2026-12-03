@@ -1,4 +1,10 @@
-import { createElement, Fragment, type ComponentPropsWithoutRef, type ReactNode } from "react"
+import {
+  createElement,
+  Fragment,
+  type ComponentPropsWithoutRef,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 import type { Provenance } from "@docs-sdk-dev/core"
 import {
   documentEditHref,
@@ -18,7 +24,7 @@ export function Root(
     "data-docs-page"?: ""
     "data-docs-anchor-prefix"?: string
   },
-) {
+): ReactElement<typeof props> {
   return createElement("article", props)
 }
 
@@ -29,14 +35,16 @@ export function Title({
 }: ComponentPropsWithoutRef<"h1"> & {
   document: Pick<DocumentDetails, "title">
   level?: DocumentHeadingLevel
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"h1">> {
   return createElement(`h${level}`, props, props.children ?? document.title)
 }
 
 export function Description({
   document,
   ...props
-}: ComponentPropsWithoutRef<"p"> & { document: Pick<DocumentDetails, "description"> }) {
+}: ComponentPropsWithoutRef<"p"> & {
+  document: Pick<DocumentDetails, "description">
+}): ReactElement<ComponentPropsWithoutRef<"p">> | null {
   const text = props.children ?? document.description
   return text == null || text === "" ? null : createElement("p", props, text)
 }
@@ -52,7 +60,7 @@ export function Section<D extends DocumentDetails>({
   id: string
   anchorId?: string
   children?: ReactNode | ((section: D["sections"][number]) => ReactNode)
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"section">> | null {
   const section = documentSection(document, id)
   if (!section) return null
   const headingId = section.title ? anchorId + "-heading" : undefined
@@ -72,7 +80,7 @@ export function Metadata({
 }: ComponentPropsWithoutRef<"dl"> & {
   document: Pick<DocumentDetails, "meta">
   render?(key: string, value: unknown): ReactNode
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"dl">> {
   return createElement(
     "dl",
     props,
@@ -98,7 +106,7 @@ export function Source<D extends DocumentDetails>({
   section?: string
   href?(source: Provenance, document: D): string | undefined
   label?(source: Provenance): string
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"ul">> {
   return createElement(
     "ul",
     props,
@@ -122,7 +130,7 @@ export function LastUpdated<D extends DocumentDetails>({
   document: D
   when?(document: D): Date | string | undefined
   format?(date: Date): string
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"time">> | null {
   const date = documentUpdated(document, when)
   return date
     ? createElement(
@@ -140,7 +148,7 @@ export function EditLink<D extends DocumentDetails>({
 }: Omit<ComponentPropsWithoutRef<"a">, "href"> & {
   document: D
   href(source: string, document: D): string | undefined
-}) {
+}): ReactElement<ComponentPropsWithoutRef<"a">> | null {
   const url = documentEditHref(document, href)
   return url ? createElement("a", { ...props, href: url }) : null
 }

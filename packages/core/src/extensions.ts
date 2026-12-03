@@ -364,7 +364,7 @@ export function createRegistry<const E extends readonly Extension[]>({
       import("@docs-sdk-dev/reader").RelationContribution,
       "provenance" | "order" | "sourceContext" | "targetContext"
     >,
-  ) => {
+  ): typeof options & { type: Name; source: typeof from.entity; target: typeof to.entity } => {
     const definition = relations.get(name)
     if (
       !definition ||
