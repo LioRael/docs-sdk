@@ -30,6 +30,7 @@ export * from "./context-store.js"
 export {
   createPersistenceRuntime,
   definePersistenceAdapter,
+  validPersistenceId,
   validPersistencePolicy,
   type ContextPersistenceBinding,
   type ContextScopeIdentity,

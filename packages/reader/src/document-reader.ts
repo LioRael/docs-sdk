@@ -1,3 +1,4 @@
+import { validPersistenceId } from "./persistence.js"
 import {
   DocsError,
   type Identity,
@@ -92,6 +93,8 @@ export { resolveDocumentContext } from "./dimension-runtime.js"
 export interface Manifest {
   /** Stable project namespace for preference records, independent of publication URLs. */
   persistenceId?: string
+  /** Confirms that this host owns the unqualified Context storage keys on its origin. */
+  migrateLegacyContext?: boolean
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
   navigationTitles?: Record<string, LocalizedText>
@@ -470,15 +473,23 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
       "Manifest and inventory name different builds.",
       { source: "manifest.json" },
     )
-  if (
-    manifest.persistenceId !== undefined &&
-    (typeof manifest.persistenceId !== "string" ||
-      !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/.test(manifest.persistenceId))
-  )
+  if (manifest.persistenceId !== undefined && !validPersistenceId(manifest.persistenceId))
     throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest has an invalid persistence ID.", {
       source: "manifest.json",
       field: "persistenceId",
     })
+  if (
+    manifest.migrateLegacyContext !== undefined &&
+    typeof manifest.migrateLegacyContext !== "boolean"
+  )
+    throw new DocsError(
+      "DOCS_ARTIFACT_INTEGRITY",
+      "Manifest has an invalid legacy Context migration flag.",
+      {
+        source: "manifest.json",
+        field: "migrateLegacyContext",
+      },
+    )
   return manifest
 }
 

@@ -11,6 +11,7 @@ import {
   type PersistencePolicy,
   type PersistenceRuntime,
   type PersistenceSlot,
+  type PersistenceSnapshot,
   type PublishedPersistencePolicy,
 } from "./persistence.js"
 
@@ -92,6 +93,7 @@ export interface ContextScope extends ContextController {
     persisted: Json | undefined
   }
   subscribeResolution(keys: readonly string[], listener: () => void): () => void
+  persistenceSnapshot(): PersistenceSnapshot
   bridge(access: { read: readonly string[]; write?: readonly string[] }): ContextController
   dispose(): void
 }
@@ -541,6 +543,15 @@ export function createContextStore(
           resolved: get(id),
           persisted: slot ? slot.persisted() : inherited?.persisted,
         }
+      },
+      persistenceSnapshot() {
+        active()
+        return Object.fromEntries(
+          [...slots.values()].flatMap((slot) => {
+            const record = slot.record()
+            return record ? [record] : []
+          }),
+        )
       },
       subscribeResolution(keys, listener) {
         active()

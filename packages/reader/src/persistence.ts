@@ -2,6 +2,17 @@ import { isJsonValue, type JsonValue } from "./content-schema.js"
 import type { Identity } from "./model.js"
 
 type Awaitable<T> = T | PromiseLike<T>
+/** Project IDs may also use an installed package's scoped npm name. */
+export function validPersistenceId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 128 &&
+    /^(?:[a-zA-Z0-9][a-zA-Z0-9._/-]*|@[a-zA-Z0-9][a-zA-Z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*)$/.test(
+      value,
+    )
+  )
+}
+
 export type PersistenceAdapterId = "memory" | "local" | "session" | "cookie" | (string & {})
 export type PersistenceMigration<T extends JsonValue = JsonValue> = (
   value: unknown,
@@ -147,31 +158,35 @@ function pending<T>(result: Awaitable<T>): result is PromiseLike<T> {
 export interface PersistenceSlot {
   value(): JsonValue | undefined
   persisted(): JsonValue | undefined
+  record(): readonly [key: string, record: string] | undefined
   set(value: JsonValue | undefined): boolean
   subscribe(listener: () => void): () => void
 }
 
 export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
-  if (!options.projectId.trim()) throw new TypeError("Persistence requires a stable project ID.")
+  if (!validPersistenceId(options.projectId))
+    throw new TypeError("Persistence requires a valid, stable project ID.")
   const adapters = new Map<string, PersistenceAdapter>()
   const memory = new Map<string, string>()
-  for (const adapter of [
-    definePersistenceAdapter({
-      id: "memory",
-      read: (key) => memory.get(key),
-      write(key, value) {
-        memory.set(key, value)
-      },
-      remove(key) {
-        memory.delete(key)
-      },
-    }),
-    ...(options.adapters ?? []),
-  ]) {
+  for (const adapter of options.adapters ?? []) {
     if (!adapter.id.trim() || adapters.has(adapter.id))
       throw new TypeError("Invalid or duplicate persistence adapter: " + adapter.id)
     adapters.set(adapter.id, adapter)
   }
+  if (!adapters.has("memory"))
+    adapters.set(
+      "memory",
+      definePersistenceAdapter({
+        id: "memory",
+        read: (key) => memory.get(key),
+        write(key, value) {
+          memory.set(key, value)
+        },
+        remove(key) {
+          memory.delete(key)
+        },
+      }),
+    )
   const slots = new Map<string, ReturnType<typeof channel>>()
   const now = options.now ?? Date.now
   let ready = !options.defer
@@ -412,6 +427,10 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
     const slot: PersistenceSlot = {
       value,
       persisted: () => fresh(remembered)?.value,
+      record() {
+        const record = fresh(remembered)
+        return record ? [key, JSON.stringify(record)] : undefined
+      },
       set(next) {
         if (disposed) return false
         const previous = value()
@@ -474,7 +493,6 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
         }
         return restore()
       },
-      snapshot: () => fresh(remembered),
       dispose() {
         controller.abort()
         stop()
@@ -515,9 +533,9 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
     },
     snapshot(): PersistenceSnapshot {
       return Object.fromEntries(
-        [...slots].flatMap(([key, entry]) => {
-          const record = entry.snapshot()
-          return record ? [[key, JSON.stringify(record)]] : []
+        [...slots.values()].flatMap(({ slot }) => {
+          const record = slot.record()
+          return record ? [record] : []
         }),
       )
     },

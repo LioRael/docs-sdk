@@ -11,6 +11,7 @@ import {
   defineContextKey,
   definePersistenceAdapter,
   dimensionPersistenceBinding,
+  validPersistenceId,
   type PersistenceDiagnostic,
 } from "@docs-sdk-dev/reader"
 
@@ -193,6 +194,8 @@ test("bound Context and Dimension share one selection, URL intent and storage re
   independent.set(framework, "next")
   assert.equal(runtime.inspect(document).persisted?.framework, "react")
   assert.equal(Object.keys(persistence.snapshot()).length, 2)
+  assert.equal(Object.keys(context.persistenceSnapshot()).length, 1)
+  assert.notDeepEqual(context.persistenceSnapshot(), independent.persistenceSnapshot())
   assert.throws(
     () =>
       context.batch(() => {
@@ -356,4 +359,34 @@ test("async restoration cannot replace local intent, and writes and reset execut
   store.dispose()
   runtime.dispose()
   assert.equal(readSignal?.aborted, true)
+})
+
+test("scoped package names can identify publications and existing ContextStorage IDs stay unqualified", () => {
+  assert.equal(validPersistenceId("@orchard/docs"), true)
+  assert.equal(validPersistenceId("orchard/docs"), true)
+  assert.equal(validPersistenceId("@orchard"), false)
+  assert.equal(validPersistenceId("orchard docs"), false)
+  const runtime = createPersistenceRuntime({ projectId: "@orchard/docs" })
+  runtime.dispose()
+  const values = new Map([["framework", "solid"]])
+  const store = createContextStore(
+    [{ id: "framework", default: "react", values: ["solid", "react"], persistence: "memory" }],
+    {
+      storage: {
+        memory: {
+          read: (id) => values.get(id),
+          write(id, value) {
+            if (typeof value === "string") values.set(id, value)
+            else values.delete(id)
+          },
+        },
+      },
+    },
+  )
+  assert.equal(store.get("framework"), "solid")
+  store.set("framework", "react")
+  assert.deepEqual([...values], [["framework", "react"]])
+  store.reset("framework")
+  assert.equal(values.size, 0)
+  store.dispose()
 })
