@@ -5,7 +5,7 @@ import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import type { IslandScheduling } from "./island-plan.ts"
 import type { IslandResource } from "@docs-sdk-dev/web/islands"
-import { mountSearch } from "./search.tsx"
+import type { mountSearch } from "./search.tsx"
 
 const agentMode =
   ["localhost", "127.0.0.1"].includes(location.hostname) &&
@@ -208,6 +208,8 @@ function report(error: unknown) {
 
 async function start() {
   if (document.querySelector("[data-docs-example]")) void loadExamples().catch(() => {})
+  const searchModule = container && import("./search.tsx")
+  if (searchModule) void searchModule.catch(() => {})
   const dimensions = loadDimensions().catch(report)
   if (
     document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")
@@ -236,12 +238,13 @@ async function start() {
   await Promise.all([
     mountPage(true),
     container &&
-      mountSearch(
-        container,
-        navigate,
-        agentMode || document.documentElement.dataset.docsPreset !== "default",
-      ).then((mounted) => {
-        search = mounted
+      searchModule &&
+      searchModule.then(async ({ mountSearch }) => {
+        search = await mountSearch(
+          container,
+          navigate,
+          agentMode || document.documentElement.dataset.docsPreset !== "default",
+        )
         container.hidden = false
       }),
   ])
