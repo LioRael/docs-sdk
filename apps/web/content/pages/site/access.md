@@ -8,12 +8,21 @@ Keep your Docs Site when you need private documentation. Add one server-side acc
 
 ## Connect a session
 
-Define the policies in a server-only module. The host must resolve the request to an authenticated session and read its current permissions. Using the same definition in a Site and an embedded documentation route gives both the same authorization rules.
+Define the policies in a server-only module. The host must resolve the request to an authenticated session and read its current permissions. The declarations below show the host functions this configuration expects. Import your own implementations in their place. You can move the access definition to a separate `docs.access.ts` file and reuse it in an embedded route.
 
 ```ts
-// docs.access.ts
+// docs.config.ts
 import { defineAccess } from "@docs-sdk-dev/core/access"
-import { getSession, handleAuthRequest } from "./auth/server.js"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+type HostSession = {
+  displayName: string
+  permissions: readonly string[]
+  organizations: readonly string[]
+}
+
+declare function getSession(request: Request): Promise<HostSession | null>
+declare function handleAuthRequest(request: Request): Promise<Response | undefined>
 
 export const access = defineAccess({
   async context(request) {
@@ -30,14 +39,6 @@ export const access = defineAccess({
   account: ({ session }) => session ? { name: session.displayName } : undefined,
   handle: handleAuthRequest,
 })
-```
-
-`getSession` and `handleAuthRequest` come from your application. The resolver receives a Web `Request`. A policy may await a permission lookup or inspect the compiled resource identity. Use the host session for identity, roles, subscriptions and tenant membership. URL parameters, reading preferences and Docs SDK Dimensions can select an edition and do not establish membership.
-
-```ts
-// docs.config.ts
-import { defineConfig } from "@docs-sdk-dev/site/config"
-import { access } from "./docs.access.js"
 
 export default defineConfig({
   access,
@@ -50,6 +51,8 @@ export default defineConfig({
   },
 })
 ```
+
+The resolver receives a Web `Request`. A policy may await a permission lookup or inspect the compiled resource identity. Use the host session for identity, roles, subscriptions and tenant membership. URL parameters, reading preferences and Docs SDK Dimensions can select an edition and do not establish membership.
 
 Use root-relative, query-free paths for auth endpoints. Site dispatches those paths to `handle` before the documentation gate. A custom host can point to its own handler instead. Configure the identity provider’s allowed callbacks in that host. When implementing a handler, validate any requested return destination as local and apply the host’s cookie and CSRF rules. The Site theme submits the logout action with POST.
 
