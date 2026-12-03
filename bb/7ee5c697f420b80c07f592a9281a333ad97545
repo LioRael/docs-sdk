@@ -1,0 +1,64 @@
+packages/site/assets/routes.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 152-153
+packages/site/assets/search-index.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 14,27,114,117
+packages/site/assets/product-switcher.tsx
+  s_6afc4370c56d54::t_7461fe45884556 1-33,35-66
+  s_6afc4370c56d54::t_d12802f8ef3c80 34
+packages/reader/src/navigation-view.ts
+  s_6afc4370c56d54::t_7461fe45884556 8
+packages/node/src/web-adapter.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 105
+packages/web/src/search-contract.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 17
+packages/node/src/web.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 9,1021-1034,1036,1038-1046
+packages/core/src/navigation-builder.ts
+  s_6afc4370c56d54::t_7461fe45884556 26,82,202-208
+packages/site/assets/product-navigation.ts
+  s_6afc4370c56d54::t_f1b82b9f5bd11f 1-47
+packages/web/styles/default-theme.css
+  s_6afc4370c56d54::t_5115de3cd53d91 1321,1328,1332,1336,1346-1347,1353,1355,1359,1364,1373,1382,1388,1395,1403,1407,1411,1414,1416,1421,1433,1441,1447,1452,1462-1464,1470,1478,1482,1492,1497-1498,1506,1510,1520-1521,1526,1530-1546
+  s_6afc4370c56d54::t_26a47bec0d1975 1438-1440,1514-1516
+  s_6afc4370c56d54::t_5dcb93c39968e1 1517
+  s_6afc4370c56d54::t_44dc57dcee1d2d 1327,1474-1477
+  s_6afc4370c56d54::t_69aeb523bf1f62 1318-1320,1322-1326,1329-1331,1333-1335,1337-1345,1348-1352,1354,1356-1358,1360-1363,1365-1372,1374-1381,1383-1387,1389-1394,1396-1402,1404-1406,1408-1410,1412-1413,1415,1417-1420,1422-1432,1434-1437,1442-1446,1448-1451,1453-1461,1465-1469,1471-1473,1479-1481,1483-1491,1493-1496,1499-1505,1507-1509,1511-1513,1518-1519,1522-1525,1527-1529
+packages/site/assets/search.tsx
+  s_6afc4370c56d54::t_5115de3cd53d91 37-38,54,98,282-289,296-308,397,476-477,490-491
+packages/site/assets/render.tsx
+  s_6afc4370c56d54::t_899dd247d86d2d 622-630,645-654,665-666,688-721,724-730,756-758
+  s_6afc4370c56d54::t_93fcede65019ba 5
+  s_6afc4370c56d54::t_694b0a9b9ed1aa 179-183,404-420,422-435,1059
+packages/site/src/adapter.ts
+  s_6afc4370c56d54::t_5115de3cd53d91 1212,1230-1233
+.changeset/product-navigation-view.md
+  s_6afc4370c56d54::t_70e44b0e02852e 1-7
+tests/navigation-views.test.ts
+  s_6afc4370c56d54::t_2fcca827082c1a 135,137,140,142-179
+  s_6afc4370c56d54::t_93fcede65019ba 30
+  s_6afc4370c56d54::t_b72d0f8b4ee727 129-134,136,138-139,141,180-181
+packages/site/assets/agent.ts
+  s_6afc4370c56d54::t_8b6ad7681d2ee0 15,28
+packages/site/assets/client.tsx
+  s_6afc4370c56d54::t_b77b3f5775e5bf 23-26
+packages/web/src/labels.ts
+  s_6afc4370c56d54::t_390fe0dc815e16 7,83
+packages/web/styles/site.css
+  s_6afc4370c56d54::t_ebcfae5d9582fc 941-944
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb7ee5c697f420b80c07f592a9281a333ad97545",
+  "prompts": {},
+  "sessions": {
+    "s_6afc4370c56d54": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c1c-f4b1-73d0-9593-f3f30602d205",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
