@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
 
 export const inputConfig = "docs.inputs.json"
+export const registryActivationHeader = "/* docs-sdk package activation "
 export const nextNativeRouteGroup = "(docs-sdk-native)"
 export const reservedInputs: ReadonlySet<string> = new Set([
   ".git",

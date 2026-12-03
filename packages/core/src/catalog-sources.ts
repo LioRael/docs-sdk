@@ -1,6 +1,8 @@
 import { DocsError, isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import type { SourceInstance } from "./authoring.js"
+import { discoverProjectResources } from "./resource-discovery.js"
+import { isPackageModuleSpecifier } from "./source-reference.js"
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -25,17 +27,29 @@ export interface RegistryEntry {
   source: string
   target: string
   dependencies?: string[]
+  /** Public package entry whose default export is an extension descriptor. */
+  module?: string
 }
 
 /** The portable resource descriptor shared by source inspection and the CLI source installer. */
 export function isRegistryEntry(value: unknown): value is RegistryEntry {
+  if (
+    !object(value) ||
+    !localPath(value.source) ||
+    !localPath(value.target) ||
+    (value.kind !== undefined &&
+      (typeof value.kind !== "string" || !Object.hasOwn(sourceTargets, value.kind)))
+  )
+    return false
+  const kind = (value.kind ?? "source") as SourceKind
+  const extensionTarget =
+    kind === "extension" && discoverProjectResources([value.target])[0]?.kind === "extension"
   return (
-    object(value) &&
-    localPath(value.source) &&
-    localPath(value.target) &&
-    (value.kind === undefined ||
-      (typeof value.kind === "string" && Object.hasOwn(sourceTargets, value.kind))) &&
-    sourceTargets[(value.kind ?? "source") as SourceKind].test(value.target) &&
+    (sourceTargets[kind].test(value.target) || extensionTarget) &&
+    (value.module === undefined ||
+      (extensionTarget &&
+        typeof value.module === "string" &&
+        isPackageModuleSpecifier(value.module))) &&
     (value.dependencies === undefined ||
       (Array.isArray(value.dependencies) &&
         value.dependencies.every(
@@ -136,11 +150,18 @@ export function readRegistryCatalog(value: unknown, source: string) {
         })
       } else {
         if (!isRegistryEntry(item)) return invalid(source, "Invalid registry entry.", field)
+        if (item.module && item.module !== value.name && !item.module.startsWith(value.name + "/"))
+          return invalid(
+            source,
+            "An extension must activate a public entry of this package.",
+            field + ".module",
+          )
         entries.set(name, {
           kind: item.kind ?? "source",
           source: item.source,
           target: item.target,
           ...(item.dependencies && { dependencies: item.dependencies }),
+          ...(item.module && { module: item.module }),
         })
       }
     }

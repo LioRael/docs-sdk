@@ -373,7 +373,11 @@ test("installed source and extension modules participate in an ordinary Site bui
           source: "records.ts",
           target: "content/sources/owned.source.ts",
         },
-        navigation: { kind: "extension", source: "nav.ts", target: "content/extensions/nav.ts" },
+        navigation: {
+          kind: "extension",
+          source: "nav.ts",
+          target: "content/extensions/nav.extension.ts",
+        },
       },
     }),
   )
@@ -387,14 +391,103 @@ test("installed source and extension modules participate in an ordinary Site bui
       "ok",
     )
   }
-  await writeFile(
-    join(root, "docs.config.ts"),
-    'import navigation from "./content/extensions/nav.ts"\nexport default {extensions:[navigation]}',
-  )
   const build = await execute(root, { operation: "docs.build" })
   assert.equal(build.status, "ok", JSON.stringify(build.diagnostics))
   const html = await readFile(join(root, "dist/site/owned/start/index.html"), "utf8")
   assert.ok(html.includes("From installed extension") && html.includes("Portable body."))
+})
+
+test("the registry activates only a reviewed npm extension and tracks upgrades and removal", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/registry-extension-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const owner = "@sample/docs-extension"
+  const installed = join(root, "node_modules", owner)
+  const target = "content/extensions/handbook.extension.ts"
+  const specifier = owner + "/handbook"
+  const marker = join(root, ".docs-sdk", "extension-ran.txt")
+  await mkdir(installed, { recursive: true })
+  await mkdir(join(root, ".docs-sdk"), { recursive: true })
+  await mkdir(join(root, "content/pages/handbook"), { recursive: true })
+  await writeFile(join(root, "content/pages/handbook/start.md"), "# Start\n\nWelcome.")
+  const install = async (version: string, title: string, entry = "./extension.js") => {
+    await writeFile(
+      join(installed, "package.json"),
+      JSON.stringify({
+        name: owner,
+        version,
+        type: "module",
+        exports: { "./handbook": { import: entry } },
+        docsSdkRegistry: {
+          handbook: { kind: "extension", source: "extension.js", target, module: specifier },
+        },
+      }),
+    )
+    await writeFile(join(installed, "wrong.js"), "throw Error('Unreviewed module')\n")
+    await writeFile(
+      join(installed, "extension.js"),
+      `
+      import { writeFileSync } from "node:fs"
+      writeFileSync(${JSON.stringify(marker)}, ${JSON.stringify(version)})
+      export default {
+        id: "sample/handbook",
+        version: ${JSON.stringify(version)},
+        pages: [{ id: "reference", scope: "handbook", file: "@sample/docs-extension/extension.js", sourceRevision: ${JSON.stringify(version)}, title: ${JSON.stringify(title)}, parts: [{ markdown: "Reference." }] }],
+      }
+    `,
+    )
+  }
+  const request = (...args: string[]) => parseCommand("registry", [...args, "--package", owner])!
+  const preview = async () => {
+    const response = await execute(root, request("preview", "handbook"), ["read"], false)
+    assert.equal(response.status, "ok", JSON.stringify(response.diagnostics))
+    return response.result as { file: string; review: string; pin: { module: string } }
+  }
+  const apply = (review: string) =>
+    execute(root, request("apply", "handbook", "--review", review), ["write"], false)
+  const build = () => execute(root, { operation: "docs.build" })
+  const generated = join(root, "dist/site/content/handbook/reference/index.md")
+
+  await install("1.0.0", "Original handbook", "./wrong.js")
+  const mismatch = await execute(root, request("preview", "handbook"), ["read"], false)
+  assert.match(mismatch.diagnostics[0]?.message ?? "", /different bytes/)
+  await install("1.0.0", "Original handbook")
+  const listed = await execute(root, request("list"), ["read"], false)
+  assert.deepEqual((listed.result as { entries: unknown[] }).entries, [
+    { name: "handbook", kind: "extension", module: specifier },
+  ])
+  assert.equal((await build()).status, "ok")
+  await assert.rejects(readFile(marker), { code: "ENOENT" })
+  const plan = await preview()
+  assert.equal(plan.file, target)
+  assert.equal(plan.pin.module, specifier)
+  const applied = await apply(plan.review)
+  assert.equal(applied.status, "ok", JSON.stringify(applied.diagnostics))
+  await assert.rejects(readFile(marker), { code: "ENOENT" })
+  assert.match(
+    await readFile(join(root, target), "utf8"),
+    /export \{ default \} from "@sample\/docs-extension\/handbook"/,
+  )
+  const first = await build()
+  assert.equal(first.status, "ok", JSON.stringify(first.diagnostics))
+  assert.match(await readFile(generated, "utf8"), /Original handbook/)
+  const activation = join(root, target)
+  const reviewed = await readFile(activation, "utf8")
+  await writeFile(activation, reviewed + 'throw Error("Unreviewed activation code")\n')
+  assert.equal((await build()).diagnostics[0]?.code, "DOCS_REGISTRY_PIN")
+  await writeFile(activation, reviewed.replace(/\n$/, ";\n"))
+  assert.equal((await build()).status, "ok")
+
+  await install("1.1.0", "Updated handbook")
+  assert.equal((await build()).diagnostics[0]?.code, "DOCS_REGISTRY_PIN")
+  assert.equal((await apply(plan.review)).diagnostics[0]?.code, "DOCS_PLAN_STALE")
+  assert.equal((await apply((await preview()).review)).status, "ok")
+  const updated = await build()
+  assert.equal(updated.status, "ok", JSON.stringify(updated.diagnostics))
+  assert.match(await readFile(generated, "utf8"), /Updated handbook/)
+  await rm(activation)
+  assert.equal((await build()).status, "ok")
+  await assert.rejects(readFile(generated), { code: "ENOENT" })
 })
 
 test("package-mode registry sources stay imported from the package and require reviewed bytes for upgrades and rollback", async (t) => {

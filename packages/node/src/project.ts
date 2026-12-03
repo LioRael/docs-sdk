@@ -28,6 +28,7 @@ import {
   lockfiles,
   ignoredInput,
   inputConfig,
+  registryActivationHeader,
   reservedInputs,
   snapshotSelection,
 } from "./snapshot-inputs.js"
@@ -140,7 +141,12 @@ export async function capture(root: string, authorized?: SourceAccess) {
           path === inputConfig && selection ? selection.bytes : await readFile(resolve(root, path))
         const revision = digest(bytes)
         if (path.startsWith("public/")) publicAssets.set(path, bytes)
-        if (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json"))
+        if (
+          (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json")) ||
+          (path.startsWith("content/") &&
+            projectResourceFile(path)?.kind === "extension" &&
+            bytes.toString("utf8", 0, registryActivationHeader.length) === registryActivationHeader)
+        )
           registryBindings.set(path, bytes.toString("utf8"))
         let text: string | undefined
         files.set(path, {

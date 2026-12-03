@@ -21,7 +21,8 @@ export async function installRegistryItem(root: string, input: RegistryInstall, 
     const request = { ...input, mode: input.mode ?? "copy" }
     return review ? applyRegistry(root, { ...request, review }) : previewRegistry(root, request)
   }
-  if (input.mode === "package") return installPackageResource(root, input, review)
+  if (input.mode === "package" || (!input.mode && input.package && entry.module))
+    return installPackageResource(root, input, review)
   return review
     ? applySourceResource(root, { ...input, review })
     : previewSourceResource(root, input)

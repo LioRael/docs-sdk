@@ -1912,7 +1912,7 @@ export const operations = [
     changes: [],
     idempotent: true,
     summary:
-      "List template and source resources from an installed package or a checked-out registry.",
+      "List templates, source resources and extension modules from an installed package or a checked-out registry.",
     input: {
       type: "object",
       additionalProperties: false,

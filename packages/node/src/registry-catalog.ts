@@ -71,7 +71,11 @@ export async function listCatalog(root: string, input: RegistryLocation) {
     package: catalog.name,
     version: catalog.version,
     entries: [...catalog.entries]
-      .map(([name, item]) => ({ name, kind: item.kind }))
+      .map(([name, item]) => ({
+        name,
+        kind: item.kind,
+        ...("module" in item && item.module && { module: item.module }),
+      }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }
 }
