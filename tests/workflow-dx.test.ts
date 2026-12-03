@@ -63,20 +63,31 @@ test("new previews flat content and applies only a current, permitted review", a
 
 test("explain uses effective navigation and the public access view", async (t) => {
   const { root, put } = await fixture(t)
-  await put("content/guide/_meta.json", '{"defaults":{"navigation":{"hidden":true}}}')
+  await put(
+    "content/guide/_meta.json",
+    '{"defaults":{"navigation":{"hidden":true},"layout":"full"}}',
+  )
   await put("content/guide/visible.md", "# Discoverable by route")
   await put("content/private/_meta.json", '{"defaults":{"access":"member"}}')
   await put("content/private/record.md", "# Confidential runbook")
+  await put("content/guide/registered.md", "A programmatically registered document.\n")
   await put(
     "docs.config.ts",
     `
     import { defineAccess } from "@docs-sdk-dev/core"
-    export default { access: defineAccess({ context: () => ({}), policies: { member: () => false } }) }
+    export default {
+      access: defineAccess({ context: () => ({}), policies: { member: () => false } }),
+      pages: [{ file: "content/guide/registered.md", scope: "guide", id: "registered", title: "Registered" }],
+    }
   `,
   )
   const hidden = await explainProject(root, { target: "/guide/visible/" })
   assert.ok("navigation" in hidden && "defaults" in hidden)
   assert.equal(hidden.navigation?.reason, "hidden-by-effective-metadata")
+  assert.equal(hidden.layout, "full")
+  const registered = await explainProject(root, { target: "/guide/registered/" })
+  assert.ok("discovery" in registered)
+  assert.equal(registered.discovery, "declared-source")
   assert.ok(
     hidden.defaults?.some(
       ({ field, source }) => field === "navigation" && source === "content/guide/_meta.json",
@@ -105,20 +116,38 @@ test("explain distinguishes explicit activation and inherited extension dependen
 })
 test("fix changes the parsed link destination and leaves prose and code intact", async (t) => {
   const { root, put } = await fixture(t)
-  const source = "# Start\n\n[Current](/old/)\n\n`[Example](/old/)`\n"
+  const source = [
+    "# Start",
+    "",
+    "[Current](/old/)",
+    "[Details](/old/?locale=en&mode=preview#details)",
+    "[Unresolved](/old/#elsewhere)",
+    "",
+    "`[Example](/old/)`",
+    "",
+  ].join("\n")
   await put("content/index.md", source)
-  await put("content/new.md", "# New\n")
+  await put("content/new.md", "# New\n\n## Details\n\nMore information.\n")
   await put("docs.config.ts", 'export default { redirects: [{ from: "/old/", to: "/new/" }] }')
   const preview = await fixProject(root, {})
   const repairs = "repairs" in preview ? preview.repairs : []
   assert.equal(repairs!.length, 1)
   assert.equal(repairs![0]!.file, "content/index.md")
-  assert.deepEqual(repairs![0]!.edits, [{ from: "/old/", to: "/new/", line: 3 }])
+  assert.deepEqual(repairs![0]!.edits, [
+    { from: "/old/", to: "/new/", line: 3 },
+    {
+      from: "/old/?locale=en&mode=preview#details",
+      to: "/new/?locale=en&mode=preview#details",
+      line: 4,
+    },
+  ])
   const applied = await fixProject(root, { review: repairs![0]!.review })
   assert.equal(applied.status, "applied")
   assert.equal(
     await readFile(join(root, "content/index.md"), "utf8"),
-    source.replace("[Current](/old/)", "[Current](/new/)"),
+    source
+      .replace("[Current](/old/)", "[Current](/new/)")
+      .replace("[Details](/old/", "[Details](/new/"),
   )
 })
 

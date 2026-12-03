@@ -7,6 +7,7 @@ import {
   DocsError,
   isProviderAssetPath,
   markdownLinks,
+  pageAnchors,
   localizedTitles,
   parsePageFrontmatter,
   scopeBreadcrumbs,
@@ -77,6 +78,7 @@ export async function inspectProject(root: string, expectedSnapshot?: string) {
     model,
     documents,
     declarations,
+    editions: view ? view.editions : definition.editions,
     titles,
     views,
     redirects,
@@ -129,6 +131,8 @@ export async function explainProject(
     }
   }
   const state = await inspectProject(root, snapshot.revision)
+  const publicSource = (source: string | undefined): source is string =>
+    source !== undefined && isProviderAssetPath(source) && !state.privateSources.has(source)
   const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
   const redirect = state.redirects.find((item) => item.from === route)
   const lookup = redirect?.to ?? route
@@ -140,7 +144,7 @@ export async function explainProject(
     : state.documents.filter(
         (page) =>
           [page.identity.scope + "/" + page.identity.id, page.identity.id].includes(lookup) ||
-          page.provenance.some((item) => item.source === target),
+          page.provenance.some((item) => item.source === target && publicSource(item.source)),
       )
   if (!candidates.length) {
     const resources = projectSymbols(
@@ -155,7 +159,7 @@ export async function explainProject(
       ({ kind, id, file }) =>
         !["document", "section", "entity"].includes(kind) &&
         (id === target || kind + ":" + id === target || file === target) &&
-        (!file || (isProviderAssetPath(file) && !state.privateSources.has(file))),
+        (!file || publicSource(file)),
     )
     if (resources.length)
       return {
@@ -175,7 +179,7 @@ export async function explainProject(
         variants: entity.variants.map(({ variantId, context, provenance }) => ({
           id: variantId,
           context,
-          sources: provenance.map((item) => item.source).filter(isProviderAssetPath),
+          sources: [...new Set(provenance.map((item) => item.source).filter(publicSource))],
         })),
       }
     return {
@@ -198,20 +202,21 @@ export async function explainProject(
     labels: localizedTitles(
       state.titles,
       page.identity.dimensions.locale,
-      state.definition.editions?.defaultLocale,
+      state.editions?.defaultLocale,
     ),
     declarations: state.declarations,
-    editions: state.definition.editions,
+    editions: state.editions,
     dimensions: state.definition.dimensions,
   }).for(page)
   const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
-  const defaults = (page.defaultOrigins ?? []).filter(
-    ({ source }) => isProviderAssetPath(source) && !state.privateSources.has(source),
-  )
+  const defaults = (page.defaultOrigins ?? []).filter(({ source }) => publicSource(source))
   const entity = documentEntityId(page.identity)
-  const source =
-    page.origin?.authored ??
-    page.provenance.find((entry) => isProviderAssetPath(entry.source))?.source
+  const authored = page.origin?.authored ?? page.provenance[0]?.source
+  const source = publicSource(authored)
+    ? authored
+    : page.provenance.find(({ source }) => publicSource(source))?.source
+  const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
+  const layout = page.nativeView?.layout ?? page.meta?.layout
   return {
     status: "exact",
     kind: "document",
@@ -225,14 +230,16 @@ export async function explainProject(
     discovery:
       page.origin?.kind === "generated"
         ? "generated"
-        : source?.startsWith("content/pages/")
-          ? "pages-directory"
-          : source?.startsWith("content/")
-            ? "content-directory"
-            : "declared-source",
+        : !authored || !state.model.discoversPage(authored)
+          ? "declared-source"
+          : authored.startsWith(pagesDirectory + "/")
+            ? "pages-directory"
+            : authored.startsWith("content/")
+              ? "content-directory"
+              : "directory",
     template: page.template && {
       ...page.template,
-      source: state.definition.templates?.get(page.template.id)?.source,
+      source: publicSource(templateSource) ? templateSource : undefined,
     },
     binding: page.binding,
     defaults,
@@ -245,12 +252,15 @@ export async function explainProject(
       .filter(({ source, target }) => source === entity || target === entity)
       .map(({ source, target, type }) => ({ source, target, type })),
     theme: state.definition.site?.theme ? "project" : "default",
-    layout: page.nativeView?.layout,
+    layout:
+      layout === false || (typeof layout === "string" && ["home", "docs", "full"].includes(layout))
+        ? layout
+        : undefined,
     dimensions: state.declarations
       ?.filter(({ owner }) => owner.kind === "project" || owner.scope === page.identity.scope)
       .map(({ owner, source, definitions }) => ({
         owner,
-        source,
+        source: publicSource(source) ? source : undefined,
         names: Object.keys(definitions),
       })),
     navigation: {
@@ -273,9 +283,13 @@ export async function explainProject(
     },
     sections: page.sections.map((section) => ({
       id: section.id,
-      source: section.artifacts
-        .flatMap((item) => item.provenance.map((entry) => entry.source))
-        .filter(isProviderAssetPath),
+      source: [
+        ...new Set(
+          section.artifacts
+            .flatMap((item) => item.provenance.map((entry) => entry.source))
+            .filter(publicSource),
+        ),
+      ],
       derivedFrom: [...new Set(section.artifacts.flatMap((item) => item.derivedFrom ?? []))],
     })),
   }
@@ -371,7 +385,7 @@ export interface FixInput {
 
 async function prepareFix(root: string, input: FixInput) {
   const state = await inspectProject(root)
-  const routes = new Set(state.documents.map((page) => page.route))
+  const routes = new Map(state.documents.map((page) => [page.route, page]))
   const redirects = new Map(
     state.redirects.filter(({ to }) => routes.has(to)).map(({ from, to }) => [from, to]),
   )
@@ -402,32 +416,36 @@ async function prepareFix(root: string, input: FixInput) {
       lineOffset: end,
     })
     const edits = links.flatMap((link) => {
-      if (
-        !link.pathRange ||
-        link.image ||
-        link.media ||
-        !/^\/[^/?#]/.test(link.url) ||
-        /[?#]/.test(link.url)
-      )
-        return []
-      const route = link.url.endsWith("/") ? link.url : link.url + "/"
-      const to = redirects.get(route)
-      return to
-        ? [
-            {
-              from: link.url,
-              to,
-              line: link.line,
-              start: start + link.pathRange.start,
-              end: start + link.pathRange.end,
-            },
-          ]
-        : []
+      if (!link.pathRange || link.image || link.media || !/^\/[^/?#]/.test(link.url)) return []
+      const raw = /^([^?#]*)([^#]*)(?:#(.*))?$/.exec(link.url)!
+      const path = raw[1]!
+      const route = path.endsWith("/") ? path : path + "/"
+      const replacement = redirects.get(route)
+      if (!replacement) return []
+      const target = routes.get(replacement)
+      if (!target) return []
+      if (raw[3]) {
+        try {
+          if (!pageAnchors(target).includes(decodeURIComponent(raw[3]))) return []
+        } catch {
+          return []
+        }
+      }
+      return [
+        {
+          from: link.url,
+          to: replacement + link.url.slice(path.length),
+          replacement,
+          line: link.line,
+          start: start + link.pathRange.start,
+          end: start + link.pathRange.end,
+        },
+      ]
     })
     if (!edits.length) continue
     let after = entry.text
     for (const edit of [...edits].sort((a, b) => b.start - a.start))
-      after = after.slice(0, edit.start) + edit.to + after.slice(edit.end)
+      after = after.slice(0, edit.start) + edit.replacement + after.slice(edit.end)
     repairs.push({
       file,
       snapshot: state.snapshot.revision,

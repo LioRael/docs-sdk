@@ -2409,6 +2409,7 @@ export function project(
     compileEach,
     draft,
     defaultsFor: discovery.defaultsFor,
+    discoversPage: (file: string) => discovery.pages.some((page) => page.file === file),
     siteLinks,
     resolveLink,
     components,
