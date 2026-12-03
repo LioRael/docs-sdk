@@ -117,6 +117,22 @@ function highlight(code: string, language: string, options: CodePresentation): s
   )
 }
 
+export function highlightExampleSource(
+  code: string,
+  file: string,
+  appearance: { light?: string; dark?: string },
+): string | null {
+  const language = /\.([a-z0-9]+)$/i.exec(file)?.[1]?.toLowerCase()
+  if (!language) return null
+  const palette = (name: string | undefined, fallback: SyntaxPalette) =>
+    name && Object.hasOwn(palettes, name) ? (name as SyntaxPalette) : fallback
+  return highlight(code.replaceAll("\r\n", "\n"), language, {
+    ...defaults,
+    light: palette(appearance.light, defaults.light),
+    dark: palette(appearance.dark, defaults.dark),
+  })
+}
+
 const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
 
 /**

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 
 const base = "http://localhost"
@@ -148,6 +149,12 @@ test("the official Steps example switches between its live preview and actual so
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: "light" })
+  const highlighterRequests: string[] = []
+  page.on("request", (request) => {
+    if (/\/assets\/highlight-[^/]+\.js$/.test(request.url()))
+      highlighterRequests.push(request.url())
+  })
   await page.goto(base + "/zh-CN" + components + "content/steps/#interactive-preview")
   const frame = page.locator("[data-docs-example-frame]")
   const list = frame.getByRole("list")
@@ -190,6 +197,7 @@ test("the official Steps example switches between its live preview and actual so
   await preview.press("ArrowRight")
   await expect(code).toBeFocused()
   await expect(list).toBeVisible()
+  expect(highlighterRequests).toHaveLength(0)
   await code.press("Enter")
   await expect(code).toHaveAttribute("aria-selected", "true")
   await expect(list).toBeHidden()
@@ -199,11 +207,23 @@ test("the official Steps example switches between its live preview and actual so
   await expect(source.locator("code")).toContainText(
     "<Steps.Root start={Math.trunc(props.start ?? 1)}>",
   )
+  const token = source.locator("pre[data-highlighted] code span[style]").first()
+  await expect(token).toBeVisible()
+  expect(highlighterRequests).toHaveLength(1)
+  const codeFont = await source.locator("code").evaluate((node) => getComputedStyle(node).fontSize)
+  await expect(token).toHaveCSS("font-size", codeFont)
+  await expect(token).toHaveCSS("text-size-adjust", "100%")
+  const lightColor = await token.evaluate((node) => getComputedStyle(node).color)
+  await page.emulateMedia({ colorScheme: "dark" })
+  await expect(token).not.toHaveCSS("color", lightColor)
+  const raw = await readFile(
+    "apps/web/content/examples/_components/framework/steps.solid.tsx",
+    "utf8",
+  )
+  expect(await source.locator("code").textContent()).toBe(raw)
   await source.getByRole("button", { name: "复制", exact: true }).click()
   await expect(source.getByRole("button", { name: "已复制", exact: true })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    await source.locator("code").textContent(),
-  )
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(raw)
 
   await props.click()
   await expect(preview).toHaveAttribute("aria-selected", "true")
@@ -378,6 +398,7 @@ test("the document and resource previews load data from the published revision",
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
   ).toContainText("Published resource version")
+  await expect(frame.locator("pre[data-highlighted] code span[style]").first()).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
   await expect(version).toBeVisible()
 })

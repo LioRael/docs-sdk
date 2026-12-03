@@ -50,13 +50,29 @@ function moduleSources(files: readonly string[]): readonly ExampleSource[] {
 function ExampleCode(props: { source: ExampleSource }) {
   const labels = readClientLabels()
   const [code, setCode] = createSignal<string>()
+  const [highlighted, setHighlighted] = createSignal<string>()
   const [failed, setFailed] = createSignal(false)
   const lifetime = new AbortController()
   onCleanup(() => lifetime.abort())
   onSettled(() => {
     void props.source.load(lifetime.signal).then(
       (text) => {
-        if (!lifetime.signal.aborted) setCode(text)
+        if (lifetime.signal.aborted) return
+        setCode(text)
+        void import("./highlight.ts").then(
+          ({ highlightExampleSource }) => {
+            if (lifetime.signal.aborted) return
+            const { docsSyntaxLight, docsSyntaxDark } = document.documentElement.dataset
+            const html = highlightExampleSource(text, props.source.file, {
+              light: docsSyntaxLight,
+              dark: docsSyntaxDark,
+            })
+            if (html !== null) setHighlighted(html)
+          },
+          () => {
+            // The raw source is already visible if the optional highlighter cannot load.
+          },
+        )
       },
       () => {
         if (!lifetime.signal.aborted) setFailed(true)
@@ -86,8 +102,14 @@ function ExampleCode(props: { source: ExampleSource }) {
             )}
           />
         </figcaption>
-        <pre tabindex="0" data-docs-example-source="">
-          <code>{code()}</code>
+        <pre
+          tabindex="0"
+          data-docs-example-source=""
+          data-highlighted={highlighted() !== undefined ? "" : undefined}
+        >
+          <Show when={highlighted()} fallback={<code>{code()}</code>}>
+            {(html) => <code innerHTML={html()} />}
+          </Show>
         </pre>
       </figure>
     </Show>

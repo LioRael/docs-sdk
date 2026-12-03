@@ -1707,6 +1707,8 @@ function defaultHtmlPage(
         data-docs-theme={appearance === "system" ? undefined : appearance}
         data-docs-preset={assets.theme?.preset}
         data-docs-density={assets.theme?.density}
+        data-docs-syntax-light={assets.theme?.code.light}
+        data-docs-syntax-dark={assets.theme?.code.dark}
         data-docs-contrast={assets.theme?.contrast}
         data-docs-soft-navigation={softNavigation ? "" : undefined}
       >
