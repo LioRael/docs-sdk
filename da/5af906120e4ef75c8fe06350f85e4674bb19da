@@ -1,0 +1,62 @@
+packages/core/src/document-reader.ts
+  s_3431c88dbb6dee::t_d86fa9d5fc044f 44-47,51
+packages/reader/src/document-reader.ts
+  s_3431c88dbb6dee::t_d86fa9d5fc044f 169-170
+packages/react/src/document-client.ts
+  s_3431c88dbb6dee::t_8e7e6615d94b53 14,18-19,26,39,44,53-60,91,115,123,127,134,176-177
+packages/site/assets/render.tsx
+  s_3431c88dbb6dee::t_bf2824f81d81d8 12,737-762,779,784-800,1546-1554
+packages/web/src/document.ts
+  s_3431c88dbb6dee::t_d86fa9d5fc044f 2,57-92,94
+  s_3431c88dbb6dee::t_8e7e6615d94b53 93,95-133
+packages/react/src/document.ts
+  s_3431c88dbb6dee::t_8e7e6615d94b53 6-7,42,48-55,64-66,88-101
+packages/solid/src/document.ts
+  s_3431c88dbb6dee::t_8e7e6615d94b53 14-15,21-22,32,41,63-64,66-81,121,142-158,164,173,176-178,187,287,289-314,317,325
+packages/core/src/outputs.ts
+  s_3431c88dbb6dee::t_d86fa9d5fc044f 5,20,47-52,133-136,140-145,148-149,164
+  s_3431c88dbb6dee::t_9b0a5b313d255f 137-139,146-147
+packages/react/src/navigation.ts
+  s_3431c88dbb6dee::t_bf2824f81d81d8 1,181-197,199,215-220
+tests/outline-reading-feedback.spec.ts
+  s_3431c88dbb6dee::t_bf2824f81d81d8 120-126
+  s_3431c88dbb6dee::t_055d73e0c3f98e 107-119,127-190
+packages/react/src/portable-document.ts
+  s_3431c88dbb6dee::t_8e7e6615d94b53 2-29,32-56,68
+  s_3431c88dbb6dee::t_bf2824f81d81d8 30,57-67
+  s_3431c88dbb6dee::t_aa1c87f86bb14f 1,31
+packages/react/src/document-parts.ts
+  s_3431c88dbb6dee::t_a984442701bfc7 16-21,47,53,58,61
+packages/react/src/outline.ts
+  s_3431c88dbb6dee::t_de04e369d9a1ee 37,43,50,53
+packages/reader/src/outline.ts
+  s_3431c88dbb6dee::t_6c03eeaf757706 87
+packages/solid/src/outline.ts
+  s_3431c88dbb6dee::t_a27206a2f8501e 12,18-21
+packages/web/src/anchor-navigation.ts
+  s_3431c88dbb6dee::t_a41d1bedabfae4 47-52,108-118,128-129,131,133-135
+packages/web/src/scroll-spy.ts
+  s_3431c88dbb6dee::t_0d2e9a0ca7aca9 3,74,156,165-169,175-183,213-214,218-266,286,310-318
+tests/navigation-views.test.ts
+  s_3431c88dbb6dee::t_cb782cf745cfe4 14,28,216,256,352-363
+tests/react-document.test.ts
+  s_3431c88dbb6dee::t_70b10974f964a9 94-146
+tests/solid-document.test.ts
+  s_3431c88dbb6dee::t_625be540e00612 22-31,41,60,64,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "da5af906120e4ef75c8fe06350f85e4674bb19da",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
