@@ -1414,19 +1414,13 @@ function defaultHtmlPage(
       </Footer>
     )
   const Layout = customLayout ?? (!full && uiSdk ? uiSdkTheme.Layout : undefined)
+  // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's.
   const softNavigation =
     !auth?.dynamic &&
     builtIn &&
     !bare &&
     !customLayout &&
-    ![
-      theme.Header,
-      theme.Sidebar,
-      theme.Outline,
-      theme.Footer,
-      theme.ArticleHeader,
-      theme.Pagination,
-    ].some(Boolean)
+    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(Boolean)
   const PageLayout = localLayout ?? DefaultPageLayout
   const page = renderToString(() => (
     <NoHydration>
