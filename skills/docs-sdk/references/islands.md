@@ -1,0 +1,9 @@
+# Schedule island resources
+
+1. Locate the component or example declaration and the host that publishes it. Keep each declaration beside its content or module and use the project's existing discovery or registration path.
+2. Provide the Markdown or semantic fallback first. Open the production route with JavaScript disabled and confirm the fallback conveys the example's result.
+3. Keep `preload: "auto"` unless a production trace justifies a specific trigger. Use `intent` for a preview readers explicitly open. Use an existing activation policy to control when the component mounts. A group of examples can inherit a preload policy and override it on a variant.
+4. For a custom adapter, expose the authorized entry and ordered static dependency closure on the existing island loader. Use revisioned browser URLs and include byte sizes. Keep module import, mount and hydrate within the loader contract. On navigation or context changes, abort the old island lifetime.
+5. Trace a cold navigation and a warm interaction in the production build. Check request start relative to activation, shared dependency requests, CSS timing and wasted bytes. Repeat with scripting disabled, with a constrained network and with the alternate Context selected. Check that an anonymous request to a protected route receives neither its markup nor its resource plan.
+
+See [Schedule island resources](https://docs-sdk.dev/framework/rendering/#schedule-island-resources) for strategy definitions.

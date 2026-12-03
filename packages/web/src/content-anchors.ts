@@ -84,7 +84,7 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
       if (node.attrs.some(attr => attr.name === "data-docs-island")) {
         const attribute = (name: string) => node.attrs.find(attr => attr.name === name)?.value
         const slots = node.childNodes.filter(child => "attrs" in child && child.attrs.some(attr => attr.name === "data-docs-children")).length
-        islands.push(JSON.stringify([node.tagName, attribute("data-docs-component"), attribute("data-docs-props"), attribute("data-docs-activation"), slots]))
+        islands.push(JSON.stringify([node.tagName, attribute("data-docs-component"), attribute("data-docs-props"), attribute("data-docs-activation"), attribute("data-docs-preload"), slots]))
       }
     }
     if ("childNodes" in node) node.childNodes.forEach(child => visit(child, islands, collectAnchors))

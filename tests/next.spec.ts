@@ -289,14 +289,32 @@ test("a registered Solid island mounts from a Next RSC document after activation
   await expect(page.getByRole("button", { name: "Solid count 1" })).toBeVisible()
 })
 
-test("Vue and Svelte preview modules stay idle until their own activation", async ({ page }) => {
+test("Next serves real Vue markup and hydrates it only on activation while Svelte stays lazy", async ({ browser, page }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const fallback = await context.newPage()
+    await fallback.goto(origin + "/guide/preview")
+    await expect(fallback.locator('[data-docs-ssr-adapter="vue-counter"] button')).toHaveText("Vue count 0")
+    await expect(fallback.getByText("The Svelte counter updates after each press.")).toBeVisible()
+  } finally { await context.close() }
+  const errors: string[] = []
+  page.on("console", event => { if (event.type() === "warning" || event.type() === "error") errors.push(event.text()) })
   await page.goto(origin + "/guide/preview")
-  for (const name of ["Vue", "Svelte"]) {
-    await expect(page.getByRole("button", { name: name + " count 0" })).toHaveCount(0)
-    await page.getByRole("button", { name: "Open " + name + " counter" }).click()
-    await page.getByRole("button", { name: name + " count 0" }).click()
-    await expect(page.getByRole("button", { name: name + " count 1" })).toBeVisible()
-  }
+  const vue = page.getByRole("button", { name: "Vue count 0" })
+  await expect(vue).toBeVisible()
+  const original = await vue.elementHandle()
+  await vue.click()
+  await expect(vue).toBeVisible()
+  await page.getByRole("button", { name: "Open Vue counter" }).press("Enter")
+  await expect(vue).toBeFocused()
+  expect(await original!.evaluate(node => node === document.querySelector('[data-docs-ssr-adapter="vue-counter"] button'))).toBe(true)
+  await vue.click()
+  await expect(page.getByRole("button", { name: "Vue count 1" })).toBeVisible()
+  expect(errors.filter(message => /hydration.*mismatch|Minified React error #418/i.test(message))).toEqual([])
+  await expect(page.getByRole("button", { name: "Svelte count 0" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Open Svelte counter" }).click()
+  await page.getByRole("button", { name: "Svelte count 0" }).click()
+  await expect(page.getByRole("button", { name: "Svelte count 1" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Open Solid counter" })).toBeVisible()
 })
 
@@ -348,17 +366,48 @@ test("the default package manager binding restores a supported URL choice", asyn
   await expect(page.getByRole("tabpanel").filter({ hasText: "bun add @docs-sdk-dev/next" })).toBeVisible()
 })
 
+test("Next emits bounded hints for its fixed public profile before activation", async ({ page, request }) => {
+  const loaded = new Set<string>()
+  page.on("request", event => { if (event.url().includes("/resource-assets/")) loaded.add(event.url()) })
+  await page.goto(origin + "/guide/profiles")
+  await expect.poll(() => [...loaded].filter(path => path.includes("/plain/") && path.endsWith(".js")).length).toBe(1)
+  await expect(page.getByRole("button", { name: "Plain profile" })).toHaveCount(0)
+  await expect(page.locator('head link[rel="modulepreload"][href*="/resource-assets/profile-fixture/plain/"]')).toHaveCount(1)
+  expect([...loaded].some(path => path.includes("/accent/"))).toBe(false)
+  const plan = await request.get(origin + "/api/island-preloads/guide/profiles", { headers: { "sec-purpose": "prefetch" } })
+  expect(plan.ok()).toBe(true)
+  expect((await plan.json()).files.map(({ href }: { href: string }) => href)).toEqual([new URL([...loaded][0]!).pathname])
+  for (const path of ["/private/guide/confidential", "/guide/profile-variants"])
+    expect((await request.get(origin + "/api/island-preloads" + path, cookie(privateToken))).status()).toBe(404)
+})
+
+test("Next warms bounded public island resources on adjacent link focus", async ({ page }) => {
+  await page.goto(origin + "/guide/start")
+  const next = page.getByRole("navigation", { name: "Adjacent pages" }).getByRole("link", { name: "Build profiles" })
+  await expect(next).toHaveAttribute("rel", "next")
+  const plan = page.waitForResponse(response => response.url().endsWith("/api/island-preloads/guide/profiles"))
+  await next.focus()
+  expect((await plan).ok()).toBe(true)
+  await expect(page.locator('head link[rel="modulepreload"][href*="/resource-assets/profile-fixture/plain/"]')).toHaveCount(1)
+  await expect(page).toHaveURL(/\/guide\/start$/)
+  await next.press("Enter")
+  await expect(page.getByRole("heading", { name: "Build profiles" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Plain profile" })).toHaveCount(0)
+})
+
 test("Next ships only selected profile scripts, styles and source with the traced publication", async ({ page, request }) => {
   const loaded = new Set<string>()
   page.on("request", event => {
     const path = new URL(event.url()).pathname
     if (path.startsWith("/resource-assets/")) loaded.add(path)
   })
-  await page.goto(origin + "/guide/profiles")
+  const navigation = await page.goto(origin + "/guide/profile-variants")
+  expect(await navigation!.text()).not.toMatch(/<link[^>]*rel="modulepreload"[^>]*\/resource-assets\//)
   const activate = page.getByRole("button", { name: "Run example", exact: true })
   await expect(page.getByText("Activate the plain profile to see the example.")).toBeVisible()
   await expect(activate).toBeVisible()
-  expect(loaded.size).toBe(0)
+  await expect.poll(() => [...loaded].filter(path => path.includes("/plain/") && path.endsWith(".js")).length).toBe(1)
+  await expect(page.getByRole("button", { name: "Plain profile" })).toHaveCount(0)
   await activate.click()
   await page.getByRole("button", { name: "Plain profile" }).click()
   await expect(page.getByRole("button", { name: "Plain activated" })).toBeVisible()
@@ -366,7 +415,17 @@ test("Next ships only selected profile scripts, styles and source with the trace
   await page.getByRole("tab", { name: "Accent" }).click()
   await expect(page.getByText("Activate the accent profile to see the example.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Plain activated" })).toHaveCount(0)
+  expect([...loaded].some(path => path.includes("/accent/"))).toBe(false)
+  let releaseCss!: () => void
+  const cssReady = new Promise<void>(resolve => { releaseCss = resolve })
+  await page.route(/[/]accent[/].+[.]css$/, async route => { await cssReady; await route.continue() })
+  await activate.focus()
+  await expect.poll(() => [...loaded].some(path => path.includes("/accent/") && path.endsWith(".css"))).toBe(true)
+  await expect(page.getByRole("button", { name: "Accent profile" })).toHaveCount(0)
   await activate.click()
+  await expect(page.getByText("Activate the accent profile to see the example.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Accent profile" })).toHaveCount(0)
+  releaseCss()
   const accented = page.getByRole("button", { name: "Accent profile" })
   await expect(accented).toHaveCSS("color", "rgb(102, 51, 153)")
   const css = [...loaded].find(path => path.includes("/accent/") && path.endsWith(".css"))!
@@ -378,6 +437,19 @@ test("Next ships only selected profile scripts, styles and source with the trace
   await expect(page.locator("details[open] code")).toContainText('import "./accent.css"')
   expect([...loaded].some(path => path.endsWith(".svg"))).toBe(true)
   expect((await request.get(origin + "/resource-assets/profile-fixture/unused/missing.js")).status()).toBe(404)
+})
+
+test("Next selects the requested Context before speculative profile loading", async ({ page }) => {
+  const paths: string[] = []
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith("/resource-assets/")) paths.push(path)
+  })
+  await page.goto(origin + "/guide/profile-variants?ctx.exampleStyle=accent")
+  await expect(page.getByText("Activate the accent profile to see the example.")).toBeVisible()
+  await page.getByRole("button", { name: "Run example", exact: true }).focus()
+  await expect.poll(() => paths.some(path => path.includes("/accent/") && path.endsWith(".js"))).toBe(true)
+  expect(paths.some(path => path.includes("/plain/"))).toBe(false)
 })
 
 test("authored tabs preserve their server fallback and activate the matching heading", async ({ browser, page }) => {

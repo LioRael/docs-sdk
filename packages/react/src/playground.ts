@@ -1,37 +1,58 @@
 "use client"
 
-import { createElement, useEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from "react"
+import { createElement, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react"
 import { Button } from "@ui-sdk/react/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
-import type { ContentScope, Context, ExampleControls } from "@docs-sdk-dev/core"
+import type { ContentScope, Context, ExampleControls, IslandPreload, IslandResource } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
-import { useVariantContext } from "./context.js"
+import { useVariantSelection } from "./context.js"
 
 type Example = ComponentType<Record<string, unknown>>
 type PlaygroundVariant = {
   id: string
   context: Context
   controls: ExampleControls
+  preload?: IslandPreload
+  resources?: IslandResource
   load(): Promise<Example>
 }
 
 export function VariantPlayground({ name, variants, initialContext, scope }: {
   name: string; variants: readonly PlaygroundVariant[]; initialContext?: Context; scope?: ContentScope
 }) {
-  const selected = resolveContext(variants, useVariantContext(variants, initialContext, scope))
+  const { context, ready } = useVariantSelection(variants, initialContext, scope)
+  const selected = resolveContext(variants, context)
   if (selected.status !== "exact") return createElement("p", { role: "status" }, selected.status === "ambiguous"
     ? "More than one example matches this context." : "Example unavailable for this context.")
   const variant = selected.value
   const key = JSON.stringify([variant.id, Object.entries(variant.context).sort(([a], [b]) => a.localeCompare(b))])
-  return createElement(Playground, { key, name, controls: variant.controls, load: variant.load })
+  return createElement(Playground, { key, name, controls: variant.controls, load: variant.load, preload: variant.preload, resources: ready ? variant.resources : undefined })
 }
 
-export function Playground({ name, controls, load }: { name: string; controls: ExampleControls; load(): Promise<Example> }) {
+export function Playground({ name, controls, load, preload, resources }: {
+  name: string; controls: ExampleControls; load(): Promise<Example>; preload?: IslandPreload; resources?: IslandResource
+}) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const element = trigger.current
+    if (!resources || !element || preload === "none") return
+    const lifetime = new AbortController()
+    void import("@docs-sdk-dev/web/islands").then(({ createIslandPreloader }) => {
+      if (lifetime.signal.aborted) return
+      const preloader = createIslandPreloader(element.ownerDocument, { signal: lifetime.signal })
+      preloader.watch(element, resources, preload, "interaction")
+      if ((preload === undefined || preload === "auto" || preload === "intent") && element.ownerDocument.activeElement === element)
+        preloader.preload(resources, "intent")
+    }).catch(() => {
+      // The example's activation loader remains available if optional speculation cannot start.
+    })
+    return () => lifetime.abort()
+  }, [resources, preload])
   const store = useMemo(() => createPlaygroundStore(() => controls), [controls])
   const values = useSyncExternalStore(store.subscribe, store.values, store.serverSnapshot)
   const [open, setOpen] = useState(false)
@@ -47,7 +68,7 @@ export function Playground({ name, controls, load }: { name: string; controls: E
     return () => { current = false }
   }, [load, open, Component])
   return createElement(Collapsible, { open, onOpenChange: setOpen },
-    createElement(CollapsibleTrigger, null, "Run " + name),
+    createElement(CollapsibleTrigger, { ref: trigger }, "Run " + name),
     createElement(CollapsiblePanel, null, open && createElement("div", { className: "example-body", "aria-busy": !Component && !failed },
       Component ? createElement(Component, { ...controls.fixed, ...values })
         : createElement("p", { role: "status" }, failed ? "The example failed to load. Close and reopen it to retry." : "Loading example…"),

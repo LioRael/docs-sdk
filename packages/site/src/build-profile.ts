@@ -2,6 +2,7 @@ import { posix } from "node:path"
 import { build, type PluginOption } from "vite"
 import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
 import type { BuildEntry, BuildProfile, BuildInput } from "@docs-sdk-dev/core/resources"
+import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
 /** Bundle one profile at a time. Project sources come exclusively from the captured module map. */
 export function viteBuildProfile(options: Omit<BuildProfile, "build"> & { plugins?: PluginOption[]; preview?: (input: BuildInput) => {markdown: string; export?: string} }): BuildProfile {
@@ -42,16 +43,24 @@ export function viteBuildProfile(options: Omit<BuildProfile, "build"> & { plugin
         rolldownOptions: { input, preserveEntrySignatures: "strict", output: { format: "es", entryFileNames: "[name]-[hash].js" } } } })
     const files = []
     const compiled: Record<string, BuildEntry> = {}
+    const chunks: Record<string, StaticChunk> = Object.create(null)
+    const emittedEntries = new Map<string, string>()
     for (const bundle of Array.isArray(result) ? result : [result]) {
       if (!("output" in bundle)) throw new Error("Resource builds must return emitted files.")
       for (const item of bundle.output) {
         const bytes = item.type === "chunk" ? item.code : item.source
         files.push({ path: item.fileName, bytes: typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes })
-        if (item.type !== "chunk" || !item.isEntry || !item.facadeModuleId) continue
-        const key = entries.get(item.facadeModuleId)
-        if (key) compiled[key] = { entry: item.fileName, css: [...item.viteMetadata?.importedCss ?? []],
-          assets: [...item.viteMetadata?.importedAssets ?? [], ...item.imports.filter(path => !Object.keys(profile.runtime ?? {}).some(pkg => path === pkg || path.startsWith(pkg + "/")))] }
+        if (item.type !== "chunk") continue
+        chunks[item.fileName] = { file: item.fileName, imports: item.imports,
+          css: [...item.viteMetadata?.importedCss ?? []], assets: [...item.viteMetadata?.importedAssets ?? []] }
+        const key = item.isEntry && item.facadeModuleId && entries.get(item.facadeModuleId)
+        if (key) emittedEntries.set(key, item.fileName)
       }
+    }
+    for (const [key, entry] of emittedEntries) {
+      const closure = staticChunkClosure([entry], chunks)
+      compiled[key] = { entry, imports: closure.modules.filter(file => file !== entry), css: closure.css,
+        assets: closure.assets }
     }
     if (preview) for (const [index, resource] of ordered.entries()) {
       const source = "sources/" + index + ".txt"

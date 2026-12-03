@@ -4,7 +4,7 @@ import { editionParts, type EditionPart, type EditionText, type Navigation, type
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { createNavigationBehavior, firstDirectoryRoute, navigationWindow, visibleNavigationSiblings } from "@docs-sdk-dev/web/navigation"
 
-export type DocsLink = (props: { href: string; children: ReactNode; "aria-current"?: "page"; hrefLang?: string }) => ReactNode
+export type DocsLink = (props: { href: string; children: ReactNode; "aria-current"?: "page"; hrefLang?: string; rel?: "prev" | "next" }) => ReactNode
 const anchor: DocsLink = props => createElement("a", props)
 
 type NavigationTreeProps = { link?: DocsLink; label?: string; windowSize?: number } & (
@@ -79,8 +79,8 @@ export function AdjacentPages({ navigation, link: Link = anchor }: {
   const { previous, next } = navigation
   if (!previous && !next) return null
   return createElement("nav", { "aria-label": "Adjacent pages", className: "page-nav" },
-    previous && createElement(Link, { href: previous.route, children: previous.title }),
-    next && createElement(Link, { href: next.route, children: next.title }))
+    previous && createElement(Link, { href: previous.route, rel: "prev", children: previous.title }),
+    next && createElement(Link, { href: next.route, rel: "next", children: next.title }))
 }
 
 export function EditionNavigation({ editions, switchers, text, link: Link = anchor }: {
