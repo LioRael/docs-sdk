@@ -28,12 +28,17 @@ export function mountHeaderMenus(signal: AbortSignal) {
       description: link.querySelector("small")?.textContent,
       text: link.textContent.trim(),
     }))
+    const inDrawer = fallback.dataset.docsHeaderMenu === "drawer"
     const focused = fallback.contains(document.activeElement)
     const container = document.createElement("div")
     fallback.after(container)
     const dispose = render(
       () => (
-        <NavigationMenu aria-label={label} defaultValue={fallback.open ? "links" : null}>
+        <NavigationMenu
+          aria-label={label}
+          defaultValue={fallback.open ? "links" : null}
+          openOnHover={!inDrawer}
+        >
           <NavigationMenuList class="docs-header-menu-list">
             <NavigationMenuItem value="links">
               <NavigationMenuTrigger class="docs-header-menu-trigger" aria-label={label}>
@@ -41,7 +46,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
               </NavigationMenuTrigger>
               <NavigationMenuContent
                 align="start"
-                alignOffset={-12}
+                alignOffset={inDrawer ? 0 : -12}
                 sideOffset={6}
                 class="docs-header-menu-panel"
               >
