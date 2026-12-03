@@ -90,6 +90,16 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(client).not.toMatch(
     /packages\/(react\/dist\/content|next\/dist\/server|node\/dist\/project)\.js/,
   )
+  // The dev refresh client exists only under devNext: production output leaves it out entirely.
+  expect(client).not.toContain("dev-refresh")
+  for (const entry of await readdir(join(app, ".next/static"), {
+    recursive: true,
+    withFileTypes: true,
+  }))
+    if (entry.isFile() && entry.name.endsWith(".js"))
+      expect(await readFile(join(entry.parentPath, entry.name), "utf8")).not.toContain(
+        "docs-dev-error",
+      )
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)

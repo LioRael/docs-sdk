@@ -16,6 +16,7 @@ import type { CodeAnnotator } from "@docs-sdk-dev/core"
 import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
+import { devEventsVariable, serveDevEvents } from "./dev-events.js"
 
 export type { NativeRoutes } from "./native-routes.js"
 
@@ -107,6 +108,10 @@ async function prepareNativeViews(
   }
 }
 
+/**
+ * Run `next dev` over a publication that rebuilds as project inputs change. Each build is announced to open pages,
+ * and pages that render `DocsDevRefresh` from `@docs-sdk-dev/next/server` refresh in place.
+ */
 export async function devNext(
   args: readonly string[] = [],
   publication = defaultPublication,
@@ -114,28 +119,47 @@ export async function devNext(
 ) {
   const root = process.cwd()
   const cache = createWebPublicationCache()
-  const close = await watchProjectInputs(root, async () => {
-    const result = await preparePublication(root, publication, publicationOptions(options), cache)
-    console.log(`Prepared ${result.documents} documentation pages.`)
-  })
+  const events = await serveDevEvents()
   try {
-    const next = createRequire(import.meta.url).resolve("next/dist/bin/next")
-    const child = spawn(process.execPath, [next, "dev", ...args], { stdio: "inherit" })
-    const stop = () => child.kill("SIGTERM")
-    process.once("SIGINT", stop)
-    process.once("SIGTERM", stop)
+    const close = await watchProjectInputs(root, async () => {
+      try {
+        const result = await preparePublication(
+          root,
+          publication,
+          publicationOptions(options),
+          cache,
+        )
+        console.log(`Prepared ${result.documents} documentation pages.`)
+        events.built(result.buildRevision, result.documents)
+      } catch (error) {
+        events.failed(error)
+        throw error
+      }
+    })
     try {
-      const status = await new Promise<number | null>((resolve, reject) => {
-        child.once("error", reject)
-        child.once("exit", resolve)
+      const next = createRequire(import.meta.url).resolve("next/dist/bin/next")
+      const child = spawn(process.execPath, [next, "dev", ...args], {
+        stdio: "inherit",
+        env: { ...process.env, [devEventsVariable]: events.url },
       })
-      if (status) throw new Error("Next dev failed.")
+      const stop = () => child.kill("SIGTERM")
+      process.once("SIGINT", stop)
+      process.once("SIGTERM", stop)
+      try {
+        const status = await new Promise<number | null>((resolve, reject) => {
+          child.once("error", reject)
+          child.once("exit", resolve)
+        })
+        if (status) throw new Error("Next dev failed.")
+      } finally {
+        process.off("SIGINT", stop)
+        process.off("SIGTERM", stop)
+      }
     } finally {
-      process.off("SIGINT", stop)
-      process.off("SIGTERM", stop)
+      await close()
     }
   } finally {
-    await close()
+    await events.close()
   }
 }
 

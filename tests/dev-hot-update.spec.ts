@@ -100,6 +100,40 @@ test("an edit updates the open page in place and keeps scroll, focus and open ac
   expect(await marked(page)).toBe(true)
 })
 
+test("a stylesheet-only edit restyles the open page without reloading it", async ({ page }) => {
+  test.setTimeout(120_000)
+  // Serve the fixture again with a project stylesheet the Site bundles through its theme module.
+  await dev.close()
+  await mkdir(resolve(root, "site"))
+  const stylesheet = resolve(root, "site/accent.css")
+  await writeFile(stylesheet, "main h1 { color: rgb(13, 47, 83) }\n")
+  await writeFile(resolve(root, "site/theme.tsx"), 'import "./accent.css"; export default {}')
+  dev = await serveDev(root, { port: 0, host: "127.0.0.1", log() {} })
+  await page.goto(new URL("/guide/live/", dev.url).href)
+  const heading = page.getByRole("heading", { level: 1, name: "Live page" })
+  await expect(heading).toHaveCSS("color", "rgb(13, 47, 83)")
+  await page.evaluate(() => {
+    ;(window as unknown as { docsMarker: boolean }).docsMarker = true
+  })
+  const sheets = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll('link[rel="stylesheet"]'), (link) =>
+        link.getAttribute("href"),
+      ),
+    )
+  const before = { build: await build(page), sheets: await sheets() }
+
+  await writeFile(stylesheet, "main h1 { color: rgb(120, 20, 40) }\n")
+  // A stylesheet edit misses the Web build cache, so this build runs Vite again.
+  await expect(heading).toHaveCSS("color", "rgb(120, 20, 40)", { timeout: 30_000 })
+  await expect.poll(() => build(page)).not.toBe(before.build)
+  expect(await marked(page), "the document was not reloaded").toBe(true)
+  // The rebuilt stylesheet replaced the old one rather than stacking on top of it.
+  const after = await sheets()
+  expect(after).toHaveLength(before.sheets.length)
+  expect(before.sheets.filter((href) => !after.includes(href))).toHaveLength(1)
+})
+
 test("a page the Site cannot update in place reloads after a build", async ({ page }) => {
   test.setTimeout(120_000)
   const response = await page.goto(new URL("/guide/missing/", dev.url).href)

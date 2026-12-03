@@ -2,6 +2,8 @@ import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import "@docs-sdk-dev/react/styles.css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { DocsDevRefresh } from "@docs-sdk-dev/next/server"
+import { docs } from "../lib/docs.js"
 
 export default function Layout({ children }) {
   return (
@@ -10,7 +12,10 @@ export default function Layout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
         <style>{themeTokenStyles(resolveTheme())}</style>
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <DocsDevRefresh docs={docs} />
+      </body>
     </html>
   )
 }
