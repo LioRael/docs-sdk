@@ -75,6 +75,10 @@ function load(baseUrl: string) {
   clients.set(baseUrl, ready)
   return ready
 }
+/** Forget every loaded index, so the next query reads the published files again. */
+export function resetSearchIndex() {
+  clients.clear()
+}
 /** Editions agree when every dimension the record has matches the page's; a page without editions matches any. */
 const compatible = (record: Hit["context"], context: { [key: string]: string }) =>
   Object.entries(context).every(([key, value]) => !(key in record) || record[key] === value)

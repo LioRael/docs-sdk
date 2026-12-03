@@ -8,7 +8,7 @@ bun run check
 bun run dev
 ```
 
-`bun run dev` builds the site, serves it at http://localhost:4173/, rebuilds on every save and reloads open pages; a build error appears on the page with its file and line. `bun run build` publishes once. The published revision is at `dist/site`. It contains the HTML site, Markdown artifacts, and `manifest.json`.
+`bun run dev` builds the site, serves it at http://localhost:4173/, rebuilds on every save and updates open pages in place; a build error appears on the page with its file and line. `bun run build` publishes once. The published revision is at `dist/site`. It contains the HTML site, Markdown artifacts, and `manifest.json`.
 
 ## Add a guide
 

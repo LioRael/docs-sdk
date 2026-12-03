@@ -1,6 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import { basename, extname, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
@@ -18,10 +18,12 @@ import {
 import type { openSiteRequestHandler } from "./site-server.js"
 
 /**
- * `docs dev`: build, serve the site, rebuild when a project file changes, and reload open pages. Each rebuild is the
+ * `docs dev`: build, serve the site, rebuild when a project file changes, and update open pages. Each rebuild is the
  * same build `docs build` runs, so what you see is what you publish; content edits reuse the cached Web build, so
- * they only recompile and rewrite. A failed rebuild keeps the last good site up and shows the error on every open
- * page, with its file and line, until a rebuild succeeds.
+ * they only recompile and rewrite. After a build, an open page whose HTML did not change stays as it is; one that
+ * did is replaced in place by the Site's soft navigation, keeping scroll, focus and open disclosures, and reloads
+ * when it cannot be. A failed rebuild keeps the last good site up and shows the error on every open page, with its
+ * file and line, until a rebuild succeeds.
  */
 export interface DevServer {
   url: string
@@ -33,6 +35,8 @@ export interface DevServer {
 }
 export interface DevEvent {
   type: "built"
+  /** The publication this build made current: open pages compare their own revision with it. */
+  revision?: string
   documents: number
   ms: number
   webCache: string
@@ -192,16 +196,54 @@ function workerBuilder(root: string) {
   }
 }
 
-/** The script dev adds to every page: reload after a build, show a build error until the next one succeeds. */
-const client = `<script type="module">
+/**
+ * The script dev adds to every page. After a build it asks whether this page's HTML changed; if it did, the Site
+ * replaces the page in place through `docs:dev-update`, and the page reloads when nothing handles that event or the
+ * update fails. A failed build shows its error until the next one succeeds.
+ */
+const client = (revision: string) => `<script type="module">
 document.addEventListener("click", event => {
   const inspector = event.target instanceof Element && event.target.closest("a[data-docs-dev-inspect]")
   if (inspector) inspector.search = new URLSearchParams({ route: location.pathname + location.search })
 }, true)
+let served = ${JSON.stringify(revision)}
+let latest
+let updating = false
+async function update() {
+  updating = true
+  try {
+    // Builds that arrive during an update wait for it, and only the latest is applied.
+    while (latest && latest !== served) {
+      const revision = latest
+      const response = await fetch("/__docs/changed?" + new URLSearchParams({ path: location.pathname, since: served }), { cache: "no-store" })
+      const result = response.ok ? await response.json() : { changed: true }
+      if (!result.changed) {
+        served = revision
+        continue
+      }
+      let applied
+      const detail = { revision, done(promise) { applied = promise } }
+      if (dispatchEvent(new CustomEvent("docs:dev-update", { cancelable: true, detail })) || !applied)
+        return location.reload()
+      served = (await applied) || revision
+    }
+  } catch (error) {
+    console.error("Could not update the page in place.", error)
+    location.reload()
+  } finally {
+    updating = false
+  }
+}
 const events = new EventSource("/__docs/events")
 events.addEventListener("message", event => {
   const message = JSON.parse(event.data)
-  if (message.type === "built") return location.reload()
+  if (message.type === "built") {
+    document.getElementById("docs-dev-error")?.remove()
+    if (!message.revision) return location.reload()
+    latest = message.revision
+    if (!updating) void update()
+    return
+  }
   let panel = document.getElementById("docs-dev-error")
   if (!panel) {
     panel = Object.assign(document.createElement("section"), { id: "docs-dev-error" })
@@ -217,11 +259,42 @@ events.addEventListener("message", event => {
 })
 </script>`
 
+/**
+ * Whether the page at `pathname` differs between the earlier publication `since` and the current one at `base`.
+ * Every page names its build revision, so that is replaced before the bytes are compared. Anything that cannot be
+ * read counts as changed.
+ */
+async function pageChanged(base: string, basePath: string, pathname: string, since: string) {
+  const current = basename(base)
+  if (!/^[a-f0-9]{64}$/.test(since)) return true
+  if (since === current) return false
+  if (basePath && !pathname.startsWith(basePath + "/")) return true
+  let path: string
+  try {
+    path = decodeURIComponent(pathname.slice(basePath.length))
+  } catch {
+    return true
+  }
+  const read = async (directory: string | undefined) => {
+    if (!directory) return
+    const file = resolve(directory, `.${path}`, "index.html")
+    if (!file.startsWith(directory + sep)) return
+    const actual = await realpath(file).catch(() => undefined)
+    if (!actual?.startsWith(directory + sep)) return
+    return readFile(actual).catch(() => undefined)
+  }
+  const previous = await realpath(join(dirname(base), since)).catch(() => undefined)
+  const [before, after] = await Promise.all([read(previous), read(base)])
+  if (!before || !after) return true
+  return !after.equals(Buffer.from(before.toString("utf8").replaceAll(since, current)))
+}
+
 export async function serveDev(
   root: string,
   options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {},
 ): Promise<DevServer> {
   const log = options.log ?? ((line) => process.stderr.write(line + "\n"))
+  const site = resolve(root, "dist/site")
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
@@ -275,7 +348,8 @@ export async function serveDev(
       log(
         `Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
       )
-      send({ ...reply.event, ms })
+      const revision = await realpath(site).then(basename, () => undefined)
+      send({ ...reply.event, ms, ...(revision && { revision }) })
     } catch (error) {
       reportFailure(devBuildFailure(error))
     }
@@ -301,7 +375,6 @@ export async function serveDev(
     })
   }
 
-  const site = resolve(root, "dist/site")
   schedule()
   await running
   const initial = last
@@ -366,6 +439,8 @@ export async function serveDev(
     const { directory: base, basePath, handler } = await activeMount()
     if (handler) return handler(request, response)
     if (url.pathname === "/__docs/events") {
+      // A page reconnecting over a kept-alive socket while the server closes would hold the close open.
+      if (closed) return response.writeHead(503).end()
       response.writeHead(200, {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
@@ -377,6 +452,19 @@ export async function serveDev(
       clients.add(response)
       request.on("close", () => clients.delete(response))
       return
+    }
+    if (url.pathname === "/__docs/changed") {
+      const changed = await pageChanged(
+        base,
+        basePath,
+        url.searchParams.get("path") ?? "",
+        url.searchParams.get("since") ?? "",
+      )
+      response.writeHead(200, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+      })
+      return response.end(JSON.stringify({ changed }))
     }
     if (
       workbench &&
@@ -396,7 +484,8 @@ export async function serveDev(
         "cache-control": "no-store",
       })
       return response.end(
-        page?.replace("</body>", client + "</body>") ?? "No published document for this route.",
+        page?.replace("</body>", client(basename(base)) + "</body>") ??
+          "No published document for this route.",
       )
     }
     return servePublishedFile(request, response, url, base, basePath, (html, status) => {
@@ -404,7 +493,9 @@ export async function serveDev(
         status === 200
           ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}`
           : ""
-      return html.replace("</main>", inspect + "</main>").replace("</body>", client + "</body>")
+      return html
+        .replace("</main>", inspect + "</main>")
+        .replace("</body>", client(basename(base)) + "</body>")
     })
   }
   const server = createServer((request, response) => {

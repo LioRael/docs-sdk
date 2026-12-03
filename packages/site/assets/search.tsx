@@ -22,6 +22,9 @@ import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 const loadCommand = () => import("./search-command.tsx")
+// Held once loaded, so a reset never loads the index only to empty it.
+let searchIndex: typeof import("./search-index.ts") | undefined
+const loadIndex = async () => (searchIndex = await import("./search-index.ts"))
 type SearchCommand = {
   SectionSearch: typeof SectionSearch
   SearchLanguage: typeof SearchLanguage
@@ -199,7 +202,7 @@ function Search(props: {
                   })
                 }}
                 onInput={() => {
-                  void import("./search-index.ts").catch(() => {})
+                  void loadIndex().catch(() => {})
                 }}
               />
               <div data-slot="command-empty" data-empty="" role="status">
@@ -385,7 +388,7 @@ function Search(props: {
                           new URL(props.baseUrl, document.baseURI),
                         ).pathname
                       : props.baseUrl
-                const index = await import("./search-index.ts")
+                const index = await loadIndex()
                 signal.throwIfAborted()
                 const results = await index.search(
                   text,
@@ -498,5 +501,10 @@ export async function mountSearch(
     ),
     container,
   )
-  return { close: () => close(), update: () => setSettings(readContext()) }
+  return {
+    close: () => close(),
+    update: () => setSettings(readContext()),
+    /** Forget loaded search indexes, which a `docs dev` rebuild may have replaced. */
+    reset: () => searchIndex?.resetSearchIndex(),
+  }
 }
