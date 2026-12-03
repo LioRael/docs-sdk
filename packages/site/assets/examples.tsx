@@ -21,6 +21,7 @@ import type { ExampleControls, IslandPreload } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
+import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
@@ -303,14 +304,22 @@ function observeExampleContext(
   bridge: ContextBridge | undefined,
   signal: AbortSignal,
   publish: (context: Record<string, string>) => void,
+  placement?: {
+    identity?: ContextScopeIdentity
+    placement?: import("@docs-sdk-dev/core").ContentScope
+  },
 ) {
   let values: Record<string, string> = {}
   const refresh = () => publish({ ...pageContext(), ...values })
   if (bridge?.observeSelectors) {
-    const stop = bridge.observeSelectors(ids, (next) => {
-      values = next
-      refresh()
-    })
+    const stop = bridge.observeSelectors(
+      ids,
+      (next) => {
+        values = next
+        refresh()
+      },
+      placement,
+    )
     signal.addEventListener("abort", stop, { once: true })
   } else refresh()
   watchPackageManager(refresh, signal)
@@ -326,6 +335,11 @@ function mountVariants(
 ) {
   const placement: import("@docs-sdk-dev/core").ContentScope | undefined =
     element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
+  const identity = {
+    section: element.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+      .docsContextSection,
+    example: element.dataset.docsExampleName,
+  }
   const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]")
     ? (element.previousElementSibling as HTMLElement)
     : undefined
@@ -346,7 +360,7 @@ function mountVariants(
     lifetime = controller
     current = next
     const localBridge: ContextBridge | undefined =
-      bridge && ((name) => bridge(name, placement, controller.signal))
+      bridge && ((name) => bridge(name, placement, controller.signal, identity))
     element.replaceChildren()
     if (fallback) {
       const html =
@@ -432,7 +446,10 @@ function mountVariants(
     },
     { once: true },
   )
-  observeExampleContext(variantContextKeys(variants), bridge, signal, select)
+  observeExampleContext(variantContextKeys(variants), bridge, signal, select, {
+    identity,
+    placement,
+  })
 }
 export function mount(
   signal: AbortSignal,
@@ -479,14 +496,29 @@ export function mount(
     if (load || foreign) {
       element.replaceChildren()
       element.hidden = false
-      const context = bridge?.(name, undefined, signal)
+      const identity = {
+        section: element.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+          .docsContextSection,
+        example: element.dataset.docsExampleName,
+      }
+      const placement = element.dataset.docsExampleScope
+        ? (JSON.parse(
+            element.dataset.docsExampleScope,
+          ) as import("@docs-sdk-dev/core").ContentScope)
+        : undefined
+      const context = bridge?.(name, placement, signal, identity)
       const required: Record<string, string> | undefined = element.dataset.docsExampleContext
         ? JSON.parse(element.dataset.docsExampleContext)
         : undefined
       const [available, setAvailable] = createSignal(!required)
       if (required)
-        observeExampleContext(Object.keys(required), bridge, signal, (effective) =>
-          setAvailable(resolveContext([{ context: required }], effective).status === "exact"),
+        observeExampleContext(
+          Object.keys(required),
+          bridge,
+          signal,
+          (effective) =>
+            setAvailable(resolveContext([{ context: required }], effective).status === "exact"),
+          { identity, placement },
         )
       const requirements = Object.entries(required ?? {})
         .map(([key, value]) => key + "=" + value)

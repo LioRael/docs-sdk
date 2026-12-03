@@ -60,6 +60,8 @@ import {
   labelsFor,
 } from "@docs-sdk-dev/web/labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
+import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
+export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 export const nativeThemeTokens = theme.tokens
@@ -137,6 +139,7 @@ function defaultHtmlPage(
   revision: string,
   assets: SitePageRenderInput["assets"],
   site: SitePageRenderInput["site"],
+  snapshot?: ContextSnapshot,
 ) {
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
@@ -196,7 +199,14 @@ function defaultHtmlPage(
   const manifest = site.dimensionManifest
   const runtime = manifest && editionModel.runtime
   const identity = document.identity
-  const contextOptions = { edition: identity.dimensions }
+  const contextOptions = {
+    edition: identity.dimensions,
+    requested: Object.fromEntries(
+      Object.entries(snapshot?.values ?? {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+  }
   const state = runtime?.inspect(identity, contextOptions)
   const dimensionControls = (placement: string) =>
     state?.definitions.map((axis) => {
@@ -689,7 +699,11 @@ function defaultHtmlPage(
     products && (
       <div class="docs-product-brand" data-docs-nav="product">
         {products.prefix && (
-          <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
+          <a
+            class={docsChrome.brand.className}
+            href={docsChrome.brand.href}
+            data-docs-resume-product
+          >
             {products.prefix}
           </a>
         )}
@@ -1186,6 +1200,7 @@ function defaultHtmlPage(
       {document.sections.map((section) => (
         <section
           id={section.id}
+          data-docs-context-section={site.context && section.id}
           aria-labelledby={section.title ? `${section.id}-heading` : undefined}
           class={
             fumadocs && section.artifacts.some((artifact) => artifact.example)
@@ -1248,6 +1263,7 @@ function defaultHtmlPage(
       renderToString(() => <NoHydration>{semanticBody()}</NoHydration>, { noScripts: true }),
       site.context,
       state?.resolved ?? document.identity.dimensions,
+      snapshot,
       (artifact) =>
         `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0)}</div>`,
     )
@@ -1341,6 +1357,10 @@ function defaultHtmlPage(
     "data-docs-markdown": markdownHref,
     "data-docs-dimensions": manifest ? "" : undefined,
     "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
+    "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
+    "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
+    "data-docs-persistence-id": site.persistenceId,
+    "data-docs-migrate-legacy-context": site.migrateLegacyContext ? "" : undefined,
     "data-docs-preferences": site.preferences ? JSON.stringify(site.preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
       ? JSON.stringify(document.identity.dimensions)

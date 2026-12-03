@@ -12,6 +12,7 @@ import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
 import {
+  mayReadPageContext,
   pageContext,
   selectChoice,
   supportedChoice,
@@ -22,16 +23,22 @@ const { Root: Tabs, List: TabsList, Panel: TabsPanel, Trigger: TabsTab } = Conte
 
 function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandContext) {
   const key = list.dataset.docsBoundKey
-  const binding = key
-    ? bridge?.(
-        "Tabs",
-        list.dataset.docsBoundScope ? JSON.parse(list.dataset.docsBoundScope) : undefined,
-        signal,
-      )
-    : undefined
-  if (key && !binding) return
   const install = list.hasAttribute("data-docs-package-install")
   const preference = install ? "packageManager" : list.dataset.docsPreference
+  const choiceKey = key ?? preference
+  const binding =
+    choiceKey && mayReadPageContext("Tabs", choiceKey)
+      ? bridge?.(
+          "Tabs",
+          list.dataset.docsBoundScope ? JSON.parse(list.dataset.docsBoundScope) : undefined,
+          signal,
+          {
+            section: list.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+              .docsContextSection,
+          },
+        )
+      : undefined
+  if (key && !binding) return
   const panels = Array.from(list.children, (item, index) => {
     const heading = item.firstElementChild
     const label = heading?.textContent.trim() ?? ""
@@ -49,8 +56,8 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
   })
   const model = createContentTabsModel(
     panels,
-    key && binding
-      ? contextChoice(binding, key)
+    choiceKey && binding
+      ? contextChoice(binding, choiceKey)
       : preference
         ? {
             current: () => pageContext()[preference],
@@ -126,6 +133,10 @@ export function mount(signal: AbortSignal, bridge?: IslandContext) {
       panel.dataset.docsBoundGrant ?? "Tabs",
       panel.dataset.docsBoundScope ? JSON.parse(panel.dataset.docsBoundScope) : undefined,
       signal,
+      {
+        section: panel.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+          .docsContextSection,
+      },
     )
     if (context)
       signal.addEventListener(

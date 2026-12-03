@@ -62,7 +62,15 @@ export function mount(
               scheduling.resources.components[name]!,
             )
           : undefined),
-    context: context && ((name) => context(name, undefined, signal)),
+    context:
+      context &&
+      ((name, wrapper, lifetime) =>
+        context(name, undefined, lifetime, {
+          section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+            .docsContextSection,
+          example: wrapper.closest<HTMLElement>("[data-docs-example-name]")?.dataset
+            .docsExampleName,
+        })),
     agentConfirmation: (name) => name,
     activateLabel: (name) => fill(readClientLabels().activateComponent, { name }),
     onError: (error, name) =>

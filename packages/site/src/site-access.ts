@@ -211,24 +211,30 @@ export async function openSiteRequestAccess(
       account: view.account,
       dynamic: true,
     }
-    const renderPage = (
+    const renderPage = async (
       document: Document,
       status: number,
       publication?: ReturnType<typeof createWebPublicationView>,
     ) => {
-      const body = render.request(document, view.documents, {
-        ...stored.site,
-        auth: authState,
-        ...(!view.siteAllowed && { title: "Documentation", labels: undefined }),
-        dimensionManifest: publication?.manifest,
-        context: publication?.contexts?.[document.key],
-        preferences: publication?.manifest.preferences,
-        dimensions: publication?.manifest.dimensionPolicy?.order,
-        outlineView: publication?.manifest.outlineView,
-        navigationViews: publication?.manifest.navigationViews,
-        titles: publication?.manifest.navigationTitles,
-        editions: publication?.manifest.dimensionPolicy,
-      })
+      const { html: body } = await render.request(
+        document,
+        view.documents,
+        {
+          ...stored.site,
+          auth: authState,
+          ...(!view.siteAllowed && { title: "Documentation", labels: undefined }),
+          persistenceId: undefined,
+          dimensionManifest: publication?.manifest,
+          context: publication?.contexts?.[document.key],
+          preferences: publication?.manifest.preferences,
+          dimensions: publication?.manifest.dimensionPolicy?.order,
+          outlineView: publication?.manifest.outlineView,
+          navigationViews: publication?.manifest.navigationViews,
+          titles: publication?.manifest.navigationTitles,
+          editions: publication?.manifest.dimensionPolicy,
+        },
+        { url },
+      )
       const guarded = /<\/head>/i.test(body)
         ? body.replace(/<\/head>/i, (end) => historyGuard + end)
         : body + historyGuard

@@ -10,7 +10,12 @@ import {
   type createSemanticReader,
 } from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
-import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server"
+import {
+  createPageContextPresenter,
+  type NativePageModule,
+  type PresentedPage,
+} from "@docs-sdk-dev/react/server"
+import type { createRequestContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import {
   publicResourceAssetResponse,
   resourceAssetHeaders,
@@ -31,6 +36,7 @@ import { toNextMetadata } from "./metadata.js"
 
 type PageEntry = Manifest["documents"][number]
 type Awaitable<T> = T | Promise<T>
+type RequestPreferences = Parameters<typeof createRequestContextSnapshot>[1]
 
 export { openAccessPublication, openPublication, publicPublication } from "./publication.js"
 export { DocsMetadata, toNextMetadata } from "./metadata.js"
@@ -73,13 +79,19 @@ function routeParams(path: string) {
   return { slug: path.split("/").filter(Boolean).map(decodeURIComponent) }
 }
 
-function index({ manifest }: DocsPublication) {
+function index({ manifest }: DocsPublication, base?: string) {
   const routes = new Map(
     manifest.documents.map((page) => [route(routeParams(page.route).slug), page]),
   )
   const present = createPublishedDocumentPresenter(manifest)
+  const presentContext = createPageContextPresenter(manifest, base)
   let languages: ReturnType<typeof localeAlternates> | undefined
-  return { routes, present, languages: () => (languages ??= localeAlternates(manifest.documents)) }
+  return {
+    routes,
+    present,
+    presentContext,
+    languages: () => (languages ??= localeAlternates(manifest.documents)),
+  }
 }
 
 function metadata(
@@ -144,13 +156,19 @@ export function createDocs(settings: {
   /** Authorize the current request and return a publication containing only the pages the caller can see. */
   authorizePrivate?(): Awaitable<DocsPublication | null>
   basePath?: string
+  /** Resolve an application-owned, verified preference namespace for one request. */
+  persistenceForRequest?(
+    request: Request,
+  ): Awaitable<
+    Pick<RequestPreferences, "namespace" | "account" | "adapters" | "migrations"> | undefined
+  >
 }) {
   const publicViewForRender = cache(async () => settings.publicPublication())
   const publicIndexes = new WeakMap<Manifest, ReturnType<typeof index>>()
   function publicIndex(publication: DocsPublication) {
     let lookup = publicIndexes.get(publication.manifest)
     if (!lookup) {
-      lookup = index(publication)
+      lookup = index(publication, basePath(publication))
       publicIndexes.set(publication.manifest, lookup)
     }
     return lookup
@@ -172,11 +190,13 @@ export function createDocs(settings: {
       resources,
       routeView,
       metadata: resolvedMetadata,
+      request,
     }: {
       private?: true
       resources?: false
       routeView?: RouteView
       metadata?: ResolvedMetadata
+      request?: Request
     } = {},
   ): Promise<PresentedPage | null> {
     if (!entry) return null
@@ -184,6 +204,14 @@ export function createDocs(settings: {
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
     const context = publication.readContext?.(entry)
+    const prepared =
+      context &&
+      (await lookup.presentContext(document.identity, context, {
+        request,
+        restricted,
+        preferences: request && (await settings.persistenceForRequest?.(request)),
+      }))
+    const { personalized, ...pageContext } = prepared ?? {}
     if (
       routeView &&
       (routeView.revision !== publication.manifest.buildRevision ||
@@ -214,7 +242,7 @@ export function createDocs(settings: {
       document,
       ...lookup.present(entry),
       ...(native?.default && { native }),
-      ...(context && { context }),
+      ...pageContext,
       ...(restricted && { private: true }),
       ...(resolvedMetadata && { metadata: resolvedMetadata }),
       ...(resources !== false &&
@@ -281,7 +309,7 @@ export function createDocs(settings: {
       throw new Error("The request publication does not match the public build revision.")
     let lookup: ReturnType<typeof index> | undefined
     function entryFor(slug: readonly string[]) {
-      lookup ??= index(publication)
+      lookup ??= index(publication, basePath(publication))
       return { lookup, entry: lookup.routes.get(route(slug)) }
     }
     let runtime: DocsRuntime | undefined
@@ -314,6 +342,7 @@ export function createDocs(settings: {
         const publicEntry = publicEntryFor(slug, entry)
         return present(publication, lookup, entry, {
           private: true,
+          request,
           metadata: publicEntry && pageMetadata(publicView, publicEntry),
         })
       },
@@ -381,6 +410,16 @@ export function createDocs(settings: {
         metadata: entry && pageMetadata(publication, entry),
       })
     },
+    /** Render a cookie-aware public page without placing its HTML in an ISR cache. */
+    async getPageForRequest(slug: readonly string[], request: Request, routeView?: RouteView) {
+      await connection()
+      const { publication, lookup, entry } = await publicPage(slug)
+      return present(publication, lookup, entry, {
+        routeView,
+        request,
+        metadata: entry && pageMetadata(publication, entry),
+      })
+    },
     /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
     async getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null> {
       const { publication, entry } = await publicPage(slug)
@@ -421,7 +460,7 @@ export function createDocs(settings: {
       await connection()
       const publication = await settings.authorizePrivate?.()
       if (!publication) return null
-      const lookup = index(publication)
+      const lookup = index(publication, basePath(publication))
       return present(publication, lookup, lookup.routes.get(route(slug)), {
         private: true,
         resources: false,

@@ -1,3 +1,4 @@
+import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 import { sharedPageContext, type Manifest } from "@docs-sdk-dev/core/document-reader"
 
@@ -10,6 +11,39 @@ export async function loadDimensions() {
 
 export const managerChange = "docs-package-manager-change"
 
+let pageBridge: { root: ContextController; contract: PublishedContext } | undefined
+
+export function setPageBridge(
+  root: ContextController,
+  contract: PublishedContext,
+  signal: AbortSignal,
+) {
+  const current = { root, contract }
+  pageBridge = current
+  signal.addEventListener(
+    "abort",
+    () => {
+      if (pageBridge === current) pageBridge = undefined
+    },
+    { once: true },
+  )
+}
+
+export function mayReadPageContext(grant: string, key: string) {
+  const grants = pageBridge?.contract.grants
+  return !!grants && Object.hasOwn(grants, grant) && (grants[grant]?.read.includes(key) ?? false)
+}
+
+function contextSelections() {
+  const installed = pageBridge
+  return Object.fromEntries<string>(
+    installed?.contract.keys.flatMap(({ id }) => {
+      const value = installed.root.get(id)
+      return typeof value === "string" ? [[id, value]] : []
+    }) ?? [],
+  )
+}
+
 function edition(page: Document) {
   const value = page.querySelector<HTMLElement>("[data-docs-edition]")?.dataset.docsEdition
   return value ? (JSON.parse(value) as Record<string, string>) : {}
@@ -21,13 +55,14 @@ function policy(): Manifest["preferences"] {
   return raw ? JSON.parse(raw) : undefined
 }
 
-export function pageContext(url = new URL(location.href)) {
+export function pageContext(url = new URL(location.href)): Record<string, string> {
   const current = scoped?.current(url)
   if (current) {
     const manager = url.searchParams.get("pm")
     return {
       ...(manager &&
         ["npm", "pnpm", "yarn", "bun"].includes(manager) && { packageManager: manager }),
+      ...contextSelections(),
       ...current.state.resolved,
     }
   }
@@ -52,12 +87,20 @@ export function pageContext(url = new URL(location.href)) {
     }
     notice.textContent = "Unavailable reading choice: " + unavailable.join(", ")
   } else notice?.remove()
-  return sharedPageContext(edition(document), params.get("pm"), params, choices)
+  return {
+    ...sharedPageContext(edition(document), params.get("pm"), params, choices),
+    ...contextSelections(),
+  }
 }
 
 export function supportedChoice(name: string, value: string) {
   if (scoped?.current()?.state.definitions.some((axis) => axis.name === name))
     return scoped.choices(name).some((item) => item.value === value && item.available)
+  if (pageBridge?.contract.keys.some(({ id }) => name === id))
+    return (
+      pageBridge.root.canSet?.(name) !== false &&
+      (pageBridge.root.options(name)?.includes(value) ?? false)
+    )
   const fixed = edition(document)[name]
   if (fixed) return value === fixed
   const choices = policy()?.[name]?.values
@@ -69,7 +112,10 @@ export function supportedChoice(name: string, value: string) {
 export function selectChoice(name: string, value: string) {
   if (scoped?.current()?.state.definitions.some((axis) => axis.name === name))
     return scoped.choose(name, value)
-  if (!supportedChoice(name, value) || pageContext()[name] === value) return
+  if (!supportedChoice(name, value)) return
+  if (pageBridge?.contract.keys.some(({ id }) => name === id))
+    return pageBridge.root.set(name, value)
+  if (pageContext()[name] === value) return
   const url = new URL(location.href)
   url.searchParams.set(contextParameter(name), value)
   history.replaceState(history.state, "", url.href)
@@ -83,7 +129,13 @@ export function watchPackageManager(listener: () => void, signal: AbortSignal) {
 
 export function withPageContext(href: string, context?: Record<string, string>) {
   if (scoped) return scoped.link(href, context)
-  context ??= pageContext()
+  context ??= Object.fromEntries(
+    Object.entries(pageContext()).filter(
+      ([name]) =>
+        new URL(location.href).searchParams.has(contextParameter(name)) ||
+        Object.hasOwn(edition(document), name),
+    ),
+  )
   if (!Object.keys(context).length) return href
   const url = new URL(href, location.href)
   const root = document.documentElement.dataset.docsRoot ?? "/"

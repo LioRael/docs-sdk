@@ -7,6 +7,7 @@ export {
   type Resolution,
   type RegisteredDimension,
   dimensionPersistenceBinding,
+  createDimensionInspector,
   type ExternalReference,
   type TraceOptions,
   type TraceStep,

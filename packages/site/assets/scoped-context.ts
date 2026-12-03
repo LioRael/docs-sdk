@@ -1,5 +1,6 @@
 import { createDimensionRuntime } from "@docs-sdk-dev/reader"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
+import { sitePersistence } from "./browser-persistence.ts"
 
 type Input = Parameters<typeof createDimensionRuntime>[0] & {
   redirects?: { from: string; to: string }[]
@@ -21,27 +22,10 @@ export async function loadScopedContext() {
     const target = pages.get(root + redirect.to.slice(1))
     if (redirect.to.startsWith("/") && target) pages.set(root + redirect.from.slice(1), target)
   }
-  const storage = (type: "localStorage" | "sessionStorage") => ({
-    read(id: string) {
-      try {
-        return window[type].getItem("docs:" + root + ":" + id) ?? undefined
-      } catch {
-        return undefined
-      }
-    },
-    write(id: string, value: string | undefined) {
-      try {
-        const key = "docs:" + root + ":" + id
-        if (value === undefined) window[type].removeItem(key)
-        else window[type].setItem(key, value)
-      } catch {
-        /* Storage may be disabled. */
-      }
-    },
-  })
-  const runtime = createDimensionRuntime(manifest, {
-    storage: { local: storage("localStorage"), session: storage("sessionStorage") },
-  })
+  const persistence = await sitePersistence()
+  const runtime = createDimensionRuntime(manifest, { persistence })
+  runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
+  let locks: Values | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -50,34 +34,46 @@ export async function loadScopedContext() {
       if (key === "pm") requested.packageManager = value
       else if (key.startsWith("ctx.")) requested[key.slice(4)] = value
     }
-    const options = { requested, edition: identity.dimensions }
+    const axes = runtime.registry.definitions(identity)
+    for (const axis of axes) if (axis.url === false) delete requested[axis.name]
+    const options = { requested, edition: identity.dimensions, locked: locks }
     return { identity, options, state: runtime.inspect(identity, options) }
+  }
+  function applyChoice(name: string, value: string | undefined) {
+    const page = current()
+    const axis = page?.state.definitions.find((axis) => axis.name === name)
+    if (!page || !axis || (axis.url === false && axis.kind !== "edition")) return
+    const choice =
+      value === undefined
+        ? undefined
+        : runtime.choices(page.identity, name, page.options).find((item) => item.value === value)
+    const url = new URL(location.href)
+    const param = contextParameter(name)
+    if (value === undefined) url.searchParams.delete(param)
+    else if (axis.url !== false) url.searchParams.set(param, value)
+    if (axis.kind === "edition" && choice?.route) {
+      url.pathname = root + choice.route.replace(/^\//, "")
+      if (pages.get(url.pathname)?.dimensions[name] === value) url.searchParams.delete(param)
+    }
+    if (url.pathname !== location.pathname) location.assign(url.href)
+    else if (url.href !== location.href) {
+      history.replaceState(history.state, "", url.href)
+      window.dispatchEvent(new Event("docs-package-manager-change"))
+    }
   }
   function choose(name: string, value: string) {
     const page = current()
-    if (!page) return
+    if (!page || Object.hasOwn(locks ?? {}, name)) return
     const choice = runtime
       .choices(page.identity, name, page.options)
       .find((item) => item.value === value)
     if (
       !choice ||
-      (!choice.available && !choice.reasons.some((reason) => reason.reason === "fallback"))
+      (!choice.available && !choice.reasons.some(({ reason }) => reason === "fallback"))
     )
       return
     runtime.select(page.identity, name, value, page.options)
-    const axis = page.state.definitions.find((axis) => axis.name === name)!
-    const url = new URL(location.href)
-    url.searchParams.set(contextParameter(name), value)
-    if (axis.kind === "edition" && choice.route) {
-      url.pathname = root + choice.route.replace(/^\//, "")
-      if (pages.get(url.pathname)?.dimensions[name] === value)
-        url.searchParams.delete(contextParameter(name))
-    }
-    if (url.pathname !== location.pathname) location.assign(url.href)
-    else {
-      history.replaceState(history.state, "", url.href)
-      window.dispatchEvent(new Event("docs-package-manager-change"))
-    }
+    applyChoice(name, value)
   }
   function link(href: string, overrides?: Values) {
     const url = new URL(href, location.href)
@@ -91,16 +87,17 @@ export async function loadScopedContext() {
     for (const [key, value] of previous.searchParams) {
       if (!key.startsWith("want.")) continue
       const axis = target.definitions.find((axis) => axis.id === key.slice(5))
+      if (axis?.url === false && axis.kind !== "edition") continue
       if (axis) requested[axis.name] = value
       else url.searchParams.set(key, value)
     }
     for (const axis of here.state.definitions) {
+      if (axis.kind === "preference" && axis.url === false) continue
       const override = overrides?.[axis.name]
       const value =
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
-        here.identity.dimensions[axis.name] ??
-        here.state.requested[axis.name]
+        here.identity.dimensions[axis.name]
       if (value && names.has(axis.id)) requested[axis.name] = value
       else if (value) url.searchParams.set("want." + axis.id, value)
     }
@@ -112,6 +109,7 @@ export async function loadScopedContext() {
     )
       url.searchParams.set("pm", manager)
     for (const axis of target.definitions) {
+      if (axis.kind === "preference" && axis.url === false) continue
       const value = url.searchParams.get(contextParameter(axis.name))
       if (value) requested[axis.name] = value
       else if (
@@ -158,6 +156,17 @@ export async function loadScopedContext() {
   return {
     current,
     choose,
+    applyChoice,
+    lock(locked: Values, signal: AbortSignal) {
+      locks = locked
+      signal.addEventListener(
+        "abort",
+        () => {
+          if (locked === locks) locks = undefined
+        },
+        { once: true },
+      )
+    },
     link,
     searchFilter,
     choices(name: string) {

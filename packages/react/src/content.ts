@@ -402,6 +402,7 @@ export function renderArtifact(
         key,
         attributes: attrs,
         scope,
+        identity: { section: context.section.id },
         grant: String(attrs["data-docs-bound-grant"] ?? "Tabs"),
         when: JSON.parse(attrs["data-docs-bound-case"]),
         children: renderChildren(childNodes),
@@ -415,6 +416,7 @@ export function renderArtifact(
         return createElement(ProgressiveTabs, {
           key,
           scope,
+          identity: { section: context.section.id },
           code: install || Object.hasOwn(attrs, "data-docs-code-tabs"),
           binding: typeof binding === "string" ? binding : undefined,
           panels: panels.map(({ label, value, content }) => ({ label, value, content })),
@@ -649,6 +651,7 @@ export function DocumentContent({
       {
         key: section.id,
         id: section.id,
+        "data-docs-context-section": section.id,
         ...(custom && {
           [anchorContractAttribute]: JSON.stringify([
             [section.id],

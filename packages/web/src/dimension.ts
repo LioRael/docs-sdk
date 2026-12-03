@@ -1,5 +1,6 @@
 import {
   createEditions,
+  documentKey,
   editionChoiceText,
   editionParts,
   englishEditionText,
@@ -8,21 +9,48 @@ import {
   type Manifest,
 } from "@docs-sdk-dev/core/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
+import type { Identity } from "@docs-sdk-dev/core"
 
 type DimensionPage = Manifest["documents"][number]
 
-export function createDimensionBehavior(manifest: Manifest) {
+type DimensionRequest = NonNullable<
+  Parameters<ReturnType<typeof createEditions>["runtime"]["inspect"]>[1]
+>
+
+export interface DimensionBehaviorOptions {
+  persistence?: NonNullable<Parameters<typeof createEditions>[1]>["persistence"]
+  /** Current URL requests and host locks for a page. */
+  requested?(page: DimensionPage): DimensionRequest
+  onSelect?(page: DimensionPage, dimension: string, value: string): void
+}
+
+export function createDimensionBehavior(
+  manifest: Manifest,
+  options: DimensionBehaviorOptions = {},
+) {
   const policy = manifest.dimensionPolicy
   const editions = createEditions(manifest.documents, {
     dimensions: policy?.order,
     editions: policy,
     declarations: manifest.dimensionDeclarations,
     preferences: manifest.preferences,
+    persistence: options.persistence,
   })
+  const pages = new Map(manifest.documents.map((page) => [documentKey(page.identity), page]))
+  function request(identity: Identity, input?: DimensionRequest) {
+    const page = pages.get(documentKey(identity))
+    return page ? { ...options.requested?.(page), ...input } : input
+  }
+  function pickerRequest(page: DimensionPage): DimensionRequest {
+    return { ...options.requested?.(page), edition: page.identity.dimensions }
+  }
   return {
     runtime: editions.runtime,
-    inspect: editions.runtime.inspect,
-    choices: editions.runtime.choices,
+    inspect: (identity: Identity, input?: DimensionRequest) =>
+      editions.runtime.inspect(identity, request(identity, input)),
+    choices: (identity: Identity, name: string, input?: DimensionRequest) =>
+      editions.runtime.choices(identity, name, request(identity, input)),
+    dispose: editions.runtime.dispose,
     subscribe: editions.runtime.subscribe,
     revision: editions.runtime.revision,
     state: editions.state,
@@ -36,15 +64,20 @@ export function createDimensionBehavior(manifest: Manifest) {
     ): readonly DimensionSelectChoice[] {
       const axes = editions.runtime.registry.definitions(page.identity)
       if (axes.find((axis) => axis.name === dimension)?.kind === "preference") {
-        return editions.runtime
-          .choices(page.identity, dimension, { edition: page.identity.dimensions })
-          .map((choice) => ({
-            ...choice,
-            label: text.value(dimension, choice.value),
-          }))
+        const input = pickerRequest(page)
+        return editions.runtime.choices(page.identity, dimension, input).map((choice) => ({
+          ...choice,
+          available: choice.available && (!input.locked || !Object.hasOwn(input.locked, dimension)),
+          label: text.value(dimension, choice.value),
+        }))
       }
       const switcher = editions.state(page).dimensions.find((axis) => axis.dimension === dimension)
-      return switcher ? editionSelectChoices(switcher, text) : []
+      const locked = options.requested?.(page)?.locked
+      if (!switcher) return []
+      const choices = editionSelectChoices(switcher, text)
+      return locked && Object.hasOwn(locked, dimension)
+        ? choices.map((choice) => ({ ...choice, available: false }))
+        : choices
     },
     select(
       page: DimensionPage,
@@ -55,22 +88,23 @@ export function createDimensionBehavior(manifest: Manifest) {
       const axis = editions.runtime.registry
         .definitions(page.identity)
         .find((axis) => axis.name === dimension)
+      const input = pickerRequest(page)
+      if (input.locked && Object.hasOwn(input.locked, dimension)) return { value, current: false }
       if (axis?.kind === "preference") {
         const choice = editions.runtime
-          .choices(page.identity, dimension, { edition: page.identity.dimensions })
+          .choices(page.identity, dimension, input)
           .find((choice) => choice.value === value)
-        if (choice?.available)
-          editions.runtime.select(page.identity, dimension, value, {
-            edition: page.identity.dimensions,
-          })
+        if (choice?.available) {
+          options.onSelect?.(page, dimension, value)
+          editions.runtime.select(page.identity, dimension, value, input)
+        }
         return { value, current: !!choice?.available }
       }
       const choice = editions.switch(page, dimension, value)
       if (choice.route) {
         if (axis?.values.includes(value))
-          editions.runtime.select(page.identity, dimension, value, {
-            edition: page.identity.dimensions,
-          })
+          editions.runtime.select(page.identity, dimension, value, input)
+        options.onSelect?.(page, dimension, value)
         navigate(choice.route)
       }
       return choice

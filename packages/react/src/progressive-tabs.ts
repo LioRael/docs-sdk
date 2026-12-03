@@ -1,6 +1,7 @@
 "use client"
 
 import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import type { ContentScope } from "@docs-sdk-dev/core"
 import { createContentTabsModel, watchContentTabAnchor } from "@docs-sdk-dev/web/choices"
 import { contextChoice } from "@docs-sdk-dev/web/context-bridge"
@@ -17,18 +18,20 @@ export function ProgressiveTabs({
   panels,
   binding,
   scope,
+  identity,
   code,
   fallback,
 }: {
   panels: readonly Panel[]
   binding?: string
   scope?: ContentScope
+  identity?: ContextScopeIdentity
   code?: boolean
   fallback: ReactNode
 }): ReactNode {
   const surface = useRef<HTMLDivElement>(null)
   const [value, setValue] = useState<string | null>()
-  const context = useBoundContext(binding ? "Tabs" : undefined, scope)
+  const context = useBoundContext(binding ? "Tabs" : undefined, scope, identity)
   const model = useMemo(
     () =>
       createContentTabsModel(

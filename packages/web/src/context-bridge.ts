@@ -1,20 +1,45 @@
 import type { ContentScope } from "@docs-sdk-dev/core"
+import { dimensionPersistenceBinding, type RegisteredDimension } from "@docs-sdk-dev/core/reader"
 import {
   createContextStore,
+  createPersistenceRuntime,
   type ContextController,
   type ContextStorage,
   type PublishedContext,
+  type PersistenceSnapshot,
 } from "@docs-sdk-dev/core/context"
+import { createCookiePersistenceAdapter } from "./persistence.js"
+
+type StoreOptions = NonNullable<Parameters<typeof createContextStore>[1]>
+type ScopeIdentity = StoreOptions["identity"]
 
 export interface IslandContext {
-  (name: string, placement?: ContentScope, lifetime?: AbortSignal): ContextController | undefined
+  (
+    name: string,
+    placement?: ContentScope,
+    lifetime?: AbortSignal,
+    identity?: ScopeIdentity,
+  ): ContextController | undefined
   observeSelectors?(
     ids: readonly string[],
     publish: (values: Record<string, string>) => void,
+    options?: { identity?: ScopeIdentity; placement?: ContentScope },
   ): () => void
 }
 
-type StoreOptions = NonNullable<Parameters<typeof createContextStore>[1]>
+export type ContextDimensionBindings = NonNullable<StoreOptions["bindings"]>
+
+export function contextDimensionBindings(
+  contract: PublishedContext,
+  axes: readonly RegisteredDimension[],
+): ContextDimensionBindings {
+  const aliases = new Set(contract.dimensionKeys)
+  return Object.fromEntries(
+    axes
+      .filter(({ name }) => aliases.has(name))
+      .map((axis) => [axis.name, dimensionPersistenceBinding(axis)]),
+  )
+}
 
 function contextStorage(provider: () => Storage): ContextStorage {
   return {
@@ -37,6 +62,7 @@ function contextStorage(provider: () => Storage): ContextStorage {
   }
 }
 
+/** @deprecated Use createBrowserPersistence for a project-scoped runtime. */
 export const browserContextStorage = {
   local: contextStorage(() => localStorage),
   session: contextStorage(() => sessionStorage),
@@ -46,14 +72,15 @@ export function createContextBridge(
   contract: PublishedContext,
   options: StoreOptions & { signal: AbortSignal },
 ) {
-  const locked = new Set(contract.locked)
+  const locked = new Set([...(contract.locked ?? []), ...(options.locked ?? [])])
   const root = createContextStore(
     contract.keys,
     locked.size
       ? {
           ...options,
+          locked: [...locked],
           values: Object.fromEntries(
-            Object.entries(options.values ?? {}).filter(([id]) => !locked.has(id)),
+            Object.entries(options.values ?? {}).filter(([id]) => !contract.locked?.includes(id)),
           ),
         }
       : options,
@@ -61,26 +88,38 @@ export function createContextBridge(
   const keys = new Set(contract.keys.map((key) => key.id))
   if (options.signal.aborted) root.dispose()
   else options.signal.addEventListener("abort", () => root.dispose(), { once: true })
-  const bridge: IslandContext = (name, placement, lifetime) => {
+  function placementOptions(placement?: ContentScope, identity?: ScopeIdentity) {
+    return {
+      ...placement,
+      identity,
+      inheritWrites: identity !== undefined,
+      values: Object.fromEntries(
+        Object.entries(placement?.values ?? {}).filter(([id]) => !locked.has(id)),
+      ),
+    }
+  }
+  const bridge: IslandContext = (name, placement, lifetime, identity) => {
     if (options.signal.aborted || lifetime?.aborted || !Object.hasOwn(contract.grants, name)) return
     const grant = contract.grants[name]!
-    const scope = grant.scope ? root.scope(grant.scope) : root
-    const scopedPlacement =
-      placement && locked.size
-        ? {
-            ...placement,
-            values: Object.fromEntries(
-              Object.entries(placement.values ?? {}).filter(([id]) => !locked.has(id)),
-            ),
-          }
-        : placement
-    const effective = scopedPlacement ? scope.scope(scopedPlacement) : scope
+    const scope = grant.scope
+      ? root.scope({
+          ...grant.scope,
+          overrideLocks: grant.scope.locked?.filter(
+            (id) => contract.locked?.includes(id) && !options.locked?.includes(id),
+          ),
+        })
+      : root
+    const effective =
+      placement || identity ? scope.scope(placementOptions(placement, identity)) : scope
     const owner = scope === root ? effective : scope
     if (owner !== root) lifetime?.addEventListener("abort", () => owner.dispose(), { once: true })
     return effective.bridge(grant)
   }
-  bridge.observeSelectors = (ids, publish) =>
-    root.observe((context) => {
+  bridge.observeSelectors = (ids, publish, placementInput) => {
+    if (options.signal.aborted) return () => {}
+    const { identity, placement } = placementInput ?? {}
+    const scope = identity || placement ? root.scope(placementOptions(placement, identity)) : root
+    const stop = scope.observe((context) => {
       const values: Record<string, string> = {}
       for (const id of ids) {
         if (!keys.has(id)) continue
@@ -89,7 +128,164 @@ export function createContextBridge(
       }
       return values
     }, publish)
+    return () => {
+      stop()
+      if (scope !== root) scope.dispose()
+    }
+  }
   return { root, bridge }
+}
+
+type ContextInputs = Pick<
+  StoreOptions,
+  "identity" | "values" | "requested" | "bindings" | "persistence" | "locked"
+> & {
+  edition?: Readonly<Record<string, string>>
+  url?: URL
+  /** Hosts with a published Dimension policy can expose additional keys in their URL. */
+  urlKeys?: readonly string[]
+}
+
+export interface ContextSnapshot {
+  values: NonNullable<StoreOptions["values"]>
+  requested: NonNullable<StoreOptions["requested"]>
+  persistence?: PersistenceSnapshot
+}
+
+function urlKeys(contract: PublishedContext, input: ContextInputs) {
+  return contract.keys.filter(
+    (key) =>
+      key.writable !== false &&
+      !contract.locked?.includes(key.id) &&
+      !input.locked?.includes(key.id) &&
+      (key.url !== false || input.urlKeys?.includes(key.id)) &&
+      key.values?.every((value) => typeof value === "string") &&
+      !Object.hasOwn(input.edition ?? {}, key.id),
+  )
+}
+
+function contextRequest(contract: PublishedContext, input: ContextInputs, url?: URL) {
+  const requested: NonNullable<StoreOptions["requested"]> = Object.create(null)
+  for (const key of contract.keys) {
+    if (contract.locked?.includes(key.id) || input.locked?.includes(key.id)) continue
+    const edition = input.edition?.[key.id]
+    if (edition !== undefined && key.values?.includes(edition)) requested[key.id] = edition
+    else if (Object.hasOwn(input.requested ?? {}, key.id))
+      requested[key.id] = input.requested![key.id]!
+  }
+  for (const key of urlKeys(contract, input)) {
+    const value = url?.searchParams.get(contextParameter(key.id))
+    if (value != null && key.values!.includes(value)) requested[key.id] = value
+  }
+  return requested
+}
+
+/** Resolve a request once, and serialize only this publication's visible Context keys. */
+export async function createContextSnapshot(
+  contract: PublishedContext,
+  input: ContextInputs = {},
+): Promise<ContextSnapshot> {
+  const lifetime = new AbortController()
+  const requested = contextRequest(contract, input, input.url)
+  const { root } = createContextBridge(contract, { ...input, requested, signal: lifetime.signal })
+  try {
+    await input.persistence?.restore()
+    return {
+      values: Object.fromEntries(contract.keys.map(({ id }) => [id, root.get(id)])),
+      requested,
+      ...(input.persistence && { persistence: root.persistenceSnapshot() }),
+    }
+  } finally {
+    lifetime.abort()
+  }
+}
+
+type RequestPersistence = Omit<Parameters<typeof createPersistenceRuntime>[0], "defer" | "initial">
+
+export async function createRequestContextSnapshot(
+  contract: PublishedContext,
+  input: Omit<ContextInputs, "persistence"> & RequestPersistence & { cookie?: string },
+): Promise<ContextSnapshot> {
+  const { cookie, adapters = [], ...options } = input
+  const persistence = createPersistenceRuntime({
+    ...options,
+    adapters: adapters.some(({ id }) => id === "cookie")
+      ? adapters
+      : [...adapters, createCookiePersistenceAdapter({ readCookie: () => cookie ?? "" })],
+  })
+  try {
+    return await createContextSnapshot(contract, { ...input, persistence })
+  } finally {
+    persistence.dispose()
+  }
+}
+
+/** Attach after hydration. Popstate updates requests, while only an explicit selection updates the URL. */
+export function createBrowserContextBridge(
+  contract: PublishedContext,
+  input: ContextInputs & {
+    signal: AbortSignal
+    window?: Window
+    snapshot?: ContextSnapshot
+    defer?: boolean
+    onSelect?: (
+      id: string,
+      value: Parameters<NonNullable<StoreOptions["onSelect"]>>[1],
+    ) => void | false
+  },
+) {
+  const browser = input.window ?? globalThis.window
+  const enabled = new Set(urlKeys(contract, input).map(({ id }) => id))
+  const browserUrl = () => (browser ? new URL(browser.location.href) : input.url)
+  let active = false
+  let syncPending = false
+  const requested =
+    input.defer && input.snapshot
+      ? input.snapshot.values
+      : contextRequest(contract, input, input.defer ? input.url : browserUrl())
+  const session = createContextBridge(contract, {
+    ...input,
+    requested,
+    onSelect(id, value) {
+      if (!active) return
+      const before = browser?.location.href
+      const handled = input.onSelect?.(id, value) === false
+      if (!handled && browser && enabled.has(id)) {
+        const url = new URL(browser.location.href)
+        const parameter = contextParameter(id)
+        if (typeof value === "string") url.searchParams.set(parameter, value)
+        else url.searchParams.delete(parameter)
+        if (url.href !== browser.location.href)
+          browser.history.replaceState(browser.history.state, "", url)
+      }
+      if ((!handled && enabled.has(id)) || before !== browser?.location.href) scheduleSync()
+    },
+  })
+  function sync() {
+    if (!input.signal.aborted)
+      session.root.setRequested(contextRequest(contract, input, browserUrl()))
+  }
+  function scheduleSync() {
+    if (syncPending) return
+    syncPending = true
+    queueMicrotask(() => {
+      syncPending = false
+      sync()
+    })
+  }
+  function activate() {
+    if (active || input.signal.aborted) return
+    active = true
+    if (input.defer) sync()
+    browser?.addEventListener("popstate", sync, { signal: input.signal })
+  }
+  if (!input.defer) activate()
+  return {
+    ...session,
+    activate,
+    sync: scheduleSync,
+    request: () => contextRequest(contract, input, browserUrl()),
+  }
 }
 
 export function contextParameter(key: string) {

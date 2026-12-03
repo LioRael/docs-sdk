@@ -8,6 +8,8 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import { createProject } from "create-docs-sdk"
+import { createPersistenceRuntime } from "@docs-sdk-dev/core/context"
+import { createCookiePersistenceAdapter } from "@docs-sdk-dev/web/persistence"
 
 const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
@@ -20,6 +22,27 @@ const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVQImWNgAAAAAgABIZgxMwAAAABJRU5ErkJggg==",
   "base64",
 )
+const persistenceId = "docs.test.framework-parity"
+function preferenceCookie() {
+  let cookie = ""
+  const runtime = createPersistenceRuntime({
+    projectId: persistenceId,
+    adapters: [
+      createCookiePersistenceAdapter({
+        readCookie: () => "",
+        writeCookie: (value) => {
+          cookie = value.split(";")[0]!
+        },
+      }),
+    ],
+  })
+  runtime
+    .bind({ id: "readingDensity", policy: "cookie", validate: (value) => value })
+    .set("compact")
+  runtime.dispose()
+  assert.ok(cookie)
+  return cookie
+}
 function run(executable: string, args: string[], cwd: string) {
   return execFileSync(executable, args, {
     cwd,
@@ -243,6 +266,17 @@ async function exerciseBrowser(origin: string, route: string, base = "") {
       "true",
     )
     await expect(page).toHaveURL(/ctx\.inputMethod=second/)
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await page.getByRole("tab", { name: "Compact version", exact: true }).click()
+    await expect(page.getByText("Compact reading preference.")).toBeVisible()
+    await page.goto(origin + base + route)
+    await expect(page.getByRole("tab", { name: "Compact version", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(page).toHaveURL(origin + base + route)
+    assert.deepEqual(errors, [])
     await page
       .getByRole("button", { name: /^Search/ })
       .first()
@@ -545,7 +579,7 @@ try {
         join(project, "docs.config.ts"),
         `
         import { defineConfig } from "@docs-sdk-dev/cli/config"
-        export default defineConfig({ site: { url: ${JSON.stringify(canonical)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+        export default defineConfig({ site: { url: ${JSON.stringify(canonical)}, persistenceId: ${JSON.stringify(persistenceId)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
       `,
       )
       await writeFile(
@@ -589,10 +623,26 @@ openGraph:
       join(extensions, "field-notes.extension.ts"),
       'export { default } from "field-notes-extension"\n',
     )
+    await mkdir(join(project, "content/contexts"), { recursive: true })
+    await writeFile(
+      join(project, "content/contexts/density.context.ts"),
+      `
+      import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
+      const density = defineContextKey({
+        id: "readingDensity", default: "full", values: ["full", "compact"], persistence: "cookie",
+      })
+      export default defineContext({
+        keys: [density],
+        grants: { Tabs: { read: ["readingDensity"], write: ["readingDensity"] } },
+      })
+    `,
+    )
     const config = join(project, "docs.config.ts")
     const configSource = await readFile(config, "utf8").catch((error) => {
       if (error.code !== "ENOENT") throw error
-      return 'import { defineConfig } from "@docs-sdk-dev/cli/config"\nexport default defineConfig({})\n'
+      return `import { defineConfig } from "@docs-sdk-dev/cli/config"
+export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenceId)} } })
+`
     })
     await writeFile(
       config,
@@ -696,6 +746,11 @@ The second panel remains addressable.
 
 </Tab>
 </Tabs>
+
+<Tabs context="readingDensity">
+<Tab title="Full version" value="full">Full reading preference.</Tab>
+<Tab title="Compact version" value="compact">Compact reading preference.</Tab>
+</Tabs>
 `,
     )
     await writeFile(
@@ -737,11 +792,20 @@ The second panel remains addressable.
       await writeFile(
         join(route, "page.js"),
         `
+        import { headers } from "next/headers"
         import { docs, renderDocsPage } from "../../../lib/docs-page.js"
         const slug = ["guide", "ssr"]
         export const dynamic = "force-dynamic"
         export function generateMetadata() { return docs.getMetadata(slug) }
-        export default async function Page() { return renderDocsPage(await docs.getPage(slug)) }
+        export default async function Page({ searchParams }) {
+          const query = new URLSearchParams(await searchParams)
+          const request = new Request("https://docs.example.test/manual/guide/ssr/?" + query, { headers: await headers() })
+          const page = await docs.getPageForRequest(slug, request)
+          return <>
+            <output data-density={page?.contextSnapshot?.values.readingDensity} />
+            {renderDocsPage(page)}
+          </>
+        }
       `,
       )
       const catchAll = join(app, "[...slug]/page.js")
@@ -887,17 +951,29 @@ The second panel remains addressable.
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
           const ssr = await fetch(origin + mounted + "/guide/ssr/", {
-            headers: crawler,
+            headers: { ...crawler, cookie: preferenceCookie() },
             redirect: "manual",
           })
           assert.equal(ssr.status, 200)
           assert.match(ssr.headers.get("cache-control") ?? "", /no-store/)
-          const head = (await ssr.text()).split("</head>")[0]!
+          const personalized = await ssr.text()
+          assert.match(personalized, /data-density="compact"/)
+          const independent = await Promise.all([
+            fetch(origin + mounted + "/guide/ssr/", { headers: crawler }),
+            fetch(origin + mounted + "/guide/ssr/?ctx.readingDensity=full", {
+              headers: { ...crawler, cookie: preferenceCookie() },
+            }),
+          ])
+          for (const response of independent)
+            assert.match(await response.text(), /data-density="full"/)
+          const head = personalized.split("</head>")[0]!
           assert.match(head, /<title>Request-time page · Packed guide<\/title>/)
           assert.doesNotMatch(head, /noindex/)
           assert.match(head, /property="og:title" content="Request-time page"/)
           assert.doesNotMatch(head, /name="twitter:/)
-          const isr = await fetch(origin + mounted + "/guide/introduction/", { headers: crawler })
+          const isr = await fetch(origin + mounted + "/guide/introduction/", {
+            headers: { ...crawler, cookie: preferenceCookie() },
+          })
           assert.equal(isr.status, 200)
           assert.match(isr.headers.get("cache-control") ?? "", /s-maxage=1(?:,|$)/)
           assert.match(
@@ -931,7 +1007,14 @@ The second panel remains addressable.
         const etag = report.headers.get("etag")
         assert.ok(etag)
         assert.equal((await fetch(assetUrl, { headers: { "if-none-match": etag } })).status, 304)
+        const personal = await fetch(origin + mounted + "/guide/capability/", {
+          headers: { cookie: preferenceCookie() },
+        })
+        assert.equal(personal.headers.get("cache-control"), "private, no-store")
+        assert.equal(personal.headers.get("vary"), "Cookie")
+        assert.match(await personal.text(), /"values":\{[^}]*"readingDensity":"compact"/)
         const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
+        assert.match(markup, /"values":\{[^}]*"readingDensity":"full"/)
         verifyDocument(markup)
         const sources = [...markup.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g)].map(
           (match) => match[1]!,
