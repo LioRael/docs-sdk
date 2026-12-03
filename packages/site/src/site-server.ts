@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, resolve } from "node:path"
 import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/core/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
-import { publishedTypes, sendAsset } from "./published-file.js"
+import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
@@ -33,6 +33,8 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     )
   const base = manifest.basePath ?? ""
   const pages = new Set(manifest.documents.map((page) => page.route))
+  // Each public page's published Markdown, which a request preferring text/markdown receives at the page's route.
+  const markdownPages = new Map(manifest.documents.map((page) => [page.route, page.markdown]))
   pages.add("/")
   const redirects = new Map(manifest.redirects?.map((rule) => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
@@ -68,7 +70,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         "content-type": "text/html; charset=utf-8",
         "content-length": Buffer.byteLength(body),
         "cache-control": protectedMiss ? "private, no-store" : "no-cache",
-        vary: protectedMiss ? "Authorization, Cookie, Save-Data" : "Save-Data",
+        vary: protectedMiss ? "Authorization, Cookie, Save-Data" : "Accept, Save-Data",
       })
       response.end(request.method === "HEAD" ? undefined : body)
     }
@@ -127,7 +129,20 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       return redirect(308, url.pathname + "/" + url.search)
     if (route === "/" && !manifest.documents.length)
       return redirect(302, base + "/manifest.json" + url.search)
-    if (pages.has(route) && !access) return html(route, 200)
+    if (pages.has(route) && !access) {
+      const markdown = prefersMarkdown(request.headers.accept)
+        ? markdownPages.get(route)
+        : undefined
+      if (markdown && files.has(markdown)) {
+        const file = join(directory, markdown)
+        const info = await stat(file)
+        return sendAsset(request, response, file, publishedTypes[".md"]!, info.size, "no-cache", {
+          vary: "Accept, Save-Data",
+          "content-location": base + "/" + markdown,
+        })
+      }
+      return html(route, 200)
+    }
     if (path === "/404.html") return html("/404.html", 404)
     if (files.has(name)) {
       const file = await realpath(join(directory, name)).catch(() => undefined)
