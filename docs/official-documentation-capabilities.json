@@ -410,6 +410,12 @@
       "product": "Site",
       "guide": "/site/appearance/#add-a-banner",
       "evidence": ["tests/theme-plugins.test.ts", "tests/theme-plugins.spec.ts"]
+    },
+    {
+      "id": "theme-image-zoom",
+      "product": "Site",
+      "guide": "/site/appearance/#let-readers-enlarge-images",
+      "evidence": ["tests/theme-plugins.spec.ts"]
     }
   ],
   "config": [

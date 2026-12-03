@@ -85,6 +85,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid`](solid.md) |
 | [`@docs-sdk-dev/solid/agent`](solid-agent.md) |
 | [`@docs-sdk-dev/solid/anchor-navigation`](solid-anchor-navigation.md) |
+| [`@docs-sdk-dev/solid/image-zoom`](solid-image-zoom.md) |
 | [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
 | [`@docs-sdk-dev/solid/component-reference`](solid-component-reference.md) |

@@ -90,6 +90,7 @@ export const apiModules = {
   "@docs-sdk-dev/solid": { id: "solid", title: "Solid runtime" },
   "@docs-sdk-dev/solid/agent": { id: "solid-agent" },
   "@docs-sdk-dev/solid/anchor-navigation": { id: "solid-anchor-navigation" },
+  "@docs-sdk-dev/solid/image-zoom": { id: "solid-image-zoom" },
   "@docs-sdk-dev/solid/banner": { id: "solid-banner" },
   "@docs-sdk-dev/solid/appearance": { id: "solid-appearance" },
   "@docs-sdk-dev/solid/component-reference": { id: "solid-component-reference" },
