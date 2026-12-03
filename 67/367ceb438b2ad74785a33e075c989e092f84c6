@@ -1,0 +1,19 @@
+tests/registered-examples.spec.ts
+  s_ffa53fe76bae4f::t_1de50cd7c5ac7d 181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67367ceb438b2ad74785a33e075c989e092f84c6",
+  "prompts": {},
+  "sessions": {
+    "s_ffa53fe76bae4f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e1-9da0-7f82-8945-497304b25e66",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
