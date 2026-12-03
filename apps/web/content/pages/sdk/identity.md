@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Address documents, sections and facts across routes, contexts and publication revisions."
 ---
 

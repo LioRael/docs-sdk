@@ -15,7 +15,7 @@ The example resolves the Compose content primitives guide and renders its title,
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function GuideBody() {
-  return <Document.Root identity="framework/content-primitives" anchorPrefix="help">
+  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }} anchorPrefix="help">
     <Document.Title level={2} />
     <Document.Content />
   </Document.Root>

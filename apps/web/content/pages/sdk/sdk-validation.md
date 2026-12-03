@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Verify public semantic promises, coverage, revisions and example evidence on the delivered publication."
 ---
 

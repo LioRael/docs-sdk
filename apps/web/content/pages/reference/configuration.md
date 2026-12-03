@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Find the project settings that affect discovery, navigation, publication and checks."
 ---
 

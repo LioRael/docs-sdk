@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Read the installed manual or query a particular product publication."
 ---
 

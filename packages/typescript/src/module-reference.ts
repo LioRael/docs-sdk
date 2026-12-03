@@ -17,6 +17,19 @@ export interface SdkReferenceModule {
 export interface SdkReferenceModuleData {
   specifier: string
   facts: readonly EntityInput<SdkExport>[]
+  introduction?: string
+  descriptions?: Readonly<Record<string, string>>
+}
+
+export interface SdkReferenceModuleText {
+  exportsTitle: string
+  /** Supports the `{specifier}` placeholder. */
+  introduction: string
+  /** Supports `{specifier}` and `{exports}`. */
+  moduleDescription: string
+  titles?: Readonly<Record<string, string>>
+  /** Translated display prose, keyed by the declaration's original JSDoc. */
+  descriptions?: Readonly<Record<string, string>>
 }
 
 export interface SdkModuleReferenceOptions {
@@ -25,6 +38,8 @@ export interface SdkModuleReferenceOptions {
   /** Change only the entity namespace, for example to retain IDs from a previous publication. */
   symbolScope?: string
   template?: Template<SdkReferenceModuleData>
+  locale?: string
+  localizations?: Readonly<Record<string, SdkReferenceModuleText>>
 }
 
 const provider = "@docs-sdk-dev/typescript"
@@ -59,7 +74,7 @@ function declarationBlocks(symbol: SdkExport): string[] {
 
 const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
   id: "public-declarations",
-  revision: "sdk-module-reference-v1",
+  revision: "sdk-module-reference-v2",
   source: provider,
   sections: {
     exports: {
@@ -68,10 +83,10 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
         source,
         derivedFrom: data.facts.map((fact) => fact.id),
         markdown: [
-          `Import from \`${data.specifier}\`.`,
+          data.introduction ?? `Import from \`${data.specifier}\`.`,
           ...data.facts.flatMap(({ data: symbol }) => [
             `### ${symbol.name}`,
-            symbol.description,
+            data.descriptions?.[symbol.name] ?? symbol.description,
             ...declarationBlocks(symbol),
           ]),
         ]
@@ -87,6 +102,8 @@ export function moduleReference({
   scope = "sdk",
   symbolScope = scope,
   template = groupedTemplate,
+  locale,
+  localizations,
 }: SdkModuleReferenceOptions) {
   const declarations: [string, SdkReferenceModule][] = Array.isArray(modules)
     ? modules.map((specifier) => [specifier, {}])
@@ -101,7 +118,7 @@ export function moduleReference({
   const from = Object.assign(
     async (context: SourceContext) => {
       const captured = await capturedProgram({ modules: specifiers }, context)
-      return declarations.map(([specifier, configuration]) => {
+      return declarations.flatMap(([specifier, configuration]) => {
         const id =
           configuration.id ??
           specifier
@@ -118,7 +135,7 @@ export function moduleReference({
           }),
         )
         const names = facts.slice(0, 3).map((fact) => fact.data.name)
-        return {
+        const original = {
           id,
           title: configuration.title ?? specifier,
           description:
@@ -127,10 +144,42 @@ export function moduleReference({
           source: packageSource(entry),
           data: { specifier, facts },
           entities: facts,
+          ...(locale && { dimensions: { locale } }),
         }
+        return [
+          original,
+          ...Object.entries(localizations ?? {}).map(([language, text]) => ({
+            ...original,
+            dimensions: { locale: language },
+            title: text.titles?.[specifier] ?? specifier,
+            description: text.moduleDescription
+              .replaceAll("{specifier}", specifier)
+              .replaceAll("{exports}", names.join("、")),
+            data: {
+              specifier,
+              facts,
+              introduction: text.introduction.replaceAll("{specifier}", specifier),
+              descriptions: Object.fromEntries(
+                facts.flatMap(({ data }) => {
+                  const translated = text.descriptions?.[data.description]
+                  return translated === undefined ? [] : [[data.name, translated]]
+                }),
+              ),
+            },
+            ...(template === groupedTemplate && {
+              sections: { exports: { title: text.exportsTitle } },
+            }),
+          })),
+        ]
       })
     },
-    { cache: { version: "1", inputs: "context" as const, options: { declarations, symbolScope } } },
+    {
+      cache: {
+        version: "2",
+        inputs: "context" as const,
+        options: { declarations, symbolScope, locale, localizations },
+      },
+    },
   )
   return defineExtension({
     id: "presets/sdk-reference/" + scope,

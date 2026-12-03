@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Render compiled content or scoped sections inside a host layout."
 ---
 
@@ -19,7 +20,7 @@ description: "Render compiled content or scoped sections inside a host layout."
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function GuideBody() {
-  return <Document.Root identity="framework/content-primitives" anchorPrefix="help">
+  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }} anchorPrefix="help">
     <Document.Title level={2} />
     <Document.Content />
   </Document.Root>

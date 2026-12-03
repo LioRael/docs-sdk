@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Locate invalid input, stale plans and missing projected content using compiler diagnostics."
 ---
 

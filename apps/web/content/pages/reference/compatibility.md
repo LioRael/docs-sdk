@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Check runtime requirements, package versions and the framework boundary before installing."
 ---
 

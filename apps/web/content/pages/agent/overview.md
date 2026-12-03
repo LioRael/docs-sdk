@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Give a coding agent the project, the installed documentation and a verifiable outcome."
 ---
 

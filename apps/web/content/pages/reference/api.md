@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose a public module and inspect declarations generated from the installed packages."
 ---
 

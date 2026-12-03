@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Declare context keys, isolate preview state, and select editions or resource variants with explicit grants."
 ---
 

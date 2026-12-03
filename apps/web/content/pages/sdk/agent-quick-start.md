@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Ask an agent to read and verify a section from an exact publication or installed package export."
 ---
 

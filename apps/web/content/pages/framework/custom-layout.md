@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Compose article, navigation and reading regions while keeping routes and sessions in your application."
 ---
 

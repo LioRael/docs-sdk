@@ -1,5 +1,8 @@
 {
-  "title": "Reference",
+  "title": {
+    "en": "Reference",
+    "zh-CN": "参考"
+  },
   "pages": [
     "api",
     "metadata-api",

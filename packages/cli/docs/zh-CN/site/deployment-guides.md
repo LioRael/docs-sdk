@@ -6,7 +6,7 @@
 
 ## API 手册
 
-将 OpenAPI 文档纳入项目输入，根据其中的操作生成 API 参考。单独编写身份验证和首次请求指南，并在指南中引用稳定的操作 ID。需要展示 API 请求时，可将[交互式 API 参考示例](https://github.com/LioRael/docs-sdk/tree/main/examples/api-client)接到受控的端点上。示例应使用可丢弃的数据和经过服务端验证的凭据。生成配置见[生成参考文档](../../framework/generation.md)。
+将 OpenAPI 文档纳入项目输入，根据其中的操作生成 API 参考。单独编写身份验证和首次请求指南，并在指南中引用稳定的操作 ID。需要展示 API 请求时，可将[交互式 API 参考示例](https://github.com/LioRael/docs-sdk/tree/main/examples/api-client)接到受控的端点上。示例应使用可丢弃的数据和经过服务端验证的凭据。生成配置见[生成参考文档](../framework/generation.md)。
 
 ## 多语言手册
 

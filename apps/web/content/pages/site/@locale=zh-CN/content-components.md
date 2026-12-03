@@ -5,7 +5,7 @@ description: "为操作步骤、可选方案、参考资料和媒体选用内容
 
 # 使用内容组件
 
-如果文章需要分步说明、可对比的示例或媒体文字稿，可以编写 MDX 页面。组件语法描述的内容可以投影到 HTML、Markdown 和搜索索引中。支持的字面量属性和子元素结构见[内容语法参考](/reference/syntax/)。
+如果文章需要分步说明、可对比的示例或媒体文字稿，可以编写 MDX 页面。组件语法描述的内容可以投影到 HTML、Markdown 和搜索索引中。支持的字面量属性和子元素结构见[内容语法参考](/zh-CN/reference/syntax/)。
 
 ```mdx
 <Steps>
@@ -44,6 +44,6 @@ description: "为操作步骤、可选方案、参考资料和媒体选用内容
 
 ## 选择内容组件或界面组件
 
-如果文章组件需要浏览器视图，用 `defineComponent` 注册它，并提供 Markdown 投影。把浏览器入口放入[岛组件](/framework/rendering/#mount-a-small-island)。如果应用已经负责界面并需要组合自己的[内容原语](/framework/content-primitives/)，可以使用原生渲染器。
+如果文章组件需要浏览器视图，用 `defineComponent` 注册它，并提供 Markdown 投影。把浏览器入口放入[岛组件](/zh-CN/framework/rendering/#mount-a-small-island)。如果应用已经负责界面并需要组合自己的[内容原语](/zh-CN/framework/content-primitives/)，可以使用原生渲染器。
 
-添加组件后检查文章的投影。代码示例在 Markdown 中应保持可读，读者无需播放媒体也能打开文字稿。有关各输出目标如何报告内容损失，见[投影指南](/sdk/content-model/#project-and-review-losses)。
+添加组件后检查文章的投影。代码示例在 Markdown 中应保持可读，读者无需播放媒体也能打开文字稿。有关各输出目标如何报告内容损失，见[投影指南](/zh-CN/sdk/content-model/#project-and-review-losses)。

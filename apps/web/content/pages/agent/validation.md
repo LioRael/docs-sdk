@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Verify the reader-visible result from a local build."
 ---
 

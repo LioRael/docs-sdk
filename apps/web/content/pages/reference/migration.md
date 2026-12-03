@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Preview a Fumadocs migration, preserve old URLs, and apply the files you reviewed."
 ---
 

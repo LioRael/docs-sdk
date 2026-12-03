@@ -28,4 +28,4 @@ export default defineConfig({
 
 运行 `docs translations --locale zh-CN`，查看缺少译文或需要复核的页面。根据报告中的原文核对译文，再将原文修订号写入译文 frontmatter 的 `translatedFrom`。之后运行 `docs check` 就可以发现已落后于原文的译文。
 
-npm 与 Bun 选项卡通常只切换同一篇文档里的命令。可以将它绑定到[阅读偏好](../../framework/rendering.md)，让读者在页面内切换包管理器。
+npm 与 Bun 选项卡通常只切换同一篇文档里的命令。可以将它绑定到[阅读偏好](../framework/rendering.md)，让读者在页面内切换包管理器。

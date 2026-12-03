@@ -1,0 +1,32 @@
+---
+translatedFrom: "c4e9cb89c1c559c4eb2ec52247407fbdea1d473c155bbebfcc6b1b6e7450d623"
+description: "预览 Fumadocs 迁移，保留旧 URL，并应用已复核的文件。"
+---
+
+# 迁移已有手册
+
+从能读取源内容的项目开始。先检查导航元数据、公开 URL 前缀、支持的语言和自定义 MDX 组件。验证发布路由前，先保留原项目。
+
+```sh
+docs migrate fumadocs content/docs --source-base /docs --scope handbook --preview
+```
+
+预览会列出页面、计划写入的文件、重定向和带位置的诊断。一页可能依赖暂时无法写入的另一页。解决所报依赖，或为原有托管页面保留可维护的 Markdown 投影。逐一检查代码和自定义 MDX 元素。
+
+## 应用已复核的方案 [#apply-a-reviewed-plan]
+
+使用相同的迁移命令，加上 `--write --expected-plan <planRevision>`，传入预览返回的修订版。保留相同的来源、路由和语言选项。复核已过期时应重新生成方案。检查候选文件，将生成的重定向注册到目标配置。
+
+运行 `docs validate` 和 `docs check`。Site 用 `docs build` 构建，Next 入门项目用 `npm run build`。Next 入门项目会将已发布的重定向载入路由。打开一条旧路由，沿链接进入译文，再验证目标页的一个锚点。同时用浏览器和 `docs context` 读取至少一篇迁移后的页面，以发现缺失的可移植投影。
+
+运行 `docs --help` 查看 CLI 支持的导入器。对于 Mintlify、Docusaurus、Starlight、VitePress、Nextra、GitBook 或 Lenso Docs，到[命令目录](/zh-CN/reference/cli/commands/)核对对应来源模式。格式诊断和映射支持各不相同。先做只读预览，再确认规划器在这个项目中能迁移哪些内容。
+
+## 迁移旧社交分享图设置 [#move-legacy-social-image-settings]
+
+继续用 `site.title` 和 `site.url` 标识项目及部署地址。已有 `site.image` 仍然有效。若想把图片移到内容侧，可将文件放在 `content/og.png`，或在 `content/metadata.ts` 用 `defineMetadata` 声明。需要保留图片现有的公开 URL 时，使用后者。修改面向爬虫的 URL 前，参考[元数据指南](/zh-CN/site/metadata/)，了解自动卡片和当前的公开索引策略。
+
+顶层 `metadata` 字段现在遵循 Metadata API。应用数据可以放在 `meta` 或应用拥有的其他 frontmatter 字段。
+
+## 加载迁移 Skill [#load-a-migration-skill]
+
+CLI 随包的 Skill 包括 `docs-sdk-migrate-fumadocs`、`docs-sdk-migrate-mintlify`、`docs-sdk-migrate-docusaurus`、`docs-sdk-migrate-starlight`、`docs-sdk-migrate-vitepress` 和 `docs-sdk-migrate-nextra`。从项目已安装的 CLI 版本读取 Skill；提供源路径、目标宿主及一条必须继续可用的旧路由。在应用已复核的文件前，先让它返回计划和诊断。

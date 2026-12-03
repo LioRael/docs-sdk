@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Build and consume versioned documentation without depending on a website renderer."
 ---
 
