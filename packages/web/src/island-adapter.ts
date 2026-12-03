@@ -54,3 +54,10 @@ export function readIslandPreview(wrapper: HTMLElement) {
   if (host.dataset.docsSsrMarkup !== islandPreviewFingerprint(host.innerHTML, wrapper.dataset.docsProps ?? "{}")) return
   return { host, adapter: host.dataset.docsSsrAdapter, revision: host.dataset.docsSsrRevision }
 }
+
+/** Request an explicitly manual island from a host control, including across separately bundled host modules. */
+export function activateContentIsland(wrapper: HTMLElement): Promise<void> | undefined {
+  let result: Promise<void> | undefined
+  wrapper.dispatchEvent(new CustomEvent("docs-activate-island", {detail: {respondWith(promise: Promise<void>) { result = promise }}}))
+  return result
+}

@@ -5,7 +5,7 @@ export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-bloc
 export { ThemeSwitcher } from "./appearance.js"
 export { CopyButton, CopyCode } from "./copy.js"
 export { ScrollSpy, useIslands } from "./reading.js"
-export { activateContentIsland, createIslandLoader, defineIslandAdapter, preloadIslandResources } from "@docs-sdk-dev/web/islands"
+export { activateContentIsland, createIslandLoader, defineIslandAdapter } from "@docs-sdk-dev/web/island-adapter"
 export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 export { ContextSurface, useIslandContext, useBoundContext } from "./context.js"
 export { Search, SearchDialog, SectionSearch, type SearchDialogProps, type SectionSearchProps } from "./search.js"

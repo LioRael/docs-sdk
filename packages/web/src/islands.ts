@@ -7,13 +7,6 @@ import { readIslandPreview, type IslandLoader, type IslandMount, type IslandMoun
 
 const claimed = new WeakSet<HTMLElement>()
 
-/** Request an explicitly manual island from a host control, including across separately bundled host modules. */
-export function activateContentIsland(wrapper: HTMLElement): Promise<void> | undefined {
-  let result: Promise<void> | undefined
-  wrapper.dispatchEvent(new CustomEvent("docs-activate-island", {detail: {respondWith(promise: Promise<void>) { result = promise }}}))
-  return result
-}
-
 export type IslandState = "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"
 
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
