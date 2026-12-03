@@ -59,6 +59,7 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
     id: "button-basic",
     source: source.module("examples/button.tsx", { export: "Primary" }),
     markdown: "A **primary** button.",
+    files: ["./examples/button.tsx", "examples/button.tsx"],
   })
   const registry = componentRegistry([], [], "docs.config.ts", [example])
   const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
@@ -72,9 +73,11 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
     registry,
   )
   assert.match(compiled.html, /data-docs-example="examples\/button.tsx"/)
+  assert.deepEqual(example.example.files, ["examples/button.tsx"])
+  assert.match(compiled.html, /data-docs-example-files=/)
   assert.match(compiled.markdown, /A \*\*primary\*\* button/)
   assert.deepEqual(compiled.embeddedExamples, [{ ...example.example, offset: 0 }])
-  assert.match(compiled.html, /<div id="primary-example">/)
+  assert.match(compiled.html, /<div[^>]+\bid="primary-example"[^>]*>/)
   assert.deepEqual(
     compiled.outline?.map(({ anchor, kind }) => [anchor, kind]),
     [["primary-example", "example"]],

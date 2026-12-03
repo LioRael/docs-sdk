@@ -2,7 +2,7 @@
 
 ## 交互预览
 
-Edit the link label and reset it to Read the guide.
+Edit the link label or switch its destination between Hosts and Components.
 
 ## 用法和源码
 

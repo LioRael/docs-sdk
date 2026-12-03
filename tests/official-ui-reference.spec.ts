@@ -22,13 +22,207 @@ test.beforeEach(async ({ page }) => {
   await serveSite(page)
 })
 
+test("the official Navigation Tree has a dedicated, visible example at phone width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + "/zh-CN" + components + "navigation/navigation-tree/")
+  const frame = page.locator("[data-docs-example-frame]")
+  const tree = frame.getByRole("tree", { name: "Component reference example" })
+  await expect(tree).toBeVisible()
+  await expect(frame).toHaveCSS("border-top-style", "solid")
+  await expect(frame.locator("[data-docs-example-fallback]")).toBeHidden()
+  await expect(page.getByRole("button", { name: /运行示例|Run example/ })).toHaveCount(0)
+  const branch = tree.getByRole("treeitem", { name: "Framework", exact: true })
+  await branch.press("ArrowLeft")
+  await expect(branch).toHaveAttribute("aria-expanded", "false")
+  await branch.press("ArrowRight")
+  await expect(branch).toHaveAttribute("aria-expanded", "true")
+})
+
+test("the official Table opens the preview and offers source without props", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + "/zh-CN" + components + "content/table/#interactive-preview")
+  const frame = page.locator("[data-docs-example-frame]")
+  const preview = frame.getByRole("tab", { name: "预览", exact: true })
+  const table = frame.getByRole("table", { name: "Publication files" })
+  await expect(preview).toHaveAttribute("aria-selected", "true")
+  await expect(table).toBeVisible()
+  await expect(frame.getByRole("button", { name: "属性", exact: true })).toHaveCount(0)
+
+  await frame.getByRole("tab", { name: "源码", exact: true }).click()
+  const code = frame.getByRole("tabpanel", { name: "源码", exact: true }).locator("code")
+  await expect(code).toContainText("export function TableExample()")
+  await expect(table).toBeHidden()
+  await preview.click()
+  await expect(table).toBeVisible()
+})
+
+test("the official Playground edits its live example through the shared props panel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + components + "examples/playground/#interactive-preview")
+  const frame = page.locator("[data-docs-example-frame]")
+  await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toBeVisible()
+  const props = frame.getByRole("button", { name: "Props", exact: true })
+  await expect(props).toHaveAttribute("aria-expanded", "false")
+  await props.click()
+  await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open the docs")
+  const link = frame.getByRole("link", { name: "Open the docs", exact: true })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute("href", "/framework/hosts/")
+
+  const destination = frame.getByRole("combobox", { name: "destination", exact: true })
+  await expect(destination).toHaveText("Hosts")
+  const row = frame.locator(".playground-row").filter({
+    has: page.getByRole("combobox", { name: "destination", exact: true }),
+  })
+  const label = row.getByText("destination", { exact: true })
+  const { x: labelX, y: labelY, height: labelHeight } = (await label.boundingBox())!
+  const { x: triggerX, y: triggerY, height: triggerHeight } = (await destination.boundingBox())!
+  expect(triggerX).toBeGreaterThan(labelX)
+  expect(Math.abs(labelY + labelHeight / 2 - (triggerY + triggerHeight / 2))).toBeLessThan(1)
+
+  await destination.press("Enter")
+  const list = page.getByRole("listbox")
+  await expect(list.getByRole("option", { name: "Hosts", exact: true })).toBeVisible()
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await expect(list).toBeHidden()
+  await expect(destination).toHaveText("Components")
+  await expect(link).toHaveAttribute("href", "/framework/components/")
+  await frame.getByRole("button", { name: "Reset props", exact: true }).click()
+  await expect(destination).toHaveText("Hosts")
+  await expect(frame.getByRole("link", { name: "Read the guide", exact: true })).toHaveAttribute(
+    "href",
+    "/framework/hosts/",
+  )
+})
+
+test("the official prop select fills its inline cell and opens over its selected value", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto(base + components + "examples/playground/#interactive-preview")
+  const frame = page.locator("[data-docs-example-frame]")
+  await frame.getByRole("button", { name: "Props", exact: true }).click()
+  const trigger = frame.getByRole("combobox", { name: "destination", exact: true })
+  const triggerBounds = (await trigger.boundingBox())!
+  const cellBounds = (await frame
+    .locator(".playground-prop-value")
+    .filter({
+      has: page.getByRole("combobox", { name: "destination", exact: true }),
+    })
+    .boundingBox())!
+  await expect(trigger).toHaveCSS("border-top-width", "0px")
+  await expect(trigger).toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+  expect(triggerBounds.width).toBeGreaterThanOrEqual(cellBounds.width - 1)
+  expect(triggerBounds.height).toBe(cellBounds.height)
+
+  const list = page.getByRole("listbox", { name: "destination", exact: true })
+  for (const [current, next] of [
+    ["Hosts", "Components"],
+    ["Components", "Hosts"],
+  ] as const) {
+    await trigger.click()
+    const selected = list.getByRole("option", { name: current, selected: true, exact: true })
+    await expect(selected).toBeVisible()
+    const value = trigger.locator("[data-slot=select-value]")
+    const item = selected.locator("[data-slot=select-item-text]")
+    await expect
+      .poll(async () => {
+        const a = (await value.boundingBox())!
+        const b = (await item.boundingBox())!
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+      })
+      .toBeLessThan(1)
+    await list.getByRole("option", { name: next, exact: true }).click()
+    await expect(trigger).toHaveText(next)
+  }
+})
+
+test("the official Steps example switches between its live preview and actual source", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + "/zh-CN" + components + "content/steps/#interactive-preview")
+  const frame = page.locator("[data-docs-example-frame]")
+  const list = frame.getByRole("list")
+  const toolbar = frame.locator(".playground-toolbar")
+  const preview = toolbar.getByRole("tab", { name: "预览", exact: true })
+  const code = toolbar.getByRole("tab", { name: "源码", exact: true })
+  const props = toolbar.getByRole("button", { name: "属性", exact: true })
+  const reset = toolbar.getByRole("button", { name: "重置属性", exact: true })
+  const start = frame.getByRole("spinbutton", { name: "start", exact: true })
+  const firstTitle = frame.getByRole("textbox", { name: "firstTitle", exact: true })
+
+  await expect(preview).toHaveAttribute("aria-selected", "true")
+  await expect(list).toBeVisible()
+  await expect(list).toHaveAttribute("start", "1")
+  await expect(list.getByText("Capture", { exact: true })).toBeVisible()
+  await expect(props).toHaveAttribute("aria-expanded", "false")
+  await expect(start).toBeHidden()
+  await props.click()
+  const rows = frame.locator(".playground-row")
+  await expect(rows).toHaveCount(2)
+  for (const row of await rows.all()) {
+    const { label, input, right } = await row.evaluate((element) => {
+      const label = element.querySelector(".playground-prop-name")!.getBoundingClientRect()
+      const input = element.querySelector("input")!.getBoundingClientRect()
+      return {
+        label: label.toJSON(),
+        input: input.toJSON(),
+        right: element.getBoundingClientRect().right,
+      }
+    })
+    expect(input.left).toBeGreaterThanOrEqual(label.right - 1)
+    expect(input.top).toBeLessThan(label.bottom)
+    expect(input.right).toBeLessThanOrEqual(right + 1)
+  }
+  await start.fill("4")
+  await firstTitle.fill("Inspect")
+  await expect(list).toHaveAttribute("start", "4")
+  await expect(list.getByText("Inspect", { exact: true })).toBeVisible()
+
+  await preview.press("ArrowRight")
+  await expect(code).toBeFocused()
+  await expect(list).toBeVisible()
+  await code.press("Enter")
+  await expect(code).toHaveAttribute("aria-selected", "true")
+  await expect(list).toBeHidden()
+  await expect(start).toBeHidden()
+  const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
+  await expect(source.locator("code")).toContainText("export function StepsExample")
+  await expect(source.locator("code")).toContainText(
+    "<Steps.Root start={Math.trunc(props.start ?? 1)}>",
+  )
+  await source.getByRole("button", { name: "复制", exact: true }).click()
+  await expect(source.getByRole("button", { name: "已复制", exact: true })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await source.locator("code").textContent(),
+  )
+
+  await props.click()
+  await expect(preview).toHaveAttribute("aria-selected", "true")
+  await expect(list).toBeVisible()
+  await expect(start).toHaveValue("4")
+  await expect(firstTitle).toHaveValue("Inspect")
+  await reset.click()
+  await expect(list).toHaveAttribute("start", "1")
+  await expect(list.getByText("Capture", { exact: true })).toBeVisible()
+  await props.click()
+  await expect(list).toBeVisible()
+})
+
 test("the Code Block copies exact source and preserves collapsed and selected state", async ({
   context,
   page,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.goto(base + codeBlock)
-  await page.getByRole("button", { name: "Run framework-code-block example" }).click()
   const demo = page.locator(".framework-demo")
   await expect(demo.locator("figcaption")).toContainText("retention.ts")
   const toggle = demo.getByRole("button", { name: "Toggle code visibility" })
@@ -64,6 +258,14 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await expect(author).toHaveAttribute("aria-selected", "true")
   await expect(demo.getByRole("tabpanel")).toContainText("Edit a source page")
 
+  const frame = page.locator("[data-docs-example-frame]")
+  await frame.getByRole("tab", { name: "Code", exact: true }).click()
+  await expect(
+    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
+  ).toBeVisible()
+  await frame.getByRole("tab", { name: "Preview", exact: true }).click()
+  await expect(author).toHaveAttribute("aria-selected", "true")
+
   await page.getByRole("tab", { name: "Next.js", exact: true }).click()
   await expect(page).toHaveURL(/ctx\.framework=next/)
   await expect(reader).toHaveAttribute("aria-selected", "true")
@@ -75,7 +277,6 @@ test("feedback reports authorization, pending, rejection and a successful retry"
   page,
 }) => {
   await page.goto(base + components + "reading/feedback/")
-  await page.getByRole("button", { name: "Run framework-feedback example" }).click()
   const demo = page.locator(".framework-demo")
   await expect(demo.getByRole("button", { name: "Report another page" })).toBeDisabled()
   const reject = demo.getByRole("checkbox", { name: "Reject writes" })
@@ -96,7 +297,6 @@ test("search behavior reads the published index and exposes its real transitions
   page,
 }) => {
   await page.goto(base + "/framework/behaviors/search/#createsearchstore")
-  await page.getByRole("button", { name: "Run framework-search-trace example" }).click()
   const demo = page.locator(".framework-demo")
   await demo.getByRole("textbox", { name: "Search the current publication" }).fill("code block")
   const trace = demo.getByLabel("Search event trace")
@@ -116,14 +316,12 @@ test("request preview reads the real manifest and a media preview restores focus
   page,
 }) => {
   await page.goto(base + components + "references/api-request/")
-  await page.getByRole("button", { name: "Run framework-api-request example" }).click()
   const demo = page.locator(".framework-demo")
   await demo.getByRole("button", { name: "Read manifest" }).click()
   await expect(demo.locator("output")).toContainText("200")
   await expect(demo.locator("pre")).toContainText("schemaVersion")
 
   await page.goto(base + components + "disclosure/media-zoom/")
-  await page.getByRole("button", { name: "Run framework-media-zoom example" }).click()
   const trigger = page.getByRole("button", { name: "Enlarge app icon" })
   await trigger.click()
   await expect(page.getByRole("dialog", { name: "Docs SDK app icon" })).toBeVisible()
@@ -163,19 +361,25 @@ test("the document and resource previews load data from the published revision",
   page,
 }) => {
   await page.goto(base + components + "document/document-content/")
-  await page.getByRole("button", { name: "Run framework-document example" }).click()
   const document = page.locator(".framework-demo")
   await expect(document.getByRole("heading", { name: "Compose content primitives" })).toBeVisible()
   await expect(document.getByText(/Use published content for the body/)).toBeVisible()
 
   await page.goto(base + "/zh-CN" + components + "document/document-content/")
-  await page.getByRole("button", { name: /framework-document/ }).click()
   await expect(document.getByRole("heading", { name: "组合内容基础部件" })).toBeVisible()
   await expect(document.getByText(/文档正文应使用已发布的内容/)).toBeVisible()
 
   await page.goto(base + components + "examples/resource-preview/#interactive-preview")
   const version = page.getByLabel("Published resource version")
   await expect(version).toHaveText(/Schema version \d+ · \d+ published documents/)
+  const frame = page.locator("[data-docs-example-frame]").filter({ has: version })
+  await expect(frame.getByRole("button", { name: "Props", exact: true })).toHaveCount(0)
+  await frame.getByRole("tab", { name: "Code", exact: true }).click()
+  await expect(
+    frame.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
+  ).toContainText("Published resource version")
+  await frame.getByRole("tab", { name: "Preview", exact: true }).click()
+  await expect(version).toBeVisible()
 })
 
 test("the official site shows Twoslash types and leaves page actions disabled", async ({

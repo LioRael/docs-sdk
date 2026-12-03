@@ -437,8 +437,7 @@ section {
   margin-top: 0.1rem;
 }
 pre,
-table,
-.example:not(:empty) {
+table {
   border: var(--docs-shape-divider-width) solid var(--line);
   border-radius: var(--docs-shape-panel-radius);
 }
@@ -518,19 +517,35 @@ td {
 tr:last-child td {
   border: 0;
 }
-.example:not(:empty) {
-  padding: 0.75rem;
-  margin-top: 1rem;
+[data-docs-example-frame]:not(:empty) {
+  --docs-example-inset: clamp(1rem, 4vw, 1.5rem);
+  min-inline-size: 0;
+  margin-block: 1.25rem;
+  padding: var(--docs-example-inset);
+  border: var(--docs-shape-divider-width) solid var(--line);
+  border-radius: max(0.75rem, var(--docs-shape-panel-radius));
+  background: var(--subtle);
 }
-.example button {
+[data-docs-example-frame] > [data-docs-example-fallback] {
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+}
+[data-docs-example-frame] > [data-docs-example-fallback] > :first-child {
+  margin-block-start: 0;
+}
+[data-docs-example-frame]:has(
+    > [data-docs-example-name]:not([data-docs-example-variants])
+      :is([data-docs-example-ready], [data-docs-mounted])
+  )
+  > [data-docs-example-fallback] {
+  display: none;
+}
+.example :where(.example-body button) {
   background: var(--subtle);
   border: var(--docs-shape-divider-width) solid var(--line);
   border-radius: 6px;
   padding: 0.35rem 0.75rem;
   cursor: pointer;
-}
-.example-body {
-  padding: 1rem 0.35rem 0.25rem;
 }
 .callout {
   border-left: 2px solid var(--accent);
@@ -760,8 +775,114 @@ tr:last-child td {
   }
 }
 
-/* The props playground: one row per prop, generated from the component's prop facts. UI SDK parts are unstyled; these
-   rules follow their data-slot and state attributes. */
+[data-docs-example-frame]:has(.example-playground) {
+  padding: 0;
+  border-radius: var(--docs-shape-panel-radius);
+  background: color-mix(in srgb, var(--bg) 72%, var(--subtle));
+}
+[data-docs-example-frame]:has(.example-playground) > [data-docs-example-fallback] {
+  padding: var(--docs-example-inset) var(--docs-example-inset) 0;
+}
+[data-docs-example-frame]:has(> [data-docs-example-variants] .example-playground) {
+  border: 0;
+  background: transparent;
+}
+[data-docs-example-frame]:has(> [data-docs-example-variants] .example-playground)
+  > [data-docs-example-fallback] {
+  padding: 0;
+}
+[data-docs-example-frame] > [data-docs-example-variants] .example-playground {
+  min-inline-size: 0;
+  border: var(--docs-shape-divider-width) solid var(--line);
+  border-radius: var(--docs-shape-panel-radius);
+  background: color-mix(in srgb, var(--bg) 72%, var(--subtle));
+}
+.playground-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border-block-end: var(--docs-shape-divider-width) solid var(--line);
+}
+.playground-views {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-end: auto;
+}
+.playground-toolbar:has(.playground-views) {
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+.playground-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.125rem;
+  padding: 0.25rem 0.625rem;
+  border: var(--docs-shape-divider-width) solid transparent;
+  border-radius: var(--docs-shape-panel-radius);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+  cursor: pointer;
+}
+.playground-tool[aria-expanded="true"],
+.playground-tool[data-selected] {
+  border-color: var(--control);
+  background: var(--subtle);
+  color: var(--fg);
+}
+.playground-tool.playground-reset {
+  padding-inline: 0.375rem;
+}
+@media (hover: hover) {
+  .playground-tool:hover {
+    background: var(--subtle);
+    color: var(--fg);
+  }
+}
+.example-playground .example-body {
+  padding: var(--docs-example-inset);
+}
+.example-playground .playground-code {
+  margin: 0;
+  min-inline-size: 0;
+}
+.example-playground .playground-code > figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem var(--docs-example-inset);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-block-end: var(--docs-shape-divider-width) solid var(--line);
+  color: var(--muted);
+  font: var(--docs-typography-small-size)/1.4 var(--docs-typography-code);
+  overflow-wrap: anywhere;
+}
+.playground-code pre {
+  margin: 0;
+  max-block-size: 28rem;
+  padding: var(--docs-example-inset);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.playground-code-status {
+  margin: 0;
+  padding: var(--docs-example-inset);
+}
+.playground-panel {
+  border-block-start: var(--docs-shape-divider-width) solid var(--line);
+  background: color-mix(in srgb, var(--subtle) 55%, var(--bg));
+}
+/* The standalone React playground also uses these fieldset and reset styles. */
 .playground-controls {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -778,6 +899,86 @@ tr:last-child td {
   font-weight: 600;
   color: var(--muted);
 }
+.playground-panel .playground-controls {
+  display: block;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.playground-controls > .playground-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  align-items: stretch;
+  min-block-size: 2.625rem;
+}
+.playground-row + .playground-row {
+  border-block-start: var(--docs-shape-divider-width) solid var(--line);
+}
+.playground-prop-name {
+  align-self: center;
+  min-inline-size: 0;
+  padding: 0.5rem var(--docs-example-inset);
+  font-family: var(--docs-typography-code);
+  overflow-wrap: anywhere;
+}
+.playground-prop-value {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  border-inline-start: var(--docs-shape-divider-width) solid var(--line);
+  background: var(--bg);
+}
+.playground-row:last-child .playground-prop-value {
+  border-end-end-radius: var(--docs-shape-panel-radius);
+}
+.playground-prop-value > [data-slot="switch"] {
+  margin-inline: 0.75rem;
+}
+.playground-controls .playground-prop-value > :is(input, .playground-select-trigger) {
+  align-self: stretch;
+  inline-size: 100%;
+  max-inline-size: none;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.playground-controls .playground-prop-value > :is(input, .playground-select-trigger):focus-visible {
+  outline-offset: -2px;
+}
+.playground-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.playground-controls .playground-select-trigger:hover {
+  background: var(--subtle);
+}
+.playground-select-trigger [data-slot="select-value"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.playground-select-trigger::after {
+  flex: none;
+}
+.playground-controls > .playground-reset {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 0.25rem;
+  padding: 0.3rem 0.8rem;
+  border: var(--docs-shape-divider-width) solid var(--line);
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+}
 .playground-controls .control,
 .playground-controls [data-slot="select"] {
   display: contents;
@@ -787,23 +988,29 @@ tr:last-child td {
 .playground-controls [data-slot="select-label"] {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--fg);
+  overflow-wrap: anywhere;
 }
 .playground-controls input,
-.playground-controls [data-slot="select-trigger"] {
+.playground-controls [data-slot="select-trigger"]:not(.playground-select-trigger) {
   width: 100%;
+  min-inline-size: 0;
   min-height: 2rem;
   padding: 0 0.6rem;
   border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--docs-shape-panel-radius);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
   text-align: start;
 }
+.playground-controls input[type="number"] {
+  max-inline-size: 7rem;
+}
 .playground-controls input:focus-visible,
 .playground-controls [data-slot="select-trigger"]:focus-visible,
 .playground-controls [data-slot="switch"]:focus-visible,
-.playground-reset:focus-visible {
+.playground-controls > .playground-reset:focus-visible,
+.playground-tool:focus-visible {
   outline: 2px solid var(--docs-color-focus);
   outline-offset: 2px;
 }
@@ -914,16 +1121,6 @@ tr:last-child td {
 [data-slot="select-item"][data-selected] {
   color: var(--accent);
   font-weight: 600;
-}
-.playground-reset {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-top: 0.25rem;
-  padding: 0.3rem 0.8rem;
-  border: var(--docs-shape-divider-width) solid var(--line);
-  border-radius: 999px;
-  background: none;
-  cursor: pointer;
 }
 
 .prose [data-docs-accordions] [data-slot="accordion-trigger"] {
@@ -1149,6 +1346,9 @@ tr:last-child td {
 .docs-header-menu {
   position: relative;
   flex: none;
+}
+
+:is(.docs-header-menu, .playground-select-panel) {
   --docs-header-menu-surface: light-dark(oklch(1 0 0), oklch(0.205 0 0));
   --docs-header-menu-hover: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
   --docs-header-menu-text: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
@@ -1189,7 +1389,7 @@ tr:last-child td {
   display: none;
 }
 
-.docs-header-menu-trigger::after {
+:is(.docs-header-menu-trigger, .playground-select-trigger)::after {
   content: "";
   inline-size: 6px;
   block-size: 6px;
@@ -1199,12 +1399,16 @@ tr:last-child td {
   rotate: 45deg;
 }
 
-:is(details[open] > .docs-header-menu-trigger, .docs-header-menu-trigger[data-open])::after {
+:is(
+  details[open] > .docs-header-menu-trigger,
+  .docs-header-menu-trigger[data-open],
+  .playground-select-trigger[data-open]
+)::after {
   translate: 0 1px;
   rotate: 225deg;
 }
 
-.docs-header-menu .docs-header-menu-panel {
+:is(.docs-header-menu .docs-header-menu-panel, .playground-select-panel) {
   box-sizing: border-box;
   min-inline-size: 176px;
   max-inline-size: calc(100vw - 16px);
@@ -1231,7 +1435,7 @@ tr:last-child td {
   gap: 0;
 }
 
-.docs-header-menu .docs-header-menu-link {
+:is(.docs-header-menu .docs-header-menu-link, .playground-select-option) {
   position: relative;
   display: flex;
   align-items: center;
@@ -1244,15 +1448,29 @@ tr:last-child td {
   text-decoration: none;
 }
 
-.docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible) {
+:is(
+  .docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible),
+  .playground-select-option[data-highlighted]
+) {
   background: var(--docs-header-menu-hover);
+}
+
+.playground-select-panel .playground-select-option {
+  padding-inline-start: calc(0.75rem - 5px);
+}
+
+.playground-select-panel {
+  min-inline-size: min(max(176px, var(--anchor-width, 0px)), calc(100vw - 16px));
 }
 
 .docs-header-menu .docs-header-menu-link[aria-current] {
   text-decoration: none;
 }
 
-.docs-header-menu .docs-header-menu-link[aria-current]::after {
+:is(
+  .docs-header-menu .docs-header-menu-link[aria-current],
+  .playground-select-option[aria-selected="true"]
+)::after {
   content: "";
   position: absolute;
   inset-inline-end: 10px;

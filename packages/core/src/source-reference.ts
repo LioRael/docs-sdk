@@ -217,6 +217,8 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
   verify?: ExampleVerification
   id: string
   source: string | ModuleSource
+  /** Project-relative files readers can inspect alongside the running example. */
+  files?: readonly string[]
   propsSchema?: import("./schema.js").PortableSchema<any, any>
   initialProps?: Record<string, string | number | boolean>
   execution?: { framework: "solid" | "react" | "vue" | "svelte" }
@@ -281,6 +283,7 @@ export function defineExample(
       ? source.module(definition.source, { export: "default" })
       : definition.source
   const framework = definition.execution?.framework
+  const files = definition.files?.map(localPath)
   let controls = definition.controls
   if (definition.propsSchema) {
     const properties = definition.propsSchema.jsonSchema.properties
@@ -330,6 +333,7 @@ export function defineExample(
       ...(framework && framework !== "solid" && { framework }),
       source: module.path,
       export: module.export,
+      ...(files?.length && { files: [...new Set(files)] }),
       ...(context && { context }),
       ...(controls && { controls }),
     },

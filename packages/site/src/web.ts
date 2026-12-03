@@ -203,11 +203,14 @@ export const withWeb: WithWeb = async (
         components,
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
-        exampleSources: declaredExamples.flatMap(
-          (asset) =>
-            asset.variants
-              ?.filter((variant) => !variant.resource)
-              .flatMap((variant) => variant.files ?? [variant.source]) ?? [],
+        exampleSources: declaredExamples.flatMap((asset) =>
+          asset.variants
+            ? asset.variants
+                .filter((variant) => !variant.resource)
+                .flatMap((variant) => variant.files ?? [variant.source])
+            : asset.resource
+              ? []
+              : (asset.files ?? []),
         ),
         local: {
           layout: snapshot.files.has("site/layout.tsx"),

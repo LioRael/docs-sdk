@@ -61,9 +61,6 @@ test("a shared reading context selects runnable examples and follows navigation 
       "https://guide.example/guide/play/",
     )
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Play")
-    const run = page.getByRole("button", { name: /^Run .* example$/ })
-    await expect(run).toHaveCount(1)
-    await run.click()
     await expect(page.getByText("Running legacy API")).toBeVisible()
     expect(loaded).toEqual(["legacy"])
     await page.getByRole("link", { name: "Inspect this page" }).click()
@@ -90,20 +87,16 @@ test("a shared reading context selects runnable examples and follows navigation 
     await page.goto(
       new URL("/guide/play/?ctx.version=v2&ctx.product=cloud&pm=npm", server.url).href,
     )
-    await expect(run).toHaveCount(1)
-    await run.click()
     await expect(page.getByText("Running current API")).toBeVisible()
     expect(loaded).toEqual(["legacy", "current"])
     await page.getByRole("tab", { name: "Bun", exact: true }).click()
-    await expect(run).toHaveCount(0)
     await expect(page.getByText("Running current API")).toHaveCount(0)
     await page.getByRole("tab", { name: "npm", exact: true }).click()
-    await expect(run).toHaveCount(1)
+    await expect(page.getByText("Running current API")).toBeVisible()
     await page.goto(
       new URL("/guide/play/?ctx.version=v2&ctx.product=desktop&pm=npm", server.url).href,
     )
     await expect(page.getByText(/This example requires/)).toHaveCount(2)
-    await expect(run).toHaveCount(0)
     expect(loaded).toEqual(["legacy", "current"])
     const output = resolve(root, "dist/site")
     const manifest: Manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8"))

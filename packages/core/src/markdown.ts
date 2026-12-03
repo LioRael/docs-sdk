@@ -196,11 +196,12 @@ const componentHtml = {
       return {
         type: "element",
         tagName,
-        properties: index === undefined ? {} : { dataDocsOutlineIndex: index },
+        properties: {
+          dataDocsExampleFrame: "",
+          ...(index === undefined ? {} : { dataDocsOutlineIndex: index }),
+        },
         children: [
-          ...(example.variants
-            ? [{ type: "element", tagName, properties: { dataDocsExampleFallback: "" }, children }]
-            : children),
+          { type: "element", tagName, properties: { dataDocsExampleFallback: "" }, children },
           {
             type: "element",
             tagName,
@@ -214,6 +215,8 @@ const componentHtml = {
               dataDocsExample: example.source,
               dataDocsExampleName: example.id,
               dataDocsExampleExport: example.export,
+              dataDocsExampleFiles:
+                !example.variants && example.files && JSON.stringify(example.files),
               dataDocsExampleContext: JSON.stringify(example.projectionContext ?? example.context),
               dataDocsControls: example.controls && JSON.stringify(example.controls),
             },
@@ -335,12 +338,14 @@ const html = unified()
         "dataDocsExample",
         "dataDocsExampleName",
         "dataDocsExampleExport",
+        "dataDocsExampleFiles",
         "dataDocsExampleIsland",
         "dataDocsExampleContext",
         "dataDocsExampleVariants",
         "dataDocsExampleGroupFallback",
         "dataDocsExampleScope",
         "dataDocsExampleFallback",
+        "dataDocsExampleFrame",
         "dataDocsControls",
         "dataDocsComponent",
         "dataDocsType",

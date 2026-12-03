@@ -61,8 +61,6 @@ test("MDX and template examples load the named exports and dispose each framewor
           await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
       }
       for (const framework of frameworks) {
-        if (framework === "solid")
-          await page.getByRole("button", { name: "Run solid-counter example" }).click()
         const label = framework === "react" && route === routes[1] ? "react-template" : framework
         const counter = page.getByRole("button", { name: label + " 0", exact: true })
         await counter.scrollIntoViewIfNeeded()
@@ -79,7 +77,6 @@ test("MDX and template examples load the named exports and dispose each framewor
             document.documentElement.removeAttribute("data-disposed-" + kind)
         }, frameworks)
         await page.getByRole("tab", { name: "Bun", exact: true }).click()
-        await page.getByRole("button", { name: "Run solid-counter example" }).click()
         for (const framework of frameworks)
           await expect(
             page.getByRole("button", { name: framework + " 0", exact: true }),
@@ -111,8 +108,8 @@ test("MDX and template examples load the named exports and dispose each framewor
       await offlinePage.close()
     }
     await page.goto(new URL("/guide/playground/", server.url).href)
-    await page.getByRole("button", { name: "Run controlled example" }).click()
     await expect(page.getByRole("button", { name: "First 0" })).toBeVisible()
+    await page.getByRole("button", { name: "Props", exact: true }).click()
     await page.getByRole("textbox", { name: "label" }).fill("Second")
     await expect(page.getByRole("button", { name: "Second 0" })).toBeVisible()
     await page.locator(".playground-reset").click()
@@ -199,15 +196,21 @@ test("one registered example selects its native module and matching source acros
       expect(
         first.filter((script) => script.url.toLowerCase().includes(fw + "-islands")),
       ).toHaveLength(0)
-    await page.getByText("site/react.tsx", { exact: true }).click()
-    await expect(page.locator("details[open] code")).toContainText("export function Counter(")
+    await page.getByRole("tab", { name: "Code", exact: true }).click()
+    await expect(page.getByText("react.tsx", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
+    ).toContainText("export function Counter(")
     await page.getByRole("combobox", { name: "framework" }).selectOption("vue")
     await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
     await expect(page.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
     await expect(page.getByText("Portable variant for react.", { exact: true })).toHaveCount(0)
-    await page.getByText("site/vue.vue", { exact: true }).click()
-    await expect(page.locator("details[open] code")).toContainText("export const Counter")
+    await page.getByRole("tab", { name: "Code", exact: true }).click()
+    await expect(page.getByText("vue.vue", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
+    ).toContainText("export const Counter")
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
     for (const route of ["/guide/compare/", "/guide/scopes/", "/reference/compare/"]) {
       await staticPage.goto(address(route))
@@ -232,8 +235,11 @@ test("one registered example selects its native module and matching source acros
     await expect(
       page.getByRole("button", { name: "Copied bun add widgets", exact: true }),
     ).toBeVisible()
-    await page.getByText("site/profile-example.ts", { exact: true }).click()
-    await expect(page.locator("details[open] code")).toContainText("bun add widgets")
+    await page.getByRole("tab", { name: "Code", exact: true }).click()
+    await expect(page.getByText("profile-example.ts", { exact: true })).toBeVisible()
+    await expect(
+      page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
+    ).toContainText("bun add widgets")
     await expect(
       page.locator('link[rel="stylesheet"][href*="resource-assets/interactive/"]'),
     ).toHaveCount(1)

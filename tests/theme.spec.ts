@@ -427,6 +427,7 @@ export default {
     await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0)
     const preview = page.locator(".doc-preview-surface")
     await expect(preview.getByText("Before publishing", { exact: true })).toBeVisible()
+    await preview.getByRole("button", { name: "Props", exact: true }).click()
     await preview.getByRole("textbox", { name: "title", exact: true }).fill("Check publication")
     await expect(preview.getByText("Check publication", { exact: true })).toBeVisible()
     await preview.getByRole("button", { name: "Reset props" }).click()

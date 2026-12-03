@@ -133,10 +133,6 @@ test("one component handbook discovers, publishes, traces and maintains its edit
     await page.goto(new URL(pageFor("button").route, server.url).href)
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     for (const framework of ["Solid", "React"]) {
-      const run = page.getByRole("button", {
-        name: "Run " + framework.toLowerCase() + "-button example",
-      })
-      if (framework === "Solid") await run.click()
       const demo = page.getByRole("button", { name: framework + " count 0" })
       await demo.scrollIntoViewIfNeeded()
       await demo.click()

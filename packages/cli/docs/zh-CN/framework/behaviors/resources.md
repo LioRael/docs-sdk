@@ -4,7 +4,7 @@
 
 从 `@docs-sdk-dev/web/playground` 导入。提供 getter 返回示例的源码、导出和控件声明。`values()` 读取当前状态，`serverSnapshot()` 捕获初始值，`set(name, value)` 按控件声明校验值，`reset()` 重新读取默认值。未知控件、非有限数值和未列出的选项会被拒绝。订阅状态变化，并在卸载示例时清理监听器。Solid 的 `createPlaygroundBehavior` 和 React 的 `usePlaygroundBehavior` 提供相应适配。
 
-Edit the link label and reset it to Read the guide.
+Edit the link label or switch its destination between Hosts and Components.
 
 ## createApiRequestBehavior
 

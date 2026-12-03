@@ -4,7 +4,7 @@
 
 Import from `@docs-sdk-dev/web/playground`. Supply a getter for the example's source, export and control declarations. `values()` reads the current state, `serverSnapshot()` captures initial values, `set(name, value)` validates against the declared control, and `reset()` rereads the defaults. Unknown controls, nonfinite numbers and unlisted select choices are rejected. Subscribe to state changes and dispose the listener when the example unmounts. Solid's `createPlaygroundBehavior` and React's `usePlaygroundBehavior` adapt the store.
 
-Edit the link label and reset it to Read the guide.
+Edit the link label or switch its destination between Hosts and Components.
 
 ## createApiRequestBehavior
 

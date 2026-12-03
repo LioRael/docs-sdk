@@ -98,8 +98,10 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   await page.goto(origin + "/framework/components/disclosure/tabs/")
+  const example = page.locator("main [data-docs-example-frame]")
+  await example.getByRole("tab", { name: "Code", exact: true }).click()
   await expect(
-    page.locator("main details > summary").filter({ hasText: "controls.solid.tsx" }),
+    example.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
   ).toBeVisible()
   await menu.click()
   await expect(menu).toHaveAttribute("aria-expanded", "true")

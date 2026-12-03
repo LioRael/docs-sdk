@@ -371,6 +371,7 @@ async function checkRender(
       if (
         !example.resource &&
         (!example.framework || example.controls) &&
+        !(await host.evaluate((node) => node.closest("[data-docs-example-frame]") !== null)) &&
         (await page.locator("html").getAttribute("data-docs-preset")) !== "fumadocs"
       ) {
         await (await host.waitForSelector("button[aria-expanded]")).click()
