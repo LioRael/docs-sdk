@@ -1,0 +1,25 @@
+tests/interrupted-publication.test.ts
+  s_3431c88dbb6dee::t_af8f317e2b5e43 17,89
+tests/isolated-build.test.ts
+  s_3431c88dbb6dee::t_48c96271ed286e 119,149,159
+tests/mcp-client.test.ts
+  s_3431c88dbb6dee::t_5f61b4b9a8d7ae 13
+tests/page-assembly-cache.test.ts
+  s_3431c88dbb6dee::t_221f2aef3c4636 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a782e7c5d5973cbd5341370cc0cfc4758146f507",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
