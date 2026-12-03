@@ -78,7 +78,13 @@ export function projectContent(
   }
 }
 
-export { content, createContent, defineContentType, type ContentOutlineContribution, type ContentType } from "./content-registry.js"
+export {
+  content,
+  createContent,
+  defineContentType,
+  type ContentOutlineContribution,
+  type ContentType,
+} from "./content-registry.js"
 
 type ProjectionTarget = "markdown" | "html" | "search"
 type ResolvedContent = Parameters<typeof projectContent>[0]

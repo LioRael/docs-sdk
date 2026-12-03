@@ -81,14 +81,14 @@ export function createContextBridge(
   }
   bridge.observeSelectors = (ids, publish) =>
     root.observe((context) => {
-    const values: Record<string, string> = {}
-    for (const id of ids) {
-      if (!keys.has(id)) continue
-      const value = context.get(id)
-      if (typeof value === "string") values[id] = value
-    }
-    return values
-  }, publish)
+      const values: Record<string, string> = {}
+      for (const id of ids) {
+        if (!keys.has(id)) continue
+        const value = context.get(id)
+        if (typeof value === "string") values[id] = value
+      }
+      return values
+    }, publish)
   return { root, bridge }
 }
 
@@ -96,23 +96,33 @@ export function contextParameter(key: string) {
   return key === "packageManager" ? "pm" : "ctx." + key
 }
 
-export function contextChoice(context: ContextController, key: string): import("./choices.js").ChoiceSource {
+export function contextChoice(
+  context: ContextController,
+  key: string,
+): import("./choices.js").ChoiceSource {
   return {
     current() {
       const value = context.get(key)
       return typeof value === "string" ? value : undefined
     },
-    available: value => context.options(key)?.includes(value) ?? false,
-    select: value => context.set(key, value),
-    subscribe: listener => context.subscribe(key, listener),
+    available: (value) => context.options(key)?.includes(value) ?? false,
+    select: (value) => context.set(key, value),
+    subscribe: (listener) => context.subscribe(key, listener),
   }
 }
 
-export function observeBoundCase(context: ContextController, when: Readonly<Record<string, string>>, publish: (active: boolean) => void) {
+export function observeBoundCase(
+  context: ContextController,
+  when: Readonly<Record<string, string>>,
+  publish: (active: boolean) => void,
+) {
   const entries = Object.entries(when)
-  return context.observe(read => entries.every(([key, value]) => read.get(key) === value), publish)
+  return context.observe(
+    (read) => entries.every(([key, value]) => read.get(key) === value),
+    publish,
+  )
 }
 
 export function variantContextKeys(variants: readonly { context: Record<string, string> }[]) {
-  return [...new Set(variants.flatMap(variant => Object.keys(variant.context)))]
+  return [...new Set(variants.flatMap((variant) => Object.keys(variant.context)))]
 }

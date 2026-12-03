@@ -52,9 +52,9 @@ function ResourceIsland({
     const lifetime = new AbortController()
     void fetch(url(resource.source), { signal: lifetime.signal })
       .then((response) => {
-      if (!response.ok) throw new Error("Source unavailable.")
-      return response.text()
-    })
+        if (!response.ok) throw new Error("Source unavailable.")
+        return response.text()
+      })
       .then(
         (text) => {
           if (!lifetime.signal.aborted) setSource(text)

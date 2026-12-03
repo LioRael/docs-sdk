@@ -1,17 +1,41 @@
 "use client"
 
 import { createElement, useMemo, useSyncExternalStore, type ReactNode } from "react"
-import { Select, SelectContent, SelectItem, SelectList, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectList,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select"
 import type { ContentScope } from "@docs-sdk-dev/core"
 import type { ContextController } from "@docs-sdk-dev/core/context"
-import { englishEditionText, type EditionSwitcher, type EditionText, type Manifest } from "@docs-sdk-dev/core/reader"
-import { contextDimensionChoices, createDimensionBehavior, createDimensionSelectModel, editionSelectChoices, navigateToEdition,
-  type DimensionSelectChoice } from "@docs-sdk-dev/web/dimension"
+import {
+  englishEditionText,
+  type EditionSwitcher,
+  type EditionText,
+  type Manifest,
+} from "@docs-sdk-dev/core/reader"
+import {
+  contextDimensionChoices,
+  createDimensionBehavior,
+  createDimensionSelectModel,
+  editionSelectChoices,
+  navigateToEdition,
+  type DimensionSelectChoice,
+} from "@docs-sdk-dev/web/dimension"
 import { useBoundContext } from "./context.js"
 import { DimensionSwitcher } from "./dimension-switcher.js"
 import { useContextValue } from "./runtime.js"
 
-export { createDimensionBehavior, createDimensionSelectModel, editionSelectChoices, navigateToEdition, type DimensionSelectChoice } from "@docs-sdk-dev/web/dimension"
+export {
+  createDimensionBehavior,
+  createDimensionSelectModel,
+  editionSelectChoices,
+  navigateToEdition,
+  type DimensionSelectChoice,
+} from "@docs-sdk-dev/web/dimension"
 export { DimensionSwitcher } from "./dimension-switcher.js"
 
 type DimensionBehavior = ReturnType<typeof createDimensionBehavior>
@@ -20,21 +44,36 @@ export function useDimensionBehavior(manifest: Manifest) {
   return useMemo(() => createDimensionBehavior(manifest), [manifest])
 }
 
-export function DimensionSelect({ label, choices, select }: {
+export function DimensionSelect({
+  label,
+  choices,
+  select,
+}: {
   label: string
   choices: readonly DimensionSelectChoice[]
   select(value: string): void
 }): ReactNode {
   const model = useMemo(() => createDimensionSelectModel(choices), [choices])
-  return createElement(Select<string>, {
-    items: model.items, value: model.value,
-    onValueChange(value: string | null) { model.select(value, select) },
-  },
-  createElement(SelectTrigger, { "aria-label": label }, createElement(SelectValue)),
-  createElement(SelectContent, null, createElement(SelectList)))
+  return createElement(
+    Select<string>,
+    {
+      items: model.items,
+      value: model.value,
+      onValueChange(value: string | null) {
+        model.select(value, select)
+      },
+    },
+    createElement(SelectTrigger, { "aria-label": label }, createElement(SelectValue)),
+    createElement(SelectContent, null, createElement(SelectList)),
+  )
 }
 
-export function DimensionPicker({ dimension, label, text, navigate }: {
+export function DimensionPicker({
+  dimension,
+  label,
+  text,
+  navigate,
+}: {
   dimension: EditionSwitcher
   label: string
   text?: EditionText
@@ -42,11 +81,20 @@ export function DimensionPicker({ dimension, label, text, navigate }: {
 }): ReactNode {
   const choices = useMemo(() => editionSelectChoices(dimension, text), [dimension, text])
   return createElement(DimensionSelect, {
-    label, choices, select: value => navigateToEdition(dimension, value, navigate),
+    label,
+    choices,
+    select: (value) => navigateToEdition(dimension, value, navigate),
   })
 }
 
-export function DocumentDimensionPicker({ behavior, document, dimension, label, text = englishEditionText, navigate }: {
+export function DocumentDimensionPicker({
+  behavior,
+  document,
+  dimension,
+  label,
+  text = englishEditionText,
+  navigate,
+}: {
   behavior: DimensionBehavior
   document: Manifest["documents"][number]
   dimension: string
@@ -55,10 +103,18 @@ export function DocumentDimensionPicker({ behavior, document, dimension, label, 
   navigate(route: string): void
 }): ReactNode {
   const revision = useSyncExternalStore(behavior.subscribe, behavior.revision, behavior.revision)
-  const choices = useMemo(() => behavior.pickerChoices(document, dimension, text), [behavior, document, dimension, text, revision])
+  const choices = useMemo(
+    () => behavior.pickerChoices(document, dimension, text),
+    [behavior, document, dimension, text, revision],
+  )
   if (!choices.length) return null
-  return createElement(DimensionSelect, { label: label ?? text.dimension(dimension), choices,
-    select: value => { behavior.select(document, dimension, value, navigate) } })
+  return createElement(DimensionSelect, {
+    label: label ?? text.dimension(dimension),
+    choices,
+    select: (value) => {
+      behavior.select(document, dimension, value, navigate)
+    },
+  })
 }
 
 type ContextDimensionProps = {
@@ -67,24 +123,42 @@ type ContextDimensionProps = {
   valueLabel?(value: string): string
 }
 
-export function ContextDimensionPicker({ context, name, label, valueLabel, initialValue }: ContextDimensionProps & {
+export function ContextDimensionPicker({
+  context,
+  name,
+  label,
+  valueLabel,
+  initialValue,
+}: ContextDimensionProps & {
   context: ContextController
   initialValue: string
 }): ReactNode {
   const value = useContextValue(context, name, initialValue)
   const choices = contextDimensionChoices(context, name, value, valueLabel)
   if (!choices.length) return null
-  return createElement(DimensionSelect, { label, choices, select: value => context.set(name, value) })
+  return createElement(DimensionSelect, {
+    label,
+    choices,
+    select: (value) => context.set(name, value),
+  })
 }
 
-export function BoundDimensionPicker({ grant, scope, fallback, initialValue, ...props }: ContextDimensionProps & {
+export function BoundDimensionPicker({
+  grant,
+  scope,
+  fallback,
+  initialValue,
+  ...props
+}: ContextDimensionProps & {
   grant: string
   scope?: ContentScope
   initialValue: string
   fallback?: ReactNode
 }): ReactNode {
   const context = useBoundContext(grant, scope)
-  return context?.canSet?.(props.name) ? createElement(ContextDimensionPicker, { context, initialValue, ...props }) : fallback
+  return context?.canSet?.(props.name)
+    ? createElement(ContextDimensionPicker, { context, initialValue, ...props })
+    : fallback
 }
 
 export const DimensionSelectParts: {
@@ -94,7 +168,14 @@ export const DimensionSelectParts: {
   Content: typeof SelectContent
   Options: typeof SelectList
   Option: typeof SelectItem
-} = { Root: Select, Trigger: SelectTrigger, Value: SelectValue, Content: SelectContent, Options: SelectList, Option: SelectItem }
+} = {
+  Root: Select,
+  Trigger: SelectTrigger,
+  Value: SelectValue,
+  Content: SelectContent,
+  Options: SelectList,
+  Option: SelectItem,
+}
 
 export const Dimension: {
   Picker: typeof DimensionPicker
@@ -104,5 +185,12 @@ export const Dimension: {
   BoundPicker: typeof BoundDimensionPicker
   Switcher: typeof DimensionSwitcher
   Parts: typeof DimensionSelectParts
-} = { Picker: DimensionPicker, Select: DimensionSelect, DocumentPicker: DocumentDimensionPicker, ContextPicker: ContextDimensionPicker,
-  BoundPicker: BoundDimensionPicker, Switcher: DimensionSwitcher, Parts: DimensionSelectParts }
+} = {
+  Picker: DimensionPicker,
+  Select: DimensionSelect,
+  DocumentPicker: DocumentDimensionPicker,
+  ContextPicker: ContextDimensionPicker,
+  BoundPicker: BoundDimensionPicker,
+  Switcher: DimensionSwitcher,
+  Parts: DimensionSelectParts,
+}

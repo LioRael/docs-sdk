@@ -115,10 +115,10 @@ function walkDenied(nodes: Record<string, Node>, initial: Iterable<string>) {
   const callers = new Map<string, string[]>()
   for (const [id, node] of Object.entries(nodes))
     for (const dependency of node.needs ?? []) {
-    const waiting = callers.get(dependency) ?? []
-    waiting.push(id)
-    callers.set(dependency, waiting)
-  }
+      const waiting = callers.get(dependency) ?? []
+      waiting.push(id)
+      callers.set(dependency, waiting)
+    }
   const denied = new Set(initial)
   for (const id of denied) for (const caller of callers.get(id) ?? []) denied.add(caller)
   return denied
@@ -302,13 +302,13 @@ export function planAccessView(
   }
   for (const aliases of options.assetAliases ?? [])
     for (const path of aliases) {
-    const id = assetNodes[path]
+      const id = assetNodes[path]
       if (id)
         depend(
           id,
           aliases.flatMap((alias) => assetNodes[alias] ?? []),
         )
-  }
+    }
 
   const aliases = new Map(redirects.map((value) => [value.from, value]))
   const siteUrl = (options.url && URL.parse(options.url)) || undefined
@@ -344,7 +344,7 @@ export function planAccessView(
           ? (target(action.href, document.route) ?? null)
           : null,
       )
-  }
+    }
 
   function sources(id: string, list: Iterable<string>, document?: number) {
     for (const source of list) {
@@ -403,12 +403,12 @@ export function planAccessView(
         ...(named.get(relation.source) ?? []),
         ...(factIDs.get(relation.source) ?? []),
       ]
-    const context = relation.targetContext && { [relation.target]: [relation.targetContext] }
-    for (const { node, children, context: edition } of targets)
-      if (!relation.sourceContext || contextKey(relation.sourceContext) === contextKey(edition)) {
-        for (const child of children ?? [node]) derived(child, [relation.target], context)
-      }
-  }
+      const context = relation.targetContext && { [relation.target]: [relation.targetContext] }
+      for (const { node, children, context: edition } of targets)
+        if (!relation.sourceContext || contextKey(relation.sourceContext) === contextKey(edition)) {
+          for (const child of children ?? [node]) derived(child, [relation.target], context)
+        }
+    }
 
   const assetUses = new Map<string, Set<string>>()
   function useAsset(block: string, asset: string) {
@@ -420,34 +420,34 @@ export function planAccessView(
   documents.forEach((document, i) =>
     document.sections.forEach((section, j) => {
       sources(sectionNode(i, j), section.generation?.inputs.map((input) => input.source) ?? [], i)
-    section.artifacts.forEach((artifact, k) => {
-      const block = blockNode(i, j, k)
+      section.artifacts.forEach((artifact, k) => {
+        const block = blockNode(i, j, k)
         sources(
           block,
           artifact.provenance.map((item) => item.source),
           i,
         )
-      derived(block, artifact.derivedFrom ?? [], artifact.dependencyContexts)
+        derived(block, artifact.derivedFrom ?? [], artifact.dependencyContexts)
         for (const example of [artifact.example, ...(artifact.embeddedExamples ?? [])]) {
-        for (const variant of example?.variants ?? (example ? [example] : [])) {
-          if (!variant.resource) continue
-          const entry = variant.resource.entry.replace(/^\//, "")
-          const prefix = "/" + entry.split("/").slice(0, 3).join("/") + "/"
-          for (const [path, id] of Object.entries(assetNodes))
-            if (path.startsWith(prefix)) useAsset(block, id)
+          for (const variant of example?.variants ?? (example ? [example] : [])) {
+            if (!variant.resource) continue
+            const entry = variant.resource.entry.replace(/^\//, "")
+            const prefix = "/" + entry.split("/").slice(0, 3).join("/") + "/"
+            for (const [path, id] of Object.entries(assetNodes))
+              if (path.startsWith(prefix)) useAsset(block, id)
+          }
         }
-      }
-      for (const link of artifact.links ?? []) {
+        for (const link of artifact.links ?? []) {
           for (const base of i === 0 && link.image && !link.url.startsWith("/")
             ? [document.route, "/"]
             : [document.route]) {
-          const dependency = target(link.url, base)
-          if (!dependency) continue
-          if (dependency.startsWith("asset:")) useAsset(block, dependency)
-          else depend(block, [dependency])
+            const dependency = target(link.url, base)
+            if (!dependency) continue
+            if (dependency.startsWith("asset:")) useAsset(block, dependency)
+            else depend(block, [dependency])
+          }
         }
-      }
-    })
+      })
     }),
   )
 
@@ -497,17 +497,17 @@ export function planAccessView(
   documents.forEach((document, i) =>
     document.sections.forEach((section, j) =>
       section.artifacts.forEach((artifact, k) => {
-    if (!denied.has(blockNode(i, j, k))) return
+        if (!denied.has(blockNode(i, j, k))) return
         for (const island of artifact.islands ?? [])
           if (!island.packageModule) privateSources.add(island.module)
         for (const example of [artifact.example, ...(artifact.embeddedExamples ?? [])]) {
-      if (!example) continue
-      for (const variant of example.variants ?? [example]) {
-        privateSources.add(variant.source)
-        for (const source of variant.files ?? []) privateSources.add(source)
-        if (variant.controls) privateSources.add(variant.controls.source)
-      }
-    }
+          if (!example) continue
+          for (const variant of example.variants ?? [example]) {
+            privateSources.add(variant.source)
+            for (const source of variant.files ?? []) privateSources.add(source)
+            if (variant.controls) privateSources.add(variant.controls.source)
+          }
+        }
       }),
     ),
   )
@@ -576,7 +576,7 @@ function allowedView(
       .get(id)
       ?.some((variant) =>
         exact
-    ? contextKey(variant) === contextKey(exact)
+          ? contextKey(variant) === contextKey(exact)
           : Object.entries(variant).every(
               ([dimension, value]) =>
                 !Object.hasOwn(context, dimension) || context[dimension] === value,
@@ -606,7 +606,8 @@ function allowedView(
       gatedReferences = new Set(plan.facts.map(({ entity }) => entity.id))
       for (const document of documents) {
         gatedReferences.add(documentEntityId(document.identity))
-        for (const section of document.sections) gatedReferences.add(sectionEntityId(document.identity, section.id))
+        for (const section of document.sections)
+          gatedReferences.add(sectionEntityId(document.identity, section.id))
       }
     }
     return !gatedReferences.has(reference) || letsRead(reference, context)
@@ -651,15 +652,18 @@ function allowedView(
         },
       ]
     })
-    if (parts.some(section => section.artifacts.some(artifact => artifact.outline?.length))) {
+    if (parts.some((section) => section.artifacts.some((artifact) => artifact.outline?.length))) {
       const visibleAnchors = new Set(pageAnchors({ ...document, sections: parts }))
-      for (const section of parts) for (const artifact of section.artifacts) {
-        if (!artifact.outline) continue
-        artifact.outline = artifact.outline.map(({ parent, reference, ...entry }) => ({ ...entry,
-          ...(parent && visibleAnchors.has(parent) && { parent }),
-          ...(reference && visibleReference(reference, document.identity.dimensions) && { reference }),
-        }))
-      }
+      for (const section of parts)
+        for (const artifact of section.artifacts) {
+          if (!artifact.outline) continue
+          artifact.outline = artifact.outline.map(({ parent, reference, ...entry }) => ({
+            ...entry,
+            ...(parent && visibleAnchors.has(parent) && { parent }),
+            ...(reference &&
+              visibleReference(reference, document.identity.dimensions) && { reference }),
+          }))
+        }
     }
     const actions = plan.actions?.[document.key]
     const metadata =
@@ -756,18 +760,18 @@ function viewDimensions(plan: AccessViewPlan, documents: readonly Document[]) {
   function values(name: string, within: readonly Document[]) {
     return new Set(
       within.flatMap((document) => {
-      const value = document.identity.dimensions[name]
-      return value === undefined ? [] : [value]
+        const value = document.identity.dimensions[name]
+        return value === undefined ? [] : [value]
       }),
     )
   }
   function choices(axes: DimensionDefinitions, within: readonly Document[]): DimensionDefinitions {
     return Object.fromEntries(
       Object.entries(axes).flatMap(([name, axis]) => {
-      if (axis.kind === "preference") return [[name, axis]]
-      const allowed = values(name, within)
-      if (!allowed.size) return []
-      const { default: preferred, fallback, values: declared, ...presentation } = axis
+        if (axis.kind === "preference") return [[name, axis]]
+        const allowed = values(name, within)
+        if (!allowed.size) return []
+        const { default: preferred, fallback, values: declared, ...presentation } = axis
         const available = declared?.filter((value) => allowed.has(value))
         return [
           [
@@ -833,7 +837,7 @@ function viewDimensions(plan: AccessViewPlan, documents: readonly Document[]) {
       ...(visibleLocales?.length && { locales: visibleLocales }),
       ...(defaultLocale &&
         localeChoices.has(defaultLocale) && { defaultLocale, fallbackToDefaultLocale }),
-    ...(defaultVersion && versionChoices.has(defaultVersion) && { defaultVersion }),
+      ...(defaultVersion && versionChoices.has(defaultVersion) && { defaultVersion }),
       ...(entry && documents.some((document) => document.identity.id === entry) && { entry }),
       ...(profiles && {
         profiles: Object.fromEntries(
@@ -847,10 +851,10 @@ function viewDimensions(plan: AccessViewPlan, documents: readonly Document[]) {
             const allow = Object.fromEntries(
               Object.entries(rule.allow).flatMap(([name, values]) => {
                 const compatible = values.filter((value) => allows(name, value))
-        return compatible.length ? [[name, compatible]] : []
+                return compatible.length ? [[name, compatible]] : []
               }),
             )
-      return Object.keys(allow).length ? [{ ...rule, allow }] : []
+            return Object.keys(allow).length ? [{ ...rule, allow }] : []
           }),
       }),
     },

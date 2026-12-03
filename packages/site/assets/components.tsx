@@ -21,7 +21,7 @@ const solidRuntime: ComponentIslandRuntime = {
       update: (value: Record<string, unknown>) => setValues(() => value),
     })
   },
-        }
+}
 
 const registry: Record<string, IslandLoader> = Object.fromEntries(
   Object.entries(components).map(([name, island]) => [

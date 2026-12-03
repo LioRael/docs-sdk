@@ -13,12 +13,12 @@ test("bound panels project an authorized finite context and retain nested read r
     bind: pm,
     items: ({ context }) =>
       context.options(pm).map((manager) => ({
-          value: manager,
-          label: "<" + manager + ">",
+        value: manager,
+        label: "<" + manager + ">",
         content: content.code(
           value.compute("install", { parts: [manager, pkg, value.context("framework")] }),
         ),
-        })),
+      })),
   })
   const compile = async (read: string[], write: string[]) => {
     const compiler = createCompiler(
@@ -26,16 +26,16 @@ test("bound panels project an authorized finite context and retain nested read r
       undefined,
       undefined,
       {
-      contextBridge: {
+        contextBridge: {
           keys: [pm, { id: "framework", default: "react", values: ["react", "vue"] }],
-        grants: { Tabs: { read, write } },
-      },
-      values: {
-        context: { pm: "npm", framework: "react" },
-        data: { package: "<foo>" },
+          grants: { Tabs: { read, write } },
+        },
+        values: {
+          context: { pm: "npm", framework: "react" },
+          data: { package: "<foo>" },
           computed: {
             install: ({ args }) => ({ value: (args as { parts: string[] }).parts.join(" ") }),
-      },
+          },
         },
       },
     )
@@ -101,13 +101,13 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
         content: content.paragraph(String(read(value.param("unit")))),
       })),
   })
-  const compile=async (grants:Record<string,{read:string[];write?:string[]}>)=>{
+  const compile = async (grants: Record<string, { read: string[]; write?: string[] }>) => {
     const compiler = createCompiler(
       async () => ({ text: "", revision: "r" }),
       undefined,
       undefined,
       {
-      contextBridge:{keys:[{id:"pm",default:"npm",values:["npm","bun"]}],grants},
+        contextBridge: { keys: [{ id: "pm", default: "npm", values: ["npm", "bun"] }], grants },
         values: {
           data: { name: "Button" },
           resources: { demo: { label: "starter" } },
@@ -124,11 +124,11 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
       parts: [projection, tabs],
     })
   }
-  const grants={Dynamic:{read:["pm"]},Tabs:{read:["pm"],write:["pm"]}}
-  const doc=await compile(grants)
-  const [dynamic,picker]=doc.sections[0]!.artifacts
-  assert.match(dynamic!.markdown,/npm Button starter px/)
-  assert.match(dynamic!.html,/bun Button starter px/)
+  const grants = { Dynamic: { read: ["pm"] }, Tabs: { read: ["pm"], write: ["pm"] } }
+  const doc = await compile(grants)
+  const [dynamic, picker] = doc.sections[0]!.artifacts
+  assert.match(dynamic!.markdown, /npm Button starter px/)
+  assert.match(dynamic!.html, /bun Button starter px/)
   assert.ok(dynamic!.valueReads?.some((r) => r.ref.kind === "resource" && r.ref.key === "demo"))
   assert.ok(picker!.valueReads?.some((r) => r.ref.kind === "param" && r.ref.key === "unit"))
   await assert.rejects(compile({ ...grants, Dynamic: { read: [] } }), {
@@ -136,15 +136,19 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
   })
 })
 
-
 test("content tab groups share authorized choices and synchronize bound cases", () => {
   assert.equal(contentTabValue(0, "Bun", { install: true }), "bun")
   assert.equal(contentTabValue(1, "Keyboard", { preference: "input" }), "Keyboard")
   assert.equal(contentTabValue(2, "Details", {}), "2")
   assert.equal(contentTabValue(2, "Details", { value: "details" }), "details")
-  const root = createContextStore([{ id: "runtime", default: "node", values: ["node", "bun", "deno"] }])
+  const root = createContextStore([
+    { id: "runtime", default: "node", values: ["node", "bun", "deno"] },
+  ])
   const bridge = root.bridge({ read: ["runtime"], write: ["runtime"] })
-  const panels = [{ value: "node", label: "Node" }, { value: "bun", label: "Bun" }]
+  const panels = [
+    { value: "node", label: "Node" },
+    { value: "bun", label: "Bun" },
+  ]
   const source = contextChoice(bridge, "runtime")
   const tabs = createContentTabsModel(panels, source)!
   assert.equal(createContentTabsModel([...panels, panels[0]!], source), undefined)
@@ -153,7 +157,7 @@ test("content tab groups share authorized choices and synchronize bound cases", 
   const selected: (string | null)[] = []
   const visible: boolean[] = []
   const unsubscribe = tabs.subscribe!(() => selected.push(tabs.selected()))
-  const unobserve = observeBoundCase(bridge, { runtime: "bun" }, shown => visible.push(shown))
+  const unobserve = observeBoundCase(bridge, { runtime: "bun" }, (shown) => visible.push(shown))
   assert.equal(tabs.select("deno"), false)
   assert.equal(tabs.select("bun"), true)
   root.set("runtime", "deno")

@@ -30,11 +30,11 @@ export function AccessActions(props: {
     auth.logout ? (
       <details class="docs-access-menu">
         <summary>{auth.account.name ?? labels.accessAccount}</summary>
-      <form method="post" action={auth.logout}>
+        <form method="post" action={auth.logout}>
           <Button type="submit" data-agent-confirm={labels.accessSignOut}>
             {labels.accessSignOut}
           </Button>
-      </form>
+        </form>
       </details>
     ) : (
       <span>{auth.account.name ?? labels.accessAccount}</span>
@@ -65,9 +65,9 @@ export function AccessStatus(props: {
         : [auth.upgrade, labels.accessOptions]
   const body = (
     <div class="docs-access-status">
-    <p>{auth.status === "sign-in" ? labels.accessSignInNotice : labels.accessDeniedNotice}</p>
-    {action[0] && <AccessLink href={action[0]} text={action[1]!} />}
-  </div>
+      <p>{auth.status === "sign-in" ? labels.accessSignInNotice : labels.accessDeniedNotice}</p>
+      {action[0] && <AccessLink href={action[0]} text={action[1]!} />}
+    </div>
   )
   return Region ? <Region {...auth}>{body}</Region> : body
 }
@@ -78,7 +78,7 @@ export function AccessSearch(props: {
 }) {
   return (
     <>
-    <form method="get" action="/api/docs/search-page" class="docs-access-search">
+      <form method="get" action="/api/docs/search-page" class="docs-access-search">
         <SearchInput
           type="search"
           name="q"
@@ -87,8 +87,8 @@ export function AccessSearch(props: {
           maxlength={500}
           render={(attributes) => <input {...attributes} value={props.search.query} />}
         />
-      <Button type="submit">{props.labels.search}</Button>
-    </form>
+        <Button type="submit">{props.labels.search}</Button>
+      </form>
       {props.search.results.length > 0 ? (
         <ol class="docs-access-results">
           {props.search.results.map((result) => (
@@ -97,7 +97,7 @@ export function AccessSearch(props: {
                 {result.title}
                 {result.heading && <> · {result.heading}</>}
               </a>
-        <p>{result.snippet}</p>
+              <p>{result.snippet}</p>
             </li>
           ))}
         </ol>
@@ -106,6 +106,6 @@ export function AccessSearch(props: {
           <p>{props.labels.searchNoResults.replace("{query}", props.search.query)}</p>
         )
       )}
-  </>
+    </>
   )
 }

@@ -17,15 +17,21 @@ type ResolvedRootProps = Omit<RootProps, "children"> & {
 }
 
 function article({ trackOutline, children, ...props }: RootProps) {
-  return createElement(Parts.Root, { ...props, ...(trackOutline && { "data-docs-page": "" as const }) },
-    children, trackOutline && createElement(ScrollSpy))
+  return createElement(
+    Parts.Root,
+    { ...props, ...(trackOutline && { "data-docs-page": "" as const }) },
+    children,
+    trackOutline && createElement(ScrollSpy),
+  )
 }
 
 function Root(props: RootProps | ResolvedRootProps) {
   if (!("runtime" in props)) return article(props)
   const { runtime, identity, children, fallback, ...attributes } = props
   const state = resolveDocument(runtime, identity)
-  return state.status === "exact" ? article({ ...attributes, children: children(state) }) : fallback?.(state) ?? null
+  return state.status === "exact"
+    ? article({ ...attributes, children: children(state) })
+    : (fallback?.(state) ?? null)
 }
 
 type ReaderContentProps = {
@@ -38,8 +44,9 @@ type ReaderContentProps = {
 
 async function ReaderContent({ reader, section, missing, onError, render }: ReaderContentProps) {
   let markdown: string | undefined
-  try { markdown = (await reader.read(section))?.markdown }
-  catch (error) {
+  try {
+    markdown = (await reader.read(section))?.markdown
+  } catch (error) {
     if (onError) return onError(error)
     throw error
   }
@@ -48,10 +55,16 @@ async function ReaderContent({ reader, section, missing, onError, render }: Read
 }
 
 function Content(props: ComponentProps<typeof DocumentContent> | ReaderContentProps) {
-  return "reader" in props ? createElement(ReaderContent, props) : createElement(DocumentContent, props)
+  return "reader" in props
+    ? createElement(ReaderContent, props)
+    : createElement(DocumentContent, props)
 }
 
-function Section({ id, children, ...props }: Omit<ComponentProps<typeof DocumentContent>, "section"> & {
+function Section({
+  id,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof DocumentContent>, "section"> & {
   id: string
   children?: ReactNode | ((section: CompiledDocument["sections"][number]) => ReactNode)
 }) {

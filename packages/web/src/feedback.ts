@@ -17,13 +17,16 @@ export function createFeedbackBehavior(host: FeedbackHost) {
     available,
     subscribe(listener: () => void) {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     async send(value: string) {
       if (!available(value)) return false
       update("pending")
-      try { await host.submit(value) }
-      catch {
+      try {
+        await host.submit(value)
+      } catch {
         update("error")
         return false
       }

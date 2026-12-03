@@ -98,13 +98,25 @@ test("an inline search surface shares the SDK request lifecycle across input, fi
   }
 })
 
-test("React composes search filters, result actions, errors and history with the shared store", async ({ page }) => {
+test("React composes search filters, result actions, errors and history with the shared store", async ({
+  page,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/search-react-composed-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
-    await writeFile(resolve(root, "index.html"), '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>')
-    await writeFile(resolve(root, "app.ts"), `
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { createElement as h, StrictMode } from "react"
       import { createRoot } from "react-dom/client"
       import { createAgent } from "@ui-sdk/react/agent"
@@ -138,7 +150,8 @@ test("React composes search filters, result actions, errors and history with the
               h(Button, { onClick: clearHistory }, "Clear searches")) }))
       }
       createRoot(document.querySelector("main")).render(h(StrictMode, null, h(App)));
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     const input = page.getByRole("combobox", { name: "Find pages" })
@@ -154,10 +167,16 @@ test("React composes search filters, result actions, errors and history with the
     await input.fill("error")
     await expect(page.getByRole("status")).toHaveText("Search temporarily unavailable")
     await expect(page.getByText("Nothing matches")).toHaveCount(0)
-    expect(await page.evaluate(async () => {
-      const agent = (window as unknown as { testAgent: ReturnType<typeof import("@ui-sdk/react/agent").createAgent> }).testAgent
-      return (await agent.act({ steps: [{ ref: "French results", action: "press" }] })).ok
-    })).toBe(true)
+    expect(
+      await page.evaluate(async () => {
+        const agent = (
+          window as unknown as {
+            testAgent: ReturnType<typeof import("@ui-sdk/react/agent").createAgent>
+          }
+        ).testAgent
+        return (await agent.act({ steps: [{ ref: "French results", action: "press" }] })).ok
+      }),
+    ).toBe(true)
     await input.fill("guide")
     await expect(page.getByRole("option", { name: "fr/guide" })).toBeVisible()
     await input.press("ArrowDown")
@@ -178,11 +197,23 @@ for (const framework of ["Solid", "React"] as const) {
   test(`${framework} search exposes the same slots and result actions`, async ({ page }) => {
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/section-search-host-"))
-    const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+    const server = await createServer({
+      root,
+      configFile: false,
+      server: { host: "127.0.0.1", port: 0 },
+      logLevel: "error",
+    })
     try {
-      await writeFile(resolve(root, "index.html"), '<!doctype html><title>Custom section search</title><main></main><script type="module" src="/app.ts"></script>')
-      await writeFile(resolve(root, "app.ts"), `
-        ${framework === "Solid" ? `
+      await writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Custom section search</title><main></main><script type="module" src="/app.ts"></script>',
+      )
+      await writeFile(
+        resolve(root, "app.ts"),
+        `
+        ${
+          framework === "Solid"
+            ? `
         import { render } from "@solidjs/web"
         import { createComponent } from "solid-js"
         import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
@@ -195,7 +226,8 @@ for (const framework of ["Solid", "React"] as const) {
           return button
         }
         function mount(props) { render(() => createComponent(SectionSearch, props), document.querySelector("main")) }
-        ` : `
+        `
+            : `
         import { createElement } from "react"
         import { createRoot } from "react-dom/client"
         import { SectionSearch } from "@docs-sdk-dev/react/client"
@@ -203,7 +235,8 @@ for (const framework of ["Solid", "React"] as const) {
         const resultSlot = hit => hit.title + " " + hit.snippet
         const footerSlot = (query, refresh) => createElement("button", { onClick: refresh }, "Refresh")
         function mount(props) { createRoot(document.querySelector("main")).render(createElement(SectionSearch, props)) }
-        `}
+        `
+        }
         let searches = 0
         mount({
           label: "Find sections",
@@ -231,7 +264,8 @@ for (const framework of ["Solid", "React"] as const) {
           },
           navigate(route) { document.body.dataset.route = route },
         })
-      `)
+      `,
+      )
       await server.listen()
       await page.goto(server.resolvedUrls!.local[0]!)
       await expect(page.getByText("Custom input")).toBeVisible()
@@ -267,10 +301,20 @@ for (const framework of ["Solid", "React"] as const) {
 test("Solid connects the same headless search parts to a host backend", async ({ page }) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/search-solid-composed-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
-    await writeFile(resolve(root, "index.html"), '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>')
-    await writeFile(resolve(root, "app.ts"), `
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { createComponent as h, For } from "solid-js"
       import { dynamic, render } from "@solidjs/web"
       import { Search, createSearchBehavior } from "@docs-sdk-dev/solid/search"
@@ -299,7 +343,8 @@ test("Solid connects the same headless search parts to a host backend", async ({
         ] } })
       }
       render(App, document.querySelector("main"))
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     const input = page.getByRole("combobox", { name: "Find guides" })
@@ -319,16 +364,23 @@ test("Solid connects the same headless search parts to a host backend", async ({
   }
 })
 
-test("Solid search hydrates its initial query and leaves the backend idle during SSR", async ({ page }) => {
+test("Solid search hydrates its initial query and leaves the backend idle during SSR", async ({
+  page,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/search-ssr-"))
   const server = await createServer({
-    root, configFile: false, plugins: [solid()], logLevel: "error",
+    root,
+    configFile: false,
+    plugins: [solid()],
+    logLevel: "error",
     ssr: { noExternal: ["@docs-sdk-dev/solid", "@ui-sdk/solid"] },
     server: { host: "127.0.0.1", port: 0 },
   })
   try {
-    await writeFile(resolve(root, "surface.ts"), `
+    await writeFile(
+      resolve(root, "surface.ts"),
+      `
       import { createComponent } from "solid-js"
       import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
       let count = 0
@@ -344,21 +396,28 @@ test("Solid search hydrates its initial query and leaves the backend idle during
           navigate(route) { document.body.dataset.route = route },
         })
       }
-    `)
-    await writeFile(resolve(root, "ssr.ts"), `
+    `,
+    )
+    await writeFile(
+      resolve(root, "ssr.ts"),
+      `
       import { generateHydrationScript, renderToString } from "@solidjs/web"
       import { searches, searchSurface } from "./surface"
       export { searches }
       export const html = '<!doctype html><title>SSR search</title>' + generateHydrationScript() +
         '<main>' + renderToString(searchSurface) + '</main><script type="module" src="/client.ts"></script>'
-    `)
-    await writeFile(resolve(root, "client.ts"), `
+    `,
+    )
+    await writeFile(
+      resolve(root, "client.ts"),
+      `
       import { hydrate } from "@solidjs/web"
       import { searchSurface } from "./surface"
       const original = document.querySelector("input")
       hydrate(searchSurface, document.querySelector("main"))
       document.body.dataset.preservedInput = String(original === document.querySelector("input"))
-    `)
+    `,
+    )
     const { html, searches } = await server.ssrLoadModule("/ssr.ts")
     expect(searches()).toBe(0)
     expect(html).toMatch(/<input[^>]*value="install"/)
@@ -366,7 +425,7 @@ test("Solid search hydrates its initial query and leaves the backend idle during
     await server.listen()
 
     const errors: unknown[] = []
-    page.on("pageerror", error => errors.push(error.message))
+    page.on("pageerror", (error) => errors.push(error.message))
     await page.goto(server.resolvedUrls!.local[0]!)
     const input = page.getByRole("combobox", { name: "Search sections" })
     await expect(input).toHaveValue("install")

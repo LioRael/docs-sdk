@@ -46,23 +46,23 @@ export const copyPrimitive: ReturnType<
     })
     return {
       async copy() {
-      clearTimeout(timer)
-      const id = ++request
-      const { text, copied, failed, feedbackMs = 1500, write } = context.options()
-      let status: CopyStatus
-      try {
-        await (write ? write(text) : navigator.clipboard.writeText(text))
-        status = "copied"
-      } catch {
-        status = "failed"
-      }
-      if (id !== request) return
-      context.store.set({ status })
-      const root = context.element("root")
-      if (root) announce(status === "copied" ? copied : failed, { doc: root.ownerDocument })
-      clearTimeout(timer)
-      timer = setTimeout(reset, feedbackMs)
-  },
+        clearTimeout(timer)
+        const id = ++request
+        const { text, copied, failed, feedbackMs = 1500, write } = context.options()
+        let status: CopyStatus
+        try {
+          await (write ? write(text) : navigator.clipboard.writeText(text))
+          status = "copied"
+        } catch {
+          status = "failed"
+        }
+        if (id !== request) return
+        context.store.set({ status })
+        const root = context.element("root")
+        if (root) announce(status === "copied" ? copied : failed, { doc: root.ownerDocument })
+        clearTimeout(timer)
+        timer = setTimeout(reset, feedbackMs)
+      },
     }
   },
   slots: (slot) => ({

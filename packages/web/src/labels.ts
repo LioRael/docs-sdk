@@ -165,7 +165,7 @@ export function labelsFor(
         )
       if (typeof value !== "string" || !value.trim())
         throw new Error(`site.labels.${key}.${name} must be non-empty text.`)
-  }
+    }
   const language = locale.split("-")[0]!
   return {
     ...englishLabels,
@@ -181,8 +181,13 @@ export const fill = (text: string, values: Record<string, string>) =>
 
 export const editionTextFor = (labels: Labels): EditionText => ({
   ...englishEditionText,
-  dimension: name => name === "version" ? labels.editionVersion : name === "locale" ? labels.editionLocale : englishEditionText.dimension(name),
-  unavailable: value => fill(labels.editionUnavailable, { value }),
+  dimension: (name) =>
+    name === "version"
+      ? labels.editionVersion
+      : name === "locale"
+        ? labels.editionLocale
+        : englishEditionText.dimension(name),
+  unavailable: (value) => fill(labels.editionUnavailable, { value }),
   fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
   allEditions: labels.allEditions,
 })
