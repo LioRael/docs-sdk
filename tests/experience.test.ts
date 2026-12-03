@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
-import test from "node:test"
+import test, { type TestContext } from "node:test"
 import { defineCollection, doc, extendTemplate, legacyPages, packageDoc, include, defineView, defineTemplate, entity, reference } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
@@ -97,11 +97,20 @@ test("publication reads keep their context and reject changed bytes", async t =>
   await assert.rejects(docs.read("guide/start"), { code: "DOCS_ARTIFACT_INTEGRITY" })
 })
 
-test("project templates bind Markdown, MDX and JSON without a collection", async t => {
-  const root = await mkdtemp(join(tmpdir(), "docs-page-template-"))
+async function templateFixture(t: TestContext, prefix: string) {
+  const root = await mkdtemp(join(tmpdir(), prefix))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await mkdir(join(root, "content/templates"), { recursive: true })
-  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await Promise.all([
+    mkdir(join(root, "content/templates"), { recursive: true }),
+    mkdir(join(root, "content/pages/guide"), { recursive: true }),
+    symlink(resolve("node_modules"), join(root, "node_modules"), "dir"),
+    writeFile(join(root, "package.json"), '{"private":true,"type":"module"}'),
+  ])
+  return root
+}
+
+test("project templates bind Markdown, MDX and JSON without a collection", async t => {
+  const root = await templateFixture(t, "docs-page-template-")
   await writeFile(join(root, "content/templates/topic.template.ts"), `import { defineTemplate } from "@docs-sdk-dev/core"
     export default defineTemplate({
       schema: { "~standard": { version: 1, vendor: "fixture", validate(data) {
@@ -206,10 +215,7 @@ test("named template parts and explicit inheritance preserve definition lineage"
 })
 
 test("a convention-discovered template inherits another by typed import", async t => {
-  const root = await mkdtemp(join(tmpdir(), "docs-discovered-template-inheritance-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  await mkdir(join(root, "content/templates"), { recursive: true })
-  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  const root = await templateFixture(t, "docs-discovered-template-inheritance-")
   await writeFile(join(root, "content/templates/base.template.ts"), `
     import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     export default defineTemplate({ sections: { intro: "Welcome", use: "Default guidance" } })
@@ -233,10 +239,8 @@ test("a convention-discovered template inherits another by typed import", async 
 })
 
 test("a discovered collection can import a template that has no explicit ID or source", async t => {
-  const root = await mkdtemp(join(tmpdir(), "docs-discovered-collection-template-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  const root = await templateFixture(t, "docs-discovered-collection-template-")
   await mkdir(join(root, "content/collections"), { recursive: true })
-  await mkdir(join(root, "content/templates"), { recursive: true })
   await writeFile(join(root, "content/templates/release.template.ts"), `
     import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     export default defineTemplate<{ changes: string }>({ sections: { changes: ({ data }) => data.changes } })
