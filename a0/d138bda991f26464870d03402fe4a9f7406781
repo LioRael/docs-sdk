@@ -1,0 +1,27 @@
+packages/core/src/folder-defaults.ts
+  s_3431c88dbb6dee::t_3295b60393fc7c 228-236,277
+packages/node/src/entry-overlays.ts
+  s_3431c88dbb6dee::t_c736e1ae19a6dd 21-22,65-66,160-166
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_60c12c86635807 212-214,598-618
+tests/experience.test.ts
+  s_3431c88dbb6dee::t_3e0cb4e2858985 898,901-909
+tests/workflow-dx.test.ts
+  s_3431c88dbb6dee::t_cb9ce5f3ee0267 200-208,230-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0d138bda991f26464870d03402fe4a9f7406781",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
