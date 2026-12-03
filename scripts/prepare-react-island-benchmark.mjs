@@ -32,6 +32,11 @@ const guide = join(root, "content", "pages", "guide")
 await mkdir(guide, { recursive: true })
 await cp(join(next, "content", "profiles"), join(root, "content", "profiles"), { recursive: true })
 await cp(join(next, "content", "pages", "guide", "profiles.mdx"), join(guide, "profiles.mdx"))
+try {
+  await cp(join(next, "content", "pages", "guide", "profile-variants.mdx"), join(guide, "profile-variants.mdx"))
+} catch (error) {
+  if (error.code !== "ENOENT") throw error
+}
 await writeFile(join(guide, "static.md"), "# Static guide\n\nRead without interactive examples.\n\n[Build profiles](/guide/profiles/)\n")
 // Reuse the exact profile declarations of the Next fixture, including its Context values.
 const config = await readFile(join(next, "docs.config.ts"), "utf8")

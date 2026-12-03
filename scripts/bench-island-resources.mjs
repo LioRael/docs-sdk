@@ -91,6 +91,9 @@ async function measurePair({ target, network, scenario, trial }) {
       }).observe({ type: "event", buffered: true, durationThreshold: 16 })
     }, network)
     page.on("pageerror", error => pageErrors.push(error.message))
+    page.on("console", message => {
+      if (message.type() === "error") pageErrors.push(message.text())
+    })
     page.setDefaultTimeout(30_000)
     cdp.on("Network.requestWillBeSent", ({ requestId, request, timestamp, type, initiator }) =>
       requests.set(requestId, { url: request.url, start: timestamp * 1000, type, initiator: initiator.type }))
