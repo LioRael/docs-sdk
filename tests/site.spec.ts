@@ -377,8 +377,9 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await page.keyboard.press("ControlOrMeta+k")
   const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()
-  await input.fill("zzzz nothing here")
-  await expect(page.getByText("No sections match “zzzz nothing here”.")).toBeVisible()
+  const unmatched = "qzvxjkp wxqjvtz"
+  await input.fill(unmatched)
+  await expect(page.getByText(`No sections match “${unmatched}”.`)).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(input).toBeHidden()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
