@@ -21,6 +21,7 @@ export function defineConnection<
 export interface SourceView {
   dimensionDefinitions?: DimensionDefinitions
   id: string
+  title?: string
   from: SourceInstance<any> | SourceCollection<any>
   where?: Readonly<Record<string, string | number | boolean | null>>
   sortBy?: string

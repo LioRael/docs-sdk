@@ -340,6 +340,7 @@ export async function placeSourceViews(
           viewPage(
             {
               id: view.id,
+              title: view.title,
               route: view.route,
               dimensions,
               dimensionDefinitions: view.dimensionDefinitions,
