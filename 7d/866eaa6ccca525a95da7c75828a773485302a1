@@ -1,0 +1,31 @@
+apps/web/content/extensions/api-modules.ts
+  s_6afc4370c56d54::t_a12d362f43869f 93
+apps/web/content/pages/reference/compatibility.md
+  s_6afc4370c56d54::t_ddc7df5a37e8a7 46-47
+docs/official-documentation-capabilities.json
+  s_6afc4370c56d54::t_ddc7df5a37e8a7 413-418
+packages/cli/docs/index.md
+  s_6afc4370c56d54::t_802b002bfeac62 206
+packages/cli/docs/reference/api/module-index.md
+  s_6afc4370c56d54::t_1ae687774f2481 88
+packages/cli/docs/reference/api/solid-image-zoom.md
+  s_6afc4370c56d54::t_1af79a3b494678 1-11
+packages/cli/docs/reference/compatibility.md
+  s_6afc4370c56d54::t_4ff7751019b161 42-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d866eaa6ccca525a95da7c75828a773485302a1",
+  "prompts": {},
+  "sessions": {
+    "s_6afc4370c56d54": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c1c-f4b1-73d0-9593-f3f30602d205",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
