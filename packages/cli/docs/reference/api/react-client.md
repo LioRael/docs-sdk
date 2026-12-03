@@ -20,6 +20,8 @@ Import from `@docs-sdk-dev/react/client`. Inspect the installed entry’s TypeSc
 
 ### ContextSurface
 
+### ContextSurfaceProps
+
 ### CopyButton
 
 ### CopyCode
@@ -53,6 +55,14 @@ Import from `@docs-sdk-dev/react/client`. Inspect the installed entry’s TypeSc
 ### Outline
 
 ### OutlineLink
+
+### PersistenceProvider
+
+```typescript
+export declare function PersistenceProvider({ adapters, migrations, onError, children, }: PersistenceRegistration & {
+    children: ReactNode;
+}): import("react").FunctionComponentElement<import("react").ProviderProps<PersistenceRegistration | undefined>>;
+```
 
 ### Playground
 

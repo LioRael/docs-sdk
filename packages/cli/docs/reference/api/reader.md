@@ -20,13 +20,23 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### ContextKey
 
+### ContextPersistenceBinding
+
 ### ContextPolicy
 
 ### ContextRead
 
 ### ContextScope
 
+### ContextScopeIdentity
+
+### ContextScopeKind
+
+### ContextScopeOptions
+
 ### ContextStorage
+
+### ContextStoreOptions
 
 ### DerivedContextKey
 
@@ -164,6 +174,32 @@ export interface OutlineView {
 }
 ```
 
+### PersistenceAdapter
+
+### PersistenceAdapterContext
+
+### PersistenceAdapterId
+
+### PersistenceDiagnostic
+
+### PersistenceLegacyKey
+
+### PersistenceMigration
+
+### PersistenceOptions
+
+### PersistencePolicy
+
+### PersistenceRuntime
+
+### PersistenceRuntimeOptions
+
+### PersistenceSlot
+
+### PersistenceSnapshot
+
+Serialized, validated preference records for the initial server and client render.
+
 ### ProjectedOutline
 
 ### ProjectionLoss
@@ -190,6 +226,8 @@ deliberate reduction, such as an interactive example shown as text in Markdown.
 ### PublishedDimensionPolicy
 
 ### PublishedNavigation
+
+### PublishedPersistencePolicy
 
 ### ReadDocumentExport
 
@@ -270,6 +308,8 @@ Read-only context inspection also serves pinned hosts that do not own any mutabl
 ### createDirectoryNavigation
 
 Index directory order and edition variants once, then select the closest routes for a page.
+
+### createPersistenceRuntime
 
 ### createPublicationProjectionCatalog
 
@@ -834,6 +874,8 @@ export declare function defineOutline(view: OutlineDefinition & {
 export declare function defineOutline(view?: OutlineProjection): OutlineProjection;
 ```
 
+### definePersistenceAdapter
+
 ### diffArtifacts
 
 Stable paths, including assets only one publication contains.
@@ -841,6 +883,10 @@ Stable paths, including assets only one publication contains.
 ### dimensionDeclarationsFor
 
 Lift legacy project preferences into the same scoped registry used by new declarations.
+
+### dimensionPersistenceBinding
+
+Address a Context key explicitly bound to this Dimension's semantic selection.
 
 ### doc
 
@@ -2523,6 +2569,12 @@ component and its props share a subject, so one shard answers most questions abo
 ### sharedPageContext
 
 Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages.
+
+### validPersistenceId
+
+Project IDs may also use an installed package's scoped npm name.
+
+### validPersistencePolicy
 
 ### validateContext
 

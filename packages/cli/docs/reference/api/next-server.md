@@ -22,6 +22,8 @@ export declare function createDocs(settings: {
     /** Authorize the current request and return a publication containing only the pages the caller can see. */
     authorizePrivate?(): Awaitable<DocsPublication | null>;
     basePath?: string;
+    /** Resolve an application-owned, verified preference namespace for one request. */
+    persistenceForRequest?(request: Request): Awaitable<Pick<RequestPreferences, "namespace" | "account" | "adapters" | "migrations"> | undefined>;
 }): {
     forRequest: (request: Request) => Promise<{
         manifest: Manifest;
@@ -1137,6 +1139,8 @@ export declare function createDocs(settings: {
         response: typeof privateResponse;
     }>;
     getPage(slug: readonly string[], routeView?: RouteView): Promise<PresentedPage | null>;
+    /** Render a cookie-aware public page without placing its HTML in an ISR cache. */
+    getPageForRequest(slug: readonly string[], request: Request, routeView?: RouteView): Promise<PresentedPage | null>;
     /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
     getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null>;
     getMetadata(slug: readonly string[]): Promise<Metadata>;

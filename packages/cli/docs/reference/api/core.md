@@ -73,11 +73,19 @@ A JSON value, the only kind of prop a page can pass: pages never run code.
 
 ### ContextKey
 
+### ContextPersistenceBinding
+
 ### ContextRead
 
 ### ContextScope
 
+### ContextScopeIdentity
+
+### ContextScopeOptions
+
 ### ContextStorage
+
+### ContextStoreOptions
 
 ### Contract
 
@@ -403,6 +411,30 @@ Serializable policy for a selected view.
 
 A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against.
 
+### PersistenceAdapter
+
+### PersistenceAdapterContext
+
+### PersistenceAdapterId
+
+### PersistenceDiagnostic
+
+### PersistenceLegacyKey
+
+### PersistenceMigration
+
+### PersistenceOptions
+
+### PersistencePolicy
+
+### PersistenceRuntime
+
+### PersistenceRuntimeOptions
+
+### PersistenceSnapshot
+
+Serialized, validated preference records for the initial server and client render.
+
 ### PortableSchema
 
 ### ProjectContext
@@ -452,6 +484,8 @@ Serializable contract explicitly published by a Site host for trusted, direct-DO
 
 ### PublishedNavigation
 
+### PublishedPersistencePolicy
+
 ### ReadSource
 
 ### ReadingPreferences
@@ -459,6 +493,8 @@ Serializable contract explicitly published by a Site host for trusted, direct-DO
 ### Redirect
 
 A URL the site used to serve, and where it now lives: a page route (optionally with a fragment) or an absolute URL.
+
+### RegisteredDimension
 
 ### Relation
 
@@ -747,6 +783,10 @@ A request owns its session and must create a fresh one after authorization chang
 
 ### createContextStore
 
+### createDimensionInspector
+
+Read-only context inspection also serves pinned hosts that do not own any mutable selection state.
+
 ### createEditions
 
 ### createExtractionSession
@@ -766,6 +806,8 @@ Retain parses for only the last successful manifest. Anchors and section titles 
 ### createNavigation
 
 ### createOperationClient
+
+### createPersistenceRuntime
 
 ### createProjectionCache
 
@@ -870,6 +912,8 @@ Raw JSON Schema uses the handler's types. Portable schemas infer both sides of e
 
 ### defineOutline
 
+### definePersistenceAdapter
+
 ### defineTemplate
 
 Declare sections by name, with static content, a callback, or the full section contract.
@@ -897,6 +941,10 @@ such as a helper the project definition imports.
 ### dimensionContext
 
 A page exposes only the finite keys visible at its semantic identity. Existing host grants retain their authority.
+
+### dimensionPersistenceBinding
+
+Address a Context key explicitly bound to this Dimension's semantic selection.
 
 ### discoverPages
 

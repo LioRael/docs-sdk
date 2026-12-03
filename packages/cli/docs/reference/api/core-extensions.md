@@ -23,6 +23,11 @@ export interface Extension {
         id: string;
     })[];
     contexts?: readonly ProjectContext[];
+    /** Runtime adapters for hosts using this registry directly. */
+    persistenceAdapters?: readonly PersistenceAdapter[];
+    persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>;
+    /** Root-relative or package entry modules loaded by the standalone Site host. */
+    persistenceModules?: readonly string[];
     metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[];
     ogTemplates?: readonly import("./og.js").OgTemplateDefinition[];
     ogRenderers?: readonly import("./og.js").OgRendererDefinition[];
@@ -73,6 +78,8 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
     descriptor: {
         ogRenderers?: string[] | undefined;
         ogTemplates?: string[] | undefined;
+        persistenceMigrations?: string[] | undefined;
+        persistenceAdapters?: string[] | undefined;
         metadata?: number | undefined;
         contexts?: string[] | undefined;
         connections?: string[] | undefined;
@@ -140,6 +147,10 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         id: string;
         version: string;
     }[];
+    persistence: {
+        adapters: Extract<Registered<E[number], "persistenceAdapters">, PersistenceAdapter>[];
+        migrations: Record<string, PersistenceMigration>;
+    };
     content: import("./content-registry.js").ContentBuilders<Extract<Declarations<Dependencies<E[number]>, "contentTypes">, ContentType>[]>;
     projections: {
         blocks: Map<string, import("@docs-sdk-dev/reader/composition").BlockProjection>;

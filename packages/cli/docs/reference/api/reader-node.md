@@ -314,7 +314,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "template" | "replacement" | "markdown";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -374,7 +374,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -951,7 +951,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "template" | "replacement" | "markdown";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -1011,7 +1011,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
