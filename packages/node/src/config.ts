@@ -22,6 +22,14 @@ export interface SourceView {
   route?: string
   link?: (record: {id:string; value:any; variant:string}) => {href:string; title:string}
 }
+export type ViewModule = Omit<NonNullable<PageInput["nativeView"]>, "semantic">
+
+/** Render an existing authored document with a trusted native module. */
+export interface PageView {
+  file: string
+  view: ViewModule
+}
+
 export interface ComposedView {
   access?: AccessRule
   scope?: string
@@ -31,11 +39,12 @@ export interface ComposedView {
   route?: string
   dimensions?: Record<string,string>
   content: readonly import("@docs-sdk-dev/core").Content[]
+  view?: ViewModule
 }
 export interface DocsConfig {
   access?: AccessDefinition
   assetAccess?: Readonly<Record<string, AccessRule>>
-  views?: readonly (SourceView | ComposedView)[]
+  views?: readonly (SourceView | ComposedView | PageView)[]
   context?: import("@docs-sdk-dev/core/context").ProjectContext
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
@@ -57,10 +66,15 @@ export interface DocsConfig {
   relations?: readonly RelationContribution[]
   providers?: readonly ContentProvider[]
   /**
-   * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages
-   * without being listed here (see `discoverPages`).
+   * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/pages`.
    */
   pages?: readonly PageInput[];
+  /** Match local project-relative paths; map changes their logical placement under the content root. */
+  pageDiscovery?: {
+    include?: readonly string[]
+    exclude?: readonly string[]
+    map?(input: { file: string; path: string }): string | undefined
+  }
   /**
    * Components MDX pages may use, made with defineComponent: literal props, a required Markdown projection that
    * Markdown, search and agents read, and an optional Solid module the site mounts in its place.

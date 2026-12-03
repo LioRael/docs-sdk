@@ -9,7 +9,7 @@ import { blockLosses, composeContent, composeView } from "@docs-sdk-dev/reader/c
 import type { ComponentRegistry } from "./components.js"
 import { bindingMarkup, compileMarkdown, prepareIncludes, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, projectContentBlocks, type ResolveLink } from "./markdown.js"
 import { DocsError, type AccessOrigin, type Artifact, type Collection, type Content, type Contents, type Document, type Identity,
-  type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
+  type ProjectionLoss, type Provenance, type ReadSource, type SectionOverride, type Template, type TemplateConfig, type Widget } from "./model.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
 import { parsePageFrontmatter } from "./pages.js"
@@ -29,6 +29,8 @@ export interface PageInput {
   file: string
   /** Revision supplied by the producer for a virtual native document. */
   sourceRevision?: string
+  provenance?: readonly Provenance[]
+  nativeView?: Document["nativeView"]
   description?: string
   dimensions?: Record<string, string>
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
@@ -47,6 +49,24 @@ export interface PageInput {
   derivedFrom?: readonly string[]
   /** Ordered producer-side fragments used by an authored document view. */
   parts?: readonly Content[]
+}
+
+function withNativeView(document: Document, { nativeView, file }: Pick<PageInput, "nativeView" | "file">): Document {
+  if (!nativeView) return document
+  const portable = nativeView.semantic || document.sections.some(section => section.artifacts.some(artifact => artifact.markdown.trim()))
+  const first = document.sections.find(section => section.artifacts.length > 0)
+  const [artifact, ...rest] = first?.artifacts ?? []
+  if (!first || !artifact) return { ...document, nativeView }
+  const loss: ProjectionLoss = {
+    kind: "native-view", target: "markdown", severity: portable ? "info" : "warning",
+    source: file, message: portable
+      ? "The native Web view may include presentation and interactions outside the authored projection."
+      : "The native Web view has no portable body or Markdown projection.",
+  }
+  const sections = document.sections.map(section => section === first
+    ? { ...section, artifacts: [{ ...artifact, losses: [...artifact.losses ?? [], loss] }, ...rest] }
+    : section)
+  return { ...document, nativeView, sections }
 }
 
 export const markdown = (text: string, source?: string) => ({ markdown: text, source })
@@ -198,6 +218,11 @@ function routeFor(identity: Identity, slug: string, source: string, style: Route
   if (edition.some(([key, value]) => !identifier.test(key) || !dimensionValue.test(value)))
     invalid("Invalid dimension name or value.", source)
   let prefix = "/" + identity.scope
+  if (placementRoute === "/") {
+    const kept = edition.filter(([key, value]) => style.omit?.[key] !== value)
+    const parts = kept.flatMap(([key, value]) => style.editions === "values" ? [value] : [key, value])
+    return parts.length ? "/" + parts.join("/") + "/" : "/"
+  }
   if (placementRoute !== undefined) {
     const parts = placementRoute.split("/")
     if (parts.shift() !== "" || parts.pop() !== "" || !parts.length || !parts.every(part => identifier.test(part)))
@@ -560,13 +585,14 @@ export function createCompiler(read: ReadSource,
     }
     const projected = projectBlockValues(blocks, values.readValue)
     const losses = projected.flatMap(blockLosses)
-    const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan, renderGroups })
+    const rendered = projectContentBlocks(projected, undefined, page.file, losses, undefined, resolveLink, { renderPlan: options.renderPlan || !!page.nativeView, renderGroups })
     return { ...rendered, ...(values.reads.length && {valueReads:values.reads}), derivedFrom: [...new Set([...dependencies, ...values.entities])], losses: [...rendered.losses, ...losses],
       ...dependencyContexts(exact, [...page.derivedFrom ?? [], ...values.entities]), provenance: [{ source: page.file,
       revision: page.sourceRevision ?? (await read(page.file)).revision, layer: "entry" as const }, ...values.provenance] }
   }
 
   return {
+    withNativeView,
     async page(page: PageInput, facts?: ReturnType<typeof createSemanticReader>): Promise<Document> {
       if (page.meta && ["access", "editionAccess", "sectionAccess"].some(field => Object.hasOwn(page.meta!, field)))
         throw new DocsError("DOCS_ACCESS_INVALID", "Declare access alongside page metadata.", { source: page.file, field: "access" })
@@ -596,9 +622,9 @@ export function createCompiler(read: ReadSource,
           : await fragments({ file: page.file }, origin, "body", 1, raw?.text ?? page.text, undefined, context, bridge, file)
       if (page.git) for (const artifact of artifacts) for (const item of artifact.provenance)
         if (item.source === page.file) Object.assign(item, { git: page.git })
-      return { ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
+      return withNativeView({ ...base, ...(page.git && { provenance: base.provenance.map(item => ({ ...item, git: page.git })) }), ...page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {},
         ...page.references?.length ? { references: page.references } : {}, mode: "markdown", sections: [{ id: "body", artifacts,
-          ...(body.length || raw?.sectionAccess.length ? { access: [...body, ...raw?.sectionAccess ?? []] } : {}) }], omitted: [] }
+          ...(body.length || raw?.sectionAccess.length ? { access: [...body, ...raw?.sectionAccess ?? []] } : {}) }], omitted: [] }, page)
     },
     async collection<Data>(collection: Collection<Data>, entries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: { config?: unknown; definitionRevision: string; authoredSections?: { source: string; sections?: TemplateConfig["sections"] } }): Promise<Document[]> {

@@ -15,6 +15,7 @@ type Anchor = Target & { children: string[] }
 export interface AccessViewPlan {
   nodes: Record<string, Node>
   privateSources: string[]
+  protectedNativeModules?: string[]
   privateAssets: string[]
   dynamicRoutes: string[]
   siteRestricted: boolean
@@ -66,6 +67,7 @@ const docNode = (document: number) => "d:" + document
 const sectionNode = (document: number, section: number) => docNode(document) + "/" + section
 const blockNode = (document: number, section: number, block: number) => sectionNode(document, section) + "/" + block
 const assetNode = (path: string) => "asset:" + path
+const nativeNode = (path: string) => "native:" + path
 const origin = "https://docs.invalid"
 const normalRoute = (path: string) => path.endsWith("/") ? path : path + "/"
 
@@ -313,6 +315,31 @@ export function planAccessView(documents: readonly Document[], options: PlanOpti
     })
   }))
 
+  const ownedFacts = new Map<number, string[]>()
+  for (const { document, node } of facts) if (document !== undefined)
+    ownedFacts.set(document, [...ownedFacts.get(document) ?? [], node])
+
+  const nativeModules = new Set<string>()
+  for (const [index, document] of documents.entries()) {
+    const module = document.nativeView?.module
+    if (!module) continue
+    const id = nativeNode(module)
+    if (!nativeModules.has(module)) {
+      nativeModules.add(module)
+      node(id, [], [publication])
+    }
+    // A native module can render its original authored data. All owners of a shared module must be visible.
+    const page = paths.get(document.route)!
+    depend(id, [page.node, ...page.children, ...ownedFacts.get(index) ?? []])
+    const inputs = new Set([module, ...document.provenance.filter(item => !item.layer || item.layer === "entry").map(item => item.source)])
+    sources(id, inputs)
+    for (const input of inputs) {
+      const path = "/" + (input.startsWith("public/") ? input.slice("public/".length) : input)
+      const asset = assetNodes[path]
+      if (asset) useAsset(id, asset)
+    }
+  }
+
   // A linked asset inherits the restrictions of the content that publishes it, including a protected section or block.
   // Repeated use accumulates requirements. Cycles are allowed because a denial propagates to every dependent.
   for (const [asset, uses] of assetUses) depend(asset, uses)
@@ -332,17 +359,22 @@ export function planAccessView(documents: readonly Document[], options: PlanOpti
       }
     }
   })))
+  const protectedNativeModules = [...nativeModules].filter(module => denied.has(nativeNode(module)) || privateSources.has(module)).sort()
+  for (const module of protectedNativeModules) privateSources.add(module)
   const privateAssets = Object.entries(assetNodes).flatMap(([path, id]) => denied.has(id) ? [path] : [])
   const dynamicRoutes = documents.flatMap(document => {
     const page = paths.get(document.route)!
-    return [page.node, ...page.children].some(key => denied.has(key)) ? [document.route] : []
+    const module = document.nativeView?.module
+    return (module && privateSources.has(module)) || [page.node, ...page.children].some(key => denied.has(key)) ? [document.route] : []
   })
-  return { nodes, privateSources: [...privateSources].sort(), privateAssets: privateAssets.sort(), dynamicRoutes,
+  return { nodes, privateSources: [...privateSources].sort(), ...(protectedNativeModules.length && { protectedNativeModules }),
+    privateAssets: privateAssets.sort(), dynamicRoutes,
     siteRestricted: siteRules.length > 0 || publicationRules.length > 0, facts, assets: assetNodes, actions, redirects: plannedRedirects,
     relations, relationTypes }
 }
 
-function allowedView(plan: AccessViewPlan, documents: readonly Document[], denied: ReadonlySet<string>, account?: AccessAccount): AccessView {
+function allowedView(plan: AccessViewPlan, documents: readonly Document[], denied: ReadonlySet<string>, publicOnly: boolean, account?: AccessAccount): AccessView {
+  const protectedModules = new Set(plan.protectedNativeModules)
   const availableFacts = plan.facts.filter(item => !denied.has(item.node))
   const factsByDocument = new Map<number, EntityInput[]>()
   const entities: EntityInput[] = []
@@ -378,7 +410,7 @@ function allowedView(plan: AccessViewPlan, documents: readonly Document[], denie
   const selected = documents.flatMap((document, i): Document[] => {
     if (denied.has(docNode(i))) return []
     const { access: _access, accessOrigins: _origins, sections, entities: _entities, dimensionDeclarations: _axes,
-      references, translation: _translation, meta, ...data } = document
+      references, translation: _translation, meta, nativeView, ...data } = document
     const parts = sections.flatMap((section, j) => {
       if (denied.has(sectionNode(i, j))) return []
       const { access: _access, artifacts, generation, ...sectionData } = section
@@ -394,7 +426,8 @@ function allowedView(plan: AccessViewPlan, documents: readonly Document[], denie
     const actions = plan.actions?.[document.key]
     const metadata = actions && Array.isArray(meta?.actions) ? { ...meta, actions: meta.actions.filter((_, index) =>
       !actions[index] || !denied.has(actions[index]!)) } : meta
-    return [{ ...data, ...(metadata && { meta: metadata }), sections: parts, omitted: [], ...(factsByDocument.has(i) && { entities: factsByDocument.get(i)! }),
+    const nativeAllowed = nativeView && !denied.has(nativeNode(nativeView.module)) && !(publicOnly && protectedModules.has(nativeView.module))
+    return [{ ...data, ...(nativeAllowed && { nativeView }), ...(metadata && { meta: metadata }), sections: parts, omitted: [], ...(factsByDocument.has(i) && { entities: factsByDocument.get(i)! }),
       ...(references && { references: references.filter(reference => letsRead(reference.object, document.identity.dimensions)) }) }]
   })
   const visibleScopes = new Set(selected.flatMap(({ identity }) => identity.scope.split("/")
@@ -482,7 +515,7 @@ function viewDimensions(plan: AccessViewPlan, documents: readonly Document[]) {
 /** Derive the build-safe view without invoking a context resolver or a policy. */
 export function publicAccessView(plan: AccessViewPlan, documents: readonly Document[]): AccessView {
   const denied = walkDenied(plan.nodes, Object.keys(plan.nodes).filter(key => plan.nodes[key]!.gates || plan.nodes[key]!.unavailable))
-  return allowedView(plan, documents, denied)
+  return allowedView(plan, documents, denied, true)
 }
 
 /** Resolve and apply authorization once for this request before constructing a Reader or any projection. */
@@ -504,5 +537,5 @@ export async function requestAccessView(plan: AccessViewPlan, documents: readonl
   if (!denied.has(site)) await check(publication, plan.nodes[publication]!)
   if (!denied.has(site) && !denied.has(publication))
     await Promise.all(Object.keys(plan.nodes).filter(id => id !== site && id !== publication).map(id => check(id, plan.nodes[id]!)))
-  return allowedView(plan, documents, walkDenied(plan.nodes, denied), await session.account())
+  return allowedView(plan, documents, walkDenied(plan.nodes, denied), false, await session.account())
 }

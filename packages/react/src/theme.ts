@@ -16,10 +16,10 @@ export function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & 
   return composeTheme<ReactNode, ReactDocsTheme>(parent, overrides)
 }
 
-export const uiSdkTheme = defineTheme({
-  Layout({ document, regions }) {
-    return createElement(Fragment, null, regions.header(), regions.search(),
-      createElement("div", { className: "layout", "data-docs-layout": "", "data-layout": document.meta?.layout === "home" ? "home" : undefined },
-        regions.navigation(), regions.article(), regions.outline()), regions.footer())
-  },
-})
+function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
+  return createElement(Fragment, null, regions.header(), regions.search(),
+    createElement("div", { className: "layout", "data-docs-layout": "", "data-layout": full ? "full" : document.meta?.layout === "home" ? "home" : undefined },
+      regions.navigation(), regions.article(), regions.outline()), regions.footer())
+}
+
+export const uiSdkTheme = defineTheme({ Layout: props => pageLayout(props), FullLayout: props => pageLayout(props, true) })

@@ -354,9 +354,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
   manifest.contracts = { path: "contracts.json", configRevision: digest(canonicalJson(contracts ?? {})), status: report.status, ...report.summary }
   const records = selected.targets.has("search") ? (builders.search ?? searchRecords)(documents, searchCode) : []
-  const search = indexSearchRecords(records)
-  const searchText = canonicalJson(search)
-  if (selected.targets.has("search")) manifest.search = { path: "search.json", revision: digest(searchText), entries: search.entries.length }
+  const nativeHeadings = new Map<string, NonNullable<(typeof records)[number]["subheadings"]>>()
+  function searchOutput(entries: Readonly<typeof records>) {
+    const search = indexSearchRecords(entries)
+    const text = canonicalJson(search)
+    manifest.search = { path: "search.json", revision: digest(text), entries: search.entries.length }
+    return text
+  }
+  const searchText = selected.targets.has("search") ? searchOutput(records) : undefined
   // The site's search box loads only its page's locale; agents and other readers use the full index.
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
@@ -369,15 +374,8 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     const valid = Array.isArray(tags) ? [...new Set(tags.filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "").map(tag => tag.trim()))] : []
     return valid.length ? [[document.route, valid] as const] : []
   }))
-  const siteRecords = prefix || pageTags.size ? records.map(record => {
-    const tags = pageTags.get(record.route.split("#")[0]!)
-    return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
-  }) : records
-  const searchSets: [string, typeof records][] = locales.length
-    ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
-    : [["all", siteRecords]]
-  if (scoped && locales.length) searchSets.push(["all", siteRecords])
-  const searchPaths = Object.fromEntries(searchSets.map(([key]) => [key, `/search/${key}/`]))
+  const searchPaths = Object.fromEntries((locales.length
+    ? [...locales, ...(scoped ? ["all"] : [])] : ["all"]).map(key => [key, `/search/${key}/`]))
   if (snapshot && !accessDelivery) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
     ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
     presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls, dimensionDeclarations),
@@ -409,6 +407,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     if (web && scoped) await write("dimensions.json", canonicalJson({dimensionDeclarations:manifest.dimensionDeclarations, dimensionPolicy:manifest.dimensionPolicy,
       preferences, redirects: manifest.redirects, documents:manifest.documents.map(({identity, route}) => ({identity, route}))}))
     let home: string | undefined
+    const hasHome = documents.some(document => document.route === "/")
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
     for (const [index, document] of documents.entries()) {
       if (web) for (const section of document.sections) {
@@ -423,6 +422,11 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       if (web) {
         const rendered = render(web, document, { root, preview: true })
         home ??= rendered
+        if (records.length && web.staticNativeHeadings && document.nativeView && !document.nativeView.interactive
+          && !document.nativeView.semantic && document.sections.every(section => section.artifacts.every(artifact => !artifact.markdown.trim()))) {
+          const headings = web.staticNativeHeadings(rendered)
+          if (headings.length) nativeHeadings.set(document.route, headings)
+        }
         await write(`${document.route}index.html`, rendered)
       }
       const pageMarkdown = markdown(documentMarkdown(document))
@@ -432,7 +436,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
         await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
     }
     if (web) {
-      await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
+      if (!hasHome) await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
       // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
       // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
       const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
@@ -442,7 +446,7 @@ export async function writeOutputs(output: string, documents: Document[], revisi
       await write("404.html", render(web, notFound, {}))
       if (ssr) {
         const first = serverPages[0]
-        if (documents.length && first && first.route !== "/") serverPages.push({ ...first, route: "/" })
+        if (documents.length && !hasHome && first && first.route !== "/") serverPages.push({ ...first, route: "/" })
         await web.prepareSsr(serverStage(output), { documents, revision, pages: serverPages, ...(accessDelivery && { protected: true }) })
       }
       await write("content/404/index.md", markdown(documentMarkdown(notFound)))
@@ -451,7 +455,21 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await write("dependencies.json", dependencies + "\n")
     const contractText = canonicalJson(report)
     await write("contracts.json", contractText + "\n")
-    if (manifest.search) await write("search.json", searchText + "\n")
+    const indexed = nativeHeadings.size ? records.map(record => {
+      const headings = nativeHeadings.get(record.route.split("#")[0]!)
+      if (!headings) return record
+      const text = headings.map(heading => heading.text).join(" ")
+      return { ...record, text, subheadings: headings, origin: "native-ssr-headings" as const, snippet: text.slice(0, 180) }
+    }) : records
+    if (searchText !== undefined) await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
+    const siteRecords = prefix || pageTags.size ? indexed.map(record => {
+      const tags = pageTags.get(record.route.split("#")[0]!)
+      return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
+    }) : indexed
+    const searchSets: [string, typeof records][] = locales.length
+      ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
+      : [["all", siteRecords]]
+    if (scoped && locales.length) searchSets.push(["all", siteRecords])
     // Section filters use the navigation's labels, in the index's language.
     if (web) for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
       await write(`search/${key}/${path}`, bytes)

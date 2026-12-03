@@ -4,7 +4,7 @@ description: "Use a single collection of documents in Solid, React or Next.js."
 
 # Choose a Web host
 
-Keep your Markdown, templates, source declarations and dimension policy in one Docs SDK project. Choose a host for routing, rendering and interactivity.
+Keep your semantic content, templates, source declarations and dimension policy in one Docs SDK project. [TypeScript content](/site/authoring/#build-a-semantic-page-in-typescript) works across hosts. Write native TSX with your host's framework. Choose a host for routing, rendering and interactivity.
 
 <Tabs context="framework">
 <Tab value="solid" title="Solid">
@@ -25,7 +25,9 @@ Custom renderers receive each canonical heading ID in `node.anchor`. Pass that I
 
 Create an App Router project with `docs init handbook --framework next`. The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `openPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes.
 
-Pass the page returned by `getPage` to `DocsPage` to carry its Context automatically. Define cross-framework preview loaders in a Client Component and import each framework only when its island is activated. When deploying to Vercel, trace the compiled publication with the application and verify the preview before using it for live traffic.
+Pass the page returned by `getPage` to `DocsPage` to carry its Context automatically. Keep native route components and their loaders on the server. Place event handlers in Client Components and pass them public, serializable props. Define cross-framework preview loaders in a Client Component and import each framework only when its island is activated. When deploying to Vercel, trace the compiled publication with the application and verify the preview before using it for live traffic.
+
+The Next starter generates App Router entries for public native pages, so a Client Component used by one page stays out of the initial scripts for unrelated guides. An existing App Router can opt in through the `NativeRoutes` argument to `buildPublication` and `buildNext`. Share a host module exporting `docs` and `renderDocsPage`, then use `docs.generateStaticParams({ excludeNative: true })` in the catch-all route. Reserve `app/(docs-sdk-native)` for generated entries.
 
 Register resource profiles in `resourceProvider({ buildProfiles })`. Use `esbuildBuildProfile()` from `@docs-sdk-dev/next/build-profile` for captured JavaScript, TypeScript and CSS inputs, or supply your own `defineBuildProfile()` adapter. A profile with a portable Markdown fallback can expose a trusted interactive preview through an `Example` reference. The Next starter serves published profile assets and checks prerendered HTML as part of `npm run build`.
 
@@ -45,5 +47,7 @@ docs prepare-web --private-output .docs-sdk/private-publication.json
 ```
 
 Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
+
+To combine generated native routes and an access-aware publication, pass `{ nativeRoutes, privateOutput }` to `buildPublication` and `buildNext`. The generated routes and registry contain public views. Supply a trusted server-only loader on the authorized publication for a protected View. The SDK selects it only after resolving the page for the request and checking the revision. When access filtering redacts the View's inputs, render the authorized semantic body instead. Keep protected values in Server Components and pass only public props to client controls.
 
 In a Node-hosted Solid or React app, call `openWebPublicationView(file, access, request, buildRevision)` from `@docs-sdk-dev/node/publication`. Pass the result to `createCompiledPublication` and use that publication with `createDocsRuntime`. The Solid publication entry and React server entry expose the same adapter. Keep the access module, the raw server file and the request runtime behind a server boundary. A standalone Reader consumes the authorized publication data with its usual API.

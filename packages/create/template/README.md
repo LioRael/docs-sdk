@@ -9,6 +9,10 @@ npx docs dev
 
 `npx docs dev` serves the site at http://localhost:4173/ and rebuilds on every save. `npx docs build` writes it to `dist/site`, ready for any static host. To render the same routes on a Node server, run `npm run build:ssr` followed by `npm start`. Set `PORT` to the port supplied by your host.
 
+## TypeScript authoring
+
+Add a `.ts` semantic document or a Solid `.tsx` view under `content/pages`. This starter includes the JSX settings and packages used by the native authoring guide at `node_modules/@docs-sdk-dev/cli/docs/site/authoring.md`. Run `npm run typecheck` after editing TypeScript.
+
 ## Theme customization
 
 The default theme works without configuration. To change the accent, add `theme: { tokens: { colors: { accent: "#7366d9" } } }` to `site` in `docs.config.ts`. Put additional CSS in `site/style.css`. For preset registration and typed Solid slots, read `node_modules/@docs-sdk-dev/cli/docs/reference/configuration.md`.

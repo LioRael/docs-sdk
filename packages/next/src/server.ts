@@ -6,7 +6,7 @@ import { cache } from "react"
 import type { Document } from "@docs-sdk-dev/core"
 import { localeAlternates, type SearchResult, type createSearch, type createSemanticReader } from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
-import type { PresentedPage } from "@docs-sdk-dev/react/server"
+import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server"
 import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
@@ -17,12 +17,20 @@ type Awaitable<T> = T | Promise<T>
 
 export { openAccessPublication, openPublication, publicPublication } from "./publication.js"
 
+export interface NativeViews {
+  revision: string
+  modules: Readonly<Record<string, () => Promise<NativePageModule>>>
+}
+
+interface RouteView { revision: string; module: string; view: NativePageModule }
+
 export interface DocsPublication {
   manifest: Manifest
   accessRequired?: boolean
   readDocument(page: PageEntry): Awaitable<Document>
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
+  readNativeView?(path: string): Awaitable<NativePageModule | undefined>
   readResource?(path: string): Awaitable<WebResourceAsset | undefined>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
@@ -94,14 +102,22 @@ export function createDocs(settings: {
     return { publication, lookup, entry: lookup.routes.get(route(slug)) }
   }
   async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined,
-    options: { private?: true; resources?: false } = {}): Promise<PresentedPage | null> {
+    { private: restricted, resources, routeView }: { private?: true; resources?: false; routeView?: RouteView } = {}): Promise<PresentedPage | null> {
     if (!entry) return null
     const document = await publication.readDocument(entry)
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
     const context = publication.readContext?.(entry)
-    return { document, ...lookup.present(entry), ...(context && { context }), ...(options.private && { private: true }),
-      ...(options.resources !== false && publication.readResource && { resourceBase: base }) }
+    if (routeView && (routeView.revision !== publication.manifest.buildRevision || routeView.module !== document.nativeView?.module)) return null
+    const native = routeView?.view ?? (document.nativeView && await publication.readNativeView?.(document.nativeView.module))
+    if (document.nativeView && !native?.default && !restricted)
+      throw new Error(`No native view in this publication for ${entry.route}.`)
+    if (restricted && native?.default && Reflect.get(native.default, "$$typeof") === Symbol.for("react.client.reference"))
+      throw new Error(`The protected native view for ${entry.route} must be a Server Component.`)
+    if (native && document.nativeView?.layout === "custom" && (!native.Layout || Reflect.get(native.Layout, "$$typeof") === Symbol.for("react.client.reference")))
+      throw new Error(`The native Layout for ${entry.route} must be a Server Component. Place "use client" components inside the layout instead.`)
+    return { document, ...lookup.present(entry), ...(native?.default && { native }), ...(context && { context }), ...(restricted && { private: true }),
+      ...(resources !== false && publication.readResource && { resourceBase: base }) }
   }
 
   async function contextFor(publication: DocsPublication, entry: PageEntry | undefined, section?: string) {
@@ -199,16 +215,20 @@ export function createDocs(settings: {
     forPage(url: URL) {
       return pageView(url.href)
     },
-    async getPage(slug: readonly string[]) {
+    async getPage(slug: readonly string[], routeView?: RouteView) {
       const { publication, lookup, entry } = await publicPage(slug)
-      return present(publication, lookup, entry)
+      return present(publication, lookup, entry, { routeView })
     },
     async getMetadata(slug: readonly string[]) {
       const { entry, lookup } = await publicPage(slug)
       return metadata(entry, base, lookup.languages)
     },
-    async generateStaticParams() {
-      return (await settings.publicPublication()).manifest.documents.map(entry => routeParams(entry.route))
+    async generateStaticParams({ excludeNative = false }: { excludeNative?: boolean } = {}) {
+      const publication = await settings.publicPublication()
+      const pages = publication.manifest.documents
+      if (!excludeNative) return pages.map(entry => routeParams(entry.route))
+      const eligible = await Promise.all(pages.map(async entry => entry.route !== "/" && !(await publication.readDocument(entry)).nativeView ? routeParams(entry.route) : undefined))
+      return eligible.filter(entry => entry !== undefined)
     },
     async getPrivatePage(slug: readonly string[]) {
       await connection()

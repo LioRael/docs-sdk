@@ -6,6 +6,7 @@ import { captureThemePackage, themePackageName, themePackagePrefix } from "@docs
 import type { WithWeb } from "@docs-sdk-dev/node/internal/web-adapter"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
 import { buildSite } from "./adapter.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
 
@@ -62,8 +63,11 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
     }))
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))
     const packageFiles = new Map(packages.flatMap(pkg => [...pkg.files].map(([path, file]) => ["node_modules/" + pkg.name + "/" + path, file] as const)))
+    const nativePages = new Map<string, boolean>()
+    for (const { nativeView } of documents) if (nativeView)
+      nativePages.set(nativeView.module, !!nativeView.interactive || nativePages.get(nativeView.module) === true)
     const web = await buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, components, exampleSources: declaredExamples.flatMap(asset => asset.variants?.filter(variant => !variant.resource).flatMap(variant => variant.files ?? [variant.source]) ?? []), local: { layout: snapshot.files.has("site/layout.tsx"), page: snapshot.files.has("site/render-page.ts"), renderers: snapshot.files.has("site/renderers.tsx") }, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { resolvedTheme, components, nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)), exampleSources: declaredExamples.flatMap(asset => asset.variants?.filter(variant => !variant.resource).flatMap(variant => variant.files ?? [variant.source]) ?? []), local: { layout: snapshot.files.has("site/layout.tsx"), page: snapshot.files.has("site/render-page.ts"), renderers: snapshot.files.has("site/renderers.tsx") }, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))
@@ -95,7 +99,7 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
         projectionInputs[path] = revision
     }
     for (const path of ["site/style.css", "site/theme.tsx", "site/layout.tsx", "site/render-page.ts", "site/renderers.tsx"]) projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
-    await callback({ ...build, accessBundleRevision, projectionInputs, output })
+    await callback({ ...build, accessBundleRevision, staticNativeHeadings, projectionInputs, output })
   } finally {
     await rm(stage, { recursive: true, force: true })
   }

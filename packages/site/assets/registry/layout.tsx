@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web"
 export interface SiteLayoutProps {
   fumadocs: boolean
   home: boolean
+  full?: boolean
   themeLayout?: () => JSX.Element
   header: () => JSX.Element
   navigation: () => JSX.Element
@@ -17,7 +18,7 @@ export default function SiteLayout(props: SiteLayoutProps) {
   if (props.themeLayout) return props.themeLayout()
   return <>
     {!props.fumadocs && props.header()}
-    <div class={props.fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={props.home ? "home" : undefined}>
+    <div class={props.fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={props.full ? "full" : props.home ? "home" : undefined}>
       {props.navigation()}{props.mobileOutline()}{props.article()}{props.desktopOutline()}
     </div>
     {props.footer()}

@@ -8,10 +8,18 @@
     "build:ssr": "docs build --ssr",
     "start": "docs start",
     "check": "docs check",
-    "validate": "docs validate"
+    "validate": "docs validate",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@docs-sdk-dev/site": "{{version}}",
-    "@docs-sdk-dev/cli": "{{version}}"
+    "@docs-sdk-dev/cli": "{{version}}",
+    "@docs-sdk-dev/core": "{{version}}",
+    "@docs-sdk-dev/solid": "{{version}}",
+    "@solidjs/web": "2.0.3",
+    "solid-js": "2.0.3"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }

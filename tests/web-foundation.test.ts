@@ -1,18 +1,21 @@
 import assert from "node:assert/strict"
 import { readFile, mkdir, mkdtemp, rm, cp, rename, writeFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { basename, resolve } from "node:path"
 import { test } from "node:test"
-import { buildPublication } from "@docs-sdk-dev/next/build"
+import { compileWebPublication, readNativeWebPublication, writeWebPublication } from "../packages/node/src/web-publication.ts"
 import { buildSite } from "@docs-sdk-dev/site"
 import { createSearchStore } from "@docs-sdk-dev/web/search-behavior"
 import { renderNativePage } from "../examples/react/src/native-page.ts"
 import { createReader } from "@docs-sdk-dev/reader"
-import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
+import { createCompiler, documentMarkdown, schema } from "@docs-sdk-dev/core"
+import { content, defineContentType } from "@docs-sdk-dev/core/content"
+import { createRegistry, defineExtension } from "@docs-sdk-dev/core/extensions"
 import { createElement, Fragment } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { defineTheme, DocsAccess, DocumentContent } from "@docs-sdk-dev/react/server"
+import { Content, defineTheme, DocsAccess, DocsPage, DocumentContent, createDocumentPresenter } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { openPublication, publicPublication } from "../packages/next/src/publication.ts"
+import { buildPublication } from "@docs-sdk-dev/next/build"
 
 test("the public Next opener coalesces reads and follows atomic publication replacement", async t => {
   await mkdir(".docs-sdk", { recursive: true })
@@ -31,6 +34,103 @@ test("the public Next opener coalesces reads and follows atomic publication repl
   assert.equal(first.manifest.buildRevision, "first")
   assert.equal(second.manifest.buildRevision, "second")
   assert.notEqual(await openPublication(file), second)
+})
+
+test("Next opens only native module registries that match the publication revision", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/native-inputs-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = "content/pages/guide/native.tsx"
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await writeFile(resolve(root, source), `export default function Native() { return <h1>Native</h1> }\n`)
+  const release = await writeWebPublication(root)
+  await readNativeWebPublication(root, release.file)
+  const View = () => null
+  const modules = { [source]: async () => ({ default: View }) }
+  const same = await openPublication(release.file, { revision: release.buildRevision, modules })
+  assert.equal((await same.readNativeView?.(source))?.default, View)
+  assert.equal(await same.readNativeView?.("toString"), undefined)
+  assert.equal((await openPublication(release.file, { revision: "stale", modules })).readNativeView, undefined)
+  await writeFile(resolve(root, "content/pages/guide/added.ts"), "export const helper = 1")
+  await assert.rejects(() => readNativeWebPublication(root, release.file), { code: "DOCS_NATIVE_VIEW_STALE" })
+})
+
+test("access-aware host build keeps native receipts and private module paths out of the public publication", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/native-private-inputs-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = "content/pages/guide/private-native.tsx"
+  const privateOutput = ".docs-sdk/private.json"
+  await mkdir(resolve(root, source, ".."), { recursive: true })
+  await writeFile(resolve(root, "docs.config.ts"), `import { defineAccess } from "@docs-sdk-dev/core/access"
+export default { access: defineAccess({ context: () => ({}), policies: { member: () => false } }) }
+`)
+  await writeFile(resolve(root, source), `export const meta = { access: "member" }
+export default function View() { return <h1>Restricted authoring example</h1> }
+`)
+  await assert.rejects(() => compileWebPublication(root), { code: "DOCS_ACCESS_DELIVERY" })
+  const release = await writeWebPublication(root, undefined, undefined, { privateOutput, beforePublish: async input => {
+    assert.deepEqual(input.protectedNativeModules, [source])
+    assert.deepEqual(input.documents, [])
+    assert.ok(input.nativeInputs?.[source])
+  } })
+  const publicJson = await readFile(release.file, "utf8")
+  assert.doesNotMatch(publicJson, /private-native|nativeInputs|protectedNativeModules|Restricted authoring example/)
+  const input = await readNativeWebPublication(root, release.file, privateOutput)
+  assert.deepEqual(input.protectedNativeModules, [source])
+  const privateFile = resolve(root, privateOutput)
+  const server = JSON.parse(await readFile(privateFile, "utf8"))
+  await writeFile(privateFile, JSON.stringify({ ...server, buildRevision: "wrong" }))
+  await assert.rejects(() => readNativeWebPublication(root, release.file, privateOutput), { code: "DOCS_ACCESS_DELIVERY" })
+})
+
+test("Next route generation respects authored files and replaces only its own routes", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/native-route-files-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const routeFile = resolve(root, "app/(docs-sdk-native)/guide/entry/page.js")
+  const source = resolve(root, "content/pages/guide/entry.tsx")
+  const publication = ".docs-sdk/next-publication.json"
+  await Promise.all([mkdir(resolve(routeFile, ".."), { recursive: true }), mkdir(resolve(source, ".."), { recursive: true })])
+  await writeFile(resolve(root, "host.js"), "export const docs = {}; export const renderDocsPage = value => value\n")
+  await writeFile(source, `export default function Native() { return <h1>Native</h1> }\n`)
+  await writeFile(routeFile, "export default () => null // keep this file\n")
+  const options = { entry: "host.js" }
+  await assert.rejects(() => buildPublication(root, publication, options), { code: "DOCS_NEXT_ROUTE" })
+  assert.match(await readFile(routeFile, "utf8"), /keep this file/)
+  await assert.rejects(() => readFile(resolve(root, publication)), { code: "ENOENT" })
+  await rm(routeFile)
+  const ready = await buildPublication(root, publication, options)
+  const generated = await readFile(routeFile, "utf8")
+  assert.ok(generated.includes(ready.buildRevision))
+  assert.match(generated, /content\/pages\/guide\/entry\.tsx/)
+  await readNativeWebPublication(root, publication)
+  await rename(source, resolve(source, "../renamed.tsx"))
+  await buildPublication(root, publication, options)
+  await assert.rejects(() => readFile(routeFile), { code: "ENOENT" })
+  assert.match(await readFile(resolve(routeFile, "../../renamed/page.js"), "utf8"), /guide\/renamed\.tsx/)
+})
+
+test("React semantic fragments share the registry and Context without changing the compiled body", async () => {
+  const notice = defineContentType({ id: "guide/notice", name: "notice", kind: "block", version: 1,
+    schema: schema.object({ text: schema.string() }), fallback: settings => settings.text,
+    project: settings => [content.paragraph("Notice: " + settings.text)] })
+  const registry = createRegistry({ extensions: [defineExtension({ id: "guide", version: "1", contentTypes: [notice] })] })
+  const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
+  const document = await compiler.page({ file: "guide.tsx", sourceRevision: "r", scope: "guide", id: "author", title: "Guide",
+    nativeView: { module: "guide.tsx", semantic: true }, content: content.group([content.heading("Canonical")]) })
+  const present = createDocumentPresenter([document])
+  const render = (retain: boolean) => renderToStaticMarkup(createElement(DocsPage, { page: { document, ...present(document), native: {
+    default: ({ children }) => createElement("article", null, retain && children,
+      createElement(Content, { content: [registry.content.notice({ text: "Render independently" }), content.value({ kind: "context", key: "runtime" })],
+        projections: registry.projections, context: { runtime: "Bun" }, document })),
+  } } }))
+  const html = render(true)
+  assert.doesNotThrow(() => checkRenderedDocumentAnchors(html))
+  assert.match(html, /Notice: Render independently/)
+  assert.match(html, /<p>Bun<\/p>/)
+  assert.doesNotMatch(documentMarkdown(document), /Notice: Render independently/)
+  assert.throws(() => checkRenderedDocumentAnchors(render(false)), { code: "DOCS_NATIVE_VIEW_CONTENT" })
 })
 
 test("React checks final output from custom renderer components for missing, moved and duplicate anchors", async () => {
@@ -94,7 +194,8 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "lib"))
   for (const entry of ["content", "docs.config.ts", "lib/access.ts", "protected-assets", "site"])
-    await cp("examples/next/" + entry, resolve(root, entry), { recursive: true })
+    await cp("examples/next/" + entry, resolve(root, entry), { recursive: true,
+      filter: source => !["native-author.tsx", "native-client.tsx", "native-layout.tsx", "confidential.tsx", "_components"].includes(basename(source)) })
   await assert.rejects(buildPublication(root), { code: "DOCS_ACCESS_DELIVERY" })
   const output = await buildPublication(root, undefined, { privateOutput: ".docs-sdk/next-private.json" })
   const { manifest, documents }: import("@docs-sdk-dev/node/internal/web-publication").WebPublication = JSON.parse(await readFile(output.file, "utf8"))

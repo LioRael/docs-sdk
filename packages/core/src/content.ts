@@ -2,7 +2,7 @@ import { prepareContentBlocks, projectContentBlocks } from "./markdown.js"
 import type { ProjectionLoss } from "./model.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { blockLosses, type AnnotationProjection, type BlockOrigin } from "@docs-sdk-dev/reader/composition"
-export { affectedViews, composeView, detachFragment, type AnnotationProjection, type BlockOrigin, type BlockProjection,
+export { affectedViews, composeContent, composeView, detachFragment, type AnnotationProjection, type BlockOrigin, type BlockProjection,
   type ContentProjections, type DocumentView, type ViewDependency } from "@docs-sdk-dev/reader/composition"
 
 export { isMediaBlock, type MediaBlock } from "./content-schema.js"
@@ -13,9 +13,9 @@ export type { ContentExtensionSchemas, AttributeSchema, InlineAnnotation, Inline
   FragmentParameter, FragmentInclude, ContentReference, CustomBlock, InstanceBlock, ContentBlock, ContentTree, CustomBlockSchema } from "./content-schema.js"
 /** Project resolved blocks together so heading anchors and Markdown link definitions have document scope. */
 export function projectContent(content: { schemaVersion: 1; blocks: readonly LiteralBlock[]; renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[]; losses?: readonly ProjectionLoss[] },
-  options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string; origin?: BlockOrigin } = {}) {
+  options: { annotations?: ReadonlyMap<string, AnnotationProjection>; source?: string; origin?: BlockOrigin; renderPlan?: boolean } = {}) {
   const losses: ProjectionLoss[] = []
-  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin, undefined, { renderGroups: content.renderGroups })
+  const result = projectContentBlocks(content.blocks, options.annotations, options.source ?? "content.md", losses, options.origin, undefined, { renderGroups: content.renderGroups, renderPlan: options.renderPlan })
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }
 

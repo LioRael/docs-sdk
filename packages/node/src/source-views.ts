@@ -1,8 +1,8 @@
-import { canonicalJson, DocsError, documentEntityId, editionRoute, resolveContext, selectSourceView, type SourceNavigationView, type RouteStyle, type PageInput } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, documentEntityId, editionRoute, resolveContext, selectSourceView, type SourceNavigationView, type RouteStyle, type PageInput, type Provenance } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import { variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
-import type { ComposedView, SourceView } from "./config.js"
+import type { ComposedView, PageView, SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
 
 export function isSourceView(value: unknown): value is SourceView {
@@ -16,9 +16,37 @@ export function isComposedView(value: unknown): value is ComposedView {
     && "content" in value && Array.isArray(value.content)
 }
 
+export function isPageView(value: unknown): value is PageView {
+  return typeof value === "object" && value !== null && "file" in value && typeof value.file === "string" && "view" in value
+}
+
+export function bindPageViews(pages: readonly PageInput[], views: readonly PageView[], files: ReadonlyMap<string, { git?: unknown }>, receipts?: ReadonlyMap<string, readonly Provenance[]>) {
+  const bindings = new Map<string, PageView["view"]>()
+  for (const { file, view } of views) {
+    if (bindings.has(file)) throw new DocsError("DOCS_VIEW_INVALID", "Each source file can have one native view.", { source: file })
+    if (!pages.some(page => page.file === file)) throw new DocsError("DOCS_VIEW_INVALID", "The native view has no matching authored page.", { source: file })
+    bindings.set(file, view)
+  }
+  return pages.map(page => {
+    const binding = bindings.get(page.file)
+    if (binding && page.nativeView) throw new DocsError("DOCS_VIEW_INVALID", "The page already defines a native view.", { source: page.file })
+    const view = page.nativeView ?? (binding && { ...binding, semantic: true })
+    if (!view) return page
+    if (typeof view.module !== "string" || !/\.tsx?$/.test(view.module)
+      || !files.has(view.module) || files.get(view.module)?.git || /^(?:public|dist|node_modules)\//.test(view.module))
+      throw new DocsError("DOCS_VIEW_INVALID", "Use a captured, trusted project TS/TSX module for the native view.", { source: page.file })
+    if (view.layout !== undefined && view.layout !== false && !["docs", "full", "custom"].includes(view.layout)
+      || view.interactive !== undefined && typeof view.interactive !== "boolean")
+      throw new DocsError("DOCS_VIEW_INVALID", "Use a supported layout and a boolean activation flag for the native view.", { source: page.file })
+    const known = new Set(page.provenance?.map(item => item.source))
+    const dependencies = receipts?.get(view.module)?.filter(item => !known.has(item.source)) ?? []
+    return { ...page, nativeView: view, ...(dependencies.length && { provenance: [...page.provenance ?? [], ...dependencies] }) }
+  })
+}
+
 export function viewPage(view: ComposedView, source: string): PageInput {
   return { id:view.id, scope:view.scope ?? "views", ...(view.dimensionDefinitions && {dimensionDefinitions:view.dimensionDefinitions}), title:view.title ?? view.id, file:source, parts:view.content,
-    dimensions:view.dimensions, placementRoute:view.route, ...(view.access !== undefined && { access: view.access }) }
+    dimensions:view.dimensions, placementRoute:view.route, ...(view.view && { nativeView: { ...view.view, semantic: true } }), ...(view.access !== undefined && { access: view.access }) }
 }
 
 /** Retain the source's document identity when the same source is placed in multiple views. */
