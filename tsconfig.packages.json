@@ -21,9 +21,6 @@
     },
     {
       "path": "./packages/next"
-    },
-    {
-      "path": "./packages/site-solid"
     }
   ]
 }

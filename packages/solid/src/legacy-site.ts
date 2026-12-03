@@ -92,14 +92,7 @@ export async function searchFiles(records: readonly SiteSearchRecord[], options?
 
 async function legacySiteModule(entry: "adapter" | "workbench-bundle") {
   const site = "@docs-sdk-dev/site"
-  try { return await import(site + "/" + entry) }
-  catch (error) {
-    if (!(error instanceof Error && "code" in error &&
-      (error.code === "ERR_MODULE_NOT_FOUND" && error.message.startsWith("Cannot find package '@docs-sdk-dev/site'") ||
-       error.code === "ERR_PACKAGE_PATH_NOT_EXPORTED" && error.message.includes("@docs-sdk-dev/site")))) throw error
-    const old = "@docs-sdk-dev/site-solid"
-    return import(entry === "adapter" ? old : old + "/workbench")
-  }
+  return import(site + "/" + entry)
 }
 
 export async function legacyWorkbench(): Promise<string> {

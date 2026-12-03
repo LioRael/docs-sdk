@@ -18,7 +18,7 @@ const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "node", "web", "solid", "site-solid", "site"]
+const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "node", "web", "solid", "site"]
 
 function run(command: string, args: string[], cwd: string) {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })

@@ -350,13 +350,6 @@
         "mermaid",
       ],
     },
-    "packages/site-solid": {
-      "name": "@docs-sdk-dev/site-solid",
-      "version": "0.3.0",
-      "dependencies": {
-        "@docs-sdk-dev/site": "0.3.0",
-      },
-    },
     "packages/solid": {
       "name": "@docs-sdk-dev/solid",
       "version": "0.3.0",
@@ -489,8 +482,6 @@
     "@docs-sdk-dev/reader": ["@docs-sdk-dev/reader@workspace:packages/reader"],
 
     "@docs-sdk-dev/site": ["@docs-sdk-dev/site@workspace:packages/site"],
-
-    "@docs-sdk-dev/site-solid": ["@docs-sdk-dev/site-solid@workspace:packages/site-solid"],
 
     "@docs-sdk-dev/solid": ["@docs-sdk-dev/solid@workspace:packages/solid"],
 

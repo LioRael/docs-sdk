@@ -26,10 +26,6 @@ async function resolveRegistry(root: string, input: RegistryLocation) {
   if (!input.package || !isSoftwarePackageName(input.package))
     throw new DocsError("DOCS_REGISTRY_RESOURCE", "Expected an installed package and a lowercase resource name.")
   const installed = await findInstalledPackage(root, input.package)
-  if (input.package === "@docs-sdk-dev/site-solid" && installed && !Object.hasOwn(installed.manifest, "docsSdkRegistry")) {
-    const site = await findInstalledPackage(installed.directory, builtin)
-    if (site) return { directory: site.directory, manifest: { ...site.manifest, name: input.package, version: installed.manifest.version } }
-  }
   return installed ?? (input.package === builtin
     ? await findInstalledPackage(dirname(fileURLToPath(import.meta.url)), builtin) : undefined)
 }

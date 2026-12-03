@@ -1,6 +1,5 @@
 ---
 "@docs-sdk-dev/site": minor
-"@docs-sdk-dev/site-solid": minor
 "@docs-sdk-dev/cli": minor
 "create-docs-sdk": minor
 ---

@@ -6,4 +6,4 @@ For request-time rendering, build with `npx docs build --ssr` and run `npx docs 
 
 A Node host can call `await buildSite(root)` for the same atomic publication, or `await serveSite(root, { port: 0 })` for a development server. Import both functions from `@docs-sdk-dev/site`.
 
-Existing `docs-site` scripts forward to the installed CLI. Change them to `docs` when you update your project. The old `@docs-sdk-dev/site-solid` exports forward to the Site adapter during migration. Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles.
+Existing `docs-site` scripts forward to the installed CLI. Change them to `docs` when you update your project. Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles.
