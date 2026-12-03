@@ -87,6 +87,22 @@ test("explain uses effective navigation and the public access view", async (t) =
   assert.doesNotMatch(JSON.stringify(denied), /Confidential|content\/private/)
 })
 
+test("explain distinguishes explicit activation and inherited extension dependencies", async (t) => {
+  const { root, put } = await fixture(t)
+  await put(
+    "content/extensions/handbook.extension.ts",
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    const base = defineExtension({ id: "manual/base", version: "1.0.0" })
+    export default defineExtension({ id: "manual/handbook", version: "1.0.0", extends: [base] })
+  `,
+  )
+  const parent = await explainProject(root, { target: "extension:manual/handbook" })
+  const child = await explainProject(root, { target: "extension:manual/base" })
+  assert.equal(parent.enabledBy, "activation-file")
+  assert.equal(child.enabledBy, "extension-dependency")
+  assert.deepEqual("contributedBy" in child && child.contributedBy, ["manual/handbook"])
+})
 test("fix changes the parsed link destination and leaves prose and code intact", async (t) => {
   const { root, put } = await fixture(t)
   const source = "# Start\n\n[Current](/old/)\n\n`[Example](/old/)`\n"

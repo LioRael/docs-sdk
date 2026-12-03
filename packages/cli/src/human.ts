@@ -159,6 +159,8 @@ function formatWorkflow(command: string | undefined, value: Record<string, unkno
     if (value.source) lines.push("Source " + value.source)
     if (value.discovery) lines.push("Discovered through " + value.discovery)
     if (value.enabledBy) lines.push("Enabled through " + value.enabledBy)
+    if (Array.isArray(value.contributedBy) && value.contributedBy.length)
+      lines.push("Contributed by " + value.contributedBy.join(", "))
     if (value.theme) lines.push("Theme " + value.theme)
     if (value.layout !== undefined) lines.push("Layout " + value.layout)
     const context = value.context as

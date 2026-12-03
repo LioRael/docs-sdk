@@ -30,6 +30,7 @@ import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/sourc
 import { diagnose } from "./diagnostics.js"
 import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/scaffold"
 import { navigationPath } from "@docs-sdk-dev/reader"
+import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "./project-symbols.js"
 
 export async function inspectProject(root: string, expectedSnapshot?: string) {
@@ -102,9 +103,7 @@ export async function explainProject(
       declarationsOnly: true,
     })
     const registry = definition.registry
-    const extension = registry?.ordered.find(
-      (item) => (item.instance ? item.id + "#" + item.instance : item.id) === target.slice(10),
-    )
+    const extension = registry?.ordered.find((item) => extensionIdentity(item) === target.slice(10))
     if (!extension) return { status: "not-found", target, snapshot: snapshot.revision }
     const source = registry!.origins.get(extension)
     const descriptor = registry!.descriptor[registry!.ordered.indexOf(extension)]
@@ -114,17 +113,16 @@ export async function explainProject(
       target,
       snapshot: snapshot.revision,
       source: source && isProviderAssetPath(source) ? source : undefined,
-      enabledBy: source?.includes(".extension.")
-        ? "activation-file"
-        : source
-          ? "project-declaration"
-          : "extension-dependency",
+      enabledBy:
+        definition.extensionActivations?.get(extensionIdentity(extension)) ??
+        "extension-dependency",
+      contributedBy: registry!.ordered
+        .filter((item) => item.extends?.includes(extension))
+        .map(extensionIdentity),
       extension: descriptor,
       skill: extension.skill || undefined,
       dependencies: {
-        extends: extension.extends?.map(({ id, instance }) =>
-          instance ? id + "#" + instance : id,
-        ),
+        extends: extension.extends?.map(extensionIdentity),
         requires: extension.requires,
         optional: extension.optionalRequires,
       },

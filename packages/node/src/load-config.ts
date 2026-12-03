@@ -121,6 +121,7 @@ export type ProjectDefinition = Omit<
 > & {
   connections?: ReadonlyMap<string, Connection>
   resourceOrigins?(): readonly ProjectResourceOrigin[]
+  extensionActivations?: ReadonlyMap<string, "activation-file" | "project-declaration">
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
@@ -246,6 +247,16 @@ export async function loadConfig(
     ? createRegistry({ extensions: bundles, origins, sdkVersion: await sdkVersion?.() })
     : undefined
   const extensionList = registry?.ordered ?? []
+  const activationFiles = new Set(local.extensions.map(({ value }) => value))
+  const extensionActivations = new Map(
+    bundles.map(
+      (extension) =>
+        [
+          extensionIdentity(extension),
+          activationFiles.has(extension) ? "activation-file" : "project-declaration",
+        ] as const,
+    ),
+  )
   const locate = <T>(values: readonly T[] = [], file = source): Located<T>[] =>
     values.map((value) => ({ value, file }))
   const contributions = <T>(
@@ -825,7 +836,7 @@ export async function loadConfig(
       : (dimensions as readonly string[] | undefined),
     editions: policy,
     preferences,
-    ...(registry && { registry }),
+    ...(registry && { registry, extensionActivations }),
     components,
     componentSources,
     resourceOrigins: () => [
