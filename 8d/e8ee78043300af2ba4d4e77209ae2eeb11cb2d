@@ -1,0 +1,39 @@
+apps/web/content/pages/framework/extensions.md
+  s_3431c88dbb6dee::t_525dbb2a3ac05a 21-28,30-40,61
+  s_3431c88dbb6dee::t_a2cba600ea9d37 29
+  s_3431c88dbb6dee::t_42b72e141a48d4 62
+scripts/eval-content-dx.ts
+  s_3431c88dbb6dee::t_a2cba600ea9d37 6-12,70-75,193
+  s_3431c88dbb6dee::t_a5129b35608c16 77,82-86,210-219,227-230,233-235,244-247
+  s_3431c88dbb6dee::t_e1e1e0afef2525 2,5,16-17,43,65-69,76,78-81,87-88,92-100,115-122,145-146,157,180-190,192,194-209,220-226,231-232,236-243,248-272,275,288,290-299
+tests/agent-evals/run.py
+  s_3431c88dbb6dee::t_507379bbd1e2d8 308-313,332-334
+  s_3431c88dbb6dee::t_76e290c3d1b2d8 314,321,327-331,335-339
+tests/agent-evals/tasks.py
+  s_3431c88dbb6dee::t_fe49c729b80cc8 109,111
+  s_3431c88dbb6dee::t_935bfb1774ee51 34,39-40,68,71,77-83,108,113,249-262,280-289
+  s_3431c88dbb6dee::t_107d122a61fd46 263-268,272-273,277-279
+  s_3431c88dbb6dee::t_507379bbd1e2d8 269-271,274-276
+skills/docs-sdk/references/extension.md
+  s_3431c88dbb6dee::t_525dbb2a3ac05a 11-12
+tests/agent-evals/README.md
+  s_3431c88dbb6dee::t_525dbb2a3ac05a 19
+  s_3431c88dbb6dee::t_935bfb1774ee51 25
+  s_3431c88dbb6dee::t_76e290c3d1b2d8 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8de8ee78043300af2ba4d4e77209ae2eeb11cb2d",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
