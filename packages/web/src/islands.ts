@@ -91,23 +91,26 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       preloader ??= createIslandPreloader(wrapper.ownerDocument, {signal, budget: options.preloadBudget, onEvent: options.onPreload})
       preloader.watch(wrapper, resource, preload, policy)
     }
-    function prepare(load = entry) {
+    function reportState(state: Parameters<NonNullable<IslandOptions["onState"]>>[1]) {
+      const report = options.onState
+      if (report) queueMicrotask(() => report(name, state))
+    }
+    function prepareModule(load = entry) {
       const cached = prepared.get(load)
       if (cached) return cached
-      options.onState?.(name, "preparing")
+      reportState("preparing")
       const pending = Promise.resolve().then(load).then(mount => {
-        if (!signal.aborted) options.onState?.(name, "prepared")
+        if (!signal.aborted) reportState("prepared")
         return mount
       }).catch(error => {
         prepared.delete(load)
-        if (!signal.aborted) options.onState?.(name, "failed")
         throw error
       })
       prepared.set(load, pending)
       return pending
     }
     if (preload !== "none" && options.prefetchOnHover?.(name)) wrapper.addEventListener("pointerenter", () => {
-      void prepare().catch(error => options.onError?.(error, name))
+      void prepareModule().catch(reportError)
     }, {signal})
 
     async function start(trigger?: HTMLElement) {
@@ -119,10 +122,10 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
         const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings ? JSON.parse(wrapper.dataset.docsBindings) : undefined
         let hydration = hydrationTarget()
-        let mount = await prepare(hydration ? entry.hydration!.load : entry)
+        let mount = await prepareModule(hydration ? entry.hydration!.load : entry)
         if (hydration && hydration !== hydrationTarget()) {
           hydration = undefined
-          mount = await prepare()
+          mount = await prepareModule()
         }
         if (signal.aborted || !root.contains(wrapper)) return
         const doc = wrapper.ownerDocument
@@ -148,7 +151,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         if (options.agentConfirmation) host.dataset.agentConfirm = options.agentConfirmation(name)
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
-        options.onState?.(name, "activating")
+        reportState("activating")
         const mounted = await mount({ host, props, children, inline, signal, bindings, portalRoot: options.portalRoot?.(wrapper) ?? shadow, context: options.context?.(name) })
         const instance = typeof mounted === "function" ? {dispose: mounted} : mounted
         if (signal.aborted || !root.contains(wrapper)) { instance.dispose(); candidate?.remove(); restoreServer?.(); return }
@@ -160,7 +163,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
           if (restoreServer) restoreServer(); else wrapper.replaceChildren(...fallback)
           if (trigger?.parentElement?.parentElement === wrapper) trigger.parentElement.hidden = false
           delete wrapper.dataset.docsMounted
-          options.onState?.(name, "disposed")
+          reportState("disposed")
         }, { once: true })
         if (!hydration) {
           if (candidate) candidate.hidden = false
@@ -168,7 +171,7 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         }
         else if (trigger?.parentElement?.parentElement === wrapper) trigger.parentElement.hidden = true
         wrapper.dataset.docsMounted = ""
-        options.onState?.(name, hydration ? "hydrated" : "mounted")
+        reportState(hydration ? "hydrated" : "mounted")
         if (returnFocus) {
           const target = host.querySelector<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')
           if (target) target.focus()
@@ -177,8 +180,13 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       } catch (error) {
         candidate?.remove()
         restoreServer?.()
-        if (!signal.aborted) options.onError?.(error, name)
+        reportError(error)
       }
+    }
+    function reportError(error: unknown) {
+      if (signal.aborted) return
+      reportState("failed")
+      options.onError?.(error, name)
     }
     function activate(trigger?: HTMLElement) {
       if (!wrapper.hasAttribute("data-docs-mounted"))
@@ -189,7 +197,10 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       activate,
       prepare() {
         if (!signal.aborted && root.contains(wrapper))
-          return prepare(hydrationTarget() ? entry.hydration!.load : entry).then(() => undefined)
+          return prepareModule(hydrationTarget() ? entry.hydration!.load : entry).then(() => undefined, error => {
+            if (!signal.aborted) reportState("failed")
+            throw error
+          })
       },
     })
     if (policy === "manual") {

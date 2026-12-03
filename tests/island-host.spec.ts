@@ -100,6 +100,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
         const controls = mountContentIslands(document, { Example: entry, Disabled: disabled }, {
           signal: controller.signal, onPreload: event => window.events.push(event)
         }, () => () => {})
+        window.prepareOnly = () => controls.prepare(document.querySelector("#first"))
         document.querySelector("#activate").onclick = () => controls.activate(document.querySelector("#first"))
         document.documentElement.dataset.ready = ""
       `),
@@ -125,6 +126,9 @@ test("resource-only intent preloads the closure once without evaluation or activ
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
     await expect(page.locator("#first")).not.toHaveCSS("color", "rgb(255, 0, 0)")
     expect(requests).not.toContain("/disabled.js")
+    await page.evaluate(() => Reflect.get(window, "prepareOnly")())
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
     await page.locator("#activate").click()
     await expect(page.locator("#first")).toHaveText("Island mounted")
     await expect(page.locator("#second")).toHaveText("Second fallback")
