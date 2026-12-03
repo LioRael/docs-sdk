@@ -216,6 +216,53 @@ test("React semantic fragments share the registry and Context without changing t
   })
 })
 
+test("native React mounts authored asset URLs in HTML and custom link renderers", async () => {
+  const compiler = createCompiler(async () => ({ text: "", revision: "r" }), undefined, undefined, {
+    renderPlan: true,
+  })
+  const asset = "/resource-assets/report.txt"
+  const document = await compiler.page({
+    file: "guide.md",
+    sourceRevision: "r",
+    scope: "guide",
+    id: "asset-links",
+    title: "Asset links",
+    parts: [
+      {
+        markdown: `## Notes
+
+[Report](${asset}) [Notes](#notes) [External](https://example.test/report.txt)`,
+      },
+    ],
+  })
+  for (const custom of [false, true]) {
+    const html = renderToStaticMarkup(
+      createElement(DocumentContent, {
+        document,
+        resourceBase: "/manual",
+        renderers: custom
+          ? {
+              link: {
+                variants: {
+                  internal({ node, renderDefault }) {
+                    assert.equal(node.href, "/manual" + asset)
+                    return createElement("span", { "data-custom-link": "" }, renderDefault())
+                  },
+                },
+              },
+            }
+          : undefined,
+      }),
+    )
+    assert.ok(html.includes(`href="/manual${asset}"`))
+    assert.ok(html.includes('href="#notes"'))
+    assert.ok(html.includes('href="https://example.test/report.txt"'))
+    assert.equal(html.includes("data-custom-link"), custom)
+  }
+  const unmounted = renderToStaticMarkup(createElement(DocumentContent, { document }))
+  assert.ok(unmounted.includes(`href="${asset}"`))
+})
+
 test("React checks final output from custom renderer components for missing, moved and duplicate anchors", async () => {
   const compiler = createCompiler(async () => ({ text: "", revision: "r" }), undefined, undefined, {
     renderPlan: true,

@@ -8,7 +8,7 @@ import {
   use,
   type ReactNode,
 } from "react"
-import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
+import { parseFragment, serialize, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
 import type {
   Artifact,
@@ -214,6 +214,37 @@ function properties(node: Html.Element) {
   return props
 }
 
+const localUrlAttributes = new Set(["href", "src", "poster", "action", "formaction"])
+
+function mountUrl(url: string, base: string) {
+  return url.startsWith("/") && !url.startsWith("//") ? base + url : url
+}
+
+function mountContentUrls(node: Html.Node, base: string) {
+  if ("attrs" in node)
+    for (const attr of node.attrs)
+      if (localUrlAttributes.has(attr.name)) attr.value = mountUrl(attr.value, base)
+  if ("content" in node) mountContentUrls(node.content, base)
+  if ("childNodes" in node) for (const child of node.childNodes) mountContentUrls(child, base)
+}
+
+function mountArtifactHtml(html: string, base?: string) {
+  if (!base) return html
+  const fragment = parseFragment(html)
+  mountContentUrls(fragment, base)
+  return serialize(fragment)
+}
+
+function mountSegment(segment: RenderSegment, base: string): RenderSegment {
+  const { href, src, transcript } = segment
+  return {
+    ...segment,
+    ...(href && { href: mountUrl(href, base) }),
+    ...(src && { src: mountUrl(src, base) }),
+    ...(transcript && { transcript: { ...transcript, href: mountUrl(transcript.href, base) } }),
+  }
+}
+
 function ownsIslandBoundary(node: Html.ChildNode): boolean {
   return (
     "tagName" in node &&
@@ -297,6 +328,7 @@ export function renderArtifact(
   }
   index(artifact.renderPlan ?? [])
   const root = parseFragment(artifact.html, { sourceCodeLocationInfo: true })
+  if (resourceBase) mountContentUrls(root, resourceBase)
   function resourceControl(node: Html.ChildNode, key: number, fallback?: ReactNode) {
     if (!resources || !("tagName" in node)) return undefined
     const attributes = properties(node)
@@ -308,13 +340,22 @@ export function renderArtifact(
     const groupFallback = attributes["data-docs-example-group-fallback"]
     return createElement(ResourcePreviewControl, {
       key,
-      variants,
+      variants: resourceBase
+        ? variants.map((variant) =>
+            variant.fallbackHtml === undefined
+              ? variant
+              : { ...variant, fallbackHtml: mountArtifactHtml(variant.fallbackHtml, resourceBase) },
+          )
+        : variants,
       base: resourceBase!,
       fallback,
       restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
       scope: typeof scope === "string" ? (JSON.parse(scope) as ContentScope) : undefined,
-      groupFallback: typeof groupFallback === "string" ? groupFallback : undefined,
+      groupFallback:
+        typeof groupFallback === "string"
+          ? mountArtifactHtml(groupFallback, resourceBase)
+          : undefined,
     })
   }
 
@@ -484,7 +525,7 @@ export function renderArtifact(
       Fragment,
       { key },
       renderer({
-        node: segment,
+        node: resourceBase ? mountSegment(segment, resourceBase) : segment,
         context,
         children,
         renderDefault: () => element(children),
@@ -515,7 +556,7 @@ function contentArtifact(
     ? createElement("div", {
         key,
         className: "prose",
-        dangerouslySetInnerHTML: { __html: artifact.html },
+        dangerouslySetInnerHTML: { __html: mountArtifactHtml(artifact.html, resourceBase) },
       })
     : createElement("div", { key, className: "prose" }, body)
 }
