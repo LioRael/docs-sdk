@@ -787,7 +787,11 @@ function defaultHtmlPage(
             {products.prefix}
           </a>
         )}
-        <details data-docs-header-menu data-docs-products-fallback data-docs-reading-choice="product">
+        <details
+          data-docs-header-menu
+          data-docs-products-fallback
+          data-docs-reading-choice="product"
+        >
           <summary
             class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
