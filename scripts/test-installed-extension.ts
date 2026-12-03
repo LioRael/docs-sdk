@@ -20,25 +20,22 @@ export async function testInstalledExtension({
   const marker = join(scratch, "extension-executed")
   await mkdir(author)
   await mkdir(consumer)
-  await writeFile(
-    join(author, "package.json"),
-    JSON.stringify({
-      name: "docs-sdk-test-release-notes",
-      version: "1.2.0",
-      type: "module",
-      files: ["dist"],
-      exports: { ".": "./dist/index.js", "./client": "./dist/client.js" },
-      peerDependencies: { "@docs-sdk-dev/core": "^0.3.0" },
-      devDependencies: { "@types/node": "22.20.5" },
-    }),
-  )
+  const authorManifest = join(author, "package.json")
+  const metadata = JSON.stringify({
+    name: "docs-sdk-test-release-notes",
+    version: "1.2.0",
+    type: "module",
+    files: ["dist"],
+    exports: { ".": "./dist/index.js", "./client": "./dist/client.js" },
+    peerDependencies: { "@docs-sdk-dev/core": "^0.3.0" },
+    devDependencies: { "@types/node": "22.20.5" },
+  })
+  await writeFile(authorManifest, metadata)
   await writeFile(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module" }))
   installSdk(author, ["reader", "core"])
   installSdk(consumer, ["reader", "core", "cli", "linker", "node", "site", "solid", "web"])
-  const authorManifest = join(author, "package.json")
-  const metadata = JSON.parse(await readFile(authorManifest, "utf8"))
-  delete metadata.dependencies
-  await writeFile(authorManifest, JSON.stringify(metadata))
+  // npm can replace a declared peer range when explicitly installing its local SDK tarball.
+  await writeFile(authorManifest, metadata)
   await writeFile(
     join(author, "index.ts"),
     `
