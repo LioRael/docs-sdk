@@ -10,7 +10,8 @@ import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server
 import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
-import { selectIslandPreloads, type IslandResource } from "@docs-sdk-dev/web/islands"
+import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
+import { type IslandResource } from "@docs-sdk-dev/web/islands"
 import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 

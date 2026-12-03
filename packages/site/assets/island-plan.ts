@@ -1,7 +1,8 @@
 import { resourcePreviewPlan } from "@docs-sdk-dev/web/resource-preview"
 import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
-import { selectIslandPreloads, type IslandResource, type IslandResourceFile, type createIslandPreloader } from "@docs-sdk-dev/web/islands"
+import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
+import { type IslandResource, type IslandResourceFile, type createIslandPreloader } from "@docs-sdk-dev/web/islands"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
 
 type SiteResources = NonNullable<SitePageRenderInput["assets"]["islandResources"]>

@@ -1,6 +1,7 @@
 import { createElement } from "react"
 import { IslandHead } from "./island-head.js"
-import { selectIslandPreloads, type IslandPreloadBudget, type IslandResource } from "@docs-sdk-dev/web/islands"
+import { selectIslandPreloads, type IslandPreloadBudget } from "@docs-sdk-dev/web/island-plan"
+import { type IslandResource } from "@docs-sdk-dev/web/islands"
 
 /** Hosts supply candidates from the public, resolved page in reading order. */
 export function IslandResourceHints({ candidates, budget }: { candidates: Iterable<IslandResource>; budget?: Partial<IslandPreloadBudget> }) {

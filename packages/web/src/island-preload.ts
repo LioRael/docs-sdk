@@ -1,11 +1,8 @@
 import type { IslandActivation, IslandPreload, IslandResource, IslandResourceFile } from "@docs-sdk-dev/core"
-export type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/core"
+import { defaultIslandPreloadBudget, estimatedIslandFileBytes, islandFileKey, type IslandPreloadBudget } from "./island-plan.js"
 
-export interface IslandPreloadBudget {
-  bytes: number
-  requests: number
-  concurrency: number
-}
+export type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/core"
+export { selectIslandPreloads, type IslandPreloadBudget } from "./island-plan.js"
 
 export type IslandPreloadReason = "eager" | "near-viewport" | "idle" | "intent" | "navigation"
 export interface IslandPreloadEvent {
@@ -19,27 +16,6 @@ interface PreloadOptions {
   signal: AbortSignal
   budget?: Partial<IslandPreloadBudget>
   onEvent?(event: IslandPreloadEvent): void
-}
-
-const defaults: IslandPreloadBudget = { bytes: 192 * 1024, requests: 12, concurrency: 4 }
-const size = (file: IslandResourceFile) => Number.isFinite(file.bytes) && file.bytes! >= 0 ? file.bytes! : 48 * 1024
-const fileKey = (file: IslandResourceFile, href = file.href) =>
-  JSON.stringify([file.kind, file.credentials ?? (file.kind === "module" ? "anonymous" : ""), href])
-
-/** Choose complete, deduplicated candidates in document order within the host's head budget. */
-export function selectIslandPreloads(candidates: Iterable<IslandResource>, budget?: Partial<IslandPreloadBudget>) {
-  const limits = { ...defaults, ...budget }
-  const selected = new Map<string, IslandResourceFile>()
-  let bytes = 0
-  for (const resource of candidates) {
-    const files = new Map(resource.files.map(file => [fileKey(file), file]))
-    for (const key of files.keys()) if (selected.has(key)) files.delete(key)
-    const additional = [...files.values()].reduce((total, file) => total + size(file), 0)
-    if (bytes + additional > limits.bytes || selected.size + files.size > limits.requests) continue
-    for (const [key, file] of files) selected.set(key, file)
-    bytes += additional
-  }
-  return [...selected.values()]
 }
 
 interface Job {
@@ -71,8 +47,8 @@ function resourceQueue(document: Document) {
       const { file } = job
       // Hints emitted by the host share the same browser request mode.
       const hinted = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"],link[rel="preload"][as="style"],link[rel="stylesheet"]'))
-        .some(link => fileKey({ ...file, kind: link.rel === "modulepreload" ? "module" : "style",
-          credentials: link.crossOrigin === "use-credentials" ? "use-credentials" : link.crossOrigin === null ? undefined : "anonymous" }, link.href) === fileKey(file))
+        .some(link => islandFileKey({ ...file, kind: link.rel === "modulepreload" ? "module" : "style",
+          credentials: link.crossOrigin === "use-credentials" ? "use-credentials" : link.crossOrigin === null ? undefined : "anonymous" }, link.href) === islandFileKey(file))
       if (hinted) { job.complete("reused"); continue }
       const link = document.createElement("link")
       link.dataset.docsIslandHint = ""
@@ -152,7 +128,7 @@ export function canPreloadIslandResources(navigator: Navigator) {
 
 export function createIslandPreloader(document: Document, { signal, budget, onEvent }: PreloadOptions) {
   const win = document.defaultView
-  const limits = { ...defaults, ...budget }
+  const limits = { ...defaultIslandPreloadBudget, ...budget }
   const queue = documents.get(document) ?? resourceQueue(document)
   documents.set(document, queue)
   const scheduled = new Set<string>()
@@ -179,7 +155,7 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
     // A direct gesture can justify warming a larger framework already chosen by the reader.
     const byteLimit = reason === "intent" ? budget?.bytes ?? 320 * 1024
       : lowPriority ? Math.min(64 * 1024, limits.bytes) : limits.bytes
-    const concurrency = Math.min(limits.concurrency, lowPriority ? 2 : defaults.concurrency)
+    const concurrency = Math.min(limits.concurrency, lowPriority ? 2 : defaultIslandPreloadBudget.concurrency)
     const spent = queue.pageBudget(win.location.pathname)
     const jobs = new Map<string, Job>()
     let cost = 0
@@ -188,18 +164,18 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
       try { url = new URL(entry.href, document.baseURI) } catch { return }
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return
       const file = { ...entry, href: url.href }
-      const key = JSON.stringify([resource.revision, fileKey(file)])
+      const key = JSON.stringify([resource.revision, islandFileKey(file)])
       if (scheduled.has(key) || jobs.has(key) || queue.has(key)) continue
-      cost += size(file)
+      cost += estimatedIslandFileBytes(file)
       jobs.set(key, { key, file, reason, concurrency, signal: jobSignal, complete(status) {
         if (status === "canceled") {
           scheduled.delete(key)
-          spent.bytes -= size(file)
+          spent.bytes -= estimatedIslandFileBytes(file)
           spent.requests--
           return
         }
         if (status === "failed") scheduled.delete(key)
-        onEvent?.({ reason, status, files: 1, bytes: size(file) })
+        onEvent?.({ reason, status, files: 1, bytes: estimatedIslandFileBytes(file) })
       } })
     }
     if (!jobs.size) { onEvent?.({ reason, status: "reused", files: resource.files.length, bytes: 0 }); return }
