@@ -63,6 +63,12 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
   const uiSdk = preset === "default"
+  const closeFromInput = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.isComposing) return
+    event.preventDefault()
+    event.stopPropagation()
+    changeOpen(false)
+  }
   const icon = (className: string) => <svg class={className} width="16" height="16" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
   return (
@@ -82,7 +88,10 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
         </DialogClose>}
         <Show when={command()} keyed fallback={
           <div data-slot="command">
-            <input ref={element => { input = element }} data-slot="command-input" role="combobox"
+            <input ref={element => {
+              input = element
+              if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
+            }} data-slot="command-input" role="combobox"
               aria-label={labels.searchQuery} aria-expanded="false" placeholder={labels.searchPlaceholder}
               autocomplete="off" onCompositionStart={() => { composing = true }}
               onCompositionEnd={() => {
@@ -93,6 +102,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           </div>
         }>{module => <module.SectionSearch label={labels.searchQuery} placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
           initialQuery={input?.value} inputRef={element => {
+            if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
             const saved = selection
             selection = undefined
             if (saved) queueMicrotask(() => {
@@ -177,7 +187,16 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
               <strong data-search="title">{marked(result.title)}</strong>
               {result.heading && <span data-search="heading">{marked([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
               <span data-search="snippet">{marked(result.snippet)}</span>
-            </> : <>
+            </> : uiSdk ? <span data-search="result">
+              <span data-search="title">
+                {marked(result.title)}{result.heading && <span data-search="section">
+                  {" › "}{marked([result.heading, result.subheading].filter(Boolean).join(" › "))}
+                </span>}
+              </span>
+              {result.snippet && <span data-search="snippet">
+                {" — "}{marked(result.snippet)}
+              </span>}
+            </span> : <>
               <span data-search="title">{marked([result.title, result.heading, result.subheading].filter(Boolean).join(" › "))}</span>
               <span data-search="snippet">{marked(result.snippet)}</span>
             </>

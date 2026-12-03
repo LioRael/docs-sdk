@@ -36,6 +36,7 @@ function enhance(list: HTMLUListElement, signal: AbortSignal, bridge?: IslandCon
   const host = document.createElement("div")
   const fumadocs = document.documentElement.dataset.docsPreset === "fumadocs"
   host.className = "docs-tabs"
+  if (install || list.hasAttribute("data-docs-code-tabs")) host.setAttribute("data-docs-code-tabs", "")
   list.before(host)
   const dispose = render(() => {
     const [value, setValue] = createSignal<string | null>(linkedPanel()?.value ?? choice.selected())

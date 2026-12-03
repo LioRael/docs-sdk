@@ -44,6 +44,10 @@ button {
   background: var(--bg);
   z-index: 3;
 }
+/* Route changes move focus to the article so keyboard reading can continue there. */
+:where(main[data-docs-page-region="article"]):focus {
+  outline: none;
+}
 .bar {
   display: flex;
   align-items: center;

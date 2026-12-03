@@ -32,13 +32,18 @@ const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAl
  */
 /**
  * Wrap each table so a wide one scrolls inside its own box instead of widening the page on narrow screens. The box is
- * focusable, so keyboard users can scroll it, and named, as focusable regions must be. Sanitized HTML writes tables
- * as a bare `<table>` tag.
+ * focusable, so keyboard users can scroll it, and named, as focusable regions must be.
  */
 const escapeAttribute = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
-export const scrollableTables = (html: string, label: string) => html.includes("<table>")
-  ? html.replaceAll("<table>", `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}"><table>`).replaceAll("</table>", "</table></div>")
-  : html
+export function scrollableTables(html: string, label: string, typeRows = false) {
+  const wrapped: boolean[] = []
+  return html.replace(/<table(?:\s[^>]*)?>|<\/table>/g, tag => {
+    if (tag === "</table>") return wrapped.pop() ? tag + "</div>" : tag
+    const wrap = !(typeRows && /\sdata-docs-type-table(?:=|[\s>])/.test(tag))
+    wrapped.push(wrap)
+    return wrap ? `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}">${tag}` : tag
+  })
+}
 
 /** A scope's first page: its own, or the first one nested in it. */
 /** The words of edition parts in the page's language: the site's labels, with languages named in their own language. */
@@ -145,16 +150,25 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   </>)
   const sectionOutline = outline.filter(item => item.level === 1)
   const activeNode = (node: NavigationNode) => node.active
-  // As in Lenso Docs, a nested scope is a folder, open only on the current page's path, so deep trees stay short and
-  // still open without JavaScript.
-  const folder = (node: NavigationNode, desktop: boolean): JSX.Element => compact && !node.active
-    // On a large site a folder off the current path is one link, like another section, rather than all its pages.
-    ? <div class="nav-folder" data-docs-nav-key={node.scope} data-collapsed><a href={firstRoute(node)}>{node.label}</a></div>
-    : <details class="nav-folder" data-docs-nav-key={node.scope} data-docs-nav-active={node.active ? "" : undefined} open={node.active || undefined}>
-      <summary>{node.label}</summary>{links(node.items, desktop)}{siblings(node.children, activeNode, child => folder(child, desktop))}
-    </details>
   const fumadocs = assets.theme?.preset === "fumadocs"
   const uiSdk = assets.theme?.preset === "default"
+  const indexPage = (node: NavigationNode) => node.items.find(item => item.entity === `document:${node.scope}/index`)
+  const groupLabel = (node: NavigationNode, index: NavigationItem | undefined) => <p>
+    {index ? <a data-docs-group-link href={index.route} aria-current={index.current ? "page" : undefined}>{node.label}</a> : node.label}
+  </p>
+  const folder = (node: NavigationNode, desktop: boolean): JSX.Element => {
+    const index = uiSdk ? indexPage(node) : undefined
+    if (index && (!compact || node.active)) return <div class="nav-group nav-index-group" data-docs-nav-key={node.scope}>
+      {groupLabel(node, index)}
+      {links(node.items.filter(item => item !== index), desktop)}{siblings(node.children, activeNode, child => folder(child, desktop))}
+    </div>
+    if (compact && !node.active) return <div class="nav-folder" data-docs-nav-key={node.scope} data-collapsed>
+      <a data-docs-group-link={index ? "" : undefined} href={index?.route ?? firstRoute(node)}>{node.label}</a>
+    </div>
+    return <details class="nav-folder" data-docs-nav-key={node.scope} data-docs-nav-active={node.active ? "" : undefined} open={node.active || undefined}>
+      <summary>{node.label}</summary>{links(node.items, desktop)}{siblings(node.children, activeNode, child => folder(child, desktop))}
+    </details>
+  }
   const activeSection = navigation.sections.find(activeNode)
   const scopedRail = fumadocs && site.sidebar !== "all" && navigation.sections.length > 1
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
@@ -165,13 +179,16 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       <p>{labels.primaryNavigation}</p>
       {navigation.sections.map(section => <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>{section.label}</a>)}
     </div>}
-    {siblings(sidebarSections, activeNode, section => compact && !section.active
-      // A large site lists only the current section's pages; another section is one link to its first page.
-      ? <div class="nav-group" data-docs-nav-key={section.scope} data-collapsed><p><a href={firstRoute(section)}>{section.label}</a></p></div>
-      : <div class="nav-group" data-docs-nav-key={section.scope}>
-        {!(scopedRail && activeSection) && <p>{section.label}</p>}
-        {links(section.items, desktop)}{siblings(section.children, activeNode, child => folder(child, desktop))}
-      </div>)}
+    {siblings(sidebarSections, activeNode, section => {
+      const index = uiSdk ? indexPage(section) : undefined
+      if (compact && !section.active) return <div class="nav-group" data-docs-nav-key={section.scope} data-collapsed>
+        <p><a data-docs-group-link={index ? "" : undefined} href={index?.route ?? firstRoute(section)}>{section.label}</a></p>
+      </div>
+      return <div class="nav-group" data-docs-nav-key={section.scope}>
+        {!(scopedRail && activeSection) && groupLabel(section, index)}
+        {links(index ? section.items.filter(item => item !== index) : section.items, desktop)}{siblings(section.children, activeNode, child => folder(child, desktop))}
+      </div>
+    })}
   </div>
   const railGap = () => <li aria-hidden="true">…</li>
   function railItems(node: NavigationNode, depth: number): JSX.Element[] {
@@ -377,7 +394,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
             if (body !== artifact.html) checkRenderedContent(artifact, body)
             const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
               `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
-            return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table)
+            return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table, uiSdk)
           })()}></div>
           {artifact.example && <>
             <div class={fumadocs ? "doc-preview-surface" : "example"}
