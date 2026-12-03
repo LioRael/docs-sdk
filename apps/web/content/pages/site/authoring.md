@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Publish Markdown, MDX, JSON and TypeScript pages, or use Solid, React and Next.js to render a native view."
 ---
 

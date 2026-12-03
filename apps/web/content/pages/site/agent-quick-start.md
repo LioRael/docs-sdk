@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Copy a prompt for your agent to write a backup recovery guide and verify the published Docs Site."
 ---
 

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Set the accent, add a stylesheet, or compose a native theme."
 ---
 

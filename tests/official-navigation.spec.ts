@@ -125,14 +125,14 @@ test("native brand and section links remain available with JavaScript disabled",
     const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
     await picker.locator("summary").click()
     await picker.getByRole("link", { name: /中文/ }).click()
-    await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
+    await expect(page).toHaveURL(/\/zh-CN\/site\/authoring\/$/)
     await page.setViewportSize({ width: 320, height: 720 })
     const mobile = page.locator("details.nav-mobile")
     await mobile.locator(":scope > summary").click()
     const language = mobile.locator(".docs-language-picker")
     await language.locator("summary").click()
     await language.getByRole("link", { name: "English", exact: true }).click()
-    await expect(page).toHaveURL(/\/get-started\/introduction\/$/)
+    await expect(page).toHaveURL(/\/site\/authoring\/$/)
   } finally {
     await context.close()
   }
@@ -249,6 +249,32 @@ test("the official manual switches to Simplified Chinese and searches its publis
   await expect(errors).toEqual([])
 })
 
+test("the Chinese Docs Site workflow stays localized from authoring to deployment", async ({
+  page,
+}) => {
+  await openSite(page, "/zh-CN/get-started/project-structure/")
+  await page.getByRole("main").getByRole("link", { name: "文档编写指南" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("编写文档页面")
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    "https://docs-sdk.dev/site/authoring/",
+  )
+
+  const main = page.getByRole("main")
+  await main.getByRole("link", { name: "组织页面和导航", exact: true }).click()
+  await expect(page).toHaveURL(/\/zh-CN\/site\/navigation\/$/)
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("组织页面和导航")
+  await main.getByRole("link", { name: "开发和预览站点", exact: true }).click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("开发和预览站点")
+  await main.getByRole("link", { name: "部署站点", exact: true }).click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("部署站点")
+  await main.getByRole("link", { name: "发布方式指南" }).click()
+  await main.getByRole("link", { name: "请求时渲染的站点服务" }).click()
+  await expect(page).toHaveURL(/\/zh-CN\/site\/deploy\/#serve-the-site-at-request-time$/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+  await expect(main.locator("#serve-the-site-at-request-time")).toHaveText("在请求时渲染站点")
+})
+
 test("the mobile language switcher opens the English edition from Chinese quick start", async ({
   page,
 }) => {
@@ -283,7 +309,7 @@ test("the mobile language switcher opens the English edition from Chinese quick 
 test("the site header offers the Chinese introduction on pages without a translation", async ({
   page,
 }) => {
-  await openSite(page, "/site/development/")
+  await openSite(page, "/reference/configuration/")
   const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
   await expect(picker.getByRole("button", { name: "Language" })).toBeVisible()
   await expect(picker.locator('a[hreflang="zh-CN"]')).toHaveAttribute(

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Preview edits, interpret build diagnostics, and validate the publication readers will receive."
 ---
 
