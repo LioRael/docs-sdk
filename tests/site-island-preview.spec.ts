@@ -82,19 +82,24 @@ export const islandLoaders = { Counter: createIslandLoader({
     const saveData = await request.get(url, { headers: { "Save-Data": "on" } })
     expect(saveData.headers().vary).toContain("Save-Data")
     expect(await saveData.text()).not.toContain("data-docs-island-hint")
-    await page.goto(new URL("guide/start/", server.url).href)
+    const client = Promise.withResolvers<void>()
+    await page.route("**/assets/client-*.js", async (route) => {
+      await client.promise
+      await route.continue()
+    })
+    await page.goto(new URL("guide/start/", server.url).href, { waitUntil: "commit" })
     const next = page.locator("a[data-docs-prefetch]")
     await expect(next).toHaveAttribute("href", "/guide/preview/")
     await expect(page.getByRole("button", { name: "Search" })).toBeVisible()
     const path = (
       JSON.parse((await next.getAttribute("data-docs-prefetch"))!) as { files: { href: string }[] }
     ).files[0]!.href
-    await Promise.all([
-      page.waitForRequest((asset) => new URL(asset.url()).pathname === "/" + path, {
-        timeout: 10_000,
-      }),
-      next.focus(),
-    ])
+    const prefetch = page.waitForRequest((asset) => new URL(asset.url()).pathname === "/" + path, {
+      timeout: 10_000,
+    })
+    await next.focus()
+    client.resolve()
+    await prefetch
     await expect(page).toHaveURL(/\/guide\/start\/$/)
     await next.press("Enter")
     const counter = page.getByRole("button", { name: "Server counter 0" })

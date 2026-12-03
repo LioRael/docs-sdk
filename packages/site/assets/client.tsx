@@ -132,6 +132,7 @@ async function mountPage(initial = false) {
       if (anchor.href !== next.href) continue
       for (const event of ["pointerenter", "focusin", "touchstart"])
         anchor.addEventListener(event, warm, { signal, passive: true })
+      if (anchor === document.activeElement) warm()
     }
   }
   if (hasResources) {
