@@ -1,0 +1,2 @@
+/* Page actions from pageActionsTheme. Import this stylesheet where the app imports its Docs SDK styles. */
+@import "@docs-sdk-dev/web/page-actions.css";

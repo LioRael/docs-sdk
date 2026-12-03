@@ -120,6 +120,10 @@
 
 将解析后的链接分类以便渲染。URL 是否接受及如何清理由投影负责。
 
+### composeThemes
+
+按顺序组合主题插件，合并渲染器，由后续插件包裹较早插件的区域。
+
 ### createApiRequestBehavior
 
 ### createCompiledPublication

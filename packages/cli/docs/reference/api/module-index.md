@@ -48,6 +48,8 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/openapi/asyncapi`](openapi-asyncapi.md) |
 | [`@docs-sdk-dev/openapi/graphql`](openapi-graphql.md) |
 | [`@docs-sdk-dev/react`](react.md) |
+| [`@docs-sdk-dev/react/ask-ai`](react-ask-ai.md) |
+| [`@docs-sdk-dev/react/banner`](react-banner.md) |
 | [`@docs-sdk-dev/react/client`](react-client.md) |
 | [`@docs-sdk-dev/react/content`](react-content.md) |
 | [`@docs-sdk-dev/react/content/client`](react-content-client.md) |
@@ -56,9 +58,11 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/react/document`](react-document.md) |
 | [`@docs-sdk-dev/react/document/client`](react-document-client.md) |
 | [`@docs-sdk-dev/react/feedback`](react-feedback.md) |
+| [`@docs-sdk-dev/react/image-zoom`](react-image-zoom.md) |
 | [`@docs-sdk-dev/react/navigation`](react-navigation.md) |
 | [`@docs-sdk-dev/react/navigation-tree`](react-navigation-tree.md) |
 | [`@docs-sdk-dev/react/outline`](react-outline.md) |
+| [`@docs-sdk-dev/react/page-actions`](react-page-actions.md) |
 | [`@docs-sdk-dev/react/reading`](react-reading.md) |
 | [`@docs-sdk-dev/react/runtime`](react-runtime.md) |
 | [`@docs-sdk-dev/react/search`](react-search.md) |
@@ -132,7 +136,9 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/agent`](web-agent.md) |
 | [`@docs-sdk-dev/web/anchor-navigation`](web-anchor-navigation.md) |
 | [`@docs-sdk-dev/web/api-request`](web-api-request.md) |
+| [`@docs-sdk-dev/web/ask-ai`](web-ask-ai.md) |
 | [`@docs-sdk-dev/web/appearance`](web-appearance.md) |
+| [`@docs-sdk-dev/web/banner`](web-banner.md) |
 | [`@docs-sdk-dev/web/choices`](web-choices.md) |
 | [`@docs-sdk-dev/web/code-block`](web-code-block.md) |
 | [`@docs-sdk-dev/web/code-types`](web-code-types.md) |
@@ -144,6 +150,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/dimension`](web-dimension.md) |
 | [`@docs-sdk-dev/web/document`](web-document.md) |
 | [`@docs-sdk-dev/web/feedback`](web-feedback.md) |
+| [`@docs-sdk-dev/web/image-zoom`](web-image-zoom.md) |
 | [`@docs-sdk-dev/web/island-adapter`](web-island-adapter.md) |
 | [`@docs-sdk-dev/web/island-plan`](web-island-plan.md) |
 | [`@docs-sdk-dev/web/island-preview`](web-island-preview.md) |

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "511b48caf5de1d6b746b4b2f6a1aa28f334ce756f936b3a75ae9b7aa85ab5d62"
+translatedFrom: "3866f76f671fa01a396e920cd8b38254b73b8cf33d45e775f2a512788c2500a0"
 description: "安装前核对运行时要求、软件包版本和框架边界。"
 ---
 
@@ -45,6 +45,8 @@ React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-de
 
 启用相应 Solid 主题插件时，导入 `@docs-sdk-dev/solid/banner.css` 和 `@docs-sdk-dev/solid/page-actions.css`。组合方式见[外观指南](/zh-CN/site/appearance/#组合插件)。
 
-[图片放大主题插件](/zh-CN/site/appearance/#允许读者放大图片)使用 `@docs-sdk-dev/solid/image-zoom.css`。
+[图片放大主题插件](/zh-CN/site/appearance/#允许读者放大图片)使用 `@docs-sdk-dev/solid/image-zoom.css`。Ask AI 使用 `@docs-sdk-dev/solid/ask-ai.css`。
+
+React 和 Next 宿主在使用 [React 插件](/zh-CN/site/appearance/#use-the-plugins-in-react-and-next)时导入 `@docs-sdk-dev/react/banner.css`、`@docs-sdk-dev/react/page-actions.css`、`@docs-sdk-dev/react/image-zoom.css` 和 `@docs-sdk-dev/react/ask-ai.css`。Solid 和 React 的样式表导入相同的共享文件：`@docs-sdk-dev/web/banner.css`、`@docs-sdk-dev/web/page-actions.css`、`@docs-sdk-dev/web/image-zoom.css` 和 `@docs-sdk-dev/web/ask-ai.css`。
 
 Twoslash 类型在 Site 中使用 `@docs-sdk-dev/solid/twoslash.css`，在 React 和 Next 宿主中使用 `@docs-sdk-dev/react/twoslash.css`，两者都导入共享的 `@docs-sdk-dev/web/twoslash.css`。见[在代码块中显示类型](/zh-CN/site/appearance/#show-types-in-code-blocks)。

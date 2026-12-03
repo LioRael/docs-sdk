@@ -376,7 +376,14 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   const root = await mkdtemp(resolve(".docs-sdk/framework-parity-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "lib"))
-  for (const entry of ["content", "docs.config.ts", "lib/access.ts", "protected-assets", "site"])
+  for (const entry of [
+    "content",
+    "docs.config.ts",
+    "lib/access.ts",
+    "protected-assets",
+    "public",
+    "site",
+  ])
     await cp("examples/next/" + entry, resolve(root, entry), {
       recursive: true,
       filter: (source) =>

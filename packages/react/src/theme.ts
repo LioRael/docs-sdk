@@ -2,6 +2,7 @@ export { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import {
   completeDocsRegions,
   composeNativeTheme,
+  composeThemes as composeNativeThemes,
   docsChrome,
   docsLayoutMode,
   docsPageRegions,
@@ -30,6 +31,10 @@ export const defineRenderers = (
 export const defineThemeProfile = (
   profile: RendererProfile<ReactNode>,
 ): RendererProfile<ReactNode> => profile
+
+/** Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions. */
+export const composeThemes = (...themes: readonly ReactDocsTheme[]): ReactDocsTheme =>
+  composeNativeThemes<ReactNode>(...themes)
 
 export function defineTheme({
   extends: parent,

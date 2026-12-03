@@ -1,6 +1,7 @@
 import { dynamic, type JSX } from "@solidjs/web"
 import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { staticRegion } from "@docs-sdk-dev/web/theme"
+import { bannerHideScript } from "@docs-sdk-dev/web/banner"
 import type { SolidDocsTheme } from "./theme.js"
 
 /** Text for every language, or one text per locale or language, such as `{ en: "New", fr: "Nouveau" }`. */
@@ -25,8 +26,7 @@ const textFor = (value: BannerText, locale: string) =>
     ? value
     : (value[locale] ?? value[locale.split("-")[0]!] ?? Object.values(value)[0] ?? "")
 
-/** The localStorage key that records a dismissal of the banner with this ID. */
-export const bannerStorageKey = (id: string) => `docs-banner:${id}`
+export { bannerStorageKey } from "@docs-sdk-dev/web/banner"
 
 /**
  * A site-wide announcement above the header. The default theme has none; compose this into a project theme:
@@ -77,7 +77,7 @@ export function bannerTheme(options: BannerOptions): SolidDocsTheme {
       const hide =
         dismissible &&
         element("script", {
-          innerHTML: `try{if(localStorage.getItem(${JSON.stringify(bannerStorageKey(options.id))}))document.currentScript.previousElementSibling.hidden=true}catch(e){}`,
+          innerHTML: bannerHideScript(options.id),
         })
       return [banner, hide, props.children] as unknown as JSX.Element
     }),

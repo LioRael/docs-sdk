@@ -113,6 +113,18 @@
       "types": "./dist/code-block.d.ts",
       "default": "./dist/code-block.js"
     },
+    "./ask-ai": {
+      "types": "./dist/ask-ai.d.ts",
+      "default": "./dist/ask-ai.js"
+    },
+    "./banner": {
+      "types": "./dist/banner.d.ts",
+      "default": "./dist/banner.js"
+    },
+    "./image-zoom": {
+      "types": "./dist/image-zoom.d.ts",
+      "default": "./dist/image-zoom.js"
+    },
     "./code-types": {
       "types": "./dist/code-types.d.ts",
       "default": "./dist/code-types.js"
@@ -140,6 +152,10 @@
     },
     "./site.css": "./styles/site.css",
     "./twoslash.css": "./styles/twoslash.css",
+    "./page-actions.css": "./styles/page-actions.css",
+    "./image-zoom.css": "./styles/image-zoom.css",
+    "./banner.css": "./styles/banner.css",
+    "./ask-ai.css": "./styles/ask-ai.css",
     "./default-theme.css": "./styles/default-theme.css",
     "./fonts.css": "./styles/fonts.css",
     "./fonts/*": "./styles/fonts/*",

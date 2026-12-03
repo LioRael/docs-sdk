@@ -1,0 +1,58 @@
+/* Enlargeable content images, shared by the Solid and React image zoom plugins. */
+.docs-image-zoom {
+  display: contents;
+}
+.docs-image-zoom[data-docs-zoom-ready] {
+  display: inline-block;
+  max-inline-size: 100%;
+  cursor: zoom-in;
+}
+.docs-image-zoom[data-docs-zoom-ready]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.docs-image-zoom-dialog {
+  max-inline-size: 96vw;
+  max-block-size: 96vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-out;
+}
+.docs-image-zoom-dialog::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+.docs-image-zoom-dialog img {
+  display: block;
+  inline-size: 96vw;
+  block-size: 90vh;
+  object-fit: contain;
+}
+.docs-image-zoom-close {
+  position: fixed;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.docs-image-zoom-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docs-image-zoom-dialog[open] {
+    animation: docs-image-zoom-in 160ms ease-out;
+  }
+}
+@keyframes docs-image-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

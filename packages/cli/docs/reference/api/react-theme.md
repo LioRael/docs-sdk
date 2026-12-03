@@ -30,6 +30,10 @@ export declare function DocsLayout({ theme, surface, regions, ...props }: Omit<D
 
 ### appearanceScript
 
+### composeThemes
+
+Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions.
+
 ### defineRenderers
 
 ### defineTheme
