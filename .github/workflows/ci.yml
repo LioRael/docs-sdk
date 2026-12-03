@@ -34,8 +34,11 @@ jobs:
       - run: bun run check
       - name: Verify version-matched manuals, skills and packed installations
         run: bun run test:pack
-      - name: Verify independent React and Next.js installations
+      - run: bunx playwright install --with-deps chromium
+      - name: Verify independent Solid, React and Next.js installations
         run: bun run test:framework-pack
+        env:
+          DOCS_FRAMEWORK_BROWSER: "1"
 
   docs:
     runs-on: ubuntu-latest

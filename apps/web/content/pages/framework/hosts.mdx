@@ -14,7 +14,7 @@ Create a standalone Site with `docs init handbook`. In an existing Solid 2 appli
 </Tab>
 <Tab value="react" title="React">
 
-Create an example React host with `docs init handbook --framework react`. In an existing React application, run `docs prepare-web` to compile the server-side rendering input. Use `DocsPage`, `DocumentContent` or `TableOfContents` from `@docs-sdk-dev/react/server`. Add hooks and controls individually from `@docs-sdk-dev/react/client`.
+Create an example React host with `docs init handbook --framework react`. In an existing React application, run `docs prepare-web` to compile the server-side rendering input. Use `DocsPage` from `@docs-sdk-dev/react/server` for a ready-made shell. Compose your own server layout with [Document parts](/reference/api/react-document/) or use [Reader-bound Document parts](/reference/api/react-document-client/) in an embedded React app. Import interactive features from their domain entries.
 
 Pass the page's compiled Context contract to `DocsPage` to activate bound tabs, reading choices and content variants. Use `ReferencePreview` to load a published section on demand, and `Playground` or `VariantPlayground` with trusted example loaders owned by your application.
 
@@ -36,11 +36,32 @@ Register resource profiles in `resourceProvider({ buildProfiles })`. Use `esbuil
 
 Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. The public loader supplies static generation, search and Markdown.
 
+## Compose a document
+
+Compose `Document.Root`, `Document.Title`, `Document.Description` and `Document.Content` with your own layout. The React server parts accept the compiled document explicitly. A custom server layout can render a selected `Document.Section`, inspect `Document.Metadata` and `Document.Source`, show `Document.LastUpdated`, or build a host-owned `Document.EditLink`.
+
+```tsx
+import { Document } from "@docs-sdk-dev/react/document"
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+
+export function HelpArticle({ document }: { document: CompiledDocument }) {
+  return <Document.Root>
+    <Document.Title document={document} />
+    <Document.Description document={document} />
+    <Document.Content document={document} />
+  </Document.Root>
+}
+```
+
+For an embedded client that owns a Reader, place a `DocsProvider` above `Document.Root identity="guide/install"`. The [Solid parts](/reference/api/solid-document/) and [React client parts](/reference/api/react-document-client/) resolve the document through that runtime. Use a root fallback for unavailable editions, and a content loading or error fallback for asynchronous reads.
+
+See [Outline, reading and feedback](/framework/reading/). Arrange a published semantic outline with `Outline.Root`, `Outline.List` and links built from the resolved anchors. For a custom server layout, enable `trackOutline` on `Document.Root` to bind scroll tracking. Mark a nested scroller with `data-docs-scroll-root` when it owns scrolling. `Reading` exposes progress and preferences, and `Feedback` uses a submission callback supplied by the host. Links and the published article remain available before JavaScript loads.
+
 ## Share a theme across hosts
 
-Use the same theme tokens and styles across hosts. Call `defineTheme()` from the native adapter when you need to override a region, layout, or content renderer. The layout receives named regions such as `header`, `navigation`, `article`, `outline` and `footer`. A custom layout can compose these with the host's own navigation and controls. Shared Web models resolve navigation, search results and context-dependent choices, while each adapter renders native components. Next.js uses the React adapter.
+Use the same theme tokens and styles across hosts. Both adapters export `defineTokens`, `resolveTheme` and `themeTokenStyles`. A native theme can inherit tokens and override one scheme for one token. Site applies these tokens when it builds its stylesheet. In React or Next.js, render `themeTokenStyles(resolveTheme({}, theme.tokens))` in the host stylesheet or document head. Call `defineTheme()` from the native adapter when you need to override a region, layout, or content renderer. The layout receives named regions such as `header`, `navigation`, `article`, `outline` and `footer`. A custom layout can compose these with the host's own navigation and controls. Shared Web models resolve navigation, search results and context-dependent choices, while each adapter renders native components. Next.js uses the React adapter.
 
-For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` and `Search.Footer`. Solid exposes these through `@docs-sdk-dev/solid/search`; React exposes them through `@docs-sdk-dev/react/client`. Use the built-in search experience when you only need an endpoint. For a custom code view, the Solid content entry and React client entry both provide `CodeBlock` and `createCodeBlockBehavior`. Code stays readable before controls hydrate.
+For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` and `Search.Footer` with the shared search store or your own async backend. Use a named navigation view for the sidebar or header and leave its link URLs available in the server markup. Solid exposes these through `@docs-sdk-dev/solid/search`; React exposes them through `@docs-sdk-dev/react/client`. Use the built-in search experience when you only need an endpoint. For a custom code view, the Solid content entry and React client entry both provide `CodeBlock` and `createCodeBlockBehavior`. Code stays readable before controls hydrate.
 
 Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy.
 
@@ -52,7 +73,7 @@ Use the same [access definition](/site/access/) that a Docs Site uses. Compile t
 docs prepare-web --private-output .docs-sdk/private-publication.json
 ```
 
-Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
+Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. The request view exposes its filtered `reader` and, for compiled publications, a `runtime` for Server Components. Use `docs.forPage(url)` to share the request-scoped view between an App Router page and its metadata. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
 
 To combine generated native routes and an access-aware publication, pass `{ nativeRoutes, privateOutput }` to `buildPublication` and `buildNext`. The generated routes and registry contain public views. Supply a trusted server-only loader on the authorized publication for a protected View. The SDK selects it only after resolving the page for the request and checking the revision. When access filtering redacts the View's inputs, render the authorized semantic body instead. Keep protected values in Server Components and pass only public props to client controls.
 
