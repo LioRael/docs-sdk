@@ -1,9 +1,42 @@
 name: Verify
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
+  tests:
+    name: Node tests (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run test:prepare
+      - run: node --import tsx --test --test-shard=${{ matrix.shard }} tests/*.test.ts
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - run: bun run check
+      - name: Verify version-matched manuals, skills and packed installations
+        run: bun run test:pack
+      - name: Verify independent React and Next.js installations
+        run: bun run test:framework-pack
+
   docs:
     runs-on: ubuntu-latest
     # The impact report updates one pull request comment; everything else only reads.
@@ -12,15 +45,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: bun run check
-      - run: bun run test
+      - uses: ./.github/actions/setup-workspace
       - run: bun run build
       - run: bun run docs check --root apps/web
       - name: Check documentation diagnostics
@@ -33,10 +58,6 @@ jobs:
       - run: bun run build:playground
       - run: bun run test:playground
       - run: bun run docs eval --root .docs-sdk/playground-tests
-      - name: Verify version-matched manuals, skills and packed installations
-        run: bun run test:pack
-      - name: Verify independent React and Next.js installations
-        run: bun run test:framework-pack
       - name: Archive the production static site
         uses: actions/upload-artifact@v4
         with:
