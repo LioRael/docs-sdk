@@ -1,0 +1,39 @@
+AGENTS.md
+  s_9f86874193557c::t_120407e5c52d4a 51
+docs/confirmed-design-implementation.md
+  s_9f86874193557c::t_37d94294e1eca3 19
+docs/design-audit/lenso.md
+  s_9f86874193557c::t_01ecbdf555ad34 29
+docs/multiframework-implementation.md
+  s_9f86874193557c::t_7b8f64f3414e50 21
+docs/source-catalog-adapters.md
+  s_9f86874193557c::t_f0afb1d1c5b9a8 39
+packages/site/README.md
+  s_9f86874193557c::t_4dc4210817eda4 9
+packages/solid/src/legacy-site.ts
+  s_9f86874193557c::t_904e78283770ef 95
+scripts/competitive/reading-setup.mjs
+  s_9f86874193557c::t_26aebe1afa7546 45
+scripts/test-pack.ts
+  s_9f86874193557c::t_3cd83ff42aa34e 21
+tests/agent-evals/prepare.sh
+  s_9f86874193557c::t_dd78bb06d13553 7
+tests/package-boundaries.test.ts
+  s_9f86874193557c::t_a63ae2c8c15de8 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f390947330027f5aa0918184740725ce4d6f8210",
+  "prompts": {},
+  "sessions": {
+    "s_9f86874193557c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23931-6844-7c31-b344-35ba7c5c4a0c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
