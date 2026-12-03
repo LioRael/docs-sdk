@@ -266,11 +266,13 @@ def run_case(case):
             "changedFiles": len(changed) + len(removed),
             "globalConfigurationFiles": len(
                 [
-                    path for path in final
+                    path
+                    for path in final
                     if path.startswith(("docs.config.", "content/project."))
                 ]
             ),
-            "firstBuildAndGradePassed": outcome["complete"] and outcome["firstBuild"] is True,
+            "firstBuildAndGradePassed": outcome["complete"]
+            and outcome["firstBuild"] is True,
         }
     save(case_dir / "result.json", outcome)
     print(task, arm, "pass" if outcome["complete"] else "fail", elapsed, flush=True)
@@ -299,13 +301,22 @@ with ThreadPoolExecutor(max_workers=args.jobs) as workers:
         workers.map(run_case, [(task, arm) for task in args.tasks for arm in args.arms])
     )
 for arm in args.arms:
-    measured = [result for result in outcomes if result["arm"] == arm and "dx" in result]
+    measured = [
+        result for result in outcomes if result["arm"] == arm and "dx" in result
+    ]
     if measured:
         observed = [result for result in measured if result["firstBuild"] is not None]
-        first_passes = sum(result["dx"]["firstBuildAndGradePassed"] for result in observed)
-        save(args.out / f"content-dx-{arm}.json", {
-            "submitted": len(measured),
-            "observedFirstBuilds": len(observed),
-            "firstBuildAndGradePasses": first_passes,
-            "firstBuildAndGradeRate": first_passes / len(observed) if observed else None,
-        })
+        first_passes = sum(
+            result["dx"]["firstBuildAndGradePassed"] for result in observed
+        )
+        save(
+            args.out / f"content-dx-{arm}.json",
+            {
+                "submitted": len(measured),
+                "observedFirstBuilds": len(observed),
+                "firstBuildAndGradePasses": first_passes,
+                "firstBuildAndGradeRate": first_passes / len(observed)
+                if observed
+                else None,
+            },
+        )

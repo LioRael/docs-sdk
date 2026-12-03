@@ -224,7 +224,11 @@ def grade(root, task, run, initial):
         )
     elif task in DX_TASKS:
         before.pop(".build-events", None)
-        changed = {path for path in (initial.keys() | before.keys()) if initial.get(path) != before.get(path)}
+        changed = {
+            path
+            for path in (initial.keys() | before.keys())
+            if initial.get(path) != before.get(path)
+        }
         checks["configuration-free"] = not any(
             path.startswith(("docs.config.", "content/project.")) for path in before
         )
@@ -232,18 +236,24 @@ def grade(root, task, run, initial):
             checks["document published"] = page("/manual/deploy/", "Deploy", "host")
             checks["one authored file"] = changed == {DX_PAGE}
         else:
-            checks["package still installed"] = (root / "node_modules/@docs-dx/notes/package.json").is_file()
+            checks["package still installed"] = (
+                root / "node_modules/@docs-dx/notes/package.json"
+            ).is_file()
             checks["one activation file"] = len(changed) == 1 and all(
-                path.startswith("content/") and path.endswith(".extension.ts") for path in changed
+                path.startswith("content/") and path.endswith(".extension.ts")
+                for path in changed
             )
             if task == "enable-extension":
                 checks["extension page published"] = page(
-                    "/guide/release-notes/", "Release notes", "published release summary"
+                    "/guide/release-notes/",
+                    "Release notes",
+                    "published release summary",
                 )
             else:
                 checks["activation removed"] = DX_EXTENSION not in before
                 checks["extension page removed"] = not any(
-                    entry["route"].rstrip("/") == "/guide/release-notes" for entry in pages
+                    entry["route"].rstrip("/") == "/guide/release-notes"
+                    for entry in pages
                 )
     if task not in ("new-site", "existing-host", "markdown", "repair"):
         checks["start page preserved"] = before.get(START) == STARTER
