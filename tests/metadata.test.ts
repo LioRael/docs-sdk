@@ -72,6 +72,24 @@ test("metadata resolves authored overrides and reciprocal alternatives from one 
   assert.doesNotMatch(metadataHtml(get(english)), /<script>unsafe/)
 })
 
+test("latest-version indexing is scoped to the remaining edition dimensions", () => {
+  const current = edition("en", "v2", "Install")
+  const previous = edition("en", "v1", "Older instructions")
+  const secondProduct = edition("en", "v1", "Install the other product")
+  secondProduct.key += "@other"
+  secondProduct.route = "/other/en/v1/setup/"
+  secondProduct.identity.dimensions.product = "other"
+  const result = resolveMetadata({
+    documents: [current, previous, secondProduct],
+    site: { name: "Manual", root: "https://docs.example" },
+    layers: [{ source: "metadata.ts", value: { indexing: { latestVersion: true } } }],
+  })
+  assert.deepEqual(
+    result.indexable.map(({ key }) => key),
+    [current.key, secondProduct.key],
+  )
+})
+
 test("a canonical override cannot point crawlers to an excluded edition", () => {
   const current = edition("en", "v2", "Install")
   const previous = edition("en", "v1", "Older instructions")

@@ -130,7 +130,6 @@ export async function prepareMetadata({
       ...(definition?.metadataLayers ?? []),
       ...metadataImageLayers(snapshot, documents, allows),
     ],
-    latestVersion: latestEdition(documents),
     defaultLocale: definition?.editions?.defaultLocale,
     imageUrl,
   })
@@ -278,12 +277,6 @@ export async function prepareMetadata({
     files.set("robots.txt", encoder.encode(content.join("\n") + "\n"))
   }
   return { pages, files, ...(dynamic.size && og && { deferred: og.manifest(dynamic) }) }
-}
-
-function latestEdition(documents: readonly Document[]) {
-  return [...new Set(documents.flatMap(({ identity }) => identity.dimensions.version ?? []))]
-    .sort(new Intl.Collator("en", { numeric: true }).compare)
-    .at(-1)
 }
 
 export function webMetadataResources(files: ReadonlyMap<string, Uint8Array>) {

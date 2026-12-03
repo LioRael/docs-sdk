@@ -247,9 +247,28 @@ function mergedLayers(
   return { fields, staticDefaults }
 }
 
+function versionGroup({ identity }: Document) {
+  const { version: _version, locale: _locale, ...group } = identity.dimensions
+  return canonicalJson(group)
+}
+
+function latestVersions(documents: readonly Document[]) {
+  const versions = new Map<string, string>()
+  const compare = new Intl.Collator("en", { numeric: true }).compare
+  for (const document of documents) {
+    const version = document.identity.dimensions.version
+    if (!version) continue
+    const key = versionGroup(document)
+    const previous = versions.get(key)
+    if (previous === undefined || compare(previous, version) < 0) versions.set(key, version)
+  }
+  return versions
+}
+
 /** Compute a single public route/indexing view before deriving crawler and card metadata. */
 export function resolveMetadata(options: ResolveOptions) {
-  const { site, documents, latestVersion, defaultLocale } = options
+  const { site, documents, defaultLocale } = options
+  const versions = options.latestVersion ? undefined : latestVersions(documents)
   const raw = new Map<string, Resolution>()
   const layers = [
     ...(site.image
@@ -314,6 +333,8 @@ export function resolveMetadata(options: ResolveOptions) {
           documentExcerpt(document))
     const indexing = get<MetadataInput["indexing"]>("indexing")
     const version = document.identity.dimensions.version
+    const latestVersion =
+      version && (options.latestVersion ?? versions?.get(versionGroup(document)))
     const index =
       indexing !== false &&
       (typeof indexing !== "object" ||
