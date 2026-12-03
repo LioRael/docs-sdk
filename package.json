@@ -18,6 +18,7 @@
     "docs": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js",
     "build": "bun --silent run docs build --root apps/web",
     "dev": "bun run docs dev --root apps/web",
+    "docs:coverage": "node --import tsx scripts/check-official-coverage.ts",
     "check": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && tsc --noEmit",
     "test": "bun run test:prepare && node --import tsx --test tests/*.test.ts",
     "test:prepare": "bun run build:packages && node scripts/playground-inputs.mjs",

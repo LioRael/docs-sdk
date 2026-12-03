@@ -15,3 +15,9 @@ Use the second command to inspect ranking. The third returns context suitable fo
 Put questions and expected section IDs in `content/evals/retrieval.json`. Choose the section that actually answers each question in the built publication. Run `docs eval` after a build and inspect recall, ranks and citations. Use a locale or version context for questions whose answer varies by edition.
 
 This evaluates retrieval over the publication. To verify that an agent can install the SDK and change a real project, the task needs a separate execution and build.
+
+## Configure the publication
+
+In Site configuration, use `site.searchCode: "exclude"` when source words from long code snippets consistently hide more relevant headings. Rebuild and evaluate questions that depend on a literal error, flag or symbol before publishing the change. Add that phrase to the explanatory prose when readers need it to find the page.
+
+Search results carry their document identities and anchors. The Site resolves published editions and can filter by its navigation placement. A placement changes where a result is found, while its link still addresses the published edition. Use a custom [Framework search interface](../framework/hosts.md#share-a-theme-across-hosts) when an application supplies its own route mapping or backend. Return only results from the request's authorized view in private applications.

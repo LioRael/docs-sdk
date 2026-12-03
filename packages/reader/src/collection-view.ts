@@ -187,6 +187,7 @@ export function matchesFields(value: unknown, fields: Readonly<Record<string, un
 export type QueryDefinition<Value extends object, From = string> = ViewPlacement & {
   dimensionDefinitions?: import("./dimensions.js").DimensionDefinitions
   from: From
+  title?: string
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>
   groupBy?: FieldOf<Value, string | readonly string[]>

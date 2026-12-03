@@ -287,7 +287,7 @@ const from = Object.assign(() => rows.map(([id,locale,title,tags,href,active]) =
   const dimensions=locale?{locale}:{}
   return {id,title,dimensions,data:{title,tags,href,active},document:{scope:"reference",id,title,dimensions,file:"docs.config.ts",parts:[{markdown:title}]}}
 }), {sourceId:"reference"})
-const browser=defineView({id:"browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
+const browser=defineView({id:"browser",title:"Component browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
   link:({value}) => ({href:value.href,title:value.title+" link"})})
 export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser,
   defineView({id:"manual",route:${JSON.stringify(route + "manual/")},dimensions:{locale:"fr"},content:[{markdown:"Manuel"}]}),
@@ -334,6 +334,7 @@ export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions
       (page) => page.identity.id === "browser" && page.identity.dimensions.locale === "fr",
     )!
     assert.equal(fr.identity.scope, "views")
+    assert.equal(fr.title, "Component browser")
     assert.equal(fr.route, "/fr" + placement)
     const html = site.html.get(fr.route)!
     assert.ok(

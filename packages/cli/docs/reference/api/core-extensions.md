@@ -2,13 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/core/extensions`.
-
-### defineExtension
-
-```typescript
-export declare function defineExtension<const E extends Extension>(extension: E): E;
-```
+Import from `@docs-sdk-dev/core/extensions`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Extension
 
@@ -53,28 +47,17 @@ export interface Extension {
 }
 ```
 
-### defineContentType
+### ExtensionSkill
 
-```typescript
-export declare function defineContentType<const N extends string, S extends DataSchema, K extends "block" | "container">(type: BlockType<N, S> & {
-    kind: K;
-}): BlockType<N, S> & {
-    kind: K;
-};
-export declare function defineContentType<const N extends string, S extends DataSchema>(type: InlineType<N, S>): InlineType<N, S>;
-```
+Optional, version-matched authoring guidance from an installed package.
 
-### defineEntityType
+### RelationDefinition
 
-```typescript
-export declare function defineEntityType<const N extends string, S extends DataSchema>(definition: EntityDefinition<N, S>): EntityDefinition<N, S>;
-```
+### configureExtension
 
-### defineRelationType
+### content
 
-```typescript
-export declare function defineRelationType<const R extends RelationDefinition>(relation: R): R;
-```
+### createContent
 
 ### createRegistry
 
@@ -191,3 +174,38 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
     }, context?: Context): Promise<Resolution<EntityVariant<DataOfRef<Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>, Id>>>>;
 };
 ```
+
+### defineContentType
+
+```typescript
+export declare function defineContentType<const N extends string, S extends DataSchema, K extends "block" | "container">(type: BlockType<N, S> & {
+    kind: K;
+}): BlockType<N, S> & {
+    kind: K;
+};
+export declare function defineContentType<const N extends string, S extends DataSchema>(type: InlineType<N, S>): InlineType<N, S>;
+```
+
+### defineEntityType
+
+```typescript
+export declare function defineEntityType<const N extends string, S extends DataSchema>(definition: EntityDefinition<N, S>): EntityDefinition<N, S>;
+```
+
+### defineExtension
+
+```typescript
+export declare function defineExtension<const E extends Extension>(extension: E): E;
+```
+
+### defineRelationType
+
+```typescript
+export declare function defineRelationType<const R extends RelationDefinition>(relation: R): R;
+```
+
+### extensionIdentity
+
+### selectExtension
+
+Select optional capabilities explicitly while retaining identity and dependency declarations.

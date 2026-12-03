@@ -14,6 +14,8 @@ The generated pages describe operations, parameters and responses, with source l
 
 Operations with an absolute HTTP or HTTPS server URL get a **Try it** panel in the default Site, React, and Next.js hosts. The panel loads on the operation page and sends requests from the reader’s browser. The API server must allow requests from the documentation origin. Credentials stay in the panel for the current page. Set `tryIt: false` on `apiReference` to omit the panel.
 
+Follow the [backup API example](api-reference-example.md) to see an operation from a captured specification in this manual’s published reference.
+
 ## Document a TypeScript library
 
 Use `sdkReference` when exported declarations are the subject of the documentation. To document installed packages, add an extension such as `content/extensions/api.extension.ts`.

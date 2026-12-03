@@ -11,6 +11,7 @@ type Hit = {
   context: Partial<{ [key: string]: string }>
   subheadings?: { anchor: string; text: string }[]
   tags?: string[]
+  products?: string[]
 }
 export type SearchResult = {
   title: string
@@ -23,6 +24,7 @@ export type SearchResult = {
 export type SearchFilter = {
   acceptRoute?(route: string): boolean
   scope?: string
+  product?: string
   section?: string
   tags?: readonly string[]
 }
@@ -109,9 +111,10 @@ export async function search(
   const matching = (record: Hit) =>
     (matches ? matches(record.route) : compatible(record.context, context)) &&
     (!filter.scope || within(record, filter.scope)) &&
+    (!filter.product || !!record.products?.includes(filter.product)) &&
     (!section || within(record, section)) &&
     (!tags.length || !!record.tags?.some((tag) => tags.includes(tag)))
-  const narrowed = !!(filter.scope || section || tags.length)
+  const narrowed = !!(filter.scope || filter.product || section || tags.length)
   // The published locale index normally makes the first eight candidates sufficient. Edition, scope, section and tag
   // filters can discard candidates, so keep their wider search and backfill if a locale-only query encounters a mismatch.
   const limit = narrowed

@@ -54,6 +54,16 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - run: bun run build
       - run: bun run docs check --root apps/web
+      - name: Verify official capability coverage
+        run: bun run docs:coverage
+      - name: Archive the documentation coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-sdk-coverage
+          path: .docs-sdk/official-coverage/
+          include-hidden-files: true
+          if-no-files-found: ignore
       - name: Check documentation diagnostics
         run: bun run docs diagnostics --root apps/web --json
       - name: Audit the official site’s metadata, indexing, sitemap, links, and headings

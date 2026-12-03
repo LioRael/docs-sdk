@@ -2,7 +2,29 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/navigation`.
+Import from `@docs-sdk-dev/react/navigation`. Inspect the installed entry’s TypeScript declarations for full signatures.
+
+### AdjacentPages
+
+### Breadcrumb
+
+```typescript
+export declare const Breadcrumb: typeof BreadcrumbTrail & {
+    readonly Root: "nav";
+    readonly List: "ol";
+    readonly Item: "li";
+    readonly Link: "a";
+    readonly Label: "span";
+};
+```
+
+### DimensionSwitcher
+
+### DocsLink
+
+### EditionNavigation
+
+### MobileTableOfContents
 
 ### Navigation
 
@@ -33,17 +55,11 @@ export declare const Navigation: {
 };
 ```
 
-### Breadcrumb
+### NavigationTree
 
-```typescript
-export declare const Breadcrumb: typeof BreadcrumbTrail & {
-    readonly Root: "nav";
-    readonly List: "ol";
-    readonly Item: "li";
-    readonly Link: "a";
-    readonly Label: "span";
-};
-```
+### NavigationTreeInput
+
+### NavigationTreeProps
 
 ### Pagination
 
@@ -54,3 +70,19 @@ export declare const Pagination: typeof NavigationPagination & {
     readonly Next: typeof NextPage;
 };
 ```
+
+### TableOfContents
+
+### createNavigationBehavior
+
+A host supplies the current document and, optionally, a placement retained by its router.
+
+### createNavigationTreeModel
+
+### navigationWindow
+
+A window keeps the first and last siblings and the links into adjacent windows reachable without JavaScript.
+
+### resolveNavigationState
+
+### visibleNavigationSiblings

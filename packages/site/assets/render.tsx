@@ -2,6 +2,7 @@ import { parseFragment, serialize } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
+import { productNavigation } from "./product-navigation.ts"
 import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
@@ -175,6 +176,11 @@ function defaultHtmlPage(
   }
   const sidebarView = viewState("sidebar")
   const headerView = viewState("header")
+  const productsView = navigation.views?.products
+  const products =
+    assets.theme?.preset === "default" && productsView
+      ? productNavigation(productsView, document.key)
+      : undefined
   // Edition switching is Core's Editions primitive; this adapter only renders its parts.
   let editionModel = editionModels.get(documents)
   if (!editionModel) {
@@ -395,8 +401,38 @@ function defaultHtmlPage(
   const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
   const scopedUiSidebar = uiSdk && site.sidebar === undefined
   const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
+  const productSections = (mobile: boolean) =>
+    products && (
+      <nav
+        aria-label={labels.documentationSections}
+        class={mobile ? "docs-mobile-sections" : "docs-product-sections"}
+        {...(mobile ? {} : docsChrome.primaryNavigation)}
+      >
+        {products.sections.map((section) => (
+          <a
+            href={section.route}
+            aria-current={section.id === products.section?.id ? "true" : undefined}
+          >
+            {section.title}
+          </a>
+        ))}
+      </nav>
+    )
   const groups = (desktop: boolean) =>
-    sidebarView ? (
+    products ? (
+      <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+        {!desktop && productSections(true)}
+        {products.state.nodes.map((node) => (
+          <div class="nav-group" data-docs-nav-key={node.id}>
+            {node.children && <p>{node.title}</p>}
+            <NavigationTree
+              state={{ ...products.state, nodes: node.children ?? [node] }}
+              windowSize={windowed ? 20 : undefined}
+            />
+          </div>
+        ))}
+      </div>
+    ) : sidebarView ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
         <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
       </div>
@@ -583,13 +619,15 @@ function defaultHtmlPage(
         </details>
       </div>
     )
-  const breadcrumbs = sidebarView
-    ? sidebarView.breadcrumbs
-        .slice(0, -1)
-        .map((node) => ({ scope: node.id, label: node.title, route: node.route }))
-    : fumadocs
-      ? scopeBreadcrumbs(navigation.sections).slice(scopedRail ? 1 : 0)
-      : []
+  const breadcrumbs = products
+    ? products.breadcrumbs
+    : sidebarView
+      ? sidebarView.breadcrumbs
+          .slice(0, -1)
+          .map((node) => ({ scope: node.id, label: node.title, route: node.route }))
+      : fumadocs
+        ? scopeBreadcrumbs(navigation.sections).slice(scopedRail ? 1 : 0)
+        : []
   if (document.identity.id === "index" && breadcrumbs.at(-1)?.scope === document.identity.scope)
     breadcrumbs.pop()
   const withinSection = (neighbor: NavigationItem | undefined) =>
@@ -604,8 +642,16 @@ function defaultHtmlPage(
       ))
       ? neighbor
       : undefined
-  const previous = sidebarView ? sidebarView.previous : withinSection(navigation.previous)
-  const next = sidebarView ? sidebarView.next : withinSection(navigation.next)
+  const previous = products
+    ? products.state.previous
+    : sidebarView
+      ? sidebarView.previous
+      : withinSection(navigation.previous)
+  const next = products
+    ? products.state.next
+    : sidebarView
+      ? sidebarView.next
+      : withinSection(navigation.next)
   const searchLocales = Object.keys(site.search ?? {}).filter((locale) => locale !== "all")
   const searchControl = () =>
     auth?.dynamic ? (
@@ -616,6 +662,8 @@ function defaultHtmlPage(
         data-docs-search
         data-docs-context={JSON.stringify(document.identity.dimensions)}
         data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
+        data-docs-search-product={products?.product.id}
+        data-docs-search-product-title={products?.product.title}
         data-docs-search-locales={
           searchLocales.length > 1 ? JSON.stringify(searchLocales) : undefined
         }
@@ -637,11 +685,49 @@ function defaultHtmlPage(
     Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
       ? quickstartActions[0].href
       : undefined
+  const productBrand = () =>
+    products && (
+      <div class="docs-product-brand" data-docs-nav="product">
+        {products.prefix && (
+          <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
+            {products.prefix}
+          </a>
+        )}
+        <details data-docs-products-fallback>
+          <summary
+            class="docs-product-trigger"
+            aria-label={fill(labels.productNavigation, { name: products.product.title })}
+          >
+            {products.prefix
+              ? products.product.title.slice(products.prefix.length + 1)
+              : products.product.title}
+            <span class="docs-product-chevron" aria-hidden="true" />
+          </summary>
+          <div class="docs-product-menu">
+            {products.products.map((option) => (
+              <a
+                class="docs-product-option"
+                href={option.route}
+                data-docs-product={option.id}
+                aria-current={option.id === products.product.id ? "true" : undefined}
+              >
+                <strong>{option.title}</strong>
+                {option.description && <small>{option.description}</small>}
+              </a>
+            ))}
+          </div>
+        </details>
+      </div>
+    )
   const headerContents = () => (
     <>
-      <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
-        {site.title}
-      </a>
+      {products ? (
+        productBrand()
+      ) : (
+        <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
+          {site.title}
+        </a>
+      )}
       {fumadocs && (
         <button
           type="button"
@@ -667,7 +753,9 @@ function defaultHtmlPage(
           {sidebarIcon()}
         </button>
       )}
-      {headerView ? (
+      {products ? (
+        productSections(false)
+      ) : headerView ? (
         <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
           <NavigationTree state={headerView} />
         </nav>
@@ -968,7 +1056,7 @@ function defaultHtmlPage(
           </header>
         ) : (
           <Heading>
-            {(fumadocs || sidebarView) && breadcrumbs.length > 0 && (
+            {(fumadocs || sidebarView || products) && breadcrumbs.length > 0 && (
               <Breadcrumb.Root class="scope-path" aria-label={labels.breadcrumb}>
                 <Breadcrumb.List>
                   {breadcrumbs.map((node, index) => (

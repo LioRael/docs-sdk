@@ -4,7 +4,7 @@ import { webMcp } from "./webmcp-publication.js"
 
 type StandardTarget = "web" | "markdown" | "semantic" | "search"
 
-/** Trusted adapters run inside the configured build host. The publisher writes their returned files under delivery/<id>/. */
+/** Trusted adapters run inside the configured build host. The publisher writes their returned files under `delivery/<id>/`. */
 export interface DeliveryAdapter {
   id: string
   version: string

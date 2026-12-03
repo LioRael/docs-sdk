@@ -12,7 +12,7 @@ function targets() {
   const siteRoot = document.documentElement.dataset.docsRoot ?? "/"
   const result = new Map<string, DocumentTarget>()
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
-    '[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href], [data-slot="docs-outline"] nav a[href^="#"]',
+    '[data-docs-products-fallback] a[href], .docs-product-sections a[href], [data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href], [data-slot="docs-outline"] nav a[href^="#"]',
   )) {
     const url = new URL(link.href)
     if (
@@ -25,7 +25,7 @@ function targets() {
     if (!result.has(href))
       result.set(href, {
         href,
-        label: link.textContent.trim(),
+        label: (link.querySelector("strong")?.textContent ?? link.textContent).trim(),
         kind: link.closest('[data-docs-toc], [data-slot="docs-outline"]') ? "outline" : "document",
       })
   }

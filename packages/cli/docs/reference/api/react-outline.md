@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/outline`.
+Import from `@docs-sdk-dev/react/outline`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Outline
 
@@ -16,16 +16,45 @@ export declare const Outline: {
 };
 ```
 
+### OutlineBranch
+
+### OutlineEntry
+
+### OutlineLink
+
+### OutlineProjection
+
+Additional organization for an in-memory view. Callbacks receive canonical entries.
+
+### OutlineView
+
+Serializable policy for a selected view.
+
 ### ScrollSpy
 
 ```typescript
 export declare function ScrollSpy(options: OutlineBindingOptions): ReactNode;
 ```
 
-### useOutline
+### createAnchorNavigationBehavior
+
+Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling.
 
 ```typescript
-export declare function useOutline(surfaceRef: RefObject<HTMLElement | null>, options?: OutlineBindingOptions): string | undefined;
+/** Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling. */
+export declare function createAnchorNavigationBehavior(options: {
+    surface: Document | HTMLElement;
+    scrollRoot?: HTMLElement;
+    target?(anchor: string): HTMLElement | null;
+    navigated?(anchor: string): void;
+}): {
+    href: typeof anchorHref;
+    open(anchor: string, intent?: {
+        smooth?: boolean;
+        focus?: boolean;
+    }): boolean;
+    openLocalFragment(hash: string): boolean;
+};
 ```
 
 ### createOutlineBehavior
@@ -69,23 +98,22 @@ export declare function createScrollSpyBehavior(options: {
 };
 ```
 
-### createAnchorNavigationBehavior
+### defineOutline
 
-Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling.
+### mountDocumentOutline
+
+### outlineTree
+
+Group a selected outline by visible parent without needing the document or inspecting the DOM.
+
+### outlineViews
+
+### semanticOutline
+
+Validate and select entries from the canonical outline. A hidden parent promotes its children.
+
+### useOutline
 
 ```typescript
-/** Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling. */
-export declare function createAnchorNavigationBehavior(options: {
-    surface: Document | HTMLElement;
-    scrollRoot?: HTMLElement;
-    target?(anchor: string): HTMLElement | null;
-    navigated?(anchor: string): void;
-}): {
-    href: typeof anchorHref;
-    open(anchor: string, intent?: {
-        smooth?: boolean;
-        focus?: boolean;
-    }): boolean;
-    openLocalFragment(hash: string): boolean;
-};
+export declare function useOutline(surfaceRef: RefObject<HTMLElement | null>, options?: OutlineBindingOptions): string | undefined;
 ```

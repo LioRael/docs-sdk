@@ -1,0 +1,44 @@
+# Use content components
+
+Write an MDX page when an article needs structured instructions, comparable examples or a media transcript. Its component syntax describes content the compiler can project into HTML, Markdown and search. Start with [content syntax](../reference/syntax.md) for the literal props and child shapes.
+
+```mdx
+<Steps>
+  <Step>
+    ### Build the site
+
+    Run `docs build` in the documentation project.
+  </Step>
+  <Step>
+    ### Inspect the publication
+
+    Open `manifest.json` in the output directory.
+  </Step>
+</Steps>
+```
+
+| Reader task                         | Authoring component          | Authoring choice                                                                              |
+| ----------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------- |
+| Follow a procedure                  | `Steps` and `Step`           | Put one verifiable result in each step.                                                       |
+| See a warning close to the action   | `Callout`                    | Keep the remediation next to the warning.                                                     |
+| Compare snippets                    | `CodeGroup`                  | Give every fenced snippet a unique label.                                                     |
+| Pick instructions by framework      | `Tabs` and `Tab`             | Use a declared preference when the choice should persist across relevant pages.               |
+| Install published software          | `PackageInstall`             | Use literal package names or versions.                                                        |
+| Browse related pages                | `Cards` and `Card`           | Give each destination a meaningful link label.                                                |
+| Reveal supporting detail            | `Accordions` and `Accordion` | Keep prerequisites in the article where readers can find them immediately.                    |
+| Inspect a layout                    | `Files`, `Folder` and `File` | Include only the files needed for the task.                                                   |
+| Read dated changes                  | `Changelog` and `Release`    | Group entries by real releases and explain their impact.                                      |
+| Look up typed fields                | `TypeTable`                  | Use literal field definitions. Link to the full contract where appropriate.                   |
+| Follow audio or video               | `Audio` or `Video`           | Supply a transcript URL alongside the file URL.                                               |
+| Show one snippet or a change        | `CodeBlock` or `Diff`        | Give the code its actual language and keep the full input needed to apply the change.         |
+| Explain a formula or process        | `Math` or `Mermaid`          | Keep the expression or diagram source meaningful in the portable output.                      |
+| Activate an authored example        | `Playground`                 | Reference a registered example with an explanation or source projection.                      |
+| Explain an operation                | `APIReference`               | Reference a published OpenAPI entity.                                                         |
+| Resolve a declared value            | `Value`                      | Bind a value with its declared context or data contract.                                      |
+| Address or include another resource | `Reference` or `Include`     | Use its stable identity and check that the resolved source is available to the same audience. |
+
+## Choose between content and UI
+
+For an article component with a browser view, register it with `defineComponent` and supply its Markdown projection. Put the browser entry behind an [island](../framework/rendering.md#mount-a-small-island). Prefer a native renderer when an application already owns the UI and needs to compose its own [content primitives](../framework/content-primitives.md).
+
+Check the projected article after adding a component. Example code should remain readable in Markdown and a transcript should be reachable without playing media. The [projection guide](../sdk/content-model.md#project-and-review-losses) explains how targets report loss.

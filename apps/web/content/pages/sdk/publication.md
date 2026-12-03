@@ -35,3 +35,22 @@ Add `publish.search()` for a searchable portable publication. The artifact inven
 ## Resolve a package export
 
 From the consumer, use `docs context --package <name> --export installation`. Resolve from the directory that imports the package, especially in a monorepo with multiple versions. Missing documentation, a conflicting software version and an unknown export are different conditions. For multi-package integrations, the [Linker](/reference/api/linker/) resolves public promises and can compare the resulting locks before an upgrade.
+
+## Inspect the artifact inventory
+
+The build receipt identifies the inventory revision. The inventory records artifact paths and digests. The manifest identifies document editions, semantic shards, projection targets and search data. Move an entire revision together. A manifest from one revision cannot verify paths downloaded from another.
+
+| Target     | Output to verify                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| `web`      | HTML routes, redirect pages and rendered assets. Enables the search target as well.      |
+| `markdown` | Portable pages and section text, including supported projections of interactive content. |
+| `semantic` | Context variants, entities, relations and source evidence.                               |
+| `search`   | Indexed sections and the published query data.                                           |
+
+Markdown and semantic output are included even when a custom target is selected. Add a versioned adapter with `publish.custom({ id, version, requires, deliver })` for an additional delivery format. The host provides the manifest and a Markdown read for a selected document and section. Adapter output is written under `delivery/<id>/`. Keep it deterministic and build only from the audience's allowed publication.
+
+## Select a module distribution
+
+Use `embedded` to ship the immutable docs directory in the software package. Use `sidecar` to distribute the same revision in a separate package the consumer installs explicitly. Use `remote` to serve an immutable directory identified by its revision under a configured base URL. In each case record the version's inventory digest in the software package's `docsSdk` declaration.
+
+After packing, resolve the exported guide from a consumer with that software version. Observe whether missing bytes fail verification and whether an absent public name returns a distinct result. See [Linker](/sdk/linker/) for review across installed versions.

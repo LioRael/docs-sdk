@@ -4,6 +4,7 @@ import { englishEditionText, type EditionText } from "@docs-sdk-dev/core/reader"
 export const englishLabels = {
   skipToContent: "Skip to content",
   primaryNavigation: "Primary",
+  productNavigation: "{name} product",
   documentationNavigation: "Documentation",
   editions: "Editions",
   editionVersion: "Version",
@@ -86,6 +87,7 @@ const builtIn: Record<string, Labels> = {
   fr: {
     skipToContent: "Aller au contenu",
     primaryNavigation: "Principale",
+    productNavigation: "Produit {name}",
     documentationNavigation: "Documentation",
     editions: "Éditions",
     editionVersion: "Version",

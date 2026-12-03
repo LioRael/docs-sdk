@@ -20,6 +20,10 @@ async function mountPage(initial = false) {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
+  if (document.querySelector("[data-docs-products-fallback]")) {
+    const { mountProducts } = await import("./product-switcher.tsx")
+    mountProducts(signal)
+  }
   if (scoped && document.querySelector("[data-docs-switcher]")) {
     const { mount } = await import("./dimension-controls.tsx")
     if (signal.aborted) return

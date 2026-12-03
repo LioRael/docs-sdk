@@ -149,6 +149,8 @@ export function mountRoutes(options: {
         for (const name of [
           "data-docs-context",
           "data-docs-search-scope",
+          "data-docs-search-product",
+          "data-docs-search-product-title",
           "data-docs-search-index",
         ]) {
           const value = nextSearch.getAttribute(name)

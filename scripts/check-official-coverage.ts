@@ -1,0 +1,664 @@
+import { execFile } from "node:child_process"
+import { createHash } from "node:crypto"
+import { access, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+import {
+  commands,
+  createMcpServer,
+  createRemoteMcpServer,
+  operations,
+  utilityCommands,
+} from "@docs-sdk-dev/cli"
+import { semanticComponents } from "@docs-sdk-dev/core"
+import { content } from "@docs-sdk-dev/core/content"
+import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
+import { createSemanticLoader, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  packageExportCoverage,
+  resolvePackageEntries,
+  type PackageEntry,
+} from "@docs-sdk-dev/typescript"
+import ts from "typescript"
+import { apiModules } from "../apps/web/content/extensions/api-modules.js"
+import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
+import registry from "../docs/official-documentation-registry.json" with { type: "json" }
+
+const root = fileURLToPath(new URL("../", import.meta.url))
+const output = resolve(root, process.argv[2] ?? "apps/web/dist/site")
+const reportDirectory = resolve(root, process.argv[3] ?? ".docs-sdk/official-coverage")
+const faults: string[] = []
+const readText = (path: string) => readFile(join(output, path), "utf8")
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const manifest: Manifest = JSON.parse(await readText("manifest.json"))
+if (!manifest.semantic || !manifest.search)
+  throw Error("Build the full official publication first.")
+const semantic = createSemanticLoader(manifest.semantic, readText, { digest })
+const published = new Map(manifest.documents.map((document) => [document.route, document]))
+const llms = await readText("llms.txt")
+const agentIndex = new Set([...llms.matchAll(/\]\(\/([^\s)]+)\)/g)].map((match) => match[1]))
+const markdown = new Map<string, Promise<string>>()
+
+function documentAt(url: string) {
+  const [route, fragment] = url.split("#")
+  const document = published.get(route ?? "")
+  if (
+    !document ||
+    (fragment &&
+      !document.sections.some(
+        (section) =>
+          section.id === fragment || section.headings?.some((heading) => heading.id === fragment),
+      ))
+  ) {
+    faults.push(`Published document or anchor missing: ${url}`)
+    return
+  }
+  if (!agentIndex.has(document.markdown.replace(/^\//, "")))
+    faults.push(`Published page is absent from llms.txt: ${route}`)
+  return document
+}
+
+function markdownFor(document: Manifest["documents"][number]) {
+  let text = markdown.get(document.markdown)
+  if (!text) {
+    text = readText(document.markdown)
+    markdown.set(document.markdown, text)
+  }
+  return text
+}
+
+type PackageManifest = {
+  name: string
+  version: string
+  private?: boolean
+  exports: Record<string, unknown>
+  bin?: Readonly<Record<string, string>>
+}
+const workspace = (
+  await Promise.all(
+    (await readdir(join(root, "packages"), { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map(async ({ name }) => {
+        const path = `packages/${name}/package.json`
+        const manifest: PackageManifest = JSON.parse(await readFile(join(root, path), "utf8"))
+        return { ...manifest, path }
+      }),
+  )
+).filter((candidate) => !candidate.private)
+const compiler: ts.CompilerOptions = {
+  module: ts.ModuleKind.NodeNext,
+  moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  skipLibCheck: true,
+  types: [],
+}
+const entries: PackageEntry[] = []
+const paths = workspace.flatMap((candidate) => {
+  const internal = (entry: string) => entry.startsWith("./internal/")
+  const publicTypes = Object.fromEntries(
+    Object.entries(candidate.exports).filter(
+      ([entry, target]) =>
+        !internal(entry) &&
+        target &&
+        typeof target === "object" &&
+        "types" in target &&
+        typeof target.types === "string",
+    ),
+  )
+  const resolved = resolvePackageEntries(
+    { name: candidate.name, exports: publicTypes },
+    join(root, "scripts/__coverage_consumer__.mts"),
+    compiler,
+    ts.sys,
+    ts.ModuleKind.ESNext,
+  )
+  entries.push(...resolved.entries)
+  for (const finding of resolved.diagnostics)
+    faults.push(`Cannot resolve public TypeScript entry: ${finding.specifier} (${finding.reason})`)
+  return Object.entries(candidate.exports).map(([entry, target]) => ({
+    specifier: entry === "." ? candidate.name : candidate.name + entry.slice(1),
+    source: candidate.path,
+    declared: target,
+    lifecycle: internal(entry) ? "internal" : "public",
+  }))
+})
+
+const moduleIds = new Map(Object.entries(apiModules))
+const program = ts.createProgram(
+  entries.map(({ source }) => source),
+  compiler,
+)
+const { exported } = packageExportCoverage(program, entries, [])
+const check = program.getTypeChecker()
+const sourceOf = new Map(entries.map(({ specifier, source }) => [specifier, source]))
+const modules = new Map<string, Map<string, string>>()
+const htmlAnchors = new Map<string, Set<string>>()
+const referencePages = new Map<string, { route: string; references: { object: string }[] }>()
+const located: {
+  specifier: string
+  name: string
+  url: string
+  symbol: string
+  signature: string
+}[] = []
+const registryPackages = new Map<
+  string,
+  {
+    version: string | null
+    entries: Readonly<Record<string, Readonly<Record<string, string | undefined>> | undefined>>
+  }
+>(registry.packages.map((value) => [value.name, value]))
+const packageInfo = new Map(
+  workspace.flatMap((pkg) =>
+    Object.keys(pkg.exports).map(
+      (entry) => [entry === "." ? pkg.name : pkg.name + entry.slice(1), pkg] as const,
+    ),
+  ),
+)
+
+for (const { specifier, name } of exported) {
+  const configuration = moduleIds.get(specifier)
+  if (!configuration) {
+    faults.push(`Public export has no module reference: ${specifier}#${name}`)
+    continue
+  }
+  const route = `/reference/api/${configuration.id}/`
+  let headings = modules.get(route)
+  if (!headings) {
+    const document = documentAt(route)
+    headings = new Map(
+      document?.sections.flatMap(
+        (section) => section.headings?.map((heading) => [heading.text, heading.id] as const) ?? [],
+      ),
+    )
+    modules.set(route, headings)
+    if (document) {
+      const html = await readText(route.slice(1) + "index.html")
+      htmlAnchors.set(
+        route,
+        new Set([...html.matchAll(/<h[1-6] id="([^"]+)"/g)].map((match) => match[1]!)),
+      )
+    }
+    referencePages.set(route, { route, references: [] })
+  }
+  const heading = headings.get(name)
+  if (!heading || !htmlAnchors.get(route)?.has(heading)) {
+    faults.push(`Public export has no published declaration anchor: ${specifier}#${name}`)
+    continue
+  }
+  const symbol = `symbol:reference/${configuration.id}/${encodeURIComponent(name)}`
+  const relations = await semantic.relations(symbol, { direction: "in", type: "derivedFrom" })
+  if (
+    !relations.some(
+      (relation) => relation.source === `section:reference/api/${configuration.id}#exports`,
+    )
+  )
+    faults.push(`Public declaration lacks provenance from its reference: ${symbol}`)
+  else referencePages.get(route)!.references.push({ object: symbol })
+  const resolution = await semantic.resolve(symbol)
+  if (resolution.status !== "exact") {
+    faults.push(`Public declaration fact missing: ${symbol}`)
+    continue
+  }
+  const { declaration } = resolution.value.data as { declaration: string }
+  located.push({
+    specifier,
+    name,
+    url: `${route}#${heading}`,
+    symbol,
+    signature: digest(declaration),
+  })
+}
+
+const semanticCoverage = await auditReferenceCoverage(
+  semantic,
+  located.map(({ symbol }) => symbol),
+  referencePages.values(),
+)
+for (const row of semanticCoverage)
+  if (row.status !== "documented") faults.push(`Unresolved public declaration fact: ${row.subject}`)
+
+const indexDocument = documentAt("/reference/api/module-index/")
+const indexMarkdown = indexDocument ? await markdownFor(indexDocument) : ""
+for (const [specifier, { id }] of moduleIds) {
+  const route = `/reference/api/${id}/`
+  if (!modules.has(route)) faults.push(`Reference for missing public module: ${specifier}`)
+  if (!indexMarkdown.includes(`(/reference/api/${id}/)`))
+    faults.push(`Public module is missing from the module index: ${specifier}`)
+}
+const sourceVersion = new Map(workspace.map(({ name, version }) => [name, version]))
+for (const packageName of sourceVersion.keys())
+  if (!registryPackages.has(packageName)) faults.push(`No reviewed release status: ${packageName}`)
+
+const declarationCoverage = located.map((item) => {
+  const source = sourceOf.get(item.specifier)!
+  const file = program.getSourceFile(source)!
+  const module = check.getSymbolAtLocation(file)!
+  const exported = check.getExportsOfModule(module).find((symbol) => symbol.name === item.name)!
+  const original =
+    exported.flags & ts.SymbolFlags.Alias ? check.getAliasedSymbol(exported) : exported
+  const lifecycle = [...exported.getJsDocTags(check), ...original.getJsDocTags(check)].some(
+    (tag) => tag.name === "deprecated",
+  )
+    ? "deprecated"
+    : "public"
+  const location = original.valueDeclaration ?? original.declarations?.[0]
+  const entryPackage = packageInfo.get(item.specifier)!
+  const released = registryPackages.get(entryPackage.name)!
+  const releasedSignature = released?.entries[item.specifier]?.[item.name]
+  const status = !releasedSignature
+    ? "source-only-name"
+    : releasedSignature === item.signature
+      ? "released-declaration"
+      : "changed-declaration"
+  const type =
+    original.flags & ts.SymbolFlags.TypeAlias || original.flags & ts.SymbolFlags.Interface
+      ? check.getDeclaredTypeOfSymbol(original)
+      : location
+        ? check.getTypeOfSymbolAtLocation(original, location)
+        : undefined
+  const ui = /^@docs-sdk-dev\/(react|solid|next|web)(?:\/|$)/.test(item.specifier)
+  const component = ui && /^[A-Z]/.test(item.name) && Boolean(original.flags & ts.SymbolFlags.Value)
+  const uiRole = component
+    ? "component-or-primitive"
+    : ui && /^(?:create|use).*(?:Behavior|Store|Binding)$/.test(item.name)
+      ? "behavior-or-binding"
+      : undefined
+  const properties =
+    type && (component || /(?:Props|Options|Config|State|Snapshot|Action|Event)$/.test(item.name))
+      ? check
+          .getPropertiesOfType(type)
+          .map((member) => member.name)
+          .filter((name) => !name.startsWith("__"))
+      : []
+  const call = uiRole === "behavior-or-binding" ? type?.getCallSignatures()[0] : undefined
+  const behaviorMembers = call
+    ? check.getPropertiesOfType(call.getReturnType()).map((member) => member.name)
+    : []
+  const provenance = location ? location.getSourceFile().fileName.replace(root, "") : undefined
+  return {
+    ...item,
+    lifecycle,
+    status,
+    version: entryPackage.version,
+    provenance,
+    uiRole,
+    properties,
+    behaviorMembers,
+  }
+})
+
+const commandPage = documentAt("/reference/cli/commands/")
+const commandBody = commandPage ? await markdownFor(commandPage) : ""
+const commandAliases = documentAt("/reference/cli/#executable-entry-points")
+const executableGuide = commandAliases ? await markdownFor(commandAliases) : ""
+const stylePage = documentAt("/reference/compatibility/#stylesheets-and-assets")
+const styleGuide = stylePage ? await markdownFor(stylePage) : ""
+const typedSpecifiers = new Set(entries.map((entry) => entry.specifier))
+const modulePaths = paths.map((entry) => {
+  if (typedSpecifiers.has(entry.specifier) || entry.lifecycle === "internal") return entry
+  const executable = entry.specifier === "@docs-sdk-dev/cli/command"
+  const reference = executable
+    ? "/reference/cli/#executable-entry-points"
+    : "/reference/compatibility/#stylesheets-and-assets"
+  const guide = executable ? executableGuide : styleGuide
+  if (!guide.includes(`\`${entry.specifier}\``))
+    faults.push(`Public asset or command entry has no written reference: ${entry.specifier}`)
+  return { ...entry, reference }
+})
+const commandCoverage = [...utilityCommands, ...commands].map((entry) => {
+  const spelling = ["docs", entry.name, entry.arguments]
+    .filter(Boolean)
+    .join(" ")
+    .replaceAll("|", "\\|")
+  if (!commandBody.includes(`\`${spelling}\``))
+    faults.push(`Command argument form missing: ${spelling}`)
+  return {
+    name: entry.name,
+    arguments: entry.arguments,
+    flags: [...new Set(entry.arguments.match(/--[a-z][a-z-]*/g))],
+    reference: "/reference/cli/commands/",
+  }
+})
+
+const dispatcherReference = "/reference/cli/#dispatcher-options"
+const dispatcherDocument = documentAt(dispatcherReference)
+const dispatcherBody = dispatcherDocument ? await markdownFor(dispatcherDocument) : ""
+const helpEvidence = await Promise.all(
+  [[], ["context"], ["typegen"], ["mcp"]].map(async (args) => ({
+    command: args[0] ?? "docs",
+    text: (
+      await promisify(execFile)(process.execPath, [
+        join(root, "packages/cli/dist/cli.js"),
+        ...args,
+        "--help",
+      ])
+    ).stdout,
+  })),
+)
+const dispatcherForms = [
+  { command: "docs", syntax: "--root <dir>" },
+  { command: "docs", syntax: "--json" },
+  { command: "docs", syntax: "--format json|text", written: "--format json" },
+  { command: "mcp", syntax: "--no-project-code" },
+  { command: "context", syntax: "--gap-report" },
+  { command: "typegen", syntax: "typegen [publication-dir [--pin <inventory-sha256>]]" },
+].map((form) => {
+  const help = helpEvidence.find((entry) => entry.command === form.command)
+  if (!help?.text.includes(form.syntax))
+    faults.push(`CLI dispatcher form absent from help: ${form.syntax}`)
+  if (!dispatcherBody.includes(form.written ?? form.syntax))
+    faults.push(`CLI dispatcher form absent from documentation: ${form.syntax}`)
+  return { ...form, reference: dispatcherReference }
+})
+
+const catalog = documentAt("/reference/cli/operations/")
+const catalogBody = catalog ? await markdownFor(catalog) : ""
+for (const operation of operations)
+  if (!catalogBody.includes(`\`${operation.id}\``))
+    faults.push(`Operation absent from the local catalog: ${operation.id}`)
+const mcp = {
+  default: createMcpServer({ root, allow: ["read"] }).tools(),
+  advanced: createMcpServer({ root, advanced: true, allow: ["read"] }).tools(),
+  advancedWrite: createMcpServer({ root, advanced: true, allow: ["read", "write"] }).tools(),
+  remote: await createRemoteMcpServer({
+    url: "https://coverage.docs-sdk.dev/",
+    async fetch(input) {
+      const path = new URL(String(input)).pathname.slice(1)
+      return new Response(await readFile(join(output, path)))
+    },
+  }).tools(),
+}
+const cliGuide = documentAt("/reference/cli/#integrate-with-another-tool")
+const remoteGuide = cliGuide ? await markdownFor(cliGuide) : ""
+for (const tool of mcp.remote)
+  if (!remoteGuide.includes(`\`${tool.name}\``))
+    faults.push(`Remote MCP tool absent from CLI guide: ${tool.name}`)
+
+const features = await Promise.all(
+  matrix.features.map(async (feature) => {
+    const guide = documentAt(feature.guide)
+    if (guide && guide.origin?.kind === "generated")
+      faults.push(`A generated page cannot satisfy writing coverage: ${feature.id}`)
+    for (const evidence of feature.evidence)
+      if (
+        !(await access(join(root, evidence)).then(
+          () => true,
+          () => false,
+        ))
+      )
+        faults.push(`Evidence file missing for ${feature.id}: ${evidence}`)
+    return feature
+  }),
+)
+const featureIds = new Set(features.map(({ id }) => id))
+if (featureIds.size !== features.length)
+  faults.push("Duplicate feature IDs in the capability matrix.")
+const skills = (await readdir(join(root, "skills"), { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+const skillsGuide = documentAt("/agent/skills/")
+const migrationGuide = documentAt("/reference/migration/")
+const skillsText = skillsGuide ? await markdownFor(skillsGuide) : ""
+const migrationText = migrationGuide ? await markdownFor(migrationGuide) : ""
+for (const skill of skills)
+  if (!(skillsText.includes(skill) || migrationText.includes(skill)))
+    faults.push(`Installed skill missing from the official manual: ${skill}`)
+
+const configModule = apiModules["@docs-sdk-dev/site/config"].id
+const configFact = await semantic.resolve(`symbol:reference/${configModule}/DocsConfig`)
+const declaration =
+  configFact.status === "exact" && (configFact.value.data as { declaration: string }).declaration
+if (!declaration) throw Error("DocsConfig has no source declaration.")
+const configSource = ts.createSourceFile("config.d.ts", declaration, ts.ScriptTarget.Latest, true)
+const configInterface = configSource.statements.find(ts.isInterfaceDeclaration)
+if (!configInterface) throw Error("Expected the DocsConfig interface.")
+function optionPaths(members: ts.NodeArray<ts.TypeElement>, parent = ""): string[] {
+  return members
+    .filter((member) => ts.isPropertySignature(member) || ts.isMethodSignature(member))
+    .flatMap((member) => {
+      const path = parent + member.name.getText(configSource)
+      const type = member.type
+      return type && ts.isTypeLiteralNode(type)
+        ? [path, ...optionPaths(type.members, path + ".")]
+        : [path]
+    })
+}
+const documentedOptions = new Map(matrix.config.map((option) => [option.name, option]))
+const configReference = "/reference/configuration/#project-settings"
+const configPage = documentAt(configReference)
+const configMarkdown = configPage ? await markdownFor(configPage) : ""
+const optionLabels = new Set(
+  [...configMarkdown.matchAll(/^\|\s*`([A-Za-z.]+)`\s*\|/gm)].map((match) => match[1]),
+)
+const publicOptions = optionPaths(configInterface.members)
+for (const name of publicOptions)
+  if (!documentedOptions.has(name))
+    faults.push(`DocsConfig option has no reviewed coverage row: ${name}`)
+for (const option of matrix.config) {
+  if (!publicOptions.includes(option.name))
+    faults.push(`Stale DocsConfig coverage row: ${option.name}`)
+  documentAt(option.guide)
+  if (!optionLabels.has(option.name))
+    faults.push(`DocsConfig option has no written reference: ${option.name}`)
+}
+
+const syntaxGuide = documentAt("/reference/syntax/#mdx")
+const componentGuide = documentAt("/site/content-components/")
+const syntax = syntaxGuide ? await markdownFor(syntaxGuide) : ""
+const components = componentGuide ? await markdownFor(componentGuide) : ""
+const mdx = [
+  ...new Set([
+    ...semanticComponents,
+    "Tab",
+    "CodeBlock",
+    "CodeGroup",
+    "Diff",
+    "Math",
+    "Mermaid",
+    "Changelog",
+    "PackageInstall",
+    "Playground",
+    "APIReference",
+    "Value",
+    "Reference",
+    "Include",
+  ]),
+].map((name) => {
+  const token = `\`${name}\``
+  const guide = components.includes(token) ? "/site/content-components/" : "/reference/syntax/#mdx"
+  if (!components.includes(token) && !syntax.includes(token))
+    faults.push(`MDX tag has no written entry: ${name}`)
+  return { name, guide }
+})
+const contentBuilders = Object.keys(content).map((name) => {
+  if (!syntax.includes(`\`content.${name}\``))
+    faults.push(`Content builder has no written entry: ${name}`)
+  return {
+    name,
+    guide: "/reference/syntax/#semantic-typescript",
+    reference: "/reference/api/core-content/#content",
+  }
+})
+
+function discriminants(name: string) {
+  const file = program.getSourceFile(sourceOf.get("@docs-sdk-dev/reader/content-schema")!)!
+  const module = check.getSymbolAtLocation(file)!
+  const symbol = check.getExportsOfModule(module).find((entry) => entry.name === name)!
+  const type = check.getDeclaredTypeOfSymbol(symbol)
+  const members = type.isUnion() ? type.types : [type]
+  return [
+    ...new Set(
+      members.flatMap((member) => {
+        const kind = check.getPropertyOfType(member, "type")
+        const location = kind?.valueDeclaration ?? kind?.declarations?.[0]
+        if (!kind || !location) return []
+        const value = check.getTypeOfSymbolAtLocation(kind, location)
+        return (value.isUnion() ? value.types : [value]).flatMap((literal) =>
+          literal.isStringLiteral() ? [literal.value] : [],
+        )
+      }),
+    ),
+  ].sort()
+}
+const contentKinds = ["ContentBlock", "Inline"].map((name) => {
+  const kinds = discriminants(name)
+  if (!kinds.length) faults.push(`Cannot find discriminants for public content type: ${name}`)
+  for (const kind of kinds)
+    if (!syntax.includes(`\`${kind}\``)) faults.push(`Content type has no written entry: ${kind}`)
+  return { name, kinds, guide: "/reference/syntax/#semantic-typescript" }
+})
+
+const catalogDocument = documentAt("/framework/components/catalog/")
+const componentIndex = catalogDocument ? await markdownFor(catalogDocument) : ""
+const uiComponents = await Promise.all(
+  matrix.uiComponents.map(async (component) => {
+    const document = documentAt(component.guide)
+    if (!componentIndex.includes(`(${component.guide})`))
+      faults.push(`Component missing from the Framework catalog: ${component.name}`)
+    if (!document || !component.example) return component
+    const html = await readText(component.guide.slice(1) + "index.html")
+    if (!html.includes(`data-docs-example-name="${component.example}"`))
+      faults.push(`Component preview missing from the published page: ${component.name}`)
+    return component
+  }),
+)
+for (const primitive of matrix.primitives) documentAt(primitive.guide)
+const behaviors = new Map(matrix.behaviors.map((behavior) => [behavior.name, behavior.guide]))
+for (const behavior of matrix.behaviors) documentAt(behavior.guide)
+const exportedBehaviors = new Set(
+  declarationCoverage
+    .filter(({ uiRole }) => uiRole === "behavior-or-binding")
+    .map(({ name }) => name),
+)
+for (const name of exportedBehaviors)
+  if (!behaviors.has(name)) faults.push(`Public behavior or binding has no guide: ${name}`)
+
+const diagnosticSources = new Map<string, string>()
+for (const path of ts.sys.readDirectory(
+  join(root, "packages"),
+  [".ts", ".tsx"],
+  ["**/node_modules/**", "**/dist/**"],
+  ["*/src/**/*"],
+)) {
+  const text = ts.sys.readFile(path)
+  if (!text?.includes("DOCS_")) continue
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest)
+  function visit(node: ts.Node) {
+    const literal =
+      ts.isNewExpression(node) && node.expression.getText(source) === "DocsError"
+        ? node.arguments?.[0]
+        : ts.isPropertyAssignment(node) && node.name.getText(source) === "code"
+          ? node.initializer
+          : undefined
+    if (
+      literal &&
+      ts.isStringLiteral(literal) &&
+      /^DOCS_[A-Z0-9_]+$/.test(literal.text) &&
+      !diagnosticSources.has(literal.text)
+    ) {
+      const { line } = source.getLineAndCharacterOfPosition(literal.getStart(source))
+      diagnosticSources.set(literal.text, `${path.slice(root.length)}:${line + 1}`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+}
+
+const report = {
+  publication: manifest.buildRevision,
+  versions: {
+    source: Object.fromEntries(sourceVersion),
+    registryChecked: registry.checked,
+    registry: registry.packages,
+  },
+  packagePaths: modulePaths,
+  packageBinaries: workspace.flatMap(({ name, bin }) =>
+    Object.entries(bin ?? {}).map(([executable, target]) => {
+      if (!executableGuide.includes(`\`${executable}\``))
+        faults.push(`Package binary has no written reference: ${executable}`)
+      return { name, executable, target, reference: "/reference/cli/#executable-entry-points" }
+    }),
+  ),
+  declarations: declarationCoverage,
+  commands: commandCoverage,
+  dispatcherForms,
+  operations: operations.map(
+    ({ id, summary, effect, version, input, output, projectCode, changes }) => ({
+      id,
+      summary,
+      effect,
+      version,
+      input,
+      output,
+      projectCode,
+      changes,
+    }),
+  ),
+  mcp,
+  skills,
+  config: matrix.config.map((option) => ({ ...option, reference: configReference })),
+  mdx,
+  contentBuilders,
+  contentKinds,
+  diagnostics: [...diagnosticSources]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([code, source]) => ({ code, source, guide: "/reference/diagnostics/" })),
+  semanticCoverage,
+  uiComponents,
+  primitives: matrix.primitives,
+  behaviors: matrix.behaviors,
+  features,
+  gaps: matrix.gaps,
+  errors: faults,
+}
+await mkdir(reportDirectory, { recursive: true })
+await writeFile(join(reportDirectory, "inventory.json"), JSON.stringify(report, null, 2) + "\n")
+const summary = [
+  `${paths.length} package paths, ${entries.length} typed public modules, ${located.length}/${exported.length} declaration anchors with semantic checks`,
+  `${commands.length + utilityCommands.length} command forms and ${dispatcherForms.length} dispatcher checks, ${operations.length} operations, ${mcp.default.length} default MCP tools, ${mcp.remote.length} remote MCP tools, ${skills.length} skills`,
+  `${uiComponents.length} component guides, ${uiComponents.filter((row) => row.example).length} expected published previews, ${matrix.primitives.length} primitive guides, ${matrix.behaviors.length} behavior locations`,
+  `${publicOptions.length} DocsConfig fields, ${mdx.length} MDX tags, ${contentBuilders.length} Content API builders, ${features.length} feature guide locations`,
+]
+const reportMarkdown = [
+  "# Official documentation coverage",
+  "",
+  `Publication revision \`${manifest.buildRevision}\``,
+  "",
+  ...summary.map((line) => "- " + line),
+  "",
+  "## Declaration versions",
+  "",
+  `Registry snapshot taken ${registry.checked}. Counts include aliases and re-exports at each import path.`,
+  "",
+  "| Same signature as npm | Changed signature | Source-only export name |",
+  "| ---: | ---: | ---: |",
+  "| " +
+    ["released-declaration", "changed-declaration", "source-only-name"]
+      .map((status) => declarationCoverage.filter((row) => row.status === status).length)
+      .join(" | ") +
+    " |",
+  "",
+  "## Capability matrix",
+  "",
+  "Each row lists its canonical guide and source or test evidence. Project test jobs record the execution results for individual cases.",
+  "",
+  "| Area | Feature | Guide | Evidence |",
+  "| --- | --- | --- | --- |",
+  ...features.map(
+    ({ product, id, guide, evidence }) =>
+      `| ${product} | ${id} | [Open guide](https://docs-sdk.dev${guide}) | ${evidence.map((path) => `\`${path}\``).join(", ")} |`,
+  ),
+  "",
+  "## Known coverage gaps",
+  "",
+  ...matrix.gaps.map(({ scope, detail }) => `- **${scope}.** ${detail}`),
+  "",
+  ...(faults.length ? ["## Failed checks", "", ...faults.map((fault) => "- " + fault), ""] : []),
+].join("\n")
+await writeFile(join(reportDirectory, "report.md"), reportMarkdown + "\n")
+console.log([...summary, `Report saved to ${reportDirectory}`].join("\n"))
+if (faults.length) {
+  console.error(faults.join("\n"))
+  process.exitCode = 1
+}

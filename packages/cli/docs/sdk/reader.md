@@ -60,3 +60,9 @@ for (const entry of exports) {
 ```
 
 Run `npx tsx inspect.mts dist/site <inventory-revision>`. The reading list preserves the requested order. The query limits the symbol scan to the Reader entry; each row identifies the declaration and source revision behind it. A source location explains where a declaration came from. It does not establish that a particular example ran against those bytes.
+
+## Handle resolution outcomes
+
+Use `withContext` to scope queries and reads without reopening the pinned data. `read` returns `exact`, `fallback`, `missing`, `unavailable`, or `ambiguous`. An unavailable request gives available edition information. If the product permits a different locale, pass an explicit fallback or honor its published edition policy and display the result as a fallback.
+
+Use the lower-level Reader when you need published document entries, headings or exact edition metadata before loading a body. Use the publication's [navigation and outline data](../site/navigation.md) when presenting the result in a host-owned shell. Text search returns an empty list when the publication has no search target, while a missing named facts Collection is a diagnosed query error. Use `collection` for a curated set of fact members and `entities` for a broader type and subject scan.

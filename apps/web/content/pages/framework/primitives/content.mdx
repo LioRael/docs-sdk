@@ -1,0 +1,43 @@
+---
+description: "Compose headings, callouts, tables, media and reference links using their native element parts."
+---
+
+# Content parts
+
+Use `@docs-sdk-dev/solid/content` for Solid 2 or `@docs-sdk-dev/react/content` for React and Next.js Server Components.
+
+| Family                                                                                                    | Public parts                                          | Composition contract                                                                                           |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [Heading](/framework/components/content/heading/)                                                         | `Root`, `Anchor`, `CopyTrigger`                       | Set a semantic depth and stable ID. The interactive copy trigger binds a page URL getter and clipboard writer. |
+| [Callout](/framework/components/content/callout/)                                                         | `Root`, `Title`, `Content`                            | Put the visible title and explanatory body in the note.                                                        |
+| [Table](/framework/components/content/table/) and [Type Table](/framework/components/content/type-table/) | `Root`, `Header`, `Body`, `Row`, `Cell`, `HeaderCell` | Nest rows inside their groups, use native scope and add a caption to the root.                                 |
+| [Cards](/framework/components/content/cards/)                                                             | `Root`, `Item`, `Link`                                | Keep a list of distinct links.                                                                                 |
+| [Steps](/framework/components/content/steps/)                                                             | `Root`, `Item`, `Title`                               | Follow the order of the procedure.                                                                             |
+| [Media](/framework/components/content/media/)                                                             | `Root`, `Caption`, `Image`, `Audio`, `Video`          | Keep alternative text and transcripts available.                                                               |
+| [File List](/framework/components/content/file-list/)                                                     | `Root`, `Node`, `Branch`, `Label`, `Children`         | A summary opens nested content using native disclosure.                                                        |
+| [Reference Link](/framework/components/references/reference-link/)                                        | `Link`                                                | Preserve an anchor with its authorized URL.                                                                    |
+
+## Compose a display panel
+
+The same structure can run in React. Use its server-safe content entry and `className` for styling. Keep the root IDs unique if the panel is mounted twice.
+
+```tsx
+import { Callout, Heading, Reference } from "@docs-sdk-dev/solid/content"
+
+export function RenderNote() {
+  return <>
+    <Heading.Root depth={2} anchor="rendering">Rendering</Heading.Root>
+    <Callout.Root>
+      <Callout.Title>Build the publication first</Callout.Title>
+      <Callout.Content>
+        A native view reads compiled artifacts.
+        <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
+      </Callout.Content>
+    </Callout.Root>
+  </>
+}
+```
+
+To make this note available to CLI and semantic consumers, declare its prose and link in MDX or the Content API and let the host render the resulting artifact.
+
+<Example ref="framework-callout" />

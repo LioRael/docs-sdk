@@ -938,6 +938,10 @@ tr:last-child td {
   cursor: pointer;
   padding-block: 0.65rem;
 }
+.prose details > summary {
+  overflow-wrap: anywhere;
+}
+
 .prose details + details {
   border-block-start: var(--docs-shape-divider-width) solid var(--line);
 }

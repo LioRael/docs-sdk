@@ -1,0 +1,122 @@
+.framework-demo {
+  display: grid;
+  gap: 0.9rem;
+  color: var(--docs-color-text, currentColor);
+}
+
+.framework-demo button {
+  border: 1px solid var(--docs-color-border, GrayText);
+  border-radius: 0.45rem;
+  background: var(--docs-color-surface, Canvas);
+  color: inherit;
+  padding: 0.4rem 0.65rem;
+  font: inherit;
+}
+
+.framework-demo button[data-selected],
+.framework-demo button[data-pressed],
+.framework-demo button[data-checked] {
+  border-color: currentColor;
+  background: var(--docs-color-control, ButtonFace);
+}
+
+.framework-demo :is(button, a, input, select, [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.framework-demo button:disabled {
+  opacity: 0.55;
+}
+
+.framework-demo figure {
+  margin: 0;
+  border: 1px solid var(--docs-color-border, GrayText);
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+.framework-demo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+}
+
+.framework-demo :is(.framework-actions, [data-slot="tabs-list"]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.framework-demo :is(pre, output) {
+  display: block;
+}
+
+.framework-demo pre[hidden] {
+  display: none;
+}
+
+.framework-demo pre {
+  margin: 0;
+  white-space: pre;
+  overflow-x: auto;
+  padding: 0.85rem;
+}
+
+.framework-demo pre:not([hidden]):has(> span[aria-hidden]) {
+  display: flex;
+  gap: 1rem;
+}
+
+.framework-demo [data-line] {
+  display: block;
+}
+
+.framework-demo [data-selected][data-line] {
+  background: var(--docs-color-control, ButtonFace);
+}
+
+.framework-demo [data-slot="tabs-panel"] {
+  margin-block-start: 0.65rem;
+}
+
+.framework-demo fieldset {
+  min-inline-size: 0;
+}
+
+.framework-demo .framework-callout,
+.framework-overlay {
+  border: 1px solid var(--docs-color-border, GrayText);
+  border-radius: 0.65rem;
+  background: var(--docs-color-elevated, Canvas);
+  color: var(--docs-color-text, CanvasText);
+  padding: 1rem;
+}
+
+.framework-overlay {
+  max-width: min(90vw, 24rem);
+}
+
+.framework-demo .framework-scroll {
+  max-height: 8rem;
+  overflow: auto;
+  border: 1px solid var(--docs-color-border, GrayText);
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.framework-demo [data-slot="command-input"] {
+  width: 100%;
+}
+
+.framework-demo [data-slot="command-item"] {
+  padding: 0.4rem 0.55rem;
+  cursor: pointer;
+}
+
+.framework-demo [data-slot="command-item"][data-highlighted] {
+  background: var(--docs-color-control, ButtonFace);
+}

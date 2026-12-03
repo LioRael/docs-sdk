@@ -2,10 +2,55 @@ import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { documentMarkdown } from "@docs-sdk-dev/core"
+import { documentMarkdown, type Document } from "@docs-sdk-dev/core"
+import { documentMarkdownTitle } from "@docs-sdk-dev/core/document-reader"
+import { type SdkExport } from "@docs-sdk-dev/typescript"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { capture, loadProject, pageTitles, project } from "../packages/node/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
+import { apiModules } from "../apps/web/content/extensions/api-modules.js"
+import signatures from "./packed-api-signatures.json" with { type: "json" }
+
+const installedSignatures = new Map<string, readonly string[]>(Object.entries(signatures))
+const apiSpecifiers = new Map(
+  Object.entries(apiModules).map(([specifier, { id }]) => [id, specifier]),
+)
+
+function packageMarkdown(document: Document) {
+  const specifier = apiSpecifiers.get(document.identity.id)
+  if (document.identity.scope !== "reference/api" || !specifier) return documentMarkdown(document)
+  // Keep names and offline anchors for the complete reference. The installed declaration is the source of full signatures.
+  const signatureNames = new Set(installedSignatures.get(document.identity.id))
+  const exports = document.entities?.filter((entity) => entity.type === "symbol") ?? []
+  if (!exports.length) throw Error(`API module has no declarations: ${specifier}`)
+  return (
+    [
+      documentMarkdownTitle(document),
+      "## Exports",
+      `Import from \`${specifier}\`. Inspect the installed entry’s TypeScript declarations for full signatures.`,
+      ...exports.flatMap((entity) => {
+        const data = entity.data as SdkExport
+        const value = data.declaration
+        const fence = "`".repeat(
+          Math.max(3, ...(value.match(/`+/g) ?? []).map((ticks) => ticks.length + 1)),
+        )
+        return [
+          `### ${data.name}`,
+          data.description,
+          ...(signatureNames.has(data.name)
+            ? [
+                `${fence}typescript
+${value}
+${fence}`,
+              ]
+            : []),
+        ]
+      }),
+    ]
+      .filter(Boolean)
+      .join("\n\n") + "\n"
+  )
+}
 
 /** Compile the same sources used by the website. Keep only text in the installed manual. */
 export async function packagedDocs(root: string) {
@@ -24,7 +69,7 @@ export async function packagedDocs(root: string) {
   let currentGroup = ""
   for (const doc of documents) {
     const path = paths.get(doc.route)!
-    const local = documentMarkdown(doc).replace(
+    const local = packageMarkdown(doc).replace(
       /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
       (original, route, fragment = "") => {
         const target = paths.get(route)

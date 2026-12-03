@@ -2,7 +2,11 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/dimension-picker`.
+Import from `@docs-sdk-dev/react/dimension-picker`. Inspect the installed entry’s TypeScript declarations for full signatures.
+
+### BoundDimensionPicker
+
+### ContextDimensionPicker
 
 ### Dimension
 
@@ -28,6 +32,24 @@ export declare function DimensionPicker({ dimension, label, text, navigate, }: {
     navigate(route: string): void;
 }): ReactNode;
 ```
+
+### DimensionSelect
+
+### DimensionSelectChoice
+
+### DimensionSelectParts
+
+### DimensionSwitcher
+
+### DocumentDimensionPicker
+
+### createDimensionBehavior
+
+### createDimensionSelectModel
+
+### editionSelectChoices
+
+### navigateToEdition
 
 ### useDimensionBehavior
 

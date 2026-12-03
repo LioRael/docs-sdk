@@ -34,6 +34,8 @@ function Search(props: {
   baseUrl: string
   locales: string[]
   scope?: string
+  product?: string
+  productTitle?: string
   navigate: (route: string, context?: Record<string, string>) => void
   command?: SearchCommand
   onMount: (close: () => void) => void
@@ -49,6 +51,7 @@ function Search(props: {
   const filterable = () =>
     !!filters() && (filters()!.sections.length > 1 || filters()!.tags.length > 0)
   const [contextOnly, setContextOnly] = createSignal(false)
+  const [productOnly, setProductOnly] = createSignal(true)
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context.locale
   const [command, setCommand] = createSignal(props.command)
@@ -92,6 +95,7 @@ function Search(props: {
   props.onMount(() => {
     changeOpen(false)
     setSelectedLocale(undefined)
+    setProductOnly(true)
     setSection(undefined)
     setTags([])
   })
@@ -275,14 +279,33 @@ function Search(props: {
                 <div
                   class={fumadocs ? "search-footer search-filters" : "search-filters"}
                   hidden={
-                    !(props.locales.length > 1 || (fumadocs && props.scope) || filterable()) ||
-                    (props.locales.length < 2 &&
+                    !(
+                      props.product ||
+                      props.locales.length > 1 ||
+                      (fumadocs && props.scope) ||
+                      filterable()
+                    ) ||
+                    (!props.product &&
+                      props.locales.length < 2 &&
                       !text().trim() &&
                       !contextOnly() &&
                       !section() &&
                       !tags().length)
                   }
                 >
+                  {props.product && (
+                    <Toggle
+                      class="docs-search-product"
+                      pressed={productOnly()}
+                      onPressedChange={(pressed) => {
+                        setProductOnly(pressed)
+                        flush()
+                        refresh()
+                      }}
+                    >
+                      {props.productTitle}
+                    </Toggle>
+                  )}
                   {props.locales.length > 1 && (
                     <module.SearchLanguage
                       locales={props.locales}
@@ -371,6 +394,7 @@ function Search(props: {
                   {
                     acceptRoute: scoped?.searchFilter(context),
                     ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
+                    product: productOnly() ? props.product : undefined,
                     section: section(),
                     tags: tags(),
                   },
@@ -449,6 +473,8 @@ export async function mountSearch(
       locales,
       baseUrl: container.dataset.docsSearchIndex ?? "/search/all/",
       scope: container.dataset.docsSearchScope,
+      product: container.dataset.docsSearchProduct,
+      productTitle: container.dataset.docsSearchProductTitle,
     }
   }
   const [settings, setSettings] = createSignal(readContext())
@@ -461,6 +487,8 @@ export async function mountSearch(
         baseUrl={settings().baseUrl}
         locales={settings().locales}
         scope={settings().scope}
+        product={settings().product}
+        productTitle={settings().productTitle}
         navigate={navigate}
         command={command}
         onMount={(callback) => {

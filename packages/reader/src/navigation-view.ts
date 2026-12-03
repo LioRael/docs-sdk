@@ -5,6 +5,7 @@ export interface NavigationPlacement {
   id: string
   title: string
   kind: string
+  description?: string
   route?: string
   document?: string
   children?: NavigationPlacement[]

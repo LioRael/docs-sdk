@@ -1,0 +1,69 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Backup API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "summary": "List backups",
+        "description": "List available backups in descending creation order.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of backups to return.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Available backups.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Backup"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "backup-2026-12-03",
+                    "createdAt": "2026-12-03T00:00:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Backup": {
+        "type": "object",
+        "required": ["id", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable identifier of the backup."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the backup completed."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1056 @@
+{
+  "features": [
+    {
+      "id": "project-bootstrap",
+      "product": "Site",
+      "guide": "/get-started/installation/",
+      "evidence": ["tests/site.spec.ts", "scripts/test-pack.ts"]
+    },
+    {
+      "id": "build-preview-dev",
+      "product": "Site",
+      "guide": "/site/development/",
+      "evidence": ["tests/isolated-build.test.ts", "tests/site.spec.ts"]
+    },
+    {
+      "id": "content-inputs",
+      "product": "Site",
+      "guide": "/site/authoring/",
+      "evidence": ["tests/typed-page-source.test.ts", "tests/authored-view.test.ts"]
+    },
+    {
+      "id": "content-components",
+      "product": "Site",
+      "guide": "/site/content-components/",
+      "evidence": ["tests/default-mdx.test.ts", "tests/mdx-components.test.ts"]
+    },
+    {
+      "id": "folder-defaults",
+      "product": "Site",
+      "guide": "/site/authoring/#share-defaults-in-a-folder",
+      "evidence": ["tests/frontmatter-schema.test.ts", "tests/scoped-dimension-publication.test.ts"]
+    },
+    {
+      "id": "routes-and-redirects",
+      "product": "Site",
+      "guide": "/site/navigation/#move-a-published-page",
+      "evidence": ["tests/migration-redirect.spec.ts", "tests/navigation-edit.test.ts"]
+    },
+    {
+      "id": "navigation-views",
+      "product": "Site",
+      "guide": "/site/navigation/",
+      "evidence": ["tests/navigation-views.test.ts", "tests/navigation-host.spec.ts"]
+    },
+    {
+      "id": "editions-and-locales",
+      "product": "Site",
+      "guide": "/site/editions/",
+      "evidence": [
+        "tests/scoped-dimension-publication.test.ts",
+        "tests/scoped-edition-links.spec.ts"
+      ]
+    },
+    {
+      "id": "composition",
+      "product": "Site",
+      "guide": "/site/composition/",
+      "evidence": ["tests/source-composition.test.ts", "tests/source-views.test.ts"]
+    },
+    {
+      "id": "appearance",
+      "product": "Site",
+      "guide": "/site/appearance/",
+      "evidence": ["tests/theme.spec.ts", "tests/site-presets.test.ts"]
+    },
+    {
+      "id": "search",
+      "product": "Site",
+      "guide": "/site/search/",
+      "evidence": ["tests/site-search.test.ts", "tests/search.test.ts"]
+    },
+    {
+      "id": "metadata-and-seo",
+      "product": "Site",
+      "guide": "/site/metadata/",
+      "evidence": [
+        "tests/official-metadata.spec.ts",
+        "tests/metadata.test.ts",
+        "tests/sitemap.test.ts"
+      ]
+    },
+    {
+      "id": "site-access-and-session",
+      "product": "Site",
+      "guide": "/site/access/",
+      "evidence": ["tests/access-site.test.ts", "tests/access-authoring.test.ts"]
+    },
+    {
+      "id": "static-and-ssr",
+      "product": "Site",
+      "guide": "/site/deploy/",
+      "evidence": ["tests/site-mount.test.ts", "tests/site.spec.ts"]
+    },
+    {
+      "id": "portable-markdown-negotiation",
+      "product": "Site",
+      "guide": "/site/deploy/",
+      "evidence": ["tests/markdown-negotiation.test.ts"]
+    },
+    {
+      "id": "deployment-workflows",
+      "product": "Site",
+      "guide": "/site/deployment-guides/",
+      "evidence": ["tests/vercel-publication.test.ts"]
+    },
+    {
+      "id": "configuration",
+      "product": "Site",
+      "guide": "/reference/configuration/",
+      "evidence": ["packages/node/src/config.ts"]
+    },
+    {
+      "id": "cli",
+      "product": "Site",
+      "guide": "/reference/cli/",
+      "evidence": ["packages/cli/src/commands.ts", "packages/cli/src/operations.ts"]
+    },
+    {
+      "id": "editor-lsp",
+      "product": "Site",
+      "guide": "/reference/configuration/#connect-an-editor",
+      "evidence": ["tests/lsp.test.ts"]
+    },
+    {
+      "id": "project-typegen",
+      "product": "Site",
+      "guide": "/reference/configuration/#generate-project-types",
+      "evidence": ["tests/workflow-dx.test.ts"]
+    },
+    {
+      "id": "migration",
+      "product": "Site",
+      "guide": "/reference/migration/",
+      "evidence": [
+        "tests/framework-migration.test.ts",
+        "tests/gitbook-migration.test.ts",
+        "tests/lenso-migration.test.ts"
+      ]
+    },
+    {
+      "id": "agents-site",
+      "product": "Site",
+      "guide": "/site/agent-quick-start/",
+      "evidence": ["tests/authoring-eval.test.ts"]
+    },
+    {
+      "id": "hosts-and-boundaries",
+      "product": "Framework",
+      "guide": "/framework/hosts/",
+      "evidence": ["scripts/test-framework-pack.ts", "docs/framework-capability-parity.md"]
+    },
+    {
+      "id": "react-next-rsc",
+      "product": "Framework",
+      "guide": "/framework/hosts/",
+      "evidence": ["examples/next/package.json", "tests/react-document.test.ts"]
+    },
+    {
+      "id": "theme-parts",
+      "product": "Framework",
+      "guide": "/framework/custom-layout/",
+      "evidence": ["tests/framework-theme.test.ts", "tests/reading-layouts.spec.ts"]
+    },
+    {
+      "id": "static-content-primitives",
+      "product": "Framework",
+      "guide": "/framework/content-primitives/",
+      "evidence": ["tests/react-document.test.ts", "tests/solid-document.test.ts"]
+    },
+    {
+      "id": "semantic-outline",
+      "product": "Framework",
+      "guide": "/framework/reading/#select-an-outline-view",
+      "evidence": ["tests/semantic-outline.test.ts"]
+    },
+    {
+      "id": "reading-and-feedback",
+      "product": "Framework",
+      "guide": "/framework/reading/#add-reading-controls",
+      "evidence": ["tests/outline-reading-feedback.spec.ts", "tests/documentation-feedback.test.ts"]
+    },
+    {
+      "id": "framework-context-binding",
+      "product": "Framework",
+      "guide": "/framework/rendering/#bind-a-choice-inside-a-guide",
+      "evidence": ["tests/contextual-example.spec.ts", "tests/scoped-context.test.ts"]
+    },
+    {
+      "id": "islands",
+      "product": "Framework",
+      "guide": "/framework/rendering/#mount-a-small-island",
+      "evidence": [
+        "tests/island-host.spec.ts",
+        "tests/package-islands.spec.ts",
+        "tests/official-examples.test.ts"
+      ]
+    },
+    {
+      "id": "island-scheduling",
+      "product": "Framework",
+      "guide": "/framework/rendering/#schedule-island-resources",
+      "evidence": ["tests/island-preload.test.ts", "tests/site-island-resources.test.ts"]
+    },
+    {
+      "id": "generated-typescript-reference",
+      "product": "Framework",
+      "guide": "/framework/generation/#document-a-typescript-library",
+      "evidence": ["tests/typescript-sdk-reference.test.ts", "tests/typescript.test.ts"]
+    },
+    {
+      "id": "api-schema-reference",
+      "product": "Framework",
+      "guide": "/framework/generation/",
+      "evidence": ["tests/schema-sources.test.ts"]
+    },
+    {
+      "id": "agents-framework",
+      "product": "Framework",
+      "guide": "/framework/agent-quick-start/",
+      "evidence": ["scripts/test-framework-pack.ts"]
+    },
+    {
+      "id": "identity-and-edition-resolution",
+      "product": "SDK",
+      "guide": "/sdk/identity/",
+      "evidence": ["tests/semantic.test.ts", "tests/read-heading.test.ts"]
+    },
+    {
+      "id": "content-and-projection-loss",
+      "product": "SDK",
+      "guide": "/sdk/content-model/",
+      "evidence": ["tests/projection.test.ts", "tests/hybrid-projections.test.ts"]
+    },
+    {
+      "id": "context-and-dimensions",
+      "product": "SDK",
+      "guide": "/sdk/context/",
+      "evidence": ["tests/context.test.ts", "tests/scoped-context.test.ts"]
+    },
+    {
+      "id": "sources-and-discovery",
+      "product": "SDK",
+      "guide": "/sdk/sources/",
+      "evidence": ["tests/source-cache.test.ts", "tests/resource-discovery.test.ts"]
+    },
+    {
+      "id": "filesystem-git-releases",
+      "product": "SDK",
+      "guide": "/sdk/sources/",
+      "evidence": ["tests/git-source.test.ts", "packages/core/src/github-releases.ts"]
+    },
+    {
+      "id": "remote-data",
+      "product": "SDK",
+      "guide": "/sdk/sources/",
+      "evidence": [
+        "tests/http-source.test.ts",
+        "tests/database-source.test.ts",
+        "tests/source-access.test.ts"
+      ]
+    },
+    {
+      "id": "cms-adapters",
+      "product": "SDK",
+      "guide": "/sdk/sources/",
+      "evidence": ["tests/cms-sources.test.ts", "tests/notion-source.test.ts"]
+    },
+    {
+      "id": "catalog-adapters",
+      "product": "SDK",
+      "guide": "/sdk/sources/",
+      "evidence": [
+        "tests/storybook-catalog.test.ts",
+        "tests/design-token-catalog.test.ts",
+        "tests/catalog-sources.test.ts"
+      ]
+    },
+    {
+      "id": "collections-templates-views",
+      "product": "SDK",
+      "guide": "/sdk/composition/",
+      "evidence": ["tests/source-views.test.ts", "tests/source-composition.test.ts"]
+    },
+    {
+      "id": "resource-generation",
+      "product": "SDK",
+      "guide": "/sdk/resource-generation/",
+      "evidence": ["tests/resources.test.ts", "tests/example-discovery.test.ts"]
+    },
+    {
+      "id": "example-verification",
+      "product": "SDK",
+      "guide": "/sdk/resource-generation/",
+      "evidence": [
+        "tests/example-verification-evidence.test.ts",
+        "tests/verify-example.test.ts",
+        "tests/verify-examples-cli.spec.ts"
+      ]
+    },
+    {
+      "id": "external-extension-registry",
+      "product": "SDK",
+      "guide": "/sdk/extensions/",
+      "evidence": ["tests/resource-discovery.test.ts", "scripts/test-installed-extension.ts"]
+    },
+    {
+      "id": "extension-skills",
+      "product": "SDK",
+      "guide": "/framework/extensions/#ship-an-extension-skill",
+      "evidence": ["packages/node/src/skill-publication.ts", "packages/cli/src/extension-skills.ts"]
+    },
+    {
+      "id": "api-and-operation-contracts",
+      "product": "SDK",
+      "guide": "/reference/cli/#integrate-with-another-tool",
+      "evidence": ["tests/operations.test.ts"]
+    },
+    {
+      "id": "portability-and-integrity",
+      "product": "SDK",
+      "guide": "/sdk/reader-storage/",
+      "evidence": ["tests/offline-publication.test.ts", "tests/legacy-publication.test.ts"]
+    },
+    {
+      "id": "reader-resolution-and-composition",
+      "product": "SDK",
+      "guide": "/sdk/reader/",
+      "evidence": ["tests/read-heading.test.ts", "tests/source-references.test.ts"]
+    },
+    {
+      "id": "publication-targets",
+      "product": "SDK",
+      "guide": "/sdk/publication/#select-delivery-targets",
+      "evidence": ["tests/publication-targets.test.ts", "tests/worker-publication.test.ts"]
+    },
+    {
+      "id": "dependency-and-modules",
+      "product": "SDK",
+      "guide": "/sdk/linker/",
+      "evidence": ["tests/documentation-dependency.test.ts", "tests/module-imports.test.ts"]
+    },
+    {
+      "id": "linker-upgrade",
+      "product": "SDK",
+      "guide": "/sdk/linker/",
+      "evidence": ["packages/linker/src/upgrade.ts", "packages/linker/src/lock.ts"]
+    },
+    {
+      "id": "contracts-and-impact",
+      "product": "SDK",
+      "guide": "/sdk/contracts/",
+      "evidence": ["tests/semantic-incremental.test.ts", "packages/core/src/contracts.ts"]
+    },
+    {
+      "id": "audit-and-eval",
+      "product": "SDK",
+      "guide": "/sdk/sdk-validation/",
+      "evidence": ["tests/site-audit.test.ts", "apps/web/content/evals/retrieval.json"]
+    },
+    {
+      "id": "context-check-mcp",
+      "product": "SDK",
+      "guide": "/agent/documentation/#connect-an-agent-client",
+      "evidence": ["tests/mcp-client.test.ts", "tests/remote-mcp.test.ts"]
+    },
+    {
+      "id": "agent-workflows",
+      "product": "SDK",
+      "guide": "/agent/workflows/#review-changes-to-content",
+      "evidence": ["tests/workflow-dx.test.ts", "tests/refactor.test.ts"]
+    },
+    {
+      "id": "agent-skills",
+      "product": "SDK",
+      "guide": "/agent/skills/#use-the-installed-skill",
+      "evidence": ["skills/docs-sdk/SKILL.md", "scripts/test-pack.ts"]
+    },
+    {
+      "id": "agent-quick-start",
+      "product": "SDK",
+      "guide": "/sdk/agent-quick-start/",
+      "evidence": ["tests/authoring-eval.test.ts"]
+    },
+    {
+      "id": "openapi-walkthrough",
+      "product": "Framework",
+      "guide": "/framework/api-reference-example/",
+      "evidence": ["tests/schema-sources.test.ts"]
+    },
+    {
+      "id": "product-dimension-navigation",
+      "product": "Site",
+      "guide": "/site/navigation/#group-a-site-by-product",
+      "evidence": ["tests/official-navigation.spec.ts"]
+    },
+    {
+      "id": "sdk-guide-runtime-examples",
+      "product": "SDK",
+      "guide": "/sdk/composition/",
+      "evidence": ["tests/official-guides.test.ts"]
+    },
+    {
+      "id": "theme-page-actions",
+      "product": "Site",
+      "guide": "/site/appearance/#add-page-actions",
+      "evidence": ["tests/page-actions.test.ts", "tests/page-actions.spec.ts"]
+    },
+    {
+      "id": "theme-banner-and-composition",
+      "product": "Site",
+      "guide": "/site/appearance/#add-a-banner",
+      "evidence": ["tests/theme-plugins.test.ts", "tests/theme-plugins.spec.ts"]
+    }
+  ],
+  "config": [
+    {
+      "name": "access",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "assetAccess",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "collections",
+      "guide": "/sdk/composition/"
+    },
+    {
+      "name": "components",
+      "guide": "/site/content-components/"
+    },
+    {
+      "name": "connections",
+      "guide": "/sdk/sources/"
+    },
+    {
+      "name": "context",
+      "guide": "/sdk/context/"
+    },
+    {
+      "name": "contractRules",
+      "guide": "/sdk/contracts/"
+    },
+    {
+      "name": "contracts",
+      "guide": "/sdk/contracts/"
+    },
+    {
+      "name": "dimensions",
+      "guide": "/sdk/context/"
+    },
+    {
+      "name": "editions",
+      "guide": "/site/editions/"
+    },
+    {
+      "name": "entities",
+      "guide": "/sdk/content-model/"
+    },
+    {
+      "name": "examples",
+      "guide": "/sdk/resource-generation/"
+    },
+    {
+      "name": "extensions",
+      "guide": "/sdk/extensions/"
+    },
+    {
+      "name": "frontmatter",
+      "guide": "/site/authoring/"
+    },
+    {
+      "name": "metadata",
+      "guide": "/site/metadata/"
+    },
+    {
+      "name": "metadataSchemas",
+      "guide": "/site/authoring/"
+    },
+    {
+      "name": "module",
+      "guide": "/sdk/linker/"
+    },
+    {
+      "name": "modules",
+      "guide": "/sdk/linker/"
+    },
+    {
+      "name": "ogRenderers",
+      "guide": "/site/metadata/"
+    },
+    {
+      "name": "ogTemplates",
+      "guide": "/site/metadata/"
+    },
+    {
+      "name": "outlines",
+      "guide": "/framework/reading/"
+    },
+    {
+      "name": "packageIncludes",
+      "guide": "/sdk/linker/"
+    },
+    {
+      "name": "pageDiscovery",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "pageDiscovery.exclude",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "pageDiscovery.include",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "pageDiscovery.map",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "pages",
+      "guide": "/site/authoring/"
+    },
+    {
+      "name": "preferences",
+      "guide": "/framework/reading/"
+    },
+    {
+      "name": "presets",
+      "guide": "/sdk/extensions/"
+    },
+    {
+      "name": "providers",
+      "guide": "/sdk/sources/"
+    },
+    {
+      "name": "publication",
+      "guide": "/sdk/publication/"
+    },
+    {
+      "name": "redirects",
+      "guide": "/site/navigation/"
+    },
+    {
+      "name": "relations",
+      "guide": "/sdk/content-model/"
+    },
+    {
+      "name": "resourceDiscovery",
+      "guide": "/sdk/sources/"
+    },
+    {
+      "name": "scopes",
+      "guide": "/sdk/context/"
+    },
+    {
+      "name": "site",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "site.access",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth.denied",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth.login",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth.logout",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth.routes",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.auth.upgrade",
+      "guide": "/site/access/"
+    },
+    {
+      "name": "site.context",
+      "guide": "/sdk/context/"
+    },
+    {
+      "name": "site.editUrl",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "site.image",
+      "guide": "/site/metadata/"
+    },
+    {
+      "name": "site.labels",
+      "guide": "/site/appearance/"
+    },
+    {
+      "name": "site.navigation",
+      "guide": "/site/navigation/"
+    },
+    {
+      "name": "site.navigation.sidebar",
+      "guide": "/site/navigation/"
+    },
+    {
+      "name": "site.navigation.titles",
+      "guide": "/site/navigation/"
+    },
+    {
+      "name": "site.navigation.views",
+      "guide": "/site/navigation/"
+    },
+    {
+      "name": "site.outline",
+      "guide": "/framework/reading/"
+    },
+    {
+      "name": "site.searchCode",
+      "guide": "/site/search/"
+    },
+    {
+      "name": "site.theme",
+      "guide": "/site/appearance/"
+    },
+    {
+      "name": "site.title",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "site.url",
+      "guide": "/reference/configuration/"
+    },
+    {
+      "name": "sources",
+      "guide": "/sdk/sources/"
+    },
+    {
+      "name": "templateReplacements",
+      "guide": "/sdk/composition/"
+    },
+    {
+      "name": "templates",
+      "guide": "/sdk/composition/"
+    },
+    {
+      "name": "urls",
+      "guide": "/site/editions/"
+    },
+    {
+      "name": "values",
+      "guide": "/sdk/context/"
+    },
+    {
+      "name": "views",
+      "guide": "/sdk/composition/"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "option-and-state-depth",
+      "scope": "Individual props, method parameters, state values and configuration fields",
+      "detail": "The matrix inventories named settings and declaration members. It contains no per-field behavioral assertion for the entire public surface."
+    },
+    {
+      "id": "example-depth",
+      "scope": "Runnable examples and previews",
+      "detail": "Evidence paths identify implementation or regression tests. Sandbox Preview requires a separately served origin and has a host integration guide. The published guide examples are not all independently extracted and executed by the coverage gate."
+    },
+    {
+      "id": "framework-depth",
+      "scope": "Solid, React and Next.js rendering parity",
+      "detail": "Package and browser tests verify selected host contracts. Each component and behavior needs a separate record of server output, hydration and fallback behavior before claiming full parity."
+    },
+    {
+      "id": "version-depth",
+      "scope": "Release provenance",
+      "detail": "The pinned npm snapshot compares exact declaration text and import availability at the recorded date. Matching declarations establish an import and its public signature, while behavior can still differ between distributions."
+    },
+    {
+      "id": "experimental-and-internal",
+      "scope": "Internal Node wildcard imports, WebMCP and workbench",
+      "detail": "The Node wildcard serves workspace implementation entrypoints. WebMCP and workbench maturity depend on the installed distribution and host. The public declaration inventory does not promote re-exports to stability guarantees."
+    },
+    {
+      "id": "diagnostic-depth",
+      "scope": "Diagnostic codes",
+      "detail": "The diagnostic guide covers procedures and the CLI supplies a machine-readable inventory for a specific project. There is no complete per-code explanation."
+    }
+  ],
+  "uiComponents": [
+    {
+      "name": "Code Block",
+      "guide": "/framework/components/code/code-block/",
+      "example": "framework-code-block"
+    },
+    {
+      "name": "Code Group",
+      "guide": "/framework/components/code/code-group/",
+      "example": "framework-code-group"
+    },
+    {
+      "name": "Copy",
+      "guide": "/framework/components/code/copy/",
+      "example": "framework-copy"
+    },
+    {
+      "name": "Package Install",
+      "guide": "/framework/components/code/package-install/",
+      "example": "framework-package-install"
+    },
+    {
+      "name": "Callout",
+      "guide": "/framework/components/content/callout/",
+      "example": "framework-callout"
+    },
+    {
+      "name": "Cards",
+      "guide": "/framework/components/content/cards/",
+      "example": "framework-cards"
+    },
+    {
+      "name": "File List",
+      "guide": "/framework/components/content/file-list/",
+      "example": "framework-file-list"
+    },
+    {
+      "name": "Heading",
+      "guide": "/framework/components/content/heading/",
+      "example": "framework-heading"
+    },
+    {
+      "name": "Media",
+      "guide": "/framework/components/content/media/",
+      "example": "framework-media"
+    },
+    {
+      "name": "Steps",
+      "guide": "/framework/components/content/steps/",
+      "example": "framework-steps"
+    },
+    {
+      "name": "Table",
+      "guide": "/framework/components/content/table/",
+      "example": "framework-table"
+    },
+    {
+      "name": "Type Table",
+      "guide": "/framework/components/content/type-table/",
+      "example": "framework-type-table"
+    },
+    {
+      "name": "Accordion",
+      "guide": "/framework/components/disclosure/accordion/",
+      "example": "framework-accordion"
+    },
+    {
+      "name": "File Tree",
+      "guide": "/framework/components/disclosure/file-tree/",
+      "example": "framework-file-tree"
+    },
+    {
+      "name": "Media Zoom",
+      "guide": "/framework/components/disclosure/media-zoom/",
+      "example": "framework-media-zoom"
+    },
+    {
+      "name": "Tabs",
+      "guide": "/framework/components/disclosure/tabs/",
+      "example": "framework-tabs"
+    },
+    {
+      "name": "Agent Actions",
+      "guide": "/framework/components/document/agent-actions/",
+      "example": "framework-agent-actions"
+    },
+    {
+      "name": "Document Content",
+      "guide": "/framework/components/document/document-content/",
+      "example": "framework-document"
+    },
+    {
+      "name": "Document",
+      "guide": "/framework/components/document/document/",
+      "example": "framework-document"
+    },
+    {
+      "name": "Search",
+      "guide": "/framework/components/document/search/",
+      "example": "framework-search"
+    },
+    {
+      "name": "Playground",
+      "guide": "/framework/components/examples/playground/",
+      "example": "framework-playground"
+    },
+    {
+      "name": "Resource Preview",
+      "guide": "/framework/components/examples/resource-preview/",
+      "example": "framework-resource-preview"
+    },
+    {
+      "name": "Sandbox Preview",
+      "guide": "/framework/components/examples/sandbox-preview/",
+      "exampleStatus": "host-specific integration guide"
+    },
+    {
+      "name": "Variant Playground",
+      "guide": "/framework/components/examples/variant-playground/",
+      "example": "framework-variant-playground"
+    },
+    {
+      "name": "Dimension Picker",
+      "guide": "/framework/components/navigation/dimension-picker/",
+      "example": "framework-dimension-picker"
+    },
+    {
+      "name": "Document Navigation",
+      "guide": "/framework/components/navigation/document-navigation/",
+      "example": "framework-document-navigation"
+    },
+    {
+      "name": "Navigation Tree",
+      "guide": "/framework/components/navigation/navigation-tree/",
+      "example": "framework-navigation-tree"
+    },
+    {
+      "name": "Outline",
+      "guide": "/framework/components/navigation/outline/",
+      "example": "framework-outline"
+    },
+    {
+      "name": "Appearance",
+      "guide": "/framework/components/reading/appearance/",
+      "example": "framework-appearance"
+    },
+    {
+      "name": "Feedback",
+      "guide": "/framework/components/reading/feedback/",
+      "example": "framework-feedback"
+    },
+    {
+      "name": "Reading Mode",
+      "guide": "/framework/components/reading/reading-mode/",
+      "example": "framework-reading-preference"
+    },
+    {
+      "name": "Reading Preferences",
+      "guide": "/framework/components/reading/reading-preferences/",
+      "example": "framework-reading-preference"
+    },
+    {
+      "name": "Reading Progress",
+      "guide": "/framework/components/reading/reading-progress/",
+      "example": "framework-reading-progress"
+    },
+    {
+      "name": "API Reference",
+      "guide": "/framework/components/references/api-reference/",
+      "example": "framework-api-reference"
+    },
+    {
+      "name": "API Request",
+      "guide": "/framework/components/references/api-request/",
+      "example": "framework-api-request"
+    },
+    {
+      "name": "Reference Link",
+      "guide": "/framework/components/references/reference-link/",
+      "example": "framework-reference-link"
+    },
+    {
+      "name": "Reference Preview",
+      "guide": "/framework/components/references/reference-preview/",
+      "example": "framework-reference-preview"
+    }
+  ],
+  "primitives": [
+    {
+      "group": "content",
+      "guide": "/framework/primitives/content/"
+    },
+    {
+      "group": "interactive",
+      "guide": "/framework/primitives/interactive/"
+    },
+    {
+      "group": "document",
+      "guide": "/framework/primitives/document/"
+    },
+    {
+      "group": "application",
+      "guide": "/framework/primitives/application/"
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "createCodeBlockStore",
+      "guide": "/framework/behaviors/content/#createcodeblockstore"
+    },
+    {
+      "name": "createCodeBlockBehavior",
+      "guide": "/framework/behaviors/content/#createcodeblockbehavior"
+    },
+    {
+      "name": "copyPrimitive",
+      "guide": "/framework/behaviors/content/#copyprimitive"
+    },
+    {
+      "name": "createChoiceBehavior",
+      "guide": "/framework/behaviors/content/#createchoicebehavior"
+    },
+    {
+      "name": "createContentTabsBehavior",
+      "guide": "/framework/behaviors/content/#createcontenttabsbehavior"
+    },
+    {
+      "name": "createAccordionBehavior",
+      "guide": "/framework/behaviors/content/#createaccordionbehavior"
+    },
+    {
+      "name": "createFileTreeBehavior",
+      "guide": "/framework/behaviors/content/#createfiletreebehavior"
+    },
+    {
+      "name": "createMediaZoomBehavior",
+      "guide": "/framework/behaviors/content/#createmediazoombehavior"
+    },
+    {
+      "name": "createReferencePreviewBehavior",
+      "guide": "/framework/behaviors/content/#createreferencepreviewbehavior"
+    },
+    {
+      "name": "createContextBridge",
+      "guide": "/framework/behaviors/content/#createcontextbridge"
+    },
+    {
+      "name": "createReferenceBehavior",
+      "guide": "/framework/behaviors/content/#createreferencebehavior"
+    },
+    {
+      "name": "createNavigationBehavior",
+      "guide": "/framework/behaviors/navigation/#createnavigationbehavior"
+    },
+    {
+      "name": "createAnchorNavigationBehavior",
+      "guide": "/framework/behaviors/navigation/#createanchornavigationbehavior"
+    },
+    {
+      "name": "createHeadingBehavior",
+      "guide": "/framework/behaviors/navigation/#createheadingbehavior"
+    },
+    {
+      "name": "createScrollSpyBehavior",
+      "guide": "/framework/behaviors/navigation/#createscrollspybehavior"
+    },
+    {
+      "name": "createOutlineBehavior",
+      "guide": "/framework/behaviors/navigation/#createoutlinebehavior"
+    },
+    {
+      "name": "createOutlineBinding",
+      "guide": "/framework/behaviors/navigation/#createoutlinebinding"
+    },
+    {
+      "name": "createDimensionBehavior",
+      "guide": "/framework/behaviors/navigation/#createdimensionbehavior"
+    },
+    {
+      "name": "useDimensionBehavior",
+      "guide": "/framework/behaviors/navigation/#usedimensionbehavior"
+    },
+    {
+      "name": "createReadingPreferences",
+      "guide": "/framework/behaviors/reading/#createreadingpreferences"
+    },
+    {
+      "name": "createReadingProgressBehavior",
+      "guide": "/framework/behaviors/reading/#createreadingprogressbehavior"
+    },
+    {
+      "name": "createFeedbackBehavior",
+      "guide": "/framework/behaviors/reading/#createfeedbackbehavior"
+    },
+    {
+      "name": "createAppearance",
+      "guide": "/framework/behaviors/reading/#createappearance"
+    },
+    {
+      "name": "createSearchStore",
+      "guide": "/framework/behaviors/search/#createsearchstore"
+    },
+    {
+      "name": "sectionSearchResults",
+      "guide": "/framework/behaviors/search/#sectionsearchresults"
+    },
+    {
+      "name": "groupSectionSearchResults",
+      "guide": "/framework/behaviors/search/#groupsectionsearchresults"
+    },
+    {
+      "name": "searchHighlightParts",
+      "guide": "/framework/behaviors/search/#searchhighlightparts"
+    },
+    {
+      "name": "sectionSearchMessage",
+      "guide": "/framework/behaviors/search/#sectionsearchmessage"
+    },
+    {
+      "name": "createSearchBehavior",
+      "guide": "/framework/behaviors/search/#createsearchbehavior"
+    },
+    {
+      "name": "createRuntimeSearchBehavior",
+      "guide": "/framework/behaviors/search/#createruntimesearchbehavior"
+    },
+    {
+      "name": "useRuntimeSearchBehavior",
+      "guide": "/framework/behaviors/search/#useruntimesearchbehavior"
+    },
+    {
+      "name": "useSearchBehavior",
+      "guide": "/framework/behaviors/search/#usesearchbehavior"
+    },
+    {
+      "name": "createPlaygroundStore",
+      "guide": "/framework/behaviors/resources/#createplaygroundstore"
+    },
+    {
+      "name": "createPlaygroundBehavior",
+      "guide": "/framework/behaviors/resources/#createplaygroundbehavior"
+    },
+    {
+      "name": "usePlaygroundBehavior",
+      "guide": "/framework/behaviors/resources/#useplaygroundbehavior"
+    },
+    {
+      "name": "createApiRequestBehavior",
+      "guide": "/framework/behaviors/resources/#createapirequestbehavior"
+    },
+    {
+      "name": "useApiRequestBehavior",
+      "guide": "/framework/behaviors/resources/#useapirequestbehavior"
+    },
+    {
+      "name": "createIslandPreloader",
+      "guide": "/framework/behaviors/resources/#createislandpreloader"
+    }
+  ]
+}

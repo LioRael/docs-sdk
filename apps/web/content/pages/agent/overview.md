@@ -9,3 +9,9 @@ Start with the [official Skill packaged in npm](/agent/skills/). For a first pro
 The coding agent works on your sources. A reader asking a question about the published product needs a different entry point: [Markdown, Context or MCP](/agent/documentation/).
 
 A good first task is small enough to verify in one pass. Ask the agent to add the command your users need on their first day, build the site and report the resulting URL.
+
+| Task                                     | Copy an agent prompt                                         |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Publish or maintain a standalone site    | [Site agent quick start](/site/agent-quick-start/)           |
+| Embed an article in a native application | [Framework agent quick start](/framework/agent-quick-start/) |
+| Resolve and verify published knowledge   | [SDK agent quick start](/sdk/agent-quick-start/)             |

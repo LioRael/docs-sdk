@@ -23,6 +23,7 @@ export type NavigationDefinition = NodeOptions &
         kind: "group"
         label: LocalizedText
         role?: string
+        description?: LocalizedText
         children: readonly NavigationDefinition[]
       }
     | { kind: "document"; ref: Reference }
@@ -78,7 +79,7 @@ export const nav = {
   group(
     label: LocalizedText,
     children: readonly NavigationDefinition[],
-    options: NodeOptions & { role?: string } = {},
+    options: NodeOptions & { role?: string; description?: LocalizedText } = {},
   ): NavigationDefinition {
     return { ...options, kind: "group", label, children }
   },
@@ -198,7 +199,13 @@ export function compileNavigationViews(
           const children = node.children.flatMap((child) => place(child, id))
           active.delete(node)
           return [
-            { id, title: title(node.title ?? node.label), kind: node.role ?? "group", children },
+            {
+              id,
+              title: title(node.title ?? node.label),
+              kind: node.role ?? "group",
+              ...(node.description !== undefined && { description: title(node.description) }),
+              children,
+            },
           ]
         }
         if (node.kind === "link") {

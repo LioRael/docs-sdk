@@ -1209,6 +1209,7 @@ export async function searchFiles(
         context: record.context,
         ...(record.subheadings ? { subheadings: record.subheadings } : {}),
         ...(record.tags?.length ? { tags: record.tags } : {}),
+        ...(record.products?.length ? { products: record.products } : {}),
       }
     }),
     schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
@@ -1226,7 +1227,10 @@ export async function searchFiles(
 }
 
 /** A search record as the site indexes it: the page's `tags` frontmatter, when it declares any, narrows results. */
-export type SiteSearchRecord = SearchRecord & { tags?: readonly string[] }
+export type SiteSearchRecord = SearchRecord & {
+  tags?: readonly string[]
+  products?: readonly string[]
+}
 
 /**
  * What the search box can narrow results by, stored in the static index's manifest: the site's top-level sections in
