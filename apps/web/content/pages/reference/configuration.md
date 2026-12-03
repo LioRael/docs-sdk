@@ -64,7 +64,7 @@ For TypeScript authoring, run `docs typegen --project > docs.generated.d.ts` fro
 ```ts
 import type { DocumentId, SectionId } from "./docs.generated.js"
 
-const document = "guide/installation" satisfies DocumentId
+const document = "get-started/installation" satisfies DocumentId
 const section = "body" satisfies SectionId<typeof document>
 ```
 

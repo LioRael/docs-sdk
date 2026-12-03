@@ -311,6 +311,8 @@ test(
       'import { doc as target } from "@docs-sdk-dev/core/authoring"',
       'export const reference = target("guide/other", { section: "body" })',
       'export const invalid = target("guide/missing")',
+      'import { content } from "@docs-sdk-dev/core/content"',
+      'export const route = content.link("/guide/other/", "Other")',
       'export function helper(target: (id: string) => void) { target("guide/ignored") }',
     ]
     const text = code.join("\n") + "\n"
@@ -364,9 +366,11 @@ test(
     const references = await requestAt("references", tsUri, 1, position)
     assert.deepEqual(
       references.map((item: { uri: string }) => item.uri).sort(),
-      [pathToFileURL(other).href, startUri, tsUri].sort(),
+      [pathToFileURL(other).href, startUri, tsUri, tsUri].sort(),
     )
 
+    const route = await requestAt("definition", tsUri, 4, code[4]!.indexOf("/guide/other/") + 3)
+    assert.equal(route.uri, pathToFileURL(other).href)
     const renameParams = {
       textDocument: { uri: tsUri },
       position: { line: 1, character: position },
@@ -425,13 +429,20 @@ test("project declarations are optional type-only files and exclude protected co
     resolve(root, "docs.config.ts"),
     `
     import { defineAccess } from "@docs-sdk-dev/core/access"
-    export default { access: defineAccess({ context: () => false, policies: { member: allowed => allowed } }) }
+    import { defineDimensions } from "@docs-sdk-dev/core"
+    export default {
+      access: defineAccess({ context: () => false, policies: { member: allowed => allowed } }),
+      dimensions: defineDimensions({ version: { values: ["stable", "internal"] } }),
+    }
   `,
   )
-  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\nWelcome.\n")
+  await writeFile(
+    resolve(root, "content/pages/guide/start.md"),
+    "---\ndimensions: { version: stable }\n---\n# Start\n\nWelcome.\n",
+  )
   await writeFile(
     resolve(root, "content/pages/guide/company-draft.md"),
-    "---\naccess: member\n---\n# Company draft\n\nUnreleased item.\n",
+    "---\naccess: member\ndimensions: { version: internal }\n---\n# Company draft\n\nUnreleased item.\n",
   )
   await writeFile(
     resolve(root, "content/extensions/declarations.extension.ts"),
@@ -460,5 +471,9 @@ test("project declarations are optional type-only files and exclude protected co
   assert.match(declarations, /"guide\/start": "body"/)
   assert.match(declarations, /"Tone": \{ "kind": "normal" \| "quiet" \}/)
   assert.match(declarations, /export type ExtensionId = "fixtures\/declarations"/)
-  assert.doesNotMatch(declarations, /company-draft|private-notes|Unreleased item|^import /m)
+  assert.match(declarations, /"version": "stable"/)
+  assert.doesNotMatch(
+    declarations,
+    /company-draft|private-notes|Unreleased item|internal|^import /m,
+  )
 })

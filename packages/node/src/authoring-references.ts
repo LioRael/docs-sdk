@@ -87,12 +87,14 @@ function literals(file: string, text: string): AuthoringReference[] {
   const add = (kind: AuthoringReference["kind"], node: ts.Node | undefined, owner?: string) => {
     const literal = string(node)
     if (!literal) return
+    const start = literal.getStart(source)
+    const end = literal.getEnd()
     refs.push({
       kind,
       id: literal.text,
       owner,
-      start: literal.getStart(source) + 1,
-      end: literal.getEnd() - 1,
+      start: start + 1,
+      end: end > start + 1 && text[end - 1] === text[start] ? end - 1 : end,
     })
   }
   const target = (object: ts.Node | undefined) => {
@@ -181,6 +183,15 @@ function literals(file: string, text: string): AuthoringReference[] {
       }
     }
     node.forEachChild(visit)
+  }
+  if (
+    format === ts.ScriptKind.JSON &&
+    !/(?:^|\/)_meta\.json$/.test(file) &&
+    !file.endsWith(".template.json")
+  ) {
+    const [root] = source.statements
+    const kind = root && ts.isExpressionStatement(root) && string(property(root.expression, "kind"))
+    if (!kind || !["document", "template", "overlay"].includes(kind.text)) return refs
   }
   visit(source)
   return refs

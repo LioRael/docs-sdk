@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
+import { generateProjectDeclarations } from "../packages/cli/src/project-symbols.js"
 
 test("official examples compile as consumers of the public packages", async () => {
   const pages = resolve("apps/web/content")
@@ -11,6 +12,7 @@ test("official examples compile as consumers of the public packages", async () =
   try {
     await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")
     const modules = new Set<string>()
+    let projectTypes: string | undefined
     for (const file of await readdir(pages, { recursive: true })) {
       if (!/\.mdx?$/.test(file)) continue
       const text = await readFile(join(pages, file), "utf8")
@@ -33,6 +35,10 @@ test("official examples compile as consumers of the public packages", async () =
         assert.ok(!modules.has(path), "Duplicate example file " + title + " in " + file)
         await mkdir(dirname(path), { recursive: true })
         await writeFile(path, source!)
+        if (source?.includes('from "./docs.generated.js"')) {
+          projectTypes ??= await generateProjectDeclarations(dirname(pages))
+          await writeFile(join(dirname(path), "docs.generated.d.ts"), projectTypes)
+        }
         modules.add(path)
       }
     }

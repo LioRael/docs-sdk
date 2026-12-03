@@ -89,8 +89,14 @@ export function projectSymbols(
   { snapshot, definition, documents, index }: ProjectSymbolInput,
   { publicOnly = false }: { publicOnly?: boolean } = {},
 ): readonly ProjectSymbol[] {
+  const dimensions = [
+    ...(definition.dimensionDeclarations ?? []),
+    ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
+  ]
   const access = publicOnly ? planPublicationAccess(definition, documents, snapshot) : undefined
+  if (access) access.dimensionDeclarations = dimensions
   const visible = access && publicPublicationAccess(access, documents)
+  if (visible && !visible.siteAllowed) return []
   const pages = visible ? visible.documents : documents
   const privateSources = new Set(access?.privateSources)
   const symbols = new Map<string, ProjectSymbol>()
@@ -158,10 +164,7 @@ export function projectSymbols(
     for (const [dimension, value] of Object.entries(document.identity.dimensions))
       put({ kind: "dimension", id: dimension, values: [value] })
   }
-  for (const declaration of [
-    ...(visible?.dimensionDeclarations ?? definition.dimensionDeclarations ?? []),
-    ...pages.flatMap((document) => document.dimensionDeclarations ?? []),
-  ]) {
+  for (const declaration of visible ? (visible.dimensionDeclarations ?? []) : dimensions) {
     if (privateSources.has(declaration.source ?? "")) continue
     for (const [id, axis] of Object.entries(declaration.definitions))
       put({ kind: "dimension", id, file: declaration.source, values: axis.values })
