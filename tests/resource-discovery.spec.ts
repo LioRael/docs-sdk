@@ -28,13 +28,16 @@ test("dev adds, updates and removes an extension contribution without a central 
     await page.goto(home)
     await expect(page.getByRole("heading", { name: "Start" })).toBeVisible()
     expect((await fetch(published)).status).toBe(404)
-    // The open page reloads once the build lands; navigating before that reload would be interrupted by it.
-    const reloaded = page.waitForEvent("load", { timeout: 20_000 })
+    await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1))
     await mkdir(join(content, "extensions"))
     await writeFile(activation, note("Release marker one"))
     await expect.poll(async () => (await fetch(published)).status, { timeout: 20_000 }).toBe(200)
-    await reloaded
-    await page.goto(published)
+    // The open page updates in place once the build lands, and its navigation gains the new view.
+    const link = page.getByRole("link", { name: "Release notes" }).first()
+    await expect(link).toBeVisible({ timeout: 20_000 })
+    expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1)
+    await link.click()
+    await expect(page).toHaveURL(published)
     await expect(page.getByText("Release marker one")).toBeVisible()
     await writeFile(activation, note("Release marker two"))
     await expect(page.getByText("Release marker two")).toBeVisible({ timeout: 20_000 })
