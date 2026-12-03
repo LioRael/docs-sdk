@@ -147,6 +147,10 @@ export function publicationContexts(
       contexts[document.key] = {
         ...contract,
         keys: [...(contract?.keys ?? []), ...additions],
+        dimensionKeys: [
+          ...(contract?.dimensionKeys ?? []),
+          ...names.filter((id) => Object.hasOwn(manifest.preferences ?? {}, id)),
+        ],
         grants: {
           ...contract?.grants,
           Tabs: {
@@ -157,8 +161,6 @@ export function publicationContexts(
         },
       }
     } else if (contract) contexts[document.key] = contract
-    const page = contexts[document.key]
-    if (!page) continue
   }
   return contexts
 }

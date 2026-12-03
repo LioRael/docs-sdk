@@ -293,7 +293,7 @@ async function mountResource(
     {
       signal,
       preloader: scheduling?.preloader,
-      context: bridge,
+      context: bridge && ((name, _, lifetime) => bridge(name, undefined, lifetime)),
       agentConfirmation: (name) => name,
       onError: (error) => console.error("Could not mount the resource preview.", error),
     },
@@ -360,7 +360,8 @@ function mountVariants(
     lifetime = controller
     current = next
     const localBridge: ContextBridge | undefined =
-      bridge && ((name) => bridge(name, placement, controller.signal, identity))
+      bridge &&
+      ((name, _, signal) => bridge(name, placement, signal ?? controller.signal, identity))
     element.replaceChildren()
     if (fallback) {
       const html =

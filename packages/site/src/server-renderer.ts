@@ -18,7 +18,7 @@ import {
 
 type Site = SitePageRenderInput["site"]
 type Assets = SitePageRenderInput["assets"]
-type RequestPreferences = { url: URL; cookie?: string; account?: string }
+type RequestPreferences = { url: URL; cookie?: string; account?: string; signal?: AbortSignal }
 export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
@@ -271,6 +271,7 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
         ...options,
         projectId: site.persistenceId,
         account: request.account,
+        signal: request.signal,
         cookie: request.cookie,
         ...modules,
       }),

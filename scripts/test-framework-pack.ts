@@ -633,7 +633,10 @@ openGraph:
       })
       export default defineContext({
         keys: [density],
-        grants: { Tabs: { read: ["readingDensity"], write: ["readingDensity"] } },
+        grants: {
+          Tabs: { read: ["readingDensity"], write: ["readingDensity"] },
+          "/guide/author/": { read: ["readingDensity"] },
+        },
       })
     `,
     )
@@ -757,13 +760,33 @@ The second panel remains addressable.
       join(guide, "author.tsx"),
       `
       import type { NativePageProps } from "${framework === "solid" ? "@docs-sdk-dev/solid/native-page" : "@docs-sdk-dev/react"}"
-      ${framework === "solid" ? "" : 'import { Document } from "@docs-sdk-dev/react/document"'}
+      ${
+        framework === "solid"
+          ? 'import { createEffect, createSignal } from "solid-js"; export const interactive = true'
+          : 'import { Document } from "@docs-sdk-dev/react/document"'
+      }
       import { content } from "@docs-sdk-dev/core/content"
       export const meta = { title: "Independent native authoring", description: "A packed web host." }
       export const body = content.group([content.heading("Portable body"), content.paragraph("Published without a JSX reader.")])
-      export default function Page({ children, document }: NativePageProps) {
+      export default function Page({ children, document${framework === "solid" ? ", docsContext" : ""} }: NativePageProps) {
+        ${
+          framework === "solid"
+            ? `
+          const initial = String(docsContext?.get("readingDensity"))
+          const [density, setDensity] = createSignal(initial)
+          createEffect(() => docsContext, (context) => {
+            Reflect.set(window, "firstContextValue", initial)
+            return context?.subscribe("readingDensity", (value) => setDensity(String(value)))
+          })
+        `
+            : ""
+        }
         return <section data-packed-native={document.identity.id}>
-          ${framework === "solid" ? "<p>{document.description}</p>" : "<Document.Description document={document} />"}
+          ${
+            framework === "solid"
+              ? '<p>{document.description}</p><output data-packed-density="">{density()}</output>'
+              : "<Document.Description document={document} />"
+          }
           {children}</section>
       }
     `,
@@ -858,7 +881,15 @@ The second panel remains addressable.
     const started = performance.now()
     const build = run(
       "npm",
-      ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])],
+      [
+        "run",
+        "build",
+        ...(framework === "next"
+          ? ["--", "--webpack"]
+          : framework === "solid"
+            ? ["--", "--ssr"]
+            : []),
+      ],
       project,
     )
     const elapsed = Math.round(performance.now() - started)
@@ -909,8 +940,49 @@ The second panel remains addressable.
       assert.match(native, /id="portable-body"/)
       assert.match(native, /Published without a JSX reader/)
       verifyDocument(await readFile(join(project, "dist/site/guide/capability/index.html"), "utf8"))
-      if (browser)
+      assert.match(native.replace(/<!--[\s\S]*?-->/g, ""), /<output[^>]*>full<\/output>/)
+      if (browser) {
         await withSolidOutput(project, (origin) => exerciseBrowser(origin, "/guide/capability/"))
+        await withHost(
+          project,
+          [
+            "--input-type=module",
+            "-e",
+            `
+          import { serveSite } from "@docs-sdk-dev/site/server"
+          const server = await serveSite(process.cwd(), { host: "127.0.0.1", port: 0 })
+          console.log(server.url)
+        `,
+          ],
+          async (origin) => {
+            const { expect } = await import("@playwright/test")
+            const context = await browser.newContext()
+            try {
+              const cookie = preferenceCookie()
+              const equal = cookie.indexOf("=")
+              await context.addCookies([
+                {
+                  url: origin,
+                  name: cookie.slice(0, equal),
+                  value: cookie.slice(equal + 1),
+                },
+              ])
+              const page = await context.newPage()
+              const errors: string[] = []
+              page.on("pageerror", (error) => errors.push(error.message))
+              const response = await page.goto(origin + "/guide/author/")
+              assert.equal(response?.headers()["cache-control"], "private, no-store")
+              await expect(page.locator("[data-packed-density]")).toHaveText("compact")
+              await expect
+                .poll(() => page.evaluate(() => Reflect.get(window, "firstContextValue")))
+                .toBe("compact")
+              assert.deepEqual(errors, [])
+            } finally {
+              await context.close()
+            }
+          },
+        )
+      }
     } else if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
       assert.match(

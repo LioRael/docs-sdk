@@ -66,3 +66,5 @@ export function IslandNavigationLink({
     onTouchStart: warmNext,
   })
 }
+
+export { PersistenceProvider } from "@docs-sdk-dev/react/client"

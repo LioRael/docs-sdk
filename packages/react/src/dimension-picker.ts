@@ -23,6 +23,7 @@ import {
   type EditionSwitcher,
   type EditionText,
   type Manifest,
+  type RegisteredDimension,
 } from "@docs-sdk-dev/core/reader"
 import {
   contextDimensionChoices,
@@ -50,23 +51,33 @@ type DimensionBehavior = ReturnType<typeof createDimensionBehavior>
 
 export function useDimensionBehavior(manifest: Manifest) {
   const surface = useContextSurface()
-  const requested = useMemo(
-    () => () => ({
-      requested: Object.fromEntries(
-        Object.entries(surface?.requested?.() ?? {}).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string",
-        ),
-      ),
-      locked: Object.fromEntries(
+  const requested = useMemo(() => {
+    const aliases = new Set(surface?.contract.dimensionKeys)
+    return (_page: Manifest["documents"][number], axes: readonly RegisteredDimension[] = []) => {
+      const values = surface?.requested?.() ?? {}
+      const query = surface?.persistence ? new URLSearchParams(location.search) : undefined
+      const requested = Object.fromEntries(
+        axes.flatMap((axis) => {
+          const value = aliases.has(axis.name)
+            ? values[axis.name]
+            : axis.url !== false && query?.get(contextParameter(axis.name))
+          return typeof value === "string" && axis.values.includes(value)
+            ? [[axis.name, value]]
+            : []
+        }),
+      )
+      const locked = Object.fromEntries(
         surface?.contract.keys.flatMap((key) =>
-          surface.contract.locked?.includes(key.id) && typeof key.default === "string"
+          aliases.has(key.id) &&
+          surface.contract.locked?.includes(key.id) &&
+          typeof key.default === "string"
             ? [[key.id, key.default]]
             : [],
         ) ?? [],
-      ),
-    }),
-    [surface],
-  )
+      )
+      return { requested, locked }
+    }
+  }, [surface])
   const fallback = useMemo(
     () => createDimensionBehavior(manifest, { requested }),
     [manifest, requested],

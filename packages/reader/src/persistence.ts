@@ -440,6 +440,7 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
           record &&
           fresh(selected ?? remembered) &&
           Object.is(previous, record.value) &&
+          record.expiresAt === (selected ?? remembered)?.expiresAt &&
           !writes &&
           !read &&
           (adapter === undefined || Object.is(fresh(remembered)?.value, record.value))

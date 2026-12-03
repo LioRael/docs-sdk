@@ -30,6 +30,7 @@ export {
 export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 export {
   ContextSurface,
+  PersistenceProvider,
   useIslandContext,
   useBoundContext,
   type ContextSurfaceProps,

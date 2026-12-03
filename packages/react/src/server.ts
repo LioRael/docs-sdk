@@ -125,6 +125,7 @@ export function createPageContextPresenter(manifest: Manifest, base = manifest.b
             ...inputs,
             ...preferences,
             projectId,
+            signal: request.signal,
             cookie: request.headers.get("cookie") ?? undefined,
           })
         : await createContextSnapshot(contract, inputs))

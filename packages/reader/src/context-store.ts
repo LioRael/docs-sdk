@@ -103,6 +103,8 @@ export interface ContextScopeOptions {
   identity?: ContextScopeIdentity
   /** Let an authorized placement write through inherited keys. Explicit overrides stay local. */
   inheritWrites?: boolean
+  /** Allows a trusted grant to supply its own locked value within an inherited lock. */
+  overrideLocks?: readonly string[]
 }
 export interface ContextStoreOptions extends ContextScopeOptions {
   requested?: Record<string, Json>
@@ -577,7 +579,11 @@ export function createContextStore(
         active()
         // Locked values apply throughout their subtree.
         for (const id of Object.keys(options?.values ?? {}))
-          if (locked.has(id)) fail("READ_ONLY", id)
+          if (
+            locked.has(id) &&
+            !(options?.locked?.includes(id) && options.overrideLocks?.includes(id))
+          )
+            fail("READ_ONLY", id)
         const placement = options?.identity
         const inherited = placement?.document
           ? { scope: placement.document.scope, ...placement }

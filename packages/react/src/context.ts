@@ -39,6 +39,22 @@ export function useContextSurface() {
 type ContextBindings = Parameters<typeof createContextBridge>[1]["bindings"]
 type BrowserPersistence = Parameters<typeof createBrowserPersistence>[0]
 
+type PersistenceRegistration = Pick<BrowserPersistence, "adapters" | "migrations" | "onError">
+const ClientPersistence = createContext<PersistenceRegistration | undefined>(undefined)
+
+export function PersistenceProvider({
+  adapters,
+  migrations,
+  onError,
+  children,
+}: PersistenceRegistration & { children: ReactNode }) {
+  const registry = useMemo(
+    () => ({ adapters, migrations, onError }),
+    [adapters, migrations, onError],
+  )
+  return createElement(ClientPersistence, { value: registry }, children)
+}
+
 export interface ContextSurfaceProps {
   contract: PublishedContext
   edition: Record<string, string>
@@ -60,6 +76,7 @@ export function ContextSurface({
   persistence,
   children,
 }: ContextSurfaceProps) {
+  const registry = useContext(ClientPersistence)
   const placement = useMemo(
     () => (identity ? { scope: identity.scope, document: identity } : undefined),
     [identity],
@@ -87,6 +104,7 @@ export function ContextSurface({
     const lifetime = new AbortController()
     const runtime = persistence?.projectId
       ? createBrowserPersistence({
+          ...registry,
           ...persistence,
           projectId: persistence.projectId,
           initial: snapshot?.persistence,
@@ -115,7 +133,7 @@ export function ContextSurface({
       lifetime.abort()
       runtime.dispose()
     }
-  }, [contract, edition, placement, snapshot, bindings, urlKeys, persistence, initial])
+  }, [contract, edition, placement, snapshot, bindings, urlKeys, persistence, initial, registry])
   const value =
     active?.contract === contract &&
     active.edition === edition &&

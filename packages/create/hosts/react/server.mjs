@@ -171,13 +171,18 @@ async function openRuntime() {
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
     const native = view && (await import(new URL("server/" + view.server, bundleDirectory)))
-    const { personalized, ...context } =
-      (await contextFor(document.identity, contexts?.[document.key], {
-        request: new Request(url, {
-          method: request.method,
-          headers: new Headers(request.headers),
-        }),
-      })) ?? {}
+    const lifetime = new AbortController()
+    const stop = () => lifetime.abort()
+    response.once("close", stop)
+    const prepared = await contextFor(document.identity, contexts?.[document.key], {
+      request: new Request(url, {
+        method: request.method,
+        headers: new Headers(request.headers),
+        signal: lifetime.signal,
+      }),
+    }).finally(() => response.off("close", stop))
+    if (response.destroyed) return
+    const { personalized, ...context } = prepared ?? {}
     const page = {
       ...present(document),
       ...context,

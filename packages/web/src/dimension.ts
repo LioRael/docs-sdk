@@ -7,6 +7,7 @@ import {
   type EditionSwitcher,
   type EditionText,
   type Manifest,
+  type RegisteredDimension,
 } from "@docs-sdk-dev/core/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import type { Identity } from "@docs-sdk-dev/core"
@@ -20,7 +21,7 @@ type DimensionRequest = NonNullable<
 export interface DimensionBehaviorOptions {
   persistence?: NonNullable<Parameters<typeof createEditions>[1]>["persistence"]
   /** Current URL requests and host locks for a page. */
-  requested?(page: DimensionPage): DimensionRequest
+  requested?(page: DimensionPage, axes: readonly RegisteredDimension[]): DimensionRequest
   onSelect?(page: DimensionPage, dimension: string, value: string): void
 }
 
@@ -37,12 +38,15 @@ export function createDimensionBehavior(
     persistence: options.persistence,
   })
   const pages = new Map(manifest.documents.map((page) => [documentKey(page.identity), page]))
+  function pageRequest(page: DimensionPage) {
+    return options.requested?.(page, editions.runtime.registry.definitions(page.identity))
+  }
   function request(identity: Identity, input?: DimensionRequest) {
     const page = pages.get(documentKey(identity))
-    return page ? { ...options.requested?.(page), ...input } : input
+    return page ? { ...pageRequest(page), ...input } : input
   }
   function pickerRequest(page: DimensionPage): DimensionRequest {
-    return { ...options.requested?.(page), edition: page.identity.dimensions }
+    return { ...pageRequest(page), edition: page.identity.dimensions }
   }
   return {
     runtime: editions.runtime,
@@ -72,7 +76,7 @@ export function createDimensionBehavior(
         }))
       }
       const switcher = editions.state(page).dimensions.find((axis) => axis.dimension === dimension)
-      const locked = options.requested?.(page)?.locked
+      const locked = pageRequest(page)?.locked
       if (!switcher) return []
       const choices = editionSelectChoices(switcher, text)
       return locked && Object.hasOwn(locked, dimension)

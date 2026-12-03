@@ -183,16 +183,28 @@ function contextRequest(contract: PublishedContext, input: ContextInputs, url?: 
 /** Resolve a request once, and serialize only this publication's visible Context keys. */
 export async function createContextSnapshot(
   contract: PublishedContext,
-  input: ContextInputs = {},
+  input: ContextInputs & { signal?: AbortSignal } = {},
 ): Promise<ContextSnapshot> {
   const lifetime = new AbortController()
-  const requested = contextRequest(contract, input, input.url)
-  const { root } = createContextBridge(contract, { ...input, requested, signal: lifetime.signal })
+  const signal = input.signal ? AbortSignal.any([input.signal, lifetime.signal]) : lifetime.signal
+  signal.throwIfAborted()
   try {
-    await input.persistence?.restore()
+    const requested = contextRequest(contract, input, input.url)
+    const { root } = createContextBridge(contract, { ...input, requested, signal })
+    if (input.persistence) {
+      const cancelled =
+        input.signal &&
+        new Promise<never>((_, reject) => {
+          if (signal.aborted) reject(signal.reason)
+          else signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+        })
+      const restoring = input.persistence.restore()
+      await (cancelled ? Promise.race([restoring, cancelled]) : restoring)
+    }
+    signal.throwIfAborted()
     return {
       values: Object.fromEntries(contract.keys.map(({ id }) => [id, root.get(id)])),
-      requested,
+      requested: { ...requested },
       ...(input.persistence && { persistence: root.persistenceSnapshot() }),
     }
   } finally {
@@ -204,9 +216,14 @@ type RequestPersistence = Omit<Parameters<typeof createPersistenceRuntime>[0], "
 
 export async function createRequestContextSnapshot(
   contract: PublishedContext,
-  input: Omit<ContextInputs, "persistence"> & RequestPersistence & { cookie?: string },
+  input: Omit<ContextInputs, "persistence"> &
+    RequestPersistence & {
+      cookie?: string
+      signal?: AbortSignal
+    },
 ): Promise<ContextSnapshot> {
-  const { cookie, adapters = [], ...options } = input
+  input.signal?.throwIfAborted()
+  const { cookie, adapters = [], signal, ...options } = input
   const persistence = createPersistenceRuntime({
     ...options,
     adapters: adapters.some(({ id }) => id === "cookie")
@@ -214,7 +231,7 @@ export async function createRequestContextSnapshot(
       : [...adapters, createCookiePersistenceAdapter({ readCookie: () => cookie ?? "" })],
   })
   try {
-    return await createContextSnapshot(contract, { ...input, persistence })
+    return await createContextSnapshot(contract, { ...input, persistence, signal })
   } finally {
     persistence.dispose()
   }
@@ -301,8 +318,12 @@ export function contextChoice(
       const value = context.get(key)
       return typeof value === "string" ? value : undefined
     },
-    available: (value) => context.options(key)?.includes(value) ?? false,
-    select: (value) => context.set(key, value),
+    available: (value) =>
+      (context.options(key)?.includes(value) ?? false) &&
+      (context.canSet?.(key) !== false || context.get(key) === value),
+    select(value) {
+      if (context.canSet?.(key) !== false) context.set(key, value)
+    },
     subscribe: (listener) => context.subscribe(key, listener),
   }
 }

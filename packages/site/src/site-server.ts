@@ -62,24 +62,34 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     if (base && (url.pathname === "/" || url.pathname === base) && reading)
       return redirect(302, base + "/" + url.search)
     async function html(route: string, status: number) {
-      const rendered = await render(route, request.headers["save-data"] === "on", {
-        url,
-        cookie: request.headers.cookie,
-      })
-      if (rendered === undefined) throw new Error("No renderer for the published route " + route)
-      const body = base ? mountHtml(rendered.html, base) : rendered.html
-      const protectedMiss = access && status === 404
-      response.writeHead(status, {
-        "content-type": "text/html; charset=utf-8",
-        "content-length": Buffer.byteLength(body),
-        "cache-control": protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
-        vary: protectedMiss
-          ? "Authorization, Cookie, Save-Data"
-          : rendered.personalized
-            ? "Accept, Cookie, Save-Data"
-            : "Accept, Save-Data",
-      })
-      response.end(request.method === "HEAD" ? undefined : body)
+      const lifetime = new AbortController()
+      const stop = () => lifetime.abort()
+      response.once("close", stop)
+      try {
+        const rendered = await render(route, request.headers["save-data"] === "on", {
+          url,
+          signal: lifetime.signal,
+          cookie: request.headers.cookie,
+        })
+        if (response.destroyed) return
+        if (rendered === undefined) throw new Error("No renderer for the published route " + route)
+        const body = base ? mountHtml(rendered.html, base) : rendered.html
+        const protectedMiss = access && status === 404
+        response.writeHead(status, {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": Buffer.byteLength(body),
+          "cache-control":
+            protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
+          vary: protectedMiss
+            ? "Authorization, Cookie, Save-Data"
+            : rendered.personalized
+              ? "Accept, Cookie, Save-Data"
+              : "Accept, Save-Data",
+        })
+        response.end(request.method === "HEAD" ? undefined : body)
+      } finally {
+        response.off("close", stop)
+      }
     }
     if (base && !url.pathname.startsWith(base + "/"))
       return reading ? html("/404.html", 404) : methodNotAllowed()
@@ -136,7 +146,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       return redirect(308, url.pathname + "/" + url.search)
     if (route === "/" && !manifest.documents.length)
       return redirect(302, base + "/manifest.json" + url.search)
-    if (pages.has(route) && !access) {
+    if (pages.has(route)) {
       const markdown = prefersMarkdown(request.headers.accept)
         ? markdownPages.get(route)
         : undefined

@@ -15,6 +15,14 @@ import {
   type PersistenceDiagnostic,
 } from "@docs-sdk-dev/reader"
 
+function pending() {
+  let resolve!: () => void
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 function files(test: TestContext) {
   const directory = mkdtempSync(join(tmpdir(), "docs-preferences-"))
   test.after(() => rmSync(directory, { recursive: true, force: true }))
@@ -275,7 +283,11 @@ test("legacy records migrate once; deferred request snapshots, validation and ex
   await client.runtime.restore()
   assert.equal(client.store.get(key), "solid")
   assert.equal(migrations, 1)
+  time = 300
+  client.store.set(key, "solid")
   time = 600
+  assert.equal(open().store.get(key), "solid")
+  time = 801
   assert.equal(open().store.get(key), "react")
   disk.write(address, JSON.stringify({ version: 2, value: "removed-framework" }))
   assert.equal(open().store.get(key), "react")
@@ -307,9 +319,9 @@ test("legacy records migrate once; deferred request snapshots, validation and ex
 
 test("async restoration cannot replace local intent, and writes and reset execute in order", async (t) => {
   const disk = files(t)
-  const delayedRead = Promise.withResolvers<void>()
-  const delayedWrite = Promise.withResolvers<void>()
-  const finished = Promise.withResolvers<void>()
+  const delayedRead = pending()
+  const delayedWrite = pending()
+  const finished = pending()
   const order: string[] = []
   let readSignal: AbortSignal | undefined
   const adapter = definePersistenceAdapter({

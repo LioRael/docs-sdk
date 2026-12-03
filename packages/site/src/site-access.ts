@@ -233,7 +233,7 @@ export async function openSiteRequestAccess(
           titles: publication?.manifest.navigationTitles,
           editions: publication?.manifest.dimensionPolicy,
         },
-        { url },
+        { url, signal: input.signal },
       )
       const guarded = /<\/head>/i.test(body)
         ? body.replace(/<\/head>/i, (end) => historyGuard + end)
