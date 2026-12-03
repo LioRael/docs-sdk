@@ -138,6 +138,7 @@ export const apiModules = {
   "@docs-sdk-dev/web/compiled-publication": { id: "web-compiled-publication" },
   "@docs-sdk-dev/web/content-anchors": { id: "web-content-anchors" },
   "@docs-sdk-dev/web/context-bridge": { id: "web-context-bridge" },
+  "@docs-sdk-dev/web/persistence": { id: "web-persistence", title: "Web persistence adapters" },
   "@docs-sdk-dev/web/copy": { id: "web-copy" },
   "@docs-sdk-dev/web/dimension": { id: "web-dimension" },
   "@docs-sdk-dev/web/document": { id: "web-document" },

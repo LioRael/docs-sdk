@@ -1295,3 +1295,75 @@ test("the local Agent edits only declared controls in an already open playground
     ),
   ).toEqual({ ok: false })
 })
+
+test("a discovered extension restores a shared preference from real IndexedDB", async ({
+  page,
+}) => {
+  const path = "/guide/reading-persistence/"
+  await openSite(page, "", path)
+  const detailed = page.getByRole("tab", { name: "Detailed" })
+  await expect(detailed).toHaveCount(2)
+  await detailed.first().click()
+  await expect(detailed.last()).toHaveAttribute("aria-selected", "true")
+  await expect(page).toHaveURL(/\/guide\/reading-persistence\/$/)
+
+  async function records() {
+    return page.evaluate(async () => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("docs-sdk-playground-preferences", 1)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      try {
+        return await new Promise<string[]>((resolve, reject) => {
+          const request = database.transaction("preferences").objectStore("preferences").getAll()
+          request.onsuccess = () => resolve(request.result)
+          request.onerror = () => reject(request.error)
+        })
+      } finally {
+        database.close()
+      }
+    })
+  }
+  await expect.poll(records).toEqual([expect.stringContaining('"value":"detailed"')])
+  await page.reload()
+  await expect(detailed.first()).toHaveAttribute("aria-selected", "true")
+  await expect(detailed.last()).toHaveAttribute("aria-selected", "true")
+
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("docs-sdk-playground-preferences", 1)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction("preferences", "readwrite")
+        const store = transaction.objectStore("preferences")
+        const keys = store.getAllKeys()
+        keys.onsuccess = () => {
+          store.put(JSON.stringify({ version: 1, value: "expanded" }), keys.result[0]!)
+        }
+        transaction.oncomplete = () => resolve()
+        transaction.onerror = () => reject(transaction.error)
+      })
+    } finally {
+      database.close()
+    }
+  })
+  await page.reload()
+  await expect(detailed.first()).toHaveAttribute("aria-selected", "true")
+  await expect.poll(records).toEqual([expect.stringContaining('"version":2,"value":"detailed"')])
+})
+
+test("section-scoped controls with the same key restore independently", async ({ page }) => {
+  await openSite(page, "", "/guide/scoped-reading-persistence/")
+  const full = page.getByRole("tab", { name: "Full", exact: true })
+  await expect(full).toHaveCount(2)
+  await full.first().click()
+  await expect(full.first()).toHaveAttribute("aria-selected", "true")
+  await expect(full.last()).toHaveAttribute("aria-selected", "false")
+  await page.reload()
+  await expect(full.first()).toHaveAttribute("aria-selected", "true")
+  await expect(full.last()).toHaveAttribute("aria-selected", "false")
+})

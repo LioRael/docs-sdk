@@ -172,7 +172,7 @@ export const products = defineNavigation([
       section("core", "Core", [
         nav.group(
           "Content and context",
-          pages("sdk/content-model", "sdk/context", "sdk/composition"),
+          pages("sdk/content-model", "sdk/context", "sdk/persistence", "sdk/composition"),
         ),
         nav.group(
           "Sources and resources",

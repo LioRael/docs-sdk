@@ -142,26 +142,28 @@ These fields apply to the source distribution. Arrays can register trusted resou
 
 ### Presentation and delivery
 
-| Field                     | What it controls                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `site`                    | Groups publication settings for a web host.                                                                        |
-| `site.title`              | Supplies the site title. Its default is `Documentation`.                                                           |
-| `site.url`                | Sets the absolute public URL and optional mount prefix.                                                            |
-| `site.editUrl`            | Builds the edit link by substituting the project-relative `{path}`.                                                |
-| `site.image`              | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |
-| `site.context`            | Publishes the context policy for browser readers.                                                                  |
-| `site.theme`              | Selects the theme and its presentation settings.                                                                   |
-| `site.labels`             | Overrides localized strings in the site interface.                                                                 |
-| `site.searchCode`         | Includes code in, or excludes it from, the search projection.                                                      |
-| `site.outline`            | Sets the publication's default outline view.                                                                       |
-| `site.navigation`         | Sets navigation presentation for the published site.                                                               |
-| `site.navigation.views`   | Adds named views over the same document identities.                                                                |
-| `site.navigation.sidebar` | Selects `all`, `section`, `window` or `auto` sidebar behavior.                                                     |
-| `site.navigation.titles`  | Assigns display titles to navigation scopes.                                                                       |
-| `site.access`             | Assigns the site's access rule. Pages and assets can also define rules.                                            |
-| `site.auth`               | Supplies authentication routes for the host's configured access flow.                                              |
-| `site.auth.login`         | Links or redirects the visitor to the sign-in route.                                                               |
-| `site.auth.denied`        | Selects the access denied destination.                                                                             |
-| `site.auth.upgrade`       | Provides a destination for acquiring additional access.                                                            |
-| `site.auth.logout`        | Supplies the host sign-out link.                                                                                   |
-| `site.auth.routes`        | Marks host-owned authentication routes so the docs server can recognize them.                                      |
+| Field                       | What it controls                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `site`                      | Groups publication settings for a web host.                                                                        |
+| `site.title`                | Supplies the site title. Its default is `Documentation`.                                                           |
+| `site.url`                  | Sets the absolute public URL and optional mount prefix.                                                            |
+| `site.editUrl`              | Builds the edit link by substituting the project-relative `{path}`.                                                |
+| `site.image`                | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |
+| `site.context`              | Publishes the context policy for browser readers.                                                                  |
+| `site.migrateLegacyContext` | Imports legacy origin-wide preference keys when the entire origin belongs to this project.                         |
+| `site.persistenceId`        | Sets the stable project identity used for preferences. The project package name is the fallback.                   |
+| `site.theme`                | Selects the theme and its presentation settings.                                                                   |
+| `site.labels`               | Overrides localized strings in the site interface.                                                                 |
+| `site.searchCode`           | Includes code in, or excludes it from, the search projection.                                                      |
+| `site.outline`              | Sets the publication's default outline view.                                                                       |
+| `site.navigation`           | Sets navigation presentation for the published site.                                                               |
+| `site.navigation.views`     | Adds named views over the same document identities.                                                                |
+| `site.navigation.sidebar`   | Selects `all`, `section`, `window` or `auto` sidebar behavior.                                                     |
+| `site.navigation.titles`    | Assigns display titles to navigation scopes.                                                                       |
+| `site.access`               | Assigns the site's access rule. Pages and assets can also define rules.                                            |
+| `site.auth`                 | Supplies authentication routes for the host's configured access flow.                                              |
+| `site.auth.login`           | Links or redirects the visitor to the sign-in route.                                                               |
+| `site.auth.denied`          | Selects the access denied destination.                                                                             |
+| `site.auth.upgrade`         | Provides a destination for acquiring additional access.                                                            |
+| `site.auth.logout`          | Supplies the host sign-out link.                                                                                   |
+| `site.auth.routes`          | Marks host-owned authentication routes so the docs server can recognize them.                                      |

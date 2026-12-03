@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/solid/menu"
 import { For } from "solid-js"
+import { scoped, watchPackageManager } from "./package-manager.ts"
 
 export function mountProducts(signal: AbortSignal) {
   const fallback = document.querySelector<HTMLDetailsElement>("[data-docs-products-fallback]")
@@ -16,6 +17,18 @@ export function mountProducts(signal: AbortSignal) {
     selected: link.hasAttribute("aria-current"),
     href: link.getAttribute("href")!,
   }))
+  const resume = document.querySelector<HTMLAnchorElement>("[data-docs-resume-product]")
+  if (resume && scoped) {
+    const original = resume.getAttribute("href")!
+    const update = () => {
+      const remembered = scoped?.current()?.state.persisted.product
+      const destination =
+        remembered === options[0]?.id ? undefined : options.find(({ id }) => id === remembered)
+      resume.setAttribute("href", destination?.href ?? original)
+    }
+    update()
+    watchPackageManager(update, signal)
+  }
   const mount = document.createElement("div")
   fallback.after(mount)
   const focus = document.activeElement === summary
@@ -33,6 +46,7 @@ export function mountProducts(signal: AbortSignal) {
                 value={option.id}
                 label={option.title ?? undefined}
                 class="docs-product-option"
+                onSelect={() => scoped?.choose("product", option.id)}
                 render={(props) => (
                   <a
                     {...props}
