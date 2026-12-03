@@ -1,0 +1,36 @@
+packages/reader/src/outline.ts
+  s_3431c88dbb6dee::t_d30a724123fa7c 172,184-185,195,205,207,220,243,275
+  s_3431c88dbb6dee::t_ef56dc7245099b 173,204,272
+  s_3431c88dbb6dee::t_407fe85fb3dee7 206,230-233,235-236,238,246,263,268
+  s_3431c88dbb6dee::t_b8a6ddcbe2bb10 199-201,214-216,269,273,309,312
+  s_3431c88dbb6dee::t_2302c1e22635fb 65,277
+  s_3431c88dbb6dee::t_43e70ca551a263 211
+  s_3431c88dbb6dee::t_27998276509fa1 113-164,166-170,180,244,249,254-261,266
+  s_3431c88dbb6dee::t_ce0bb16b5b5536 286,294-298
+  s_3431c88dbb6dee::t_5a8b1fa9de49fe 262
+packages/core/src/navigation.ts
+  s_3431c88dbb6dee::t_2302c1e22635fb 3,163
+packages/reader/src/document-reader.ts
+  s_3431c88dbb6dee::t_27998276509fa1 26
+  s_3431c88dbb6dee::t_2302c1e22635fb 274-279,381
+  s_3431c88dbb6dee::t_b8a6ddcbe2bb10 321,323-329,331
+  s_3431c88dbb6dee::t_43e70ca551a263 398
+packages/reader/src/index.ts
+  s_3431c88dbb6dee::t_27998276509fa1 11-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78378f91c5fc271bc45ab5bf738b3fd18b745880",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
