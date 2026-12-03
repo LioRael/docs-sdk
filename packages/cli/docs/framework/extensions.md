@@ -14,6 +14,38 @@ Build the project. Check the generated page in the browser and in its Markdown e
 
 The filename suffix identifies a resource anywhere under `content/`. This also works for a local descriptor and for resources kept beside an individual feature. An embedded host can pass the same descriptor in the `extensions` array of programmatic configuration.
 
+## Review and activate a Registry extension
+
+Use the Registry when an installed package publishes a ready-to-use extension. List the entries and preview the extension's module, version, and source. Apply the returned review hash to write its activation file.
+
+```sh
+docs registry list --package @acme/docs-support
+docs registry preview support --package @acme/docs-support
+docs registry apply support --package @acme/docs-support --review <sha256>
+```
+
+List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
+
+## Include an extension's document in a local page
+
+Suppose the installed extension publishes a document with the ID `views/release-notes`. Add `content/views/release-guide.view.ts` to combine it with your own instructions.
+
+```ts
+import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+
+export default defineView({
+  id: "release-guide",
+  title: "Deployment release guide",
+  route: "/guide/release-guide/",
+  content: [
+    include(doc("views/release-notes")),
+    { markdown: "Confirm the release in your deployment log." },
+  ],
+})
+```
+
+Use the package's documented ID or the document's `identity` in the published `manifest.json`. The new page includes the current release notes at each build and has its own URL. Update any local references before disabling an extension that supplies their target.
+
 ## Publish an extension
 
 Export a descriptor or a typed factory. This example adds a support link and can be used directly as a local `.extension.ts` file.
@@ -33,6 +65,26 @@ export default defineExtension({
 ```
 
 Publish the SDK peer range in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
+
+To make a ready-to-use descriptor available through the Registry, publish an entry that default-exports the descriptor. Declare the public module and its file in your package manifest.
+
+```json
+{
+  "exports": { "./support": "./dist/support.js" },
+  "docsSdkRegistry": {
+    "support": {
+      "kind": "extension",
+      "module": "@acme/docs-support/support",
+      "source": "dist/support.js",
+      "target": "content/extensions/support.extension.ts"
+    }
+  }
+}
+```
+
+The public module must resolve to the declared source file. For a factory that requires consumer options, document the handwritten activation instead, or publish a separate default descriptor for common settings.
+
+When a build reports a version mismatch, open the activation file named in the diagnostic. Check the required range against the enabled version. Enable or install a compatible package version, or update the range after testing the newer contribution. A failed build leaves the last successful publication available.
 
 A single site's navigation can use `defineNavigation` and `nav` directly.
 

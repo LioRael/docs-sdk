@@ -17,9 +17,9 @@ export declare function defineConfig(config: DocsConfigFactory): DocsConfigFacto
 export interface DocsConfig {
     access?: AccessDefinition;
     assetAccess?: Readonly<Record<string, AccessRule>>;
-    views?: readonly ProjectView[];
+    views?: readonly ProjectViewDefinition[];
     connections?: readonly Connection[];
-    templates?: readonly import("@docs-sdk-dev/core").Template<any>[];
+    templates?: readonly import("@docs-sdk-dev/core").TemplateDefinition<any>[];
     resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery;
     context?: import("@docs-sdk-dev/core/context").ProjectContext;
     /** Trusted values and providers for static publication projections. */

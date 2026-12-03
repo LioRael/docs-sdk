@@ -23,7 +23,7 @@ export interface Extension {
     extends?: readonly Extension[];
     requires?: Readonly<Record<string, string>>;
     optionalRequires?: Readonly<Record<string, string>>;
-    views?: readonly ProjectView[];
+    views?: readonly ProjectViewDefinition[];
     contexts?: readonly ProjectContext[];
     connections?: readonly Connection[];
     examples?: readonly import("./source-reference.js").DefinedExample[];
@@ -40,8 +40,8 @@ export interface Extension {
     };
     sources?: readonly (SourceInstance<any> | ContentProvider)[];
     providers?: readonly ContentProvider[];
-    collections?: readonly (Collection<any> | SourceCollection<any>)[];
-    templates?: readonly Template<any>[];
+    collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[];
+    templates?: readonly TemplateDefinition<any>[];
     contracts?: readonly Contract[];
 }
 ```
