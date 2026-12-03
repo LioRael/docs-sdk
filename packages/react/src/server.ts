@@ -264,6 +264,7 @@ function documentShell({
       nativeBody: !!native,
       restricted: page.private,
       previews: islandPreviews,
+      ExampleStatus: theme.ExampleStatus,
     })
   const content = native
     ? () =>

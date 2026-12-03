@@ -74,6 +74,7 @@ export const apiModules = {
   "@docs-sdk-dev/react/server": { id: "react-server" },
   "@docs-sdk-dev/react/theme": { id: "react-theme", title: "React themes" },
   "@docs-sdk-dev/react/validation": { id: "react-validation" },
+  "@docs-sdk-dev/react/verified-examples": { id: "react-verified-examples" },
   "@docs-sdk-dev/reader": { id: "reader", title: "Portable Reader" },
   "@docs-sdk-dev/reader/ask": { id: "reader-ask" },
   "@docs-sdk-dev/reader/annotation-projection": { id: "reader-annotation-projection" },
@@ -175,4 +176,5 @@ export const apiModules = {
   "@docs-sdk-dev/web/search-behavior": { id: "web-search-behavior" },
   "@docs-sdk-dev/web/search-contract": { id: "web-search-contract" },
   "@docs-sdk-dev/web/theme": { id: "web-theme" },
+  "@docs-sdk-dev/web/verified-examples": { id: "web-verified-examples" },
 }

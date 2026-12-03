@@ -60,6 +60,7 @@ import {
   type UrlPolicy,
 } from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
+import { exampleVerificationReader } from "./example-verifications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
 import {
@@ -730,41 +731,14 @@ export async function writeOutputs(
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const serverPages: SiteSsrInput["pages"][number][] = []
   // Recorded example verification lives in example entities; a theme with ExampleStatus shows it after each example.
-  const facts = createSemanticReader(semantics.index)
+  const verificationsOf = exampleVerificationReader(semantics.index)
   const exampleVerifications = (document: Document) => {
-    const found: Record<string, ExampleVerificationSummary[]> = {}
-    for (const section of document.sections)
-      for (const example of section.artifacts.flatMap((artifact) => [
-        ...(artifact.example ? [artifact.example] : []),
-        ...(artifact.embeddedExamples ?? []),
-      ])) {
-        const entity = facts.entity("example:" + example.id)
-        if (!entity) continue
-        const context: Record<string, string> = example.context ?? {}
-        const summaries = entity.variants.flatMap((variant): ExampleVerificationSummary[] => {
-          const data = variant.data as {
-            status?: ExampleVerificationSummary["status"]
-            checks?: {
-              kind: string
-              status: ExampleVerificationSummary["checks"][number]["status"]
-            }[]
-            verification?: { software?: Record<string, string> }
-          } | null
-          const shared = Object.entries(context).every(
-            ([key, value]) => !(key in variant.context) || variant.context[key] === value,
-          )
-          if (!shared || !data?.status) return []
-          return [
-            {
-              context: variant.context,
-              status: data.status,
-              checks: (data.checks ?? []).map(({ kind, status }) => ({ kind, status })),
-              ...(data.verification?.software && { software: data.verification.software }),
-            },
-          ]
-        })
-        if (summaries.length) found[example.id] = summaries
-      }
+    const found = Object.assign(
+      {},
+      ...document.sections.flatMap((section) =>
+        section.artifacts.map((artifact) => verificationsOf(artifact)),
+      ),
+    ) as Record<string, ExampleVerificationSummary[]>
     return Object.keys(found).length ? found : undefined
   }
   const render = (

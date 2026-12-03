@@ -234,7 +234,9 @@ import "@docs-sdk-dev/react/image-zoom.css"
 import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
-Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. React page actions always sit under the title, so they take no `placement`. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`. Verified example badges are available on the Site only.
+Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. React page actions always sit under the title, so they take no `placement`. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`.
+
+`verifiedExamplesTheme` from `@docs-sdk-dev/react/verified-examples` shows the same badges as on the Site, styled by `@docs-sdk-dev/react/verified-examples.css`. The publication carries the checks `docs verify-examples` recorded, so the React page renders each badge after its example without reading the semantic index.
 
 ## Combine plugins
 

@@ -6,6 +6,8 @@ Import from `@docs-sdk-dev/solid/verified-examples`. Inspect the installed entry
 
 ### VerifiedExamplesOptions
 
+Options shared by the Solid and React verified examples plugins.
+
 ### exampleOutcome
 
 The outcome across an example's variants: one failure fails it, and every variant must pass for it to pass.

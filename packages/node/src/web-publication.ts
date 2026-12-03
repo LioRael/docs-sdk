@@ -38,6 +38,7 @@ import {
 } from "./web.js"
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import { annotateDocuments } from "./code-annotations.js"
+import { attachExampleVerifications } from "./example-verifications.js"
 import {
   planPublicationAccess,
   populateAccessPresentation,
@@ -125,14 +126,16 @@ async function compilePublication(
     cache?.assemblies,
     { renderPlan: true },
   ).compile()
-  const documents = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
-  const plan = planPublicationAccess(definition, documents, snapshot)
+  const annotated = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
+  const plan = planPublicationAccess(definition, annotated, snapshot)
   if (plan && !isRuntime) throw protectedPublication()
   const { index } = validateSemantics(
-    documents,
+    annotated,
     publicationOptions(definition),
     cache?.entities.build,
   )
+  // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
+  const documents = attachExampleVerifications(annotated, index)
   if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
     throw new DocsError(
       "DOCS_ACCESS_DELIVERY",
