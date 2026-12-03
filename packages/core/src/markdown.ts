@@ -269,6 +269,8 @@ const html = unified()
       },
       code(state, node) {
         const block = defaultHandlers.code(state, node)
+        // A theme's code annotator, such as Twoslash, reads this flag at render time; the HTML stays plain code.
+        if (/(?:^|\s)twoslash(?:\s|$)/.test(node.meta ?? "")) block.properties.dataDocsTwoslash = ""
         const title = codeTitle(node.meta)
         const root = title
           ? {
@@ -326,6 +328,7 @@ const html = unified()
         "dataDocsCallout",
       ],
       ol: [...(defaultSchema.attributes?.ol ?? []), "dataDocsSteps"],
+      pre: [...(defaultSchema.attributes?.pre ?? []), "dataDocsTwoslash"],
       div: [
         ...(defaultSchema.attributes?.div ?? []),
         ["dataDocsAccordions", "single", "multiple"],

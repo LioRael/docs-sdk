@@ -164,6 +164,11 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal)
   }
+  if (document.querySelector("pre[data-docs-twoslash] [data-docs-type]")) {
+    const module = await import("./twoslash.ts")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-ask-ai]")) {
     const module = await import("./ask-ai.ts")
     if (signal.aborted) return

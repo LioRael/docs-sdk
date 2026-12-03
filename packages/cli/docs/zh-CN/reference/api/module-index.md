@@ -87,6 +87,7 @@
 | [`@docs-sdk-dev/solid/agent`](solid-agent.md) |
 | [`@docs-sdk-dev/solid/anchor-navigation`](solid-anchor-navigation.md) |
 | [`@docs-sdk-dev/solid/ask-ai`](solid-ask-ai.md) |
+| [`@docs-sdk-dev/solid/twoslash`](solid-twoslash.md) |
 | [`@docs-sdk-dev/solid/image-zoom`](solid-image-zoom.md) |
 | [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
@@ -125,6 +126,7 @@
 | [`@docs-sdk-dev/solid/verified-examples`](solid-verified-examples.md) |
 | [`@docs-sdk-dev/solid/workbench`](solid-workbench.md) |
 | [`@docs-sdk-dev/typescript`](typescript.md) |
+| [`@docs-sdk-dev/typescript/twoslash`](typescript-twoslash.md) |
 | [`@docs-sdk-dev/typescript/upgrade`](typescript-upgrade.md) |
 | [`@docs-sdk-dev/web`](web.md) |
 | [`@docs-sdk-dev/web/agent`](web-agent.md) |

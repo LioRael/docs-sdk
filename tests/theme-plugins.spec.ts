@@ -147,6 +147,42 @@ test("Ask AI reports a failed answer", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: "Ask", exact: true })).toBeEnabled()
 })
 
+test("Twoslash shows types in code blocks without changing the code readers copy", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "http://localhost",
+  })
+  await open(page, "/guide/types/")
+  const block = page.locator("pre[data-docs-twoslash]").first()
+  await expect(block).toContainText("^ const greeting: string")
+  await expect(block).not.toContainText("interface User")
+
+  const tooltip = page.getByRole("tooltip")
+  const user = block.locator('[data-docs-type="const user: User"]').first()
+  await user.hover()
+  await expect(tooltip).toHaveText("const user: User")
+  await expect(user).toHaveAttribute("aria-describedby", "docs-code-tooltip")
+  await page.keyboard.press("Escape")
+  await expect(tooltip).toBeHidden()
+  await block.locator('[data-docs-type="(property) User.name: string"]').first().hover()
+  await expect(tooltip).toContainText("The name readers see.")
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toBeHidden()
+
+  const failing = page.locator("pre[data-docs-twoslash]").nth(1)
+  await expect(failing.locator("[data-docs-code-error]")).toHaveText("count")
+  await expect(failing.locator('[data-docs-code-note="error"]')).toContainText(
+    "Type 'string' is not assignable to type 'number'. (2322)",
+  )
+  await expect(page.locator("pre:not([data-docs-twoslash]) [data-docs-type]")).toHaveCount(0)
+
+  await page.locator("figure", { has: block }).getByRole("button", { name: "Copy" }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'const user: User = { name: "Ada" }\nconst greeting = `Hello, ${user.name}`\n',
+  )
+})
+
 test("without scripts the banner shows without its dismiss control", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()

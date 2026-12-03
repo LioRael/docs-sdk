@@ -149,6 +149,33 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
 
 完整选项见 [Ask AI 插件 API](../reference/api/solid-ask-ai.md)和[问答处理器 API](../reference/api/reader-ask.md)。
 
+## 在代码块中显示类型
+
+`twoslashTheme` 会在代码块中显示 TypeScript 类型。读者把指针移到标识符上，即可看到它的类型和文档。使用前，需要在 `@docs-sdk-dev/solid` 旁安装 `@docs-sdk-dev/typescript`：
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
+import "@docs-sdk-dev/solid/twoslash.css"
+
+export default defineTheme({ extends: twoslashTheme() })
+```
+
+在需要显示类型的 TypeScript 或 JavaScript 代码块的围栏上加上 `twoslash`：
+
+````md
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const config = defineConfig({ site: { title: "Acme" } })
+//    ^?
+```
+````
+
+[Twoslash](https://twoslash.netlify.app/) 在构建时检查每个标记的代码块，页面不需要附带编译器。`// ^?` 注释会在所在行下方显示插入符所指标识符的类型。`// ---cut---` 会隐藏其上方的准备代码，`// @errors: 2322` 会显示示例有意产生的错误。如果代码块出现未声明的错误，构建会以 `DOCS_TWOSLASH` 失败，因此这些示例始终能通过类型检查。代码块从项目的 `node_modules` 导入包；安装了 `@types/node` 时，还能使用 Node 的类型。构建在其他目录运行时，请设置 `root`；所有代码块共用的编译选项用 `compilerOptions` 设置。发布的 Markdown 会保留代码块的原文，复制时只复制读者看到的代码，不包含类型。
+
+所有选项见 [Twoslash 插件 API](../../reference/api/solid-twoslash.md)。
+
 ## 组合插件
 
 用 `composeThemes` 组合多个插件。两个插件扩展同一区域时，后面的插件包裹前面的插件，渲染器会合并：

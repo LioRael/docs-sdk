@@ -27,10 +27,15 @@
     "./upgrade": {
       "types": "./dist/upgrade.d.ts",
       "default": "./dist/upgrade.js"
+    },
+    "./twoslash": {
+      "types": "./dist/twoslash.d.ts",
+      "default": "./dist/twoslash.js"
     }
   },
   "dependencies": {
     "@docs-sdk-dev/core": "0.3.0",
+    "twoslash": "0.3.9",
     "typescript": "6.0.3"
   }
 }
