@@ -1,0 +1,19 @@
+packages/site/assets/island-plan.ts
+  s_9af15ee1996904::t_8c8ae92008a0fe 57-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c27580de7b68b3af3e3c459a513de21cac71c6ec",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
