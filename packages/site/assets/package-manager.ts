@@ -34,16 +34,6 @@ export function mayReadPageContext(grant: string, key: string) {
   return !!grants && Object.hasOwn(grants, grant) && (grants[grant]?.read.includes(key) ?? false)
 }
 
-function contextSelections() {
-  const installed = pageBridge
-  return Object.fromEntries<string>(
-    installed?.contract.keys.flatMap(({ id }) => {
-      const value = installed.root.get(id)
-      return typeof value === "string" ? [[id, value]] : []
-    }) ?? [],
-  )
-}
-
 function edition(page: Document) {
   const value = page.querySelector<HTMLElement>("[data-docs-edition]")?.dataset.docsEdition
   return value ? (JSON.parse(value) as Record<string, string>) : {}
@@ -62,7 +52,6 @@ export function pageContext(url = new URL(location.href)): Record<string, string
     return {
       ...(manager &&
         ["npm", "pnpm", "yarn", "bun"].includes(manager) && { packageManager: manager }),
-      ...contextSelections(),
       ...current.state.resolved,
     }
   }
@@ -87,10 +76,7 @@ export function pageContext(url = new URL(location.href)): Record<string, string
     }
     notice.textContent = "Unavailable reading choice: " + unavailable.join(", ")
   } else notice?.remove()
-  return {
-    ...sharedPageContext(edition(document), params.get("pm"), params, choices),
-    ...contextSelections(),
-  }
+  return sharedPageContext(edition(document), params.get("pm"), params, choices)
 }
 
 export function supportedChoice(name: string, value: string) {
@@ -129,12 +115,12 @@ export function watchPackageManager(listener: () => void, signal: AbortSignal) {
 
 export function withPageContext(href: string, context?: Record<string, string>) {
   if (scoped) return scoped.link(href, context)
-  context ??= Object.fromEntries(
-    Object.entries(pageContext()).filter(
-      ([name]) =>
-        new URL(location.href).searchParams.has(contextParameter(name)) ||
-        Object.hasOwn(edition(document), name),
-    ),
+  const address = new URL(location.href)
+  context ??= sharedPageContext(
+    edition(document),
+    address.searchParams.get("pm"),
+    address.searchParams,
+    policy(),
   )
   if (!Object.keys(context).length) return href
   const url = new URL(href, location.href)

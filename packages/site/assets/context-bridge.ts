@@ -34,7 +34,12 @@ export async function createPageBridge(signal: AbortSignal) {
     .map((axis) => axis.name)
   const persistence = await sitePersistence()
   if (signal.aborted) return
-  const session = createBrowserContextBridge(contract, {
+  const urlContract = {
+    ...contract,
+    // Legacy Site Context controls were local unless declared as URL choices.
+    keys: contract.keys.map((key) => (key.url === undefined ? { ...key, url: false } : key)),
+  }
+  const session = createBrowserContextBridge(urlContract, {
     signal,
     edition: identity?.dimensions,
     identity: identity && { scope: identity.scope, document: identity },
