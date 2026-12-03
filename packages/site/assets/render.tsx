@@ -15,7 +15,6 @@ import {
 } from "@docs-sdk-dev/web/content-anchors"
 import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
-import { pageActions } from "@docs-sdk-dev/web/page-actions"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -785,32 +784,6 @@ function defaultHtmlPage(
     grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
   const markdownHref =
     auth?.status || auth?.search ? undefined : `/content${document.route}index.md`
-  // Copy needs a script, so its button is hidden until one enhances it; assistant links work without JavaScript.
-  const pageActionList =
-    document.key === "404"
-      ? []
-      : pageActions({
-          markdown: markdownHref,
-          absoluteMarkdown: markdownHref && site.root ? site.root + markdownHref : undefined,
-          targets: site.pageActions,
-        })
-  const pageActionBar = () =>
-    pageActionList.length > 0 && (
-      <div class="page-actions" data-docs-page-actions data-docs-markdown={markdownHref}>
-        {pageActionList.map((action) =>
-          action.kind === "copy" ? (
-            <button type="button" class="page-action" data-docs-copy-page hidden>
-              {labels.copyPage}
-            </button>
-          ) : (
-            <a class="page-action" href={action.href} target="_blank" rel="noreferrer">
-              {action.id === "chatgpt" ? labels.openInChatGpt : labels.openInClaude}
-              <span aria-hidden="true"> ↗</span>
-            </a>
-          ),
-        )}
-      </div>
-    )
   const agentLinks = () => (
     <>
       <a href={agentIndexHref}>llms.txt</a>
@@ -1079,7 +1052,6 @@ function defaultHtmlPage(
                 {document.description}
               </p>
             )}
-            {pageActionBar()}
           </Heading>
         )}
       </ArticleHeader>
@@ -1442,19 +1414,13 @@ function defaultHtmlPage(
       </Footer>
     )
   const Layout = customLayout ?? (!full && uiSdk ? uiSdkTheme.Layout : undefined)
+  // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's.
   const softNavigation =
     !auth?.dynamic &&
     builtIn &&
     !bare &&
     !customLayout &&
-    ![
-      theme.Header,
-      theme.Sidebar,
-      theme.Outline,
-      theme.Footer,
-      theme.ArticleHeader,
-      theme.Pagination,
-    ].some(Boolean)
+    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(Boolean)
   const PageLayout = localLayout ?? DefaultPageLayout
   const page = renderToString(() => (
     <NoHydration>

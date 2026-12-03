@@ -26,7 +26,7 @@ The package must declare that export. Earlier releases without a declaration sti
 
 ## Bring a page to an assistant
 
-Every public page has page actions under its title. **Copy page** copies the page's published Markdown. **Open in ChatGPT** and **Open in Claude** start a conversation that asks the assistant to read that Markdown. The assistant fetches it from the site's address, so these two need an absolute `site.url`. Pages behind [access control](/site/access/) offer no actions, so their address never reaches an assistant. Choose the actions with `site.pageActions`, such as `["copy"]`, or turn them off with `false`. Native hosts get the same actions from `pageActions` in `@docs-sdk-dev/web/page-actions`.
+A site whose theme composes [page actions](/site/appearance/#add-page-actions) offers **Copy page**, **Open in ChatGPT** and **Open in Claude** under each page's title. Copy page copies the page's published Markdown. The assistant links ask the assistant to read that Markdown from the site's address. Without them, give an assistant the page's Markdown at `/content/<route>index.md`, or `llms.txt` for the whole site.
 
 ## Connect an agent client
 

@@ -114,6 +114,14 @@
       "types": "./dist/reading.d.ts",
       "default": "./dist/reading.js"
     },
+    "./page-actions": {
+      "types": "./dist/page-actions.d.ts",
+      "default": "./dist/page-actions.js"
+    },
+    "./page-actions.css": {
+      "types": "./styles/page-actions.css.d.ts",
+      "default": "./styles/page-actions.css"
+    },
     "./feedback": {
       "types": "./dist/feedback.d.ts",
       "default": "./dist/feedback.js"

@@ -396,27 +396,6 @@ function siteAuth(
   return settings
 }
 
-/** Validate site.pageActions: false, or distinct actions from copy, chatgpt and claude. Defaults to all three. */
-export function sitePageActions(site?: {
-  pageActions?: unknown
-}): readonly ("copy" | "chatgpt" | "claude")[] {
-  const value = site?.pageActions
-  if (value === undefined) return ["copy", "chatgpt", "claude"]
-  if (value === false) return []
-  const allowed = ["copy", "chatgpt", "claude"]
-  if (
-    !Array.isArray(value) ||
-    value.some((item) => !allowed.includes(item)) ||
-    new Set(value).size !== value.length
-  )
-    throw new DocsError(
-      "DOCS_SITE_INVALID",
-      "site.pageActions is false or lists distinct actions from copy, chatgpt and claude.",
-      { field: "site.pageActions" },
-    )
-  return value as ("copy" | "chatgpt" | "claude")[]
-}
-
 /** Validate site.editUrl: an http(s) URL pattern with a {path} placeholder for the page's project path. */
 export function siteEditUrl(site?: { editUrl?: unknown }) {
   const pattern = site?.editUrl
@@ -567,7 +546,6 @@ export function siteSettings(
     root,
     title: siteTitle(site),
     editUrl: siteEditUrl(site),
-    pageActions: sitePageActions(site),
     image: siteImage(site, root, publicFiles),
     sidebar: scopedByDefault ? undefined : sidebar,
     titles: siteNavigationTitles(site),
@@ -681,7 +659,7 @@ export async function writeOutputs(
     if (publicFiles) checkPublic(publicFiles, documents, redirects)
   }
   const settings = siteSettings(site, publicFiles)
-  const { root, title, editUrl, pageActions, sidebar } = settings
+  const { root, title, editUrl, sidebar } = settings
   const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
@@ -744,7 +722,6 @@ export async function writeOutputs(
         labels,
         preferences,
         editUrl,
-        pageActions,
         sidebar,
         titles,
         auth: accessDelivery?.auth && {
@@ -1538,7 +1515,6 @@ export async function publish(
           image:
             site.image?.startsWith("/") && !view.allowsAsset(site.image) ? undefined : site.image,
           editUrl: site.editUrl,
-          pageActions: site.pageActions,
           navigation: navigation && {
             sidebar: navigation.sidebar,
             titles:

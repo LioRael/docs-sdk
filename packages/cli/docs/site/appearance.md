@@ -15,3 +15,17 @@ Check the resulting links, focus indicators and active controls in both light an
 For a reusable set of tokens, export a preset with `defineTokens`. For structural changes, call `defineTheme` from the host’s Solid or React theme entry. The standalone Site uses Solid. A custom theme can supply renderers and replace a layout while retaining the same manifest, navigation data, search and Markdown output. Consult the [configuration declarations](../reference/api/site-config.md) for the distinction between a preset and a complete theme.
 
 If an application already owns the shell, use its [native adapter](../framework/hosts.md). To offer an appearance control, import `ThemeSwitcher` from `@docs-sdk-dev/solid/appearance` or `@docs-sdk-dev/react/client`. The control follows the operating system until the reader chooses Light or Dark, and shares the Site's saved preference. Render `appearanceScript` from the adapter's `/theme` entry as an inline script in the document head before the stylesheets. It applies a saved choice before the first paint. If the host hydrates the root `html` element with React, set `suppressHydrationWarning` there because the script may update its theme attribute.
+
+## Add page actions
+
+The default theme has no page actions. To let readers copy a page's Markdown or open it in an assistant, compose `pageActionsTheme` into the project theme in `site/theme.tsx` and import its stylesheet:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
+import "@docs-sdk-dev/solid/page-actions.css"
+
+export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
+```
+
+Each page then shows **Copy page**, **Open in ChatGPT** and **Open in Claude** under its title. Copy page copies the published Markdown and needs JavaScript, so it stays hidden without it. The assistant links ask the assistant to read that Markdown from `url`, the same address as `site.url`. Without `url`, pages offer Copy page only. Choose actions and their order with `targets`, such as `["copy", "claude"]`. Rename actions per language with `labels`, and change the assistant's opening request with `prompt`. Pages with access rules show no actions, so their address never reaches an assistant. Page actions keep soft navigation. React and Next hosts can build the same actions with `pageActions` and `copyPageMarkdown` from `@docs-sdk-dev/web/page-actions`.
