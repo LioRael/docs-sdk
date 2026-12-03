@@ -1,3 +1,4 @@
+import { parseFragment, serialize } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
@@ -101,6 +102,27 @@ const editionText = (labels: Labels): EditionText => ({
 })
 const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
+
+function nativeHeadAdditions(html: string) {
+  const fragment = parseFragment(html)
+  fragment.childNodes = fragment.childNodes.filter((node) => {
+    if (!("tagName" in node)) return true
+    if (node.tagName === "title") return false
+    const attributes = Object.fromEntries(
+      node.attrs.map(({ name, value }) => [name, value.toLowerCase()]),
+    )
+    if (node.tagName === "link")
+      return attributes.rel !== "canonical" && !Object.hasOwn(attributes, "hreflang")
+    if (node.tagName !== "meta") return true
+    const name = attributes.name ?? ""
+    return (
+      !["description", "robots"].includes(name) &&
+      !name.startsWith("twitter:") &&
+      !attributes.property?.startsWith("og:")
+    )
+  })
+  return serialize(fragment)
+}
 
 export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
   if (!localPage) return defaultHtmlPage(...args)
@@ -1423,7 +1445,7 @@ function defaultHtmlPage(
             assets.nativeStyles?.[native.view.module]?.map((style) => (
               <link rel="stylesheet" data-docs-native-style href={style} />
             ))}
-          {nativeView && ssr(nativeView.head)}
+          {nativeView?.head && ssr(nativeHeadAdditions(nativeView.head))}
           {native?.view.interactive && assets.nativeScript && (
             <link rel="modulepreload" data-docs-native-client href={assets.nativeScript} />
           )}
