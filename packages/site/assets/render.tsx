@@ -442,7 +442,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       {edit && <a href={edit}>{labels.editPage}</a>}
     </div>}
   </>
-  const nextDocument = !auth?.dynamic && assets.script && assets.islandResources && next?.route
+  const nextDocument = !auth?.dynamic && !site.saveData && assets.script && assets.islandResources && next?.route
     ? documents.find(page => page.route === next.route) : undefined
   const nextHints = nextDocument && assets.islandResources
     ? planIslands(nextDocument, assets.islandResources, fumadocs).hints : undefined
@@ -544,7 +544,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       <script innerHTML={appearanceScript}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
-      {resourcePlan?.hints.map(file => <link data-docs-island-hint="" data-docs-bytes={file.bytes} rel={file.kind === "module" ? "modulepreload" : "preload"}
+      {!site.saveData && resourcePlan?.hints.map(file => <link data-docs-island-hint="" data-docs-bytes={file.bytes} rel={file.kind === "module" ? "modulepreload" : "preload"}
         href={"/" + file.href} as={file.kind === "style" ? "style" : undefined} fetchpriority="low"
         crossorigin={file.credentials ?? (file.kind === "module" ? "anonymous" : undefined)} />)}
       {resourcePlan?.resources && <script type="application/json" data-docs-island-resources=""

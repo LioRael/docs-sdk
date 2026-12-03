@@ -124,9 +124,9 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
   const documents = stored.documents.slice(0, stored.documentCount)
   const pages = new Map(stored.pages.map(page => [page.route, { document: stored.documents[page.document]!,
     site: Object.fromEntries(page.settings.map(([key, index]) => [key, stored.settings[index]])) as Site }]))
-  const render = (route: string) => {
+  const render = (route: string, saveData?: boolean) => {
     const page = pages.get(route)
-    return page && htmlPage(page.document, documents, stored.buildRevision, stored.assets, page.site)
+    return page && htmlPage(page.document, documents, stored.buildRevision, stored.assets, saveData ? { ...page.site, saveData } : page.site)
   }
   return Object.assign(render, {
     protected: stored.protected === true,
