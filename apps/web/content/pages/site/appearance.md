@@ -154,6 +154,33 @@ The handler accepts `POST` requests and works in any server that uses the standa
 
 See the [Ask AI plugin API](/reference/api/solid-ask-ai/) and the [Ask handler API](/reference/api/reader-ask/) for every option.
 
+## Show types in code blocks
+
+`twoslashTheme` shows TypeScript types in code blocks. Readers point at an identifier to see its type and documentation. It needs `@docs-sdk-dev/typescript` installed next to `@docs-sdk-dev/solid`:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
+import "@docs-sdk-dev/solid/twoslash.css"
+
+export default defineTheme({ extends: twoslashTheme() })
+```
+
+Add `twoslash` to the fence of each TypeScript or JavaScript block that should show types:
+
+````md
+```ts twoslash
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+const config = defineConfig({ site: { title: "Acme" } })
+//    ^?
+```
+````
+
+[Twoslash](https://twoslash.netlify.app/) checks each marked block at build time, so pages ship no compiler. A `// ^?` comment shows the type of the identifier its caret points at, under that line. A `// ---cut---` line hides the setup code above it, and `// @errors: 2322` shows an error the example means to make. A block with an error it does not declare fails the build with `DOCS_TWOSLASH`, so these examples always type-check. Blocks import packages from the project's `node_modules`, and see Node's types when `@types/node` is installed. Set `root` when the build runs from another folder, and `compilerOptions` for options every block shares. The published Markdown keeps each block as written, and copying copies the code readers see, without the types.
+
+See the [Twoslash plugin API](/reference/api/solid-twoslash/) for every option.
+
 ## Combine plugins
 
 Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:

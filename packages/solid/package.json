@@ -138,6 +138,14 @@
       "types": "./styles/verified-examples.css.d.ts",
       "default": "./styles/verified-examples.css"
     },
+    "./twoslash": {
+      "types": "./dist/twoslash.d.ts",
+      "default": "./dist/twoslash.js"
+    },
+    "./twoslash.css": {
+      "types": "./styles/twoslash.css.d.ts",
+      "default": "./styles/twoslash.css"
+    },
     "./banner": {
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"

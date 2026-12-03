@@ -1321,6 +1321,10 @@ function defaultHtmlPage(
       renderMath,
       assets.theme?.code,
       uiSdk,
+      theme.annotateCode && {
+        annotator: theme.annotateCode,
+        source: artifact.provenance[0]?.source,
+      },
     )
     const statuses = new Map(
       theme.ExampleStatus
