@@ -101,6 +101,8 @@ In a representative cold Next Context run, the Accent JS and CSS started at 3,52
 
 These are lab observations. Concurrent workspace builds affected wall-clock paint readings. Next cold Plain LCP p95 was 3,152 → 3,332 ms while p50 was nearly unchanged. One benchmark process timed out while waiting for the baseline React page load, which reduced the React sample count.
 
+A final targeted static React SSR recapture after moving adapter exports out of the scheduler module (`28727b04`) transferred **225,706 B** of initial JS. That was **2,802 B** above the baseline and 3,522 B below the preceding candidate. The CSS remained **9,481 B**. The cold Chromium trace recorded no scheduler chunk, Island entry, preview asset or foreign framework runtime. The production output still contains the scheduler in a dynamic chunk for interactive pages. This recapture establishes transfer and request behavior only.
+
 ## Solid Site results
 
 The final SSG fixture publications were `f6a90e3a` and `6bff8512` (three cold/warm pairs per revision). On the slow network, all four framework fixtures became responsive earlier after intent in the cold runs. Warm runs transferred no script or stylesheet bytes in this cache configuration.
