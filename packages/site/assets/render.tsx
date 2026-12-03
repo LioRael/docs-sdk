@@ -1367,6 +1367,7 @@ function defaultHtmlPage(
                 <>
                   <div
                     class={fumadocs ? "doc-preview-surface" : "example"}
+                    data-docs-example-frame=""
                     data-slot={fumadocs ? "docs-preview-surface" : undefined}
                     data-docs-example-island={
                       artifact.example.framework && exampleModuleKey(artifact.example)
@@ -1386,6 +1387,11 @@ function defaultHtmlPage(
                     data-docs-example={artifact.example.source}
                     data-docs-example-name={artifact.example.id}
                     data-docs-example-export={artifact.example.export}
+                    data-docs-example-files={
+                      !artifact.example.variants && artifact.example.files
+                        ? JSON.stringify(artifact.example.files)
+                        : undefined
+                    }
                     data-docs-controls={
                       artifact.example.controls
                         ? JSON.stringify(artifact.example.controls)

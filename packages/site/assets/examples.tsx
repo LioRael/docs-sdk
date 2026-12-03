@@ -1,8 +1,11 @@
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content/playground"
 import { createSignal, For, Show, onCleanup, onSettled, untrack } from "solid-js"
 import { render, type JSX } from "@solidjs/web"
-import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "@ui-sdk/solid/collapsible"
 import { Button } from "@ui-sdk/solid/button"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs"
+import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
+import { copyFeedback } from "@docs-sdk-dev/web/copy"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { pageContext, watchPackageManager } from "./package-manager.ts"
 import examples, { sources } from "virtual:docs-examples"
@@ -32,74 +35,228 @@ type Loader = () => Promise<{ default: Example }>
 
 type Value = string | number | boolean | undefined
 
-/** Controls for the props a reader can change, from the facts the build extracted. */
-function Controls(props: {
-  inline?: boolean
+type ExampleSource = { file: string; load(signal: AbortSignal): Promise<string> }
+
+function moduleSources(files: readonly string[]): readonly ExampleSource[] {
+  return files
+    .filter((file) => Object.hasOwn(sources, file))
+    .map((file) => ({
+      file,
+      load: async () => (await sources[file]!()).default,
+    }))
+}
+
+function ExampleCode(props: { source: ExampleSource }) {
+  const labels = readClientLabels()
+  const [code, setCode] = createSignal<string>()
+  const [failed, setFailed] = createSignal(false)
+  const lifetime = new AbortController()
+  onCleanup(() => lifetime.abort())
+  onSettled(() => {
+    void props.source.load(lifetime.signal).then(
+      (text) => {
+        if (!lifetime.signal.aborted) setCode(text)
+      },
+      () => {
+        if (!lifetime.signal.aborted) setFailed(true)
+      },
+    )
+  })
+  return (
+    <Show
+      when={code() !== undefined}
+      fallback={
+        <p class="playground-code-status" role="status">
+          {failed() ? labels.exampleSourceFailed : labels.exampleLoading}
+        </p>
+      }
+    >
+      <figure class="playground-code">
+        <figcaption>
+          <span>{props.source.file.split("/").at(-1)}</span>
+          <CopyButton
+            text={code()!}
+            copied={labels.copied}
+            failed={labels.copyFailed}
+            render={(attributes, state) => (
+              <button {...attributes} class="playground-tool">
+                {copyFeedback(state.status, labels.copyCode, labels.copied, labels.copyFailed)}
+              </button>
+            )}
+          />
+        </figcaption>
+        <pre tabindex="0" data-docs-example-source="">
+          <code>{code()}</code>
+        </pre>
+      </figure>
+    </Show>
+  )
+}
+
+type ExampleEditor = {
   controls: ExampleControls
-  values: Record<string, Value>
-  set: (name: string, value: Value) => void
-  reset: () => void
+  values(): Record<string, Value>
+  set(name: string, value: Value): void
+  reset(): void
+}
+
+function ExampleWorkspace(props: {
+  editor?: ExampleEditor
+  files: readonly ExampleSource[]
+  children: JSX.Element
 }) {
   const labels = readClientLabels()
-  return (
-    <fieldset class={props.inline ? "preview-controls" : "playground-controls"}>
-      <legend>{labels.props}</legend>
-      <For each={props.controls.props}>
-        {(control) => {
-          const value = () => props.values[control.name]
-          if (control.kind === "boolean")
-            return (
-              <label class={props.inline ? "preview-control" : "control"} data-kind="boolean">
-                <span>{control.name}</span>
-                <Switch
-                  checked={value() === true}
-                  onCheckedChange={(checked) => props.set(control.name, checked)}
-                >
-                  <SwitchThumb />
-                </Switch>
-              </label>
-            )
-          if (control.kind === "select") {
-            const select = (
-              <Select
-                value={typeof value() === "string" ? (value() as string) : null}
-                onValueChange={(next) => props.set(control.name, next ?? undefined)}
-                placeholder="—"
+  const [view, setView] = createSignal("preview")
+  const [editing, setEditing] = createSignal(false)
+  const hasCode = () => props.files.length > 0
+  const workspace = () => (
+    <div class="example-playground">
+      <div class="playground-toolbar">
+        <Show when={hasCode()}>
+          <TabsList aria-label={labels.exampleViews} class="playground-views">
+            <TabsTab value="preview" class="playground-tool">
+              {labels.examplePreview}
+            </TabsTab>
+            <TabsTab value="code" class="playground-tool">
+              {labels.exampleCode}
+            </TabsTab>
+          </TabsList>
+        </Show>
+        <Show when={props.editor}>
+          {(editor) => (
+            <>
+              <CollapsibleTrigger class="playground-tool">{labels.props}</CollapsibleTrigger>
+              <Button
+                class="playground-tool playground-reset"
+                aria-label={labels.resetProps}
+                title={labels.resetProps}
+                onClick={() => editor().reset()}
               >
-                <SelectLabel>{control.name}</SelectLabel>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <For each={control.options ?? []}>
-                    {(option) => <SelectItem value={option}>{option}</SelectItem>}
-                  </For>
-                </SelectContent>
-              </Select>
-            )
-            return props.inline ? <div class="preview-control">{select}</div> : select
-          }
-          return (
-            <Field class={props.inline ? "preview-control" : "control"} data-kind={control.kind}>
-              <FieldLabel>{control.name}</FieldLabel>
-              <Input
-                type={control.kind === "number" ? "number" : "text"}
-                value={value() === undefined ? "" : String(value())}
-                onValueChange={(text) =>
-                  props.set(
-                    control.name,
-                    control.kind === "number" ? (text === "" ? undefined : Number(text)) : text,
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 4v4h4m-4 0a5 5 0 1 1 1.5 3.6" />
+                </svg>
+              </Button>
+            </>
+          )}
+        </Show>
+      </div>
+      <Show when={hasCode()} fallback={preview()}>
+        <TabsPanel value="preview" keepMounted>
+          {preview()}
+        </TabsPanel>
+        <TabsPanel value="code">
+          <For each={props.files}>{(source) => <ExampleCode source={source} />}</For>
+        </TabsPanel>
+      </Show>
+    </div>
+  )
+  const preview = () => (
+    <>
+      {props.children}
+      <Show when={props.editor}>
+        {(editor) => (
+          <CollapsiblePanel class="playground-panel">
+            <fieldset class="playground-controls">
+              <legend class="visually-hidden">{labels.props}</legend>
+              <For each={editor().controls.props}>
+                {(control) => {
+                  const value = () => editor().values()[control.name]
+                  if (control.kind === "boolean")
+                    return (
+                      <label class="control" data-kind="boolean">
+                        <span>{control.name}</span>
+                        <Switch
+                          checked={value() === true}
+                          onCheckedChange={(checked) => editor().set(control.name, checked)}
+                        >
+                          <SwitchThumb />
+                        </Switch>
+                      </label>
+                    )
+                  if (control.kind === "select") {
+                    return (
+                      <Select
+                        value={typeof value() === "string" ? (value() as string) : null}
+                        onValueChange={(next) => editor().set(control.name, next ?? undefined)}
+                        placeholder="—"
+                      >
+                        <SelectLabel>{control.name}</SelectLabel>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <For each={control.options ?? []}>
+                            {(option) => <SelectItem value={option}>{option}</SelectItem>}
+                          </For>
+                        </SelectContent>
+                      </Select>
+                    )
+                  }
+                  return (
+                    <Field class="control" data-kind={control.kind}>
+                      <FieldLabel>{control.name}</FieldLabel>
+                      <Input
+                        type={control.kind === "number" ? "number" : "text"}
+                        value={value() === undefined ? "" : String(value())}
+                        onValueChange={(text) =>
+                          editor().set(
+                            control.name,
+                            control.kind === "number"
+                              ? text === ""
+                                ? undefined
+                                : Number(text)
+                              : text,
+                          )
+                        }
+                      />
+                    </Field>
                   )
-                }
-              />
-            </Field>
-          )
+                }}
+              </For>
+            </fieldset>
+          </CollapsiblePanel>
+        )}
+      </Show>
+    </>
+  )
+  const surface = () =>
+    props.editor ? (
+      <Collapsible
+        open={editing()}
+        onOpenChange={(open) => {
+          if (open) setView("preview")
+          setEditing(open)
         }}
-      </For>
-      <Button class="playground-reset" onClick={() => props.reset()}>
-        {labels.resetProps}
-      </Button>
-    </fieldset>
+      >
+        {workspace()}
+      </Collapsible>
+    ) : (
+      workspace()
+    )
+  return hasCode() ? (
+    <Tabs
+      value={view()}
+      activation="manual"
+      onValueChange={(next) => {
+        if (next === null) return
+        if (next === "code") setEditing(false)
+        setView(next)
+      }}
+    >
+      {surface()}
+    </Tabs>
+  ) : (
+    surface()
   )
 }
 
@@ -109,8 +266,8 @@ function Playground(props: {
   name: string
   load?: Loader
   foreign?: string
-  inline?: boolean
   controls?: ExampleControls
+  files: readonly ExampleSource[]
   component?: () => Promise<Record<string, unknown>>
 }) {
   const labels = readClientLabels()
@@ -119,25 +276,20 @@ function Playground(props: {
   // With controls, the component itself renders with the reader's props, starting from the example's own.
   const behavior = createPlaygroundBehavior(() => props.controls)
   const { values, set, reset } = behavior
-  let expanded = !!props.inline
   if (props.register && props.controls && (props.component || props.foreign))
     onCleanup(
       props.register({
         name: props.name,
-        active: () => expanded && !!example(),
+        active: () => !!example(),
         controls: props.controls.props,
         behavior,
       }),
     )
-  let pending: Promise<void> | undefined
   let disposed = false
   onCleanup(() => {
     disposed = true
   })
-  function open(opened: boolean) {
-    expanded = opened
-    if (!opened || pending || example()) return
-    setError(false)
+  onSettled(() => {
     const loaded = props.foreign
       ? Promise.resolve({
           default: () => {
@@ -169,21 +321,19 @@ function Playground(props: {
             }
           })
         : props.load!()
-    pending = loaded
+    void loaded
       .then((module) => {
         if (!disposed) setExample(() => module.default)
       })
       .catch(() => {
         if (!disposed) setError(true)
       })
-      .finally(() => {
-        pending = undefined
-      })
-  }
+  })
   const preview = () => (
     <div
       class="example-body"
       data-agent-confirm={props.name}
+      data-docs-example-ready={example() && !props.foreign ? "" : undefined}
       aria-live="polite"
       aria-busy={!example() && !error() ? "true" : "false"}
     >
@@ -191,47 +341,19 @@ function Playground(props: {
         const Component = example()
         if (Component) return Component(props.context ? { docsContext: props.context } : undefined)
         if (!error()) return labels.exampleLoading
-        return props.inline ? (
-          <Button onClick={() => location.reload()}>{labels.retryExample}</Button>
-        ) : (
-          labels.exampleFailed
-        )
+        return <Button onClick={() => location.reload()}>{labels.retryExample}</Button>
       })()}
     </div>
   )
-  const controls = () =>
-    props.controls &&
-    example() && (
-      <Controls
-        inline={props.inline}
-        controls={props.controls}
-        values={values()}
-        set={set}
-        reset={reset}
-      />
-    )
-  if (props.inline) {
-    onSettled(() => open(true))
-    return (
-      <>
-        {controls()}
-        {preview()}
-      </>
-    )
-  }
-  return (
-    <Collapsible
-      aria-label={fill(labels.runExampleNamed, { name: props.name })}
-      onOpenChange={open}
-    >
-      <CollapsibleTrigger aria-label={fill(labels.runExampleNamed, { name: props.name })}>
-        {labels.runExample}
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        {preview()}
-        {controls()}
-      </CollapsiblePanel>
-    </Collapsible>
+  const editor = props.controls?.props.length
+    ? { controls: props.controls, values, set, reset }
+    : undefined
+  return editor || props.files.length ? (
+    <ExampleWorkspace editor={editor} files={props.files}>
+      {preview()}
+    </ExampleWorkspace>
+  ) : (
+    preview()
   )
 }
 
@@ -397,44 +519,36 @@ function mountVariants(
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
     element.append(host)
-    for (const path of next.files ?? [next.source]) {
-      const source = document.createElement("details")
-      source.className = "prose"
-      const title = document.createElement("summary")
-      title.textContent = path
-      const code = document.createElement("code")
-      const pre = document.createElement("pre")
-      pre.dataset.docsExampleSource = ""
-      pre.append(code)
-      source.append(title, pre)
-      source.addEventListener(
-        "toggle",
-        async () => {
-          if (!source.open || code.hasChildNodes()) return
-          try {
-            let text: string
-            if (next.resource) {
-              const response = await fetch(assetUrl(next.resource.source), {
-                signal: controller.signal,
-              })
-              if (!response.ok) throw new Error("Source unavailable")
-              text = await response.text()
-            } else text = (await sources[path]!()).default
-            const copy = await import("./copy.tsx")
-            if (!controller.signal.aborted && !code.hasChildNodes()) {
-              code.textContent = text
-              copy.mount(controller.signal, source)
-            }
-          } catch {
-            if (!controller.signal.aborted) code.textContent = "Source unavailable."
-          }
+    if (next.resource) {
+      const resource = next.resource
+      const files: ExampleSource[] = [
+        {
+          file: next.source,
+          async load(signal) {
+            const response = await fetch(assetUrl(resource.source), { signal })
+            if (!response.ok) throw new Error("Source unavailable")
+            return response.text()
+          },
         },
-        { signal: controller.signal },
+      ]
+      const dispose = render(
+        () => (
+          <ExampleWorkspace files={files}>
+            <div
+              class="example-body"
+              ref={(surface) => {
+                void mountResource(surface, next, controller.signal, localBridge, scheduling)
+              }}
+            />
+          </ExampleWorkspace>
+        ),
+        host,
       )
-      element.append(source)
+      controller.signal.addEventListener("abort", dispose, { once: true })
+    } else {
+      host.dataset.docsExampleFiles = JSON.stringify(next.files ?? [next.source])
+      mount(controller.signal, register, localBridge, element, scheduling)
     }
-    if (next.resource) void mountResource(host, next, controller.signal, localBridge, scheduling)
-    else mount(controller.signal, register, localBridge, element, scheduling)
   }
   signal.addEventListener(
     "abort",
@@ -459,7 +573,6 @@ export function mount(
   root: ParentNode = document,
   scheduling?: IslandScheduling,
 ) {
-  const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of root.querySelectorAll<HTMLElement>("[data-docs-example]")) {
     if (element.dataset.docsExampleVariants) {
       mountVariants(
@@ -476,6 +589,11 @@ export function mount(
     const name = element.dataset.docsExampleName
     if (!file || !name) continue
     const loader = Object.hasOwn(examples, file) ? examples[file] : undefined
+    const files = moduleSources(
+      element.dataset.docsExampleFiles
+        ? (JSON.parse(element.dataset.docsExampleFiles) as string[])
+        : [],
+    )
     const exported = element.dataset.docsExampleExport
     const load =
       loader && exported && exported !== "default"
@@ -538,23 +656,31 @@ export function mount(
               element,
               mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/", resource),
               element.dataset.docsPreload as IslandPreload | undefined,
-              inline || (foreign && !controls) ? "visible" : "interaction",
+              "visible",
               lifetime.signal,
             )
           }
         }
-        return foreign && !controls ? (
-          <FrameworkExample moduleKey={foreign} context={context} />
-        ) : (
+        if (foreign && !controls) {
+          const preview = () => <FrameworkExample moduleKey={foreign} context={context} />
+          return files.length ? (
+            <ExampleWorkspace files={files}>
+              <div class="example-body">{preview()}</div>
+            </ExampleWorkspace>
+          ) : (
+            preview()
+          )
+        }
+        return (
           <Playground
             context={context}
             register={register}
             name={name!}
             foreign={foreign}
             load={load}
-            inline={inline}
             controls={foreign || component ? controls : undefined}
             component={component}
+            files={files}
           />
         )
       }

@@ -161,11 +161,13 @@ test("the props playground starts from the example, changes the component live a
   page,
 }) => {
   await openSite(page)
-  await page.getByRole("button", { name: "Run Disclosure example" }).click()
   const preview = page.locator(".example-body")
   await expect(preview.getByRole("button")).toHaveText("Advanced options")
   const controls = page.locator(".playground-controls")
   const title = controls.getByRole("textbox", { name: "title" })
+  await expect(title).toBeHidden()
+  const props = page.getByRole("button", { name: "Props", exact: true })
+  await props.press("Enter")
   await expect(title, "controls start from the example's own props").toHaveValue("Advanced options")
   await title.fill("Release settings")
   await expect(preview.getByRole("button")).toHaveText("Release settings")
@@ -182,22 +184,23 @@ test("the props playground starts from the example, changes the component live a
   await expect(preview.getByRole("button"), "other props keep their values").toHaveText(
     "Release settings",
   )
-  await controls.getByRole("button", { name: "Reset props" }).click()
+  await page.locator(".playground-toolbar").getByRole("button", { name: "Reset props" }).click()
   await expect(title).toHaveValue("Advanced options")
+  await props.press("Space")
+  await expect(title).toBeHidden()
   await expect(preview.getByRole("button")).toHaveText("Advanced options")
 })
 
-test("keyboard opens the UI SDK preview, loads only the selected demo and exposes expand state", async ({
-  page,
-}) => {
+test("the inline example loads only its demo and responds to the keyboard", async ({ page }) => {
   const requests: string[] = []
   page.on("request", (request) => {
     requests.push(request.url())
   })
   await openSite(page)
-  const run = page.getByRole("button", { name: "Run Disclosure example" })
-  await expect(run).toHaveAttribute("aria-expanded", "false")
-  // With a props playground, the preview renders the component itself, so its module loads instead of the example's.
+  const preview = page.locator(".example-body").getByRole("button", { name: "Advanced options" })
+  await expect(preview).toBeVisible()
+  await expect(page.getByRole("button", { name: "Run Disclosure example" })).toHaveCount(0)
+  await expect(preview).toHaveAttribute("aria-expanded", "false")
   const candidates = (await readdir(".docs-sdk/playground-tests/dist/site/assets")).filter((name) =>
     /^disclosure-(?!example).*\.js$/.test(name),
   )
@@ -210,49 +213,15 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   const source = chunks.find((chunk) => chunk.code.includes("doc-disclosure"))
   expect(source).toBeDefined()
   const component = (url: string) => new URL(url).pathname === "/assets/" + source!.name
-  expect(requests.some(component)).toBeFalsy()
-  await run.focus()
-  await expect.poll(() => requests.some(component)).toBeTruthy()
-  await expect(run).toHaveAttribute("aria-expanded", "false")
-  await expect(page.getByText("Advanced options", { exact: true })).toBeHidden()
-  await run.press("Enter")
-  await expect(run).toBeFocused()
-  await expect(run).toHaveAttribute("aria-expanded", "true")
-  await expect(page.getByText("Advanced options", { exact: true })).toBeVisible()
   expect(requests.some(component)).toBeTruthy()
   expect(
     requests.some((url) => url.includes("disclosure-example-") || url.includes("/callout-")),
   ).toBeFalsy()
-  await run.press("Space")
-  await expect(run).toHaveAttribute("aria-expanded", "false")
-})
-
-test("Agent Bridge can open the bound preview", async ({ page }) => {
-  await openSite(page, "?agent=1")
-  const run = page.getByRole("button", { name: "Run Disclosure example" })
-  await expect(run).toBeVisible()
-  const result = await page.evaluate(async () => {
-    const agent = (
-      window as unknown as {
-        docsExamples: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent>
-      }
-    ).docsExamples
-    const snapshot = agent.snapshot()
-    const component = snapshot.find(
-      (item) => item.component === "collapsible" && item.label === "Run Disclosure example",
-    )
-    if (!component) throw new Error(JSON.stringify(snapshot))
-    const action = component.actions.find(
-      (value) => value === "setOpen" || value === "open" || value === "toggle",
-    )
-    if (!action) throw new Error(JSON.stringify(component))
-    return agent.act({
-      steps: [{ ref: component.ref, action, args: action === "setOpen" ? [true] : [] }],
-    })
-  })
-  await expect(run).toHaveAttribute("aria-expanded", "true")
-  await expect(page.getByText("Advanced options", { exact: true })).toBeVisible()
-  expect(result).toBeDefined()
+  await preview.press("Enter")
+  await expect(preview).toBeFocused()
+  await expect(preview).toHaveAttribute("aria-expanded", "true")
+  await preview.press("Space")
+  await expect(preview).toHaveAttribute("aria-expanded", "false")
 })
 
 test("navigation lists one entry per document and switches editions in place", async ({ page }) => {
@@ -284,8 +253,6 @@ test("navigation lists one entry per document and switches editions in place", a
 
 test("examples load from their declared source, whatever the file name", async ({ page }) => {
   await openSite(page, "", "/components/callout/")
-  const run = page.getByRole("button", { name: "Run Callout example" })
-  await run.click()
   // The Examples section shows the same text as source code, so look only inside the preview panel.
   const preview = page.locator(".example-body")
   await expect(preview.locator("aside.callout")).toBeVisible()
@@ -1245,7 +1212,7 @@ test("declared reading preferences share a URL choice across a real tab group an
   await expect(page).toHaveURL(/getting-started\/\?ctx\.runtime=node/)
 })
 
-test("the local Agent edits only declared controls in an already open playground", async ({
+test("the local Agent edits only declared controls in the active inline playground", async ({
   page,
 }) => {
   type Actions = ReturnType<
@@ -1257,9 +1224,6 @@ test("the local Agent edits only declared controls in an already open playground
       (window as unknown as { docsAgent: { playgrounds: Actions } }).docsAgent.playgrounds.list(),
     )
   await page.waitForFunction(() => "docsAgent" in window)
-  expect(await actions()).toEqual([])
-  const open = page.getByRole("button", { name: "Run Disclosure example" })
-  await open.click()
   await expect.poll(actions).toHaveLength(1)
   const [{ ref, controls }] = (await actions()) as [ReturnType<Actions["list"]>[number]]
   expect(controls.map((control) => control.name)).toContain("title")
@@ -1282,8 +1246,12 @@ test("the local Agent edits only declared controls in an already open playground
     ref,
   )
   await expect(page.locator(".example-body button")).toHaveText("Advanced options")
-  await open.click()
-  expect(await actions()).toEqual([])
+  await page
+    .getByRole("navigation", { name: "Documentation" })
+    .getByRole("link", { name: "Callout", exact: true })
+    .click()
+  await expect(page).toHaveTitle("Callout · Docs SDK")
+  await expect.poll(async () => (await actions()).map((item) => item.name)).toEqual(["Callout"])
   expect(
     await page.evaluate(
       (ref) =>

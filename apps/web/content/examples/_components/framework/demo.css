@@ -120,3 +120,13 @@
 .framework-demo [data-slot="command-item"][data-highlighted] {
   background: var(--docs-color-control, ButtonFace);
 }
+
+.framework-navigation-tree [role="group"] {
+  margin-inline-start: 0.5rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 1px solid var(--docs-color-border, GrayText);
+}
+
+.framework-navigation-tree [role="treeitem"] {
+  padding-block: 0.2rem;
+}

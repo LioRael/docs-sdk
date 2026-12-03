@@ -1,10 +1,12 @@
-import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineExample, schema, source } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 const directory = "content/examples/_components/framework"
 const controls = directory + "/controls.solid.tsx"
 const react = directory + "/controls.react.tsx"
 const surfaces = directory + "/surfaces.solid.tsx"
+const table = directory + "/table.solid.tsx"
+const steps = directory + "/steps.solid.tsx"
 
 const examples = [
   [
@@ -15,14 +17,10 @@ const examples = [
   ["heading", "HeadingExample", "The heading Published artifacts has a stable section link."],
   ["cards", "CardsExample", "Choose Code Block for one file or Tabs for alternative instructions."],
   [
-    "steps",
-    "StepsExample",
-    "Capture the source inputs first, then publish the documentation artifacts.",
-  ],
-  [
     "table",
     "TableExample",
     "The manifest resolves document identities and the search index finds sections by text.",
+    table,
   ],
   ["type-table", "TypeTableExample", "The signal option accepts an AbortSignal."],
   ["media", "MediaExample", "The figure shows the Docs SDK app icon and its caption."],
@@ -98,7 +96,6 @@ const examples = [
     "SearchExample",
     "Search loads the published index and finds sections matching the reader's query.",
   ],
-  ["playground", "PlaygroundExample", "Edit the link label and reset it to Read the guide."],
   [
     "document",
     "DocumentExample",
@@ -109,10 +106,11 @@ const examples = [
     "AgentActionsExample",
     "The document action resolves Code Block and denies an unlisted route.",
   ],
-].map(([id, name, markdown]) =>
+].map(([id, name, markdown, file = surfaces]) =>
   defineExample({
     id: "framework-" + id,
-    source: source.module(surfaces, { export: name }),
+    source: source.module(file, { export: name }),
+    files: [file],
     execution: { framework: "solid" },
     markdown,
     preload: "intent",
@@ -145,6 +143,7 @@ const controlExamples = [
   defineExample({
     id: "framework-" + id,
     source: source.module(controls, { export: name }),
+    files: [controls],
     execution: { framework: "solid" },
     markdown,
     preload: "intent",
@@ -187,6 +186,31 @@ const variants = [
   }),
 )
 
+const stepsPlayground = defineExample({
+  id: "framework-steps",
+  source: source.module(steps, { export: "StepsExample" }),
+  files: [steps],
+  execution: { framework: "solid" },
+  markdown: "Capture the source inputs first, then publish the documentation artifacts.",
+  propsSchema: schema.object({
+    start: schema.number(),
+    firstTitle: schema.string(),
+  }),
+  initialProps: { start: 1, firstTitle: "Capture" },
+  preload: "intent",
+})
+
+const playground = defineExample({
+  id: "framework-playground",
+  source: source.module(surfaces, { export: "PreviewLabel" }),
+  files: [surfaces],
+  execution: { framework: "solid" },
+  markdown: "Edit the link label and reset it to Read the guide.",
+  propsSchema: schema.object({ label: schema.string() }),
+  initialProps: { label: "Read the guide" },
+  preload: "intent",
+})
+
 const variantsWithControls = defineExample({
   id: "framework-variant-playground",
   markdown:
@@ -211,5 +235,12 @@ const variantsWithControls = defineExample({
 export default defineExtension({
   id: "docs-sdk-official/framework-examples",
   version: "1.0.0",
-  examples: [...examples, ...controlExamples, ...variants, variantsWithControls],
+  examples: [
+    ...examples,
+    ...controlExamples,
+    ...variants,
+    stepsPlayground,
+    playground,
+    variantsWithControls,
+  ],
 })

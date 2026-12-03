@@ -173,17 +173,20 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(
       page.getByText("Effective Button: react @acme/button", { exact: true }),
     ).toBeVisible()
-    await page.getByText("site/react-tailwind.tsx", { exact: true }).click()
-    const source = page
-      .locator("details")
-      .filter({ has: page.getByText("site/react-tailwind.tsx", { exact: true }) })
-    await expect(source.locator("code")).toContainText("React utility button")
-    await source.getByRole("button", { name: /copy/i }).click()
+    const frame = page.locator("[data-docs-example-frame]").filter({ has: utility })
+    await frame.getByRole("tab", { name: "Code", exact: true }).click()
+    const file = page
+      .getByRole("tabpanel", { name: "Code", exact: true })
+      .locator(".playground-code")
+      .filter({
+        has: page.getByText("react-tailwind.tsx", { exact: true }),
+      })
+    await expect(file.locator("code")).toContainText("React utility button")
+    await file.getByRole("button", { name: /copy/i }).click()
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(await readFile(resolve(root, "site/react-tailwind.tsx"), "utf8"))
     await tab("solid").click()
-    await page.getByRole("button", { name: "Run button/basic example" }).click()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toBeVisible()
     await expect(vue).toBeVisible()
     await expect(commands.getByText("npm install @acme/button-solid", { exact: true })).toHaveCount(

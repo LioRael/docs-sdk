@@ -159,7 +159,6 @@ test("the published site navigates, searches and renders examples beneath its de
       expect(recording).toContain("[Field sounds](/products/sdk/media/field%20sample.wav?take=2)")
       expect(recording).toContain("[Read the transcript](/products/sdk/media/field.txt)")
       await page.goto(site + "components/version/v1/locale/en/disclosure/")
-      await page.getByRole("button", { name: "Run Disclosure example" }).click()
       await expect(page.locator(".example-body [data-slot=collapsible-trigger]")).toHaveText(
         "Advanced options",
       )

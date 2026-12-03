@@ -14,11 +14,8 @@ import {
   Heading,
   Media,
   Reference,
-  Steps,
-  Table,
   TypeTable,
   createApiRequestBehavior,
-  createPlaygroundBehavior,
   createReferenceBehavior,
 } from "@docs-sdk-dev/solid/content"
 import {
@@ -85,49 +82,6 @@ export function CardsExample() {
           <Cards.Link href={tabs}>Tabs</Cards.Link> for alternative instructions.
         </Cards.Item>
       </Cards.Root>
-    </div>
-  )
-}
-
-export function StepsExample() {
-  return (
-    <div class="framework-demo">
-      <Steps.Root>
-        <Steps.Item>
-          <Steps.Title>Capture</Steps.Title>
-          <p>Read the project inputs.</p>
-        </Steps.Item>
-        <Steps.Item>
-          <Steps.Title>Publish</Steps.Title>
-          <p>Write the documentation artifacts.</p>
-        </Steps.Item>
-      </Steps.Root>
-    </div>
-  )
-}
-
-export function TableExample() {
-  return (
-    <div class="framework-demo">
-      <Table.Root>
-        <caption>Publication files</caption>
-        <Table.Header>
-          <Table.Row>
-            <Table.HeaderCell scope="col">File</Table.HeaderCell>
-            <Table.HeaderCell scope="col">Use</Table.HeaderCell>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          <Table.Row>
-            <Table.Cell>manifest.json</Table.Cell>
-            <Table.Cell>Resolve documents by identity.</Table.Cell>
-          </Table.Row>
-          <Table.Row>
-            <Table.Cell>search.json</Table.Cell>
-            <Table.Cell>Find sections by text.</Table.Cell>
-          </Table.Row>
-        </Table.Body>
-      </Table.Root>
     </div>
   )
 }
@@ -401,7 +355,7 @@ const view = {
 
 export function NavigationTreeExample() {
   return (
-    <div class="framework-demo">
+    <div class="framework-demo framework-navigation-tree">
       <InteractiveNavigationTree
         view={view}
         label="Component reference example"
@@ -645,27 +599,6 @@ export function SearchTraceExample() {
         <dt>History</dt>
         <dd>{state().history.join(", ") || "None"}</dd>
       </dl>
-    </div>
-  )
-}
-
-export function PlaygroundExample() {
-  const behavior = createPlaygroundBehavior(() => ({
-    source: "content/examples/_components/framework/surfaces.solid.tsx",
-    export: "PreviewLabel",
-    props: [{ name: "label", kind: "string", value: "Read the guide" }],
-  }))
-  return (
-    <div class="framework-demo">
-      <Field>
-        <FieldLabel>Link text</FieldLabel>
-        <Input
-          value={String(behavior.values().label ?? "")}
-          onValueChange={(value) => behavior.set("label", value)}
-        />
-      </Field>
-      <PreviewLabel label={String(behavior.values().label ?? "")} />
-      <Button onClick={behavior.reset}>Reset label</Button>
     </div>
   )
 }

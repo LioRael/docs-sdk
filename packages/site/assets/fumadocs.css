@@ -200,19 +200,6 @@
   z-index: 1;
   cursor: pointer;
 }
-[data-lenso-docs] .preview-control[data-kind="boolean"] {
-  display: flex;
-  align-items: center;
-}
-[data-lenso-docs] .preview-controls [data-slot="select-trigger"] {
-  padding: 0.4rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: 0.4rem;
-  background: var(--rail);
-}
-[data-lenso-docs] .doc-preview-surface .example-body {
-  padding: 0;
-}
 [data-lenso-docs] .docs-tabs .code-group-tabs {
   border: 0;
 }
