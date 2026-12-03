@@ -762,7 +762,7 @@ try {
     kind: "document", schemaVersion: 2, title: "Structured document",
     blocks: [{ blockId: "example", type: "markdown", value: "Authored in JSON." }],
   }))
-  await writeFile(join(authored, "supported.mdx"), '# Supported MDX\n\n<Callout>Authored in MDX.</Callout>\n')
+  await writeFile(join(authored, "supported.mdx"), '# Supported MDX\n\n<Callout type="warn">\n\nAuthored in MDX.\n\n</Callout>\n')
   await writeFile(join(authored, "semantic.ts"), `
     import { content } from "@docs-sdk-dev/core/content"
     export const meta = { title: "Semantic TypeScript" }
