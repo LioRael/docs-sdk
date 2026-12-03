@@ -1,0 +1,125 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
+import { execFileSync } from "node:child_process"
+import { parseCommand } from "../packages/cli/src/commands.ts"
+import { execute } from "../packages/cli/src/operations.ts"
+import { explainProject, fixProject, newDocument } from "../packages/cli/src/workflow.ts"
+import { sourceSession } from "../packages/node/src/source-session.ts"
+import { env, type SourceContext, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+import { DocsError } from "@docs-sdk-dev/core"
+
+async function fixture(t: { after(cleanup: () => Promise<void>): void }) {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/workflow-test-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  return {
+    root,
+    async put(file: string, text: string) {
+      const target = join(root, file)
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, text)
+    },
+  }
+}
+
+test("new previews flat content and applies only a current, permitted review", async (t) => {
+  const { root, put } = await fixture(t)
+  await put("content/guide/index.md", "# Guide\n")
+  const request = parseCommand("new", ["guide/install"])!
+  assert.equal(request.operation, "content.new.preview")
+  const response = await execute(root, request, ["read"])
+  assert.equal(response.status, "ok")
+  if (response.status !== "ok") return
+  const first = response.result as { file: string; route: string; review: string }
+  assert.equal(first.file, "content/guide/install.md")
+  assert.equal(first.route, "/guide/install/")
+  await assert.rejects(readFile(join(root, first.file)), { code: "ENOENT" })
+  const apply = parseCommand("new", ["guide/install", "--apply", first.review])!
+  const denied = await execute(root, apply, ["read"])
+  assert.notEqual(denied.status, "ok")
+  await put("content/guide/index.md", "# Updated\n")
+  await assert.rejects(newDocument(root, { path: "guide/install", review: first.review }), {
+    code: "DOCS_PLAN_STALE",
+  })
+  const second = await newDocument(root, { path: "guide/install" })
+  await newDocument(root, { path: "guide/install", review: second.review })
+  assert.equal(await readFile(join(root, first.file), "utf8"), "# Install\n")
+  const json = await newDocument(root, { path: "guide/json", format: "json" })
+  assert.equal(json.file, "content/guide/json.doc.json")
+  const explained = await explainProject(root, { target: "/guide/install" })
+  assert.equal(explained.status, "exact")
+  assert.ok("discovery" in explained && "navigation" in explained)
+  assert.equal(explained.discovery, "content-directory")
+  assert.equal(explained.navigation?.directory, "included")
+  const text = execFileSync(
+    process.execPath,
+    [resolve("packages/cli/dist/cli.js"), "inspect", "/guide/install", "--format", "text"],
+    { cwd: root, encoding: "utf8" },
+  )
+  assert.match(text, /Discovered through content-directory/)
+})
+
+test("fix changes the parsed link destination and leaves prose and code intact", async (t) => {
+  const { root, put } = await fixture(t)
+  const source = "# Start\n\n[Current](/old/)\n\n`[Example](/old/)`\n"
+  await put("content/index.md", source)
+  await put("content/new.md", "# New\n")
+  await put("docs.config.ts", 'export default { redirects: [{ from: "/old/", to: "/new/" }] }')
+  const preview = await fixProject(root, {})
+  const repairs = "repairs" in preview ? preview.repairs : []
+  assert.equal(repairs!.length, 1)
+  assert.equal(repairs![0]!.file, "content/index.md")
+  assert.deepEqual(repairs![0]!.edits, [{ from: "/old/", to: "/new/", line: 3 }])
+  const applied = await fixProject(root, { review: repairs![0]!.review })
+  assert.equal(applied.status, "applied")
+  assert.equal(
+    await readFile(join(root, "content/index.md"), "utf8"),
+    source.replace("[Current](/old/)", "[Current](/new/)"),
+  )
+})
+
+test("producer secret references redact credentialed failures and block raw content or asset leaks", async () => {
+  const name = "DOCS_SDK_WORKFLOW_SECRET_TEST"
+  const secret = "secret-workflow-credential"
+  const ref = env(name)
+  process.env[name] = secret
+  const read = async () => {
+    throw Error("This source has no file input")
+  }
+  const load = (adapter: SourceInstance<unknown>) =>
+    sourceSession(read, []).select({ id: "guide", from: adapter })
+  try {
+    const get = (ctx: SourceContext) => {
+      assert.equal(ctx.readSecret?.(ref), secret)
+      return [{ id: "redacted", title: "Redacted", data: "public" }]
+    }
+    assert.equal((await load(get))[0]?.data, "public")
+    for (const adapter of [
+      (ctx: SourceContext) => [{ id: "bad", title: "Bad", data: ctx.readSecret?.(ref) }],
+      (ctx: SourceContext) => {
+        throw Error(ctx.readSecret?.(ref))
+      },
+    ]) {
+      await assert.rejects(
+        load(adapter),
+        (error: unknown) =>
+          error instanceof DocsError &&
+          error.code === "DOCS_SOURCE_SECRET" &&
+          !error.message.includes(secret),
+      )
+    }
+  } finally {
+    delete process.env[name]
+  }
+  await assert.rejects(
+    load((ctx) => {
+      ctx.readSecret?.(ref)
+      return []
+    }),
+    {
+      code: "DOCS_SOURCE_SECRET_MISSING",
+    },
+  )
+})

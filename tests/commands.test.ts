@@ -6,7 +6,23 @@ import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-d
 import { cliCommands, cliReference } from "../apps/playground/content/cli-reference.ts"
 
 // Arguments that satisfy each command's spelling, so parsing can be checked against the table.
+const review = "e".repeat(64)
 const samples: Record<string, string[]> = {
+  "docs.explain": ["/guide/start/"],
+  "docs.project-types": ["--project"],
+  "extension.skills": ["demo", "--read"],
+  "content.new.preview": ["guide/start"],
+  "content.new.apply": ["guide/start", "--apply", review],
+  "content.fix.preview": [],
+  "content.fix.apply": ["--apply", review],
+  "content.refactor.preview": ["guide/start", "guide/end"],
+  "content.refactor.apply": ["guide/start", "guide/end", "--apply", review],
+  "content.refactor.revert": ["undo", review],
+  "rename:content.refactor.preview": ["resource", "template:start", "end"],
+  "rename:content.refactor.apply": ["resource", "template:start", "end", "--apply", review],
+  "add:registry.preview": ["notion"],
+  "add:registry.apply": ["notion", "--apply", review],
+  "upgrade:registry.preview": ["extension", "notes", "--package", "sample"],
   "content.scaffold.preview": ["preview", "{}"],
   "content.scaffold.apply": ["apply", "{}"],
   "registry.list": ["list", "--package", "example"],
@@ -99,7 +115,10 @@ test("every command in the table parses to the operation it names, and every ope
   for (const command of commands) {
     assert.ok(ids.has(command.operation), `${command.name} names a registered operation`)
     assert.equal(
-      parseCommand(command.name, samples[command.operation]!)?.operation,
+      parseCommand(
+        command.name,
+        (samples[command.name + ":" + command.operation] ?? samples[command.operation])!,
+      )?.operation,
       command.operation,
       `docs ${command.name} ${command.arguments}`,
     )

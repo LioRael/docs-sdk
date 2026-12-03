@@ -1,0 +1,482 @@
+import {
+  buildSemanticIndex,
+  canonicalJson,
+  compileNavigationViews,
+  createNavigation,
+  documentEntityId,
+  DocsError,
+  isProviderAssetPath,
+  markdownLinks,
+  localizedTitles,
+  parsePageFrontmatter,
+  scopeBreadcrumbs,
+} from "@docs-sdk-dev/core"
+import {
+  captureExpected,
+  digest,
+  loadProject,
+  pagesDirectory,
+  pageTitles,
+  project,
+  projectPath,
+  projectRedirects,
+} from "@docs-sdk-dev/node/internal/project"
+import {
+  planPublicationAccess,
+  populateAccessPresentation,
+  publicPublicationAccess,
+} from "@docs-sdk-dev/node/internal/access-publication"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+import { diagnose } from "./diagnostics.js"
+import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/scaffold"
+import { navigationPath } from "@docs-sdk-dev/reader"
+import { projectSymbols } from "./project-symbols.js"
+
+export async function inspectProject(root: string, expectedSnapshot?: string) {
+  const snapshot = await captureExpected(root, expectedSnapshot)
+  const definition = await loadProject(root, snapshot)
+  const model = project(snapshot, definition)
+  const compiled = await model.compile({ checkLinks: false })
+  const options = {
+    digest,
+    registry: definition.registry,
+    entities: definition.entities,
+    relations: definition.relations,
+  }
+  const { index } = buildSemanticIndex(compiled, options)
+  const plan = planPublicationAccess(definition, compiled, snapshot)
+  if (plan) populateAccessPresentation(plan, definition, compiled, index, snapshot)
+  const view = plan && publicPublicationAccess(plan, compiled)
+  const documents = view ? view.documents : compiled
+  const declarations = view ? view.dimensionDeclarations : definition.dimensionDeclarations
+  const titles = view
+    ? view.navigationTitles
+    : { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
+  const views = view
+    ? view.navigationViews
+    : compileNavigationViews(
+        definition.site?.navigation?.views,
+        documents,
+        index,
+        definition.registry?.ordered,
+        titles,
+      )
+  const redirects = view
+    ? view.redirects
+    : projectRedirects(
+        documents,
+        definition.redirects,
+        definition.editions,
+        definition.dimensions,
+        definition.urls,
+      )
+  return {
+    snapshot,
+    definition,
+    model,
+    documents,
+    declarations,
+    titles,
+    views,
+    redirects,
+    index: view
+      ? buildSemanticIndex(documents, {
+          ...options,
+          entities: view.entities,
+          relations: view.relations,
+        }).index
+      : index,
+    restricted: !!view,
+    privateSources: new Set(plan?.privateSources),
+  }
+}
+
+export async function explainProject(
+  root: string,
+  { target, expectedSnapshot }: { target: string; expectedSnapshot?: string },
+) {
+  const snapshot = await captureExpected(root, expectedSnapshot)
+  // Registration is meaningful even when a source cannot be read or a document cannot compile.
+  if (target.startsWith("extension:")) {
+    const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+      declarationsOnly: true,
+    })
+    const registry = definition.registry
+    const extension = registry?.ordered.find(
+      (item) => (item.instance ? item.id + "#" + item.instance : item.id) === target.slice(10),
+    )
+    if (!extension) return { status: "not-found", target, snapshot: snapshot.revision }
+    const source = registry!.origins.get(extension)
+    const descriptor = registry!.descriptor[registry!.ordered.indexOf(extension)]
+    return {
+      status: "exact",
+      kind: "extension",
+      target,
+      snapshot: snapshot.revision,
+      source: source && isProviderAssetPath(source) ? source : undefined,
+      enabledBy: source?.includes(".extension.")
+        ? "activation-file"
+        : source
+          ? "project-declaration"
+          : "extension-dependency",
+      extension: descriptor,
+      skill: extension.skill || undefined,
+      dependencies: {
+        extends: extension.extends?.map(({ id, instance }) =>
+          instance ? id + "#" + instance : id,
+        ),
+        requires: extension.requires,
+        optional: extension.optionalRequires,
+      },
+    }
+  }
+  const state = await inspectProject(root, snapshot.revision)
+  const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
+  const redirect = state.redirects.find((item) => item.from === route)
+  const lookup = redirect?.to ?? route
+  const exact = state.documents.filter((page) =>
+    [page.route, page.key, documentEntityId(page.identity)].includes(lookup),
+  )
+  const candidates = exact.length
+    ? exact
+    : state.documents.filter(
+        (page) =>
+          [page.identity.scope + "/" + page.identity.id, page.identity.id].includes(lookup) ||
+          page.provenance.some((item) => item.source === target),
+      )
+  if (!candidates.length) {
+    const resources = projectSymbols(
+      {
+        snapshot,
+        definition: state.definition,
+        documents: state.documents,
+        index: state.index,
+      },
+      { publicOnly: true },
+    ).filter(
+      ({ kind, id, file }) =>
+        !["document", "section", "entity"].includes(kind) &&
+        (id === target || kind + ":" + id === target || file === target) &&
+        (!file || (isProviderAssetPath(file) && !state.privateSources.has(file))),
+    )
+    if (resources.length)
+      return {
+        status: resources.length === 1 ? "exact" : "ambiguous",
+        kind: "resource",
+        target,
+        snapshot: snapshot.revision,
+        resources,
+      }
+    const entity = state.index.entities.find((entry) => entry.id === target)
+    if (entity)
+      return {
+        status: "exact",
+        kind: "entity",
+        target,
+        snapshot: snapshot.revision,
+        variants: entity.variants.map(({ variantId, context, provenance }) => ({
+          id: variantId,
+          context,
+          sources: provenance.map((item) => item.source).filter(isProviderAssetPath),
+        })),
+      }
+    return {
+      status: "not-found",
+      target,
+      snapshot: snapshot.revision,
+      reason: "No matching public route, document identity, source, entity or enabled extension.",
+    }
+  }
+  if (candidates.length > 1)
+    return {
+      status: "ambiguous",
+      target,
+      snapshot: snapshot.revision,
+      candidates: candidates.map(({ key, route }) => ({ key, route })),
+    }
+  const page = candidates[0]!
+  const navigation = createNavigation(state.documents, {
+    views: state.views,
+    labels: localizedTitles(
+      state.titles,
+      page.identity.dimensions.locale,
+      state.definition.editions?.defaultLocale,
+    ),
+    declarations: state.declarations,
+    editions: state.definition.editions,
+    dimensions: state.definition.dimensions,
+  }).for(page)
+  const directoryItem = navigation.groups.flatMap(({ items }) => items).find((item) => item.current)
+  const defaults = (page.defaultOrigins ?? []).filter(
+    ({ source }) => isProviderAssetPath(source) && !state.privateSources.has(source),
+  )
+  const entity = documentEntityId(page.identity)
+  const source =
+    page.origin?.authored ??
+    page.provenance.find((entry) => isProviderAssetPath(entry.source))?.source
+  return {
+    status: "exact",
+    kind: "document",
+    target,
+    snapshot: snapshot.revision,
+    route: page.route,
+    identity: page.identity,
+    ...(redirect && { redirect }),
+    source,
+    origin: page.origin?.kind ?? "authored",
+    discovery:
+      page.origin?.kind === "generated"
+        ? "generated"
+        : source?.startsWith("content/pages/")
+          ? "pages-directory"
+          : source?.startsWith("content/")
+            ? "content-directory"
+            : "declared-source",
+    template: page.template && {
+      ...page.template,
+      source: state.definition.templates?.get(page.template.id)?.source,
+    },
+    binding: page.binding,
+    defaults,
+    context: {
+      dimensions: page.identity.dimensions,
+      defaults: Object.keys(page.contextScope?.values ?? {}),
+      locked: page.contextScope?.locked,
+    },
+    dependencies: state.index.relations
+      .filter(({ source, target }) => source === entity || target === entity)
+      .map(({ source, target, type }) => ({ source, target, type })),
+    theme: state.definition.site?.theme ? "project" : "default",
+    layout: page.nativeView?.layout,
+    dimensions: state.declarations
+      ?.filter(({ owner }) => owner.kind === "project" || owner.scope === page.identity.scope)
+      .map(({ owner, source, definitions }) => ({
+        owner,
+        source,
+        names: Object.keys(definitions),
+      })),
+    navigation: {
+      path: scopeBreadcrumbs(navigation.sections),
+      directory: directoryItem ? "included" : "omitted",
+      reason: directoryItem
+        ? "directory-placement"
+        : page.navigationHidden
+          ? "hidden-by-effective-metadata"
+          : "no-directory-placement",
+      views: Object.entries(navigation.views ?? {}).map(([name, view]) => ({
+        name,
+        placements: navigationPath(view, page.key).breadcrumbs.map(({ id, title }) => ({
+          id,
+          title,
+        })),
+      })),
+      previous: navigation.previous?.route,
+      next: navigation.next?.route,
+    },
+    sections: page.sections.map((section) => ({
+      id: section.id,
+      source: section.artifacts
+        .flatMap((item) => item.provenance.map((entry) => entry.source))
+        .filter(isProviderAssetPath),
+      derivedFrom: [...new Set(section.artifacts.flatMap((item) => item.derivedFrom ?? []))],
+    })),
+  }
+}
+
+const validAddress = /^(?:[a-z0-9]+(?:[.-][a-z0-9]+)*\/)*[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+export interface NewDocument {
+  path: string
+  title?: string
+  format?: "markdown" | "mdx" | "json"
+  review?: string
+}
+
+async function prepareNew(root: string, input: NewDocument) {
+  const { path, format = "markdown" } = input
+  if (!validAddress.test(path))
+    throw new DocsError("DOCS_NEW_PATH", "Use a content-relative name such as guide/install.")
+  const snapshot = await captureExpected(root)
+  const definition = await loadProject(root, snapshot)
+  const extension = format === "json" ? ".doc.json" : format === "mdx" ? ".mdx" : ".md"
+  const model = project(snapshot, definition)
+  const authored = model.pages.map(({ file }) => file)
+  const legacy = authored.filter((file) => file.startsWith(pagesDirectory + "/"))
+  const flat = authored.filter(
+    (file) => file.startsWith("content/") && !file.startsWith(pagesDirectory + "/"),
+  )
+  const scope = path.split("/").slice(0, -1).join("/")
+  const inScope = (file: string, base: string) =>
+    !!scope && file.startsWith(base + "/" + scope + "/")
+  const directory =
+    !flat.some((file) => inScope(file, "content")) &&
+    (legacy.some((file) => inScope(file, pagesDirectory)) || (!flat.length && legacy.length))
+      ? pagesDirectory
+      : "content"
+  const file = directory + "/" + path + extension
+  if (snapshot.files.has(file))
+    throw new DocsError("DOCS_WRITE_CONFLICT", "A source already exists here.", { source: file })
+  const title =
+    input.title ??
+    path
+      .split("/")
+      .at(-1)!
+      .split(/[-.]/)
+      .map((word) => word[0]!.toUpperCase() + word.slice(1))
+      .join(" ")
+  if (!title.trim() || /[\r\n<>]/.test(title))
+    throw new DocsError("DOCS_NEW_TITLE", "Provide a single line of heading text.", {
+      source: file,
+    })
+  const source =
+    format === "json"
+      ? JSON.stringify({ kind: "document", schemaVersion: 2, title, blocks: [] }, null, 2) + "\n"
+      : "# " + title + "\n"
+  const files = new Map(snapshot.files).set(file, { text: source, revision: digest(source) })
+  const candidate = await project({ ...snapshot, files }, definition).compile()
+  const page = candidate.find(
+    (entry) =>
+      entry.origin?.authored === file || entry.provenance.some((item) => item.source === file),
+  )
+  if (!page)
+    throw new DocsError("DOCS_NEW_PATH", "This destination is excluded from document discovery.", {
+      source: file,
+    })
+  return {
+    status: "preview",
+    file,
+    source,
+    route: page.route,
+    identity: page.identity,
+    snapshot: snapshot.revision,
+    review: digest(canonicalJson([snapshot.revision, file, source, page.route])),
+  }
+}
+
+export function newDocument(root: string, input: NewDocument) {
+  if (!input.review) return prepareNew(root, input)
+  return withSourceLock(root, async () => {
+    const plan = await prepareNew(root, input)
+    if (plan.review !== input.review)
+      throw new DocsError(
+        "DOCS_PLAN_STALE",
+        "Review the current project before creating the document.",
+      )
+    await writeScaffoldSource(root, plan)
+    return { ...plan, status: "applied" }
+  })
+}
+
+export interface FixInput {
+  file?: string
+  review?: string
+}
+
+async function prepareFix(root: string, input: FixInput) {
+  const state = await inspectProject(root)
+  const routes = new Set(state.documents.map((page) => page.route))
+  const redirects = new Map(
+    state.redirects.filter(({ to }) => routes.has(to)).map(({ from, to }) => [from, to]),
+  )
+  const authored = new Set(state.model.pages.map(({ file }) => file))
+  const local = new Set(
+    state.documents.flatMap(({ origin, provenance }) => {
+      const file =
+        origin?.authored ?? (origin?.kind === "generated" ? undefined : provenance[0]?.source)
+      return file && authored.has(file) ? [file] : []
+    }),
+  )
+  const repairs = []
+  for (const file of [...local].sort()) {
+    if (
+      state.privateSources.has(file) ||
+      (input.file && input.file !== file) ||
+      !/\.mdx?$/.test(file)
+    )
+      continue
+    const entry = state.snapshot.files.get(file)
+    if (!entry || entry.git) continue
+    const { end } = parsePageFrontmatter(entry.text.split("\n"), file)
+    const lines = entry.text.split("\n")
+    const start = lines.slice(0, end).reduce((length, line) => length + line.length + 1, 0)
+    const links = markdownLinks(entry.text.slice(start), {
+      mdx: file.endsWith(".mdx"),
+      sourceRanges: true,
+      lineOffset: end,
+    })
+    const edits = links.flatMap((link) => {
+      if (
+        !link.pathRange ||
+        link.image ||
+        link.media ||
+        !/^\/[^/?#]/.test(link.url) ||
+        /[?#]/.test(link.url)
+      )
+        return []
+      const route = link.url.endsWith("/") ? link.url : link.url + "/"
+      const to = redirects.get(route)
+      return to
+        ? [
+            {
+              from: link.url,
+              to,
+              line: link.line,
+              start: start + link.pathRange.start,
+              end: start + link.pathRange.end,
+            },
+          ]
+        : []
+    })
+    if (!edits.length) continue
+    let after = entry.text
+    for (const edit of [...edits].sort((a, b) => b.start - a.start))
+      after = after.slice(0, edit.start) + edit.to + after.slice(edit.end)
+    repairs.push({
+      file,
+      snapshot: state.snapshot.revision,
+      sourceRevision: entry.revision,
+      review: digest(canonicalJson([state.snapshot.revision, file, entry.revision, after])),
+      after,
+      edits: edits.map(({ from, to, line }) => ({ from, to, line })),
+    })
+  }
+  return { snapshot: state.snapshot.revision, repairs }
+}
+
+export async function fixProject(root: string, input: FixInput) {
+  if (!input.review) {
+    const diagnostics = await diagnose(root)
+    try {
+      const { snapshot, repairs } = await prepareFix(root, input)
+      if (snapshot !== diagnostics.snapshotRevision)
+        throw new DocsError("DOCS_PLAN_STALE", "Project changed during repair preview.")
+      return {
+        status: "preview",
+        snapshot,
+        repairs: repairs.map(({ after: _after, ...item }) => item),
+        diagnostics: diagnostics.diagnostics,
+      }
+    } catch (error) {
+      if (!(error instanceof DocsError) || error.code === "DOCS_PLAN_STALE") throw error
+      return {
+        status: "preview",
+        snapshot: diagnostics.snapshotRevision,
+        repairs: [],
+        diagnostics: diagnostics.diagnostics,
+      }
+    }
+  }
+  return withSourceLock(root, async () => {
+    const { snapshot, repairs } = await prepareFix(root, input)
+    const selected = repairs.find((repair) => repair.review === input.review)
+    if (!selected)
+      throw new DocsError("DOCS_PLAN_STALE", "Preview the current fixes before applying.")
+    const path = await projectPath(
+      root,
+      selected.file,
+      selected.file.endsWith(".mdx") ? ".mdx" : ".md",
+    )
+    await captureExpected(root, snapshot)
+    await replaceSource(path, selected.file, selected.sourceRevision, selected.after)
+    return { status: "applied", snapshot, file: selected.file, edits: selected.edits }
+  })
+}

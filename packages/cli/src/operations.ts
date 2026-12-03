@@ -1586,7 +1586,216 @@ const scaffoldOutput: JsonSchema = {
   },
 }
 
+const workflowInput = (
+  properties: Record<string, JsonSchema>,
+  required: string[] = [],
+): JsonSchema => ({ type: "object", additionalProperties: false, properties, required })
+const workflowOutput = (
+  required: string[],
+  properties: Record<string, JsonSchema>,
+): JsonSchema => ({ type: "object", required, properties })
+const workflowItems: JsonSchema = { type: "array" }
+const workflowState: JsonSchema = { type: "string" }
+const workflowRead = {
+  version: 1,
+  reads: ["sources", "host-state"],
+  projectCode: "required",
+  effect: "read",
+  changes: [],
+  idempotent: true,
+} as const
+const workflowWrite = {
+  ...workflowRead,
+  effect: "write",
+  changes: ["sources", "host-state"],
+  idempotent: false,
+} as const
+
 export const operations = [
+  defineOperation({
+    ...workflowRead,
+    id: "docs.explain",
+    summary: "Explain observed discovery, composition and provenance of public content.",
+    input: workflowInput({ target: text, expectedSnapshot: sha256 }, ["target"]),
+    output: workflowOutput(["status", "target", "snapshot"], {
+      status: { enum: ["exact", "ambiguous", "not-found"] },
+      target: text,
+      snapshot: sha256,
+      route: text,
+      kind: text,
+      source: text,
+      defaults: workflowItems,
+    }),
+    async run(input: { target: string; expectedSnapshot?: string }, { root }: Host) {
+      const { explainProject } = await import("./workflow.js")
+      return explainProject(root, input)
+    },
+  }),
+  defineOperation({
+    ...workflowRead,
+    id: "docs.project-types",
+    summary: "Generate TypeScript declarations from the captured project without a publication.",
+    input: none,
+    output: workflowInput({ declarations: text }, ["declarations"]),
+    async run(_input: object, { root }: Host) {
+      const { generateProjectDeclarations } = await import("./project-symbols.js")
+      return { declarations: await generateProjectDeclarations(root) }
+    },
+  }),
+  defineOperation({
+    ...workflowRead,
+    id: "extension.skills",
+    summary:
+      "List version-matched Skills from enabled packages, or read a selected Skill as reference data.",
+    input: workflowInput({ extension: text, read: { type: "boolean" }, expectedSnapshot: sha256 }),
+    output: workflowOutput(["status", "snapshot", "skills"], {
+      status: { enum: ["exact", "not-found"] },
+      snapshot: sha256,
+      skills: {
+        type: "array",
+        items: workflowOutput(["extension", "package", "version", "path", "tasks", "trust"], {
+          extension: text,
+          package: text,
+          version: text,
+          path: text,
+          tasks: { type: "array", items: text },
+          trust: { enum: ["third-party-reference"] },
+          markdown: workflowState,
+          revision: sha256,
+        }),
+      },
+    }),
+    async run(input: import("./extension-skills.js").ExtensionSkillInput, { root }: Host) {
+      const { extensionSkills } = await import("./extension-skills.js")
+      return extensionSkills(root, input)
+    },
+  }),
+  ...([false, true] as const).map((apply) =>
+    defineOperation({
+      ...(apply ? workflowWrite : workflowRead),
+      idempotent: true,
+      id: "content.refactor." + (apply ? "apply" : "preview"),
+      summary: apply
+        ? "Apply a reviewed semantic refactor to the same project revision."
+        : "Preview a semantic refactor with exact file edits, route changes and unresolved references.",
+      input: workflowInput(
+        {
+          kind: { enum: ["document", "resource", "context", "dimension"] },
+          from: text,
+          to: text,
+          dimension: text,
+          redirect: { type: "boolean" },
+          expectedSnapshot: sha256,
+          ...(apply && { review: sha256 }),
+        },
+        ["kind", "from", "to", ...(apply ? ["review"] : [])],
+      ),
+      output: apply
+        ? workflowOutput(["status", "review", "files"], {
+            status: workflowState,
+            review: sha256,
+            files: workflowItems,
+          })
+        : workflowOutput(["snapshot", "review", "files", "routes", "findings", "redirects"], {
+            snapshot: sha256,
+            review: sha256,
+            files: workflowItems,
+            routes: workflowItems,
+            findings: workflowItems,
+            redirects: workflowItems,
+          }),
+      async run(
+        input: import("./refactor.js").RefactorInput & {
+          review?: string
+          expectedSnapshot?: string
+        },
+        { root }: Host,
+      ) {
+        const { previewRefactor, applyRefactor } = await import("./refactor.js")
+        if (apply) return applyRefactor(root, { ...input, review: input.review! })
+        if (input.expectedSnapshot) await captureExpected(root, input.expectedSnapshot)
+        const preview = await previewRefactor(root, input)
+        if (input.expectedSnapshot && input.expectedSnapshot !== preview.snapshot)
+          throw new DocsError("DOCS_PLAN_STALE", "The project changed during refactor preview.")
+        return preview
+      },
+    }),
+  ),
+  defineOperation({
+    ...workflowWrite,
+    idempotent: true,
+    id: "content.refactor.revert",
+    summary: "Restore the exact before-bytes of a previously applied refactor.",
+    input: workflowInput({ review: sha256 }, ["review"]),
+    output: workflowOutput(["status", "review"], { status: workflowState, review: sha256 }),
+    async run({ review }: { review: string }, { root }: Host) {
+      const { revertRefactor } = await import("./refactor.js")
+      return revertRefactor(root, review)
+    },
+  }),
+  ...([false, true] as const).flatMap((apply) => {
+    const contract = apply ? workflowWrite : workflowRead
+    const action = apply ? "apply" : "preview"
+    return [
+      defineOperation({
+        ...contract,
+        id: "content.new." + action,
+        summary: apply
+          ? "Create the reviewed document on the captured source revision."
+          : "Preview the file, identity and route of a new authored document.",
+        input: workflowInput(
+          {
+            path: text,
+            title: text,
+            format: { enum: ["markdown", "mdx", "json"] },
+            ...(apply && { review: sha256 }),
+          },
+          apply ? ["path", "review"] : ["path"],
+        ),
+        output: workflowOutput(["status", "snapshot", "file", "source", "route", "review"], {
+          status: { enum: ["preview", "applied"] },
+          snapshot: sha256,
+          file: text,
+          source: text,
+          route: text,
+          review: sha256,
+        }),
+        async run(input: import("./workflow.js").NewDocument, { root }: Host) {
+          const { newDocument } = await import("./workflow.js")
+          return newDocument(root, input)
+        },
+      }),
+      defineOperation({
+        ...contract,
+        id: "content.fix." + action,
+        summary: apply
+          ? "Apply exact reviewed link repairs to one authored file."
+          : "Preview safe link repairs and report outstanding diagnostics.",
+        input: workflowInput(
+          { file: text, ...(apply && { review: sha256 }) },
+          apply ? ["review"] : [],
+        ),
+        output: apply
+          ? workflowOutput(["status", "snapshot", "file", "edits"], {
+              status: workflowState,
+              snapshot: sha256,
+              file: text,
+              edits: workflowItems,
+            })
+          : workflowOutput(["status", "snapshot", "repairs", "diagnostics"], {
+              status: workflowState,
+              snapshot: sha256,
+              repairs: workflowItems,
+              diagnostics: workflowItems,
+            }),
+        async run(input: import("./workflow.js").FixInput, { root }: Host) {
+          const { fixProject } = await import("./workflow.js")
+          return fixProject(root, input)
+        },
+      }),
+    ]
+  }),
+
   ...(
     [
       { id: "resources.plan", action: "plan" },
