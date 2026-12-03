@@ -7,10 +7,9 @@ import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
-import type { ContentScope, Context, ExampleControls, IslandPreload } from "@docs-sdk-dev/core"
+import type { ContentScope, Context, ExampleControls, IslandPreload, IslandResource } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
-import { createIslandPreloader, type IslandResource } from "@docs-sdk-dev/web/islands"
 import { useVariantSelection } from "./context.js"
 
 type Example = ComponentType<Record<string, unknown>>
@@ -43,7 +42,15 @@ export function Playground({ name, controls, load, preload, resources }: {
     const element = trigger.current
     if (!resources || !element || preload === "none") return
     const lifetime = new AbortController()
-    createIslandPreloader(element.ownerDocument, { signal: lifetime.signal }).watch(element, resources, preload, "interaction")
+    void import("@docs-sdk-dev/web/islands").then(({ createIslandPreloader }) => {
+      if (lifetime.signal.aborted) return
+      const preloader = createIslandPreloader(element.ownerDocument, { signal: lifetime.signal })
+      preloader.watch(element, resources, preload, "interaction")
+      if ((preload === undefined || preload === "auto" || preload === "intent") && element.ownerDocument.activeElement === element)
+        preloader.preload(resources, "intent")
+    }).catch(() => {
+      // The example's activation loader remains available if optional speculation cannot start.
+    })
     return () => lifetime.abort()
   }, [resources, preload])
   const store = useMemo(() => createPlaygroundStore(() => controls), [controls])
