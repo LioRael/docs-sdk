@@ -98,10 +98,36 @@ The authorization fixture contains a private inspection marker.
     assert.equal(member.reader.resolve(identity).status, "exact")
     assert.match((await member.reader.read(identity)).markdown, /private inspection marker/)
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
+    ${framework === "solid" ? `
+      const { createComponent } = await import("solid-js")
+      const { renderToStream } = await import("@solidjs/web")
+      const { DocsProvider, createDocsRuntime } = await import("@docs-sdk-dev/solid")
+      const { Document } = await import("@docs-sdk-dev/solid/document")
+      const runtime = createDocsRuntime({ reader: member })
+      const html = await renderToStream(() => createComponent(DocsProvider, { value: runtime, get children() {
+        return Document.Root({ identity, get children() { return [Document.Title(), Document.Content()] } })
+      } }), { noScripts: true })
+      assert.match(html, /Scoped inspection/)
+      assert.match(html, /private inspection marker/)
+    ` : `
+      const { createElement } = await import("react")
+      const { renderToStaticMarkup } = await import("react-dom/server")
+      const { createDocsRuntime, Document } = await import("@docs-sdk-dev/react/server")
+      const render = reader => renderToStaticMarkup(createElement(Document.Root, {
+        identity, runtime: createDocsRuntime({ reader }),
+        children: ({ document }) => createElement(Document.Title, { document }),
+      }))
+      assert.match(render(member), /Scoped inspection/)
+      assert.equal(render(anonymous), "")
+    `}
   `)
   run(process.execPath, ["check-access.mjs"], project)
 }
 
+const frameworks = ["solid", "react", "next"] as const
+const requested = process.argv.slice(2)
+assert.ok(requested.every(name => frameworks.some(framework => framework === name)), "Expected a host name")
+const hosts = frameworks.filter(framework => !requested.length || requested.includes(framework))
 const browser = process.env.DOCS_FRAMEWORK_BROWSER === "1" ? await (await import("@playwright/test")).chromium.launch() : undefined
 async function exerciseBrowser(origin: string, route: string) {
   if (!browser) return
@@ -151,7 +177,7 @@ try {
   const tarballs = new Map(packed.map(pkg => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]))
   const extensionPack = run("npm", ["pack", "--silent", "--pack-destination", scratch, resolve("tests/fixtures/content-extension")], root).trim()
   const extensionTarball = join(scratch, extensionPack)
-  for (const framework of ["react", "next"] as const) {
+  for (const framework of hosts.filter(framework => framework !== "solid")) {
     const project = join(scratch, framework)
     await mkdir(project)
     await writeFile(join(project, "package.json"), JSON.stringify({ private: true, type: "module" }))
@@ -206,7 +232,8 @@ try {
     assert.ok(tarballs.has(framework))
     console.log("Verified independent " + framework + " tarball installation and types.")
   }
-  for (const framework of ["solid", "react", "next"] as const) {
+  for (const framework of hosts) {
+    console.log("Building independent " + framework + " fixture.")
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
     if (framework === "next") {
@@ -225,7 +252,6 @@ try {
           }) }],
         `)
         .replace("site: {", 'site: { outline: { include: ["heading", "field/note"], depth: [2, 4] },'))
-    await writeFile(join(project, "content/extension.d.mts"), 'declare module "field-notes-extension" { const extension: import("@docs-sdk-dev/core/extensions").Extension; export default extension }')
     if (framework === "solid") {
       await mkdir(join(project, "site"))
       await writeFile(join(project, "site/theme.tsx"), `
@@ -321,7 +347,7 @@ The second panel remains addressable.
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
       assert.match(html, /href="\/resource-assets\/framework-parity\/report.txt"/)
-      assert.match(html, /href="#[^"]+">Field: Installed field notes<\/a>/)
+      assert.match(html, /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/)
     }
     let reactScriptBytes = 0
     if (framework === "solid") {

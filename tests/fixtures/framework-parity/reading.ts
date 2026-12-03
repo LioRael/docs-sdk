@@ -1,4 +1,4 @@
-import { createElement as h, useState } from "react"
+import { createElement as h, Fragment, useState } from "react"
 import { Outline, ScrollSpy } from "@docs-sdk-dev/react/outline"
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/react/reading"
 import { Feedback, createFeedbackBehavior } from "@docs-sdk-dev/react/feedback"
@@ -29,9 +29,9 @@ export function ReadingFixture() {
         h("h3", { id: second }, "Second heading"), h("p", { style: { height: 250 } }, "More body"))),
     h(Reading.Progress, { label: "Read progress" }),
     h(Reading.Mode, { label: "Display mode", behavior: mode }),
-    h(Feedback.Root, { label: "Was this helpful?", behavior: feedback },
-      h(Feedback.Trigger, { value: "yes" }, "Yes"), h(Feedback.Trigger, { value: "denied" }, "Denied"),
-      h(Feedback.Status, { children: status => status })),
+    h(Feedback.Root, { label: "Was this helpful?", behavior: feedback, children: h(Fragment, null,
+      h(Feedback.Trigger, { value: "yes", children: "Yes" }), h(Feedback.Trigger, { value: "denied", children: "Denied" }),
+      h(Feedback.Status, { children: status => status })) }),
     h(ScrollSpy),
   )
 }

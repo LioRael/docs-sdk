@@ -60,10 +60,10 @@ test("outline links stay readable without disclosing a protected parent anchor o
     identity, key: JSON.stringify([identity.scope, identity.id, []]), route: "/guide/outline/", title: "Outline",
     sections: [
       { id: "restricted-zone", title: "Restricted zone", access: ["member"], artifacts: [{ html: "<p>Hidden</p>", markdown: "Hidden", provenance: [] }] },
-      { id: "public", artifacts: [{ ...projectContent(content.group([{
+      { id: "public", artifacts: [{ ...projectContent({ schemaVersion: 1, blocks: [{
         ...content.paragraph("Visible notes"),
         outline: { kind: "note", text: "Visible notes", level: 3, anchor: "notes", parent: "restricted-zone", reference: "symbol:private" },
-      }])), provenance: [] }] },
+      }] }), provenance: [] }] },
     ],
     mode: "template", provenance: [], omitted: [],
   }

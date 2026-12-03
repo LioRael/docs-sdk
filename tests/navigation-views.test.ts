@@ -148,14 +148,14 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
   const document = page("contributions", "en")
   const section = document.sections[0]!
   section.artifacts = [
-    { ...projectContent(content.group([
+    { ...projectContent({ schemaVersion: 1, blocks: [
       content.heading("Parent", 3),
       { ...content.paragraph(content.link("/manual/", "Inspection")), outline: { anchor: "report", kind: "observation", text: "Inspection report", level: 4 } },
-    ]), { renderPlan: true }), provenance: [] },
-    { ...projectContent(content.group([
+    ] }, { renderPlan: true }), provenance: [] },
+    { ...projectContent({ schemaVersion: 1, blocks: [
       { ...content.code("recorded", "text"), outline: { anchor: "verified", kind: "verification", text: "Verification", level: 5 } },
       content.heading("Nested heading", 6),
-    ]), { renderPlan: true }), provenance: [] },
+    ] }, { renderPlan: true }), provenance: [] },
   ]
   assert.equal(section.artifacts[1]?.renderPlan?.find(node => node.kind === "codeBlock")?.anchor, "verified")
   const project = (text: string) => text.replaceAll("(/manual/", "(/base/manual/")
@@ -171,7 +171,7 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
   assert.equal((await reader.read(document.identity, section.id, "report"))?.markdown, "[Inspection](/base/manual/)\n")
   assert.equal((await reader.read(document.identity, section.id, "verified"))?.markdown, "```text\nrecorded\n```\n")
   assert.equal(createSearch(buildSearchIndex([document])).query("verification").results[0]?.route, document.route + "#verified")
-  assert.throws(() => projectContent(content.group([content.heading("Duplicate"),
+  assert.throws(() => projectContent({ schemaVersion: 1, blocks: [content.heading("Duplicate"),
     { ...content.paragraph("Body"), outline: { anchor: "duplicate", kind: "body", text: "Body" } },
-  ])), { code: "DOCS_OUTLINE_INVALID" })
+  ] }), { code: "DOCS_OUTLINE_INVALID" })
 })

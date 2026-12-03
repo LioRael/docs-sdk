@@ -13,7 +13,7 @@ const run = promisify(execFile)
 test("a React consumer composes static content and controls interactive content parts", async ({ browser, page }) => {
   test.setTimeout(120_000)
   const directory = await mkdtemp(join(tmpdir(), "docs-react-content-"))
-  const env = { ...process.env, NODE_ENV: "production", PORT: "0" }
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
   try {
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
@@ -184,7 +184,7 @@ Commands stay reachable from a fragment inside the group.
       await page.getByRole("tab", { name: "npm" }).press("ArrowRight")
       await expect(page.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
       await expect(page.getByRole("button", { name: "Copy Bun command" })).toBeVisible()
-      await page.evaluate(() => (window as Window & { contentCopyAgent: () => Promise<unknown> }).contentCopyAgent())
+      await page.evaluate(() => (window as unknown as { contentCopyAgent: () => Promise<unknown> }).contentCopyAgent())
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bun add example")
       await page.getByRole("button", { name: "Rendering contracts" }).press("Space")
       await expect(page.getByText("Portable source is preserved.")).toBeVisible()
