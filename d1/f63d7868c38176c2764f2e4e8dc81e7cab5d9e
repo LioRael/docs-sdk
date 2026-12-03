@@ -1,0 +1,35 @@
+scripts/bench-static-server.mjs
+  s_9af15ee1996904::t_4f2b57105f7d74 11,36
+scripts/summarize-island-benchmark.mjs
+  s_9af15ee1996904::t_3dfa5183218120 1-36
+scripts/prepare-island-benchmark.mjs
+  s_9af15ee1996904::t_55f21fad98739a 1-14,18-19,21,28,30-37,41-48,50-55
+  s_9af15ee1996904::t_e0bb3aaee609e9 15-17,20,22-27,29
+  s_9af15ee1996904::t_af920bf4ff9b01 38-40,49
+scripts/bench-island-resources.mjs
+  s_9af15ee1996904::t_af920bf4ff9b01 1-14,18-35,38-50,54-61,67-114,116-117,119-120,122-123,125-127,129-131,133-151,155-174,176-179,182,187-194,199-206,208,213-214,217-218,223-226,228-229,233-236
+  s_9af15ee1996904::t_3734831a69cfce 51-53,115,118,230-232
+  s_9af15ee1996904::t_7b8f6d8019e48a 62-66
+  s_9af15ee1996904::t_27a36c9f56f849 183-186
+  s_9af15ee1996904::t_02de998fd8dece 207,209-212,215-216,219-222,227
+  s_9af15ee1996904::t_ae54bd10fe3d33 121,124,128,132,152-154,175,180-181,195-198
+  s_9af15ee1996904::t_e9320821ec496a 15-17,36-37
+scripts/prepare-react-island-benchmark.mjs
+  s_9af15ee1996904::t_e164569018dd7a 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1f63d7868c38176c2764f2e4e8dc81e7cab5d9e",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
