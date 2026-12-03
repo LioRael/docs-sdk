@@ -14,6 +14,9 @@ Import from `@docs-sdk-dev/next/build`. Inspect the installed entry’s TypeScri
 
 ### devNext
 
+Run `next dev` over a publication that rebuilds as project inputs change. Each build is announced to open pages,
+and pages that render `DocsDevRefresh` from `@docs-sdk-dev/next/server` refresh in place.
+
 ### publicationBasePath
 
 Mount the App Router at the public documentation URL declared by the compiled project.

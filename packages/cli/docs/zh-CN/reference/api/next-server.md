@@ -4,6 +4,10 @@
 
 从 `@docs-sdk-dev/next/server` 导入。完整签名见已安装入口的 TypeScript 声明。
 
+### DocsDevRefresh
+
+`devNext` 重新构建发布物后，原地刷新已打开的页面。在根布局中渲染一次。在生产环境或 `devNext` 之外不渲染任何内容，生产构建也不包含它的客户端代码。
+
 ### DocsMetadata
 
 渲染 App Router 页面中需要精确输出的 JSON-LD 和社交元数据字段。
@@ -741,6 +745,8 @@ export declare function createDocs(settings: {
     getPageForRequest(slug: readonly string[], request: Request, routeView?: RouteView): Promise<PresentedPage | null>;
     /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
     getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null>;
+    /** The build revision of the public publication this render reads. */
+    getBuildRevision(): Promise<string>;
     getMetadata(slug: readonly string[]): Promise<Metadata>;
     generateStaticParams({ excludeNative }?: {
         excludeNative?: boolean;

@@ -464,5 +464,7 @@
   "Type information for one code block. Offsets index into `code`, the code readers see.": "一个代码块的类型信息。偏移量指向 `code`，即读者看到的代码。",
   "Annotate a code block at build time, or return undefined to leave it as it is.": "在构建时注解代码块；返回 undefined 时保持原样。",
   "Marks text inside a code block that annotates the code, such as a queried type, so copying leaves it out.": "标记代码块中用于注解代码的文本（如查询的类型），复制时会排除这些文本。",
-  "The text a reader copies from a rendered code block: its code, without annotations.": "读者从渲染后的代码块复制的文本：只有代码，不含注解。"
+  "The text a reader copies from a rendered code block: its code, without annotations.": "读者从渲染后的代码块复制的文本：只有代码，不含注解。",
+  "Run `next dev` over a publication that rebuilds as project inputs change. Each build is announced to open pages,\nand pages that render `DocsDevRefresh` from `@docs-sdk-dev/next/server` refresh in place.": "运行 `next dev`，并在项目输入变化时重新构建发布物。每次构建都会通知已打开的页面，渲染了 `@docs-sdk-dev/next/server` 中 `DocsDevRefresh` 的页面会原地刷新。",
+  "Refresh open pages in place after `devNext` rebuilds the publication. Render it once in the root layout. It renders\nnothing in production or outside `devNext`, and production builds leave its client code out.": "`devNext` 重新构建发布物后，原地刷新已打开的页面。在根布局中渲染一次。在生产环境或 `devNext` 之外不渲染任何内容，生产构建也不包含它的客户端代码。"
 }

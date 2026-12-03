@@ -18,6 +18,8 @@
 
   用 `docs init handbook --framework next` 创建 App Router 项目。生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `openPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。
 
+  生成项目的 `npm run dev` 会调用 `@docs-sdk-dev/next/build` 的 `devNext`：内容文件变化时重新构建发布物，并启动 `next dev`。在根布局中渲染一次 `@docs-sdk-dev/next/server` 的 `<DocsDevRefresh docs={docs} />`，每次重新构建后，已打开的页面会原地刷新，并保留滚动位置和客户端状态。重新构建失败时，页面保留上一次成功的构建，并显示错误，直到修复生效。生产环境中该组件不渲染任何内容。
+
   将 `getPage` 返回的页面传给 `DocsPage`，即可自动携带 Context。原生路由组件及其加载器留在服务端，事件处理器放在客户端组件中，并只接收公开、可序列化的属性。在客户端组件中定义跨框架预览加载器，并等相应的岛激活时再导入框架。部署到 Vercel 时，将编译后的发布物纳入应用的部署追踪，并在接入真实流量前验证预览。
 
   Next 入门项目为公开原生页面生成 App Router 入口，使某个页面使用的客户端组件无需进入其他指南的初始脚本。已有 App Router 可以通过 `buildPublication` 和 `buildNext` 的 `NativeRoutes` 参数启用此功能。共享一个导出 `docs` 和 `renderDocsPage` 的宿主模块，再在兜底路由使用 `docs.generateStaticParams({ excludeNative: true })`。把 `app/(docs-sdk-native)` 留给生成的入口。

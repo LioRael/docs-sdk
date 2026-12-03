@@ -2,6 +2,10 @@
 
 Run `docs init guide --framework next` to create an App Router project. `createDocs` from `@docs-sdk-dev/next/server` loads the compiled publication, and `DocsPage` from `@docs-sdk-dev/react/server` renders it.
 
+## Development
+
+`devNext()` from `@docs-sdk-dev/next/build` rebuilds the publication as project inputs change and starts `next dev`. Render `<DocsDevRefresh docs={docs} />` from `@docs-sdk-dev/next/server` once in the root layout. After each rebuild, open pages call `router.refresh()`, which keeps scroll and client state. A failed rebuild keeps the last good page and shows the error until a fix lands. Outside `devNext` and in production the component renders nothing, and production builds leave its client code out.
+
 ## Native pages
 
 Pass the starter's `{ nativeRoutes }` option to `buildPublication()`, `buildNext()` and `devNext()` to generate App Router entries for public native routes. Each entry uses the same `docs` and `renderDocsPage` exports as the catch-all and loads its own Client Components. The catch-all uses a required `[...slug]` segment and `docs.generateStaticParams({ excludeNative: true })`. Keep the publication outside the public directory and the generated `app/(docs-sdk-native)` group out of version control.

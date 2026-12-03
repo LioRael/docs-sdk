@@ -2,7 +2,7 @@ import "server-only"
 import { headers } from "next/headers.js"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"
-import { cache } from "react"
+import { cache, createElement, type ReactNode } from "react"
 import type { Document, ResolvedMetadata } from "@docs-sdk-dev/core"
 import {
   localeAlternates,
@@ -69,6 +69,14 @@ export interface DocsPublication {
   search?(text: string, options?: RuntimeSearchOptions): Awaitable<readonly SearchResult[]>
   serveMcp?(request: Request): Awaitable<Response>
 }
+
+/**
+ * Under `devNext`, a refresh can read a new publication before Next recompiles the generated route that names its
+ * revision. That route already imports the current source module, so only its revision lags, and Next refreshes the
+ * page again once it compiles.
+ */
+const followsDevBuilds = () =>
+  process.env.NODE_ENV !== "production" && Boolean(process.env.DOCS_SDK_DEV_EVENTS)
 
 function route(slug: readonly string[]) {
   const parts = slug.map((part) => encodeURIComponent(part))
@@ -214,7 +222,7 @@ export function createDocs(settings: {
     const { personalized, ...pageContext } = prepared ?? {}
     if (
       routeView &&
-      (routeView.revision !== publication.manifest.buildRevision ||
+      ((routeView.revision !== publication.manifest.buildRevision && !followsDevBuilds()) ||
         routeView.module !== document.nativeView?.module)
     )
       return null
@@ -436,6 +444,10 @@ export function createDocs(settings: {
       )
       return files.length ? { revision: publication.manifest.buildRevision, files } : null
     },
+    /** The build revision of the public publication this render reads. */
+    async getBuildRevision() {
+      return (await publicViewForRender()).manifest.buildRevision
+    },
     async getMetadata(slug: readonly string[]) {
       const { publication, entry, lookup } = await publicPage(slug)
       return metadata(publication, entry, basePath(publication), lookup.languages)
@@ -496,4 +508,24 @@ export function createDocs(settings: {
       return markdownFor(publication, entry)
     },
   }
+}
+
+/**
+ * Refresh open pages in place after `devNext` rebuilds the publication. Render it once in the root layout. It renders
+ * nothing in production or outside `devNext`, and production builds leave its client code out.
+ */
+export async function DocsDevRefresh({
+  docs,
+}: {
+  docs: Pick<ReturnType<typeof createDocs>, "getBuildRevision">
+}): Promise<ReactNode> {
+  // Compare with the literal so bundlers drop the dev-only client module from production output.
+  if (process.env.NODE_ENV !== "production") {
+    const url = process.env.DOCS_SDK_DEV_EVENTS
+    if (url) {
+      const { DevRefresh } = await import("./dev-refresh.js")
+      return createElement(DevRefresh, { url, revision: await docs.getBuildRevision() })
+    }
+  }
+  return null
 }
