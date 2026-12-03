@@ -1,5 +1,5 @@
 import satisfies from "semver/functions/satisfies.js"
-import type { Connection, ProjectView } from "./project-resources.js"
+import type { Connection, ProjectViewDefinition } from "./project-resources.js"
 import type { ProjectContext } from "./context.js"
 import {
   defineContext,
@@ -29,8 +29,13 @@ import {
 } from "./extension-schema.js"
 export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
-import { DocsError, type Collection, type Template } from "./model.js"
-import type { SourceCollection, SourceInstance } from "./authoring.js"
+import { DocsError } from "./model.js"
+import type { TemplateDefinition } from "./template.js"
+import type {
+  CollectionDefinition,
+  SourceCollectionDefinition,
+  SourceInstance,
+} from "./authoring.js"
 import type { ContentProvider } from "./providers.js"
 import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
@@ -60,7 +65,7 @@ export interface Extension {
   extends?: readonly Extension[]
   requires?: Readonly<Record<string, string>>
   optionalRequires?: Readonly<Record<string, string>>
-  views?: readonly ProjectView[]
+  views?: readonly ProjectViewDefinition[]
   contexts?: readonly ProjectContext[]
   connections?: readonly Connection[]
   examples?: readonly import("./source-reference.js").DefinedExample[]
@@ -75,8 +80,8 @@ export interface Extension {
   navigation?: { transform: import("./navigation-builder.js").NavigationTransform }
   sources?: readonly (SourceInstance<any> | ContentProvider)[]
   providers?: readonly ContentProvider[]
-  collections?: readonly (Collection<any> | SourceCollection<any>)[]
-  templates?: readonly Template<any>[]
+  collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
+  templates?: readonly TemplateDefinition<any>[]
   contracts?: readonly Contract[]
 }
 export function defineExtension<const E extends Extension>(extension: E): E {
@@ -382,10 +387,12 @@ export function createRegistry<const E extends readonly Extension[]>({
     dimensions: e.dimensions,
     operations: describeOperations(e.operations ?? []),
     providers: (e.providers ?? []).map((p) => p.id),
-    collections: (e.collections ?? []).map((c) => c.id),
-    templates: (e.templates ?? []).map((t) => t.id),
+    collections: (e.collections ?? []).flatMap(({ id }) => (id ? [id] : [])),
+    templates: (e.templates ?? []).flatMap(({ id }) => (id ? [id] : [])),
     contracts: (e.contracts ?? []).map((c) => c.id),
-    ...(e.views?.length && { views: e.views.flatMap((view) => ("id" in view ? [view.id] : [])) }),
+    ...(e.views?.length && {
+      views: e.views.flatMap((view) => ("id" in view && view.id ? [view.id] : [])),
+    }),
     ...(e.connections?.length && {
       connections: e.connections.flatMap((connection) => (connection.id ? [connection.id] : [])),
     }),

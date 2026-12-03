@@ -4,7 +4,7 @@ import type {
   CollectionDefinition,
   SourceCollectionDefinition,
   SourceInstance,
-  ProjectView,
+  ProjectViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
 import type { ProjectContext } from "@docs-sdk-dev/core/context"
 import type { Extension } from "@docs-sdk-dev/core/extensions"
@@ -28,7 +28,7 @@ export async function loadProjectResources(
     providers: [] as Located<ContentProvider>[],
     sources: [] as Located<SourceInstance<any>>[],
     templates: [] as Located<TemplateDefinition<any>>[],
-    views: [] as Located<ProjectView>[],
+    views: [] as Located<ProjectViewDefinition>[],
   }
   for (const candidate of candidates) {
     const descriptor = typeof candidate === "string" ? projectResourceFile(candidate) : candidate
@@ -97,11 +97,9 @@ export async function loadProjectResources(
         })
         break
       case "view": {
-        const view =
-          object && !isPageView(object) && object.id === undefined ? { ...object, id } : object
-        if (!isSourceView(view) && !isComposedView(view) && !isPageView(view))
+        if (!isSourceView(value) && !isComposedView(value) && !isPageView(value))
           throw invalid("a source, composed or native page view")
-        resources.views.push({ value: view, file })
+        resources.views.push({ value, file, id })
         break
       }
       case "component":

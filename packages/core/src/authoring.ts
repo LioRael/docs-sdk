@@ -6,6 +6,9 @@ export {
   type SourceView,
   type ViewModule,
   type ProjectView,
+  type ProjectViewDefinition,
+  type SourceViewDefinition,
+  type ComposedViewDefinition,
 } from "./project-resources.js"
 export { defineDerivedSection } from "./generation.js"
 import type { DocumentModule } from "@docs-sdk-dev/reader"
@@ -163,7 +166,7 @@ type Seed = { id: string; source: string; title?: string }
 type Discovery<Item extends Seed, Data> = {
   cache?: SourceCachePolicy
   options?: never
-  id: string
+  id?: string
   discover(context: SourceAdapterContext): readonly Item[] | Promise<readonly Item[]>
   extract(seed: Item, context: SourceAdapterContext): Data | Promise<Data>
 }
@@ -172,7 +175,7 @@ type LoadedRecord<Data> = Omit<Extract<Entry<Data>, { data: Data }>, "title"> & 
   document?: PageInput
 }
 type Loader<Options, Data> = {
-  id: string
+  id?: string
   acceptsSelection?: boolean
   cache?: SourceCachePolicy
   options: StandardSchemaV1<any, Options>
@@ -228,7 +231,8 @@ export function defineSource<Item extends Seed, Options, Data>(
       Object.assign(
         async (host: SourceContext) => {
           const context = adapterContext(host)
-          const config = await sourceValue(adapter.options, options, adapter.id, "options")
+          const source = adapter.id ?? context.scope
+          const config = await sourceValue(adapter.options, options, source, "options")
           const records =
             "load" in adapter
               ? (await adapter.load(config, context)).records
@@ -243,12 +247,7 @@ export function defineSource<Item extends Seed, Options, Data>(
               ...record,
               title: record.title ?? record.id,
               data: adapter.record
-                ? await sourceValue(
-                    adapter.record,
-                    record.data,
-                    record.source ?? adapter.id,
-                    record.id,
-                  )
+                ? await sourceValue(adapter.record, record.data, record.source ?? source, record.id)
                 : record.data,
             })),
           )
@@ -325,21 +324,35 @@ export type SourceCollectionDefinition<Data> = Omit<SourceCollection<Data>, "id"
   id?: string
   template?: TemplateDefinition<Data>
 }
-export type CollectionDefinition<Data> = Omit<Collection<Data>, "id" | "template"> & {
+export type CollectionDefinition<Data> = Omit<Collection<Data>, "id" | "scope" | "template"> & {
   id?: string
+  scope?: string
   template: TemplateDefinition<Data>
 }
 
-export function defineCollection<Data>(
-  collection: Omit<SourceCollection<NoInfer<Data>>, "template"> & { template: Template<Data> },
-): SourceCollection<Data> & { template: Template<Data> }
+export function defineCollection<
+  Data,
+  From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"],
+>(
+  collection: Omit<SourceCollection<NoInfer<Data>>, "template" | "from"> & {
+    from: From
+    template: Template<Data>
+  },
+): Omit<SourceCollection<Data>, "from"> & { from: From; template: Template<Data> }
 export function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>
 export function defineCollection<Data>(collection: Collection<Data>): Collection<Data>
-export function defineCollection<Data>(
-  collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template"> & {
+export function defineCollection<
+  Data,
+  From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"],
+>(
+  collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template" | "from"> & {
+    from: From
     template: TemplateDefinition<Data>
   },
-): SourceCollectionDefinition<Data> & { template: TemplateDefinition<Data> }
+): Omit<SourceCollectionDefinition<Data>, "from"> & {
+  from: From
+  template: TemplateDefinition<Data>
+}
 export function defineCollection<Data>(
   collection: SourceCollectionDefinition<Data>,
 ): SourceCollectionDefinition<Data>

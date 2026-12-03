@@ -1,4 +1,14 @@
-import { defineCollection, defineView, files } from "@docs-sdk-dev/core/authoring"
+import {
+  defineCollection,
+  defineConnection,
+  defineTemplate,
+  defineView,
+  files,
+} from "@docs-sdk-dev/core/authoring"
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { documentMarkdown } from "@docs-sdk-dev/core"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -52,18 +62,180 @@ export default {views:[
   assert.deepEqual(names.renamed, ["Next", "Start"])
 })
 
-test("source-backed view types follow the source and named collection record fields", () => {
+test("source-backed view types follow a collection even when discovery supplies its identity", () => {
   const source = files("content/handbook/*.md")
-  const collection = defineCollection({ id: "handbook", from: source })
+  const template = defineTemplate<{ title: string }>({
+    sections: { name: ({ data }) => data.title },
+  })
+  const collection = defineCollection({ from: source, template })
   const view = defineView({
-    id: "overview",
     from: collection,
     sortBy: "title",
-    where: { title: "Start" },
+    where: { title: "Start", body: "" },
+    link: ({ value }) => ({ href: "/start/", title: value.title }),
+  })
+  const connection = defineConnection({ repository: "demo/handbook" })
+  const extension = defineExtension({
+    id: "demo/handbook",
+    version: "1.0.0",
+    connections: [connection],
+    sources: [source],
+    collections: [collection],
+    templates: [template],
+    views: [view],
+  })
+  const configuration = defineConfig({
+    extensions: [extension],
+    collections: [collection],
+    templates: [template],
+    views: [view],
   })
   assert.equal(view.from, collection)
+  assert.equal(configuration.templates?.[0], template)
+  assert.equal(connection.repository, "demo/handbook")
+
   // @ts-expect-error The input records have no releaseDate.
-  defineView({ id: "wrong", from: source, sortBy: "releaseDate" })
+  defineView({ from: collection, sortBy: "releaseDate" })
+  // @ts-expect-error A title filter accepts text.
+  defineView({ from: collection, where: { title: 5 } })
+
+  assert.throws(() => view.resolve(new Map()), /Supply a view ID/)
+  const linked = { ...view, id: "overview" }
+  const resolved = linked.resolve(
+    new Map([
+      [collection, [{ id: "start", revision: "1", value: { title: "Start", body: "", meta: {} } }]],
+    ]),
+  )
+  assert.equal(resolved.placement.id, "overview")
+  assert.deepEqual(
+    resolved.navigation.map(({ title }) => title),
+    ["Start"],
+  )
+})
+
+test("configured and discovered views share qualified colocated resources and template overrides", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/colocated-views-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  async function put(path: string, body: string) {
+    const file = join(root, path)
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, body)
+  }
+  async function compile() {
+    const snapshot = await capture(root)
+    const definition = await loadProject(root, snapshot)
+    return { definition, documents: await project(snapshot, definition).compile() }
+  }
+  await put("package.json", '{"private":true,"type":"module"}')
+  await put("release.txt", "Version 1 ships typed views.")
+  await put(
+    "content/releases/repository.connection.ts",
+    `
+    import { defineConnection } from "@docs-sdk-dev/core/authoring"
+    export default defineConnection({ file: "release.txt" })
+  `,
+  )
+  await put(
+    "content/releases/notes.source.ts",
+    `
+    import { defineSource } from "@docs-sdk-dev/core/authoring"
+    import repository from "./repository.connection.js"
+    export default defineSource({
+      discover: () => [{ id: "v1", title: "Version 1", source: repository.file }],
+      extract: async (record, context) => ({ notes: (await context.read(record.source)).text, tag: "stable" }),
+    })
+  `,
+  )
+  await put(
+    "content/releases/card.template.ts",
+    `
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    export default defineTemplate<{ notes: string }>({ sections: { notes: ({ data }) => data.notes } })
+  `,
+  )
+  await put(
+    "content/releases/table.collection.ts",
+    `
+    import { defineCollection } from "@docs-sdk-dev/core/authoring"
+    import notes from "./notes.source.js"
+    import card from "./card.template.js"
+    export default defineCollection({ from: notes, template: card })
+  `,
+  )
+  await put(
+    "content/releases/catalog.view.ts",
+    `
+    import { defineView } from "@docs-sdk-dev/core/authoring"
+    import table from "./table.collection.js"
+    export default defineView({ from: table, where: { tag: "stable" }, route: "/release-catalog/" })
+  `,
+  )
+  await put(
+    "content/releases/overview.view.ts",
+    `
+    import { defineView } from "@docs-sdk-dev/core/authoring"
+    export default defineView({ content: [{ markdown: "Release overview." }] })
+  `,
+  )
+  await put(
+    "content/extensions/releases.extension.ts",
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import repository from "../releases/repository.connection.js"
+    import notes from "../releases/notes.source.js"
+    import cards from "../releases/card.template.js"
+    import table from "../releases/table.collection.js"
+    import catalog from "../releases/catalog.view.js"
+    import overview from "../releases/overview.view.js"
+    export default defineExtension({ id: "demo/releases", version: "1.0.0",
+      connections: [repository], sources: [notes], templates: [cards], collections: [table], views: [catalog, overview] })
+  `,
+  )
+
+  const { definition, documents } = await compile()
+  assert.equal(definition.connections?.get("releases/repository")?.id, "releases/repository")
+  assert.deepEqual(documents.map(({ route }) => route).sort(), [
+    "/release-catalog/",
+    "/releases/table/v1/",
+    "/views/releases/overview/",
+  ])
+  const item = documents.find(({ identity }) => identity.id === "v1")!
+  assert.equal(item.template?.id, "releases/card")
+  assert.match(documentMarkdown(item), /Version 1 ships typed views/)
+  assert.match(
+    documentMarkdown(documents.find(({ route }) => route === "/release-catalog/")!),
+    /\(\/releases\/table\/v1\/\)/,
+  )
+  assert.ok(item.provenance.some(({ source }) => source === "content/releases/card.template.ts"))
+
+  await put(
+    "content/releases/custom.template.ts",
+    `
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    export default defineTemplate({ sections: { notes: "Locally overridden." } })
+  `,
+  )
+  await put(
+    "docs.config.ts",
+    `
+    import { defineConfig } from "@docs-sdk-dev/site/config"
+    import catalog from "./content/releases/catalog.view.js"
+    import table from "./content/releases/table.collection.js"
+    import card from "./content/releases/card.template.js"
+    export default defineConfig({ views: [catalog], collections: [table], templates: [card],
+      templateReplacements: [{ source: "content/releases/card.template.ts", id: "releases/card", use: "releases/custom" }] })
+  `,
+  )
+  const { documents: changed } = await compile()
+  assert.deepEqual(
+    changed.map(({ route }) => route).sort(),
+    documents.map(({ route }) => route).sort(),
+  )
+  assert.match(
+    documentMarkdown(changed.find(({ identity }) => identity.id === "v1")!),
+    /Locally overridden/,
+  )
 })
 
 test("an authored view combines an independent source document with local content and follows source edits", async (t) => {

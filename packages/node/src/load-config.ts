@@ -22,7 +22,8 @@ import {
 } from "./project-resources.js"
 import type {
   Connection,
-  ProjectView,
+  ProjectViewDefinition,
+  SourceViewDefinition,
   CollectionDefinition,
   SourceCollectionDefinition,
 } from "@docs-sdk-dev/core/authoring"
@@ -404,7 +405,7 @@ export async function loadConfig(
         ],
         ({ value, id }) => value.id ?? id,
       ),
-    ].map(([id, { value }]) => [id, value]),
+    ].map(([id, { value }]) => [id, value.id === id ? value : { ...value, id }]),
   )
   const templateEntries = indexResources(
     "template",
@@ -463,19 +464,33 @@ export async function loadConfig(
     ...contributions((extension) => extension.views),
     ...locate(config.views),
   ]
-  const views: import("./config.js").SourceView[] = []
-  const viewSources = new Map<import("./config.js").SourceView, string>()
+  type LinkedView = SourceViewDefinition & { id: string }
+  const views: LinkedView[] = []
+  const viewSources = new Map<LinkedView, string>()
   const composed: import("@docs-sdk-dev/core").PageInput[] = []
   const pageViews: import("./config.js").PageView[] = []
-  const seenViews = new Set<ProjectView>()
-  for (const { value, file } of viewLocations) {
+  const seenViews = new Set<ProjectViewDefinition>()
+  for (const { value, file, id: inferred } of viewLocations) {
     if (seenViews.has(value)) continue
     seenViews.add(value)
+    if (isPageView(value)) {
+      pageViews.push(value)
+      continue
+    }
+    if (!isSourceView(value) && !isComposedView(value))
+      throw new DocsError("DOCS_RESOURCE_INVALID", "Define a source query or composed view.", {
+        source: file,
+      })
+    const id = value.id ?? inferred
+    if (!id)
+      throw new DocsError("DOCS_RESOURCE_INVALID", "Discover this view or supply its ID.", {
+        source: file,
+      })
     if (isSourceView(value)) {
-      views.push(value)
-      viewSources.set(value, file)
-    } else if (isComposedView(value)) composed.push(viewPage(value, file))
-    else if (isPageView(value)) pageViews.push(value)
+      const view = { ...value, id }
+      views.push(view)
+      viewSources.set(view, file)
+    } else composed.push(viewPage({ ...value, id }, file))
   }
   const namedQueries = indexResources(
     "view",
@@ -496,7 +511,9 @@ export async function loadConfig(
       page.id,
       Object.entries(page.dimensions ?? {}).sort(),
     ])
-    if (placed.has(edition) || (page.scope === "views" && namedQueries.has(page.id)))
+    const queryId = [page.scope.slice("views".length + 1), page.id].filter(Boolean).join("/")
+    const queryScope = page.scope === "views" || page.scope.startsWith("views/")
+    if (placed.has(edition) || (queryScope && namedQueries.has(queryId)))
       throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate view " + page.id, {
         source: page.file,
       })
@@ -514,13 +531,16 @@ export async function loadConfig(
     kind: string,
     discovered: readonly Located<T>[] = [],
   ) {
-    const key = ({ value, id }: Located<T>) => value.id ?? id
+    const origins = new Map(discovered.map(({ value, id }) => [value, id]))
+    const key = ({ value, id }: Located<T>) => value.id ?? id ?? origins.get(value)
     indexResources(kind, explicit, key, false)
     const configured = indexResources(
       kind,
       [
         ...discovered.filter(
-          (item) => !item.legacy || !explicit.some((entry) => key(entry) === key(item)),
+          (item) =>
+            !item.legacy ||
+            !explicit.some((entry) => entry.value !== item.value && key(entry) === key(item)),
         ),
         ...extensionList
           .filter((extension) => !presets.has(extension))
@@ -536,7 +556,7 @@ export async function loadConfig(
       extensionList
         .filter((extension) => presets.has(extension))
         .flatMap((extension) => locate(get(extension), registry!.origins.get(extension) ?? source))
-        .filter((item) => !item.value.id || !configured.has(item.value.id)),
+        .filter((item) => !key(item) || !configured.has(key(item)!)),
       key,
     )
     return new Map([...defaults, ...configured])
@@ -637,7 +657,13 @@ export async function loadConfig(
       const template = value.template && resolveTemplate(value.template)
       return { ...value, id, source: value.source ?? file, template }
     }
-    return { ...value, id, scope: value.scope ?? id, template: resolveTemplate(value.template) }
+    return {
+      ...value,
+      id,
+      scope: value.scope ?? id,
+      source: value.source ?? file,
+      template: resolveTemplate(value.template),
+    }
   }
   const groups = (read: ReadSource, entities: readonly EntityInput[]) => {
     const configured =
@@ -654,27 +680,31 @@ export async function loadConfig(
       [...declared].map(([id, { value, file }]) => [value, resolveCollection(value, id, file)]),
     )
     const groups = new Map([...known.values()].map((value) => [value.id, value]))
-    const queryViews = views.map((view) => {
-      if (typeof view.from === "function" || !known.has(view.from)) {
-        if (typeof view.from !== "function" && !view.from.id)
-          throw new DocsError(
-            "DOCS_RESOURCE_INVALID",
-            "Discover the collection used by this view, or supply its ID.",
-            { source: viewSources.get(view) },
-          )
-        if (typeof view.from !== "function" && view.from.template) {
-          const collection = resolveCollection(
-            view.from,
-            view.from.id,
-            viewSources.get(view)!,
-          ) as SourceCollection<any>
-          if (!groups.has(collection.id)) groups.set(collection.id, collection)
-          return { ...view, from: collection }
-        }
-        return view
-      }
-      const collection = known.get(view.from)!
-      if (!("from" in collection)) return view
+    const owners = new Map(declared)
+    const queryViews = views.map((view): import("./config.js").SourceView => {
+      const { from } = view
+      if (typeof from === "function") return { ...view, from }
+      const registered = known.get(from)
+      if (registered && "from" in registered) return { ...view, from: registered }
+      const file = viewSources.get(view)!
+      const id = from.id
+      if (!id)
+        throw new DocsError(
+          "DOCS_RESOURCE_INVALID",
+          "Discover the collection used by this view, or supply its ID.",
+          { source: file },
+        )
+      const prior = owners.get(id)
+      if (prior && prior.value !== from)
+        throw new DocsError(
+          "DOCS_PROJECT_INVALID",
+          `Duplicate collection ${id}. Previous definition: ${prior.file}.`,
+          { source: file },
+        )
+      const collection = resolveCollection(from, id, file) as SourceCollection<any>
+      owners.set(id, { value: from, file })
+      known.set(from, collection)
+      if (collection.template) groups.set(id, collection)
       return { ...view, from: collection }
     })
     for (const collection of groups.values())
@@ -737,8 +767,12 @@ export async function loadConfig(
       const direct = [...effective.groups.values()].filter(
         (item): item is SourceCollection<any> => "from" in item && !item.template,
       )
-      const independent = [...sourceNames].map(([id, { value: from }]) => ({ id, from }))
-      const placements = viewCollections(effective.queryViews, inputs)
+      const independent = [...sourceNames].map(([id, { value: from, file }]) => ({
+        id,
+        from,
+        source: file,
+      }))
+      const placements = viewCollections(effective.queryViews, [...inputs, ...independent])
       const viewParents = effective.queryViews.flatMap((view) =>
         typeof view.from === "function" || view.from.access === undefined ? [] : [view.from],
       )

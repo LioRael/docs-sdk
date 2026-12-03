@@ -1,7 +1,8 @@
 export { defineMeta, type FolderMetadata } from "@docs-sdk-dev/core"
 import type {
   ModuleDefinition,
-  SourceCollection,
+  CollectionDefinition,
+  SourceCollectionDefinition,
   SourceInstance,
 } from "@docs-sdk-dev/core/authoring"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
@@ -23,7 +24,6 @@ export {
 import type {
   ComponentDefinition,
   FrontmatterSchema,
-  Collection,
   ContentProvider,
   Contract,
   ContractConfig,
@@ -38,7 +38,7 @@ import type {
 } from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
-type Collections = readonly (Collection<any> | SourceCollection<any>)[]
+type Collections = readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
 
 export {
   definePublication,
@@ -47,15 +47,15 @@ export {
   type PublicationConfig,
 } from "./publication-targets.js"
 
-import type { Connection, ProjectView } from "@docs-sdk-dev/core/authoring"
+import type { Connection, ProjectViewDefinition } from "@docs-sdk-dev/core/authoring"
 export type { ComposedView, PageView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
 
 export interface DocsConfig {
   access?: AccessDefinition
   assetAccess?: Readonly<Record<string, AccessRule>>
-  views?: readonly ProjectView[]
+  views?: readonly ProjectViewDefinition[]
   connections?: readonly Connection[]
-  templates?: readonly import("@docs-sdk-dev/core").Template<any>[]
+  templates?: readonly import("@docs-sdk-dev/core").TemplateDefinition<any>[]
   resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery
   context?: import("@docs-sdk-dev/core/context").ProjectContext
   /** Trusted values and providers for static publication projections. */

@@ -10,18 +10,22 @@ import {
   type PageInput,
   type Provenance,
 } from "@docs-sdk-dev/core"
-import type { SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
+import type {
+  ComposedViewDefinition,
+  SourceCollection,
+  SourceInstance,
+  SourceViewDefinition,
+} from "@docs-sdk-dev/core/authoring"
 import { variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
 import type { ComposedView, PageView, SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
 
-export function isSourceView(value: unknown): value is SourceView {
+export function isSourceView(value: unknown): value is SourceViewDefinition {
   return (
     typeof value === "object" &&
     value !== null &&
-    "id" in value &&
-    typeof value.id === "string" &&
+    (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
     "resolve" in value &&
     typeof value.resolve === "function" &&
     "from" in value &&
@@ -30,12 +34,11 @@ export function isSourceView(value: unknown): value is SourceView {
   )
 }
 
-export function isComposedView(value: unknown): value is ComposedView {
+export function isComposedView(value: unknown): value is ComposedViewDefinition {
   return (
     typeof value === "object" &&
     value !== null &&
-    "id" in value &&
-    typeof value.id === "string" &&
+    (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
     "content" in value &&
     Array.isArray(value.content)
   )
@@ -111,9 +114,11 @@ export function bindPageViews(
 }
 
 export function viewPage(view: ComposedView, source: string): PageInput {
+  const namespace = view.id.split("/")
+  const id = namespace.pop()!
   return {
-    id: view.id,
-    scope: view.scope ?? "views",
+    id,
+    scope: view.scope ?? ["views", ...namespace].join("/"),
     ...(view.dimensionDefinitions && { dimensionDefinitions: view.dimensionDefinitions }),
     title: view.title ?? view.id,
     file: source,

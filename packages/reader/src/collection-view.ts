@@ -203,35 +203,61 @@ type SourceData<From> = From extends (...args: any[]) => infer Records
       ? SourceData<Source>
       : never
 
+type InferredQueryDefinition<Value extends object, From> = Omit<
+  QueryDefinition<Value, From>,
+  "id"
+> & {
+  id?: string
+}
+
 export function defineView<
-  const Definition extends { id: string; route?: string; content: readonly unknown[] },
+  const Definition extends { id?: string; route?: string; content: readonly unknown[] },
 >(definition: Definition): Definition
 export function defineView<Value extends object>(
   definition: QueryDefinition<Value>,
-): ReturnType<typeof queryView<Value>>
+): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>
 export function defineView<From extends object>(
   definition: QueryDefinition<SourceData<From>, From>,
-): ReturnType<typeof queryView<SourceData<From>, From>>
+): ReturnType<typeof queryView<SourceData<From>, From, QueryDefinition<SourceData<From>, From>>>
+export function defineView<From extends object>(
+  definition: InferredQueryDefinition<SourceData<From>, From>,
+): ReturnType<
+  typeof queryView<SourceData<From>, From, InferredQueryDefinition<SourceData<From>, From>>
+>
 export function defineView(
-  definition: { id: string; content: readonly unknown[] } | { id: string; from: unknown },
+  definition: { id?: string; content: readonly unknown[] } | { id?: string; from: unknown },
 ): unknown {
-  return "content" in definition ? definition : queryView(definition)
+  return "content" in definition
+    ? definition
+    : queryView<object, unknown, typeof definition>(definition)
 }
 
-function queryView<Value extends object, From = string>(definition: QueryDefinition<Value, From>) {
+function queryView<
+  Value extends object,
+  From,
+  Definition extends InferredQueryDefinition<Value, From>,
+>(definition: Definition) {
   const { from, where, sortBy, groupBy, ...view } = definition
   return {
     ...definition,
     resolve(
+      this: { id?: string } | void,
       sources: ReadonlyMap<From, Iterable<CollectionRecord<Value>>>,
       page: Pick<CollectionQuery<Value>, "offset" | "limit" | "context"> = {},
     ) {
+      const id = definition.id ?? this?.id
+      if (!id)
+        throw new DocsError(
+          "DOCS_QUERY_SOURCE",
+          "Supply a view ID when resolving outside project discovery.",
+        )
       const records = sources.get(from)
       if (!records)
         throw new DocsError("DOCS_QUERY_SOURCE", "Missing collection source " + from + ".")
       return resolveQueryView<Value>(
         {
           ...view,
+          id,
           query: {
             ...page,
             filter: where && ((value) => matchesFields(value, where)),

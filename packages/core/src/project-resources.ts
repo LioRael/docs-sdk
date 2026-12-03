@@ -1,5 +1,5 @@
 import type { AccessRule } from "./access.js"
-import type { SourceCollection, SourceInstance } from "./authoring.js"
+import type { SourceCollection, SourceCollectionDefinition, SourceInstance } from "./authoring.js"
 import type { Content } from "./model.js"
 import type { PageInput } from "./template.js"
 import type { DimensionDefinitions } from "@docs-sdk-dev/reader"
@@ -50,3 +50,12 @@ export interface ComposedView {
 }
 
 export type ProjectView = SourceView | ComposedView | PageView
+
+/** A query can reference a collection whose origin will be supplied by project discovery. */
+export type SourceViewDefinition = Omit<SourceView, "id" | "from"> & {
+  id?: string
+  from: SourceInstance<any> | SourceCollectionDefinition<any>
+}
+
+export type ComposedViewDefinition = Omit<ComposedView, "id"> & { id?: string }
+export type ProjectViewDefinition = SourceViewDefinition | ComposedViewDefinition | PageView
