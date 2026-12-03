@@ -1,0 +1,69 @@
+packages/cli/docs/framework/components/code/package-install.md
+  s_4ac0698afcb5f8::t_c53be1d51ae32c 3-28
+packages/cli/docs/index.md
+  s_4ac0698afcb5f8::t_966054390a5330 117,255
+packages/cli/docs/reference/api/core-context.md
+  s_4ac0698afcb5f8::t_7fceb0bbf38dac 19-20,25-28,31-32,35-81,88-89,106-117,128-130,134,144-149
+packages/cli/docs/reference/api/core-extensions.md
+  s_4ac0698afcb5f8::t_9c3914f10f3ec9 26-30,81-82,150-153
+packages/cli/docs/reference/api/core-reader.md
+  s_4ac0698afcb5f8::t_10932dcc2d18ed 146-147,229-232,290-293
+packages/cli/docs/reference/api/core.md
+  s_4ac0698afcb5f8::t_67039e4b168721 76-77,82-85,88-89,414-437,487-488,497-498,786-789,810-811,915-916,945-948
+packages/cli/docs/reference/api/module-index.md
+  s_4ac0698afcb5f8::t_922f3a2a4448cb 136
+packages/cli/docs/reference/api/next-client.md
+  s_4ac0698afcb5f8::t_4678fcdf5d68d4 10-17
+packages/cli/docs/reference/api/next-server.md
+  s_4ac0698afcb5f8::t_261b42b71ba63d 25-26,1142-1143
+packages/cli/docs/reference/api/react-client.md
+  s_4ac0698afcb5f8::t_0011b12a5f8504 23-24,59-66
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_4ac0698afcb5f8::t_78393090eb0a5f 116-206,257-259,269
+packages/cli/docs/reference/api/react-server.md
+  s_4ac0698afcb5f8::t_c6423b0a9ed099 142-164
+packages/cli/docs/reference/api/react.md
+  s_4ac0698afcb5f8::t_a8f2b956d8134a 142-143
+packages/cli/docs/reference/api/reader-node.md
+  s_4ac0698afcb5f8::t_c41f7290f318db 317,377,954,1014
+packages/cli/docs/reference/api/reader.md
+  s_4ac0698afcb5f8::t_9276e1b11f7d7f 23-24,31-36,39-40,177-202,230-231,312-313,877-878,887-890,2573-2578
+packages/cli/docs/reference/api/site-config.md
+  s_4ac0698afcb5f8::t_edb768d1ce8ce8 99-102
+packages/cli/docs/reference/api/solid-context.md
+  s_4ac0698afcb5f8::t_b9b562494178ff 7-8,13-20,23-28,30-31
+packages/cli/docs/reference/api/web-context-bridge.md
+  s_4ac0698afcb5f8::t_e70149fc032ff2 7-18,25-26,29-49,52-64
+packages/cli/docs/reference/api/web-dimension.md
+  s_4ac0698afcb5f8::t_657edf790759de 7-8
+packages/cli/docs/reference/api/web-persistence.md
+  s_4ac0698afcb5f8::t_ecbfae748492e9 1-33
+packages/cli/docs/reference/configuration.md
+  s_4ac0698afcb5f8::t_133f8df80d4c43 141-165
+packages/cli/docs/sdk/context.md
+  s_4ac0698afcb5f8::t_b628731f90ba54 23-24
+packages/cli/docs/sdk/extensions.md
+  s_4ac0698afcb5f8::t_7897214604e6b9 34-35
+packages/cli/docs/sdk/persistence.md
+  s_4ac0698afcb5f8::t_9a38cfe27c3430 1-90
+packages/cli/skills/docs-sdk/SKILL.md
+  s_4ac0698afcb5f8::t_7552acdd9b6367 25
+packages/cli/skills/docs-sdk/references/persistence.md
+  s_4ac0698afcb5f8::t_9a8905eb399c58 1-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26572372238b42c03b28527f5670bf034b8e38e8",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
