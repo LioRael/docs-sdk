@@ -6,6 +6,8 @@
 
 ### VerifiedExamplesOptions
 
+Solid 和 React 已验证示例插件共用的选项。
+
 ### exampleOutcome
 
 示例跨所有变体的结果。任一失败则整体失败，只有全部通过才算通过。

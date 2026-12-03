@@ -303,6 +303,11 @@ export interface Artifact {
    * publication adds them when its host annotates code, so renderers show types without running a compiler.
    */
   codeAnnotations?: Readonly<Record<number, import("./code-annotations.js").CodeAnnotations>>
+  /**
+   * What a verifier recorded for each example the artifact shows, keyed by example ID. A Web publication adds it, so
+   * hosts that render compiled documents show a theme's ExampleStatus without reading the semantic index.
+   */
+  exampleVerifications?: Readonly<Record<string, readonly ExampleVerificationSummary[]>>
 }
 export interface Section {
   access?: AccessRules

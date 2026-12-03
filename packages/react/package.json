@@ -85,6 +85,10 @@
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"
     },
+    "./verified-examples": {
+      "types": "./dist/verified-examples.d.ts",
+      "default": "./dist/verified-examples.js"
+    },
     "./image-zoom": {
       "types": "./dist/image-zoom.d.ts",
       "default": "./dist/image-zoom.js"
@@ -126,6 +130,10 @@
     "./banner.css": {
       "types": "./styles/banner.css.d.ts",
       "default": "./styles/banner.css"
+    },
+    "./verified-examples.css": {
+      "types": "./styles/verified-examples.css.d.ts",
+      "default": "./styles/verified-examples.css"
     },
     "./ask-ai.css": {
       "types": "./styles/ask-ai.css.d.ts",

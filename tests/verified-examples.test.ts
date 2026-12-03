@@ -7,6 +7,11 @@ import { canonicalJson } from "@docs-sdk-dev/core"
 import { capture, digest, snapshotSourceMap } from "../packages/node/src/project.ts"
 import { buildSite } from "../packages/site/src/build.ts"
 import { exampleOutcome } from "../packages/solid/src/verified-examples.ts"
+import { compileWebPublication } from "../packages/node/src/web-publication.ts"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { DocumentContent } from "@docs-sdk-dev/react/content"
+import { verifiedExamplesTheme as reactVerifiedExamplesTheme } from "@docs-sdk-dev/react/verified-examples"
 
 test("an example's outcome needs every variant to pass, and any failure fails it", () => {
   const variant = (status: "passed" | "failed" | "stale" | "unverified") => ({
@@ -103,6 +108,36 @@ export default defineTheme({ extends: verifiedExamplesTheme(${show ?? ""}) })`,
   assert.match(
     verified,
     new RegExp(`Checked types · with node ${process.versions.node.replaceAll(".", "\\.")}`),
+  )
+
+  // React hosts read the same record from the publication and render the same badge after the example.
+  const publication = await compileWebPublication(root)
+  const document = publication.documents.find((item) => item.route.endsWith("/guide/demo/"))!
+  const artifact = document.sections
+    .flatMap((section) => section.artifacts)
+    .find((item) => item.exampleVerifications)
+  assert.deepEqual(
+    artifact?.exampleVerifications?.demo?.map((item) => [item.context.framework, item.status]),
+    [
+      ["react", "passed"],
+      ["solid", "passed"],
+    ],
+  )
+  const react = renderToStaticMarkup(
+    createElement(DocumentContent, {
+      document,
+      ExampleStatus: reactVerifiedExamplesTheme().ExampleStatus,
+    }),
+  )
+  assert.match(
+    react,
+    /data-docs-example-name="demo"[\s\S]*<p class="docs-example-status" data-status="passed" data-docs-example-status="demo"><span class="docs-example-badge">Verified<\/span>/,
+  )
+  assert.equal(react.match(/docs-example-status"/g)?.length, 1, "one badge per example")
+  assert.doesNotMatch(
+    renderToStaticMarkup(createElement(DocumentContent, { document })),
+    /docs-example-status/,
+    "a React theme without the plugin shows no badge",
   )
 
   await report(["react"])

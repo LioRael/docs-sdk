@@ -35,6 +35,7 @@ import {
   type ContentRenderer,
   type ContentRenderers,
 } from "@docs-sdk-dev/web/renderers"
+import type { ExampleStatusProps } from "@docs-sdk-dev/web/theme"
 import {
   annotatedCodeLines,
   codeAnnotationAttribute,
@@ -130,7 +131,10 @@ type RenderableArtifact = Pick<
   | "embeddedExamples"
   | "islands"
   | "codeAnnotations"
+  | "exampleVerifications"
 >
+/** Renders an example's status after it, given the example's ID; a theme's ExampleStatus supplies it. */
+type ExampleStatusOf = (example: string) => ReactNode
 type Renderers = ContentRenderers<ReactNode>
 
 const builtInAccordion: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
@@ -344,6 +348,7 @@ export function renderArtifact(
   resourceBase?: string,
   restricted?: true,
   previews?: IslandPreviews,
+  exampleStatus?: ExampleStatusOf,
 ): ReactNode | undefined {
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
@@ -363,6 +368,7 @@ export function renderArtifact(
     !artifact.html.includes('data-docs-widget="api-request"') &&
     !artifact.html.includes("data-docs-bound-") &&
     !artifact.codeAnnotations &&
+    !exampleStatus &&
     (!artifact.renderPlan || artifact.renderKinds?.every((kind) => !renderers[kind]))
   )
     return undefined
@@ -411,8 +417,15 @@ export function renderArtifact(
     })
   }
 
+  // An example's status follows the element that carries its name, as on the Site.
+  const withStatus = (node: Html.ChildNode, rendered: ReactNode, key: number): ReactNode => {
+    const name = exampleStatus && "tagName" in node && properties(node)["data-docs-example-name"]
+    if (typeof name !== "string") return rendered
+    const status = exampleStatus!(name)
+    return status ? createElement(Fragment, { key }, rendered, status) : rendered
+  }
   function renderChildren(nodes: readonly Html.ChildNode[]) {
-    if (!resources) return nodes.map(render)
+    if (!resources) return nodes.map((node, index) => withStatus(node, render(node, index), index))
     const output: ReactNode[] = []
     for (const [index, node] of nodes.entries()) {
       const previous = nodes[index - 1]
@@ -422,7 +435,7 @@ export function renderArtifact(
         previous.attrs.some((attr) => attr.name === "data-docs-example-fallback")
       const control = resourceControl(node, index, hasFallback ? output.at(-1) : undefined)
       if (control && hasFallback) output.pop()
-      output.push(control ?? render(node, index))
+      output.push(withStatus(node, control ?? render(node, index), index))
     }
     return output
   }
@@ -629,15 +642,39 @@ function contentArtifact(
   key?: number,
   restricted?: true,
   previews?: IslandPreviews,
+  ExampleStatus?: (props: ExampleStatusProps) => ReactNode,
 ) {
-  const body = renderArtifact(artifact, context, renderers, resourceBase, restricted, previews)
-  return body === undefined
-    ? createElement("div", {
-        key,
-        className: "prose",
-        dangerouslySetInnerHTML: { __html: mountArtifactHtml(artifact.html, resourceBase) },
-      })
-    : createElement("div", { key, className: "prose" }, body)
+  const verifications = ExampleStatus && artifact.exampleVerifications
+  const placed = new Set<string>()
+  const exampleStatus =
+    verifications &&
+    ((example: string) => {
+      const recorded = verifications[example]
+      if (!recorded || placed.has(example)) return null
+      placed.add(example)
+      return ExampleStatus({ example, verifications: recorded, locale: context.locale })
+    })
+  const body = renderArtifact(
+    artifact,
+    context,
+    renderers,
+    resourceBase,
+    restricted,
+    previews,
+    exampleStatus || undefined,
+  )
+  const prose =
+    body === undefined
+      ? createElement("div", {
+          key: exampleStatus ? undefined : key,
+          className: "prose",
+          dangerouslySetInnerHTML: { __html: mountArtifactHtml(artifact.html, resourceBase) },
+        })
+      : createElement("div", { key: exampleStatus ? undefined : key, className: "prose" }, body)
+  if (!exampleStatus) return prose
+  // An example the artifact shows without a named element, such as a generated example entry, gets its status after it.
+  const rest = Object.keys(verifications).map((example) => exampleStatus(example))
+  return createElement(Fragment, { key }, prose, ...rest)
 }
 
 export interface ContentProps {
@@ -701,6 +738,7 @@ export function DocumentContent({
   section,
   restricted,
   previews,
+  ExampleStatus,
 }: {
   document: Document
   section?: string
@@ -712,6 +750,8 @@ export function DocumentContent({
   nativeBody?: boolean
   restricted?: true
   previews?: IslandPreviews
+  /** Renders after each example whose verification the publication recorded, such as `verifiedExamplesTheme`'s badge. */
+  ExampleStatus?: (props: ExampleStatusProps) => ReactNode
 }): ReactNode {
   const custom =
     renderers &&
@@ -750,6 +790,7 @@ export function DocumentContent({
           key,
           restricted,
           previews,
+          ExampleStatus,
         ),
       ),
     ),
