@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Publish the active revision, including Markdown, redirect pages, assets and the search index."
 ---
 

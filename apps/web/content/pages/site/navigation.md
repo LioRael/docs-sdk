@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Order a manual, name its sections, and preserve inbound links when a page moves."
 ---
 

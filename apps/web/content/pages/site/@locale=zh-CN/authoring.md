@@ -1,0 +1,178 @@
+---
+translatedFrom: "f5a4c2b624053707a8037d34673f7cbb205083b99d3d3eec92ce6024deb56bc4"
+description: "编写并发布 Markdown、MDX、JSON 和 TypeScript 页面，或用 Solid、React 和 Next.js 渲染原生视图。"
+---
+
+# 编写文档页面
+
+在文档内容目录中添加文件。例如，`content/guide/recovery.md` 会发布到 `/guide/recovery/`。运行 `docs dev` 预览 Docs Site。
+
+| 格式        | 用途                                           |
+| ----------- | ---------------------------------------------- |
+| `.md`       | 正文、代码示例、链接和图片                     |
+| `.mdx`      | 正文和受支持的内容组件，例如提示、选项卡和步骤 |
+| `.doc.json` | 由编辑器、集成工具或生成器写入的结构化内容     |
+| `.ts`       | 根据数据或共享片段构建类型安全的语义内容       |
+| `.tsx`      | 原生组件页面、语义模块，或兼具两者             |
+
+可在项目配置中用 `pageDiscovery` 包含、排除或映射相对于项目根目录的路径。将辅助模块放在名称以下划线开头的目录，例如 `content/_components/`。每篇文档的每个版本应有且只有一个源文件。如果两个源文件解析到同一路由，请在源目录中解决冲突。
+
+## 为同一目录设置默认值
+
+在相关页面旁添加 `_meta.ts` 或 `_meta.json`。其中的 `defaults` 适用于该目录及其所有子项。页面仍可自行设置模板、布局、维度、引用、可见组件、元数据校验模式及导航可见性。
+
+```ts title="content/reference/_meta.ts"
+import { defineMeta } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  defaults: {
+    layout: "full",
+    navigation: { hidden: false },
+    dimensionDefinitions: {
+      channel: { kind: "preference", values: ["stable", "preview"], default: "stable" },
+    },
+  },
+})
+```
+
+以离页面最近的目录为准。维度和上下文值按键合并。用 `null` 清除继承的普通设置，或按键移除某个维度或上下文值。版本目录的路径仍保留版本号或语言代码。引用列表和允许使用的组件列表会整组替换继承的值。具名的 `metadataSchema` 会从项目配置的 `metadataSchemas` 中选择一个 Standard Schema。
+
+页面必须通过每一层作用域的访问规则。上下文默认值必须使用已声明的键。设置 `locked` 后，下级无法修改该值。目录元数据可以收紧已有授权。要查看某个默认值来自哪里，运行 `docs explain /reference/recovery/`。
+
+## 编写正文
+
+```markdown
+# Restore a backup
+
+Download the archive for the release you want to restore.
+
+## Check the archive
+
+Compare its SHA-256 digest with the checksum in the release notes.
+```
+
+第二个标题对应 `/guide/recovery/#check-the-archive`。在 frontmatter 中设置 `description`，为搜索提供摘要。需要醒目提示或分步说明时，可以使用[受支持的 MDX 组件](/zh-CN/site/content-components/)。把共享资源放在 `public/` 下，并通过以站点根目录为基准的路径引用，例如 `/images/restore.png`。
+
+## 用 TypeScript 构建语义页面
+
+将下面的示例保存为 `content/guide/installation.ts`。默认导出与原生 JSON 文档共用结构化内容格式和投影流程。
+
+```ts
+import { content } from "@docs-sdk-dev/core/content"
+
+export const meta = {
+  title: "Install the CLI",
+  description: "Create and build your first documentation site.",
+}
+
+export default content.group([
+  content.heading("Create a project"),
+  content.code("npm create docs-sdk@latest", "sh"),
+  content.paragraph("Run the generated project's development command."),
+])
+```
+
+默认导出可以是单个块、块数组或组。可以用普通 TypeScript 从有类型的记录构建内容块，或导入共享片段。如果项目[注册了内容类型](/framework/extensions/)，请导入作用域内的 `content` 构建器。它的校验模式、投影和渲染器与其他编写格式共享。某个引用需要在正文编辑后仍然有效时，应为块声明稳定的 ID。同一语义文件可用于 Solid、React 和 Next.js。
+
+## 渲染原生页面
+
+在 `.tsx` 文件中默认导出一个组件。下面的 Solid 示例继承 Docs Site 的默认页面框架。Solid 视图需要在浏览器中激活交互时，设置 `interactive`。静态视图在服务端渲染，组件无需进入浏览器的页面模块包。
+
+```tsx
+import { createSignal } from "solid-js"
+
+export const meta = { title: "Retry playground" }
+export const interactive = true
+export const projection = {
+  markdown: "Try changing the retry limit in the web playground.",
+}
+
+export default function RetryPlayground() {
+  const [limit, setLimit] = createSignal(3)
+  return (
+    <button type="button" onClick={() => setLimit(limit() + 1)}>
+      Retry limit: {limit()}
+    </button>
+  )
+}
+```
+
+导出 `layout = "full"` 可使用主题的全宽布局，导出 `layout = false` 可使用自己的页面框架。也可以通过名为 `Layout` 的导出组合宿主现有的布局区域。React 宿主使用 React 编写视图。在 Next.js App Router 中，尽量将页面保留为服务端组件，把交互界面放入单独的 `"use client"` 组件。宿主配置和请求边界见 [Web 宿主](/framework/hosts/)。
+
+## 在视图中渲染语义内容
+
+导出 `body` 作为正式正文，并用宿主的 `Content` 组件渲染。编译后的正文为 Reader、搜索和 Agent 工具提供一致的标题锚点和投影。请让视图保留相同的章节顺序，并确保锚点可见。
+
+```tsx
+import { content } from "@docs-sdk-dev/core/content"
+import { Content } from "@docs-sdk-dev/solid"
+
+export const meta = { title: "Retry a request" }
+export const body = content.group([
+  content.heading("Set the limit"),
+  content.paragraph("Start with three retries and increase the delay after each failure."),
+])
+
+function RetryExample() {
+  return <aside>Try a request with your project's retry settings.</aside>
+}
+
+export default function RetryGuide() {
+  return (
+    <div>
+      <Content content={body} />
+      <RetryExample />
+    </div>
+  )
+}
+```
+
+在 React 和 Next.js 中，编译后的正文通过 `children` 传入视图。使用 `@docs-sdk-dev/react` 的 `NativePageProps` 为属性标注类型。`document` 属性提供公开标题、路由和文档标识。其他独立的语义片段可用宿主的 `Content` 渲染器呈现。如果独立片段使用了已注册的内容类型，请传入相应注册表的 `projections`。
+
+```tsx
+/** @jsxImportSource react */
+import type { NativePageProps } from "@docs-sdk-dev/react"
+
+export default function RetryGuide({ children }: NativePageProps) {
+  return <div className="retry-guide">{children}</div>
+}
+```
+
+## 为已有页面添加自定义视图
+
+在 `docs.config.ts` 中将视图关联到已有源文件。源文件保留路由、标题、版本和语义正文。Solid 视图使用 `<Content />` 渲染原正文，React 视图则使用 `children`。
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  views: [{
+    file: "content/guide/recovery.md",
+    view: { module: "site/recovery-view.tsx", layout: "full" },
+  }],
+})
+```
+
+完全由原生视图渲染的页面，可用 `projection.markdown` 提供可移植的说明。需要在不同输出中保持一致的事实或步骤，应写在 `body` 中。发布的投影描述编写时定义的内容，浏览器可以随读者操作显示额外状态。如果静态 Solid 页面没有可移植内容，Site 搜索可索引渲染后 HTML 中带有显式且唯一 ID 的可见标题。此类结果会标记为来自网页的观测内容。要发布可移植的 Markdown，仍须编写投影。
+
+受访问控制的内容应保留语义 `body` 或可移植投影。独立的 Solid Site 会为受保护的路由渲染已授权的投影。Next.js 也可以通过[请求级加载器](/framework/hosts/#reuse-a-host-session)渲染受保护的服务端组件。
+
+编辑后运行 `docs check` 和 `docs build`。打开页面，检查链接与交互控件，再与 `docs read` 或 `docs context` 的结果比较。TypeScript 编写流程会在构建时执行受信任的项目代码。请将密钥和仅供服务端使用的导入放在浏览器组件之外。Reader 和 Agent 可以查询发布数据，无需加载项目源文件。
+
+## 移动和重命名内容
+
+运行 `docs move /guide/install/ get-started/install` 预览移动。Docs SDK 会保留文档的逻辑 ID，检查新路由，并改写能解析的静态链接和受影响的导航锚点。预览会列出具体文件改动、路由变化、语义影响摘要以及待复核的发现项。如果旧外部链接需要继续有效，请在预览和应用命令中都加上 `--redirect`。
+
+用 `docs move /guide/install/ get-started/install --apply <review>` 应用已复核的移动，其中 `<review>` 是预览输出的复核摘要。并发编辑源文件会令该复核失效。如需恢复移动前的内容，请在再次编辑这些文件前运行 `docs rename undo <review>`。
+
+本地资源 ID、上下文键和维度值也适用相同的预览和应用流程。
+
+```sh
+docs rename resource template:reading daily
+docs rename context project-goal reading-goal
+docs rename dimension en-us en --dimension locale
+```
+
+字面量引用可以在其所属文件中更新。生成记录、计算得出的定义以及外部包可能需要修改其输入。如果移动会改变实际访问权限或上下文锁定，命令会拒绝执行。预览和应用都基于本地项目，复核后的结果由 `docs build` 发布。
+
+写好页面后，按[组织页面和导航](/zh-CN/site/navigation/)将它加到读者可以找到的位置。

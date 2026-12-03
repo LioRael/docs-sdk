@@ -1,0 +1,174 @@
+---
+translatedFrom: "18260ca0ebb5ac8c995435539b1d67d1320c1631bcd0b4515f28f04845864c40"
+description: "设置强调色、添加样式表，或组合原生主题。"
+---
+
+# 自定义阅读体验
+
+默认主题提供正文栏、导航、页内目录、搜索和外观控件。要为站点设置品牌色，可先调整主题令牌。站内的链接和控件会共用这个设置。
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: { theme: { tokens: { colors: { accent: "#4758ae" } } } },
+})
+```
+
+在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
+
+要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。独立 Site 使用 Solid。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/reference/api/site-config/)。
+
+如果应用已有页面框架，可使用对应的[原生适配器](/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
+
+## 本地化站点界面
+
+用 `site.labels` 为某个语言设置受支持的界面文案，例如搜索和导航控件的名称。文档标题在相应的语言版本中设置，导航标签在对应的元数据中设置。在译文路由下同时检查文章本身和周围的界面文案。
+
+## 替换布局区域
+
+设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](/framework/custom-layout/)。
+
+## 添加页面操作
+
+需要让读者复制页面 Markdown 或在助手中打开页面时，可以在 `site/theme.tsx` 中将 `pageActionsTheme` 组合进项目主题，并导入其样式表。默认主题需要显式启用此功能。
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
+import "@docs-sdk-dev/solid/page-actions.css"
+
+export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
+```
+
+页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主可以用 `@docs-sdk-dev/web/page-actions` 中的 `pageActions` 和 `copyPageMarkdown` 构建相同的操作。
+
+## 添加公告横幅
+
+默认主题中，组合 `bannerTheme` 可在每个页面的顶栏上方显示公告：
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { bannerTheme } from "@docs-sdk-dev/solid/banner"
+import "@docs-sdk-dev/solid/banner.css"
+
+export default defineTheme({
+  extends: bannerTheme({
+    id: "v2-launch",
+    message: { en: "Version 2 is out.", fr: "La version 2 est disponible." },
+    link: { href: "/guide/upgrade/", text: { en: "Upgrade", fr: "Mettre à jour" } },
+  }),
+})
+```
+
+读者关闭公告后，这台设备上会一直隐藏它，直到 `id` 变化。请为每条新公告分配新的 ID。必须常驻的公告可设置 `dismissible: false`，紧急公告可设置 `tone: "warning"`。公告和链接文字可以统一配置，也可以按语言分别配置。禁用 JavaScript 时，公告仍会显示，但没有关闭按钮。横幅可保留软导航。
+
+## 允许读者放大图片
+
+组合 `imageZoomTheme`，可以让读者在对话框中放大正文图片：
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { imageZoomTheme } from "@docs-sdk-dev/solid/image-zoom"
+import "@docs-sdk-dev/solid/image-zoom.css"
+
+export default defineTheme({ extends: imageZoomTheme() })
+```
+
+点击图片或按 Enter、空格可打开，按 Escape、点击或使用关闭按钮均可关闭。关闭后焦点会回到图片。图片的替代文本用于标记控件和对话框，请为每张图编写替代文本。链接中的图片保留链接行为。禁用 JavaScript 时，图片保持原样。
+
+## 展示已验证的示例
+
+`docs verify-examples` 记录验证结果后，`verifiedExamplesTheme` 会在通过的示例后显示徽标，列出通过的检查及运行时的确切软件版本：
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { verifiedExamplesTheme } from "@docs-sdk-dev/solid/verified-examples"
+import "@docs-sdk-dev/solid/verified-examples.css"
+
+export default defineTheme({ extends: verifiedExamplesTheme() })
+```
+
+如果一个示例有多个变体，例如每种框架各一个，所有变体都通过才算通过。默认只展示通过的示例。设置 `show: ["passed", "failed", "stale"]` 还可以标记失败的检查，以及在示例或其环境变更前运行的检查，方便读者辨识过期结果。徽标读取已记录的验证事实，改动使记录过期时，默认会隐藏徽标。
+
+插件选项以及如何根据检查记录解析徽标状态，见[已验证示例 API](/reference/api/solid-verified-examples/)。
+
+## 使用 AI 回答问题 [#answer-questions-with-ai]
+
+`askAiTheme` 会在每个页面的角落添加一个 Ask AI 按钮。读者点击后，可以在对话框中提问。为插件指定负责回答的端点：
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { askAiTheme } from "@docs-sdk-dev/solid/ask-ai"
+import "@docs-sdk-dev/solid/ask-ai.css"
+
+export default defineTheme({ extends: askAiTheme({ endpoint: "/api/ask" }) })
+```
+
+模型和 API 密钥由应用管理。用 `@docs-sdk-dev/reader/ask` 的 `createAskHandler` 实现端点，传入已打开的发布物及生成回答的函数。收到问题后，处理器用发布物的搜索索引查找最相关的章节，把这些章节的 Markdown 传给该函数，再返回回答和章节链接。以下处理器通过 Anthropic SDK 调用 Claude：
+
+```ts title="ask.ts"
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+import Anthropic from "@anthropic-ai/sdk"
+import { openDocs } from "@docs-sdk-dev/reader"
+import { createAskHandler } from "@docs-sdk-dev/reader/ask"
+
+export async function openAskHandler(directory: string, inventoryRevision: string) {
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host: {
+      readBytes: (path) => readFile(join(directory, path)),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    },
+  })
+  const client = new Anthropic()
+  return createAskHandler({
+    docs,
+    async answer({ question, sources, signal }) {
+      const pages = sources
+        .map((source) => `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`)
+        .join("\n\n")
+      const response = await client.beta.messages.create(
+        {
+          model: "claude-opus-5-5",
+          max_tokens: 16000,
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          system:
+            "Answer questions about this product's documentation in plain text. Use only the pages provided. " +
+            "When they don't answer the question, say so.",
+          messages: [{ role: "user", content: `${pages}\n\nQuestion: ${question}` }],
+        },
+        { signal },
+      )
+      if (response.stop_reason === "refusal") return "I can't answer that question."
+      return response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("")
+    },
+  })
+}
+```
+
+处理器接受 `POST` 请求，适用于支持标准 `Request` 和 `Response` 对象的服务，例如 Next.js 路由处理器或 Hono。返回的引用只包含章节链接，不包含章节正文。处理器只读取发布物中的公开章节，访问规则保护的内容不会发给模型。读者在对话框提交问题时，页面语言等阅读上下文也会随请求发送，搜索据此筛选章节。`limit` 控制传给回答函数的章节数，默认是 5。`maxQuestionLength` 限制问题长度，默认是 500 个字符。回答以纯文本呈现。需要启用 JavaScript 才会显示按钮。
+
+完整选项见 [Ask AI 插件 API](/reference/api/solid-ask-ai/)和[问答处理器 API](/reference/api/reader-ask/)。
+
+## 组合插件
+
+用 `composeThemes` 组合多个插件。两个插件扩展同一区域时，后面的插件包裹前面的插件，渲染器会合并：
+
+```tsx
+import { composeThemes } from "@docs-sdk-dev/solid/theme"
+import { bannerTheme } from "@docs-sdk-dev/solid/banner"
+import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
+import "@docs-sdk-dev/solid/banner.css"
+import "@docs-sdk-dev/solid/page-actions.css"
+
+export default composeThemes(
+  bannerTheme({ id: "v2-launch", message: "Version 2 is out." }),
+  pageActionsTheme({ url: "https://docs.example.org" }),
+)
+```
+
+标记为 `staticRegion` 的插件区域在每个页面添加相同的标记，并保留软导航。其他对顶栏、侧栏、目录、页脚或分页区域的覆盖会使页面完整加载。

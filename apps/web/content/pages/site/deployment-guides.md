@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose how to publish an open-source manual, API documentation, translations or a protected handbook."
 ---
 

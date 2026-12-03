@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Reuse document structure, surface a filtered collection, and keep one editable source for the prose."
 ---
 

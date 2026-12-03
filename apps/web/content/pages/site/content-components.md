@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose authoring components for instructions, choices, reference material and media, with portable output."
 ---
 

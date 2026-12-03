@@ -5,7 +5,7 @@ description: "根据路由、渲染和发布由谁负责，选择合适的方式
 
 # 选择接入方式
 
-**我需要一个文档网站。** 从 [Docs Site](/zh-CN/get-started/installation/) 开始。你编写文档页面，站点负责生成导航和搜索。然后选择[静态托管或内置 SSR 服务器](/site/deploy/)。
+**我需要一个文档网站。** 从 [Docs Site](/zh-CN/get-started/installation/) 开始。你编写文档页面，站点负责生成导航和搜索。然后选择[静态托管或内置 SSR 服务器](/zh-CN/site/deploy/)。
 
 **我的应用已经管理 URL 和布局。** 用 [Docs Framework 的渲染接口](/framework/rendering/)把发布后的内容接入现有应用。保留原有的路由、身份认证边界和应用外壳，在需要交互的区域加入交互岛。
 

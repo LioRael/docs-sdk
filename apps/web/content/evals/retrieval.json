@@ -133,6 +133,39 @@
         "section": "section:get-started/installation#body",
         "source": "content/get-started/@locale=zh-CN/installation.md"
       }
+    },
+    {
+      "id": "authoring-zh-cn",
+      "question": "如何用 TypeScript 编写语义页面？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/authoring#body",
+        "source": "content/pages/site/@locale=zh-CN/authoring.md"
+      }
+    },
+    {
+      "id": "navigation-zh-cn",
+      "question": "怎么用目录元数据排列侧栏导航的页面顺序？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/navigation#body",
+        "source": "content/pages/site/@locale=zh-CN/navigation.md"
+      }
+    },
+    {
+      "id": "deploy-zh-cn",
+      "question": "部署静态文档站点时，应该上传哪个目录？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:site/deploy#body",
+        "source": "content/pages/site/@locale=zh-CN/deploy.md"
+      }
     }
   ]
 }

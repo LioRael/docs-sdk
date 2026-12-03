@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: Configure crawlable metadata and social images once across Docs Site, React, and Next.js.
 ---
 

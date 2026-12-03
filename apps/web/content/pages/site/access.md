@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Protect a documentation site with your existing sessions, policies and tenant permissions."
 ---
 
