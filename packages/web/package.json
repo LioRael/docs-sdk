@@ -122,6 +122,10 @@
       "default": "./dist/page-actions.js"
     },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./persistence": {
+      "types": "./dist/persistence.d.ts",
+      "default": "./dist/persistence.js"
+    },
     "./context-bridge": {
       "types": "./dist/context-bridge.d.ts",
       "default": "./dist/context-bridge.js"

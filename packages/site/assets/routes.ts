@@ -35,7 +35,11 @@ export function mountRoutes(options: {
         anchor.getAttribute("href")?.startsWith("#")
       )
         return
-      if (anchor.closest('[data-slot="editions"], [data-docs-switcher], [data-docs-language-menu]'))
+      if (
+        anchor.closest(
+          '[data-slot="editions"], [data-docs-switcher], [data-docs-language-menu], [data-docs-resume-product], [data-docs-mobile-resume-product]',
+        )
+      )
         return
       const original = anchor.getAttribute("href")!
       const href = withPageContext(anchor.href)

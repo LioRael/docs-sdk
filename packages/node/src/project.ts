@@ -3,6 +3,7 @@ import {
   createDimensionRegistry,
   dimensionDeclarationsFor,
   type DimensionDeclaration,
+  validPersistenceId,
 } from "@docs-sdk-dev/reader"
 import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
@@ -925,6 +926,10 @@ export async function loadProject(
             ),
           ).version,
       )
+      if (!definition.site?.persistenceId) {
+        const { name } = JSON.parse(snapshot.files.get("package.json")?.text ?? "{}")
+        if (validPersistenceId(name)) definition.site = { ...definition.site, persistenceId: name }
+      }
       if (moduleFile && !definition.module)
         definition.module = (await importFile(moduleFile)).default
       if (definition.ogTemplates?.length || definition.ogRenderers?.length) {

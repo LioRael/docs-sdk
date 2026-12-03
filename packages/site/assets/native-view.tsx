@@ -2,7 +2,7 @@ import { generateHydrationScript, renderToString, type JSX } from "@solidjs/web"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { composeContent, isContentTree, projectContent } from "@docs-sdk-dev/core/content"
 import { Content, NativePageProvider, nativeContentKey } from "@docs-sdk-dev/solid/native-page"
-import { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
+import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import {
   nativePageDocument,
   nativeViewAnchorContract,
@@ -34,6 +34,7 @@ export function renderNativeView(
   canonicalHtml: string,
   contract: PublishedContext | undefined,
   contextValues: Record<string, string>,
+  snapshot: ContextSnapshot | undefined,
   renderFragment: (artifact: Document["sections"][number]["artifacts"][number]) => string,
 ) {
   const {
@@ -51,7 +52,13 @@ export function renderNativeView(
       ),
     )
   const bridge =
-    contract && createContextBridge(contract, { values, signal: lifetime.signal }).bridge
+    contract &&
+    createContextBridge(contract, {
+      values: snapshot?.values ?? values,
+      requested: snapshot?.requested,
+      identity: { scope: document.identity.scope, document: document.identity },
+      signal: lifetime.signal,
+    }).bridge
   const scope: Parameters<typeof NativePageProvider>[0]["value"] = {
     page: { document: metadata, docsContext: bridge?.(document.route, undefined, lifetime.signal) },
     render: renderNativeFragment,

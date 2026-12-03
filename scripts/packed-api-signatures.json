@@ -21,7 +21,25 @@
     "defineOgRenderer"
   ],
   "metadata": ["MetadataInput", "ResolvedMetadata", "resolveMetadata"],
-  "core-context": ["defineContext", "defineContextKey", "defineDerivedContext", "contextBinding"],
+  "core-context": [
+    "defineContext",
+    "defineContextKey",
+    "defineDerivedContext",
+    "contextBinding",
+    "createPersistenceRuntime",
+    "definePersistenceAdapter",
+    "PersistenceAdapter",
+    "PersistenceOptions"
+  ],
+  "web-persistence": ["createBrowserPersistence", "createCookiePersistenceAdapter"],
+  "web-context-bridge": [
+    "createBrowserContextBridge",
+    "createRequestContextSnapshot",
+    "ContextSnapshot"
+  ],
+  "react-client": ["PersistenceProvider"],
+  "react-server": ["createPageContextPresenter"],
+  "next-client": ["PersistenceProvider"],
   "core-extensions": [
     "defineExtension",
     "Extension",

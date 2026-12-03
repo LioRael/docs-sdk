@@ -113,7 +113,97 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             }[];
             all: import("@docs-sdk-dev/reader").RegisteredDimension[];
         };
-        inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => import("@docs-sdk-dev/reader").DimensionInspection<{
+        inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
+            persisted: import("@docs-sdk-dev/core").Context;
+            status: import("@docs-sdk-dev/reader").DimensionStatus;
+            requested: import("@docs-sdk-dev/core").Context;
+            effective: import("@docs-sdk-dev/core").Context;
+            resolved: import("@docs-sdk-dev/core").Context;
+            definitions: readonly import("@docs-sdk-dev/reader").RegisteredDimension[];
+            availability: {
+                route: string;
+                dimensions: import("@docs-sdk-dev/core").Context;
+            }[];
+            document?: {
+                key: string;
+                identity: import("@docs-sdk-dev/core").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("@docs-sdk-dev/core").Provenance[];
+                    outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
+                    section: string;
+                })[];
+            } | undefined;
+            reasons: import("@docs-sdk-dev/reader").DimensionReason[];
+            candidates?: readonly import("@docs-sdk-dev/core").Context[];
+        };
+        revision: () => number;
+        dispose(): void;
+        subscribe(listener: () => void): () => void;
+        select(identity: import("@docs-sdk-dev/core").Identity, name: string, value: string | undefined, input?: import("@docs-sdk-dev/reader").DimensionRequest): void;
+        choices(identity: import("@docs-sdk-dev/core").Identity, name: string, input?: import("@docs-sdk-dev/reader").DimensionRequest): {
+            value: string;
+            current: boolean;
+            requested: boolean;
+            available: boolean;
+            route: string | undefined;
+            reasons: import("@docs-sdk-dev/reader").DimensionReason[];
+        }[];
+    };
+    inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
+        persisted: import("@docs-sdk-dev/core").Context;
+        status: import("@docs-sdk-dev/reader").DimensionStatus;
+        requested: import("@docs-sdk-dev/core").Context;
+        effective: import("@docs-sdk-dev/core").Context;
+        resolved: import("@docs-sdk-dev/core").Context;
+        definitions: readonly import("@docs-sdk-dev/reader").RegisteredDimension[];
+        availability: {
+            route: string;
+            dimensions: import("@docs-sdk-dev/core").Context;
+        }[];
+        document?: {
             key: string;
             identity: import("@docs-sdk-dev/core").Identity & {
                 dimensions: Record<string, string>;
@@ -164,71 +254,10 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                 section: string;
             })[];
-        }>;
-        revision: () => number;
-        subscribe(listener: () => void): () => void;
-        select(identity: import("@docs-sdk-dev/core").Identity, name: string, value: string | undefined, input?: import("@docs-sdk-dev/reader").DimensionRequest): void;
-        choices(identity: import("@docs-sdk-dev/core").Identity, name: string, input?: import("@docs-sdk-dev/reader").DimensionRequest): {
-            value: string;
-            current: boolean;
-            requested: boolean;
-            available: boolean;
-            route: string | undefined;
-            reasons: import("@docs-sdk-dev/reader").DimensionReason[];
-        }[];
+        } | undefined;
+        reasons: import("@docs-sdk-dev/reader").DimensionReason[];
+        candidates?: readonly import("@docs-sdk-dev/core").Context[];
     };
-    inspect: (identity: import("@docs-sdk-dev/core").Identity, input?: import("@docs-sdk-dev/reader").DimensionRequest) => import("@docs-sdk-dev/reader").DimensionInspection<{
-        key: string;
-        identity: import("@docs-sdk-dev/core").Identity & {
-            dimensions: Record<string, string>;
-        };
-        route: string;
-        title: string;
-        navigationHidden?: boolean;
-        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-        description?: string;
-        meta?: Record<string, unknown>;
-        origin?: {
-            kind: "generated" | "overlay" | "authored";
-            collection: string;
-            source: string;
-            upstreamRevision: string;
-            authored?: string;
-        };
-        mode: "template" | "replacement" | "markdown";
-        template?: {
-            id: string;
-            revision: string;
-        };
-        provenance: import("@docs-sdk-dev/core").Provenance[];
-        markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            markdown: string;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        }[];
-        losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-            section: string;
-        })[];
-    }>;
     choices: (identity: import("@docs-sdk-dev/core").Identity, name: string, input?: import("@docs-sdk-dev/reader").DimensionRequest) => {
         value: string;
         current: boolean;
@@ -237,6 +266,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         route: string | undefined;
         reasons: import("@docs-sdk-dev/reader").DimensionReason[];
     }[];
+    dispose: () => void;
     subscribe: (listener: () => void) => () => void;
     revision: () => number;
     state: (page: {

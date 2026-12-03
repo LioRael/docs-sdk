@@ -136,6 +136,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/compiled-publication`](web-compiled-publication.md) |
 | [`@docs-sdk-dev/web/content-anchors`](web-content-anchors.md) |
 | [`@docs-sdk-dev/web/context-bridge`](web-context-bridge.md) |
+| [`@docs-sdk-dev/web/persistence`](web-persistence.md) |
 | [`@docs-sdk-dev/web/copy`](web-copy.md) |
 | [`@docs-sdk-dev/web/dimension`](web-dimension.md) |
 | [`@docs-sdk-dev/web/document`](web-document.md) |

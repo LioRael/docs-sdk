@@ -12,7 +12,7 @@ if (packageOnly) {
   const marker = document.querySelector("[data-docs-package-root]")
   const islands = createElement(PackageIslands)
   createRoot(marker).render(
-    packageOnly.context ? createElement(ContextSurface, packageOnly, islands) : islands,
+    packageOnly.contract ? createElement(ContextSurface, packageOnly, islands) : islands,
   )
 } else {
   if (nativeChunk) page.native = await import(nativeChunk)

@@ -180,6 +180,16 @@
       "evidence": ["tests/outline-reading-feedback.spec.ts", "tests/documentation-feedback.test.ts"]
     },
     {
+      "id": "context-persistence",
+      "product": "SDK",
+      "guide": "/sdk/persistence/",
+      "evidence": [
+        "tests/persistence-reader.test.ts",
+        "tests/persistence-browser.spec.ts",
+        "tests/site.spec.ts"
+      ]
+    },
+    {
       "id": "framework-context-binding",
       "product": "Framework",
       "guide": "/framework/rendering/#bind-a-choice-inside-a-guide",
@@ -630,6 +640,14 @@
     {
       "name": "site.outline",
       "guide": "/framework/reading/"
+    },
+    {
+      "name": "site.migrateLegacyContext",
+      "guide": "/sdk/persistence/#evolve-stored-values"
+    },
+    {
+      "name": "site.persistenceId",
+      "guide": "/sdk/persistence/#choose-a-stable-scope"
     },
     {
       "name": "site.searchCode",

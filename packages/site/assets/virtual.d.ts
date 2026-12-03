@@ -87,3 +87,13 @@ declare module "virtual:docs-components" {
   const components: Record<string, Island>
   export default components
 }
+
+declare module "virtual:docs-persistence" {
+  import type { PersistenceAdapter, PersistenceMigration } from "@docs-sdk-dev/reader"
+  export const loadPersistenceModules:
+    | undefined
+    | (() => Promise<{
+        adapters: readonly PersistenceAdapter[]
+        migrations: Readonly<Record<string, PersistenceMigration>>
+      }>)
+}

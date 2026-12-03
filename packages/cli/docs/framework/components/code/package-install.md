@@ -1,5 +1,31 @@
 # Package Install
 
+* **npm**
+
+  ```sh title="npm"
+  npm install @docs-sdk-dev/core
+  ```
+
+* **pnpm**
+
+  ```sh title="pnpm"
+  pnpm add @docs-sdk-dev/core
+  ```
+
+* **Yarn**
+
+  ```sh title="Yarn"
+  yarn add @docs-sdk-dev/core
+  ```
+
+* **Bun**
+
+  ```sh title="Bun"
+  bun add @docs-sdk-dev/core
+  ```
+
+The authored control remembers the package manager across pages on this site. To share specific commands, select a manager and copy the page URL.
+
 ## Interactive preview
 
 Choose npm or Bun and copy the exact install command for that manager.

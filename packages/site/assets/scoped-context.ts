@@ -1,5 +1,6 @@
 import { createDimensionRuntime } from "@docs-sdk-dev/reader"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
+import { sitePersistence } from "./browser-persistence.ts"
 
 type Input = Parameters<typeof createDimensionRuntime>[0] & {
   redirects?: { from: string; to: string }[]
@@ -21,27 +22,10 @@ export async function loadScopedContext() {
     const target = pages.get(root + redirect.to.slice(1))
     if (redirect.to.startsWith("/") && target) pages.set(root + redirect.from.slice(1), target)
   }
-  const storage = (type: "localStorage" | "sessionStorage") => ({
-    read(id: string) {
-      try {
-        return window[type].getItem("docs:" + root + ":" + id) ?? undefined
-      } catch {
-        return undefined
-      }
-    },
-    write(id: string, value: string | undefined) {
-      try {
-        const key = "docs:" + root + ":" + id
-        if (value === undefined) window[type].removeItem(key)
-        else window[type].setItem(key, value)
-      } catch {
-        /* Storage may be disabled. */
-      }
-    },
-  })
-  const runtime = createDimensionRuntime(manifest, {
-    storage: { local: storage("localStorage"), session: storage("sessionStorage") },
-  })
+  const persistence = await sitePersistence()
+  const runtime = createDimensionRuntime(manifest, { persistence })
+  runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
+  let locks: Values | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -50,35 +34,76 @@ export async function loadScopedContext() {
       if (key === "pm") requested.packageManager = value
       else if (key.startsWith("ctx.")) requested[key.slice(4)] = value
     }
-    const options = { requested, edition: identity.dimensions }
+    const axes = runtime.registry.definitions(identity)
+    for (const axis of axes) if (axis.url === false) delete requested[axis.name]
+    const options = { requested, edition: identity.dimensions, locked: locks }
     return { identity, options, state: runtime.inspect(identity, options) }
+  }
+  function applyChoice(name: string, value: string | undefined) {
+    const page = current()
+    const axis = page?.state.definitions.find((axis) => axis.name === name)
+    if (!page || !axis || (axis.url === false && axis.kind !== "edition")) return
+    const choice =
+      value === undefined
+        ? undefined
+        : runtime.choices(page.identity, name, page.options).find((item) => item.value === value)
+    const url = new URL(location.href)
+    const param = contextParameter(name)
+    if (value === undefined) url.searchParams.delete(param)
+    else if (axis.url !== false) url.searchParams.set(param, value)
+    if (axis.kind === "edition" && choice?.route) {
+      url.pathname = root + choice.route.replace(/^\//, "")
+      if (pages.get(url.pathname)?.dimensions[name] === value) url.searchParams.delete(param)
+    }
+    if (url.pathname !== location.pathname) location.assign(url.href)
+    else if (url.href !== location.href) {
+      history.replaceState(history.state, "", url.href)
+      window.dispatchEvent(new Event("docs-package-manager-change"))
+    }
   }
   function choose(name: string, value: string) {
     const page = current()
-    if (!page) return
+    if (!page || Object.hasOwn(locks ?? {}, name)) return
     const choice = runtime
       .choices(page.identity, name, page.options)
       .find((item) => item.value === value)
     if (
       !choice ||
-      (!choice.available && !choice.reasons.some((reason) => reason.reason === "fallback"))
+      (!choice.available && !choice.reasons.some(({ reason }) => reason === "fallback"))
     )
       return
     runtime.select(page.identity, name, value, page.options)
-    const axis = page.state.definitions.find((axis) => axis.name === name)!
-    const url = new URL(location.href)
-    url.searchParams.set(contextParameter(name), value)
-    if (axis.kind === "edition" && choice.route) {
-      url.pathname = root + choice.route.replace(/^\//, "")
-      if (pages.get(url.pathname)?.dimensions[name] === value)
-        url.searchParams.delete(contextParameter(name))
-    }
-    if (url.pathname !== location.pathname) location.assign(url.href)
-    else {
-      history.replaceState(history.state, "", url.href)
-      window.dispatchEvent(new Event("docs-package-manager-change"))
-    }
+    applyChoice(name, value)
   }
+  function remember(name: string, value: string, href: string) {
+    const here = current()
+    const axis = here?.state.definitions.find((axis) => axis.name === name)
+    if (!here || !axis?.values.includes(value) || Object.hasOwn(locks ?? {}, name)) return
+    const url = new URL(href, location.href)
+    if (url.origin !== location.origin) return
+    const destination = pages.get(url.pathname)
+    const sameAxis =
+      destination && runtime.registry.definitions(destination).some(({ id }) => id === axis.id)
+    const target = sameAxis ? destination : here.identity
+    const locale = target.dimensions.locale ?? manifest.dimensionPolicy?.defaultLocale
+    runtime.select(target, name, value, {
+      edition: target.dimensions,
+      ...(locale && { requested: { locale } }),
+    })
+  }
+
+  function localize(href: string, locale: string) {
+    const url = new URL(href, location.href)
+    if (url.origin !== location.origin) return href
+    const entry = pages.get(url.pathname)
+    if (!entry) return href
+    const result = runtime.inspect(entry, { requested: { ...entry.dimensions, locale } })
+    const selected = result.document
+    if (!selected || selected.identity.dimensions.locale !== locale) return href
+    if (entry !== selected.identity) url.pathname = root + selected.route.replace(/^\//, "")
+    return url.pathname + url.search + url.hash
+  }
+
   function link(href: string, overrides?: Values) {
     const url = new URL(href, location.href)
     const next = pages.get(url.pathname)
@@ -91,16 +116,28 @@ export async function loadScopedContext() {
     for (const [key, value] of previous.searchParams) {
       if (!key.startsWith("want.")) continue
       const axis = target.definitions.find((axis) => axis.id === key.slice(5))
+      if (axis?.url === false && axis.kind !== "edition") continue
       if (axis) requested[axis.name] = value
       else url.searchParams.set(key, value)
     }
     for (const axis of here.state.definitions) {
+      if (axis.kind === "preference" && axis.url === false) continue
       const override = overrides?.[axis.name]
+      const siteLocale = axis.name === "locale" && axis.owner.kind === "project"
+      const defaultLocale = siteLocale ? manifest.dimensionPolicy?.defaultLocale : undefined
       const value =
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
+        (siteLocale && next.dimensions.locale !== defaultLocale
+          ? next.dimensions.locale
+          : undefined) ??
         here.identity.dimensions[axis.name] ??
-        here.state.requested[axis.name]
+        defaultLocale ??
+        (axis.contextKey &&
+        !axis.persistence &&
+        Object.hasOwn(manifest.preferences ?? {}, axis.name)
+          ? here.state.resolved[axis.name]
+          : undefined)
       if (value && names.has(axis.id)) requested[axis.name] = value
       else if (value) url.searchParams.set("want." + axis.id, value)
     }
@@ -112,6 +149,7 @@ export async function loadScopedContext() {
     )
       url.searchParams.set("pm", manager)
     for (const axis of target.definitions) {
+      if (axis.kind === "preference" && axis.url === false) continue
       const value = url.searchParams.get(contextParameter(axis.name))
       if (value) requested[axis.name] = value
       else if (
@@ -124,7 +162,14 @@ export async function loadScopedContext() {
       requested: { ...next.dimensions, ...target.requested, ...requested },
     })
     if (result.document) url.pathname = root + result.document.route.replace(/^\//, "")
+    // Keep the existing `pm` parameter ahead of generated Context query parameters.
+    if (
+      requested.packageManager &&
+      result.document?.identity.dimensions.packageManager !== requested.packageManager
+    )
+      url.searchParams.set("pm", requested.packageManager)
     for (const [name, value] of Object.entries(requested)) {
+      if (name === "packageManager") continue
       const editionValue = result.document?.identity.dimensions[name]
       const routeValue =
         editionValue ?? (name === "locale" ? manifest.dimensionPolicy?.defaultLocale : undefined)
@@ -160,6 +205,19 @@ export async function loadScopedContext() {
   return {
     current,
     choose,
+    remember,
+    localize,
+    applyChoice,
+    lock(locked: Values, signal: AbortSignal) {
+      locks = locked
+      signal.addEventListener(
+        "abort",
+        () => {
+          if (locked === locks) locks = undefined
+        },
+        { once: true },
+      )
+    },
     link,
     searchFilter,
     choices(name: string) {

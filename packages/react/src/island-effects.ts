@@ -48,7 +48,15 @@ export function RegisteredIslands({
   const context = useIslandContext()
   const options = useMemo(
     () => ({
-      context,
+      context:
+        context &&
+        ((name: string, wrapper: HTMLElement, signal: AbortSignal) =>
+          context(name, undefined, signal, {
+            section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+              .docsContextSection,
+            example: wrapper.closest<HTMLElement>("[data-docs-example-name]")?.dataset
+              .docsExampleName,
+          })),
       onError: (error: unknown, name: string) =>
         console.error("Could not load the " + name + " component; showing its text.", error),
     }),

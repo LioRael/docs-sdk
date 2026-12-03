@@ -31,6 +31,8 @@ For a custom content type, supply its schema and projections where the content n
 
 Custom source adapters should read from captured inputs. Providers can declare emitted kinds and entity types so the compiler can validate new and cached output alike. For computed assets, declare a derivation with `defineDerivation` and include it through `resourceProvider`. See [resource generation](resource-generation.md) for build profiles and example evidence.
 
+For preference storage, register a [persistence adapter](persistence.md#register-an-adapter). Site loads the extension's declared runtime module. A custom host can pass the registry's persistence contributions into its own runtime.
+
 ## Verify an upgrade
 
 Pack the extension and install it from a different project. Confirm that the consumer can build with the public entry, locate its projections, and discover the extension Skill when it is enabled. Upgrade to a second version and inspect the review before applying it. Test the disabled case as well, especially for resources introducing a new content type.

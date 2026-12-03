@@ -22,6 +22,8 @@ export declare function createDocs(settings: {
     /** Authorize the current request and return a publication containing only the pages the caller can see. */
     authorizePrivate?(): Awaitable<DocsPublication | null>;
     basePath?: string;
+    /** Resolve an application-owned, verified preference namespace for one request. */
+    persistenceForRequest?(request: Request): Awaitable<Pick<RequestPreferences, "namespace" | "account" | "adapters" | "migrations"> | undefined>;
 }): {
     forRequest: (request: Request) => Promise<{
         manifest: Manifest;
@@ -362,215 +364,14 @@ export declare function createDocs(settings: {
                 to?: undefined;
             };
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<{
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | {
-                markdown: string;
-                key: string;
-                identity: import("@docs-sdk-dev/core").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("@docs-sdk-dev/core").Provenance[];
-                    outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
         } | undefined;
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;
         getRedirect(slug: readonly string[]): string | undefined;
-        getAgentContext(slug: readonly string[], section?: string): Promise<{
+        getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
             buildRevision: string;
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        } | {
-            buildRevision: string;
-            markdown: string;
-            key: string;
-            identity: import("@docs-sdk-dev/core").Identity & {
-                dimensions: Record<string, string>;
-            };
-            route: string;
-            title: string;
-            navigationHidden?: boolean;
-            outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-            description?: string;
-            meta?: Record<string, unknown>;
-            origin?: {
-                kind: "generated" | "overlay" | "authored";
-                collection: string;
-                source: string;
-                upstreamRevision: string;
-                authored?: string;
-            };
-            mode: "template" | "replacement" | "markdown";
-            template?: {
-                id: string;
-                revision: string;
-            };
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            sections: {
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                markdown: string;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            }[];
-            losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-                section: string;
-            })[];
-        } | {
-            buildRevision: string;
-            heading: {
-                id: string;
-                text: string;
-                depth: number;
-            };
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        } | null>;
+        }) | null>;
         getMarkdown(slug: readonly string[]): Promise<string | undefined>;
         resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
         search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<readonly SearchResult[]>;
@@ -919,215 +720,14 @@ export declare function createDocs(settings: {
                 to?: undefined;
             };
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<{
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | {
-                markdown: string;
-                key: string;
-                identity: import("@docs-sdk-dev/core").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("@docs-sdk-dev/core").Provenance[];
-                    outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
         } | undefined;
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;
         getRedirect(slug: readonly string[]): string | undefined;
-        getAgentContext(slug: readonly string[], section?: string): Promise<{
+        getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
             buildRevision: string;
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        } | {
-            buildRevision: string;
-            markdown: string;
-            key: string;
-            identity: import("@docs-sdk-dev/core").Identity & {
-                dimensions: Record<string, string>;
-            };
-            route: string;
-            title: string;
-            navigationHidden?: boolean;
-            outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-            description?: string;
-            meta?: Record<string, unknown>;
-            origin?: {
-                kind: "generated" | "overlay" | "authored";
-                collection: string;
-                source: string;
-                upstreamRevision: string;
-                authored?: string;
-            };
-            mode: "template" | "replacement" | "markdown";
-            template?: {
-                id: string;
-                revision: string;
-            };
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            sections: {
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                markdown: string;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            }[];
-            losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-                section: string;
-            })[];
-        } | {
-            buildRevision: string;
-            heading: {
-                id: string;
-                text: string;
-                depth: number;
-            };
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        } | null>;
+        }) | null>;
         getMarkdown(slug: readonly string[]): Promise<string | undefined>;
         resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
         search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<readonly SearchResult[]>;
@@ -1137,6 +737,8 @@ export declare function createDocs(settings: {
         response: typeof privateResponse;
     }>;
     getPage(slug: readonly string[], routeView?: RouteView): Promise<PresentedPage | null>;
+    /** Render a cookie-aware public page without placing its HTML in an ISR cache. */
+    getPageForRequest(slug: readonly string[], request: Request, routeView?: RouteView): Promise<PresentedPage | null>;
     /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
     getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null>;
     getMetadata(slug: readonly string[]): Promise<Metadata>;
@@ -1149,110 +751,9 @@ export declare function createDocs(settings: {
     getResourceAsset(path: readonly string[], request?: Request): Promise<Response>;
     getDiscoveryAsset(path: string, request?: Request): Promise<Response>;
     getRedirect(slug: readonly string[]): Promise<string | undefined>;
-    getAgentContext(slug: readonly string[], section?: string): Promise<{
+    getAgentContext(slug: readonly string[], section?: string): Promise<(PublishedMarkdownRead & {
         buildRevision: string;
-        markdown: string;
-        id: string;
-        title?: string;
-        documentOffset?: number;
-        provenance: import("@docs-sdk-dev/core").Provenance[];
-        outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        headingFiles?: Record<number, string>;
-        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-    } | {
-        buildRevision: string;
-        markdown: string;
-        key: string;
-        identity: import("@docs-sdk-dev/core").Identity & {
-            dimensions: Record<string, string>;
-        };
-        route: string;
-        title: string;
-        navigationHidden?: boolean;
-        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-        description?: string;
-        meta?: Record<string, unknown>;
-        origin?: {
-            kind: "generated" | "overlay" | "authored";
-            collection: string;
-            source: string;
-            upstreamRevision: string;
-            authored?: string;
-        };
-        mode: "template" | "replacement" | "markdown";
-        template?: {
-            id: string;
-            revision: string;
-        };
-        provenance: import("@docs-sdk-dev/core").Provenance[];
-        sections: {
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            markdown: string;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        }[];
-        losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-            section: string;
-        })[];
-    } | {
-        buildRevision: string;
-        heading: {
-            id: string;
-            text: string;
-            depth: number;
-        };
-        markdown: string;
-        id: string;
-        title?: string;
-        documentOffset?: number;
-        provenance: import("@docs-sdk-dev/core").Provenance[];
-        outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        headingFiles?: Record<number, string>;
-        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-    } | null>;
+    }) | null>;
     resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
     search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<readonly SearchResult[]>;
     getMarkdown(slug: readonly string[]): Promise<string | undefined>;

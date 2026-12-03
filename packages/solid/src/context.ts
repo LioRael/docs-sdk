@@ -2,7 +2,17 @@ import { dynamic } from "@solidjs/web"
 import type { EditionPart } from "@docs-sdk-dev/core/reader"
 
 export { createDimensionBehavior } from "@docs-sdk-dev/web/dimension"
-export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
+export {
+  createContextBridge,
+  createBrowserContextBridge,
+  createContextSnapshot,
+  createRequestContextSnapshot,
+  type ContextSnapshot,
+} from "@docs-sdk-dev/web/context-bridge"
+export {
+  createBrowserPersistence,
+  createCookiePersistenceAdapter,
+} from "@docs-sdk-dev/web/persistence"
 
 const Link = dynamic(() => "a" as const)
 const Text = dynamic(() => "span" as const)

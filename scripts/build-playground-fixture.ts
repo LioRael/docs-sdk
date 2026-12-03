@@ -11,5 +11,9 @@ await Promise.all(
 )
 await mkdir(root, { recursive: true })
 await copyPlayground(root)
+for (const directory of ["content", "site"])
+  await cp(resolve("tests/fixtures/playground-persistence", directory), resolve(root, directory), {
+    recursive: true,
+  })
 await cp(resolve(playground, "docs.config.ts"), resolve(root, "docs.config.ts"))
 console.log(JSON.stringify(await buildSite(root)))

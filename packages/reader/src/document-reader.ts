@@ -90,6 +90,10 @@ import {
 } from "./dimension-runtime.js"
 export { resolveDocumentContext } from "./dimension-runtime.js"
 export interface Manifest {
+  /** Stable project namespace for preference records, independent of publication URLs. */
+  persistenceId?: string
+  /** Confirms that this host owns the unqualified Context storage keys on its origin. */
+  migrateLegacyContext?: boolean
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
   navigationTitles?: Record<string, LocalizedText>
@@ -220,6 +224,14 @@ export interface Manifest {
     waived: number
   }
 }
+
+type PublishedSection = Manifest["documents"][number]["sections"][number]
+
+/** Published entry or section metadata with its resolved Markdown and optional heading excerpt. */
+export type PublishedMarkdownRead =
+  | Manifest["documents"][number]
+  | PublishedSection
+  | (PublishedSection & { heading: NonNullable<PublishedSection["headings"]>[number] })
 
 export type LegacyHeadingRanges = (
   markdown: string,
@@ -369,7 +381,11 @@ export function createReader(
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
      */
-    async read(identity: Identity, sectionId?: string, headingId?: string) {
+    async read(
+      identity: Identity,
+      sectionId?: string,
+      headingId?: string,
+    ): Promise<PublishedMarkdownRead | null> {
       const document = lookup(identity)
       const target =
         sectionId === undefined

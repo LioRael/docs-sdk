@@ -338,6 +338,7 @@ export function renderArtifact(
     const initial = attributes["data-docs-example-context"]
     const scope = attributes["data-docs-example-scope"]
     const groupFallback = attributes["data-docs-example-group-fallback"]
+    const example = attributes["data-docs-example-name"]
     return createElement(ResourcePreviewControl, {
       key,
       variants: resourceBase
@@ -352,6 +353,10 @@ export function renderArtifact(
       restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
       scope: typeof scope === "string" ? (JSON.parse(scope) as ContentScope) : undefined,
+      identity: {
+        section: context.section.id,
+        example: typeof example === "string" ? example : undefined,
+      },
       groupFallback:
         typeof groupFallback === "string"
           ? mountArtifactHtml(groupFallback, resourceBase)
@@ -402,6 +407,7 @@ export function renderArtifact(
         key,
         attributes: attrs,
         scope,
+        identity: { section: context.section.id },
         grant: String(attrs["data-docs-bound-grant"] ?? "Tabs"),
         when: JSON.parse(attrs["data-docs-bound-case"]),
         children: renderChildren(childNodes),
@@ -415,6 +421,7 @@ export function renderArtifact(
         return createElement(ProgressiveTabs, {
           key,
           scope,
+          identity: { section: context.section.id },
           code: install || Object.hasOwn(attrs, "data-docs-code-tabs"),
           binding: typeof binding === "string" ? binding : undefined,
           panels: panels.map(({ label, value, content }) => ({ label, value, content })),
@@ -649,6 +656,7 @@ export function DocumentContent({
       {
         key: section.id,
         id: section.id,
+        "data-docs-context-section": section.id,
         ...(custom && {
           [anchorContractAttribute]: JSON.stringify([
             [section.id],

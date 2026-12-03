@@ -22,6 +22,7 @@ For a Reader-only or Framework-only project, verify imports against the installe
 | Render documentation inside Solid, React or Next.js                                | [Integrate a framework host](references/integration.md) |
 | Read a publication or resolve installed documentation                              | [Use the Reader or Linker](references/sdk.md)           |
 | Author or diagnose an island, example preload, or host resource manifest           | [Schedule island resources](references/islands.md)      |
+| Remember a reading choice, integrate cookie snapshots, or register an adapter      | [Persist reading choices](references/persistence.md)    |
 | Protect content or reuse host sessions                                             | [Configure access control](references/access.md)        |
 | Bring in external records, generate references or share an extension               | [Connect and extend](references/extension.md)           |
 | Move a site from another documentation system                                      | [Review a migration](references/migrate.md)             |

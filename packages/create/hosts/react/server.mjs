@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { createPublishedDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
+import {
+  createPageContextPresenter,
+  createPublishedDocumentPresenter,
+  DocsMetadata,
+} from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
@@ -30,6 +34,7 @@ async function openRuntime() {
   const pages = new Map(documents.map((page) => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
   const present = createPublishedDocumentPresenter(manifest)
+  const contextFor = createPageContextPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme())
   const contentTypes = new Map([
     [".js", "text/javascript"],
@@ -166,10 +171,22 @@ async function openRuntime() {
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
     const native = view && (await import(new URL("server/" + view.server, bundleDirectory)))
+    const lifetime = new AbortController()
+    const stop = () => lifetime.abort()
+    response.once("close", stop)
+    const prepared = await contextFor(document.identity, contexts?.[document.key], {
+      request: new Request(url, {
+        method: request.method,
+        headers: new Headers(request.headers),
+        signal: lifetime.signal,
+      }),
+    }).finally(() => response.off("close", stop))
+    if (response.destroyed) return
+    const { personalized, ...context } = prepared ?? {}
     const page = {
       ...present(document),
+      ...context,
       document,
-      context: contexts?.[document.key],
       resourceBase: base,
     }
     const resolved = metadata?.[document.key]
@@ -218,7 +235,15 @@ async function openRuntime() {
         }
       : packageOnly
         ? {
-            packageOnly: { context: page.context, edition: document.identity.dimensions },
+            packageOnly: {
+              contract: page.context,
+              edition: document.identity.dimensions,
+              identity: document.identity,
+              snapshot: page.contextSnapshot,
+              bindings: page.contextBindings,
+              urlKeys: page.contextUrlKeys,
+              persistence: page.persistence,
+            },
           }
         : undefined
     const pageData = clientData && JSON.stringify(clientData).replaceAll("<", "\\u003c")
@@ -283,8 +308,11 @@ async function openRuntime() {
       return response.writeHead(500).end("The document renderer produced invalid anchors.")
     }
     response
-      .writeHead(200, { "content-type": "text/html; charset=utf-8" })
-      .end("<!doctype html>" + markup)
+      .writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        ...(personalized && { "cache-control": "private, no-store", vary: "Cookie" }),
+      })
+      .end(request.method === "HEAD" ? undefined : "<!doctype html>" + markup)
   }
   return handle
 }

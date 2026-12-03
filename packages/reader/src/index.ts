@@ -24,8 +24,41 @@ export {
   type OutlineView,
   type ProjectedOutline,
 } from "./outline.js"
-export * from "./dimensions.js"
+export {
+  availableContextValues,
+  defineContext,
+  defineDimensions,
+  validateContext,
+  type ContextPolicy,
+  type Dimension,
+  type DimensionDefinitions,
+  type DimensionSelection,
+  type ReadingPreferences,
+} from "./dimensions.js"
 export * from "./directory-navigation.js"
 export * from "./context-store.js"
+export {
+  createPersistenceRuntime,
+  definePersistenceAdapter,
+  validPersistenceId,
+  validPersistencePolicy,
+  type ContextPersistenceBinding,
+  type ContextScopeIdentity,
+  type ContextScopeKind,
+  type PersistenceAdapter,
+  type PersistenceAdapterContext,
+  type PersistenceAdapterId,
+  type PersistenceDiagnostic,
+  type PersistenceLegacyKey,
+  type PersistenceMigration,
+  type PersistenceOptions,
+  type PersistencePolicy,
+  type PersistenceRuntime,
+  type PersistenceRuntimeOptions,
+  type PersistenceSlot,
+  type PersistenceSnapshot,
+  type PublishedPersistencePolicy,
+} from "./persistence.js"
+
 export * from "./dimension-runtime.js"
 export * from "./context-search.js"

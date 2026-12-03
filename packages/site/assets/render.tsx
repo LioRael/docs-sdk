@@ -60,6 +60,8 @@ import {
   labelsFor,
 } from "@docs-sdk-dev/web/labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
+import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
+export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 export const nativeThemeTokens = theme.tokens
@@ -167,6 +169,7 @@ function defaultHtmlPage(
   revision: string,
   assets: SitePageRenderInput["assets"],
   site: SitePageRenderInput["site"],
+  snapshot?: ContextSnapshot,
 ) {
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
@@ -227,7 +230,14 @@ function defaultHtmlPage(
   const manifest = site.dimensionManifest
   const runtime = manifest && editionModel.runtime
   const identity = document.identity
-  const contextOptions = { edition: identity.dimensions }
+  const contextOptions = {
+    edition: identity.dimensions,
+    requested: Object.fromEntries(
+      Object.entries(snapshot?.values ?? {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+  }
   const state = runtime?.inspect(identity, contextOptions)
   const localeAxis = site.editions?.axes?.locale
   const headerLanguages =
@@ -258,7 +268,7 @@ function defaultHtmlPage(
           data-docs-language-menu
         >
           {mobile && <p class="docs-mobile-menu-label">{labels.editionLocale}</p>}
-          <details data-docs-header-menu={mobile ? "drawer" : ""}>
+          <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice="locale">
             <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
               {editionLabels.value("locale", current)}
             </summary>
@@ -269,6 +279,7 @@ function defaultHtmlPage(
                   href={route}
                   lang={value}
                   hreflang={value}
+                  data-docs-choice={value}
                   aria-current={value === current ? "true" : undefined}
                 >
                   {label}
@@ -793,11 +804,19 @@ function defaultHtmlPage(
           </p>
         )}
         {!mobile && products.prefix && (
-          <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
+          <a
+            class={docsChrome.brand.className}
+            href={docsChrome.brand.href}
+            data-docs-resume-product
+          >
             {products.prefix}
           </a>
         )}
-        <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-products-fallback>
+        <details
+          data-docs-header-menu={mobile ? "drawer" : ""}
+          data-docs-products-fallback
+          data-docs-reading-choice="product"
+        >
           <summary
             class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
@@ -812,6 +831,7 @@ function defaultHtmlPage(
                 class="docs-header-menu-link"
                 href={option.route}
                 data-docs-product={option.id}
+                data-docs-choice={option.id}
                 aria-current={option.id === products.product.id ? "true" : undefined}
               >
                 <strong>{option.title}</strong>
@@ -827,7 +847,11 @@ function defaultHtmlPage(
       {products ? (
         <>
           {productBrand()}
-          <a class={docsChrome.brand.className + " docs-mobile-brand"} href={docsChrome.brand.href}>
+          <a
+            class={docsChrome.brand.className + " docs-mobile-brand"}
+            href={docsChrome.brand.href}
+            data-docs-mobile-resume-product
+          >
             {site.title}
           </a>
         </>
@@ -1319,6 +1343,7 @@ function defaultHtmlPage(
       {document.sections.map((section) => (
         <section
           id={section.id}
+          data-docs-context-section={site.context && section.id}
           aria-labelledby={section.title ? `${section.id}-heading` : undefined}
           class={
             fumadocs && section.artifacts.some((artifact) => artifact.example)
@@ -1389,6 +1414,7 @@ function defaultHtmlPage(
       renderToString(() => <NoHydration>{semanticBody()}</NoHydration>, { noScripts: true }),
       site.context,
       state?.resolved ?? document.identity.dimensions,
+      snapshot,
       (artifact) =>
         `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0)}</div>`,
     )
@@ -1482,6 +1508,10 @@ function defaultHtmlPage(
     "data-docs-markdown": markdownHref,
     "data-docs-dimensions": manifest ? "" : undefined,
     "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
+    "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
+    "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
+    "data-docs-persistence-id": site.persistenceId,
+    "data-docs-migrate-legacy-context": site.migrateLegacyContext ? "" : undefined,
     "data-docs-preferences": site.preferences ? JSON.stringify(site.preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
       ? JSON.stringify(document.identity.dimensions)

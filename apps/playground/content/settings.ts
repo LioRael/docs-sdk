@@ -12,6 +12,7 @@ export const redirects = [{ from: "/guide/start/", to: "/guide/getting-started/"
 export const site = {
   url: "https://docs-sdk.dev",
   title: "Docs SDK",
+  persistenceId: "dev.docs-sdk.playground",
   editUrl: "https://github.com/LioRael/docs-sdk/edit/main/{path}",
   navigation: {
     titles: {

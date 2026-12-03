@@ -8,6 +8,7 @@ import { createInterface } from "node:readline"
 import test from "node:test"
 import { promisify } from "node:util"
 import { serveSite } from "../packages/cli/src/site-server.ts"
+import { openSiteSsr } from "../packages/site/src/server-renderer.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
@@ -150,4 +151,90 @@ test("docs start validates explicit and environment ports before opening the pub
         error.stderr?.includes("TCP port from 0 to 65535") === true,
     )
   }
+})
+
+test("Site SSR initializes native Context from each request without caching preference markup", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-ssr-preferences-"))
+  t.after(() => rm(root, { force: true, recursive: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await symlink(resolve("node_modules"), join(root, "node_modules"))
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
+    const density = defineContextKey({
+      id: "density", default: "full", values: ["full", "compact"], persistence: "cookie", url: true,
+    })
+    const layout = defineContextKey({ id: "layout", default: "stack", values: ["stack", "columns"] })
+    export default {
+      site: {
+        url: "https://example.com/handbook",
+        persistenceId: "test.site.preferences",
+        context: defineContext({ keys: [density, layout], grants: { "/guide/read/": { read: ["density", "layout"] } } }),
+      },
+    }`,
+  )
+  await writeFile(
+    join(root, "content/pages/guide/read.tsx"),
+    `export const meta = { title: "Reading preferences" }
+    export const projection = { markdown: "This page can use a request preference." }
+    export default function ReadingPage({ docsContext }) {
+      return <p data-preference={docsContext.get("density")} data-reading-layout={docsContext.get("layout")}>Reading density</p>
+    }`,
+  )
+  const { stdout } = await run(process.execPath, [cli, "build", "--ssr", "--root", root])
+  const { serverDirectory, buildRevision } = JSON.parse(stdout)
+  const renderer = await openSiteSsr(join(root, serverDirectory), buildRevision)
+  const unchanged = renderer("/guide/read/", false)
+  assert.ok(unchanged)
+  assert.match(unchanged, /data-preference="full"/)
+  assert.equal(renderer("/missing/", false), undefined)
+  const staticHtml = await readFile(join(root, "dist/site/guide/read/index.html"), "utf8")
+  assert.match(staticHtml, /data-preference="full"/)
+  assert.doesNotMatch(staticHtml, /data-docs-context-snapshot/)
+  const { createPersistenceRuntime } = await import("@docs-sdk-dev/core/context")
+  const { createCookiePersistenceAdapter } = await import("@docs-sdk-dev/web/persistence")
+  let cookie = ""
+  const persistence = createPersistenceRuntime({
+    projectId: "test.site.preferences",
+    adapters: [
+      createCookiePersistenceAdapter({
+        readCookie: () => "",
+        writeCookie: (value) => {
+          cookie = value.split(";")[0]!
+        },
+      }),
+    ],
+  })
+  persistence.bind({ id: "density", policy: "cookie", validate: (value) => value }).set("compact")
+  assert.ok(cookie)
+  persistence.dispose()
+
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(() => server.close())
+  const path = server.url + "handbook/guide/read/"
+  const [personal, anonymous, explicit, corrupted] = await Promise.all([
+    fetch(path, { headers: { cookie } }),
+    fetch(path),
+    fetch(path + "?ctx.density=full&ctx.layout=columns", { headers: { cookie } }),
+    fetch(path, { headers: { cookie: cookie.replace(/=.*/, "=%zz") } }),
+  ])
+  for (const response of [personal, anonymous, explicit, corrupted]) {
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get("cache-control"), "private, no-store")
+    assert.match(response.headers.get("vary") ?? "", /\bCookie\b/)
+    assert.equal(response.headers.get("set-cookie"), null)
+  }
+  const html = await personal.text()
+  assert.match(html, /data-preference="compact"/)
+  assert.match(html, /data-docs-context-snapshot=/)
+  assert.match(html, /rel="canonical" href="https:\/\/example\.com\/handbook\/guide\/read\/"/)
+  for (const response of [anonymous, explicit, corrupted]) {
+    const result = await response.text()
+    assert.match(result, /data-preference="full"/)
+    assert.match(result, /data-reading-layout="stack"/)
+  }
+  assert.match(
+    await (await fetch(path, { headers: { cookie } })).text(),
+    /data-preference="compact"/,
+  )
 })

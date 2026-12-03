@@ -5,6 +5,8 @@ import {
   defineContext,
   readingContext,
   type ReadingPreferences,
+  type PersistenceAdapter,
+  type PersistenceMigration,
   type Context,
   type EntityInput,
   type EntityVariant,
@@ -78,6 +80,11 @@ export interface Extension {
   views?: readonly ProjectViewDefinition[]
   outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & { id: string })[]
   contexts?: readonly ProjectContext[]
+  /** Runtime adapters for hosts using this registry directly. */
+  persistenceAdapters?: readonly PersistenceAdapter[]
+  persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>
+  /** Root-relative or package entry modules loaded by the standalone Site host. */
+  persistenceModules?: readonly string[]
   metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[]
   ogTemplates?: readonly import("./og.js").OgTemplateDefinition[]
   ogRenderers?: readonly import("./og.js").OgRendererDefinition[]
@@ -260,6 +267,23 @@ export function createRegistry<const E extends readonly Extension[]>({
   extensions.forEach(visit)
   const ordered = [...installed.values()]
   const dimensions = Object.create(null) as Record<string, ReadingPreferences[string]>
+  const persistenceAdapters = new Map<string, PersistenceAdapter>()
+  const persistenceMigrations: Record<string, PersistenceMigration> = Object.create(null)
+  for (const extension of ordered) {
+    for (const adapter of extension.persistenceAdapters ?? []) {
+      if (
+        persistenceAdapters.has(adapter.id) ||
+        ["local", "session", "cookie", "memory"].includes(adapter.id)
+      )
+        fail(`Conflicting persistence adapter ${adapter.id}.`, extension)
+      persistenceAdapters.set(adapter.id, adapter)
+    }
+    for (const [id, migrate] of Object.entries(extension.persistenceMigrations ?? {})) {
+      if (!id.trim() || typeof migrate !== "function" || Object.hasOwn(persistenceMigrations, id))
+        fail(`Invalid or duplicate persistence migration ${id}.`, extension)
+      persistenceMigrations[id] = migrate
+    }
+  }
   const operations = ordered.flatMap((e) => e.operations ?? [])
   if (new Set(operations.map((o) => o.id)).size !== operations.length)
     fail("Duplicate extension operation ID.")
@@ -430,11 +454,24 @@ export function createRegistry<const E extends readonly Extension[]>({
       contexts: e.contexts.flatMap((context) => context.keys.map((key) => key.id)),
     }),
     ...(e.metadata?.length && { metadata: e.metadata.length }),
+    ...(e.persistenceAdapters?.length && {
+      persistenceAdapters: e.persistenceAdapters.map(({ id }) => id),
+    }),
+    ...(e.persistenceMigrations && {
+      persistenceMigrations: Object.keys(e.persistenceMigrations).sort(),
+    }),
     ...(e.ogTemplates?.length && { ogTemplates: e.ogTemplates.map(({ id }) => id) }),
     ...(e.ogRenderers?.length && { ogRenderers: e.ogRenderers.map(({ id }) => id) }),
   }))
   return {
     descriptor,
+    persistence: {
+      adapters: [...persistenceAdapters.values()] as Extract<
+        Registered<E[number], "persistenceAdapters">,
+        PersistenceAdapter
+      >[],
+      migrations: persistenceMigrations,
+    },
     content,
     projections,
     components,

@@ -61,6 +61,62 @@ const virtualNativePages = "virtual:docs-native-pages"
 const virtualNativeRenderer = "virtual:docs-native-renderer"
 const virtualNativeClient = "virtual:docs-native-client"
 const virtualNativeLoaders = "virtual:docs-native-loaders"
+const virtualPersistence = "virtual:docs-persistence"
+
+function persistencePlugin(entries: readonly string[]): Plugin {
+  const virtual = "\0" + virtualPersistence
+  const sources = entries.map((entry) => (entry.startsWith("./") ? "/" + entry.slice(2) : entry))
+  return {
+    name: "docs-sdk-persistence",
+    async resolveId(source, importer) {
+      if (source === virtualPersistence) return virtual
+      if (importer !== virtual || source.startsWith("/") || !sources.includes(source)) return
+      const entry = await this.resolve(
+        source,
+        join(this.environment.getTopLevelConfig().root, "package.json"),
+        { skipSelf: true },
+      )
+      if (!entry || entry.external)
+        throw new DocsError("DOCS_SITE_INVALID", `Cannot bundle persistence module ${source}.`)
+      return entry
+    },
+    load(id) {
+      if (id !== virtual) return
+      if (!sources.length) return "export const loadPersistenceModules = undefined"
+      const imports = sources.map((source) => `import(${JSON.stringify(source)})`).join(", ")
+      return `export const loadPersistenceModules = async () => {
+        const adapters = new Map()
+        const migrations = Object.create(null)
+        const modules = await Promise.allSettled([${imports}])
+        for (const module of modules) {
+          if (module.status === "rejected") {
+            console.warn("Could not load a Docs SDK persistence module.", module.reason)
+            continue
+          }
+          const declaration = module.value.default
+          for (const adapter of Array.isArray(declaration?.adapters) ? declaration.adapters : []) {
+            if (typeof adapter?.id !== "string" || !adapter.id.trim() ||
+                adapter.id === "memory" || adapters.has(adapter.id) ||
+                typeof adapter.read !== "function" || typeof adapter.write !== "function" ||
+                typeof adapter.remove !== "function") {
+              console.warn("Invalid or duplicate Docs SDK persistence adapter.", adapter?.id)
+              continue
+            }
+            adapters.set(adapter.id, adapter)
+          }
+          for (const [id, migrate] of Object.entries(declaration?.migrations ?? {})) {
+            if (!id.trim() || typeof migrate !== "function" || Object.hasOwn(migrations, id)) {
+              console.warn("Invalid or duplicate Docs SDK persistence migration.", id)
+              continue
+            }
+            migrations[id] = migrate
+          }
+        }
+        return { adapters: Array.from(adapters.values()), migrations }
+      }`
+    },
+  }
+}
 
 type NativeModule = [module: string, interactive: boolean]
 
@@ -729,6 +785,7 @@ export async function buildSite(
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: ComponentModules
     nativePages?: readonly NativeModule[]
+    persistenceModules?: readonly string[]
     theme?: string
     themePackage?: string
     themeClientPackage?: string
@@ -794,6 +851,7 @@ export async function buildSite(
         exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
         components: Object.entries(options.components ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
         nativePages,
+        persistenceModules: options.persistenceModules,
         compilers: compilers.map((compiler) => [compiler.framework, compiler.revision]),
       }),
     )
@@ -865,6 +923,7 @@ export async function buildSite(
         nativePagePlugin(nativePages, "server"),
         solid({ ...solidOptions, ssr: hydrateNative }),
         themePlugin(options.theme, options.themePackage, false, options.local),
+        persistencePlugin(options.persistenceModules ?? []),
         mathPlugin(!!options.math),
         modulesPlugin(modules, captured, staged),
       ],
@@ -895,6 +954,7 @@ export async function buildSite(
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
         themePlugin(undefined, options.themeClientPackage, true, options.local),
+        persistencePlugin(options.persistenceModules ?? []),
         modulesPlugin(modules, captured, staged),
       ],
       build: {
@@ -981,7 +1041,11 @@ export async function buildSite(
         await mkdir(temporary, { recursive: true })
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
-        if (options.themePackage || options.themeClientPackage)
+        if (
+          options.themePackage ||
+          options.themeClientPackage ||
+          options.persistenceModules?.length
+        )
           await includePackageManifests(modules)
         const recorded = Object.fromEntries(
           await Promise.all(

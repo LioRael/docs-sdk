@@ -143,6 +143,8 @@ Serializable policy for a selected view.
 
 ### ReadingPreferences
 
+### RegisteredDimension
+
 ### RelationQuery
 
 ### Resolution
@@ -224,6 +226,10 @@ Classify a resolved link for rendering. URL acceptance and sanitization belong t
 The subheading of a result that shares the most words with a query, as search results point at it: whole words
 count fully, and indexed words starting with a query word of four or more letters count half. None if nothing is shared.
 
+### createDimensionInspector
+
+Read-only context inspection also serves pinned hosts that do not own any mutable selection state.
+
 ### createEditions
 
 ### createNavigation
@@ -280,6 +286,10 @@ source revisions, so any edit to a file would change every entity it defines. Da
 whether a fact or a section's content changed. `changedFiles` explains causes: the changed files a variant's
 provenance names, before or after. An empty cause list means the change came from code the index cannot attribute,
 such as a helper the project definition imports.
+
+### dimensionPersistenceBinding
+
+Address a Context key explicitly bound to this Dimension's semantic selection.
 
 ### doc
 
