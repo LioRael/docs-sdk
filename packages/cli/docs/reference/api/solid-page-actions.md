@@ -8,7 +8,6 @@ Import from `@docs-sdk-dev/solid/page-actions`. Inspect the installed entry’s 
 
 ### pageActionsTheme
 
-Page actions under each page's title: Copy page copies its published Markdown, and Open in ChatGPT or Claude asks
-that assistant to read it. The default theme offers none; compose this into a project theme to offer them:
-`defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })`. A page with access rules offers
-no actions, so its address never reaches an assistant.
+Opt-in page actions for copying published Markdown or opening it in ChatGPT or Claude.
+Choose `placement: "outline"` to add them to the default Site theme’s desktop outline actions.
+Pages with access rules omit these actions.

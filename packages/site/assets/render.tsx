@@ -659,6 +659,7 @@ function defaultHtmlPage(
   const Header = theme.Header ?? fallback,
     Sidebar = theme.Sidebar ?? fallback
   const Outline = theme.Outline ?? fallback,
+    OutlineActions = theme.OutlineActions ?? fallback,
     Footer = theme.Footer ?? fallback
   const ArticleHeader = theme.ArticleHeader ?? fallback,
     Pagination = theme.Pagination ?? fallback
@@ -1552,44 +1553,46 @@ function defaultHtmlPage(
                 </nav>
               )}
               <div class="outline-actions">
-                {markdownHref && (
-                  <a href={markdownHref} target="_blank" rel="noreferrer">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <path d="M7 17 17 7M7 7h10v10" />
-                    </svg>
-                    {labels.openAsMarkdown}
-                  </a>
-                )}
-                {edit && (
-                  <a class="edit" href={edit}>
-                    {labels.editPage}
-                  </a>
-                )}
-                {outline.length > 1 && (
-                  <a class="back-to-top" href="#">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="m8 12 4-4 4 4m-4-4v8" />
-                    </svg>
-                    {labels.backToTop}
-                  </a>
-                )}
+                <OutlineActions {...region}>
+                  {markdownHref && (
+                    <a href={markdownHref} target="_blank" rel="noreferrer">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 17 17 7M7 7h10v10" />
+                      </svg>
+                      {labels.openAsMarkdown}
+                    </a>
+                  )}
+                  {edit && (
+                    <a class="edit" href={edit}>
+                      {labels.editPage}
+                    </a>
+                  )}
+                  {outline.length > 1 && (
+                    <a class="back-to-top" href="#">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="m8 12 4-4 4 4m-4-4v8" />
+                      </svg>
+                      {labels.backToTop}
+                    </a>
+                  )}
+                </OutlineActions>
               </div>
             </aside>
           </div>

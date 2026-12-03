@@ -4,7 +4,7 @@ import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 
 export type RegionName =
-  "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination"
+  "Header" | "Sidebar" | "Outline" | "OutlineActions" | "Footer" | "ArticleHeader" | "Pagination"
 type AccessRegionName =
   "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
@@ -160,6 +160,7 @@ const regionNames: readonly RegionName[] = [
   "Header",
   "Sidebar",
   "Outline",
+  "OutlineActions",
   "Footer",
   "ArticleHeader",
   "Pagination",

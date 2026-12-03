@@ -36,7 +36,7 @@ import "@docs-sdk-dev/solid/page-actions.css"
 export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
 ```
 
-页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主可以用 `@docs-sdk-dev/web/page-actions` 中的 `pageActions` 和 `copyPageMarkdown` 构建相同的操作。
+页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。在默认 Site 主题中，设置 `placement: "outline"` 可将它们放到桌面端页内目录下方，与已有操作一起显示。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主可以用 `@docs-sdk-dev/web/page-actions` 中的 `pageActions` 和 `copyPageMarkdown` 构建相同的操作。
 
 ## 添加公告横幅
 

@@ -22,7 +22,7 @@ docs context --package @docs-sdk-dev/cli --export installation --from .
 
 ## 将页面交给助手
 
-站点主题组合了[页面操作](../site/appearance.md#添加页面操作)时，页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制操作取得页面发布后的 Markdown。助手链接会请助手从站点读取该 Markdown。也可直接给出 `/content/<route>index.md` 下的页面 Markdown，或用 `llms.txt` 提供整站入口。
+站点主题组合了[页面操作](../site/appearance.md#添加页面操作)时，页面标题下或页内目录下方会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制操作取得页面发布后的 Markdown。助手链接会请助手从站点读取该 Markdown。也可直接给出 `/content/<route>index.md` 下的页面 Markdown，或用 `llms.txt` 提供整站入口。
 
 ## 连接 Agent 客户端
 
