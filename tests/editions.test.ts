@@ -84,14 +84,18 @@ test("edition folders publish editions of one document at named URLs, in the pro
       "utf8",
     )
     assert.match(french, /<html lang="fr"(?: |>)/)
-    assert.match(french, /<p class="scope">Outil<\/p>/, "a French page names its section in French")
-    assert.match(french, /<div class="nav-group"[^>]*><p>Outil<\/p>/)
+    assert.doesNotMatch(french, /<p class="scope">/)
+    assert.match(
+      french,
+      /<div class="nav-group"[^>]*><p>Outil<\/p>/,
+      "the French sidebar retains the localized group",
+    )
     assert.match(
       await readFile(
         resolve(root, "dist/site/tool/version/v2/locale/en/install/index.html"),
         "utf8",
       ),
-      /<p class="scope">Tool<\/p>/,
+      /<div class="nav-group"[^>]*><p>Tool<\/p>/,
     )
     assert.match(
       french,

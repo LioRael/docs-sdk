@@ -66,12 +66,7 @@ test("the brand menu uses keyboard navigation and follows the current product th
   const rail = page.locator(".nav-desktop")
   await expect(rail.getByRole("paragraph").filter({ hasText: /^Connect content$/ })).toBeVisible()
   await expect(rail.getByRole("paragraph").filter({ hasText: /^Customize$/ })).toBeVisible()
-  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
-  await expect(breadcrumb.getByRole("link", { name: "Docs Framework" })).toHaveAttribute(
-    "href",
-    "/framework/overview/",
-  )
-  await expect(breadcrumb.getByText("Connect content", { exact: true })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0)
   await page.goBack()
   await expect(sections.getByRole("link", { name: "Overview" })).toHaveAttribute(
     "aria-current",

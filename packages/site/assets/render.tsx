@@ -698,8 +698,8 @@ function defaultHtmlPage(
         </details>
       </div>
     )
-  const breadcrumbs = products
-    ? products.breadcrumbs
+  const breadcrumbs = uiSdk
+    ? []
     : sidebarView
       ? sidebarView.breadcrumbs
           .slice(0, -1)
@@ -1147,7 +1147,7 @@ function defaultHtmlPage(
           </header>
         ) : (
           <Heading>
-            {(fumadocs || sidebarView || products) && breadcrumbs.length > 0 && (
+            {breadcrumbs.length > 0 && (
               <Breadcrumb.Root class="scope-path" aria-label={labels.breadcrumb}>
                 <Breadcrumb.List>
                   {breadcrumbs.map((node, index) => (
@@ -1177,9 +1177,7 @@ function defaultHtmlPage(
                 </Breadcrumb.List>
               </Breadcrumb.Root>
             )}
-            {!fumadocs && scope && (!uiSdk || editions.dimensions.length > 0) && (
-              <p class="scope">{scope}</p>
-            )}
+            {!uiSdk && !fumadocs && scope && <p class="scope">{scope}</p>}
             {uiSdk ? (
               <div class={docsChrome.articleTitle.className}>
                 <h1>{document.title}</h1>
