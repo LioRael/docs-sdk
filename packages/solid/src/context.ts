@@ -2,6 +2,7 @@ import { dynamic } from "@solidjs/web"
 import type { EditionPart } from "@docs-sdk-dev/core/reader"
 
 export { createDimensionBehavior } from "@docs-sdk-dev/web/dimension"
+export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 
 const Link = dynamic(() => "a" as const)
 const Text = dynamic(() => "span" as const)

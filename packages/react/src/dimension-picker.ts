@@ -1,9 +1,24 @@
 "use client"
 
-import { createElement, useMemo, type ReactNode } from "react"
-import { Select, SelectContent, SelectList, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
-import type { EditionSwitcher, EditionText } from "@docs-sdk-dev/core/reader"
-import { createDimensionSelectModel, editionSelectChoices, navigateToEdition, type DimensionSelectChoice } from "@docs-sdk-dev/web/dimension"
+import { createElement, useMemo, useSyncExternalStore, type ReactNode } from "react"
+import { Select, SelectContent, SelectItem, SelectList, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
+import type { ContentScope } from "@docs-sdk-dev/core"
+import type { ContextController } from "@docs-sdk-dev/core/context"
+import { englishEditionText, type EditionSwitcher, type EditionText, type Manifest } from "@docs-sdk-dev/core/reader"
+import { contextDimensionChoices, createDimensionBehavior, createDimensionSelectModel, editionSelectChoices, navigateToEdition,
+  type DimensionSelectChoice } from "@docs-sdk-dev/web/dimension"
+import { useBoundContext } from "./context.js"
+import { DimensionSwitcher } from "./dimension-switcher.js"
+import { useContextValue } from "./runtime.js"
+
+export { createDimensionBehavior, createDimensionSelectModel, editionSelectChoices, navigateToEdition, type DimensionSelectChoice } from "@docs-sdk-dev/web/dimension"
+export { DimensionSwitcher } from "./dimension-switcher.js"
+
+type DimensionBehavior = ReturnType<typeof createDimensionBehavior>
+
+export function useDimensionBehavior(manifest: Manifest) {
+  return useMemo(() => createDimensionBehavior(manifest), [manifest])
+}
 
 export function DimensionSelect({ label, choices, select }: {
   label: string
@@ -30,3 +45,64 @@ export function DimensionPicker({ dimension, label, text, navigate }: {
     label, choices, select: value => navigateToEdition(dimension, value, navigate),
   })
 }
+
+export function DocumentDimensionPicker({ behavior, document, dimension, label, text = englishEditionText, navigate }: {
+  behavior: DimensionBehavior
+  document: Manifest["documents"][number]
+  dimension: string
+  label?: string
+  text?: EditionText
+  navigate(route: string): void
+}): ReactNode {
+  const revision = useSyncExternalStore(behavior.subscribe, behavior.revision, behavior.revision)
+  const choices = useMemo(() => behavior.pickerChoices(document, dimension, text), [behavior, document, dimension, text, revision])
+  if (!choices.length) return null
+  return createElement(DimensionSelect, { label: label ?? text.dimension(dimension), choices,
+    select: value => { behavior.select(document, dimension, value, navigate) } })
+}
+
+type ContextDimensionProps = {
+  name: string
+  label: string
+  valueLabel?(value: string): string
+}
+
+export function ContextDimensionPicker({ context, name, label, valueLabel, initialValue }: ContextDimensionProps & {
+  context: ContextController
+  initialValue: string
+}): ReactNode {
+  const value = useContextValue(context, name, initialValue)
+  const choices = contextDimensionChoices(context, name, value, valueLabel)
+  if (!choices.length) return null
+  return createElement(DimensionSelect, { label, choices, select: value => context.set(name, value) })
+}
+
+export function BoundDimensionPicker({ grant, scope, fallback, initialValue, ...props }: ContextDimensionProps & {
+  grant: string
+  scope?: ContentScope
+  initialValue: string
+  fallback?: ReactNode
+}): ReactNode {
+  const context = useBoundContext(grant, scope)
+  return context?.canSet?.(props.name) ? createElement(ContextDimensionPicker, { context, initialValue, ...props }) : fallback
+}
+
+export const DimensionSelectParts: {
+  Root: typeof Select
+  Trigger: typeof SelectTrigger
+  Value: typeof SelectValue
+  Content: typeof SelectContent
+  Options: typeof SelectList
+  Option: typeof SelectItem
+} = { Root: Select, Trigger: SelectTrigger, Value: SelectValue, Content: SelectContent, Options: SelectList, Option: SelectItem }
+
+export const Dimension: {
+  Picker: typeof DimensionPicker
+  Select: typeof DimensionSelect
+  DocumentPicker: typeof DocumentDimensionPicker
+  ContextPicker: typeof ContextDimensionPicker
+  BoundPicker: typeof BoundDimensionPicker
+  Switcher: typeof DimensionSwitcher
+  Parts: typeof DimensionSelectParts
+} = { Picker: DimensionPicker, Select: DimensionSelect, DocumentPicker: DocumentDimensionPicker, ContextPicker: ContextDimensionPicker,
+  BoundPicker: BoundDimensionPicker, Switcher: DimensionSwitcher, Parts: DimensionSelectParts }

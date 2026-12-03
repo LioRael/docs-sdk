@@ -291,6 +291,7 @@ export function createDimensionRuntime<D extends Edition>(publication: Dimension
     persistence: axis.persistence, validate: value => value === null || typeof value === "string" && axis.values.includes(value)
   })), { storage })
   const listeners = new Set<() => void>()
+  let revision = 0
   function inspect(identity: Identity, input: DimensionRequest = {}) {
     const definitions = registry.definitions(identity)
     const remembered = Object.fromEntries(definitions.flatMap(axis => {
@@ -302,6 +303,7 @@ export function createDimensionRuntime<D extends Edition>(publication: Dimension
   }
   return {
     registry, inspect,
+    revision: () => revision,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
     select(identity: Identity, name: string, value: string | undefined, input: DimensionRequest = {}) {
       const axis = registry.definitions(identity).find(axis => axis.name === name)
@@ -312,6 +314,7 @@ export function createDimensionRuntime<D extends Edition>(publication: Dimension
       if (selections.get(axis.id) === (value ?? null)) return
       if (value === undefined) selections.reset(axis.id)
       else selections.set(axis.id, value)
+      revision++
       for (const listener of listeners) listener()
     },
     choices(identity: Identity, name: string, input: DimensionRequest = {}) {

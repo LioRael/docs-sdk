@@ -1,7 +1,8 @@
 import { dynamic, type JSX } from "@solidjs/web"
 import type { NavigationPlacement } from "@docs-sdk-dev/core/reader"
 import { createNavigationBehavior, visibleNavigationSiblings } from "@docs-sdk-dev/web/navigation"
-export { createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/web/navigation"
+export { createNavigationBehavior, createNavigationTreeModel, navigationWindow, resolveNavigationState,
+  visibleNavigationSiblings, type NavigationTreeInput } from "@docs-sdk-dev/web/navigation"
 
 const List = dynamic(() => "ul" as const)
 const Item = dynamic(() => "li" as const)
