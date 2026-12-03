@@ -116,7 +116,7 @@ export function createAnchorNavigationBehavior(options: {
           new win.HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }),
         )
       }
-      scroll(element, { focus: true })
+      if (element.getClientRects().length) scroll(element, { focus: true })
       options.navigated?.(anchor)
       return true
     },

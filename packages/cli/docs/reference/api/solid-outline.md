@@ -64,6 +64,7 @@ export declare function createScrollSpyBehavior(options: {
     target?(anchor: string): Element | null;
     signal?: AbortSignal;
     observeChanges?: boolean;
+    onRefresh?(): void;
     onChange?(anchor: string | undefined): void;
 }): {
     refresh: () => void;

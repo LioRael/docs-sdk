@@ -15,6 +15,7 @@ export function createScrollSpyBehavior(options: {
   target?(anchor: string): Element | null
   signal?: AbortSignal
   observeChanges?: boolean
+  onRefresh?(): void
   onChange?(anchor: string | undefined): void
 }) {
   const { surface, scrollRoot } = options
@@ -86,6 +87,7 @@ export function createScrollSpyBehavior(options: {
       activeAnchor = undefined
       options.onChange?.(undefined)
     }
+    options.onRefresh?.()
     schedule()
   }
   // Switching tabs or opening a disclosure changes heading visibility without moving the scroll root.
@@ -99,7 +101,10 @@ export function createScrollSpyBehavior(options: {
       )
     )
       refresh()
-    else schedule()
+    else {
+      options.onRefresh?.()
+      schedule()
+    }
   })
   const resize = win.ResizeObserver && new win.ResizeObserver(schedule)
   function destroy() {
@@ -182,17 +187,39 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
       )
     },
   })
+  const win = surface.ownerDocument.defaultView!
+  let handlingClick = false
+  let pending = fragmentAnchor(win.location.hash)
+  if (pending && !scrollRoot && target(pending)) pending = undefined
+  function restoreFragment() {
+    if (!pending) return
+    const element = target(pending)
+    if (!element || surface.ownerDocument.getElementById(pending) !== element) return
+    if (!element.getClientRects().length) return
+    anchors.open(pending)
+    pending = undefined
+  }
+  win.addEventListener(
+    "hashchange",
+    () => {
+      if (handlingClick) return
+      pending = fragmentAnchor(win.location.hash)
+      if (pending && !scrollRoot && target(pending)) pending = undefined
+      restoreFragment()
+    },
+    { signal },
+  )
   const spy = createScrollSpyBehavior({
     surface,
     scrollRoot,
     target,
     signal,
     observeChanges: true,
+    onRefresh: restoreFragment,
     onChange: options.onChange,
     links: () =>
       Array.from(surface.querySelectorAll<HTMLAnchorElement>(outlineLinkSelector)).filter(owns),
   })
-  const win = surface.ownerDocument.defaultView!
   surface.addEventListener(
     "click",
     (event) => {
@@ -211,7 +238,19 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
       )
         return
       const id = fragmentAnchor(link.hash)
-      if (id && (!target(id) || anchors.openLocalFragment(link.hash))) event.preventDefault()
+      if (!id) return
+      const element = target(id)
+      if (!element) {
+        event.preventDefault()
+        return
+      }
+      if (!element.getClientRects().length) pending = id
+      handlingClick = true
+      try {
+        if (anchors.openLocalFragment(link.hash)) event.preventDefault()
+      } finally {
+        handlingClick = false
+      }
     },
     { signal },
   )

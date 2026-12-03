@@ -170,7 +170,9 @@ test("a bound React document resolves async Markdown anchors in two instances", 
         body: '<!doctype html><main></main><script type="module" src="/app.js"></script>',
       }),
     )
-    await page.goto(origin)
+    await page.goto(origin + "/#right%3Anotes")
+    const rightPane = page.locator("[data-docs-scroll-root]").nth(1)
+    await expect.poll(() => rightPane.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
     await expect(page.locator('[id="left:installation"]')).toBeAttached()
     await expect(page.locator('[id="right:installation"]')).toBeAttached()
     const link = (side: string, name: string) =>
