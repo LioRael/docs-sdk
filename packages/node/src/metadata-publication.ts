@@ -111,7 +111,8 @@ export async function prepareMetadata({
   }
   function imageUrl(value: string, source: string) {
     if (/^https?:\/\//i.test(value)) {
-      const url = new URL(value)
+      const url = URL.parse(value)
+      if (!url || url.username || url.password) return
       if (!site.root || url.origin !== new URL(site.root).origin) return url.href
       const mount = new URL(site.root).pathname.replace(/\/$/, "")
       if (mount && !url.pathname.startsWith(mount + "/")) return

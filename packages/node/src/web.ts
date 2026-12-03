@@ -112,10 +112,16 @@ export function siteRoot(url: string) {
       { field: "site.url" },
     )
   }
-  if ((base.protocol !== "https:" && base.protocol !== "http:") || base.search || base.hash)
+  if (
+    (base.protocol !== "https:" && base.protocol !== "http:") ||
+    base.search ||
+    base.hash ||
+    base.username ||
+    base.password
+  )
     throw new DocsError(
       "DOCS_SITE_INVALID",
-      "site.url must be an http or https URL without a query or fragment.",
+      "site.url must be an http or https URL without credentials, a query, or a fragment.",
       { field: "site.url" },
     )
   if (
@@ -436,7 +442,7 @@ export function siteImage(
   } catch {
     url = undefined
   }
-  if (!url || !/^https?:$/.test(url.protocol))
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password)
     fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
   return image
 }
