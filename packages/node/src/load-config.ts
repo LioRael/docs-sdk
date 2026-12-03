@@ -32,6 +32,7 @@ import type { SourceCollection, SourceContext, SourceInstance } from "@docs-sdk-
 import {
   DocsError,
   resolveTemplateDefinition,
+  isPackageModuleSpecifier,
   documentDimensions,
   routeStyle,
   urlPolicy,
@@ -47,6 +48,7 @@ import {
   type ProviderReceipt,
 } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
+import { digest } from "./digest.js"
 import { accessRules, validateAccessRules, type AccessRules } from "@docs-sdk-dev/core/access"
 
 type Compilation = ReturnType<typeof createCompiler>
@@ -422,12 +424,25 @@ export async function loadConfig(
   const packagedRevisions = new Map<TemplateDefinition<any>, string>()
   for (const extension of extensionList)
     for (const template of extension.templates ?? []) {
+      const location = template.source
       if (
-        template.source &&
-        /^@[^/]+\/[^/]+$/.test(template.source) &&
-        !packagedRevisions.has(template)
+        template.revision ||
+        !location ||
+        !isPackageModuleSpecifier(location) ||
+        packagedRevisions.has(template)
       )
-        packagedRevisions.set(template, extension.id + "@" + extension.version)
+        continue
+      const scoped = location.startsWith("@")
+      const packageName = location
+        .split("/")
+        .slice(0, scoped ? 2 : 1)
+        .join("/")
+      const installed = readDeclaration?.("/node_modules/" + packageName + "/package.json")
+      if (installed || scoped)
+        packagedRevisions.set(
+          template,
+          digest(JSON.stringify([extension.id, extension.version, installed?.revision])),
+        )
     }
   const resolvedTemplates = new Map<TemplateDefinition<any>, Template<any>>()
   const resolvingTemplates = new Set<TemplateDefinition<any>>()

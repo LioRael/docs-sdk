@@ -10,6 +10,7 @@ import {
   createSearchRecordBuilder,
   createSemanticIndexBuilder,
   isProviderAssetPath,
+  hasPackageIslands,
   searchRecords,
   indexSearchRecords,
   DocsError,
@@ -83,7 +84,7 @@ function nativeLocalInputs(snapshot: Snapshot) {
 }
 
 function nativeInputRevisions(snapshot: Snapshot, documents: readonly Document[]) {
-  if (documents.some((document) => document.nativeView))
+  if (documents.some((document) => document.nativeView || hasPackageIslands(document)))
     return Object.fromEntries(
       nativeLocalInputs(snapshot).map(([path, file]) => [path, file.revision]),
     )
@@ -257,6 +258,7 @@ function ordinaryWebPublication(
       titles,
     )
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
+  if (definition.registry) manifest.extensions = definition.registry.descriptor
   return {
     manifest,
     documents,
@@ -318,7 +320,7 @@ export async function verifyNativeWebInputs(root: string, publication: NativeWeb
     ),
     ...(publication.protectedNativeModules ?? []),
   ])
-  if (!modules.size) return
+  if (!modules.size && !publication.nativeInputs) return
   const current = await captureExpected(root)
   const rootPath = await realpath(root)
   const stale = (source: string) =>

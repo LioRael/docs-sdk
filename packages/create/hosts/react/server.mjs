@@ -7,6 +7,7 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createDocumentPresenter } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
+import { hasPackageIslands } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -44,6 +45,11 @@ async function openRuntime() {
     [".webp", "image/webp"],
     [".avif", "image/avif"],
   ])
+  const packageBindings = documents.some(hasPackageIslands)
+    ? await import(
+        new URL(".docs-sdk/package-islands.mjs?revision=" + manifest.buildRevision, import.meta.url)
+      )
+    : undefined
   const assets = new Map()
   const bundleDirectory = new URL(`.docs-sdk/react/${manifest.buildRevision}/`, import.meta.url)
   const views = JSON.parse(await readFile(new URL("views.json", bundleDirectory), "utf8"))
@@ -103,6 +109,8 @@ async function openRuntime() {
     const native = view && (await import(new URL("server/" + view.server, bundleDirectory)))
     const page = { ...present(document), document, context: contexts?.[document.key] }
     const activate = !view || document.nativeView.interactive
+    const packageIslands = hasPackageIslands(document)
+    const packageOnly = !activate && packageIslands
     const publicDocument = view
       ? {
           ...document,
@@ -137,12 +145,18 @@ async function openRuntime() {
             : [],
         }
       : document
-    const pageData = activate
-      ? JSON.stringify({
+    const clientData = activate
+      ? {
           page: { ...page, document: publicDocument },
           nativeChunk: view?.client,
-        }).replaceAll("<", "\\u003c")
-      : undefined
+          packageIslands,
+        }
+      : packageOnly
+        ? {
+            packageOnly: { context: page.context, edition: document.identity.dimensions },
+          }
+        : undefined
+    const pageData = clientData && JSON.stringify(clientData).replaceAll("<", "\\u003c")
     const markup = renderToString(
       createElement(
         "html",
@@ -170,15 +184,20 @@ async function openRuntime() {
             { id: "docs-root" },
             createElement(Page, {
               page: { ...page, native, document: activate ? publicDocument : document },
+              islands: packageOnly
+                ? createElement("span", { hidden: true, "data-docs-package-root": "" })
+                : packageIslands
+                  ? createElement(packageBindings.PackageIslands)
+                  : undefined,
             }),
           ),
-          activate &&
+          pageData &&
             createElement("script", {
               id: "docs-page-data",
               type: "application/json",
               dangerouslySetInnerHTML: { __html: pageData },
             }),
-          activate && createElement("script", { type: "module", src: "/_docs/client.js" }),
+          pageData && createElement("script", { type: "module", src: "/_docs/client.js" }),
           dev && createElement("script", { src: "/_docs/reload.js", defer: true }),
         ),
       ),

@@ -23,7 +23,7 @@ export async function testInstalledExtension({
   await writeFile(
     join(author, "package.json"),
     JSON.stringify({
-      name: "@docs-sdk-test/release-notes",
+      name: "docs-sdk-test-release-notes",
       version: "1.2.0",
       type: "module",
       files: ["dist"],
@@ -49,12 +49,12 @@ export async function testInstalledExtension({
     const marker = process.env.DOCS_PACK_EXTENSION_MARKER
     if (marker) writeFileSync(marker, "trusted build activation")
     export const baseTemplate = defineTemplate<{ release: string }>({
-      id: "release-base", source: "@docs-sdk-test/release-notes",
+      id: "release-base", source: "docs-sdk-test-release-notes",
       sections: { release: ({ data }) => "Release " + data.release },
     })
     const releaseBadge = defineComponent({
       name: "ReleaseBadge",
-      web: source.packageModule("@docs-sdk-test/release-notes/client"),
+      web: source.packageModule("docs-sdk-test-release-notes/client"),
       activation: "interaction",
       markdown: ({ children }) => children,
     })
@@ -106,7 +106,7 @@ export async function testInstalledExtension({
   const local = join(consumer, "content/pages/local.template.ts")
   const localPage = join(consumer, "content/pages/local-release.doc.json")
   const starter = "# Installed consumer\n"
-  const activation = 'import { releaseNotes } from "@docs-sdk-test/release-notes"\n'
+  const activation = 'import { releaseNotes } from "docs-sdk-test-release-notes"\n'
   for (const directory of ["content/pages", "content/extensions"])
     await mkdir(join(consumer, directory), { recursive: true })
   await writeFile(page, starter)
@@ -125,7 +125,7 @@ export async function testInstalledExtension({
       local,
       `
       import { defineTemplate } from "@docs-sdk-dev/core/authoring"
-      import { baseTemplate } from "@docs-sdk-test/release-notes"
+      import { baseTemplate } from "docs-sdk-test-release-notes"
       export default defineTemplate({ extends: baseTemplate, sections: { install: "Use the stable release." } })
     `,
     )

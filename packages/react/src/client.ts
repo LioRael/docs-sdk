@@ -8,10 +8,11 @@ export {
   useContextValue,
 } from "./runtime.js"
 export { CopyButton, CopyCode } from "./copy.js"
-export { ScrollSpy, useIslands } from "./reading.js"
+export { RegisteredIslands, ScrollSpy, useIslands } from "./reading.js"
 export {
   activateContentIsland,
   createIslandLoader,
+  createComponentIslandLoader,
   defineIslandAdapter,
 } from "@docs-sdk-dev/web/islands"
 export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"

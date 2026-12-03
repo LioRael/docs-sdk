@@ -2,11 +2,13 @@ import { copyFile, mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
+import { writePackageIslands } from "@docs-sdk-dev/node"
 import { readNativeWebPublication } from "@docs-sdk-dev/node/internal/web-publication"
 
 export async function buildReact() {
   const publicationFile = ".docs-sdk/web-publication.json"
   const { manifest, documents } = await readNativeWebPublication(process.cwd(), publicationFile)
+  await writePackageIslands(process.cwd(), documents)
   const outdir = `.docs-sdk/react/${manifest.buildRevision}`
   const browser = resolve(outdir, "browser")
   const server = resolve(outdir, "server")

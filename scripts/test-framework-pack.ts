@@ -148,6 +148,7 @@ try {
       'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
     )
     const guide = join(project, "content/pages/guide")
+    await writeFile(join(guide, "package-counter.mdx"), "# Package counter\n\n<ReleaseCounter />\n")
     await writeFile(
       join(guide, "author.tsx"),
       `
@@ -195,13 +196,19 @@ try {
       ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])],
       project,
     )
-    assert.ok(build.includes(`"documents": ${framework === "react" ? 5 : 4}`))
+    assert.ok(build.includes(`"documents": ${framework === "react" ? 6 : 5}`))
     if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
       assert.match(
         await readFile(join(project, ".next/server/app/guide/release-notes.html"), "utf8"),
         /Includes the extension.s published release summary/,
       )
+      const packaged = await readFile(
+        join(project, ".next/server/app/guide/package-counter.html"),
+        "utf8",
+      )
+      assert.match(packaged, /Portable release counter/)
+      assert.match(packaged, /data-docs-island/)
       const native = await readFile(join(project, ".next/server/app/guide/author.html"), "utf8")
       assert.match(native, /data-packed-native="author"/)
       assert.match(native, /id="portable-body"/)
@@ -233,6 +240,9 @@ try {
           const generated = await fetch(origin + "/guide/release-notes/")
           assert.equal(generated.status, 200)
           assert.match(await generated.text(), /Includes the extension.s published release summary/)
+          const packaged = await fetch(origin + "/guide/package-counter/")
+          assert.equal(packaged.status, 200)
+          assert.match(await packaged.text(), /data-docs-island/)
           const page = await fetch(origin + "/guide/author/")
           assert.equal(page.status, 200)
           const native = await page.text()

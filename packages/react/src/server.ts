@@ -74,6 +74,7 @@ interface PageOptions {
   siteTitle?: string
   link?: DocsLink
   search?: ReactNode
+  islands?: ReactNode
   footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
@@ -86,6 +87,7 @@ function documentShell({
   siteTitle,
   link,
   search,
+  islands,
   footer,
   access,
   surface,
@@ -194,6 +196,7 @@ function documentShell({
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
     body,
+    islands,
     nativeLayout !== false &&
       nativeLayout !== "full" &&
       outline.length > 0 &&

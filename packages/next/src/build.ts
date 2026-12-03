@@ -11,6 +11,7 @@ import {
   type NativeWebPublication,
   type WebPublication,
 } from "@docs-sdk-dev/node/internal/web-publication"
+import { writePackageIslands } from "@docs-sdk-dev/node"
 import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
@@ -58,6 +59,7 @@ async function prepareNativeViews(
   publication: NativeWebPublication,
   routes?: NativeRoutes,
 ) {
+  await writePackageIslands(root, publication.documents)
   const protectedModules = new Set(publication.protectedNativeModules)
   const documents = publication.documents.map((document) =>
     document.nativeView && protectedModules.has(document.nativeView.module)

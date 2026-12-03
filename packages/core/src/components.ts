@@ -340,3 +340,12 @@ export function componentProps(
   }
   return props
 }
+
+/** Project package entries used by a delivered document. */
+export function hasPackageIslands(
+  document: Pick<import("./model.js").Document, "sections">,
+): boolean {
+  return document.sections.some(({ artifacts }) =>
+    artifacts.some(({ islands }) => islands?.some((island) => island.packageModule)),
+  )
+}

@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "exports": {
-    "types": "./index.d.ts",
-    "default": "./index.mjs"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./client": "./client.mjs"
   }
 }

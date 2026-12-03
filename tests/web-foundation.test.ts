@@ -356,3 +356,61 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   const reader = createReader(manifest, async () => documentMarkdown(document))
   assert.equal(reader.resolve(document.identity).status, "exact")
 })
+
+test("a private-only package component does not enter the public Next client registry", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/private-package-island-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await mkdir(resolve(root, "content/extensions"), { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
+    import { defineAccess } from "@docs-sdk-dev/core/access"
+    export default { access: defineAccess({
+      context: request => request.headers.has("authorization"),
+      policies: { members: allowed => allowed },
+    }) }
+  `,
+  )
+  await writeFile(
+    resolve(root, "content/extensions/members.extension.ts"),
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import { defineComponent, source } from "@docs-sdk-dev/core"
+    export default defineExtension({
+      id: "members", version: "1.0.0",
+      components: [defineComponent({
+        name: "MemberBadge", framework: "react",
+        web: source.packageModule("@private-members/browser/badge"),
+        markdown: () => "Member badge preview.",
+      })],
+    })
+  `,
+  )
+  await writeFile(resolve(root, "content/pages/guide/public.md"), "# Public document")
+  await writeFile(
+    resolve(root, "content/pages/guide/private.mdx"),
+    "---\naccess: members\n---\n# Member document\n\n<MemberBadge />\n",
+  )
+  const privateOutput = ".docs-sdk/private.json"
+  const built = await buildPublication(root, undefined, { privateOutput })
+  assert.doesNotMatch(await readFile(built.file, "utf8"), /private-members|Member document/)
+  const registryPath = resolve(root, ".docs-sdk/package-islands.mjs")
+  assert.equal(
+    await readFile(registryPath, "utf8"),
+    "export function PackageIslands() { return null }\n",
+  )
+  assert.match(
+    await readFile(resolve(root, privateOutput), "utf8"),
+    /@private-members\/browser\/badge/,
+  )
+  await writeFile(
+    resolve(root, "content/pages/guide/public.mdx"),
+    "# Public document\n\n<MemberBadge />\n",
+  )
+  await rm(resolve(root, "content/pages/guide/public.md"))
+  await buildPublication(root, undefined, { privateOutput })
+  assert.match(await readFile(registryPath, "utf8"), /import\("@private-members\/browser\/badge"\)/)
+})
