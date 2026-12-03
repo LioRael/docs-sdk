@@ -1,8 +1,11 @@
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
 import {
+  codeAnnotationAttribute,
   codeFrameAttribute,
   defaultCodeLineNumbers,
   isPlainCode,
+  type CodeAnnotations,
+  type CodeAnnotator,
 } from "@docs-sdk-dev/web/code-block"
 import type { CodePresentation } from "@docs-sdk-dev/solid"
 import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
@@ -57,15 +60,17 @@ const decode = (html: string) =>
 const encode = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 
-const cache = new Map<string, string | null>()
+type Piece = { text: string; light?: string; dark?: string }
 
-/** The highlighted inner HTML of a code block, or null to keep it as it is (unknown language, or tokens that do not
+const cache = new Map<string, Piece[][] | null>()
+
+/** The colored tokens of each line, or null to keep the block as it is (unknown language, or tokens that do not
  * reproduce the source exactly). */
-function highlight(code: string, language: string, options: CodePresentation): string | null {
+function tokenize(code: string, language: string, options: CodePresentation): Piece[][] | null {
   const key = `${options.light}:${options.dark}:${language}\n${code}`
   const cached = cache.get(key)
   if (cached !== undefined) return cached
-  let result: string | null = null
+  let result: Piece[][] | null = null
   if (language !== "ansi" && isSupportedLanguage(language)) {
     try {
       const themes = { light: palettes[options.light].light, dark: palettes[options.dark].dark }
@@ -80,23 +85,15 @@ function highlight(code: string, language: string, options: CodePresentation): s
         lines.length === source.length &&
         lines.every((line, index) => line.map((token) => token.content).join("") === source[index])
       ) {
-        result = lines
-          .map((line) =>
-            line
-              .map((token) => {
-                const lightColor = token.htmlStyle?.["--hls-light"]
-                const darkColor = token.htmlStyle?.["--hls-dark"]
-                if (
-                  (lightColor && !hex.test(lightColor)) ||
-                  (darkColor && !hex.test(darkColor)) ||
-                  (!lightColor && !darkColor)
-                )
-                  return encode(token.content)
-                return `<span style="--docs-token-light:${lightColor ?? "currentColor"};--docs-token-dark:${darkColor ?? "currentColor"}">${encode(token.content)}</span>`
-              })
-              .join(""),
-          )
-          .join("\n")
+        result = lines.map((line) =>
+          line.map((token) => {
+            const light = token.htmlStyle?.["--hls-light"]
+            const dark = token.htmlStyle?.["--hls-dark"]
+            return (light && !hex.test(light)) || (dark && !hex.test(dark)) || (!light && !dark)
+              ? { text: token.content }
+              : { text: token.content, light, dark }
+          }),
+        )
       }
     } catch {
       result = null
@@ -106,19 +103,115 @@ function highlight(code: string, language: string, options: CodePresentation): s
   return result
 }
 
+const pieceHtml = (piece: Piece, text = piece.text) =>
+  piece.light || piece.dark
+    ? `<span style="--docs-token-light:${piece.light ?? "currentColor"};--docs-token-dark:${piece.dark ?? "currentColor"}">${encode(text)}</span>`
+    : encode(text)
+
+function highlight(code: string, language: string, options: CodePresentation): string | null {
+  return (
+    tokenize(code, language, options)
+      ?.map((line) => line.map((piece) => pieceHtml(piece)).join(""))
+      .join("\n") ?? null
+  )
+}
+
+const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
+
+/**
+ * Code with its annotations: each hovered range carries its type for the client's tooltip, each expected error is
+ * underlined, and queried types and error messages follow their line inside a span that copying leaves out.
+ */
+function annotatedHtml(annotations: CodeAnnotations, language: string, options: CodePresentation) {
+  const source = annotations.code.split("\n")
+  const lines = tokenize(annotations.code, language, options) ?? source.map((text) => [{ text }])
+  const { hovers, errors } = annotations
+  let lineStart = 0
+  return lines
+    .map((line, index) => {
+      const start = lineStart
+      const end = start + source[index]!.length
+      lineStart = end + 1
+      const within = (range: { start: number; length: number }) =>
+        range.start < end && range.start + range.length > start
+      const ranges = [...hovers.filter(within), ...errors.filter(within)]
+      const cuts = ranges.flatMap((range) => [
+        range.start - start,
+        range.start + range.length - start,
+      ])
+      let html = ""
+      let column = 0
+      for (const piece of line) {
+        let at = 0
+        while (at < piece.text.length) {
+          const next = Math.min(
+            piece.text.length,
+            ...cuts.filter((cut) => cut > column + at).map((cut) => cut - column),
+          )
+          const offset = start + column + at
+          const covers = (range: { start: number; length: number }) =>
+            offset >= range.start && offset < range.start + range.length
+          let out = pieceHtml(piece, piece.text.slice(at, next))
+          if (errors.some(covers)) out = `<span data-docs-code-error>${out}</span>`
+          const hover = hovers.find(covers)
+          if (hover)
+            out = `<span data-docs-type="${attribute(hover.text)}"${hover.docs ? ` data-docs-type-docs="${attribute(hover.docs)}"` : ""}>${out}</span>`
+          html += out
+          at = next
+        }
+        column += piece.text.length
+      }
+      const notes = [
+        ...annotations.queries.map((query) => ({ ...query, kind: "query", marker: "^ " })),
+        ...errors.map((error) => ({
+          ...error,
+          kind: "error",
+          marker: "",
+          text: error.code === undefined ? error.text : `${error.text} (${error.code})`,
+        })),
+      ].filter((note) => note.start >= start && note.start <= end)
+      for (const note of notes) {
+        const indent = " ".repeat(note.start - start)
+        const text = (note.marker + note.text).replaceAll(
+          "\n",
+          "\n" + indent + " ".repeat(note.marker.length),
+        )
+        html += `<span ${codeAnnotationAttribute} data-docs-code-note="${note.kind}">${encode("\n" + indent + text)}</span>`
+      }
+      return html
+    })
+    .join("\n")
+}
+
 /** Decorate static fences while preserving the exact code text consumed by copy and diagrams. */
 export function highlightHtml(
   html: string,
   renderMath?: (tex: string) => string | null,
   options = defaults,
   uiSdk = false,
+  annotate?: { annotator: CodeAnnotator; source?: string },
 ) {
-  if (!html.includes("<pre><code")) return html
+  if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
   return html.replace(
-    /<pre><code(?: class="language-([\w#+.-]+)")?>([^]*?)<\/code><\/pre>/g,
-    (block, language: string | undefined, body: string) => {
+    /<pre( data-docs-twoslash="")?><code(?: class="language-([\w#+.-]+)")?>([^]*?)<\/code><\/pre>/g,
+    (block, twoslash: string | undefined, language: string | undefined, body: string) => {
       if ((!language && !options.lineNumbers) || body.includes("<")) return block
       const code = decode(body)
+      const annotations =
+        twoslash && language && annotate
+          ? annotate.annotator({
+              code: code.replace(/\n$/, ""),
+              language,
+              meta: "twoslash",
+              ...(annotate.source && { source: annotate.source }),
+            })
+          : undefined
+      if (annotations)
+        return `<pre data-highlighted data-docs-twoslash><code class="language-${language}">${annotatedHtml(
+          { ...annotations, code: annotations.code.replace(/\n$/, "") },
+          language!,
+          options,
+        )}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
       if (language === "math" && renderMath) {
         const formula = renderMath(code.trimEnd())
         if (formula || !options.lineNumbers) return formula ?? block

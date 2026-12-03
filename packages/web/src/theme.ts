@@ -92,6 +92,8 @@ export type NativeDocsTheme<Node> = Partial<
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
     /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
     ExampleStatus?(props: ExampleStatusProps): Node
+    /** Annotates code blocks at build time, such as with types from Twoslash. The default theme annotates nothing. */
+    annotateCode?: import("./code-block.js").CodeAnnotator
   } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>
 
 const emptyRegion = () => null

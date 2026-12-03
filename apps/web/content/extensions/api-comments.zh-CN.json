@@ -453,5 +453,16 @@
   "`read` never changes project sources or published output. `write` may, and must be allowed explicitly.": "`read` 不改变项目来源或发布输出，`write` 可能改变，必须显式授权。",
   "`source` and `revision` name the file the field is declared in: a field inherited through `allOf` may come from another file.": "`source` 和 `revision` 指明声明字段的文件。通过 `allOf` 继承的字段可能来自另一个文件。",
   "`source` and `revision` name the file the schema is declared in, which may be another file the spec refers to.": "`source` 和 `revision` 指明声明 schema 的文件，可能是规范引用的其他文件。",
-  "null clears inherited policies and restores the host's default view.": "`null` 清除继承策略并恢复宿主的默认视图。"
+  "null clears inherited policies and restores the host's default view.": "`null` 清除继承策略并恢复宿主的默认视图。",
+  "A theme plugin that shows TypeScript types in code blocks whose fence says `twoslash`. Readers point at an\nidentifier to see its type, and see queried types and the errors a block declares under their line. Types come\nfrom Twoslash at build time, so pages ship no compiler. A block with an error it does not declare fails the build.\nNeeds `@docs-sdk-dev/typescript` installed next to this package.": "主题插件，在围栏标有 `twoslash` 的代码块中显示 TypeScript 类型。读者把指针移到标识符上即可看到类型，查询的类型和代码块声明的错误显示在所在行下方。类型由 Twoslash 在构建时生成，页面不附带编译器。代码块出现未声明的错误时构建失败。需要在本包旁安装 `@docs-sdk-dev/typescript`。",
+  "A range of the shown code with a message. Offsets are UTF-16 code units.": "显示代码中带说明的一段范围。偏移量以 UTF-16 码元计。",
+  "What Twoslash found in one code block, in the shape the Site's code annotations take.": "Twoslash 在一个代码块中得到的结果，形式与 Site 的代码注解一致。",
+  "Create a code annotator that runs Twoslash on each TypeScript or JavaScript block whose fence says `twoslash`.\nReaders see each identifier's type, queried types, and the errors a block declares.\nA block with an error it does not declare fails the build, so published examples type-check.": "创建代码注解器，对围栏标有 `twoslash` 的每个 TypeScript 或 JavaScript 代码块运行 Twoslash。读者可以看到每个标识符的类型、查询的类型和代码块声明的错误。代码块出现未声明的错误时构建失败，因此发布的示例都能通过类型检查。",
+  "True when a fence's info string opts the block into Twoslash: it names the `twoslash` flag.": "围栏信息字符串包含 `twoslash` 标记、让代码块启用 Twoslash 时为 true。",
+  "A range of the shown code with a message, such as a type or an error. Offsets are UTF-16 code units.": "显示代码中带说明（如类型或错误）的一段范围。偏移量以 UTF-16 码元计。",
+  "A fenced code block a code annotator may annotate. `meta` is the rest of the fence's info string.": "代码注解器可以注解的围栏代码块。`meta` 是围栏信息字符串中语言之后的部分。",
+  "Type information for one code block. Offsets index into `code`, the code readers see.": "一个代码块的类型信息。偏移量指向 `code`，即读者看到的代码。",
+  "Annotate a code block at build time, or return undefined to leave it as it is.": "在构建时注解代码块；返回 undefined 时保持原样。",
+  "Marks text inside a code block that annotates the code, such as a queried type, so copying leaves it out.": "标记代码块中用于注解代码的文本（如查询的类型），复制时会排除这些文本。",
+  "The text a reader copies from a rendered code block: its code, without annotations.": "读者从渲染后的代码块复制的文本：只有代码，不含注解。"
 }

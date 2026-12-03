@@ -1,5 +1,10 @@
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
-import { codeCopyPlacement, codeCopyText, codeFrameAttribute } from "@docs-sdk-dev/web/code-block"
+import {
+  codeCopyPlacement,
+  codeCopyText,
+  codeFrameAttribute,
+  displayedCode,
+} from "@docs-sdk-dev/web/code-block"
 import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
 import { render } from "@solidjs/web"
 import { readClientLabels } from "@docs-sdk-dev/web/labels"
@@ -11,7 +16,8 @@ export function mount(signal: AbortSignal, source?: HTMLElement) {
   for (const block of (source ?? document).querySelectorAll<HTMLPreElement>(
     source ? "pre" : ".prose pre:not([data-docs-example-source])",
   )) {
-    const displayed = block.querySelector("code")?.textContent ?? block.textContent
+    const element = block.querySelector("code")
+    const displayed = element ? displayedCode(element) : block.textContent
     const code = codeCopyText(displayed, block.hasAttribute("data-docs-bound-code"))
     const caption = block.previousElementSibling
     const titled = caption?.matches("figcaption")
