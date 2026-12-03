@@ -21,6 +21,10 @@
     "directory": "packages/react"
   },
   "exports": {
+    "./content/client": {
+      "types": "./dist/content-client.d.ts",
+      "default": "./dist/content-client.js"
+    },
     "./validation": {
       "types": "./dist/validation.d.ts",
       "default": "./dist/validation.js"

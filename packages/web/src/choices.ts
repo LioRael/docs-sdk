@@ -41,7 +41,14 @@ export function createContentTabsModel(panels: readonly { value: string; label: 
   return { ...choice, label: panels.map(panel => panel.label).join(" / "), subscribe: source?.subscribe }
 }
 
-export function watchContentTabAnchor(
+export function accordionPanelValue(target: HTMLElement, host: HTMLElement) {
+  for (let item: HTMLElement | null = target; item && item !== host; item = item.parentElement) {
+    const value = item.dataset.docsAccordionValue
+    if (value !== undefined && item.closest("[data-docs-accordions]") === host) return value
+  }
+}
+
+export function watchContentPanelAnchor(
   surface: HTMLElement,
   locate: (target: HTMLElement) => string | undefined,
   select: (value: string) => boolean,
@@ -68,3 +75,5 @@ export function watchContentTabAnchor(
   signal.addEventListener("abort", () => window.cancelAnimationFrame(frame), { once: true })
   sync()
 }
+
+export { watchContentPanelAnchor as watchContentTabAnchor }

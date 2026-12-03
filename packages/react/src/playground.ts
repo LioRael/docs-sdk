@@ -31,9 +31,14 @@ export function VariantPlayground({ name, variants, initialContext, scope }: {
   return createElement(Playground, { key, name, controls: variant.controls, load: variant.load })
 }
 
-export function Playground({ name, controls, load }: { name: string; controls: ExampleControls; load(): Promise<Example> }) {
+export function usePlaygroundBehavior(controls?: ExampleControls) {
   const store = useMemo(() => createPlaygroundStore(() => controls), [controls])
   const values = useSyncExternalStore(store.subscribe, store.values, store.serverSnapshot)
+  return { values, set: store.set, reset: store.reset }
+}
+
+export function Playground({ name, controls, load }: { name: string; controls: ExampleControls; load(): Promise<Example> }) {
+  const { values, set: setValue, reset } = usePlaygroundBehavior(controls)
   const [open, setOpen] = useState(false)
   const [example, setExample] = useState<{ load: typeof load; component: Example }>()
   const [failed, setFailed] = useState(false)
@@ -55,7 +60,7 @@ export function Playground({ name, controls, load }: { name: string; controls: E
         createElement("legend", null, "Props"),
         ...controls.props.map(control => {
           const value = values[control.name]
-          const set = (next: PlaygroundValue) => store.set(control.name, next)
+          const set = (next: PlaygroundValue) => setValue(control.name, next)
           if (control.kind === "boolean") return createElement("label", { key: control.name, className: "control" }, control.name,
             createElement(Switch, { checked: value === true, onCheckedChange: set }, createElement(SwitchThumb)))
           if (control.kind === "select") return createElement(Select, { key: control.name, value: typeof value === "string" ? value : null,
@@ -65,5 +70,5 @@ export function Playground({ name, controls, load }: { name: string; controls: E
           return createElement(Field, { key: control.name, className: "control" }, createElement(FieldLabel, null, control.name),
             createElement(Input, { type: control.kind === "number" ? "number" : "text", value: value === undefined ? "" : String(value),
               onValueChange: next => set(control.kind === "number" ? (next === "" ? undefined : Number(next)) : next) }))
-        }), createElement(Button, { className: "playground-reset", onClick: store.reset }, "Reset props")))))
+        }), createElement(Button, { className: "playground-reset", onClick: reset }, "Reset props")))))
 }

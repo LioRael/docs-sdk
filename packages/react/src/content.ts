@@ -7,14 +7,23 @@ import { anchorContractAttribute, artifactAnchors, mergeRenderers, nativeBodyAtt
 import { codeCopyPlacement, codeCopyText, codeFrameAttribute, defaultCodeLineNumbers, isPlainCode } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
+import { ProgressiveAccordion, type Disclosure } from "./progressive-accordion.js"
 import { ProgressiveTabs } from "./progressive-tabs.js"
 import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
 import { ResourcePreviewControl } from "./resource-preview.js"
 
+export { Callout, Cards, FileList, Heading, Media, Reference, Steps, Table, TypeTable } from "./content-primitives.js"
+export { createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
+export { createReferenceBehavior, classifyLink, type ReferenceTarget, type ResolvedReference } from "@docs-sdk-dev/web/reference"
+export { createPlaygroundStore as createPlaygroundBehavior, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
+export { createApiRequestBehavior, buildRequest, initialValues, parameterKey, credentialKey,
+  type BuiltRequest, type PanelProps, type RequestSnapshot } from "@docs-sdk-dev/web/api-request"
+
 type RenderableArtifact = Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples">
 type Renderers = ContentRenderers<ReactNode>
 
+const builtInAccordion: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 
 function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
@@ -51,7 +60,7 @@ const builtInCodeBlock: ContentRenderer<ReactNode> = ({ node, children, renderDe
 
 export const defaultRenderers: Renderers = {
   tabs: builtInTabs, codeGroup: builtInTabs, packageInstall: builtInTabs,
-  codeBlock: builtInCodeBlock,
+  codeBlock: builtInCodeBlock, accordions: builtInAccordion,
 }
 
 function properties(node: Html.Element) {
@@ -152,6 +161,23 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
         fallback: element(panels.map(panel => panel.fallback)),
       })
     }
+    if (renderer === builtInAccordion && (attrs["data-docs-accordions"] === "single" || attrs["data-docs-accordions"] === "multiple")) {
+      const items: Disclosure[] = []
+      const fallback = childNodes.map((child, index) => {
+        if (!("tagName" in child) || child.tagName !== "details") return render(child, index)
+        const summary = child.childNodes.find(node => "tagName" in node && node.tagName === "summary")
+        if (!summary || !("childNodes" in summary)) return render(child, index)
+        const detail = properties(child)
+        const value = String(index)
+        const title = renderChildren(summary.childNodes)
+        const content = renderChildren(child.childNodes.filter(node => node !== summary))
+        items.push({ value, title: contentText(summary).trim(), content, anchor: typeof detail.id === "string" ? detail.id : undefined })
+        return createElement("details", { ...detail, key: value, "data-docs-accordion-value": value },
+          createElement("summary", { ...properties(summary) }, title), ...content)
+      })
+      if (items.length) return createElement(ProgressiveAccordion, { key, attributes: attrs, items, multiple: attrs["data-docs-accordions"] === "multiple", fallback })
+      return element(fallback)
+    }
     if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
       return element([createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] })])
     if (!segment || !renderer) {
@@ -203,11 +229,12 @@ export function Content({ content, document = { identity: { scope: "", id: "cont
     locale: context.locale ?? "en", surface: "page", profile }, mergeRenderers(defaultRenderers, renderers))
 }
 
-export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase, nativeBody }: {
-  document: Document; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string; nativeBody?: boolean
+export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase, nativeBody, section }: {
+  document: Document; section?: string; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string; nativeBody?: boolean
 }): ReactNode {
   const custom = renderers && Object.entries(renderers).some(([kind, renderer]) => renderer && renderer !== defaultRenderers[kind as keyof Renderers])
-  const sections = document.sections.map(section => createElement("section", { key: section.id, id: section.id,
+  const selected = section === undefined ? document.sections : document.sections.filter(item => item.id === section)
+  const sections = selected.map(section => createElement("section", { key: section.id, id: section.id,
     ...(custom && { [anchorContractAttribute]: JSON.stringify([[section.id], ...(section.title ? [[section.id + "-heading"]] : []),
       ...section.artifacts.flatMap(artifact => artifactAnchors(artifact).map(id => [id, artifact.provenance[0]?.source]))]) }),
     "aria-labelledby": section.title ? section.id + "-heading" : undefined },

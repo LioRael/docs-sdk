@@ -1,9 +1,11 @@
 import { createComponent } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
+import { anchorHref, createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel, FieldControl } from "@ui-sdk/solid/field"
 import { ContentTabs } from "./choices.js"
 import { CodeBlock } from "./code-block.js"
+import { CopyButton } from "./copy.js"
 
 export { Content, useNativePage, type NativeContent, type NativeContentProps, type NativePageProps } from "./native-page.js"
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
@@ -31,24 +33,25 @@ export const Reference = { Link: dynamic(() => "a" as const) }
 export const FileList = { Root: dynamic(() => "ul" as const), Node: dynamic(() => "li" as const),
   Branch: dynamic(() => "details" as const), Label: dynamic(() => "summary" as const), Children: dynamic(() => "ul" as const) }
 
-export function createHeadingBehavior(anchor: string, page: () => URL, write = (text: string) => navigator.clipboard.writeText(text)) {
-  const href = "#" + encodeURIComponent(anchor)
-  return { anchor, href, copy: () => write(new URL(href, page()).href) }
-}
+export { createHeadingBehavior }
 export const Heading = {
   Root(props: { depth: 1 | 2 | 3 | 4 | 5 | 6; anchor: string; children: JSX.Element }) {
     return dynamic(() => `h${props.depth}` as const)({ get id() { return props.anchor }, get children() { return props.children } })
   },
   Anchor(props: { anchor: string; children: JSX.Element }) {
-    return dynamic(() => "a" as const)({ get href() { return "#" + encodeURIComponent(props.anchor) }, get children() { return props.children } })
+    return dynamic(() => "a" as const)({ get href() { return anchorHref(props.anchor) }, get children() { return props.children } })
   },
   CopyTrigger(props: { behavior: ReturnType<typeof createHeadingBehavior>; children: JSX.Element }) {
-    return createComponent(Button, { onClick: () => props.behavior.copy(), get children() { return props.children } })
+    return createComponent(CopyButton, {
+      get text() { return props.behavior.href }, write: () => props.behavior.copy(), copied: "Copied", failed: "Copy failed",
+      get children() { return props.children },
+    })
   },
 }
 function Command(props: { value: string }) { return dynamic(() => "code" as const)({ get children() { return props.value } }) }
 function CopyCommand(props: { value: string; children: JSX.Element; write?(value: string): Promise<void> }) {
-  return createComponent(Button, { onClick: () => props.write ? props.write(props.value) : navigator.clipboard.writeText(props.value), get children() { return props.children } })
+  return createComponent(CopyButton, { get text() { return props.value }, get write() { return props.write },
+    copied: "Copied", failed: "Copy failed", get children() { return props.children } })
 }
 export const PackageInstall: typeof ContentTabs & { Command: typeof Command; CopyTrigger: typeof CopyCommand } = { ...ContentTabs, Command, CopyTrigger: CopyCommand }
 export const Playground: { Preview: ElementPart<"div">; Control: typeof Field; Label: typeof FieldLabel; Input: typeof FieldControl; Source: typeof CodeBlock; Reset: typeof Button } = { Preview: dynamic(() => "div" as const), Control: Field, Label: FieldLabel, Input: FieldControl, Source: CodeBlock, Reset: Button }

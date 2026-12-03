@@ -5,6 +5,7 @@
     "generation",
     "rendering",
     "hosts",
+    "content-primitives",
     "extensions"
   ]
 }
