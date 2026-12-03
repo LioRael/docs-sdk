@@ -49,3 +49,18 @@ Three default Site captures compared pixel-for-pixel with the baseline. The samp
 The Site search sample uses five alternating cold pairs with 4× CPU throttling and simulated network latency. All 30 characters reached the input in each trial. The candidate sample included the combined work and preceded the final search result ID compatibility adjustment. The React sample uses five alternating cold contexts over localhost with 4× CPU throttling. The measured readiness ranges overlap. The request-specific React chunk transferred 4,815 gzip bytes on the API route, with no request for that chunk on the guide.
 
 To repeat the search measurement, build the baseline and candidate with `bun run build`, then run `node scripts/bench-search-interaction.mjs <before>/apps/web/dist/site <after>/apps/web/dist/site 5 "TypeScript references › Exports › components"`.
+
+## Startup bundle follow-up
+
+Core's compiled-document Markdown helpers are now available through the read entry. Core declares its modules side-effect free so browser bundles can drop unused compiler exports. The generated React host's initial bundle keeps its HTML renderer and hydration controls. An integration test caps the reference guide's compressed JavaScript at 250,000 bytes.
+
+Site loads dimension enhancement when the page declares switchers. Edition links and status use the lightweight enhancer. The UI SDK Select loads for preference controls.
+
+| Cold Chromium visit | Before | After |
+| --- | ---: | ---: |
+| Generated React guide, gzip JavaScript | 290,311 B | 220,212 B |
+| Generated React guide, gzip CSS | 9,240 B | 9,240 B |
+| Official Site home and guide, gzip JavaScript | 127,406 B | 107,506 B |
+| Official Site home and guide, gzip CSS | 12,001 B | 12,001 B |
+
+The baseline is `1465a9a1`. Both hosts served production builds. Each page used a fresh Chromium context. The three official Site screenshots described above were pixel-identical before and after this optimization. Workspace types, 25 focused unit tests and 63 Chromium tests passed. The React and Next.js tarballs installed and their generated starters built independently.

@@ -1,6 +1,7 @@
-import { documentMarkdown, sectionMarkdown, type Context, type Document, type EntityVariant, type SemanticIndex } from "@docs-sdk-dev/core"
+import type { Context, Document, EntityVariant, SemanticIndex } from "@docs-sdk-dev/core"
+import { createReader, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core/document-reader"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
-import { createReader, createSearch, createSemanticReader, type Manifest, type Resolution, type SearchIndex } from "@docs-sdk-dev/core/reader"
+import { createSearch, createSemanticReader, type Manifest, type Resolution, type SearchIndex } from "@docs-sdk-dev/core/reader"
 import type { RuntimeSearchOptions } from "./runtime.js"
 
 export interface CompiledPublication {
