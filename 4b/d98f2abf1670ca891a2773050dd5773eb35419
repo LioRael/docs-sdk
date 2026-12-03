@@ -1,0 +1,90 @@
+packages/cli/docs/reference/configuration.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 38-42,50,56-62,64-67
+  s_3431c88dbb6dee::t_5f583e2ec80285 63
+  s_3431c88dbb6dee::t_7de7232c54de6a 68
+packages/cli/skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 3
+packages/cli/docs/reference/api/reader-node.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 81,131,181,231,284,407,491,654,704,754,804,857,980,1064
+packages/cli/docs/reference/api/reader.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 30,83,131,234,318,404,457,505,602,655,703,805,889,971,1017,1063,1109,1156,1220,1270,1383,1435,1488,1540,1593,1664,1725
+packages/cli/docs/get-started/project-structure.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 5-13,15
+packages/cli/skills/docs-sdk/references/setup.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 11
+packages/cli/docs/site/authoring.md
+  s_3431c88dbb6dee::t_5f583e2ec80285 156-171
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 3,13-35,53,145
+packages/cli/docs/get-started/installation.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 16,29
+packages/cli/docs/489c1567114a872383e22903418baddea73cc60de4e7efd7bc944ebeb3495ada/module.json
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 1
+packages/cli/skills/docs-sdk/references/extension.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 11,16-19
+packages/cli/package.json
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 93
+packages/cli/docs/site/navigation.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 3,5-11,14-16
+AGENTS.md
+  s_3431c88dbb6dee::t_bd0e4750f0a3fa 59,82
+packages/cli/docs/489c1567114a872383e22903418baddea73cc60de4e7efd7bc944ebeb3495ada/artifacts.json
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 1
+packages/cli/docs/index.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 62-63,65-68
+packages/cli/docs/framework/extensions.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 138-162
+packages/cli/docs/agent/workflows.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 10-31
+packages/cli/docs/489c1567114a872383e22903418baddea73cc60de4e7efd7bc944ebeb3495ada/manifest.json
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 1
+packages/cli/docs/489c1567114a872383e22903418baddea73cc60de4e7efd7bc944ebeb3495ada/content/get-started/installation/index.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 1-37
+packages/cli/docs/489c1567114a872383e22903418baddea73cc60de4e7efd7bc944ebeb3495ada/content/get-started/installation/sections/body.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 1-35
+packages/cli/docs/reference/api/core-extensions.md
+  s_3431c88dbb6dee::t_5f583e2ec80285 177
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 23
+packages/cli/llms.txt
+  s_3431c88dbb6dee::t_5f583e2ec80285 3,5-6,8,10,12
+packages/cli/skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 27
+packages/cli/docs/reference/api/site-config.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 58,80-81
+packages/cli/src/guide-summary.ts
+  s_3431c88dbb6dee::t_5f583e2ec80285 12,14-15,17,19,21
+packages/cli/docs/get-started/concepts.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 3
+.changeset/clear-authoring-paths.md
+  s_3431c88dbb6dee::t_bd0e4750f0a3fa 1-10
+packages/cli/docs/reference/cli/commands.md
+  s_3431c88dbb6dee::t_02f0ffdfb9149b 15-28,30-31,79
+  s_3431c88dbb6dee::t_5f583e2ec80285 29
+apps/web/content/pages/agent/workflows.md
+  s_3431c88dbb6dee::t_af47678cbc9152 14-35
+apps/web/content/pages/framework/extensions.md
+  s_3431c88dbb6dee::t_ec0b7a04c820b6 142-166
+skills/docs-sdk/SKILL.md
+  s_3431c88dbb6dee::t_b78f2a4c04dfef 27
+skills/docs-sdk/references/extension.md
+  s_3431c88dbb6dee::t_c1981c9f6486fb 11,16-19
+skills/docs-sdk/references/setup.md
+  s_3431c88dbb6dee::t_8ab18f51de21f1 11
+skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_62a23061f68ffe 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4bd98f2abf1670ca891a2773050dd5773eb35419",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
