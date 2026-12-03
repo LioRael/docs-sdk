@@ -1,0 +1,30 @@
+tests/agent-evals/README.md
+  s_3431c88dbb6dee::t_bd0e4750f0a3fa 19,25
+scripts/test-installed-extension.ts
+  s_3431c88dbb6dee::t_f6a5ad75eb9dcf 74,113,131-135,138-139,170-181,201,248-266,289-295,297-301,312
+  s_3431c88dbb6dee::t_9489997c873001 267-288
+  s_3431c88dbb6dee::t_68739f82be42cb 199,296,314,319
+  s_3431c88dbb6dee::t_6b73bf3968a6d5 2-5,16-73,75-76,106
+tests/agent-evals/run.py
+  s_3431c88dbb6dee::t_bd0e4750f0a3fa 15,264
+scripts/eval-content-dx.ts
+  s_3431c88dbb6dee::t_fedce3e6aa0cb5 14,290-340,344
+tests/agent-evals/tasks.py
+  s_3431c88dbb6dee::t_5a4b6c5325db32 33,36,42-46,89-94,247-262,337
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c500bb82943ae47d9f98e6f707e5f9cfe120c2f",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
