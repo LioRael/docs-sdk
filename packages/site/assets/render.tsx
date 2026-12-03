@@ -1,3 +1,4 @@
+import { planIslands } from "./island-plan.ts"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
@@ -164,6 +165,8 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const sectionOutline = outline.filter(item => item.level === 1)
   const activeNode = (node: NavigationNode) => node.active
   const fumadocs = assets.theme?.preset === "fumadocs"
+  const resourcePlan = assets.script && !auth?.dynamic && assets.islandResources
+    ? planIslands(document, assets.islandResources, fumadocs) : undefined
   const uiSdk = assets.theme?.preset === "default"
   const indexPage = (node: NavigationNode) => node.items.find(item => item.entity === `document:${node.scope}/index`)
   const groupLabel = (node: NavigationNode, index: NavigationItem | undefined) => <p>
@@ -418,7 +421,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
               data-docs-example-scope={artifact.example.contextScope && JSON.stringify(artifact.example.contextScope)}
               data-docs-example-variants={artifact.example.variants && JSON.stringify(webExampleVariants(artifact.example.variants))}
               data-docs-example-context={JSON.stringify(artifact.example.projectionContext ?? artifact.example.context)}
-              data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
+              data-docs-preload={artifact.example.preload} data-docs-example={artifact.example.source} data-docs-example-name={artifact.example.id} data-docs-example-export={artifact.example.export}
               data-docs-controls={artifact.example.controls ? JSON.stringify(artifact.example.controls) : undefined}>
               {fumadocs && <p>{labels.exampleNoScript}</p>}
             </div>
@@ -439,12 +442,16 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       {edit && <a href={edit}>{labels.editPage}</a>}
     </div>}
   </>
+  const nextDocument = !auth?.dynamic && assets.script && assets.islandResources && next?.route
+    ? documents.find(page => page.route === next.route) : undefined
+  const nextHints = nextDocument && assets.islandResources
+    ? planIslands(nextDocument, assets.islandResources, fumadocs).hints : undefined
   const pagination = () => (previous || next) && <Pagination {...region}><PageNavigation.Root class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"} aria-label={labels.pagination}>
       {(["prev", "next"] as const).map((direction) => {
         const neighbor = direction === "prev" ? previous : next
         const label = direction === "prev" ? labels.previousPage : labels.nextPage
         const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
-        return neighbor?.route && <Link class={fumadocs && direction === "next" ? "next" : undefined} href={neighbor.route}>{fumadocs ? <>
+        return neighbor?.route && <Link class={fumadocs && direction === "next" ? "next" : undefined} href={neighbor.route} data-docs-prefetch={direction === "next" && nextHints?.length ? JSON.stringify({ revision: assets.islandResources!.revision, files: nextHints }) : undefined}>{fumadocs ? <>
           <span class="fumadocs-adjacent-title"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={direction === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} /></svg>
             {neighbor.title}</span><span>{label}</span>
@@ -537,6 +544,11 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       <script innerHTML={appearanceScript}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
+      {resourcePlan?.hints.map(file => <link data-docs-island-hint="" data-docs-bytes={file.bytes} rel={file.kind === "module" ? "modulepreload" : "preload"}
+        href={"/" + file.href} as={file.kind === "style" ? "style" : undefined} fetchpriority="low"
+        crossorigin={file.credentials ?? (file.kind === "module" ? "anonymous" : undefined)} />)}
+      {resourcePlan?.resources && <script type="application/json" data-docs-island-resources=""
+        innerHTML={JSON.stringify(resourcePlan.resources).replaceAll("<", "\\u003c")} />}
       {native && assets.nativeStyles?.[native.view.module]?.map(style => <link rel="stylesheet" data-docs-native-style href={style} />)}
       {nativeView && ssr(nativeView.head)}
       {native?.view.interactive && assets.nativeScript && <link rel="modulepreload" data-docs-native-client href={assets.nativeScript} />}

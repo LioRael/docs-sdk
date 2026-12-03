@@ -1,4 +1,4 @@
-import type { Document, SearchRecord } from "@docs-sdk-dev/core"
+import type { Document, IslandResource, SearchRecord } from "@docs-sdk-dev/core"
 import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { Snapshot } from "./project.js"
 
@@ -10,7 +10,7 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
-export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
+export type SiteAssets = { islandResources?: { revision: string; components: Record<string, IslandResource>; examples: Record<string, IslandResource> }; theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
 export interface SiteAuthPresentation {
   login?: string
   logout?: string

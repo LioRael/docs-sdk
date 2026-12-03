@@ -3,6 +3,8 @@ import { loadThemeClient } from "virtual:docs-theme-client"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
+import type { IslandScheduling } from "./island-plan.ts"
+import type { IslandResource } from "@docs-sdk-dev/web/islands"
 import { mountSearch } from "./search.tsx"
 
 const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("agent") === "1"
@@ -63,10 +65,25 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal, context)
   }
+  let scheduling: IslandScheduling | undefined
+  const next = document.querySelector<HTMLElement>("[data-docs-prefetch]")
+  if (next || document.head.querySelector("[data-docs-island-resources]")) {
+    const [plan, { createIslandPreloader }] = await Promise.all([import("./island-plan.ts"), import("@docs-sdk-dev/web/islands")])
+    if (signal.aborted) return
+    const resources = plan.readIslandResources(document)
+    const preloader = createIslandPreloader(document, { signal })
+    if (resources) scheduling = { resources, preloader }
+    if (next?.dataset.docsPrefetch) {
+      const resource = plan.mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/",
+        JSON.parse(next.dataset.docsPrefetch) as IslandResource)
+      const warm = () => preloader.preload(resource, "navigation")
+      for (const event of ["pointerenter", "focusin", "touchstart"]) next.addEventListener(event, warm, { signal, passive: true })
+    }
+  }
   if (document.querySelector("[data-docs-island]")) {
     const module = await import("./components.tsx")
     if (signal.aborted) return
-    module.mount(signal, document, context)
+    module.mount(signal, document, context, scheduling)
   }
   if (document.querySelector('[data-docs-widget="legacy-page"]')) {
     const legacy = await import("./legacy-page.tsx")
@@ -81,7 +98,7 @@ async function mountPage(initial = false) {
   if (document.querySelector("[data-docs-example]")) {
     const module = await import("./examples.tsx")
     if (signal.aborted) return
-    module.mount(signal, registerPlayground, context)
+    module.mount(signal, registerPlayground, context, document, scheduling)
   }
   if (document.querySelector(".prose pre")) {
     const module = await import("./copy.tsx")
