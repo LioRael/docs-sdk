@@ -377,8 +377,8 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await page.keyboard.press("ControlOrMeta+k")
   const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()
-  await input.fill("zzzz nothing here")
-  await expect(page.getByText("No sections match “zzzz nothing here”.")).toBeVisible()
+  await input.fill("xqzjkwvplmzt")
+  await expect(page.getByText("No sections match “xqzjkwvplmzt”.")).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(input).toBeHidden()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
@@ -972,6 +972,7 @@ test("a neutral guide keeps scoped requests dormant and exposes only project pre
   page,
 }) => {
   await openSite(page, "?agent=1&pm=pnpm")
+  await page.waitForFunction(() => "docsAgent" in window)
   await page.getByRole("link", { name: "Quickstart", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Getting started", exact: true })).toBeVisible()
   const shared = new URL(page.url())

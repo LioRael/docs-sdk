@@ -1,6 +1,8 @@
 import {
   createEditions,
+  editionChoiceText,
   editionParts,
+  type EditionSwitcher,
   type EditionText,
   type Manifest,
 } from "@docs-sdk-dev/core/reader"
@@ -52,4 +54,46 @@ export function createDimensionBehavior(manifest: Manifest) {
       return choice
     },
   }
+}
+
+export interface DimensionSelectChoice {
+  value: string
+  available: boolean
+  current: boolean
+  label?: string
+}
+
+export function createDimensionSelectModel(choices: readonly DimensionSelectChoice[]) {
+  return {
+    items: choices.map((choice) => ({
+      value: choice.value,
+      disabled: !choice.available,
+      label: choice.label ?? choice.value,
+    })),
+    value: choices.find((choice) => choice.current)?.value,
+    select(value: string | null, onSelect: (value: string) => void) {
+      if (value !== null && choices.some((choice) => choice.value === value && choice.available))
+        onSelect(value)
+    },
+  }
+}
+
+export function editionSelectChoices(
+  dimension: EditionSwitcher,
+  text?: EditionText,
+): DimensionSelectChoice[] {
+  return dimension.choices.map((choice) => ({
+    ...choice,
+    available: !!choice.route,
+    label: editionChoiceText(dimension.dimension, choice, text),
+  }))
+}
+
+export function navigateToEdition(
+  dimension: EditionSwitcher,
+  value: string,
+  navigate: (route: string) => void,
+) {
+  const route = dimension.choices.find((choice) => choice.value === value)?.route
+  if (route) navigate(route)
 }

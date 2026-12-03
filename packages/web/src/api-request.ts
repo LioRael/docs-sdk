@@ -1,4 +1,3 @@
-import { createSignal } from "solid-js"
 /**
  * The request a "Try it" panel sends, from its props and what the reader typed. Kept free of the DOM so it can be
  * tested on its own. The props come from `@docs-sdk-dev/openapi` (`requestPanel`); this file reads them by shape.
@@ -144,45 +143,127 @@ export function formatBody(text: string, contentType: string | null) {
   return text
 }
 
+export function requestPanelFields(data: PanelProps) {
+  const { text } = data
+  const locations = [
+    ["path", text.pathParameters],
+    ["query", text.queryParameters],
+    ["header", text.headerParameters],
+  ] as const
+  return {
+    note:
+      text.tryItNote.replace("{server}", data.server) +
+      (data.credentials ? " " + text.tryItCredentials : ""),
+    groups: locations.flatMap(([location, label]) => {
+      const fields = data.parameters
+        .filter((parameter) => parameter.in === location)
+        .map((parameter) => ({
+          key: parameterKey(parameter),
+          label: parameter.name,
+          required: parameter.required,
+          description: [parameter.type, parameter.description].filter(Boolean).join(" · "),
+        }))
+      return fields.length ? [{ location, label, fields }] : []
+    }),
+    credentials: data.credentials?.flatMap((credential) => {
+      const key = credentialKey(credential)
+      if (credential.kind === "basic")
+        return [
+          { key, label: text.username, secret: false },
+          { key: credentialKey(credential, "password"), label: text.password, secret: true },
+        ]
+      const label = credential.kind === "bearer" ? text.token : credential.parameter
+      return [{ key, label: label + " (" + credential.scheme + ")", secret: true }]
+    }),
+    bodyRows: data.body
+      ? Math.min(16, Math.max(4, data.body.value.split("\n").length + 1))
+      : undefined,
+  }
+}
+
+export function parseRequestPanel(raw: string): PanelProps | undefined {
+  try {
+    const panel = JSON.parse(raw) as PanelProps | null
+    if (
+      panel &&
+      typeof panel.method === "string" &&
+      typeof panel.path === "string" &&
+      typeof panel.server === "string" &&
+      /^https?:\/\//i.test(panel.server) &&
+      Array.isArray(panel.parameters) &&
+      typeof panel.text?.tryIt === "string"
+    )
+      return panel
+  } catch {
+    return undefined
+  }
+}
+
+export interface RequestResult {
+  status: string
+  headers: [string, string][]
+  body: string
+}
+
+export interface RequestSnapshot {
+  values: Readonly<Record<string, string>>
+  pending: boolean
+  status: string
+  result?: RequestResult
+  bodyError: string
+}
+
 export function createApiRequestBehavior(
   data: PanelProps,
-  options: { signal: AbortSignal; fetch: typeof fetch; onInvalid?(): void },
+  options: { signal?: AbortSignal; fetch: typeof fetch; onInvalid?(): void },
 ) {
-  const fetchRequest = options.fetch
-  const text = data.text
-  const shownBody = 100_000
-  type Result = { status: string; headers: [string, string][]; body: string }
-  const [values, setValues] = createSignal<Record<string, string>>(initialValues(data))
-  const set = (key: string) => (value: string) =>
-    setValues((current) => ({ ...current, [key]: value }))
-  const value = (key: string) => values()[key] ?? ""
-  const [pending, setPending] = createSignal(false)
-  const [status, setStatus] = createSignal("")
-  const [result, setResult] = createSignal<Result>()
-  const [bodyError, setBodyError] = createSignal("")
+  const serverSnapshot: RequestSnapshot = {
+    values: initialValues(data),
+    pending: false,
+    status: "",
+    bodyError: "",
+  }
+  let snapshot = serverSnapshot
   let controller: AbortController | undefined
-  const dispose = () => controller?.abort()
+  const listeners = new Set<() => void>()
+
+  function update(next: Partial<RequestSnapshot>) {
+    snapshot = { ...snapshot, ...next }
+    for (const listener of listeners) listener()
+  }
+
+  function dispose() {
+    controller?.abort()
+    controller = undefined
+    snapshot = serverSnapshot
+  }
 
   async function send() {
-    if (options.signal.aborted) return
-    let request: ReturnType<typeof buildRequest>
+    if (options.signal?.aborted) return
+    controller?.abort()
+    controller = undefined
+    let request: BuiltRequest
     try {
-      request = buildRequest(data, values())
+      request = buildRequest(data, snapshot.values)
     } catch (error) {
-      setBodyError((error as Error).message)
-      setStatus((error as Error).message)
+      const message = (error as Error).message
+      update({ bodyError: message, status: message, pending: false })
       options.onInvalid?.()
       return
     }
-    controller?.abort()
     const own = (controller = new AbortController())
-    const stop = () => own.abort()
-    options.signal.addEventListener("abort", stop, { once: true })
-    setPending(true)
-    setResult(undefined)
-    setStatus(text.sending)
+    const stop = () => {
+      own.abort()
+      if (controller === own) {
+        controller = undefined
+        update({ pending: false })
+      }
+    }
+    options.signal?.addEventListener("abort", stop, { once: true })
+    update({ pending: true, result: undefined, bodyError: "", status: data.text.sending })
     const started = performance.now()
     try {
+      const fetchRequest = options.fetch
       const response = await fetchRequest(request.url, {
         method: request.method,
         headers: request.headers,
@@ -194,20 +275,47 @@ export function createApiRequestBehavior(
       const received = await response.text()
       if (own.signal.aborted) return
       const line = `${response.status} ${response.statusText}`.trim()
-      const formatted = formatBody(received, response.headers.get("content-type"))
-      setResult({
+      const body = formatBody(received, response.headers.get("content-type"))
+      const result = {
         status: line,
         headers: [...response.headers],
-        body: formatted.length > shownBody ? formatted.slice(0, shownBody) + "\n…" : formatted,
-      })
-      setStatus(`${line} · ${Math.round(performance.now() - started)} ms`)
+        body: body.length > 100_000 ? body.slice(0, 100_000) + "\n…" : body,
+      }
+      update({ result, status: `${line} · ${Math.round(performance.now() - started)} ms` })
     } catch {
-      if (!own.signal.aborted) setStatus(text.requestFailed)
+      if (!own.signal.aborted) update({ status: data.text.requestFailed })
     } finally {
-      options.signal.removeEventListener("abort", stop)
-      if (controller === own) setPending(false)
+      options.signal?.removeEventListener("abort", stop)
+      if (controller === own) {
+        controller = undefined
+        update({ pending: false })
+      }
     }
   }
 
-  return { set, value, pending, status, result, bodyError, setBodyError, send, dispose }
+  return {
+    snapshot: () => snapshot,
+    serverSnapshot: () => serverSnapshot,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    set: (key: string) => (value: string) => {
+      if (snapshot.values[key] !== value)
+        update({
+          values: { ...snapshot.values, [key]: value },
+          ...(key === "body" && { bodyError: "" }),
+        })
+    },
+    value: (key: string) => snapshot.values[key] ?? "",
+    pending: () => snapshot.pending,
+    status: () => snapshot.status,
+    result: () => snapshot.result,
+    bodyError: () => snapshot.bodyError,
+    setBodyError: (bodyError: string) => update({ bodyError }),
+    send,
+    dispose,
+  }
 }

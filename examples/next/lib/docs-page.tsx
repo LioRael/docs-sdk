@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ReferencePreview, SearchDialog } from "@docs-sdk-dev/react/client"
+import { ReferencePreview, SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { defineTheme, DocsPage, type PresentedPage } from "@docs-sdk-dev/react/server"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
@@ -38,20 +38,27 @@ export function renderDocsPage(page: PresentedPage | null) {
         </>
       }
       footer={
-        runtime ? (
-          <RuntimePlayground />
-        ) : (
-          reference && (
-            <div className="prose">
-              <ReferencePreview
-                title="Installation guide"
-                href="/guide/start#install"
-                endpoint="/api/agent/guide/start?section=body"
-              />
-              <BadgePlayground />
+        <>
+          {runtime ? (
+            <RuntimePlayground />
+          ) : (
+            reference && (
+              <div className="prose">
+                <ReferencePreview
+                  title="Installation guide"
+                  href="/guide/start#install"
+                  endpoint="/api/agent/guide/start?section=body"
+                />
+                <BadgePlayground />
+              </div>
+            )
+          )}
+          <footer className="site-footer" data-slot="docs-footer">
+            <div className="appearance footer-appearance">
+              <ThemeSwitcher defaultAppearance="light" />
             </div>
-          )
-        )
+          </footer>
+        </>
       }
       link={({ href, ...props }) => <Link href={href} {...props} />}
     />

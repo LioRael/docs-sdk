@@ -1,10 +1,10 @@
 import { createDimensionRuntime } from "@docs-sdk-dev/reader"
+import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 
 type Input = Parameters<typeof createDimensionRuntime>[0] & {
   redirects?: { from: string; to: string }[]
 }
 type Values = Record<string, string>
-const queryKey = (name: string) => (name === "packageManager" ? "pm" : "ctx." + name)
 export async function loadScopedContext() {
   const root = document.documentElement.dataset.docsRoot ?? "/"
   const response = await fetch(root + "dimensions.json")
@@ -67,11 +67,11 @@ export async function loadScopedContext() {
     runtime.select(page.identity, name, value, page.options)
     const axis = page.state.definitions.find((axis) => axis.name === name)!
     const url = new URL(location.href)
-    url.searchParams.set(queryKey(name), value)
+    url.searchParams.set(contextParameter(name), value)
     if (axis.kind === "edition" && choice.route) {
       url.pathname = root + choice.route.replace(/^\//, "")
       if (pages.get(url.pathname)?.dimensions[name] === value)
-        url.searchParams.delete(queryKey(name))
+        url.searchParams.delete(contextParameter(name))
     }
     if (url.pathname !== location.pathname) location.assign(url.href)
     else {
@@ -112,7 +112,7 @@ export async function loadScopedContext() {
     )
       url.searchParams.set("pm", manager)
     for (const axis of target.definitions) {
-      const value = url.searchParams.get(queryKey(axis.name))
+      const value = url.searchParams.get(contextParameter(axis.name))
       if (value) requested[axis.name] = value
       else if (
         overrides?.[axis.name] &&
@@ -126,7 +126,7 @@ export async function loadScopedContext() {
     if (result.document) url.pathname = root + result.document.route.replace(/^\//, "")
     for (const [name, value] of Object.entries(requested)) {
       if (result.document?.identity.dimensions[name] !== value)
-        url.searchParams.set(queryKey(name), value)
+        url.searchParams.set(contextParameter(name), value)
     }
     return url.href
   }

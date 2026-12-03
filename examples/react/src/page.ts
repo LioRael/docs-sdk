@@ -1,14 +1,12 @@
 import { createElement as h, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import {
-  createEditions,
   createNavigation,
   createSemanticReader,
-  editionParts,
   pageOutline,
-  type EditionPart,
   type Manifest,
 } from "@docs-sdk-dev/core/reader"
+import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
 import type { SemanticIndex } from "@docs-sdk-dev/core"
 
 type Prop = { name: string; type: string; required: boolean; description: string }
@@ -58,54 +56,10 @@ export function DocumentPage(props: {
       ),
     ),
   )
-  // The same edition parts the Solid site renders, from Core's Editions primitive: React only spreads their attributes.
-  const parts = editionParts(createEditions(props.manifest.documents).state(current))
-  // Parts use HTML attribute names; React spells hreflang as hrefLang.
-  const reactProps = ({ hreflang, ...attrs }: EditionPart["attrs"]) => ({
-    ...attrs,
-    hrefLang: hreflang,
+  const editions = h(EditionNavigation, {
+    editions: navigation.editions,
+    switchers: navigation.switchers,
   })
-  const part = (item: EditionPart, key: string) =>
-    h(item.element, { key, ...reactProps(item.attrs) }, item.text)
-  const editions: ReactNode =
-    parts.dimensions.length || parts.list
-      ? h(
-          "div",
-          parts.root,
-          parts.dimensions.map((dimension) =>
-            h(
-              "nav",
-              { key: dimension.attrs["data-dimension"], ...dimension.attrs },
-              h("span", null, dimension.label),
-              h(
-                "ul",
-                null,
-                dimension.choices.map((choice, index) =>
-                  h("li", { key: index }, part(choice, String(index))),
-                ),
-              ),
-            ),
-          ),
-          parts.list
-            ? h(
-                "details",
-                parts.list.attrs,
-                h("summary", null, parts.list.summary),
-                h(
-                  "nav",
-                  { "aria-label": parts.list.summary },
-                  h(
-                    "ul",
-                    null,
-                    parts.list.items.map((item, index) =>
-                      h("li", { key: index }, part(item, String(index))),
-                    ),
-                  ),
-                ),
-              )
-            : null,
-        )
-      : null
   const table: ReactNode = facts.length
     ? h(
         "table",

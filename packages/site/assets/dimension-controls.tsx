@@ -1,10 +1,11 @@
-import { createSignal } from "solid-js"
-import { render } from "@solidjs/web"
-import { DimensionSelect } from "@docs-sdk-dev/solid/dimension-picker"
+import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { watchPackageManager } from "./package-manager.ts"
 import type { loadScopedContext } from "./scoped-context.ts"
 
-export function mount(context: Awaited<ReturnType<typeof loadScopedContext>>, signal: AbortSignal) {
+export async function mount(
+  context: Awaited<ReturnType<typeof loadScopedContext>>,
+  signal: AbortSignal,
+) {
   for (const host of document.querySelectorAll<HTMLElement>("[data-docs-switcher]")) {
     const name = host.dataset.docsSwitcher!
     const label = host.getAttribute("aria-label") ?? name
@@ -24,8 +25,7 @@ export function mount(context: Awaited<ReturnType<typeof loadScopedContext>>, si
       host.addEventListener(
         "click",
         (event) => {
-          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-            return
+          if (event.defaultPrevented || !isPrimaryNavigation(event)) return
           const link =
             event.target instanceof Element &&
             event.target.closest<HTMLElement>("[data-docs-choice]")
@@ -37,29 +37,8 @@ export function mount(context: Awaited<ReturnType<typeof loadScopedContext>>, si
       )
       continue
     }
-    const fallback = host.querySelector("ul")
-    const container = document.createElement("div")
-    host.append(container)
-    const dispose = render(() => {
-      const [choices, refresh] = createSignal(context.choices(name))
-      watchPackageManager(() => refresh(context.choices(name)), signal)
-      return (
-        <DimensionSelect
-          label={label}
-          choices={choices()}
-          select={(value) => context.choose(name, value)}
-        />
-      )
-    }, container)
-    if (fallback) fallback.hidden = true
-    signal.addEventListener(
-      "abort",
-      () => {
-        dispose()
-        container.remove()
-        if (fallback) fallback.hidden = false
-      },
-      { once: true },
-    )
+    const { mountPreference } = await import("./dimension-preference.tsx")
+    if (signal.aborted) return
+    mountPreference(host, name, label, context, signal)
   }
 }

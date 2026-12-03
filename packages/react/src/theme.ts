@@ -1,8 +1,12 @@
-import type {
-  DocsLayoutProps as LayoutProps,
-  DocsRegions as Regions,
-  NativeDocsTheme,
-  ThemeRegionProps as RegionProps,
+export { appearanceScript } from "@docs-sdk-dev/web/appearance"
+import {
+  docsChrome,
+  docsLayoutMode,
+  docsPageRegions,
+  type DocsLayoutProps as LayoutProps,
+  type DocsRegions as Regions,
+  type NativeDocsTheme,
+  type ThemeRegionProps as RegionProps,
 } from "@docs-sdk-dev/web/theme"
 import { createElement, Fragment, type ReactNode } from "react"
 import {
@@ -36,20 +40,13 @@ function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
   return createElement(
     Fragment,
     null,
-    regions.header(),
-    regions.search(),
+    ...docsPageRegions.before.map((region) => regions[region]()),
     createElement(
       "div",
-      {
-        className: "layout",
-        "data-docs-layout": "",
-        "data-layout": full ? "full" : document.meta?.layout === "home" ? "home" : undefined,
-      },
-      regions.navigation(),
-      regions.article(),
-      regions.outline(),
+      { ...docsChrome.grid, "data-layout": docsLayoutMode(document.meta?.layout === "home", full) },
+      ...docsPageRegions.grid.map((region) => regions[region]()),
     ),
-    regions.footer(),
+    ...docsPageRegions.after.map((region) => regions[region]()),
   )
 }
 

@@ -1,5 +1,7 @@
 import type { SearchRecord } from "@docs-sdk-dev/core"
 
+export const searchShortcut = "mod+k"
+
 /** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
 export const searchFields = [
   "title",

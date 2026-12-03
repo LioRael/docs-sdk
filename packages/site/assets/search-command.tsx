@@ -1,4 +1,5 @@
-import { languageName, matchedRanges } from "@docs-sdk-dev/core/reader"
+import { languageName } from "@docs-sdk-dev/core/reader"
+import { searchHighlightParts } from "@docs-sdk-dev/web/search-behavior"
 import {
   Select,
   SelectContent,
@@ -13,17 +14,7 @@ import type { SearchFilters } from "./search-index.ts"
 
 /** A result's text with the query's words marked, matched as ranking matches them. Text stays text: nothing is parsed as HTML. */
 export function Marked(props: { text: string; query: string; locale?: string }) {
-  const parts = () => {
-    const pieces: (string | { mark: string })[] = []
-    let position = 0
-    for (const [start, end] of matchedRanges(props.text, props.query, props.locale)) {
-      if (start > position) pieces.push(props.text.slice(position, start))
-      pieces.push({ mark: props.text.slice(start, end) })
-      position = end
-    }
-    if (position < props.text.length) pieces.push(props.text.slice(position))
-    return pieces
-  }
+  const parts = () => searchHighlightParts(props.text, props.query, props.locale)
   return (
     <For each={parts()}>
       {(piece) => (typeof piece === "string" ? piece : <mark>{piece.mark}</mark>)}

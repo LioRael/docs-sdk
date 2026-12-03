@@ -19,6 +19,7 @@ import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
 import { createSignal, flush, Show } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
+import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 const loadCommand = () => import("./search-command.tsx")
 type SearchCommand = {
@@ -122,7 +123,7 @@ function Search(props: {
   return (
     <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger
-        shortcut="mod+k"
+        shortcut={searchShortcut}
         class={fumadocs ? "search-trigger" : undefined}
         aria-label={fumadocs || uiSdk ? labels.search : undefined}
       >
@@ -131,10 +132,16 @@ function Search(props: {
         <span class={fumadocs ? "search-trigger-label" : "search-label"}>{labels.search}</span>
         {uiSdk && <span class="search-label-wide">{labels.searchDocs}</span>}
         {fumadocs ? (
-          <span class="shortcut" aria-hidden="true">
-            <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd>
-            <kbd>K</kbd>
-          </span>
+          <DialogShortcut class="shortcut" aria-hidden="true">
+            {({ text }) =>
+              text && (
+                <>
+                  <kbd>{text.slice(0, -1).replace(/\+$/, "")}</kbd>
+                  <kbd>{text.at(-1)}</kbd>
+                </>
+              )
+            }
+          </DialogShortcut>
         ) : (
           <DialogShortcut />
         )}
@@ -213,7 +220,7 @@ function Search(props: {
                     element.setSelectionRange(saved[0], saved[1], saved[2] ?? undefined)
                   })
               }}
-              loading={fumadocs ? labels.searchLoading : undefined}
+              loading={labels.searchLoading}
               renderInput={
                 fumadocs
                   ? (input, text, clear) => (
@@ -335,7 +342,7 @@ function Search(props: {
                     : labels.searchHint
               }
               failure={labels.searchFailed}
-              search={async (text) => {
+              search={async (text, signal) => {
                 const language = locale()
                 setQuery(text)
                 setQueryLocale(language)
@@ -356,14 +363,23 @@ function Search(props: {
                         ).pathname
                       : props.baseUrl
                 const index = await import("./search-index.ts")
-                const results = await index.search(text, context, baseUrl, {
-                  acceptRoute: scoped?.searchFilter(context),
-                  ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
-                  section: section(),
-                  tags: tags(),
-                })
+                signal.throwIfAborted()
+                const results = await index.search(
+                  text,
+                  context,
+                  baseUrl,
+                  {
+                    acceptRoute: scoped?.searchFilter(context),
+                    ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
+                    section: section(),
+                    tags: tags(),
+                  },
+                  signal,
+                )
                 // The index's filters arrive with its manifest, which the query has just read.
-                setFilters(await index.searchFilters(baseUrl))
+                const filters = await index.searchFilters(baseUrl)
+                signal.throwIfAborted()
+                setFilters(filters)
                 return results
               }}
               navigate={(route) => {
@@ -373,18 +389,14 @@ function Search(props: {
                 setOpen(false)
                 props.navigate(route, context)
               }}
-              renderResult={(result) => {
+              renderResult={(result, model) => {
                 const marked = (text: string) => (
                   <module.Marked text={text} query={query()} locale={queryLocale()} />
                 )
                 return fumadocs ? (
                   <>
                     <strong data-search="title">{marked(result.title)}</strong>
-                    {result.heading && (
-                      <span data-search="heading">
-                        {marked([result.heading, result.subheading].filter(Boolean).join(" › "))}
-                      </span>
-                    )}
+                    {result.heading && <span data-search="heading">{marked(model.section)}</span>}
                     <span data-search="snippet">{marked(result.snippet)}</span>
                   </>
                 ) : uiSdk ? (
@@ -394,7 +406,7 @@ function Search(props: {
                       {result.heading && (
                         <span data-search="section">
                           {" › "}
-                          {marked([result.heading, result.subheading].filter(Boolean).join(" › "))}
+                          {marked(model.section)}
                         </span>
                       )}
                     </span>
@@ -407,13 +419,7 @@ function Search(props: {
                   </span>
                 ) : (
                   <>
-                    <span data-search="title">
-                      {marked(
-                        [result.title, result.heading, result.subheading]
-                          .filter(Boolean)
-                          .join(" › "),
-                      )}
-                    </span>
+                    <span data-search="title">{marked(model.label)}</span>
                     <span data-search="snippet">{marked(result.snippet)}</span>
                   </>
                 )

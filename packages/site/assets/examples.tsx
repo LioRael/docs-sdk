@@ -19,6 +19,7 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExampleControls } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
+import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import { fill, readClientLabels } from "./labels.ts"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
@@ -425,12 +426,7 @@ function mountVariants(
     },
     { once: true },
   )
-  observeExampleContext(
-    [...new Set(variants.flatMap((variant) => Object.keys(variant.context)))],
-    bridge,
-    signal,
-    select,
-  )
+  observeExampleContext(variantContextKeys(variants), bridge, signal, select)
 }
 export function mount(
   signal: AbortSignal,

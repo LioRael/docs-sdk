@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { createServer } from "vite"
+import { build, createServer } from "vite"
 import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -100,6 +100,12 @@ test("an embedded outline tracks the visible heading when an earlier panel repla
   page,
 }) => {
   const origin = "https://outline.test"
+  await page.route(`${origin}/anchor-navigation.js`, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")),
+    }),
+  )
   await page.route(`${origin}/scroll-spy.js`, (route) =>
     route.fulfill({
       contentType: "text/javascript",
@@ -194,6 +200,12 @@ test("an embedded outline follows a resized pane and retargeted links without se
   page,
 }) => {
   const origin = "https://embedded-outline.test"
+  await page.route(origin + "/anchor-navigation.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")),
+    }),
+  )
   await page.route(origin + "/spy.js", (route) =>
     route.fulfill({
       contentType: "text/javascript",
@@ -204,15 +216,21 @@ test("an embedded outline follows a resized pane and retargeted links without se
     route.fulfill({
       contentType: "text/html",
       body: `<!doctype html>
-    <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other{position:fixed;top:0}</style>
+    <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other,.neighbor{position:fixed;top:0;inset-inline-end:0;pointer-events:none}</style>
+    <h2 id="two" class="neighbor">Same ID in another document</h2>
     <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
     <article><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
     <h2 id="other">Other document</h2>
     <script type="module">
       import {createScrollSpyBehavior} from "./spy.js"
+      import {createAnchorNavigationBehavior} from "./anchor-navigation.js"
       const surface = document.querySelector("main"), scrollRoot = document.querySelector("article")
       createScrollSpyBehavior({surface,scrollRoot,observeChanges:true,
-        links:()=>[...surface.querySelectorAll("nav a")],target:id=>document.getElementById(id)})
+        links:()=>[...surface.querySelectorAll("nav a")]})
+      const anchors = createAnchorNavigationBehavior({surface,scrollRoot})
+      surface.querySelector("nav").addEventListener("click", event => {
+        if (anchors.openLocalFragment(event.target.hash)) event.preventDefault()
+      })
     </script>`,
     }),
   )
@@ -237,4 +255,91 @@ test("an embedded outline follows a resized pane and retargeted links without se
     )
   })
   await expect(current).toHaveText(["One"])
+  await page.getByRole("link", { name: "Two" }).click()
+  await expect(page.locator("main #two")).toBeFocused()
+  await expect(current).toHaveText(["Two"])
+})
+
+test("native Solid and hydrated React dimension pickers share accessible choices and navigate the same routes", async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  const { createElement } = await import("react")
+  const { renderToString } = await import("react-dom/server")
+  const { DimensionPicker } = await import("@docs-sdk-dev/react/client")
+  const dimension = {
+    dimension: "locale",
+    choices: [
+      { value: "en", current: true, route: "/guide/" },
+      { value: "de", current: false },
+      { value: "fr", current: false, route: "/guide/fr/" },
+    ],
+  }
+  const react = renderToString(
+    createElement(DimensionPicker, { label: "Language", dimension, navigate() {} }),
+  )
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dimension-host-"))
+  try {
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
+      import { createElement } from "react"
+      import { hydrateRoot } from "react-dom/client"
+      import { createComponent } from "solid-js"
+      import { render } from "@solidjs/web"
+      import { DimensionPicker as ReactPicker } from "@docs-sdk-dev/react/client"
+      import { DimensionPicker as SolidPicker } from "@docs-sdk-dev/solid/dimension-picker"
+      const dimension = ${JSON.stringify(dimension)}
+      function props(framework) {
+        return { label: "Language", dimension, navigate(route) {
+          document.querySelector("output").textContent = framework + " " + route
+        } }
+      }
+      render(() => createComponent(SolidPicker, props("solid")), document.querySelector("#solid"))
+      hydrateRoot(document.querySelector("#react"), createElement(ReactPicker, props("react")), {
+        onRecoverableError(error) { document.body.dataset.hydrationError = String(error) }
+      })
+    `,
+    )
+    await build({
+      root,
+      configFile: false,
+      logLevel: "error",
+      build: {
+        rollupOptions: {
+          input: resolve(root, "app.ts"),
+          output: { entryFileNames: "app.js", codeSplitting: false },
+        },
+      },
+    })
+    const origin = "https://dimension-host.test"
+    await page.route(origin + "/app.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", path: resolve(root, "dist/app.js") }),
+    )
+    await page.route(origin + "/", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><title>Dimension hosts</title>
+      <style>#solid,#react{margin:2rem}</style>
+      <div id="solid"></div><div id="react">${react}</div><output></output><script type="module" src="/app.js"></script>`,
+      }),
+    )
+    await page.goto(origin)
+    for (const framework of ["solid", "react"]) {
+      const trigger = page.locator("#" + framework).getByLabel("Language", { exact: true })
+      await expect(trigger).toHaveText("English")
+      await trigger.press("Enter")
+      await expect(page.getByRole("option", { name: /Deutsch/ })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      )
+      await page.keyboard.press("ArrowDown")
+      await page.keyboard.press("Enter")
+      await expect(page.locator("output")).toHaveText(framework + " /guide/fr/")
+    }
+    await expect(page.locator("body")).not.toHaveAttribute("data-hydration-error")
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })

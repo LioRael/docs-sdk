@@ -1,25 +1,28 @@
-import { createComponent } from "solid-js"
+import { createComponent, createMemo } from "solid-js"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectList } from "@ui-sdk/solid/select"
-import type { EditionSwitcher } from "@docs-sdk-dev/core/reader"
+import {
+  createDimensionSelectModel,
+  editionSelectChoices,
+  navigateToEdition,
+  type DimensionSelectChoice,
+} from "@docs-sdk-dev/web/dimension"
+import type { EditionSwitcher, EditionText } from "@docs-sdk-dev/core/reader"
 
 export function DimensionSelect(props: {
   label: string
-  choices: readonly { value: string; available: boolean; current: boolean; label?: string }[]
+  choices: readonly DimensionSelectChoice[]
   select(value: string): void
 }) {
+  const model = createMemo(() => createDimensionSelectModel(props.choices))
   return createComponent(Select<string>, {
     get items() {
-      return props.choices.map((choice) => ({
-        value: choice.value,
-        disabled: !choice.available,
-        label: choice.label ?? choice.value,
-      }))
+      return model().items
     },
     get value() {
-      return props.choices.find((choice) => choice.current)?.value
+      return model().value
     },
     onValueChange(value) {
-      if (value !== null) props.select(value)
+      model().select(value, (selected) => props.select(selected))
     },
     get children() {
       return [
@@ -44,6 +47,7 @@ export function DimensionSelect(props: {
 export function DimensionPicker(props: {
   dimension: EditionSwitcher
   label: string
+  text?: EditionText
   navigate(route: string): void
 }) {
   return createComponent(DimensionSelect, {
@@ -51,15 +55,10 @@ export function DimensionPicker(props: {
       return props.label
     },
     get choices() {
-      return props.dimension.choices.map((choice) => ({
-        ...choice,
-        available: !!choice.route,
-        label: choice.via === "fallback" ? choice.value + " → " + choice.fallback : choice.value,
-      }))
+      return editionSelectChoices(props.dimension, props.text)
     },
     select(value) {
-      const choice = props.dimension.choices.find((item) => item.value === value)
-      if (choice?.route) props.navigate(choice.route)
+      navigateToEdition(props.dimension, value, (route) => props.navigate(route))
     },
   })
 }

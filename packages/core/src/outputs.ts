@@ -2,25 +2,10 @@ import { semanticOutline } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
+import { documentMarkdown, sectionMarkdown } from "./document-reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
 
-const heading = (text: string) => text.replace(/[\\`*_[\]<>#]/g, "\\$&").replace(/\r?\n/g, " ")
-export function sectionMarkdown(section: Section) {
-  return (
-    [
-      ...(section.title ? [`## ${heading(section.title)}`] : []),
-      ...section.artifacts.map((artifact) => artifact.markdown),
-    ].join("\n\n") + "\n"
-  )
-}
-export function documentMarkdown(document: Document) {
-  return (
-    [
-      `# ${heading(document.title)}`,
-      ...document.sections.map((section) => sectionMarkdown(section).trimEnd()),
-    ].join("\n\n") + "\n"
-  )
-}
+export { documentMarkdown, sectionMarkdown } from "./document-reader.js"
 /** Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown. */
 export function cloneCompiledDocument(document: Document): Document {
   const copy = structuredClone(document)

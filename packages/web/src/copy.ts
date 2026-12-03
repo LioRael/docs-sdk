@@ -76,3 +76,14 @@ export const copyPrimitive: ReturnType<
   }),
   agent: { actions: ["copy"] },
 })
+
+export const copyIcon = {
+  viewBox: "0 0 24 24",
+  confirm: "m20 6-11 11-5-5",
+  outline: "M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2",
+  front: { x: 8, y: 8, width: 12, height: 12, rx: 2 },
+}
+
+export function copyFeedback(status: CopyStatus, label: string, copied: string, failed: string) {
+  return status === "copied" ? copied : status === "failed" ? failed : label
+}

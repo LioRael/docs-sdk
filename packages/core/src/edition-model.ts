@@ -347,6 +347,18 @@ export interface EditionPart {
   text: string
 }
 
+export function editionChoiceText(
+  dimension: string,
+  choice: EditionChoice,
+  text: EditionText = englishEditionText,
+) {
+  const name = text.value(dimension, choice.value)
+  if (!choice.route) return text.unavailable(name)
+  return choice.via === "fallback" && choice.fallback !== undefined
+    ? text.fallback(name, text.value(dimension, choice.fallback))
+    : name
+}
+
 /**
  * The parts of edition switching, without a framework, as UI SDK's primitives give their parts: each part says which
  * element it is, its attributes (ARIA, `data-slot` names and state attributes to style with) and its text. A Solid,
@@ -359,7 +371,12 @@ export interface EditionPart {
  * - `list`: every combination (`data-slot="edition-list"`), when the document has more than one edition.
  */
 export function editionParts(
-  state: EditionsState,
+  state: Pick<EditionsState, "dimensions"> &
+    Partial<Pick<EditionsState, "current">> & {
+      editions: readonly (Omit<EditionsState["editions"][number], "document"> & {
+        document: { route: string }
+      })[]
+    },
   text: EditionText = englishEditionText,
   order: readonly string[] = ["version", "locale"],
 ) {
@@ -381,19 +398,16 @@ export function editionParts(
         "aria-label": switcher.label ?? text.dimension(switcher.dimension),
       } as Record<string, string>,
       choices: switcher.choices.map((choice): EditionPart => {
-        const name = text.value(switcher.dimension, choice.value)
+        const label = editionChoiceText(switcher.dimension, choice, text)
         if (!choice.route)
           return {
             element: "span",
             attrs: { "data-slot": "edition-choice", "data-unavailable": "" },
-            text: text.unavailable(name),
+            text: label,
           }
         return {
           element: "a",
-          text:
-            choice.via === "fallback"
-              ? text.fallback(name, text.value(switcher.dimension, choice.fallback!))
-              : name,
+          text: label,
           attrs: {
             "data-slot": "edition-choice",
             href: choice.route,

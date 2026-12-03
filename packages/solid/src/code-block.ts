@@ -2,33 +2,19 @@ import { createComponent, createContext, createSignal, useContext } from "solid-
 import { dynamic, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 
-export interface CodeSource {
-  value: string
-  language?: string
-  title?: string
-}
+import { createCodeBlockStore, type CodeSource } from "@docs-sdk-dev/web/code-block"
+import { CopyButton } from "./copy.js"
+
+export type { CodeSource } from "@docs-sdk-dev/web/code-block"
 
 export function createCodeBlockBehavior(
   source: () => CodeSource,
   write = (text: string) => navigator.clipboard.writeText(text),
 ) {
-  const [collapsed, setCollapsed] = createSignal(false)
-  const [selectedLine, setLine] = createSignal<number | undefined>()
-  const lines = () => source().value.split("\n")
-  return {
-    source,
-    lines,
-    collapsed,
-    setCollapsed,
-    selectedLine,
-    selectLine(line: number) {
-      if (!Number.isInteger(line) || line < 1 || line > lines().length) return false
-      setLine(line)
-      setCollapsed(false)
-      return true
-    },
-    copy: () => write(source().value),
-  }
+  const store = createCodeBlockStore(source, write)
+  const [state, setState] = createSignal(store.snapshot())
+  store.subscribe(() => setState(store.snapshot()))
+  return { ...store, collapsed: () => state().collapsed, selectedLine: () => state().selectedLine }
 }
 
 const Code = createContext<ReturnType<typeof createCodeBlockBehavior>>()
@@ -106,16 +92,36 @@ export const CodeBlock = {
       },
     })
   },
-  CopyTrigger(props: { children: JSX.Element; label?: string }) {
+  CollapseTrigger(props: { children: JSX.Element; label?: string }) {
     const code = useContext(Code)
     return createComponent(Button, {
+      get "aria-label"() {
+        return props.label
+      },
+      get "aria-expanded"() {
+        return code.collapsed() ? "false" : "true"
+      },
+      get children() {
+        return props.children
+      },
+      onClick: () => code.setCollapsed(!code.collapsed()),
+    })
+  },
+  CopyTrigger(props: { children: JSX.Element; label?: string }) {
+    const code = useContext(Code)
+    return createComponent(CopyButton, {
+      get text() {
+        return code.source().value
+      },
       get "aria-label"() {
         return props.label
       },
       get children() {
         return props.children
       },
-      onClick: code.copy,
+      copied: "Copied",
+      failed: "Copy failed",
+      write: code.write,
     })
   },
 }

@@ -1,9 +1,11 @@
+import { findSurfaceAnchor, fragmentAnchor } from "./anchor-navigation.js"
+
 /** Observe one host surface, sharing one frame and one listener across all its TOC copies. */
 export function createScrollSpyBehavior(options: {
   surface: Document | HTMLElement
   scrollRoot?: HTMLElement
   links(): HTMLAnchorElement[]
-  target(anchor: string): Element | null
+  target?(anchor: string): Element | null
   signal?: AbortSignal
   observeChanges?: boolean
 }) {
@@ -38,13 +40,11 @@ export function createScrollSpyBehavior(options: {
     if (signal.aborted) return
     for (const { link } of entries) link.removeAttribute("aria-current")
     entries = options.links().flatMap((link) => {
-      let anchor: string
-      try {
-        anchor = decodeURIComponent(link.hash.slice(1))
-      } catch {
-        return []
-      }
-      const target = options.target(anchor)
+      const anchor = fragmentAnchor(link.hash)
+      if (anchor === undefined) return []
+      const target = options.target
+        ? options.target(anchor)
+        : findSurfaceAnchor(scrollRoot ?? surface, anchor)
       if (!target || !surface.contains(target) || (scrollRoot && !scrollRoot.contains(target)))
         return []
       return [

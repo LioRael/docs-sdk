@@ -3,6 +3,7 @@ import type { Document } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
 import { ScrollSpy } from "./reading.js"
+import { docsChrome } from "@docs-sdk-dev/web/theme"
 import {
   documentRendererProfile,
   mergeRenderers,
@@ -15,6 +16,7 @@ import { DocumentContent, defaultRenderers } from "./content.js"
 import {
   AdjacentPages,
   EditionNavigation,
+  MobileTableOfContents,
   NavigationTree,
   TableOfContents,
   type DocsLink,
@@ -100,6 +102,7 @@ function documentShell({
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = document.identity.dimensions.locale ?? "en"
+  const sidebar = navigation.views?.sidebar
   const region = { document, navigation, locale, siteTitle }
   const slot = (
     component: "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination",
@@ -132,13 +135,25 @@ function documentShell({
       createElement(
         "header",
         { className: "article-head", "data-slot": "docs-title" },
-        createElement("h1", null, document.title),
+        createElement("div", docsChrome.articleTitle, createElement("h1", null, document.title)),
         document.description &&
           createElement("p", { className: "article-lead" }, document.description),
       ),
     )
   const pagination = () => slot("Pagination", createElement(AdjacentPages, { navigation, link }))
   const Layout = pageLayout(page, theme, surface)
+  const defaultOutline =
+    surface === "page" &&
+    Layout === uiSdkTheme.Layout &&
+    !theme.Outline &&
+    document.meta?.layout !== "home"
+  const mobileOutline = defaultOutline && createElement(MobileTableOfContents, { items: outline })
+  const desktopOutline = () => {
+    const contents = createElement(TableOfContents, { items: outline, rail: defaultOutline })
+    return defaultOutline && outline.length
+      ? createElement("div", { className: "ui-outline-rail" }, contents)
+      : slot("Outline", contents)
+  }
   const body =
     nativeLayout === false
       ? content()
@@ -153,8 +168,8 @@ function documentShell({
                       "Header",
                       createElement(
                         "header",
-                        { className: "bar", "data-slot": "docs-header" },
-                        createElement("a", { href: "/", className: "brand" }, siteTitle),
+                        docsChrome.header,
+                        createElement("a", docsChrome.brand, siteTitle),
                         search,
                         access && createElement(DocsAccess, { ...access, theme }),
                       ),
@@ -172,7 +187,12 @@ function documentShell({
                   "article",
                   null,
                   !native && articleHeader(),
-                  createElement(EditionNavigation, { editions: navigation.editions, link }),
+                  createElement(EditionNavigation, {
+                    editions: navigation.editions,
+                    switchers: navigation.switchers,
+                    link,
+                  }),
+                  mobileOutline,
                   content(),
                   pagination(),
                 ),
@@ -180,12 +200,15 @@ function documentShell({
             navigation: () =>
               slot(
                 "Sidebar",
-                createElement(NavigationTree, { sections: navigation.sections, link, windowSize }),
+                createElement(NavigationTree, {
+                  ...(sidebar
+                    ? { view: sidebar, documentKey: document.key }
+                    : { sections: navigation.sections }),
+                  link,
+                  windowSize,
+                }),
               ),
-            outline:
-              nativeLayout === "full"
-                ? empty
-                : () => slot("Outline", createElement(TableOfContents, { items: outline })),
+            outline: nativeLayout === "full" ? empty : desktopOutline,
           },
         })
   return createElement(

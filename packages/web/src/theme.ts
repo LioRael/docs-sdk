@@ -38,6 +38,22 @@ export type DocsRegions<Node> = Record<
   () => Node
 >
 
+export const docsPageRegions = {
+  before: ["header", "search"], grid: ["navigation", "article", "outline"], after: ["footer"],
+} as const satisfies Record<string, readonly (keyof DocsRegions<unknown>)[]>
+
+export const docsChrome = {
+  header: { className: "bar", "data-slot": "docs-header" },
+  footer: { className: "site-footer", "data-slot": "docs-footer" },
+  brand: { className: "brand", href: "/" },
+  articleTitle: { className: "article-title" },
+  grid: { className: "layout", "data-docs-layout": "" },
+} as const
+
+export function docsLayoutMode(home: boolean, full = false) {
+  return full ? "full" : home ? "home" : undefined
+}
+
 export interface DocsLayoutProps<Node> {
   document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
   navigation: Navigation

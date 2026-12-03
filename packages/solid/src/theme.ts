@@ -1,3 +1,4 @@
+export { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { defineTheme } from "./theme-definition.js"
 export { themeRenderers } from "@docs-sdk-dev/web/renderers"
 export {
@@ -8,11 +9,14 @@ export {
   type ContentRenderers,
 } from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
-import type {
-  DocsLayoutProps as LayoutProps,
-  DocsRegions as Regions,
-  NativeDocsTheme,
-  ThemeRegionProps as RegionProps,
+import {
+  docsChrome,
+  docsLayoutMode,
+  docsPageRegions,
+  type DocsLayoutProps as LayoutProps,
+  type DocsRegions as Regions,
+  type NativeDocsTheme,
+  type ThemeRegionProps as RegionProps,
 } from "@docs-sdk-dev/web/theme"
 
 export type ThemeRegionProps = RegionProps<JSX.Element>
@@ -26,19 +30,18 @@ export const uiSdkTheme = defineTheme({
   Layout(props) {
     const Grid = dynamic(() => "div" as const)
     return [
-      props.regions.header(),
-      props.regions.search(),
+      ...docsPageRegions.before.map((region) => props.regions[region]()),
       Grid({
-        class: "layout",
-        "data-docs-layout": "",
+        class: docsChrome.grid.className,
+        "data-docs-layout": docsChrome.grid["data-docs-layout"],
         get "data-layout"() {
-          return props.document.meta?.layout === "home" ? "home" : undefined
+          return docsLayoutMode(props.document.meta?.layout === "home")
         },
         get children() {
-          return [props.regions.navigation(), props.regions.article(), props.regions.outline()]
+          return docsPageRegions.grid.map((region) => props.regions[region]())
         },
       }),
-      props.regions.footer(),
+      ...docsPageRegions.after.map((region) => props.regions[region]()),
     ]
   },
 })

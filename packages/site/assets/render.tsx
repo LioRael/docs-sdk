@@ -1,3 +1,5 @@
+import { docsChrome } from "@docs-sdk-dev/web/theme"
+import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
 import {
   documentRendererProfile,
@@ -7,6 +9,7 @@ import {
   checkRenderedContent,
   checkRenderedDocumentAnchors,
 } from "@docs-sdk-dev/web/content-anchors"
+import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -308,7 +311,7 @@ function defaultHtmlPage(
             <ul class="sidebar-contents" data-docs-toc>
               {sectionOutline.map((heading) => (
                 <li>
-                  <a href={`#${heading.anchor}`}>{heading.text}</a>
+                  <a href={anchorHref(heading.anchor)}>{heading.text}</a>
                 </li>
               ))}
             </ul>
@@ -620,7 +623,7 @@ function defaultHtmlPage(
       : undefined
   const headerContents = () => (
     <>
-      <a class="brand" href="/">
+      <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
         {site.title}
       </a>
       {fumadocs && (
@@ -699,7 +702,10 @@ function defaultHtmlPage(
   )
   const header = () => (
     <Header {...region}>
-      <header class={fumadocs ? "topbar" : "bar"} data-slot="docs-header">
+      <header
+        class={fumadocs ? "topbar" : docsChrome.header.className}
+        data-slot={docsChrome.header["data-slot"]}
+      >
         {fumadocs ? <div class="topbar-inner">{headerContents()}</div> : headerContents()}
       </header>
     </Header>
@@ -758,7 +764,7 @@ function defaultHtmlPage(
         <ul>
           {fumaHeadings.map((heading) => (
             <li>
-              <a data-depth={heading.depth} href={`#${encodeURIComponent(heading.id)}`}>
+              <a data-depth={heading.depth} href={anchorHref(heading.id)}>
                 {heading.text}
               </a>
             </li>
@@ -946,7 +952,7 @@ function defaultHtmlPage(
               <p class="scope">{scope}</p>
             )}
             {uiSdk ? (
-              <div class="article-title">
+              <div class={docsChrome.articleTitle.className}>
                 <h1>{document.title}</h1>
                 {(previous || next) && (
                   <div class="article-neighbors">
@@ -1299,7 +1305,7 @@ function defaultHtmlPage(
   const footer = () =>
     (!fumadocs || theme.Footer || customLayout) && (
       <Footer {...region}>
-        <footer class="site-footer" data-slot="docs-footer">
+        <footer class={docsChrome.footer.className} data-slot={docsChrome.footer["data-slot"]}>
           {uiSdk ? (
             <>
               <nav class="footer-agent-links" data-docs-nav="footer" aria-label={labels.forAgents}>
@@ -1421,11 +1427,7 @@ function defaultHtmlPage(
             (alternates?.get(document.key) ?? []).map((link) => (
               <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />
             ))}
-          <script
-            innerHTML={
-              'try{const p=localStorage.getItem("docs-sdk:appearance"),r=document.documentElement;if(p==="system")r.removeAttribute("data-docs-theme");else if(p==="light"||p==="dark")r.dataset.docsTheme=p}catch{}'
-            }
-          ></script>
+          <script innerHTML={appearanceScript}></script>
           {assets.styles.map((style) => (
             <link rel="stylesheet" href={style} />
           ))}

@@ -1,5 +1,11 @@
 // Adapted from Fumadocs UI and Core 16.19.7 (MIT, Copyright 2023 Fuma).
 // Ported from Lenso Docs. See fumadocs/LICENSE.
+import {
+  findSurfaceAnchor,
+  fragmentAnchor,
+  isPrimaryNavigation,
+} from "@docs-sdk-dev/web/anchor-navigation"
+
 const svgNamespace = "http://www.w3.org/2000/svg"
 
 export function mount(signal: AbortSignal) {
@@ -12,7 +18,8 @@ export function mount(signal: AbortSignal) {
   }
 
   const items = anchors(first).flatMap((link) => {
-    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)))
+    const anchor = fragmentAnchor(link.hash)
+    const target = anchor ? findSurfaceAnchor(document, anchor) : null
     const heading = target?.matches("section")
       ? (target.querySelector<HTMLElement>(":scope > h2") ?? target)
       : target
@@ -242,11 +249,9 @@ export function mount(signal: AbortSignal) {
       "click",
       (event) => {
         if (
+          event.defaultPrevented ||
           !(event.target instanceof Element) ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.altKey ||
-          event.shiftKey
+          !isPrimaryNavigation(event)
         )
           return
         const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]')

@@ -2,6 +2,9 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createCompiler, defineContextKey, value, resolveValue } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
+import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
+import { contextChoice, observeBoundCase } from "@docs-sdk-dev/web/context-bridge"
+import { createContextStore } from "@docs-sdk-dev/core/context"
 
 test("bound panels project an authorized finite context and retain nested read receipts", async () => {
   const pm = defineContextKey({ id: "pm", default: "npm", values: ["npm", "pnpm"] })
@@ -131,4 +134,33 @@ test("items and dynamic callbacks read data, resources and fragment arguments wi
   await assert.rejects(compile({ ...grants, Dynamic: { read: [] } }), {
     code: "DOCS_CONTEXT_UNAUTHORIZED",
   })
+})
+
+
+test("content tab groups share authorized choices and synchronize bound cases", () => {
+  assert.equal(contentTabValue(0, "Bun", { install: true }), "bun")
+  assert.equal(contentTabValue(1, "Keyboard", { preference: "input" }), "Keyboard")
+  assert.equal(contentTabValue(2, "Details", {}), "2")
+  assert.equal(contentTabValue(2, "Details", { value: "details" }), "details")
+  const root = createContextStore([{ id: "runtime", default: "node", values: ["node", "bun", "deno"] }])
+  const bridge = root.bridge({ read: ["runtime"], write: ["runtime"] })
+  const panels = [{ value: "node", label: "Node" }, { value: "bun", label: "Bun" }]
+  const source = contextChoice(bridge, "runtime")
+  const tabs = createContentTabsModel(panels, source)!
+  assert.equal(createContentTabsModel([...panels, panels[0]!], source), undefined)
+  assert.equal(tabs.label, "Node / Bun")
+  assert.equal(tabs.selected(), "node")
+  const selected: (string | null)[] = []
+  const visible: boolean[] = []
+  const unsubscribe = tabs.subscribe!(() => selected.push(tabs.selected()))
+  const unobserve = observeBoundCase(bridge, { runtime: "bun" }, shown => visible.push(shown))
+  assert.equal(tabs.select("deno"), false)
+  assert.equal(tabs.select("bun"), true)
+  root.set("runtime", "deno")
+  assert.deepEqual(selected, ["bun", null])
+  assert.deepEqual(visible, [false, true, false])
+  assert.equal(tabs.selected(), null)
+  unsubscribe()
+  unobserve()
+  root.dispose()
 })

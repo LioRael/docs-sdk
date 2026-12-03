@@ -1,12 +1,14 @@
 import { dynamic, type JSX } from "@solidjs/web"
 
+import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
+
 export { createAnchorNavigationBehavior } from "./anchor-navigation.js"
 
 const Link = dynamic(() => "a" as const)
 export function OutlineLink(props: { entry: { anchor: string; text: string; level: number } }) {
   return Link({
     get href() {
-      return "#" + encodeURIComponent(props.entry.anchor)
+      return anchorHref(props.entry.anchor)
     },
     get "data-level"() {
       return props.entry.level

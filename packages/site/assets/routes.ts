@@ -1,3 +1,4 @@
+import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { canonicalContextUrl, managerChange, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
@@ -203,15 +204,7 @@ export function mountRoutes(options: {
   }
 
   document.addEventListener("click", (event) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      !(event.target instanceof Element)
-    )
+    if (event.defaultPrevented || !isPrimaryNavigation(event) || !(event.target instanceof Element))
       return
     const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
     if (

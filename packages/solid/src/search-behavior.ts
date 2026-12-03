@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js"
+import { isServer } from "@solidjs/web"
 import { createSearchStore, type SearchBehaviorOptions } from "@docs-sdk-dev/web/search-behavior"
 
 export function createSearchBehavior<Hit, Filters = undefined>(
@@ -7,7 +8,7 @@ export function createSearchBehavior<Hit, Filters = undefined>(
   const store = createSearchStore(options)
   const [state, setState] = createSignal(store.snapshot())
   store.subscribe(() => setState(store.snapshot()))
-  if (options.initialQuery)
+  if (!isServer && options.initialQuery)
     queueMicrotask(() => {
       void store.start()
     })

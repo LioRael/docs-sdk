@@ -1,11 +1,12 @@
 import { chromium } from "@playwright/test"
 import { serve } from "./bench-static-server.mjs"
 
-const [baseline, candidate, count = "3"] = process.argv.slice(2)
+const [baseline, candidate, count = "3", expectedResult = "List components › Parameters"] =
+  process.argv.slice(2)
 const pairs = Number(count)
 if (!baseline || !candidate || !Number.isSafeInteger(pairs) || pairs < 1)
   throw new Error(
-    "Usage: node scripts/bench-search-interaction.mjs <baseline-site> <candidate-site> [pairs]",
+    "Usage: node scripts/bench-search-interaction.mjs <baseline-site> <candidate-site> [pairs] [first-result-prefix]",
   )
 
 const before = await serve(baseline)
@@ -94,10 +95,7 @@ try {
   console.log(JSON.stringify(results, null, 2))
   if (
     results.some(
-      (row) =>
-        !row.appeared ||
-        row.input !== query ||
-        !row.first?.startsWith("List components › Parameters"),
+      (row) => !row.appeared || row.input !== query || !row.first?.startsWith(expectedResult),
     )
   )
     process.exitCode = 1

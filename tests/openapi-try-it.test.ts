@@ -16,6 +16,7 @@ import {
   initialValues,
   type PanelProps,
 } from "@docs-sdk-dev/solid/content/api-request"
+import { createApiRequestBehavior } from "@docs-sdk-dev/web/api-request"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const files = new Map<string, string>()
@@ -351,4 +352,57 @@ test("the browser request fills the path, query, headers, credentials and body t
   assert.equal(formatBody('{"a":[1]}', "application/problem+json"), '{\n  "a": [\n    1\n  ]\n}')
   assert.equal(formatBody("{oops", "application/json"), "{oops")
   assert.equal(formatBody('{"a":1}', "text/plain"), '{"a":1}')
+})
+
+test("API request state cancels superseded work and ignores late responses", async () => {
+  const queue: { signal: AbortSignal; complete(response: Response): void }[] = []
+  const lifetime = new AbortController()
+  let focused = 0
+  const request = createApiRequestBehavior(props, {
+    signal: lifetime.signal,
+    onInvalid: () => {
+      focused++
+    },
+    fetch: async (_url, init) =>
+      new Promise((resolve) => {
+        queue.push({ signal: init!.signal!, complete: resolve })
+      }),
+  })
+  const server = request.serverSnapshot()
+  assert.equal(request.snapshot(), server)
+  const first = request.send()
+  assert.equal(request.pending(), true)
+  request.set("body")("{")
+  await request.send()
+  assert.equal(queue[0]!.signal.aborted, true)
+  assert.equal(request.bodyError(), "Bad JSON.")
+  assert.equal(request.pending(), false)
+  assert.equal(focused, 1)
+  queue[0]!.complete(new Response("Stale"))
+  await first
+  assert.equal(request.status(), "Bad JSON.")
+  assert.equal(request.result(), undefined)
+
+  request.set("body")("{}")
+  assert.equal(request.bodyError(), "")
+  const second = request.send()
+  queue[1]!.complete(
+    new Response('{"ok":true}', {
+      status: 200,
+      statusText: "OK",
+      headers: { "content-type": "application/json" },
+    }),
+  )
+  await second
+  assert.equal(request.pending(), false)
+  assert.equal(request.result()?.body, '{\n  "ok": true\n}')
+  assert.equal(server.pending, false)
+
+  const third = request.send()
+  lifetime.abort()
+  assert.equal(request.pending(), false)
+  assert.equal(queue[2]!.signal.aborted, true)
+  queue[2]!.complete(new Response("Stale again"))
+  await third
+  assert.equal(request.result(), undefined)
 })
