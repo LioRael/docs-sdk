@@ -2,8 +2,8 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
-import { compileNavigationViews, pageOutline, createManifest, buildSearchIndex, createSearch, defineNavigation, nav, type Document, type NavigationDefinition } from "@docs-sdk-dev/core"
-import { createReader, doc, documentKey, navigationPath, semanticOutline, type SemanticIndex } from "@docs-sdk-dev/reader"
+import { compileNavigationViews, pageOutline, createManifest, buildSearchIndex, createSearch, defineNavigation, nav, content, projectContent, sectionMarkdown, type Document, type NavigationDefinition } from "@docs-sdk-dev/core"
+import { createReader, doc, documentKey, navigationPath, semanticOutline, outlineTree, type SemanticIndex } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
 function page(id: string, locale: string, version = "v1"): Document {
@@ -141,4 +141,34 @@ test("extensions transform navigation in dependency order for each edition with 
   assert.equal(definitions.sidebar.length, 1)
   assert.throws(() => compileNavigationViews(definitions, docs, index, [{ id: "broken", navigation: { transform: () => [nav.document("bad/missing")] } }]),
     (error: any) => error.code === "DOCS_NAVIGATION_TRANSFORM" && error.location.source === "broken")
+})
+
+test("structured outline anchors keep exact order and excerpts across mounted projection artifacts", async () => {
+  const document = page("contributions", "en")
+  const section = document.sections[0]!
+  section.artifacts = [
+    { ...projectContent(content.group([
+      content.heading("Parent", 3),
+      { ...content.paragraph(content.link("/manual/", "Inspection")), outline: { anchor: "report", kind: "observation", text: "Inspection report", level: 4 } },
+    ]), { renderPlan: true }), provenance: [] },
+    { ...projectContent(content.group([
+      { ...content.code("recorded", "text"), outline: { anchor: "verified", kind: "verification", text: "Verification", level: 5 } },
+      content.heading("Nested heading", 6),
+    ]), { renderPlan: true }), provenance: [] },
+  ]
+  const project = (text: string) => text.replaceAll("(/manual/", "(/base/manual/")
+  const manifest = createManifest([document], "rev", project)
+  const reader = createReader(manifest, async () => project(sectionMarkdown(section)))
+  const outline = reader.outline(document.identity)!
+  assert.deepEqual(outline.map(({ anchor, parent }) => [anchor, parent]), [
+    ["usage", undefined], ["parent", "usage"], ["report", "parent"], ["verified", "report"], ["nested-heading", "verified"],
+  ])
+  assert.deepEqual(outlineTree(reader.outline(document.identity, { mode: "compact", include: ["observation", "verification"] })!)
+    .map(({ entry, children }) => [entry.anchor, children.map(branch => branch.entry.anchor)]), [["report", ["verified"]]])
+  assert.equal((await reader.read(document.identity, section.id, "report"))?.markdown, "[Inspection](/base/manual/)\n")
+  assert.equal((await reader.read(document.identity, section.id, "verified"))?.markdown, "```text\nrecorded\n```\n")
+  assert.equal(createSearch(buildSearchIndex([document])).query("verification").results[0]?.route, document.route + "#verified")
+  assert.throws(() => projectContent(content.group([content.heading("Duplicate"),
+    { ...content.paragraph("Body"), outline: { anchor: "duplicate", kind: "body", text: "Body" } },
+  ])), { code: "DOCS_OUTLINE_INVALID" })
 })

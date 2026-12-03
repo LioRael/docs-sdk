@@ -7,14 +7,25 @@ export { createReadingPreferences, observeReadingProgress }
 
 type PreferenceProps = { behavior: ReturnType<typeof createReadingPreferences>; label: string; name: string; placeholder?: string; optionLabel?(value: string): string }
 function Preference(props: PreferenceProps) {
+  const [revision, setRevision] = createSignal(0)
+  const changed = () => setRevision(value => value + 1)
+  createEffect(() => [props.behavior, props.name] as const, ([behavior, name]) => behavior.subscribe(name, changed))
+  const current = () => {
+    revision()
+    return props.behavior.current(props.name)
+  }
+  const available = (value: string) => {
+    revision()
+    return props.behavior.available(props.name, value)
+  }
   return dynamic(() => "label" as const)({ get children() { return [props.label, dynamic(() => "select" as const)({
-    get disabled() { return !props.behavior.choices(props.name).some(value => props.behavior.available(props.name, value)) },
-    onChange: event => { props.behavior.select(props.name, event.currentTarget.value) },
-    get children() { return [props.behavior.current(props.name) === undefined && dynamic(() => "option" as const)({
+    get disabled() { return !props.behavior.choices(props.name).some(available) },
+    onChange: event => { props.behavior.select(props.name, event.currentTarget.value); changed() },
+    get children() { return [current() === undefined && dynamic(() => "option" as const)({
       value: "", disabled: true, selected: true, children: props.placeholder ?? "",
     }), ...props.behavior.choices(props.name).map(value => dynamic(() => "option" as const)({
-      value, get disabled() { return !props.behavior.available(props.name, value) },
-      get selected() { return props.behavior.current(props.name) === value }, get children() { return props.optionLabel?.(value) ?? value },
+      value, get disabled() { return !available(value) },
+      get selected() { return current() === value }, get children() { return props.optionLabel?.(value) ?? value },
     }))] },
   })] } })
 }
