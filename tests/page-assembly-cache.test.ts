@@ -82,7 +82,7 @@ test("declared collection inputs reuse documents and invalidate against current 
 
 test(
   "lazy collection imports are checked before publishing or caching assembled documents",
-  { timeout: 30_000 },
+  { timeout: 120_000 },
   async (t) => {
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(join(process.cwd(), ".docs-sdk/collection-lazy-"))

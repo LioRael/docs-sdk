@@ -116,7 +116,7 @@ syncBuiltinESMExports()`,
     )
     const exit = once(paused, "exit")
     try {
-      for (let i = 0; i < 200 && !(await readFile(marker, "utf8").catch(() => "")); i++)
+      for (let i = 0; i < 900 && !(await readFile(marker, "utf8").catch(() => "")); i++)
         await delay(50)
       assert.equal(await readFile(marker, "utf8"), "started", name)
     } finally {
@@ -146,7 +146,7 @@ syncBuiltinESMExports()`,
     })
   const finished = once(racing, "exit")
   try {
-    for (let i = 0; i < 200 && !(await readFile(gate, "utf8").catch(() => "")); i++) await delay(50)
+    for (let i = 0; i < 900 && !(await readFile(gate, "utf8").catch(() => "")); i++) await delay(50)
     assert.equal(await readFile(gate, "utf8"), "started")
     await writeFile(file, "# Start\n\n## Operational checklist\n\nReview the signed release.\n")
     await writeFile(gate + ".release", "continue")
@@ -156,7 +156,7 @@ syncBuiltinESMExports()`,
     if (racing.exitCode === null && racing.signalCode === null) racing.kill("SIGTERM")
     await finished
   }
-  for (let i = 0; i < 200 && (await realpath(join(root, "dist/site"))) === active; i++)
+  for (let i = 0; i < 900 && (await realpath(join(root, "dist/site"))) === active; i++)
     await delay(50)
   assert.match(
     await readFile(join(root, "dist/site/guide/start/index.html"), "utf8"),

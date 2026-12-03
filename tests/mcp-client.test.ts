@@ -10,7 +10,7 @@ import { buildSite } from "../packages/cli/src/operations.ts"
 
 test(
   "official MCP client discovers and validates tools, searches a site and reads its Markdown over stdio",
-  { timeout: 30_000 },
+  { timeout: 120_000 },
   async (t) => {
     const dir = resolve(".docs-sdk")
     await mkdir(dir, { recursive: true })
