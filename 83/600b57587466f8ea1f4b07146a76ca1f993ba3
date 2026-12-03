@@ -1,0 +1,114 @@
+examples/next/app/layout.tsx
+  s_30498ec8267900::t_d0dc89d5b4dfe8 5
+packages/web/package.json
+  s_30498ec8267900::t_829fe09b7eeec7 116-119,142
+tests/next.spec.ts
+  s_30498ec8267900::t_36dd5301ecc5e8 660-689
+packages/react/src/content.ts
+  s_30498ec8267900::t_d3d47bbfa009b7 39-40,46,49,126-132,153-158,175-205,365,552-574
+  s_30498ec8267900::t_8154c0a958c2db 600,605-606,615
+tests/twoslash.test.ts
+  s_30498ec8267900::t_013590310bb699 6-11,114-124,127-165,167-169,171-203,205-213
+  s_30498ec8267900::t_16d015303819ef 125-126,170
+  s_30498ec8267900::t_2c78f610587022 166,204
+tests/theme-plugins.spec.ts
+  s_30498ec8267900::t_91996d34bb4fcf 173-194
+packages/node/src/code-annotations.ts
+  s_30498ec8267900::t_bf920311bea27c 1,20
+  s_30498ec8267900::t_0670ab22a3ccdf 2-19,21-57
+packages/core/src/code-annotations.ts
+  s_30498ec8267900::t_f588f82f66f0d1 1-30
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_30498ec8267900::t_acc9692c5c5cea 2
+  s_30498ec8267900::t_4ddc9c8b414fe3 191-206
+packages/cli/docs/reference/api/web-code-block.md
+  s_30498ec8267900::t_acc9692c5c5cea 7-16,35-38
+  s_30498ec8267900::t_64e862b9adbdb1 39
+apps/web/content/extensions/api-modules.ts
+  s_30498ec8267900::t_622a43ba37d52d 143
+packages/cli/docs/zh-CN/index.md
+  s_30498ec8267900::t_622a43ba37d52d 255
+packages/cli/docs/zh-CN/reference/api/web-code-types.md
+  s_30498ec8267900::t_622a43ba37d52d 1-8
+  s_30498ec8267900::t_dc2d4e2a492fa1 9-10
+packages/site/assets/twoslash.ts
+  s_30498ec8267900::t_829fe09b7eeec7 1,3-5
+packages/react/src/code-types.ts
+  s_30498ec8267900::t_d3d47bbfa009b7 1-14
+packages/cli/docs/reference/api/core.md
+  s_30498ec8267900::t_acc9692c5c5cea 33-48
+packages/cli/docs/zh-CN/reference/api/web-code-block.md
+  s_30498ec8267900::t_acc9692c5c5cea 7-10,12-14,16,35-36
+  s_30498ec8267900::t_622a43ba37d52d 11,15,37-38
+  s_30498ec8267900::t_3ffb1391a40322 39
+packages/web/src/code-block.ts
+  s_30498ec8267900::t_c10cc804c3c7ec 81-86,88-95,98-100,103-170
+  s_30498ec8267900::t_f588f82f66f0d1 173-178
+packages/cli/docs/reference/api/web-code-types.md
+  s_30498ec8267900::t_622a43ba37d52d 1-10
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_30498ec8267900::t_dc2d4e2a492fa1 470-471
+  s_30498ec8267900::t_622a43ba37d52d 467-469
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_30498ec8267900::t_acc9692c5c5cea 33-48
+examples/next/prepare.ts
+  s_30498ec8267900::t_d0dc89d5b4dfe8 3,7-11
+packages/site/assets/highlight.ts
+  s_30498ec8267900::t_8ee7824fe00803 3,124-125,127-144,146-149,178-185,188,190
+packages/web/src/code-types.ts
+  s_30498ec8267900::t_829fe09b7eeec7 1-138,140-148,150-174
+  s_30498ec8267900::t_463fdcc49c2265 139,149
+packages/cli/docs/zh-CN/site/appearance.md
+  s_30498ec8267900::t_acc9692c5c5cea 186-201
+packages/core/src/index.ts
+  s_30498ec8267900::t_f588f82f66f0d1 2
+examples/next/content/pages/guide/types.md
+  s_30498ec8267900::t_d0dc89d5b4dfe8 1-17
+examples/next/package.json
+  s_30498ec8267900::t_d0dc89d5b4dfe8 17
+packages/solid/styles/twoslash.css
+  s_30498ec8267900::t_829fe09b7eeec7 2
+packages/web/styles/twoslash.css
+  s_30498ec8267900::t_829fe09b7eeec7 1-5,8-10,15-60
+  s_30498ec8267900::t_18106a984ab95f 6-7,11-14
+packages/react/package.json
+  s_30498ec8267900::t_8154c0a958c2db 97-98
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_6c0fab15381c4b 191-206
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_30498ec8267900::t_622a43ba37d52d 138
+packages/cli/docs/reference/api/module-index.md
+  s_30498ec8267900::t_622a43ba37d52d 138
+.changeset/twoslash-react-keyboard.md
+  s_30498ec8267900::t_2c78f610587022 1-16
+packages/node/src/web-publication.ts
+  s_30498ec8267900::t_19beb95e3aa8a1 17,40,116,120,128,428-429,439
+packages/react/styles/twoslash.css
+  s_30498ec8267900::t_d3d47bbfa009b7 1-2
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_acc9692c5c5cea 186-201
+packages/next/src/build.ts
+  s_30498ec8267900::t_19beb95e3aa8a1 15,27-31,50,56
+packages/cli/docs/index.md
+  s_30498ec8267900::t_622a43ba37d52d 492-493
+packages/core/src/model.ts
+  s_30498ec8267900::t_f588f82f66f0d1 301-305
+bun.lock
+  s_30498ec8267900::t_51d96a2eaeb191 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83600b57587466f8ea1f4b07146a76ca1f993ba3",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
