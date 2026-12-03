@@ -2,7 +2,7 @@
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
 import type { OperationEffect } from "@docs-sdk-dev/core"
-import { commands, help, parseCommand, usage } from "./commands.js"
+import { commands, help, parseCommand, usage, utilityCommands } from "./commands.js"
 import {
   formatDiagnostics,
   formatResult,
@@ -68,7 +68,16 @@ try {
     )
   else if (command === undefined || command === "--help" || command === "-h" || command === "help")
     process.stdout.write(help)
-  else if (command === "guide") {
+  else if (args.includes("--help") || args.includes("-h")) {
+    const variants = [...commands, ...utilityCommands].filter((item) => item.name === command)
+    if (!variants.length) throw new Error("Unknown docs command " + command + ".")
+    console.log(
+      "Usage:\n" +
+        variants
+          .map((item) => ["  docs " + command, item.arguments].filter(Boolean).join(" "))
+          .join("\n"),
+    )
+  } else if (command === "guide") {
     const guide = args.includes("--advanced")
       ? (await import("./guide.js")).agentGuide(true)
       : (await import("./guide-summary.js")).shortAgentGuide()

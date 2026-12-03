@@ -117,3 +117,15 @@ test("the CLI prints readable errors on request and keeps JSON in a pipe", async
     /^Usage: docs <command>/,
   )
 })
+
+test("command help prints supported usage without loading a project", () => {
+  const result = spawnSync(
+    process.execPath,
+    [resolve("packages/cli/dist/cli.js"), "build", "--root", "/path/does-not-exist", "--help"],
+    { encoding: "utf8" },
+  )
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /docs build \[--ssr\]/)
+  assert.match(result.stdout, /docs build --isolated/)
+  assert.equal(result.stderr, "")
+})
