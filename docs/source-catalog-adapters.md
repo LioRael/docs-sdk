@@ -36,7 +36,7 @@ A versioned package manifest or project-relative registry JSON can declare Site 
 docs registry list --registry upstream/package.json
 docs registry preview recipe --registry upstream/package.json --mode package
 docs registry apply recipe --registry upstream/package.json --mode package --review "$review"
-docs registry preview theme --package @docs-sdk-dev/site-solid
+docs registry preview theme --package @docs-sdk-dev/site
 ```
 
 Set `review` to the digest printed by preview. Use either a checked-out registry or an installed package. Template `package` mode rechecks owner, version and definition digest when loading the project. Template `copy` mode keeps the definition under project ownership. For a Site source, copy mode writes the reviewed bytes to its declared target. Package mode saves a binding and the review baseline under `content/.docs-sdk-registry/`. The host imports the installed resource through the package’s normal exports. Snapshot capture rechecks the catalog entry, dependency list, version and source digest before building. An upstream change requires preview and apply, including when the upstream reuses a version number. Existing `docs templates`, `docs add template`, and `docs eject` commands use the same catalog reader and keep their original pins. Installation rechecks the candidate under the project lock and preserves local modifications. [Mixed catalog and existing installation tests](../tests/eject.test.ts)

@@ -38,7 +38,7 @@ test("package dependency edges preserve the standalone and framework boundaries"
   check("solid", ["react", "next", "vite", prefix + "site", prefix + "node"])
   check("react", ["solid-js", "next", "vite", prefix + "site", prefix + "node"])
   check("next", ["solid-js", "vite", prefix + "site", prefix + "cli"])
-  check("site", ["react", "next", prefix + "site-solid", prefix + "cli"])
+  check("site", ["react", "next", prefix + "cli"])
   check("cli", ["vite", "react", "solid-js", prefix + "site"])
   assert.deepEqual([...packages.values()].filter(pkg => pkg.bin?.docs).map(pkg => pkg.name), [prefix + "cli"])
 })

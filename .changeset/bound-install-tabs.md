@@ -1,6 +1,5 @@
 ---
 "@docs-sdk-dev/core": minor
-"@docs-sdk-dev/site-solid": minor
 "@docs-sdk-dev/cli": patch
 ---
 

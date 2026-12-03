@@ -3,7 +3,6 @@
 "@docs-sdk-dev/core": minor
 "@docs-sdk-dev/cli": minor
 "@docs-sdk-dev/solid": minor
-"@docs-sdk-dev/site-solid": minor
 "create-docs-sdk": patch
 ---
 

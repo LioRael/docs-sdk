@@ -18,7 +18,7 @@ UI SDK Core, Solid and React were tested at `0.1.0-beta.16`. Its public `defineP
 ## Compatibility
 
 - Install `@docs-sdk-dev/cli` alongside Site and run `docs`. `docs-site` forwards to the installed CLI. `@docs-sdk-dev/site` retains its programmatic build and development entry points.
-- Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles. `@docs-sdk-dev/site-solid` is a forwarding package for the existing builder, workbench and build-profile exports. Existing Solid low-level calls resolve Site first and can still use an installed older adapter.
+- Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles. Existing Solid low-level build, search and workbench calls delegate to the installed Site package.
 - Use each native adapter's `defineTheme()` for components, slots and renderers. Use `defineTokens()` for token presets. Native page rendering and Solid Site select the authored renderer profile, then fall back to `reference` for a generated document or `page` for other documents. The Site configuration and old Solid alias accept their legacy callers.
 - Bundled consumers can keep their Solid scroll-spy import. A host serving a single, unbundled scroll-spy module should serve `@docs-sdk-dev/web/scroll-spy` or give the browser an import map.
 - For a hydratable island, pass the same publication revision to `createIslandLoader` and the SSR container resolver. A missing or different revision uses the mount path.

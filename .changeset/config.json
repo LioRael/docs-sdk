@@ -10,7 +10,6 @@
       "@docs-sdk-dev/typescript",
       "@docs-sdk-dev/openapi",
       "@docs-sdk-dev/solid",
-      "@docs-sdk-dev/site-solid",
       "@docs-sdk-dev/cli",
       "create-docs-sdk",
       "@docs-sdk-dev/site",
