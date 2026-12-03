@@ -11,7 +11,13 @@ export {
   type RegistryEntry,
   type RegistryFact,
 } from "./catalog-sources.js"
-export { notionBlocks, sanityDocuments, contentfulEntries, cmsTemplate } from "./cms-sources.js"
+export {
+  notionDocs,
+  notionBlocks,
+  sanityDocuments,
+  contentfulEntries,
+  cmsTemplate,
+} from "./cms-sources.js"
 export {
   examples,
   discover,

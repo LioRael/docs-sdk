@@ -10,6 +10,7 @@ import {
   type EntityVariant,
   type Resolution,
   isEntityId,
+  isSoftwarePackageName,
 } from "@docs-sdk-dev/reader"
 import { isJsonValue } from "./content-schema.js"
 import {
@@ -30,6 +31,7 @@ import {
 export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError } from "./model.js"
+import { isProviderAssetPath } from "./providers.js"
 import type { TemplateDefinition } from "./template.js"
 import type {
   CollectionDefinition,
@@ -55,6 +57,13 @@ export function defineRelationType<const R extends RelationDefinition>(relation:
   return relation
 }
 
+/** Optional, version-matched authoring guidance from an installed package. */
+export interface ExtensionSkill {
+  package: string
+  path: string
+  tasks: readonly string[]
+}
+
 export interface Extension {
   id: string
   version: string
@@ -62,6 +71,7 @@ export interface Extension {
   instance?: string
   /** Supported versions of @docs-sdk-dev/core. Use an npm peer dependency as well. */
   sdk?: string
+  skill?: ExtensionSkill | false
   extends?: readonly Extension[]
   requires?: Readonly<Record<string, string>>
   optionalRequires?: Readonly<Record<string, string>>
@@ -173,6 +183,21 @@ export function createRegistry<const E extends readonly Extension[]>({
     )
       fail("Expected a stable extension ID, version and optional instance name.", extension)
     const id = extensionIdentity(extension)
+    const skill = extension.skill
+    if (
+      skill !== undefined &&
+      skill !== false &&
+      (!skill ||
+        typeof skill.package !== "string" ||
+        !isSoftwarePackageName(skill.package) ||
+        typeof skill.path !== "string" ||
+        !isProviderAssetPath(skill.path) ||
+        !skill.path.endsWith(".md") ||
+        !Array.isArray(skill.tasks) ||
+        !skill.tasks.length ||
+        skill.tasks.some((task) => typeof task !== "string" || !task.trim()))
+    )
+      fail("Invalid Skill descriptor on " + id + ".", extension)
     if (sdkVersion && extension.sdk !== undefined && !satisfies(sdkVersion, extension.sdk))
       fail(
         `Extension ${id} requires Docs SDK ${extension.sdk}. Installed version is ${sdkVersion}.`,

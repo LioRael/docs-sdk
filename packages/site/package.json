@@ -112,6 +112,14 @@
       "dependencies": [
         "@docs-sdk-dev/solid"
       ]
+    },
+    "notion": {
+      "kind": "extension",
+      "source": "assets/registry/notion.extension.ts",
+      "target": "content/extensions/notion.extension.ts",
+      "dependencies": [
+        "@docs-sdk-dev/core"
+      ]
     }
   }
 }
