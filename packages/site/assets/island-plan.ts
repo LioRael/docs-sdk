@@ -54,9 +54,19 @@ export function planIslands(document: Pick<Document, "sections" | "identity">, r
       include(components, resources.components, island.name, early)
     }
     for (const example of [...artifact.embeddedExamples ?? [], ...artifact.example ? [artifact.example] : []]) {
-      const initial = example.variants && resolveContext(example.variants, example.projectionContext ?? document.identity.dimensions)
-      const active = example.variants ? initial && initial.status === "exact" && initial.value : example
-      for (const variant of example.variants ?? [example]) {
+      const locked = example.contextScope?.locked ?? []
+      const fixedContext = { ...document.identity.dimensions, ...Object.fromEntries(locked.flatMap(key => {
+        const value = example.contextScope?.values[key]
+        return value === undefined ? [] : [[key, value]]
+      })) }
+      const variants = example.variants ?? [example]
+      const dimensions = new Set(variants.flatMap(variant => Object.keys(variant.context ?? {})))
+      const initial = example.variants && [...dimensions].every(key => Object.hasOwn(fixedContext, key))
+        && resolveContext(example.variants, fixedContext)
+      const active = example.variants
+        ? initial && initial.status === "exact" && initial.value
+        : Object.entries(example.context ?? {}).every(([key, value]) => fixedContext[key] === value) && example
+      for (const variant of variants) {
         const early = variant === active && (variant.preload === "eager" ||
           (!variant.preload || variant.preload === "auto") && nearStart && (inlineExamples || variant.resource || variant.framework && !variant.controls))
         if (variant.resource) {
