@@ -25,4 +25,4 @@ docs context "Which checksum should I verify?"
 
 如果长代码片段里的词经常抢占更相关章节的排名，可以在 Site 配置中设置 `site.searchCode: "exclude"`。发布前重新构建，并评估包含具体报错、选项或符号的问题。如果读者需要靠某个短语找到页面，请把它也写进说明文字。
 
-结果带有文档标识和锚点。Site 会解析已发布的版本，也可以按导航位置筛选。导航位置影响能在哪里搜到结果，链接仍然指向已发布的版本。如果应用自己提供路由映射或后端，可以使用自定义的 [Framework 搜索界面](/framework/hosts/#share-a-theme-across-hosts)。在私有应用中，应只返回该请求有权访问的文档。
+结果带有文档标识和锚点。Site 会解析已发布的版本，也可以按导航位置筛选。导航位置影响能在哪里搜到结果，链接仍然指向已发布的版本。如果应用自己提供路由映射或后端，可以使用自定义的 [Framework 搜索界面](/zh-CN/framework/hosts/#share-a-theme-across-hosts)。在私有应用中，应只返回该请求有权访问的文档。

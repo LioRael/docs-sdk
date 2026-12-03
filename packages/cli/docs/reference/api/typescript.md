@@ -153,6 +153,9 @@ export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModu
     readonly collections: readonly [
         Omit<import("@docs-sdk-dev/core/authoring").SourceCollection<import("./module-reference.js").SdkReferenceModuleData>, "from"> & {
             from: ((context: import("@docs-sdk-dev/core/authoring").SourceContext) => Promise<{
+                dimensions?: {
+                    locale: string;
+                } | undefined;
                 id: string;
                 title: string;
                 description: string;
@@ -172,6 +175,8 @@ export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModu
                             import("./module-reference.js").SdkReferenceModule
                         ][];
                         symbolScope: string;
+                        locale: string | undefined;
+                        localizations: Readonly<Record<string, import("./module-reference.js").SdkReferenceModuleText>> | undefined;
                     };
                 };
             };

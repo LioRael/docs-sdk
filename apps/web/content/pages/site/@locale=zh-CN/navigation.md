@@ -34,7 +34,7 @@ export default defineConfig({
 
 发布前，运行 `docs impact`，以上一次构建为基准核对移除的路由。运行 `docs validate` 检查页面和标题链接。
 
-大型手册可以设置 `site.navigation.sidebar` 为 `"window"`，限制生成的 HTML 中包含的相邻导航链接数量。页面目录取自文档标题。宿主也可以通过 [Reader API](/reference/api/reader/) 读取和筛选同一份目录。
+大型手册可以设置 `site.navigation.sidebar` 为 `"window"`，限制生成的 HTML 中包含的相邻导航链接数量。页面目录取自文档标题。宿主也可以通过 [Reader API](/zh-CN/reference/api/reader/) 读取和筛选同一份目录。
 
 ## 按产品组织站点
 

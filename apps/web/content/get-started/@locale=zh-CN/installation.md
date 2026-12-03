@@ -39,4 +39,4 @@ npm run build
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-如果使用编码 Agent 协助安装，请加载[当前 CLI 随附的官方 Skill](/agent/skills/)，并参考同一安装版本自带的 README、脚本和类型声明。官网按源码更新。各软件包的使用边界及独立 Reader 的说明见[兼容性参考](/reference/compatibility/)。
+如果使用编码 Agent 协助安装，请加载[当前 CLI 随附的官方 Skill](/zh-CN/agent/skills/)，并参考同一安装版本自带的 README、脚本和类型声明。官网按源码更新。各软件包的使用边界及独立 Reader 的说明见[兼容性参考](/zh-CN/reference/compatibility/)。

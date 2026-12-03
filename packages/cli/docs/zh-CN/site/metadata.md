@@ -136,7 +136,7 @@ export { default } from "../../extensions/acme-brand/index.js"
 
 项目自有的模板可定义在 `*.og-template.ts` 中，通过 `openGraph.image.generate` 选择其 ID。用 `defineOgRenderer` 注册的渲染器可以通过 `*.og-renderer.ts` 自动发现，也可以由扩展的 `ogRenderers` 提供。通过 `openGraph.image.renderer` 选择。渲染器返回 PNG 字节，接收已捕获的资源和取消信号。已发布的渲染行为变化时，应提供新的修订号。将其他本地图片的相对路径放入 `props.assets`，即可为自定义卡片捕获额外资源。内置渲染器使用从项目捕获的资源。
 
-npm 启用方式和注册表见[扩展指南](../../framework/extensions.md)，共用的编写和集成契约见[元数据 API](../../reference/metadata-api.md)。
+npm 启用方式和注册表见[扩展指南](../framework/extensions.md)，共用的编写和集成契约见[元数据 API](../reference/metadata-api.md)。
 
 ## 发布和验证
 

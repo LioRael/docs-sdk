@@ -8,6 +8,6 @@
 - **Docs Framework** 让现有应用保留自己的路由和布局。适合把参考资料放到对应功能旁边。
 - **Docs SDK** 让工具在没有网站的情况下读写文档。适用于离线帮助、软件包文档，以及需要给出出处的问答。
 
-访问英文的[运行时与软件包兼容性](../../reference/compatibility.md)，查看 Node.js 版本要求和各版本的差异。
+访问英文的[运行时与软件包兼容性](../reference/compatibility.md)，查看 Node.js 版本要求和各版本的差异。
 
 你可以[让编码 Agent 帮你搭建项目](quick-start.md)，也可以[手动安装](installation.md)。

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Read artifacts from Node, offline storage or a browser by supplying byte access and an independent revision."
 ---
 

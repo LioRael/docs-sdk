@@ -244,6 +244,10 @@ function openRuntime() {
   )
 }
 
+function exampleDimensions() {
+  return { locale: document.documentElement.lang === "zh-CN" ? "zh-CN" : "en" }
+}
+
 export function ReferencePreviewExample() {
   const [excerpt, setExcerpt] = createSignal("Open the preview to read a section excerpt.")
   let sequence = 0
@@ -256,7 +260,11 @@ export function ReferencePreviewExample() {
     setExcerpt("Loading excerpt…")
     try {
       const runtime = await openRuntime()
-      const target = { scope: "framework/components/code", id: "code-block", dimensions: {} }
+      const target = {
+        scope: "framework/components/code",
+        id: "code-block",
+        dimensions: exampleDimensions(),
+      }
       const resolved = await createReferenceBehavior(runtime).resolve(target)
       const markdown = resolved.status === "exact" ? await resolved.value.preview() : undefined
       if (current === sequence)
@@ -700,7 +708,14 @@ export function DocumentExample() {
       >
         {(value) => (
           <DocsProvider value={value()}>
-            <Document.Root identity="framework/content-primitives" anchorPrefix="framework-demo">
+            <Document.Root
+              identity={{
+                scope: "framework",
+                id: "content-primitives",
+                dimensions: exampleDimensions(),
+              }}
+              anchorPrefix="framework-demo"
+            >
               <Document.Title level={3} />
               <Document.Description />
               <Document.Content

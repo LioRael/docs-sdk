@@ -1,0 +1,44 @@
+# 绑定上下文并选择维度
+
+版本维度用于选择已发布的内容，例如语言或软件版本。阅读偏好用于修改同一体验里的选择，比如在代码示例中切换框架。上下文为模板、变体和交互绑定提供值。可发布的字符串选项如果也要用作维度，应显式声明。
+
+```ts title="runtime.context.ts"
+import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
+
+export const runtime = defineContextKey({
+  id: "runtime",
+  values: ["node", "bun"],
+  default: "node",
+  writable: true,
+})
+
+export default defineContext({
+  keys: [runtime],
+  grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
+})
+```
+
+将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。Markdown 投影应保留两个选项各自的标签和说明。
+
+要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](persistence.md)。
+
+## 隔离预览
+
+预览需要独立的值时，将 store 限定在自己的作用域。消费者必须看到固定的框架时，锁定该键。桥接层只公开这个消费者获准读取或写入的键。多个值需要同时修改时，批量执行。预览卸载时清理该作用域。
+
+```ts title="preview.ts"
+import { createContextStore } from "@docs-sdk-dev/core/context"
+import { runtime } from "./runtime.context.js"
+
+const root = createContextStore([runtime])
+const preview = root.scope({ values: { runtime: "bun" } })
+const tabs = preview.bridge({ read: [runtime.id], write: [runtime.id] })
+tabs.set(runtime, "node")
+preview.dispose()
+```
+
+从声明的依赖计算值时，使用 `defineDerivedContext`。读取未声明的键或依赖可能会失败。写入锁定键、无授权的键或声明范围外的值时，也可能失败。批量修改失败时保留原来的值。
+
+## 解析请求的版本
+
+需要独立发布的文件时，按[多语言和多版本流程](../site/editions.md)操作。读取时检查解析结果，并应用发布物的回退策略。切换阅读偏好后若文档仍然提供原章节，应保留深层链接及片段。

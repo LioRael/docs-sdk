@@ -54,6 +54,6 @@ docs start --host 127.0.0.1 --port 4173
 
 从包含 `dist/` 的项目目录启动。SSR 构建也可以为静态源站提供公开文件。如果项目启用了[访问控制](/zh-CN/site/access/)，请将对应的服务端目录保存在私有存储中，并将受保护内容的请求转发给 Site 服务。
 
-需要在已有应用中渲染文档时，使用它的 [Framework SSR 路由](/framework/rendering/#render-a-guide-on-the-server)。应用可以共用同一份访问定义和会话存储。
+需要在已有应用中渲染文档时，使用它的 [Framework SSR 路由](/zh-CN/framework/rendering/#render-a-guide-on-the-server)。应用可以共用同一份访问定义和会话存储。
 
 如果还在决定采用哪种部署方式，可以先看[发布方式指南](/zh-CN/site/deployment-guides/)。

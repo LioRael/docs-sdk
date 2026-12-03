@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose a generator for OpenAPI or TypeScript and add templates only when records need shared structure."
 ---
 

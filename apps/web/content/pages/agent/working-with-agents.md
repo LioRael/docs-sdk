@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Specify the change, its owner and an observable acceptance check."
 ---
 

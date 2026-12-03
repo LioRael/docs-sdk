@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Compose semantic content, code samples and interactive examples in a custom Solid, React or Next.js view."
 ---
 

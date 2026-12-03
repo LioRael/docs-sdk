@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Load the official Docs SDK Skill from the npm package that matches your project."
 ---
 

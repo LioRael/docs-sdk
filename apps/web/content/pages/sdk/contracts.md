@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Find stale translations, invalid references and affected consumers before publication."
 ---
 

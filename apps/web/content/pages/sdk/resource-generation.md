@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Capture source examples, schedule variant resources, and check what evidence an example actually carries."
 ---
 
