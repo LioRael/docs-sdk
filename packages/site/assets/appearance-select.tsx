@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select"
-import { readClientLabels } from "./labels.ts"
+import { readClientLabels } from "@docs-sdk-dev/web/labels"
 import { appearanceValues } from "@docs-sdk-dev/web/appearance"
 import { appearance, prefer } from "./preference.ts"
 

@@ -22,7 +22,13 @@ import {
   type PublishedNavigation,
   type NavigationPlacement,
 } from "./navigation-view.js"
-import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
+import {
+  publishedOutline,
+  outlineViews,
+  type OutlineContribution,
+  type OutlineProjection,
+  type OutlineView,
+} from "./outline.js"
 
 import type { ReadingPreferences } from "./dimensions.js"
 export { defineContext, type ReadingPreferences } from "./dimensions.js"
@@ -89,6 +95,7 @@ export interface Manifest {
   navigationTitles?: Record<string, LocalizedText>
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
+  outlineViews?: Readonly<Record<string, OutlineView>>
   extensions?: readonly {
     id: string
     version: string
@@ -125,6 +132,7 @@ export interface Manifest {
     providers: readonly string[]
     collections: readonly string[]
     templates: readonly string[]
+    outlines?: readonly string[]
     contracts: readonly string[]
   }[]
   preferences?: ReadingPreferences
@@ -139,6 +147,8 @@ export interface Manifest {
     identity: Identity & { dimensions: Record<string, string> }
     route: string
     title: string
+    navigationHidden?: boolean
+    outlineView?: OutlineView | null
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>
@@ -156,6 +166,8 @@ export interface Manifest {
     sections: {
       id: string
       title?: string
+      /** UTF-16 offset of this section in the complete published Markdown. */
+      documentOffset?: number
       markdown: string
       provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -163,6 +175,8 @@ export interface Manifest {
       headings?: { id: string; text: string; depth: number }[]
       /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
       headingRanges?: readonly (readonly [number, number])[]
+      /** Exact Markdown ranges for independent semantic outline anchors. */
+      outlineRanges?: Record<string, readonly [number, number]>
       /** A separately inventoried artifact for a short heading in a large section. */
       headingFiles?: Record<number, string>
       /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -242,7 +256,6 @@ export function createReader(
       context.locale,
       manifest.dimensionPolicy?.defaultLocale,
     )
-    const { sections } = directory.for(page, labels)
     function group(node: NavigationNode): NavigationPlacement {
       return {
         id: "scope:" + node.scope,
@@ -260,7 +273,12 @@ export function createReader(
         ],
       }
     }
-    return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
+    return {
+      name: "sidebar",
+      context,
+      nodes: directory.for(page, labels).sections.map(group),
+      reads: [],
+    }
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   const resolveCompatible = (identity: Identity) =>
@@ -299,9 +317,25 @@ export function createReader(
         (view === "sidebar" ? automaticView(page) : undefined)
       return model && { view: model, ...navigationPath(model, page.key, placement) }
     },
-    outline(identity: Identity, view?: OutlineView) {
+    outline(identity: Identity, view?: OutlineProjection | string) {
       const page = lookup(identity)
-      return page ? semanticOutline(page, view) : null
+      if (!page) return null
+      const policies = manifest.outlineViews
+      if (typeof view === "string") {
+        const named =
+          view === "compact" || view === "full"
+            ? outlineViews[view]
+            : policies && Object.hasOwn(policies, view)
+              ? policies[view]
+              : undefined
+        return named ? publishedOutline(page, named) : null
+      }
+      return publishedOutline(
+        page,
+        view ??
+          (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
+          undefined,
+      )
     },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {
@@ -332,8 +366,8 @@ export function createReader(
         : { status: "not-found" }
     },
     /**
-     * Read a document edition, one section, or the part of a section under one heading (its anchor, as search results
-     * and `headings` name it): the heading line through the line before the next heading at the same or a higher level.
+     * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
+     * semantic anchor reads its projected block.
      */
     async read(identity: Identity, sectionId?: string, headingId?: string) {
       const document = lookup(identity)
@@ -343,21 +377,30 @@ export function createReader(
           : document?.sections.find((section) => section.id === sectionId)
       if (!target) return null
       if (headingId === undefined) return { ...target, markdown: await readText(target.markdown) }
-      if (!("headings" in target)) return null
+      if (!("id" in target)) return null
+      if (headingId === target.id) return { ...target, markdown: await readText(target.markdown) }
+      const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
+      const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
       const headings = target.headings ?? []
       const index = headings.findIndex((heading) => heading.id === headingId)
-      if (index === -1) return null
+      if (index === -1 && !semanticRange) return null
+      const heading =
+        index === -1
+          ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
+          : headings[index]!
       const chunk = target.headingFiles?.[index]
-      if (chunk) return { ...target, heading: headings[index]!, markdown: await readText(chunk) }
+      if (chunk) return { ...target, heading, markdown: await readText(chunk) }
       const markdown = await readText(target.markdown)
-      const ranges = target.headingRanges ?? (await legacyHeadings?.(markdown, target))
-      if (!ranges)
+      const ranges = semanticRange
+        ? undefined
+        : (target.headingRanges ?? (await legacyHeadings?.(markdown, target)))
+      if (!semanticRange && !ranges)
         throw new DocsError(
           "DOCS_HEADING_INDEX_MISSING",
-          "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.",
+          "Rebuild to index headings, or use the Core compatibility reader.",
           { source: target.markdown },
         )
-      const range = ranges[index]
+      const range = semanticRange ?? ranges?.[index]
       if (
         !range ||
         !Number.isSafeInteger(range[0]) ||
@@ -368,7 +411,7 @@ export function createReader(
       )
         return null
       const text = markdown.slice(range[0], range[1]).trim() + "\n"
-      return { ...target, heading: headings[index]!, markdown: text }
+      return { ...target, heading, markdown: text }
     },
   }
 }

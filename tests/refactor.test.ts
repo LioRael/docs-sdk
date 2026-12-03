@@ -1,0 +1,269 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { join, dirname } from "node:path"
+import test, { type TestContext } from "node:test"
+import { fileURLToPath } from "node:url"
+import { applyRefactor, previewRefactor, revertRefactor } from "../packages/cli/src/refactor.js"
+
+const workspace = dirname(dirname(fileURLToPath(import.meta.url)))
+async function fixture(t: TestContext, files: Record<string, string>) {
+  const dir = join(workspace, ".docs-sdk")
+  await mkdir(dir, { recursive: true })
+  const root = await mkdtemp(join(dir, "test-refactor-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const [file, contents] of Object.entries(files)) {
+    const path = join(root, file)
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, contents)
+  }
+  return root
+}
+
+test("document move explains precise link edits and preserves identity", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/install.md": "# Install\n\n## Details\n\n[Setup](./setup.md)\n",
+    "content/guide/setup.md":
+      "# Setup\n\n[Install](./install.md?mode=auto#details)\n\n`[Install](./install.md)`\n",
+    "content/guide/_meta.json": '{"pages":["install","setup"]}\n',
+  })
+  const request = { kind: "document", from: "/guide/install/", to: "get-started/install" } as const
+  const preview = await previewRefactor(root, request)
+  assert.deepEqual(preview.routes, [
+    {
+      identity: "document:guide/install",
+      before: "/guide/install/",
+      after: "/get-started/install/",
+    },
+  ])
+  assert.deepEqual(preview.redirects, [])
+  assert.deepEqual(preview.findings, [])
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/get-started/install.md")!.after!,
+    /\[Setup\]\(\/guide\/setup\/\)/,
+  )
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/guide/setup.md")!.after!,
+    /\[Install\]\(\/get-started\/install\/\?mode=auto#details\)/,
+  )
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/guide/setup.md")!.after!,
+    /`\[Install\]\(\.\/install\.md\)`/,
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "applied",
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "already_current",
+  )
+  await assert.rejects(applyRefactor(root, { ...request, to: "another", review: preview.review }), {
+    code: "DOCS_PLAN_STALE",
+  })
+  await assert.rejects(readFile(join(root, "content/guide/install.md")))
+  assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
+  assert.match(
+    await readFile(join(root, "content/guide/install.md"), "utf8"),
+    /\[Setup\]\(\.\/setup\.md\)/,
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "applied",
+  )
+})
+
+test("a changed project rejects a reviewed move before editing", async (t) => {
+  const root = await fixture(t, { "content/guide.md": "# Guide\n" })
+  const request = { kind: "document", from: "/guide/", to: "intro" } as const
+  const preview = await previewRefactor(root, request)
+  await writeFile(join(root, "content/guide.md"), "# Updated\n")
+  await assert.rejects(applyRefactor(root, { ...request, review: preview.review }), {
+    code: "DOCS_PLAN_STALE",
+  })
+  assert.equal(await readFile(join(root, "content/guide.md"), "utf8"), "# Updated\n")
+})
+
+test("legacy content placement can retain its ID and optionally emit a redirect", async (t) => {
+  const root = await fixture(t, { "content/pages/guide/install.md": "# Install\n" })
+  const request = {
+    kind: "document",
+    from: "/guide/install/",
+    to: "get-started/setup",
+    redirect: true,
+  } as const
+  const preview = await previewRefactor(root, request)
+  assert.deepEqual(preview.redirects, [{ from: "/guide/install/", to: "/get-started/setup/" }])
+  assert.ok(
+    preview.files.some((entry) => /^content\/extensions\/move-.*\.extension\.ts$/.test(entry.file)),
+  )
+})
+
+test("resource and context renames edit authored declarations and references", async (t) => {
+  const root = await fixture(t, {
+    "content/templates/reading.template.ts":
+      'import { defineTemplate } from "@docs-sdk-dev/core"\nexport default defineTemplate({ id: "reading", sections: [] })\n',
+    "content/contexts/reader.context.ts":
+      'import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"\nexport const choice = defineContextKey({ id: "choice", default: "morning" })\nexport default defineContext({ keys: [choice], grants: { Tabs: { read: ["choice"] } } })\n',
+    "content/_meta.json":
+      '{"defaults":{"context":{"values":{"choice":"morning"},"locked":["choice"]}}}\n',
+    "content/today.md": "---\ntemplate: reading\n---\n# Today\n\n{{context.choice}}\n",
+  })
+  const template = await previewRefactor(root, {
+    kind: "resource",
+    from: "template:reading",
+    to: "daily",
+  })
+  assert.match(
+    template.files.find((entry) => entry.file === "content/today.md")!.after!,
+    /template: daily/,
+  )
+  const context = await previewRefactor(root, {
+    kind: "context",
+    from: "choice",
+    to: "choice-time",
+  })
+  assert.match(
+    context.files.find((entry) => entry.file === "content/today.md")!.after!,
+    /\{\{context\.choice-time\}\}/,
+  )
+  assert.match(
+    context.files.find((entry) => entry.file === "content/_meta.json")!.after!,
+    /"values":\{"choice-time":"morning"\},"locked":\["choice-time"\]/,
+  )
+  assert.match(
+    context.files.find((entry) => entry.file.endsWith(".context.ts"))!.after!,
+    /read: \["choice-time"\]/,
+  )
+})
+
+test("dimension rename changes declared values, edition folders, and inbound links", async (t) => {
+  const root = await fixture(t, {
+    "docs.config.ts":
+      'import { defineDimensions } from "@docs-sdk-dev/core"\nexport default { dimensions: defineDimensions({ locale: { values: ["en", "fr"], default: "en" } }) }\n',
+    "content/guide/@locale=en/install.md": "# Install\n",
+    "content/guide/@locale=fr/install.md": "# Installer\n",
+    "content/index.md": "# Home\n\n[French](./guide/@locale=fr/install.md)\n",
+  })
+  const preview = await previewRefactor(root, {
+    kind: "dimension",
+    dimension: "locale",
+    from: "fr",
+    to: "fr-ca",
+  })
+  assert.ok(preview.files.some((entry) => entry.file.includes("@locale=fr-ca/install.md")))
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/index.md")!.after!,
+    /\/locale\/fr-ca\//,
+  )
+})
+
+test("moving a page updates typed navigation with auto entries and preserves nearby comments", async (t) => {
+  const root = await fixture(t, {
+    "content/guide/install.md": "# Install\n",
+    "content/guide/setup.md": "# Setup\n",
+    "content/guide/_meta.ts": [
+      'import { defineMeta, nav } from "@docs-sdk-dev/site/config"',
+      "export default defineMeta({",
+      '  pages: ["install", nav.auto({ sort: "title" }), /* keep */ "setup"],',
+      "})",
+      "",
+    ].join("\n"),
+  })
+  const preview = await previewRefactor(root, {
+    kind: "document",
+    from: "/guide/install/",
+    to: "guide/start",
+  })
+  const navigation = preview.files.find((file) => file.file === "content/guide/_meta.ts")!.after!
+  assert.match(navigation, /"start", nav\.auto\(\{ sort: "title" \}\), \/\* keep \*\/ "setup"/)
+  assert.deepEqual(preview.findings, [])
+})
+
+test("access from a folder cannot be removed by moving its document", async (t) => {
+  const root = await fixture(t, {
+    "docs.config.ts":
+      'import { defineAccess } from "@docs-sdk-dev/core/access"\nexport default { access: defineAccess({ context: () => ({}), policies: { internal: () => true } }) }\n',
+    "content/private/_meta.json": '{"defaults":{"access":"internal"}}\n',
+    "content/private/one.md": "# One\n",
+    "content/private/two.md": "# Two\n",
+  })
+  const move = await previewRefactor(root, {
+    kind: "document",
+    from: "/private/one/",
+    to: "public/one",
+  })
+  assert.deepEqual(
+    move.routes.map(({ after }) => after),
+    ["/public/one/"],
+  )
+  assert.match(
+    move.files.find((file) => file.file === "content/public/one.md")!.after!,
+    /scope: "private"/,
+  )
+  await assert.rejects(
+    previewRefactor(root, {
+      kind: "document",
+      from: "/private/one/",
+      to: "private/renamed",
+      redirect: true,
+    }),
+    { code: "DOCS_REFACTOR_ACCESS" },
+  )
+})
+
+test("undo refuses changed file bytes before restoring any other files", async (t) => {
+  const root = await fixture(t, {
+    "content/first.md": "# First\n",
+    "content/second.md": "# Second\n\n[First](/first/)\n",
+  })
+  const input = { kind: "document", from: "/first/", to: "moved" } as const
+  const preview = await previewRefactor(root, input)
+  await applyRefactor(root, { ...input, review: preview.review })
+  await writeFile(join(root, "content/moved.md"), "# Edited after the move\n")
+  await assert.rejects(revertRefactor(root, preview.review), { code: "DOCS_WRITE_CONFLICT" })
+  assert.match(await readFile(join(root, "content/second.md"), "utf8"), /\(\/moved\/\)/)
+})
+
+test("moves update structured links and declared redirects through their literal sites", async (t) => {
+  const root = await fixture(t, {
+    "docs.config.ts":
+      'export default { redirects: [{ from: "/old/", to: "/guide/?keep=true#details" }] }\n',
+    "content/guide.md": "# Guide\n\n## Details\n",
+    "content/json.doc.json": JSON.stringify({
+      schemaVersion: 1,
+      kind: "document",
+      title: "JSON",
+      blocks: [
+        {
+          type: "paragraph",
+          children: [
+            {
+              type: "link",
+              url: "./guide.md#details",
+              children: [{ type: "text", value: "Guide" }],
+            },
+          ],
+        },
+      ],
+    }),
+    "content/one.ts": [
+      'import { content } from "@docs-sdk-dev/core/content"',
+      'export default content.paragraph(content.link("/guide/#details", "Guide"))',
+    ].join("\n"),
+  })
+  const preview = await previewRefactor(root, { kind: "document", from: "/guide/", to: "start" })
+  assert.match(
+    preview.files.find((entry) => entry.file === "docs.config.ts")!.after!,
+    /\/start\/\?keep=true#details/,
+  )
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/json.doc.json")!.after!,
+    /\/start\/#details/,
+  )
+  assert.match(
+    preview.files.find((entry) => entry.file === "content/one.ts")!.after!,
+    /\/start\/#details/,
+  )
+  assert.equal(preview.impact.references, 3)
+  assert.deepEqual(preview.findings, [])
+})

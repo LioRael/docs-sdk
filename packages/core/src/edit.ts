@@ -12,6 +12,7 @@ export {
 } from "./store-capabilities.js"
 export {
   editableMdxElements,
+  markdownValueSpans,
   editMdxAttribute,
   inspectMarkdownBlocks,
   locateMarkdownBlock,

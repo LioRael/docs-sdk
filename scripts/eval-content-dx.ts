@@ -11,7 +11,7 @@ import {
   ScriptTarget,
 } from "typescript"
 
-const guide = "content/pages/guide/deploy.md"
+const guide = "content/guide/deploy.md"
 const activation = "content/extensions/notes.extension.ts"
 const localView = "content/views/release-guide.view.ts"
 const dependent = "content/extensions/release-guide.extension.ts"
@@ -287,10 +287,61 @@ export default defineExtension({
     await file("node_modules/@docs-dx/notes/package.json")
     assert.deepEqual(await scripts(), defaultScripts)
 
+    const run = (...args: string[]) => command(process.execPath, [cli, ...args], root)
+    const created = "content/guide/starting.md"
+    const create = await measure(
+      root,
+      "Create a page with a reviewed CLI write",
+      {
+        edits: [created],
+        steps: 2,
+      },
+      async (step) => {
+        let review = ""
+        await step("Preview the inferred file and route", () => {
+          const preview = JSON.parse(run("new", "guide/starting"))
+          assert.equal(preview.file, created)
+          assert.equal(preview.route, "/guide/starting/")
+          review = preview.review
+        })
+        await step("Apply the exact reviewed change", () =>
+          run("new", "guide/starting", "--apply", review),
+        )
+      },
+    )
+    const moved = "content/guide/getting-ready.md"
+    const move = await measure(
+      root,
+      "Move a page and retain its semantic identity",
+      {
+        edits: [moved, created].sort(),
+        steps: 3,
+      },
+      async (step) => {
+        let review = ""
+        await step("Preview a move and review affected routes", () => {
+          const preview = JSON.parse(run("move", "guide/starting", "guide/getting-ready"))
+          assert.equal(preview.findings.length, 0)
+          assert.deepEqual(preview.redirects, [])
+          review = preview.review
+        })
+        await step("Apply the reviewed source transaction", () =>
+          run("move", "guide/starting", "guide/getting-ready", "--apply", review),
+        )
+        await step("Explain the new route", () => {
+          const explanation = JSON.parse(run("explain", "/guide/getting-ready/"))
+          assert.equal(explanation.source, moved)
+          assert.equal(explanation.identity.id, "starting")
+          assert.equal(explanation.navigation.directory, "included")
+        })
+      },
+    )
+    assert.match(run("typegen", "--project"), /guide\/starting/)
+
     return {
       pass: true,
       measurement: "scripted",
-      tasks: [publish, enable, compose, recover, disable],
+      tasks: [publish, enable, compose, recover, disable, create, move],
       staticRuntime: {
         scripts: Object.keys(defaultScripts).length,
         bytes: Object.values(defaultScripts).reduce((total, script) => total + script.bytes, 0),

@@ -208,6 +208,7 @@ async function compilePublication(
   const presentation: AccessPresentation = {
     searchCode: definition.site?.searchCode,
     outline: definition.site?.outline,
+    outlineViews: definition.outlineViews,
     context: definition.site?.context,
     preferences: definition.preferences,
     dimensions: definition.dimensions,
@@ -296,6 +297,7 @@ function ordinaryWebPublication(
   const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
+  if (definition.outlineViews) manifest.outlineViews = definition.outlineViews
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) manifest.navigationTitles = titles
   if (

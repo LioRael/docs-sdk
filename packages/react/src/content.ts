@@ -8,7 +8,7 @@ import {
   use,
   type ReactNode,
 } from "react"
-import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
+import { parseFragment, serialize, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
 import type {
   Artifact,
@@ -44,6 +44,7 @@ import {
 } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
+import { ProgressiveAccordion, type Disclosure } from "./progressive-accordion.js"
 import { ProgressiveTabs } from "./progressive-tabs.js"
 import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
@@ -54,6 +55,39 @@ import {
   type IslandPreview,
   type IslandPreviewSnapshot,
 } from "@docs-sdk-dev/web/island-preview"
+
+export {
+  Callout,
+  Cards,
+  FileList,
+  Heading,
+  Media,
+  Reference,
+  Steps,
+  Table,
+  TypeTable,
+} from "./content-primitives.js"
+export { createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
+export {
+  createReferenceBehavior,
+  classifyLink,
+  type ReferenceTarget,
+  type ResolvedReference,
+} from "@docs-sdk-dev/web/reference"
+export {
+  createPlaygroundStore as createPlaygroundBehavior,
+  type PlaygroundValue,
+} from "@docs-sdk-dev/web/playground"
+export {
+  createApiRequestBehavior,
+  buildRequest,
+  initialValues,
+  parameterKey,
+  credentialKey,
+  type BuiltRequest,
+  type PanelProps,
+  type RequestSnapshot,
+} from "@docs-sdk-dev/web/api-request"
 
 export type IslandPreviews = Readonly<Record<string, IslandPreview>>
 
@@ -89,6 +123,7 @@ type RenderableArtifact = Pick<
 >
 type Renderers = ContentRenderers<ReactNode>
 
+const builtInAccordion: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 
 function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
@@ -160,6 +195,7 @@ export const defaultRenderers: Renderers = {
   codeGroup: builtInTabs,
   packageInstall: builtInTabs,
   codeBlock: builtInCodeBlock,
+  accordions: builtInAccordion,
 }
 
 function properties(node: Html.Element) {
@@ -176,6 +212,37 @@ function properties(node: Html.Element) {
     props[property] = boolean || (overloadedBoolean && !attr.value) ? true : attr.value
   }
   return props
+}
+
+const localUrlAttributes = new Set(["href", "src", "poster", "action", "formaction"])
+
+function mountUrl(url: string, base: string) {
+  return url.startsWith("/") && !url.startsWith("//") ? base + url : url
+}
+
+function mountContentUrls(node: Html.Node, base: string) {
+  if ("attrs" in node)
+    for (const attr of node.attrs)
+      if (localUrlAttributes.has(attr.name)) attr.value = mountUrl(attr.value, base)
+  if ("content" in node) mountContentUrls(node.content, base)
+  if ("childNodes" in node) for (const child of node.childNodes) mountContentUrls(child, base)
+}
+
+function mountArtifactHtml(html: string, base?: string) {
+  if (!base) return html
+  const fragment = parseFragment(html)
+  mountContentUrls(fragment, base)
+  return serialize(fragment)
+}
+
+function mountSegment(segment: RenderSegment, base: string): RenderSegment {
+  const { href, src, transcript } = segment
+  return {
+    ...segment,
+    ...(href && { href: mountUrl(href, base) }),
+    ...(src && { src: mountUrl(src, base) }),
+    ...(transcript && { transcript: { ...transcript, href: mountUrl(transcript.href, base) } }),
+  }
 }
 
 function ownsIslandBoundary(node: Html.ChildNode): boolean {
@@ -261,6 +328,7 @@ export function renderArtifact(
   }
   index(artifact.renderPlan ?? [])
   const root = parseFragment(artifact.html, { sourceCodeLocationInfo: true })
+  if (resourceBase) mountContentUrls(root, resourceBase)
   function resourceControl(node: Html.ChildNode, key: number, fallback?: ReactNode) {
     if (!resources || !("tagName" in node)) return undefined
     const attributes = properties(node)
@@ -272,13 +340,22 @@ export function renderArtifact(
     const groupFallback = attributes["data-docs-example-group-fallback"]
     return createElement(ResourcePreviewControl, {
       key,
-      variants,
+      variants: resourceBase
+        ? variants.map((variant) =>
+            variant.fallbackHtml === undefined
+              ? variant
+              : { ...variant, fallbackHtml: mountArtifactHtml(variant.fallbackHtml, resourceBase) },
+          )
+        : variants,
       base: resourceBase!,
       fallback,
       restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
       scope: typeof scope === "string" ? (JSON.parse(scope) as ContentScope) : undefined,
-      groupFallback: typeof groupFallback === "string" ? groupFallback : undefined,
+      groupFallback:
+        typeof groupFallback === "string"
+          ? mountArtifactHtml(groupFallback, resourceBase)
+          : undefined,
     })
   }
 
@@ -343,6 +420,44 @@ export function renderArtifact(
           panels: panels.map(({ label, value, content }) => ({ label, value, content })),
           fallback: element(panels.map((panel) => panel.fallback)),
         })
+    }
+    if (
+      renderer === builtInAccordion &&
+      (attrs["data-docs-accordions"] === "single" || attrs["data-docs-accordions"] === "multiple")
+    ) {
+      const items: Disclosure[] = []
+      const fallback = childNodes.map((child, index) => {
+        if (!("tagName" in child) || child.tagName !== "details") return render(child, index)
+        const summary = child.childNodes.find(
+          (node) => "tagName" in node && node.tagName === "summary",
+        )
+        if (!summary || !("childNodes" in summary)) return render(child, index)
+        const detail = properties(child)
+        const value = String(index)
+        const title = renderChildren(summary.childNodes)
+        const content = renderChildren(child.childNodes.filter((node) => node !== summary))
+        items.push({
+          value,
+          title: contentText(summary).trim(),
+          content,
+          anchor: typeof detail.id === "string" ? detail.id : undefined,
+        })
+        return createElement(
+          "details",
+          { ...detail, key: value, "data-docs-accordion-value": value },
+          createElement("summary", { ...properties(summary) }, title),
+          ...content,
+        )
+      })
+      if (items.length)
+        return createElement(ProgressiveAccordion, {
+          key,
+          attributes: attrs,
+          items,
+          multiple: attrs["data-docs-accordions"] === "multiple",
+          fallback,
+        })
+      return element(fallback)
     }
     if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
       return element([
@@ -410,7 +525,7 @@ export function renderArtifact(
       Fragment,
       { key },
       renderer({
-        node: segment,
+        node: resourceBase ? mountSegment(segment, resourceBase) : segment,
         context,
         children,
         renderDefault: () => element(children),
@@ -441,7 +556,7 @@ function contentArtifact(
     ? createElement("div", {
         key,
         className: "prose",
-        dangerouslySetInnerHTML: { __html: artifact.html },
+        dangerouslySetInnerHTML: { __html: mountArtifactHtml(artifact.html, resourceBase) },
       })
     : createElement("div", { key, className: "prose" }, body)
 }
@@ -504,10 +619,12 @@ export function DocumentContent({
   surface = "page",
   resourceBase,
   nativeBody,
+  section,
   restricted,
   previews,
 }: {
   document: Document
+  section?: string
   renderers?: Renderers
   locale?: string
   profile?: string
@@ -522,7 +639,11 @@ export function DocumentContent({
     Object.entries(renderers).some(
       ([kind, renderer]) => renderer && renderer !== defaultRenderers[kind as keyof Renderers],
     )
-  const sections = document.sections.map((section) =>
+  const selected =
+    section === undefined
+      ? document.sections
+      : document.sections.filter((item) => item.id === section)
+  const sections = selected.map((section) =>
     createElement(
       "section",
       {

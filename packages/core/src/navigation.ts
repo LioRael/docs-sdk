@@ -1,5 +1,6 @@
 import {
   semanticOutline,
+  outlineViews,
   selectNavigationView,
   type PublishedNavigation,
   type OutlineView,
@@ -159,30 +160,12 @@ export interface OutlineItem {
 }
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
 export function pageOutline(document: OutlineDocument): OutlineItem[] {
-  const decorated = document.sections.some(
-    (section) =>
-      section.outline?.length || section.artifacts?.some((source) => source.outline?.length),
-  )
-  const labels = decorated
-    ? new Map(semanticOutline(document).map((entry) => [entry.anchor, entry.text]))
-    : undefined
-  return document.sections.flatMap((section) => {
-    const headings =
-      section.artifacts?.flatMap((artifact) => artifact.headings ?? []) ?? section.headings ?? []
-    const top = Math.min(...headings.map((heading) => heading.depth))
-    const inner = headings
-      .filter((heading) => heading.depth === top)
-      .map((heading) => ({
-        anchor: heading.id,
-        text: labels?.get(heading.id) ?? heading.text,
-        level: section.title ? (2 as const) : (1 as const),
-      }))
-    return section.title
-      ? [
-          { anchor: section.id, text: labels?.get(section.id) ?? section.title, level: 1 as const },
-          ...inner,
-        ]
-      : inner
+  const entries = semanticOutline(document, outlineViews.compact)
+  const levels = new Map<string, number>()
+  return entries.map(({ anchor, text, parent }) => {
+    const level = (parent ? (levels.get(parent) ?? 0) : 0) + 1
+    levels.set(anchor, level)
+    return { anchor, text, level }
   })
 }
 
@@ -227,6 +210,8 @@ export function documentParts(
 ) {
   return {
     navigation: navigation.for(document),
-    outline: view ? semanticOutline(document as OutlineDocument, view) : pageOutline(document),
+    outline: (document.outlineView === undefined ? view : document.outlineView)
+      ? semanticOutline(document, document.outlineView ?? view)
+      : pageOutline(document),
   }
 }

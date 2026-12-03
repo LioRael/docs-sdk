@@ -89,7 +89,7 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     )
-    await expect(three).toHaveAttribute("aria-current", "location")
+    await expect(three).not.toHaveAttribute("aria-current", "location")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
@@ -136,6 +136,80 @@ test("an embedded outline tracks the visible heading when an earlier panel repla
     const current = page.locator("nav a[aria-current]")
     await expect(current).toHaveText([active])
     await expect(current).toHaveAttribute("aria-current", "location")
+  }
+})
+
+test("a React host can select a named view and retain a placement when its router changes documents", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/react-navigation-host-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Help panel</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
+      import { createElement as h, useState } from "react"
+      import { createRoot } from "react-dom/client"
+      import { InteractiveNavigationTree } from "@docs-sdk-dev/react/navigation-tree"
+      import { Breadcrumb, Pagination } from "@docs-sdk-dev/react/navigation"
+      const view = { name: "learning", context: {}, reads: [], nodes: [
+        { id: "guide", title: "Guide", kind: "group", children: [
+          { id: "intro", document: "intro", route: "/guide/intro/", title: "Introduction", kind: "document" },
+          { id: "finish-first", document: "finish", route: "/guide/finish/", title: "First finish", kind: "document" },
+          { id: "finish-second", document: "finish", route: "/guide/finish/", title: "Second finish", kind: "document" },
+        ] },
+      ] }
+      const navigation = { views: { learning: view } }
+      function App() {
+        const [target, setTarget] = useState({ documentKey: "intro" })
+        const input = { navigation, name: "learning", ...target }
+        return h("div", null, h(InteractiveNavigationTree, {
+          ...input, label: "Help chapters",
+          navigate(route, placement) {
+            document.body.dataset.route = route
+            setTarget({ documentKey: route.includes("/finish/") ? "finish" : "intro", placement })
+          },
+        }), h(Breadcrumb, input), h(Pagination, input))
+      }
+      createRoot(document.querySelector("main")).render(h(App))
+    `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const tree = page.getByRole("tree", { name: "Help chapters" })
+    const intro = tree.getByRole("treeitem", { name: "Introduction" })
+    const finish = tree.getByRole("treeitem", { name: "Second finish" })
+    await intro.focus()
+    await expect(intro).toHaveAttribute("aria-current", "page")
+    await intro.press("ArrowDown")
+    await page.keyboard.press("ArrowDown")
+    await expect(finish).toBeFocused()
+    await page.keyboard.press("Enter")
+    await expect(page.locator("body")).toHaveAttribute("data-route", "/guide/finish/")
+    await expect(finish).toHaveAttribute("aria-current", "page")
+    await expect(
+      page
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("link", { name: "Second finish" }),
+    ).toHaveAttribute("aria-current", "page")
+    await expect(
+      page
+        .getByRole("navigation", { name: "Adjacent pages" })
+        .getByRole("link", { name: "First finish" }),
+    ).toHaveAttribute("rel", "prev")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
   }
 })
 
@@ -218,19 +292,12 @@ test("an embedded outline follows a resized pane and retargeted links without se
       body: `<!doctype html>
     <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other,.neighbor{position:fixed;top:0;inset-inline-end:0;pointer-events:none}</style>
     <h2 id="two" class="neighbor">Same ID in another document</h2>
-    <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
-    <article><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
+    <main><nav data-docs-toc><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
+    <article data-docs-scroll-root><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
     <h2 id="other">Other document</h2>
     <script type="module">
-      import {createScrollSpyBehavior} from "./spy.js"
-      import {createAnchorNavigationBehavior} from "./anchor-navigation.js"
-      const surface = document.querySelector("main"), scrollRoot = document.querySelector("article")
-      createScrollSpyBehavior({surface,scrollRoot,observeChanges:true,
-        links:()=>[...surface.querySelectorAll("nav a")]})
-      const anchors = createAnchorNavigationBehavior({surface,scrollRoot})
-      surface.querySelector("nav").addEventListener("click", event => {
-        if (anchors.openLocalFragment(event.target.hash)) event.preventDefault()
-      })
+      import {createOutlineBehavior} from "./spy.js"
+      createOutlineBehavior(document.querySelector("main"))
     </script>`,
     }),
   )
@@ -266,7 +333,7 @@ test("native Solid and hydrated React dimension pickers share accessible choices
   test.setTimeout(90_000)
   const { createElement } = await import("react")
   const { renderToString } = await import("react-dom/server")
-  const { DimensionPicker } = await import("@docs-sdk-dev/react/client")
+  const { DimensionPicker } = await import("@docs-sdk-dev/react/dimension-picker")
   const dimension = {
     dimension: "locale",
     choices: [
@@ -285,11 +352,12 @@ test("native Solid and hydrated React dimension pickers share accessible choices
       resolve(root, "app.ts"),
       `
       import { createElement } from "react"
-      import { hydrateRoot } from "react-dom/client"
+      import { createRoot, hydrateRoot } from "react-dom/client"
       import { createComponent } from "solid-js"
       import { render } from "@solidjs/web"
-      import { DimensionPicker as ReactPicker } from "@docs-sdk-dev/react/client"
-      import { DimensionPicker as SolidPicker } from "@docs-sdk-dev/solid/dimension-picker"
+      import { createContextStore } from "@docs-sdk-dev/core/context"
+      import { DimensionPicker as ReactPicker, ContextDimensionPicker as ReactContext } from "@docs-sdk-dev/react/dimension-picker"
+      import { DimensionPicker as SolidPicker, ContextDimensionPicker as SolidContext } from "@docs-sdk-dev/solid/dimension-picker"
       const dimension = ${JSON.stringify(dimension)}
       function props(framework) {
         return { label: "Language", dimension, navigate(route) {
@@ -300,6 +368,15 @@ test("native Solid and hydrated React dimension pickers share accessible choices
       hydrateRoot(document.querySelector("#react"), createElement(ReactPicker, props("react")), {
         onRecoverableError(error) { document.body.dataset.hydrationError = String(error) }
       })
+      for (const framework of ["solid", "react"]) {
+        const host = document.querySelector("#" + framework + "-preference")
+        const store = createContextStore([{ id: "runtime", default: "Node", values: ["Node", "Browser"] }])
+        const props = { name: "runtime", label: "Runtime preference", initialValue: "Node",
+          context: store.bridge({ read: ["runtime"], write: ["runtime"] }) }
+        store.subscribe("runtime", value => { host.dataset.preference = value })
+        if (framework === "solid") render(() => createComponent(SolidContext, props), host)
+        else createRoot(host).render(createElement(ReactContext, props))
+      }
     `,
     )
     await build({
@@ -322,7 +399,8 @@ test("native Solid and hydrated React dimension pickers share accessible choices
         contentType: "text/html",
         body: `<!doctype html><title>Dimension hosts</title>
       <style>#solid,#react{margin:2rem}</style>
-      <div id="solid"></div><div id="react">${react}</div><output></output><script type="module" src="/app.js"></script>`,
+      <div id="solid"></div><div id="react">${react}</div><output></output><div id="solid-preference"></div><div id="react-preference"></div>
+      <script type="module" src="/app.js"></script>`,
       }),
     )
     await page.goto(origin)
@@ -337,6 +415,13 @@ test("native Solid and hydrated React dimension pickers share accessible choices
       await page.keyboard.press("ArrowDown")
       await page.keyboard.press("Enter")
       await expect(page.locator("output")).toHaveText(framework + " /guide/fr/")
+      const preference = page.locator("#" + framework + "-preference")
+      const picker = preference.getByRole("combobox", { name: "Runtime preference" })
+      await expect(picker).toHaveText("Node")
+      await picker.press("Enter")
+      await page.getByRole("option", { name: "Browser" }).click()
+      await expect(preference).toHaveAttribute("data-preference", "Browser")
+      await expect(picker).toHaveText("Browser")
     }
     await expect(page.locator("body")).not.toHaveAttribute("data-hydration-error")
   } finally {

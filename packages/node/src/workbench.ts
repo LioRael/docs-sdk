@@ -5,7 +5,7 @@ import {
   captureExpected,
   digest,
   loadProject,
-  pagesDirectory,
+  snapshotFiles,
   project,
   projectPath,
 } from "./project.js"
@@ -15,7 +15,7 @@ import { assetFiles, checkSite, validateSemantics } from "./web.js"
 async function sourceContext(root: string, file: string) {
   if (
     typeof file !== "string" ||
-    !file.startsWith(pagesDirectory + "/") ||
+    !file.startsWith("content/") ||
     !/\.(?:mdx?|doc\.json)$/.test(file)
   )
     throw new DocsError(
@@ -25,7 +25,7 @@ async function sourceContext(root: string, file: string) {
   const path = await projectPath(root, file, extname(file) as ".md" | ".mdx" | ".json")
   const snapshot = await capture(root)
   const input = snapshot.files.get(file)
-  if (!input || input.git)
+  if (!input || input.git || !snapshotFiles(snapshot).some((item) => item.source === file))
     throw new DocsError("DOCS_WORKBENCH_SOURCE", "Choose a locally owned page.", { source: file })
   return { path, snapshot, input }
 }

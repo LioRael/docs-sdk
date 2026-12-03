@@ -1,4 +1,4 @@
-import { createComponent } from "solid-js"
+import { createComponent, createEffect, createSignal } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import {
   Progress,
@@ -7,39 +7,15 @@ import {
   ProgressTrack,
   ProgressValue,
 } from "@ui-sdk/solid/progress"
-import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/core/reader"
-import type { Context } from "@docs-sdk-dev/core"
+import {
+  createReadingPreferences,
+  createReadingProgressBehavior,
+  observeReadingProgress,
+  readingProgressValue,
+} from "@docs-sdk-dev/web/reading"
 
-export function createReadingPreferences(
-  policy: ReadingPreferences,
-  host: {
-    read(): Context
-    change?(name: string, value: string): void
-    allowed?(name: string, value: string): boolean
-  },
-) {
-  const choices = (name: string) => (Object.hasOwn(policy, name) ? policy[name]!.values : [])
-  const available = (name: string, value: string) =>
-    !!host.change && choices(name).includes(value) && (host.allowed?.(name, value) ?? true)
-  return {
-    choices,
-    available,
-    current(name: string) {
-      if (!Object.hasOwn(policy, name)) return undefined
-      const value = host.read()[name]
-      if (value !== undefined && !choices(name).includes(value)) return undefined
-      return readingContext(
-        { [name]: policy[name]! },
-        value === undefined ? {} : { [name]: value },
-      )[name]
-    },
-    select(name: string, value: string) {
-      if (!available(name, value)) return false
-      host.change!(name, value)
-      return true
-    },
-  }
-}
+export { createReadingPreferences, observeReadingProgress }
+export { createReadingProgressBehavior }
 
 type PreferenceProps = {
   behavior: ReturnType<typeof createReadingPreferences>
@@ -49,22 +25,35 @@ type PreferenceProps = {
   optionLabel?(value: string): string
 }
 function Preference(props: PreferenceProps) {
+  const [revision, setRevision] = createSignal(0)
+  const changed = () => setRevision((value) => value + 1)
+  createEffect(
+    () => [props.behavior, props.name] as const,
+    ([behavior, name]) => behavior.subscribe(name, changed),
+  )
+  const current = () => {
+    revision()
+    return props.behavior.current(props.name)
+  }
+  const available = (value: string) => {
+    revision()
+    return props.behavior.available(props.name, value)
+  }
   return dynamic(() => "label" as const)({
     get children() {
       return [
         props.label,
         dynamic(() => "select" as const)({
           get disabled() {
-            return !props.behavior
-              .choices(props.name)
-              .some((value) => props.behavior.available(props.name, value))
+            return !props.behavior.choices(props.name).some(available)
           },
           onChange: (event) => {
             props.behavior.select(props.name, event.currentTarget.value)
+            changed()
           },
           get children() {
             return [
-              props.behavior.current(props.name) === undefined &&
+              current() === undefined &&
                 dynamic(() => "option" as const)({
                   value: "",
                   disabled: true,
@@ -75,10 +64,10 @@ function Preference(props: PreferenceProps) {
                 dynamic(() => "option" as const)({
                   value,
                   get disabled() {
-                    return !props.behavior.available(props.name, value)
+                    return !available(value)
                   },
                   get selected() {
-                    return props.behavior.current(props.name) === value
+                    return current() === value
                   },
                   get children() {
                     return props.optionLabel?.(value) ?? value
@@ -110,12 +99,30 @@ function Mode(props: Omit<PreferenceProps, "name">) {
   })
 }
 
-function ReadingProgress(props: { value?: number; label: string; children?: JSX.Element }) {
+function ReadingProgress(props: {
+  value?: number | null
+  label: string
+  children?: JSX.Element
+  article?: HTMLElement
+  viewport?: HTMLElement
+}) {
+  const [root, setRoot] = createSignal<HTMLElement>()
+  const [progress, setProgress] = createSignal<number>()
+  createEffect(
+    () => [root(), props.value, props.article, props.viewport] as const,
+    ([element, value, article, viewport]) => {
+      if (!element || value !== undefined) return
+      const behavior = createReadingProgressBehavior(element, setProgress, {
+        article: () => article,
+        viewport: () => viewport,
+      })
+      return behavior.destroy
+    },
+  )
   return createComponent(Progress, {
+    ref: setRoot,
     get value() {
-      return typeof props.value === "number" && Number.isFinite(props.value)
-        ? Math.max(0, Math.min(100, props.value))
-        : null
+      return readingProgressValue(props.value === undefined ? progress() : props.value)
     },
     get children() {
       return [
@@ -137,50 +144,4 @@ function ReadingProgress(props: { value?: number; label: string; children?: JSX.
   })
 }
 
-/** Measure a document relative to the host's scroll surface. The subscription belongs to the supplied lifetime. */
-export function observeReadingProgress(
-  article: HTMLElement,
-  notify: (percent: number) => void,
-  options: { signal: AbortSignal; viewport?: HTMLElement },
-) {
-  const win = article.ownerDocument.defaultView
-  if (!win || options.signal.aborted) return
-  const { viewport, signal } = options
-  const target = viewport ?? win
-  let frame: number | undefined
-  let last: number | undefined
-  function update() {
-    frame = undefined
-    const box = article.getBoundingClientRect()
-    const top = viewport ? viewport.getBoundingClientRect().top + viewport.clientTop : 0
-    const height = viewport ? viewport.clientHeight : win!.innerHeight
-    const percent =
-      box.height <= height
-        ? box.bottom <= top + height
-          ? 100
-          : 0
-        : Math.round(Math.max(0, Math.min(1, (top - box.top) / (box.height - height))) * 100)
-    if (percent !== last) {
-      last = percent
-      notify(percent)
-    }
-  }
-  function schedule() {
-    frame ??= win!.requestAnimationFrame(update)
-  }
-  target.addEventListener("scroll", schedule, { passive: true, signal })
-  win.addEventListener("resize", schedule, { signal })
-  const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule)
-  observer?.observe(article)
-  if (viewport) observer?.observe(viewport)
-  signal.addEventListener(
-    "abort",
-    () => {
-      observer?.disconnect()
-      if (frame !== undefined) win.cancelAnimationFrame(frame)
-    },
-    { once: true },
-  )
-  update()
-}
 export const Reading = { Progress: ReadingProgress, Mode, Preference }

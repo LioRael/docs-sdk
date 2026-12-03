@@ -16,17 +16,23 @@ import {
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts, createSemanticReader, semanticOutline } from "@docs-sdk-dev/core/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
 import {
   capture,
   digest,
   loadProject,
-  pagesDirectory,
   project,
+  snapshotFiles,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { brokenLinkMessage } from "./web.js"
+import {
+  authoringReferences,
+  type AuthoringReference,
+} from "@docs-sdk-dev/node/internal/authoring-references"
+import { componentProps, projectSymbols, type ProjectSymbol } from "./project-symbols.js"
+import { previewRefactor, type RefactorInput } from "./refactor.js"
 
 /**
  * `docs lsp`: a Language Server Protocol adapter over the project model, for documentation authors. It speaks
@@ -73,6 +79,7 @@ interface Base {
   /** Why the project could not load at all. */
   error?: unknown
   index?: SemanticIndex | null
+  symbols?: readonly ProjectSymbol[]
   /** How long the last contract check took, to decide whether it is cheap enough to run per keystroke. */
   contractMs?: number
 }
@@ -91,7 +98,14 @@ interface OpenDocument {
 const severities = { error: 1, warning: 2, info: 3 } as const
 const ignored = (path: string) =>
   /(^|\/)(node_modules|dist|\.git|\.docs-sdk|test-results|playwright-report)(\/|$)/.test(path)
-const isPage = (file: string) => file.startsWith(pagesDirectory + "/") && /\.mdx?$/.test(file)
+const isPage = (file: string) =>
+  file.startsWith("content/") &&
+  /\.mdx?$/.test(file) &&
+  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|outlines|providers|resources|sources|templates|views)\//.test(
+    file,
+  )
+const isAuthoring = (file: string) =>
+  isPage(file) || /^content\/.+\.(?:json|[cm]?[jt]sx?)$/.test(file) || file === "docs.config.ts"
 const sourceOf = (document: Document) => document.provenance[0]?.source
 const external = /^(?:[a-z][a-z0-9+.-]*:|[/?#])/i
 
@@ -161,7 +175,7 @@ function frontmatterEnd(lines: ReturnType<typeof lineIndex>) {
 function componentMarkdown(name: string, definition?: ComponentDefinition) {
   if (!definition)
     return `**<${name}>** · built-in component\n\nA Docs SDK component with a built-in text projection.`
-  const props = Object.entries(definition.props ?? {}).map(
+  const props = Object.entries(componentProps(definition)).map(
     ([prop, spec]) =>
       `- \`${prop}\`: ${spec.type}${spec.required ? ", required" : ""}${spec.values ? ` (${spec.values.map((value) => JSON.stringify(value)).join(" | ")})` : ""}${spec.description ? ` — ${spec.description}` : ""}`,
   )
@@ -188,12 +202,10 @@ function propSnippet(name: string, type: string) {
 
 /** Anchors a page offers, with the heading text when there is one. */
 function anchorsOf(document: Document) {
-  const anchors = new Map<string, string>()
+  const anchors = new Map(semanticOutline(document).map(({ anchor, text }) => [anchor, text]))
   for (const section of document.sections) {
-    anchors.set(section.id, (section as { title?: string }).title ?? `${section.id} section`)
+    if (!anchors.has(section.id)) anchors.set(section.id, section.title ?? `${section.id} section`)
     for (const artifact of section.artifacts) {
-      for (const heading of artifact.headings ?? [])
-        if (!anchors.has(heading.id)) anchors.set(heading.id, heading.text)
       for (const anchor of artifact.anchors ?? [])
         if (!anchors.has(anchor)) anchors.set(anchor, anchor)
     }
@@ -243,6 +255,8 @@ export function createLanguageServer(options: LanguageServerOptions) {
   let generation = 0
   let snippets = false
   let watchRegistration = false
+  let versionedEdits = false
+  let resourceOperations = new Set<string>()
   let shuttingDown = false
   let requests = 0
 
@@ -275,8 +289,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
           break
         } catch (error) {
           const source = isDocsError(error) ? error.location.source : undefined
-          if (!source || !source.startsWith(pagesDirectory + "/") || !files.files.has(source))
-            throw error
+          if (!source || !isPage(source) || !files.files.has(source)) throw error
           files = { ...files, files: new Map([...files.files].filter(([path]) => path !== source)) }
         }
       }
@@ -329,7 +342,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
     reason: "open" | "change" | "save",
   ): Promise<Diagnostic[]> {
     const file = open.file
-    if (!file || !isPage(file)) return []
+    if (!file || !isAuthoring(file)) return []
     const text = open.text
     const lines = lineIndex(text)
     const found: (Diagnostic & { precise?: boolean })[] = []
@@ -374,6 +387,29 @@ export function createLanguageServer(options: LanguageServerOptions) {
       )
       return found.map(({ precise: _, ...item }) => item)
     }
+    if (!isPage(file)) {
+      const candidates = symbols(project)
+      for (const reference of authoringReferences(file, text)) {
+        if (!reference.id || reference.kind === "component" || reference.kind === "url") continue
+        if (
+          reference.kind === "dimension-value" &&
+          !candidates.some((symbol) => symbol.kind === "dimension" && symbol.id === reference.owner)
+        )
+          continue
+        if (!lookupReference(project, reference))
+          add(
+            "DOCS_REFERENCE_UNKNOWN",
+            `Unknown ${reference.kind} ${reference.id} in this project.`,
+            lines.range(reference.start, reference.end),
+          )
+      }
+      return found.map(({ precise: _, ...item }) => item)
+    }
+    if (
+      project.snapshot?.files.has(file) &&
+      !snapshotFiles(project.snapshot).some((input) => input.source === file)
+    )
+      return []
     const model = project.model
     const mdx = file.endsWith(".mdx")
     const masked = maskFrontmatter(text, file)
@@ -647,6 +683,263 @@ export function createLanguageServer(options: LanguageServerOptions) {
     }
   }
 
+  function symbols(current: Base) {
+    if (!current.snapshot || !current.definition) return []
+    return (current.symbols ??= projectSymbols({
+      snapshot: current.snapshot,
+      definition: current.definition,
+      documents: current.documents,
+      index: semanticIndex(current),
+    }))
+  }
+
+  function referenceChoices(
+    current: Base,
+    reference: AuthoringReference,
+  ): readonly ProjectSymbol[] {
+    const choices = symbols(current)
+    if (reference.kind === "dimension-value") {
+      const axis = choices.find(
+        (symbol) => symbol.kind === "dimension" && symbol.id === reference.owner,
+      )
+      return axis?.values?.map((id) => ({ ...axis, id: String(id), owner: axis.id })) ?? []
+    }
+    return choices.filter(
+      (symbol) =>
+        (symbol.kind === reference.kind ||
+          (reference.kind === "context" && symbol.kind === "dimension")) &&
+        (reference.owner === undefined || symbol.owner === reference.owner),
+    )
+  }
+
+  function lookupReference(current: Base, reference: AuthoringReference) {
+    return referenceChoices(current, reference).find((symbol) => symbol.id === reference.id)
+  }
+
+  function authoringReference(open: OpenDocument, offset: number) {
+    return authoringReferences(open.file!, open.text, { allowIncomplete: true }).find(
+      (item) => item.start <= offset && offset <= item.end,
+    )
+  }
+
+  function symbolLocation(current: Base, symbol: ProjectSymbol) {
+    const file = symbol.file
+    if (!file || !current.snapshot?.files.has(file)) return null
+    const content = textOf(current, file) ?? ""
+    const lines = lineIndex(content)
+    if (symbol.line) return { uri: uriOf(file), range: lines.line(symbol.line) }
+    for (let index = 0; index < lines.count; index++) {
+      const line = lines.lineText(index)
+      const location = [String.fromCharCode(34), "'", "`"]
+        .map((quote) => line.indexOf(quote + symbol.id + quote))
+        .find((index) => index >= 0)
+      if (location !== undefined) {
+        return {
+          uri: uriOf(file),
+          range: lines.range(
+            lines.offset({ line: index, character: location + 1 }),
+            lines.offset({ line: index, character: location + 1 + symbol.id.length }),
+          ),
+        }
+      }
+    }
+    return { uri: uriOf(file), range: lines.line(1) }
+  }
+
+  function symbolForLink(current: Base, open: OpenDocument, url: string) {
+    const result = target(current, open, url)
+    if (!result) return
+    const owner = result.document.identity.scope + "/" + result.document.identity.id
+    return result.fragment
+      ? ({ kind: "section", id: result.fragment, owner } as const)
+      : ({ kind: "document", id: owner } as const)
+  }
+
+  async function references(params: any) {
+    const found = documents.get(params.textDocument?.uri)
+    if (!found?.file || !isAuthoring(found.file)) return null
+    const base = await current()
+    if (!base.snapshot) return null
+    const open = { ...found, file: found.file }
+    const offset = lineIndex(open.text).offset(params.position)
+    const reference = authoringReference(open, offset)
+    const link = isPage(open.file) ? linkAt(open, offset) : undefined
+    const selected = reference
+      ? reference.kind === "url"
+        ? symbolForLink(base, open, reference.id)
+        : lookupReference(base, reference)
+      : link && symbolForLink(base, open, link.url)
+    if (!selected) return []
+    const same = (item: { id: string; kind: string; owner?: string } | undefined) =>
+      item?.id === selected.id &&
+      item.kind === selected.kind &&
+      item.owner === ("owner" in selected ? selected.owner : undefined)
+    const locations: { uri: string; range: Range }[] = []
+    const files = new Map(
+      [...base.snapshot.files]
+        .filter(([file, content]) => isAuthoring(file) && !content.git)
+        .map(([file, content]) => [file, content.text]),
+    )
+    for (const buffer of documents.values())
+      if (buffer.file && isAuthoring(buffer.file)) files.set(buffer.file, buffer.text)
+    for (const [file, text] of files) {
+      const buffer = { file, text, uri: uriOf(file), version: 0 }
+      const lines = lineIndex(text)
+      const add = ({ start, end }: { start: number; end: number }) =>
+        locations.push({ uri: buffer.uri, range: lines.range(start, end) })
+      for (const item of authoringReferences(file, text)) {
+        const target =
+          item.kind === "url"
+            ? symbolForLink(base, buffer, item.id)
+            : item.id === selected.id
+              ? lookupReference(base, item)
+              : undefined
+        if (same(target)) add(item)
+      }
+      if (isPage(file)) {
+        let links: ReturnType<typeof markdownLinks>
+        try {
+          links = markdownLinks(maskFrontmatter(text, file), {
+            mdx: file.endsWith(".mdx"),
+            sourceRanges: true,
+          })
+        } catch {
+          continue
+        }
+        for (const item of links)
+          if (item.range && !item.media && same(symbolForLink(base, buffer, item.url)))
+            add(item.range)
+      }
+    }
+    if (params.context?.includeDeclaration) {
+      const declaration = symbols(base).find(same)
+      const location = declaration && symbolLocation(base, declaration)
+      if (location) locations.unshift(location)
+    }
+    return locations
+  }
+
+  async function renameTarget(params: any) {
+    const buffer = documents.get(params.textDocument?.uri)
+    if (!buffer?.file || !isAuthoring(buffer.file)) return
+    const open = { ...buffer, file: buffer.file }
+    const base = await current()
+    const lines = lineIndex(open.text)
+    const offset = lines.offset(params.position)
+    const literal = authoringReference(open, offset)
+    if (literal && lookupReference(base, literal)) {
+      const range = lines.range(literal.start, literal.end)
+      switch (literal.kind) {
+        case "document":
+        case "context":
+          return { base, range, id: literal.id, kind: literal.kind } as const
+        case "dimension-value":
+          return {
+            base,
+            range,
+            id: literal.id,
+            kind: "dimension",
+            dimension: literal.owner,
+          } as const
+        case "template":
+        case "collection":
+        case "component":
+        case "extension":
+          return { base, range, id: literal.id, kind: "resource", resource: literal.kind } as const
+      }
+    }
+    const link =
+      literal?.kind === "url"
+        ? {
+            url: literal.id,
+            pathRange: {
+              start: literal.start,
+              end: literal.start + literal.id.split(/[?#]/)[0]!.length,
+            },
+          }
+        : isPage(open.file)
+          ? linkAt(open, offset)
+          : undefined
+    if (link?.pathRange && link.pathRange.start <= offset && offset <= link.pathRange.end) {
+      const document = target(base, open, link.url)?.document
+      const file = document && sourceOf(document)
+      if (document && file && base.snapshot?.files.has(file))
+        return {
+          base,
+          range: lines.range(link.pathRange.start, link.pathRange.end),
+          id: document.identity.scope + "/" + document.identity.id,
+          kind: "document",
+        } as const
+    }
+  }
+
+  class RenameFailure extends Error {}
+
+  async function rename(params: any) {
+    const selection = await renameTarget(params)
+    if (!selection)
+      throw new RenameFailure(
+        "Select a resolved document, resource, context key or dimension value.",
+      )
+    if (!versionedEdits)
+      throw new RenameFailure(
+        "This editor does not support versioned workspace edits. Use docs move or docs rename.",
+      )
+    const { base, kind, id } = selection
+    const newName: string = params.newName ?? ""
+    const to =
+      kind === "document" && !newName.includes("/")
+        ? id.slice(0, id.lastIndexOf("/") + 1) + newName
+        : newName
+    const from = kind === "resource" ? selection.resource + ":" + id : id
+    const input: RefactorInput = {
+      kind,
+      from,
+      to,
+      ...(kind === "dimension" && { dimension: selection.dimension }),
+    }
+    const checkBuffers = () => {
+      for (const { file, text } of documents.values()) {
+        if (!file || !isAuthoring(file) || base.snapshot?.files.get(file)?.text === text) continue
+        throw new RenameFailure("Save or close project edits before renaming.")
+      }
+    }
+    checkBuffers()
+    const plan = await previewRefactor(root, input)
+    checkBuffers()
+    if (plan.snapshot !== base.snapshot?.revision)
+      throw new RenameFailure(
+        "Project sources changed during rename. Refresh the editor and retry.",
+      )
+    if (plan.findings.length)
+      throw new RenameFailure(
+        plan.findings.map(({ source, message }) => source + " — " + message).join("\n"),
+      )
+    const phase = ({ before, after }: (typeof plan.files)[number]) =>
+      before === null ? 0 : after === null ? 2 : 1
+    const ordered = [...plan.files].sort((a, b) => phase(a) - phase(b))
+    const documentChanges = ordered.flatMap(({ file, before, after }) => {
+      const uri = uriOf(file)
+      const open = [...documents.values()].find((buffer) => buffer.file === file)
+      if (open && open.text !== before)
+        throw new RenameFailure("Save or close project edits before renaming.")
+      if (
+        (before === null && !resourceOperations.has("create")) ||
+        (after === null && !resourceOperations.has("delete"))
+      )
+        throw new RenameFailure(
+          "This editor cannot apply the reviewed file moves. Use docs move or docs rename.",
+        )
+      if (after === null) return [{ kind: "delete", uri }]
+      const change = {
+        textDocument: { uri, version: open?.version ?? null },
+        edits: [{ range: lineIndex(before ?? "").range(0, before?.length ?? 0), newText: after }],
+      }
+      return before === null ? [{ kind: "create", uri }, change] : [change]
+    })
+    return { documentChanges }
+  }
+
   function entityMarkdown(index: SemanticIndex | undefined, id: string) {
     const entity = index?.entities.find((item) => item.id === id)
     if (!entity) return `**${id}**\n\nNo entity has this ID in the current project.`
@@ -667,7 +960,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
 
   async function complete(params: any) {
     const found = documents.get(params.textDocument?.uri)
-    if (!found?.file || !isPage(found.file)) return null
+    if (!found?.file || !isAuthoring(found.file)) return null
     // The text this request was made against, even if a later change arrives while the project compiles.
     const open = { ...found, file: found.file }
     const project = await current()
@@ -679,6 +972,50 @@ export function createLanguageServer(options: LanguageServerOptions) {
       range: { start: { line: position.line, character: start }, end: position },
       newText: label,
     })
+
+    const authoring = authoringReference(open, offset)
+    if (authoring?.kind === "url") {
+      const query = open.text.slice(authoring.start, offset)
+      const hash = query.indexOf("#")
+      const page = hash >= 0 ? target(project, open, query)?.document : undefined
+      const choices = page
+        ? [...anchorsOf(page)].map(([id, title]) => ({ id, title }))
+        : project.documents.map(({ route: id, title }) => ({ id, title }))
+      const part = page ? query.slice(hash + 1) : query
+      return {
+        isIncomplete: false,
+        items: choices
+          .filter(({ id }) => id.startsWith(part))
+          .map(({ id, title }) => ({
+            label: id,
+            kind: page ? 18 : 17,
+            detail: title,
+            textEdit: {
+              range: lines.range(
+                page ? authoring.start + hash + 1 : authoring.start,
+                authoring.end,
+              ),
+              newText: id,
+            },
+          })),
+      }
+    }
+    if (authoring && authoring.kind !== "component") {
+      const query = open.text.slice(authoring.start, offset).toLowerCase()
+      return {
+        isIncomplete: false,
+        items: referenceChoices(project, authoring)
+          .filter((symbol) => symbol.id.toLowerCase().startsWith(query))
+          .map((symbol) => ({
+            label: symbol.id,
+            kind: 18,
+            detail: [symbol.title ?? authoring.kind, symbol.extension].filter(Boolean).join(" · "),
+            ...(symbol.file && { documentation: `Source: ${symbol.file}` }),
+            textEdit: { range: lines.range(authoring.start, authoring.end), newText: symbol.id },
+          })),
+      }
+    }
+    if (!isPage(open.file)) return { isIncomplete: false, items: [] }
 
     // Entity IDs in the frontmatter's references.
     const fence = frontmatterEnd(lines)
@@ -776,7 +1113,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const attributes = tag[2]!
     const value = /\s([A-Za-z_][\w-]*)=(["'])([^"']*)$/.exec(attributes)
     if (value) {
-      const spec = definition.props?.[value[1]!]
+      const spec = componentProps(definition)[value[1]!]
       return {
         isIncomplete: false,
         items: (spec?.values ?? []).map((option) => ({
@@ -802,7 +1139,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const start = position.character - (word[1]?.length ?? 0)
     return {
       isIncomplete: false,
-      items: Object.entries(definition.props ?? {})
+      items: Object.entries(componentProps(definition))
         .filter(([prop]) => !used.has(prop) || prop === word[1])
         .map(([prop, spec]) => ({
           label: prop,
@@ -827,7 +1164,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
 
   async function hover(params: any) {
     const found = documents.get(params.textDocument?.uri)
-    if (!found?.file || !isPage(found.file)) return null
+    if (!found?.file || !isAuthoring(found.file)) return null
     // The text this request was made against, even if a later change arrives while the project compiles.
     const open = { ...found, file: found.file }
     const project = await current()
@@ -837,6 +1174,39 @@ export function createLanguageServer(options: LanguageServerOptions) {
       contents: { kind: "markdown", value },
       range: lines.range(start, end),
     })
+
+    const authoring = authoringReference(open, offset)
+    if (authoring && authoring.kind !== "component" && authoring.kind !== "url") {
+      const symbol = lookupReference(project, authoring)
+      return reply(
+        authoring.kind === "entity"
+          ? entityMarkdown(semanticIndex(project), authoring.id)
+          : symbol
+            ? [
+                `**${symbol.id}** · ${authoring.kind}`,
+                symbol.title,
+                symbol.file && `Source: \`${symbol.file}\``,
+                symbol.extension && `Extension: \`${symbol.extension}\``,
+              ]
+                .filter(Boolean)
+                .join("\n\n")
+            : `Unknown ${authoring.kind} \`${authoring.id}\``,
+        authoring.start,
+        authoring.end,
+      )
+    }
+    if (authoring?.kind === "url") {
+      const location = target(project, open, authoring.id)
+      if (!location) return null
+      const { document, fragment } = location
+      const anchor = fragment && anchorsOf(document).get(fragment)
+      return reply(
+        [`**${document.title}**`, `\`${document.route}\``, anchor].filter(Boolean).join("\n\n"),
+        authoring.start,
+        authoring.end,
+      )
+    }
+    if (!isPage(open.file)) return null
 
     const reference = referenceAt(open, params.position)
     if (reference) {
@@ -869,7 +1239,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
             ? undefined
             : anchor
               ? `Section: ${anchor} (\`#${fragment}\`)`
-              : `This page has no section or heading \`#${fragment}\`.`,
+              : `This page has no anchor \`#${fragment}\`.`,
         ]
           .filter(Boolean)
           .join("\n\n"),
@@ -889,7 +1259,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
 
   async function definition(params: any) {
     const found = documents.get(params.textDocument?.uri)
-    if (!found?.file || !isPage(found.file)) return null
+    if (!found?.file || !isAuthoring(found.file)) return null
     // The text this request was made against, even if a later change arrives while the project compiles.
     const open = { ...found, file: found.file }
     const project = await current()
@@ -899,6 +1269,22 @@ export function createLanguageServer(options: LanguageServerOptions) {
       uri: uriOf(file),
       range: { start: { line, character: 0 }, end: { line, character: 0 } },
     })
+
+    const authoring = authoringReference(open, offset)
+    if (authoring?.kind === "url") {
+      const found = target(project, open, authoring.id)
+      const source = found && sourceOf(found.document)
+      if (!found || !source || !project.snapshot?.files.has(source)) return null
+      return location(
+        source,
+        headingLine(textOf(project, source) ?? "", found.fragment, found.document),
+      )
+    }
+    if (authoring && authoring.kind !== "component") {
+      const symbol = lookupReference(project, authoring)
+      if (symbol) return symbolLocation(project, symbol)
+    }
+    if (!isPage(open.file)) return null
 
     const reference = referenceAt(open, params.position)
     if (reference) {
@@ -967,6 +1353,10 @@ export function createLanguageServer(options: LanguageServerOptions) {
         else if (!options.root && typeof params.rootPath === "string") root = params.rootPath
         realRoot = await realpath(root).catch(() => root)
         snippets = !!params.capabilities?.textDocument?.completion?.completionItem?.snippetSupport
+        versionedEdits = !!params.capabilities?.workspace?.workspaceEdit?.documentChanges
+        resourceOperations = new Set(
+          params.capabilities?.workspace?.workspaceEdit?.resourceOperations ?? [],
+        )
         watchRegistration =
           !!params.capabilities?.workspace?.didChangeWatchedFiles?.dynamicRegistration
         return reply({
@@ -976,6 +1366,8 @@ export function createLanguageServer(options: LanguageServerOptions) {
             completionProvider: { triggerCharacters: ["/", "#", "<", " ", "(", '"', ":"] },
             hoverProvider: true,
             definitionProvider: true,
+            referencesProvider: true,
+            ...(versionedEdits && { renameProvider: { prepareProvider: true } }),
           },
           serverInfo: { name: "docs-sdk", version },
         })
@@ -1064,6 +1456,28 @@ export function createLanguageServer(options: LanguageServerOptions) {
         return reply(await hover(params))
       case "textDocument/definition":
         return reply(await definition(params))
+      case "textDocument/references":
+        return reply(await references(params))
+      case "textDocument/prepareRename": {
+        const target = versionedEdits && (await renameTarget(params))
+        return reply(target ? { range: target.range, placeholder: target.id } : null)
+      }
+      case "textDocument/rename":
+        try {
+          return reply(await rename(params))
+        } catch (error) {
+          if (id == null) return undefined
+          if (!(error instanceof RenameFailure) && !isDocsError(error)) throw error
+          return {
+            jsonrpc: "2.0",
+            id,
+            error: {
+              code: -32803,
+              message: error.message,
+              ...(isDocsError(error) && { data: { code: error.code } }),
+            },
+          }
+        }
       case "exit":
         return undefined
       default:

@@ -11,6 +11,66 @@ export interface Command {
   operation: string
 }
 export const commands: readonly Command[] = [
+  {
+    name: "explain",
+    arguments: "<target> [--expected-snapshot <sha256>]",
+    operation: "docs.explain",
+  },
+  { name: "inspect", arguments: "<target>", operation: "docs.explain" },
+  {
+    name: "new",
+    arguments: "<path> [--title <title>] [--kind markdown|mdx|json]",
+    operation: "content.new.preview",
+  },
+  {
+    name: "new",
+    arguments: "<path> [--title <title>] [--kind markdown|mdx|json] --apply <review>",
+    operation: "content.new.apply",
+  },
+  { name: "fix", arguments: "[file]", operation: "content.fix.preview" },
+  { name: "fix", arguments: "[file] --apply <review>", operation: "content.fix.apply" },
+  { name: "skills", arguments: "[extension[#instance] [--read]]", operation: "extension.skills" },
+  { name: "typegen", arguments: "--project", operation: "docs.project-types" },
+  {
+    name: "move",
+    arguments: "<document> <destination> [--redirect]",
+    operation: "content.refactor.preview",
+  },
+  {
+    name: "move",
+    arguments: "<document> <destination> [--redirect] --apply <review>",
+    operation: "content.refactor.apply",
+  },
+  { name: "rename", arguments: "undo <review>", operation: "content.refactor.revert" },
+  {
+    name: "upgrade",
+    arguments: "extension <name> --package <package> [--apply <review>]",
+    operation: "registry.preview",
+  },
+  {
+    name: "rename",
+    arguments: "document|resource|context|dimension <from> <to> [--dimension <axis>] [--redirect]",
+    operation: "content.refactor.preview",
+  },
+  {
+    name: "rename",
+    arguments:
+      "document|resource|context|dimension <from> <to> [--dimension <axis>] [--redirect] --apply <review>",
+    operation: "content.refactor.apply",
+  },
+  { name: "add", arguments: "[--package <name> | --registry <file>]", operation: "registry.list" },
+  {
+    name: "add",
+    arguments: "<name> [--package <name> | --registry <file>] [--mode copy|package]",
+    operation: "registry.preview",
+  },
+  {
+    name: "add",
+    arguments:
+      "<name> [--package <name> | --registry <file>] [--mode copy|package] --apply <review>",
+    operation: "registry.apply",
+  },
+
   { name: "audit", arguments: "[--site]", operation: "docs.audit" },
   { name: "resources", arguments: "plan <request-json>", operation: "resources.plan" },
   { name: "resources", arguments: "coverage <request-json>", operation: "resources.coverage" },
@@ -133,7 +193,7 @@ export const commands: readonly Command[] = [
   },
   {
     name: "inspect",
-    arguments: "<binding> [--expected-snapshot <sha256>]",
+    arguments: "template <binding> [--expected-snapshot <sha256>]",
     operation: "template.inspect",
   },
   { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
@@ -247,12 +307,6 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
     summary: "Create a documentation project for the selected host.",
   },
   {
-    name: "typegen",
-    arguments: "[publication-dir [--pin <inventory-sha256>]]",
-    summary:
-      "Print TypeScript declarations for the published document IDs, sections and module exports.",
-  },
-  {
     name: "dev",
     arguments: "[--port <port>] [--workbench]",
     summary:
@@ -308,6 +362,13 @@ const everyday: readonly [string, string][] = [
   ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],
   ["validate", "Compile the project and check links without writing anything."],
+  ["new <path>", "Preview a new authored document, then apply its review."],
+  ["move <from> <to>", "Preview a document move and its reference edits."],
+  ["rename <kind> <from> <to>", "Preview a semantic rename and check references."],
+  ["explain <target>", "Show discovery, inheritance, navigation, and provenance."],
+  ["fix [file]", "Preview safe fixes and show remaining diagnostics."],
+  ["typegen --project", "Print editor types from captured project sources."],
+  ["skills [extension]", "List the Skills shipped by enabled extensions."],
   ["check [--changed]", "Check references, links and documentation contracts."],
   [
     "context <query> [context-json]",
@@ -350,6 +411,31 @@ const json = (value: string | undefined, fallback: unknown) =>
   value === undefined ? fallback : JSON.parse(value)
 
 /** The operation request a command spells, or null when `name` is not one of `commands`. */
+function workflowArgs(
+  args: readonly string[],
+  options: Readonly<Record<string, string>>,
+  switches: Readonly<Record<string, string>> = {},
+) {
+  const positional: string[] = []
+  const input: Record<string, string | boolean> = {}
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]!
+    if (!arg.startsWith("--")) {
+      positional.push(arg)
+      continue
+    }
+    const field = options[arg] ?? switches[arg]
+    if (!field || Object.hasOwn(input, field)) throw new Error("Unexpected option " + arg + ".")
+    if (switches[arg]) input[field] = true
+    else {
+      const value = args[++index]
+      if (!value || value.startsWith("--")) throw new Error(arg + " requires a value.")
+      input[field] = value
+    }
+  }
+  return { positional, input }
+}
+
 export function parseCommand(
   name: string | undefined,
   args: readonly string[],
@@ -381,7 +467,8 @@ export function parseCommand(
     case "upgrade":
       if (args[0] === "source" || args[0] === "template") return parseCommand("add", args)
       if (args[0] === "content") return parseCommand("content-upgrade", args.slice(1))
-      throw new Error("Expected upgrade source, template or content.")
+      if (args[0] === "extension") return parseCommand("add", args.slice(1))
+      throw new Error("Expected upgrade source, template, extension or content.")
     case "registry": {
       const [action, ...rest] = args
       if (!action || !["list", "preview", "apply"].includes(action))
@@ -448,6 +535,11 @@ export function parseCommand(
         input: { package: args[0] ?? "@docs-sdk-dev/core" },
       }
     case "add": {
+      if (!args.length || args[0] === "--package" || args[0] === "--registry")
+        return parseCommand("registry", [
+          "list",
+          ...(args.length ? args : ["--package", "@docs-sdk-dev/core"]),
+        ])
       if (args[0] === "source" && args.includes("--mode")) {
         const parts = args.slice(1)
         const i = parts.indexOf("--apply")
@@ -457,6 +549,14 @@ export function parseCommand(
         return parseCommand("registry", [i >= 0 ? "apply" : "preview", ...parts])
       }
       if (args[0] === "source") return parseCommand("eject", args.slice(1))
+      if (args[0] !== "template") {
+        const parts = [...args]
+        const apply = parts.indexOf("--apply")
+        if (apply >= 0) parts[apply] = "--review"
+        if (!parts.includes("--package") && !parts.includes("--registry"))
+          parts.push("--package", "@docs-sdk-dev/core")
+        return parseCommand("registry", [apply >= 0 ? "apply" : "preview", ...parts])
+      }
       const flag = args.indexOf("--apply")
       const [kind, ...parts] = flag < 0 ? args : args.slice(0, flag)
       const review = flag < 0 ? undefined : args[flag + 1]
@@ -633,14 +733,70 @@ export function parseCommand(
             }),
         },
       }
-    case "inspect": {
-      const pin = args.indexOf("--expected-snapshot", 1)
+    case "inspect":
+    case "explain": {
+      const explicitTemplate = name === "inspect" && args[0] === "template" && args.length >= 2
+      const template =
+        name === "inspect" && (explicitTemplate || /^[a-z0-9.-]+$/i.test(args[0] ?? ""))
+      const { positional, input } = workflowArgs(explicitTemplate ? args.slice(1) : args, {
+        "--expected-snapshot": "expectedSnapshot",
+      })
+      if (positional.length !== 1) throw new Error("Expected a route, identity, or resource.")
+      return template
+        ? { operation: "template.inspect", input: { ...input, binding: positional[0] } }
+        : { operation: "docs.explain", input: { ...input, target: positional[0] } }
+    }
+    case "new":
+    case "fix": {
+      const { positional, input } = workflowArgs(args, {
+        "--apply": "review",
+        ...(name === "new" && { "--title": "title", "--kind": "format" }),
+      })
+      if (positional.length > 1 || (name === "new" && !positional.length))
+        throw new Error("Expected one content path.")
       return {
-        operation: "template.inspect",
+        operation: "content." + name + (input.review ? ".apply" : ".preview"),
         input: {
-          binding: args[0] ?? "",
-          ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }),
+          ...input,
+          ...(positional.length && { [name === "new" ? "path" : "file"]: positional[0] }),
         },
+      }
+    }
+    case "move":
+    case "rename": {
+      const { positional, input } = workflowArgs(
+        name === "move" ? ["document", ...args] : args,
+        {
+          "--apply": "review",
+          "--dimension": "dimension",
+          "--expected-snapshot": "expectedSnapshot",
+        },
+        { "--redirect": "redirect" },
+      )
+      if (positional[0] === "undo" && positional.length === 2 && !Object.keys(input).length)
+        return { operation: "content.refactor.revert", input: { review: positional[1] } }
+      const [kind, from, to] = positional
+      if (
+        positional.length !== 3 ||
+        !["document", "resource", "context", "dimension"].includes(kind!)
+      )
+        throw new Error("Expected move <from> <to> or rename <kind> <from> <to>.")
+      return {
+        operation: "content.refactor." + (input.review ? "apply" : "preview"),
+        input: { ...input, kind, from, to },
+      }
+    }
+    case "typegen":
+      if (args.length !== 1 || args[0] !== "--project")
+        throw new Error("Expected typegen --project.")
+      return { operation: "docs.project-types" }
+    case "skills": {
+      const { positional, input } = workflowArgs(args, {}, { "--read": "read" })
+      if (positional.length > 1 || (input.read && !positional.length))
+        throw new Error("Expected skills [extension [--read]].")
+      return {
+        operation: "extension.skills",
+        input: { ...input, ...(positional.length && { extension: positional[0] }) },
       }
     }
     case "inspect-page":

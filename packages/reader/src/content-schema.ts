@@ -69,20 +69,22 @@ export function isMediaBlock(value: unknown): value is MediaBlock {
   )
 }
 
-export type LiteralBlock =
+export type LiteralBlock = (
   MediaBlock | { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock
+) & { outline?: import("./outline.js").ProjectedOutline }
 type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
-  | {
-      type: "heading"
-      depth: 1 | 2 | 3 | 4 | 5 | 6
-      children: Inline[]
-      outline?: Omit<import("./outline.js").OutlineContribution, "anchor">
-    }
+  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "blockquote"; blocks: StructuredBlock[] }
-  | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }
+  | {
+      type: "table"
+      align: TableAlignment[]
+      rows: Inline[][][]
+      /** Corresponds to rows, including the header at index zero. */
+      rowOutlines?: readonly (import("./outline.js").ProjectedOutline | null)[]
+    }
 ) & { losses?: ProjectionLoss[] }
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
@@ -553,13 +555,17 @@ function validBlocks(value: unknown, allowSlots: boolean): boolean {
         case "list":
           return validList(block)
         case "table": {
-          const { align, rows } = block
+          const { align, rows, rowOutlines } = block
           return (
             Array.isArray(align) &&
             align.length > 0 &&
             align.every((value) => [null, "left", "center", "right"].includes(value)) &&
             Array.isArray(rows) &&
             rows.length > 0 &&
+            (rowOutlines === undefined ||
+              (Array.isArray(rowOutlines) &&
+                rowOutlines.length === rows.length &&
+                rowOutlines.every((item) => item === null || record(item)))) &&
             rows.every(
               (row) =>
                 Array.isArray(row) &&

@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { createDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
+import { createPublishedDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
-import { hasPackageIslands } from "@docs-sdk-dev/core"
+import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
 import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
 import { Page } from "./page.mjs"
 
@@ -28,15 +29,7 @@ async function openRuntime() {
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
-  const present = createDocumentPresenter(
-    manifest.documents,
-    {
-      views: manifest.navigationViews,
-      declarations: manifest.dimensionDeclarations,
-      editions: manifest.dimensionPolicy,
-    },
-    manifest.outlineView,
-  )
+  const present = createPublishedDocumentPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme())
   const contentTypes = new Map([
     [".js", "text/javascript"],
@@ -100,23 +93,27 @@ async function openRuntime() {
       response.on("close", () => clients.delete(response))
       return
     }
-    const resourcePath = pathname.slice(1)
-    if (resources && Object.hasOwn(resources, resourcePath)) {
-      const asset = resources[resourcePath]
-      const etag = `"${asset.sha256}"`
-      const matches = request.headers["if-none-match"]
-        ?.split(",")
-        .some((tag) => [etag, "*"].includes(tag.trim().replace(/^W\//, "")))
-      return response
-        .writeHead(matches ? 304 : 200, {
-          "cache-control": "public, max-age=0, must-revalidate",
-          "content-type": contentTypes.get(extname(pathname)) ?? "application/octet-stream",
-          "x-content-type-options": "nosniff",
-          etag,
-        })
-        .end(matches || request.method === "HEAD" ? undefined : Buffer.from(asset.base64, "base64"))
+    let resourcePath
+    try {
+      const parts = pathname.slice(1).split("/").map(decodeURIComponent)
+      const name = parts.join("/")
+      const valid = name.startsWith("resource-assets/")
+        ? isProviderAssetPath(name)
+        : isPublicationPath(name)
+      if (parts.every((part) => !part.includes("/")) && valid) resourcePath = name
+    } catch {
+      return response.writeHead(404).end()
     }
-    if (readOg && resourcePath.startsWith("resource-assets/metadata/og/")) {
+    if (resourcePath && resources && Object.hasOwn(resources, resourcePath)) {
+      const resource = publicResourceAssetResponse(
+        resourcePath,
+        resources[resourcePath],
+        new Request(url, { method: request.method, headers: new Headers(request.headers) }),
+      )
+      response.writeHead(resource.status, Object.fromEntries(resource.headers))
+      return response.end(resource.body ? Buffer.from(await resource.arrayBuffer()) : undefined)
+    }
+    if (readOg && resourcePath?.startsWith("resource-assets/metadata/og/")) {
       const abort = new AbortController()
       const stop = () => abort.abort()
       response.once("close", stop)
@@ -143,6 +140,7 @@ async function openRuntime() {
         .writeHead(200, { "content-type": "application/json; charset=utf-8" })
         .end(JSON.stringify(hits))
     }
+    if (pathname.startsWith("/resource-assets/")) return response.writeHead(404).end()
     const asset = assets.get(pathname)
     if (asset) {
       const gzip =

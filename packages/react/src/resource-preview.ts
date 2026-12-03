@@ -13,7 +13,7 @@ import type { ContentScope, Context, IslandPreload, ResourcePreview } from "@doc
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { resourceIsland, resourcePreviewUrl } from "@docs-sdk-dev/web/resource-preview"
 import { useIslandContext, useVariantSelection } from "./context.js"
-import { useIslands } from "./reading.js"
+import { useIslands } from "./island-effects.js"
 
 const isolated = () => true
 

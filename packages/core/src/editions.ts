@@ -227,7 +227,7 @@ type Edition = {
 function variants(document: Edition, defaults: Record<string, string>, style: RouteStyle) {
   const { dimensions } = document.identity
   const droppable = Object.keys(defaults).filter((key) => dimensions[key] === defaults[key])
-  const slug = document.route.split("/").at(-2)!
+  const slug = document.route === "/" ? document.identity.id : document.route.split("/").at(-2)!
   const full = { order: style.order, editions: style.editions }
   const result: { route: string; dimensions: Record<string, string> }[] = []
   for (let mask = 0; mask < 1 << droppable.length; mask++) {

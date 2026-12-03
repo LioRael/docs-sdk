@@ -9,11 +9,11 @@ npx docs dev
 
 `npx docs dev` serves the site at http://localhost:4173/ and rebuilds on every save. `npx docs build` writes it to `dist/site`, ready for any static host. To render the same routes on a Node server, run `npm run build:ssr` followed by `npm start`. Set `PORT` to the port supplied by your host.
 
-Create or edit pages under `content/pages`. For example, `content/pages/guide/deploy.md` becomes `/guide/deploy/` when you save it.
+Create or edit pages under `content`. For example, `content/guide/deploy.md` becomes `/guide/deploy/` when you save it.
 
 ## TypeScript authoring
 
-Add a `.ts` semantic document or a Solid `.tsx` view under `content/pages`. This starter includes the JSX settings and packages used by the native authoring guide at `node_modules/@docs-sdk-dev/cli/docs/site/authoring.md`. Run `npm run typecheck` after editing TypeScript.
+Add a `.ts` semantic document or a Solid `.tsx` view under `content`. This starter includes the JSX settings and packages used by the native authoring guide at `node_modules/@docs-sdk-dev/cli/docs/site/authoring.md`. Run `npm run typecheck` after editing TypeScript.
 
 ## Theme customization
 
@@ -35,7 +35,7 @@ Install the package with your package manager. Add a `.extension.ts` file under 
 
 ## Add a reading choice to one guide
 
-Start with a single Markdown page. When a guide needs two ways to follow the same instructions, save it as `content/pages/guide/verify.mdx` and add a preference in frontmatter.
+Start with a single Markdown page. When a guide needs two ways to follow the same instructions, save it as `content/guide/verify.mdx` and add a preference in frontmatter.
 
 ```mdx
 ---
@@ -54,4 +54,4 @@ dimensionDefinitions:
 </Tabs>
 ```
 
-Both choices use `/guide/verify/`. To share this choice across the guides, move its definition to `scopes.guide.dimensions` in `docs.config.ts`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.
+Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.

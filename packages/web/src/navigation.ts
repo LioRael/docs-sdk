@@ -1,6 +1,7 @@
 import type { TreeItemData } from "@ui-sdk/core/tree"
 import {
   navigationPath,
+  type Navigation,
   type NavigationNode,
   type PublishedNavigation,
   type NavigationPlacement,
@@ -64,12 +65,20 @@ export function visibleNavigationSiblings<T extends NavigationPlacement>(
 export type NavigationTreeInput =
   | { state: ReturnType<typeof createNavigationBehavior> }
   | { view: PublishedNavigation; documentKey: string; placement?: string }
+  | { navigation: Pick<Navigation, "views">; name: string; documentKey: string; placement?: string }
+
+export function resolveNavigationState(input: NavigationTreeInput) {
+  if ("state" in input) return input.state
+  const view = "view" in input ? input.view : namedNavigationView(input.navigation, input.name)
+  return view && createNavigationBehavior(view, input.documentKey, input.placement)
+}
+
+export function namedNavigationView(navigation: Pick<Navigation, "views">, name: string) {
+  if (navigation.views && Object.hasOwn(navigation.views, name)) return navigation.views[name]
+}
 
 export function createNavigationTreeModel(input: NavigationTreeInput) {
-  const state =
-    "state" in input
-      ? input.state
-      : createNavigationBehavior(input.view, input.documentKey, input.placement)
+  const state = resolveNavigationState(input)
   const routes = new Map<string, string>()
   function item(node: NavigationPlacement): TreeItemData {
     if (node.route) routes.set(node.id, node.route)
@@ -81,9 +90,9 @@ export function createNavigationTreeModel(input: NavigationTreeInput) {
     }
   }
   return {
-    items: state.nodes.map(item),
-    current: state.current?.id,
-    expanded: state.expanded,
+    items: state?.nodes.map(item) ?? [],
+    current: state?.current?.id,
+    expanded: state?.expanded ?? [],
     route: (placement: string) => routes.get(placement),
     activate(
       placement: string,

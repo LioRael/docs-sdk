@@ -142,23 +142,31 @@ export function applyScaffold(root: string, input: ScaffoldInput & { review: str
         "Preview the current generated edition before applying.",
         { source: result.file },
       )
-    const directory = await realpath(root)
-    let parent = directory
-    for (const part of dirname(result.file).split("/")) {
-      if (!part || part === "." || part === "..")
-        throw new DocsError("DOCS_WRITE_CONFLICT", "Invalid destination.", { source: result.file })
-      parent = join(parent, part)
-      const info = await lstat(parent).catch((error) => {
-        if (error.code !== "ENOENT") throw error
-      })
-      if (info && !info.isDirectory())
-        throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a project directory.", {
-          source: result.file,
-        })
-    }
-    await captureExpected(root, result.snapshot)
-    await mkdir(parent, { recursive: true })
-    await createSource(join(directory, result.file), result.source)
+    await writeScaffoldSource(root, result)
     return result
   })
+}
+
+/** Write the reviewed bytes while the caller holds the project source lock. */
+export async function writeScaffoldSource(
+  root: string,
+  { file, source, snapshot }: { file: string; source: string; snapshot: string },
+) {
+  const directory = await realpath(root)
+  let parent = directory
+  for (const part of dirname(file).split("/")) {
+    if (!part || part === "." || part === "..")
+      throw new DocsError("DOCS_WRITE_CONFLICT", "Invalid destination.", { source: file })
+    parent = join(parent, part)
+    const info = await lstat(parent).catch((error) => {
+      if (error.code !== "ENOENT") throw error
+    })
+    if (info && !info.isDirectory())
+      throw new DocsError("DOCS_WRITE_CONFLICT", "Expected a project directory.", {
+        source: file,
+      })
+  }
+  await captureExpected(root, snapshot)
+  await mkdir(parent, { recursive: true })
+  await createSource(join(directory, file), source)
 }

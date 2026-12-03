@@ -20,10 +20,14 @@ export interface Extension {
     instance?: string;
     /** Supported versions of @docs-sdk-dev/core. Use an npm peer dependency as well. */
     sdk?: string;
+    skill?: ExtensionSkill | false;
     extends?: readonly Extension[];
     requires?: Readonly<Record<string, string>>;
     optionalRequires?: Readonly<Record<string, string>>;
     views?: readonly ProjectViewDefinition[];
+    outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
+        id: string;
+    })[];
     contexts?: readonly ProjectContext[];
     metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[];
     ogTemplates?: readonly import("./og.js").OgTemplateDefinition[];
@@ -90,6 +94,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         contexts?: string[] | undefined;
         connections?: string[] | undefined;
         views?: string[] | undefined;
+        outlines?: string[] | undefined;
         components: string[];
         contentTypes: {
             outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
@@ -170,18 +175,10 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
             name: Name;
         }>["to"]}:${string}`;
-    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => {
+    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => typeof options & {
         type: Name;
-        source: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
-            name: Name;
-        }>["from"]}:${string}`;
-        target: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
-            name: Name;
-        }>["to"]}:${string}`;
-        provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
-        order?: number | undefined;
-        sourceContext?: Context | undefined;
-        targetContext?: Context | undefined;
+        source: typeof from.entity;
+        target: typeof to.entity;
     };
     dimensions: RegisteredDimensions<Dimensions<Dependencies<E[number]>>>;
     context(request?: ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>): ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>;

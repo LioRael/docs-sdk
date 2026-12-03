@@ -25,7 +25,7 @@ When only a Reader or Framework package is installed, use its public exports and
 | Bring in external records, generate references or share an extension                    | [Connect and extend](references/extension.md)           |
 | Move a site from another documentation system                                           | [Review a migration](references/migrate.md)             |
 
-Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source before changing a generated page.
+Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source with `docs explain TARGET` before changing a generated page. For moves, renames, and safe link repairs, read the preview and pass its review to apply when authorized.
 
 ## Verify the result
 

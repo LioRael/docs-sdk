@@ -1,6 +1,6 @@
 # Write a page
 
-Put a file in your documentation content folder. For example, `content/pages/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
+Put a file in your documentation content folder. For example, `content/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
 
 | Format      | Use it for                                                                |
 | ----------- | ------------------------------------------------------------------------- |
@@ -10,7 +10,29 @@ Put a file in your documentation content folder. For example, `content/pages/gui
 | `.ts`       | Type-safe semantic content built from data or shared fragments            |
 | `.tsx`      | A native component page, a semantic module, or both                       |
 
-Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/pages/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
+Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
+
+## Share defaults in a folder
+
+Add `_meta.ts` or `_meta.json` beside related pages. Its `defaults` apply to the folder and each descendant. A page can still set its own template, layout, dimensions, references, visible components, metadata schema, and navigation visibility.
+
+```ts title="content/reference/_meta.ts"
+import { defineMeta } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  defaults: {
+    layout: "full",
+    navigation: { hidden: false },
+    dimensionDefinitions: {
+      channel: { kind: "preference", values: ["stable", "preview"], default: "stable" },
+    },
+  },
+})
+```
+
+Values from the closest folder win. Dimensions and context values merge by key. Use `null` to clear an inherited ordinary setting, or to remove one dimension or context value by key. Edition folders retain the version or locale in their path. Lists of references or allowed components replace the inherited list. A named `metadataSchema` selects a Standard Schema from `metadataSchemas` in the project config.
+
+Access rules from every enclosing scope must pass. A context default uses a declared key, and `locked` keeps descendants from changing that value. Folder metadata can narrow existing grants and never creates new grants. Use `docs explain /reference/recovery/` to see which source contributed a default.
 
 ## Write prose
 
@@ -28,7 +50,7 @@ The second heading links to `/guide/recovery/#check-the-archive`. Add a `descrip
 
 ## Build a semantic page in TypeScript
 
-Save this as `content/pages/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.
+Save this as `content/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.
 
 ```ts
 import { content } from "@docs-sdk-dev/core/content"
@@ -120,7 +142,7 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
   views: [{
-    file: "content/pages/guide/recovery.md",
+    file: "content/guide/recovery.md",
     view: { module: "site/recovery-view.tsx", layout: "full" },
   }],
 })
@@ -131,3 +153,19 @@ For a wholly native view, use `projection.markdown` to give readers a portable d
 For access-controlled content, keep a semantic `body` or portable projection. The standalone Solid Site renders that authorized projection for protected routes. Next.js can also render a protected Server Component through its [request-scoped loader](../framework/hosts.md#reuse-a-host-session).
 
 Run `docs check` and `docs build` after editing. Open the page and test its links and interactive controls, then compare the result with `docs read` or `docs context`. TypeScript authoring executes trusted project code during the build. Keep secrets and server-only imports outside browser-bound components. Reader and Agent lookups can use published data without loading the project source.
+
+## Move and rename content
+
+Run `docs move /guide/install/ get-started/install` to preview a file move. Docs SDK keeps the document's logical ID, checks the new route, and rewrites static links and affected navigation anchors it can resolve. The preview includes exact file edits, route changes, a semantic impact summary, and findings to review. When external links need to keep working, add `--redirect` to the preview and apply commands.
+
+Apply the reviewed move with `docs move /guide/install/ get-started/install --apply <review>`. Use the review digest printed by the preview. A concurrent source edit invalidates the review. To restore the previous file contents after an applied move, run `docs rename undo <review>` before editing those files again.
+
+The same preview and apply flow supports local resource IDs, context keys, and dimension values.
+
+```sh
+docs rename resource template:reading daily
+docs rename context project-goal reading-goal
+docs rename dimension en-us en --dimension locale
+```
+
+Literal references can be updated in their owning files. Generated records, computed definitions, and external packages may require editing their inputs. A move that changes effective access or context locks is rejected. Preview and apply use the local project, and `docs build` publishes the reviewed result.

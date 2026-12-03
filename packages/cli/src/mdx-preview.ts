@@ -4,19 +4,27 @@ import {
   editMdxAttribute,
   type MdxAttributeEdit,
 } from "@docs-sdk-dev/core/edit"
-import { capture, digest, projectPath } from "@docs-sdk-dev/node/internal/project"
+import {
+  capture,
+  digest,
+  pagesDirectory,
+  projectPath,
+  snapshotFiles,
+} from "@docs-sdk-dev/node/internal/project"
 import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
-const prefix = "content/pages/"
 type MdxPreview = { file: string; expectedRevision?: string; edit?: MdxAttributeEdit }
 
 async function mdxSource(root: string, file: string) {
-  const source = (await capture(root)).files.get(file)
-  if (!source || !file.startsWith(prefix) || !file.endsWith(".mdx"))
+  const snapshot = await capture(root)
+  const source = snapshot.files.get(file)
+  const page =
+    file.endsWith(".mdx") && snapshotFiles(snapshot).find((input) => input.source === file)
+  if (!source || !page)
     throw new DocsError("DOCS_SOURCE_MISSING", "Expected a captured MDX page.", { source: file })
   if (digest(source.text) !== source.revision)
     throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
-  return source
+  return { ...source, local: page.path.slice(pagesDirectory.length + 1), flat: page.flat }
 }
 
 export async function inspectMdx(
@@ -68,7 +76,7 @@ async function review(input: MdxPreview, source: Awaited<ReturnType<typeof mdxSo
       source: input.file,
     })
   const revision = digest(candidate)
-  const page = readPage(input.file.slice(prefix.length), candidate, input.file)
+  const page = readPage(source.local, candidate, input.file, undefined, source.flat)
   const document = await createCompiler(async () => ({ text: candidate, revision })).page(page)
   const body = document.sections[0]!.artifacts[0]!
   return {

@@ -36,6 +36,13 @@ function* searchSections(
 ) {
   for (const document of documents) {
     const context = document.identity.dimensions
+    const outline = new Map<string, { anchor: string; text: string }[]>()
+    for (const { anchor, text, section } of semanticOutline(document)) {
+      if (anchor === section) continue
+      const entries = outline.get(section)
+      if (entries) entries.push({ anchor, text })
+      else outline.set(section, [{ anchor, text }])
+    }
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
       const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
@@ -46,14 +53,7 @@ function* searchSections(
         projection && projection.text === body + "\n" ? projection.words[code] : undefined,
       )
       const contributions = section.artifacts.flatMap((artifact) => artifact.outline ?? [])
-      const subheadings = contributions.length
-        ? semanticOutline({ sections: [section] }).map(({ anchor, text }) => ({ anchor, text }))
-        : section.artifacts.flatMap((artifact) =>
-            (artifact.headings ?? []).map((heading) => ({
-              anchor: heading.id,
-              text: heading.text,
-            })),
-          )
+      const subheadings = outline.get(section.id)
       const labels = contributions.flatMap((item) => (item.text ? [item.text] : []))
       yield {
         text: labels.length ? [text, ...labels].join(" ") : text,
@@ -65,7 +65,7 @@ function* searchSections(
           route: `${document.route}#${section.id}`,
           title: document.title,
           ...(section.title ? { heading: section.title } : {}),
-          ...(subheadings.length ? { subheadings } : {}),
+          ...(subheadings?.length ? { subheadings } : {}),
           context,
           sources: [
             ...new Set(

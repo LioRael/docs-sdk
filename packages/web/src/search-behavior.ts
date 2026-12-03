@@ -105,6 +105,7 @@ export interface SearchBehaviorOptions<Hit, Filters> {
   filters?: Filters
   select?(hit: Hit): void
   historyLimit?: number
+  initialHistory?: readonly string[]
 }
 
 export interface SearchSnapshot<Hit, Filters> {
@@ -118,12 +119,15 @@ export interface SearchSnapshot<Hit, Filters> {
 export function createSearchStore<Hit, Filters = undefined>(
   options: SearchBehaviorOptions<Hit, Filters>,
 ) {
+  const historyLimit = options.historyLimit ?? 0
   const initial: SearchSnapshot<Hit, Filters> = {
     text: options.initialQuery ?? "",
     filters: options.filters,
     results: [],
     status: "idle",
-    history: [],
+    history: [...new Set(options.initialHistory)]
+      .filter((value) => value.trim())
+      .slice(0, Math.max(0, historyLimit)),
   }
   let state = initial
   let pending: AbortController | undefined
@@ -169,18 +173,21 @@ export function createSearchStore<Hit, Filters = undefined>(
       }
     },
     start() {
-      if (state === initial && initial.text) return run(initial.text, initial.filters)
+      if (state.status === "idle" && state.text.trim()) return run(state.text, state.filters)
     },
     query: (text: string) => run(text, state.filters),
+    retry: () => run(state.text, state.filters),
     setFilters: (filters: Filters) => run(state.text, filters),
+    clearHistory() {
+      if (!disposed && state.history.length) update({ history: [] })
+    },
     select(hit: Hit) {
       if (disposed || pending || !state.text.trim() || !state.results.includes(hit)) return
-      const limit = options.historyLimit ?? 0
-      if (limit > 0)
+      if (historyLimit > 0)
         update({
           history: [state.text, ...state.history.filter((value) => value !== state.text)].slice(
             0,
-            limit,
+            historyLimit,
           ),
         })
       options.select?.(hit)

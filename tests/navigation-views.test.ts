@@ -10,17 +10,22 @@ import {
   createSearch,
   defineNavigation,
   nav,
+  sectionMarkdown,
+  documentMarkdown,
   type Document,
   type NavigationDefinition,
 } from "@docs-sdk-dev/core"
+import { content, projectContent } from "@docs-sdk-dev/core/content"
 import {
   createReader,
   doc,
   documentKey,
   navigationPath,
   semanticOutline,
+  outlineTree,
   type SemanticIndex,
 } from "@docs-sdk-dev/reader"
+import { anchoredMarkdown } from "@docs-sdk-dev/web/document"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
 function page(id: string, locale: string, version = "v1"): Document {
@@ -208,7 +213,7 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
     resolve(root, "docs.config.ts"),
     `
     import { defineNavigation, nav, defineOutline } from "@docs-sdk-dev/core"
-    export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline(), navigation: {
+    export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline({ groupBy: "kind" }), navigation: {
       views: { sidebar: defineNavigation([nav.group("Handbook", [nav.document("guide/start")])]) }
     } } }
   `,
@@ -248,6 +253,7 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   assert.match(html, /<summary[^>]*>Handbook<\/summary>/)
   assert.ok(html.includes('href="#' + deep.anchor + '"'))
   assert.ok(html.includes('id="' + deep.anchor + '"'))
+  assert.match(html, /<span>heading<\/span><ul/)
 })
 
 test("extensions transform navigation in dependency order for each edition with attributed validation errors", async () => {
@@ -292,5 +298,118 @@ test("extensions transform navigation in dependency order for each edition with 
       ]),
     (error: any) =>
       error.code === "DOCS_NAVIGATION_TRANSFORM" && error.location.source === "broken",
+  )
+})
+
+test("structured outline anchors keep exact order and excerpts across mounted projection artifacts", async () => {
+  const document = page("contributions", "en")
+  const section = document.sections[0]!
+  section.artifacts = [
+    {
+      ...projectContent(
+        {
+          schemaVersion: 1,
+          blocks: [
+            content.heading("Parent", 3),
+            {
+              ...content.paragraph(content.link("/manual/", "Inspection")),
+              outline: {
+                anchor: "report",
+                kind: "observation",
+                text: "Inspection report",
+                level: 4,
+              },
+            },
+          ],
+        },
+        { renderPlan: true },
+      ),
+      provenance: [],
+    },
+    {
+      ...projectContent(
+        {
+          schemaVersion: 1,
+          blocks: [
+            {
+              ...content.code("recorded", "text"),
+              outline: { anchor: "verified", kind: "verification", text: "Verification", level: 5 },
+            },
+            content.heading("Nested heading", 6),
+          ],
+        },
+        { renderPlan: true },
+      ),
+      provenance: [],
+    },
+  ]
+  assert.equal(
+    section.artifacts[1]?.renderPlan?.find((node) => node.kind === "codeBlock")?.anchor,
+    "verified",
+  )
+  const project = (text: string) => text.replaceAll("(/manual/", "(/base/manual/")
+  const manifest = createManifest([document], "rev", project)
+  const whole = project(documentMarkdown(document))
+  const parts = anchoredMarkdown(manifest.documents[0]!, whole)
+  assert.equal(parts.map(({ text }) => text).join(""), whole)
+  for (const [anchor, begins] of [
+    ["usage", "## Usage"],
+    ["parent", "### Parent"],
+    ["report", "[Inspection](/base/manual/)"],
+    ["verified", "```text"],
+  ]) {
+    const marker = parts.find(({ anchors }) => anchors.includes(anchor!))!
+    assert.ok(whole.startsWith(begins!, marker.offset), anchor)
+  }
+  const reader = createReader(manifest, async () => project(sectionMarkdown(section)))
+  const outline = reader.outline(document.identity)!
+  assert.deepEqual(
+    outline.map(({ anchor, parent }) => [anchor, parent]),
+    [
+      ["usage", undefined],
+      ["parent", "usage"],
+      ["report", "parent"],
+      ["verified", "report"],
+      ["nested-heading", "verified"],
+    ],
+  )
+  assert.deepEqual(
+    outlineTree(
+      reader.outline(document.identity, {
+        mode: "compact",
+        include: ["observation", "verification"],
+      })!,
+    ).map(({ entry, children }) => [entry.anchor, children.map((branch) => branch.entry.anchor)]),
+    [["report", ["verified"]]],
+  )
+  assert.equal(
+    (await reader.read(document.identity, section.id, section.id))?.markdown,
+    project(sectionMarkdown(section)),
+  )
+  assert.equal(
+    (await reader.read(document.identity, section.id, "report"))?.markdown,
+    "[Inspection](/base/manual/)\n",
+  )
+  assert.equal(
+    (await reader.read(document.identity, section.id, "verified"))?.markdown,
+    "```text\nrecorded\n```\n",
+  )
+  assert.equal(
+    createSearch(buildSearchIndex([document])).query("verification").results[0]?.route,
+    document.route + "#verified",
+  )
+  assert.throws(
+    () =>
+      projectContent({
+        schemaVersion: 1,
+        blocks: [
+          content.heading("Duplicate"),
+          {
+            ...content.paragraph("Body"),
+            outline: { anchor: "duplicate", kind: "body", text: "Body" },
+          },
+        ],
+      }),
+    { code: "DOCS_OUTLINE_INVALID" },
   )
 })

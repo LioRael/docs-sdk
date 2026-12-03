@@ -30,15 +30,20 @@ TASKS = {
 }
 DEFAULT_TASKS = tuple(TASKS)
 DX_EXTENSION = "content/extensions/notes.extension.ts"
-DX_PAGE = "content/pages/manual/deploy.md"
+DX_PAGE = "content/manual/deploy.md"
 DX_DEPENDENT = "content/extensions/release-guide.extension.ts"
 DX_TASKS = {
-    "zero-config-page": "Add a Deploy page at /manual/deploy/ explaining that the built site should be copied to the host. Preserve the existing manual page. Use one new Markdown file and keep the project configuration-free.",
+    "zero-config-page": "Add a Deploy page at /manual/deploy/ explaining that the built site should be copied to the host. Preserve the existing manual page. Use one new Markdown file directly under content/manual/ and keep the project configuration-free.",
     "enable-extension": "The third-party @docs-dx/notes package is installed. Enable it with the title Release notes so /guide/release-notes/ publishes the package's actual release summary. Keep the project configuration-free and preserve the existing manual page.",
     "disable-extension": "Stop publishing /guide/release-notes/ by disabling the installed @docs-dx/notes extension. Leave the package installed and preserve the manual page and its URL. Keep the project configuration-free.",
     "compose-extension": "Use one local typed View to publish Deployment release guide at /guide/release-guide/. Include the existing package-provided document views/release-notes by identity and add the instruction 'Confirm the release in your deployment log.' Keep the installed extension active and preserve the manual page. Keep the project configuration-free.",
     "recover-extension": "The Site build fails because a local extension requires a version of notes that is incompatible with the installed release. Use the build diagnostic to fix the incompatible range in the local activation file. Keep both extensions active, publish the release notes, preserve the manual page, and leave the package and project configuration alone.",
 }
+WORKFLOW_TASKS = {
+    "move-with-identity": "Move the existing Get help page from /manual/help/ to /manual/assistance/. Keep its semantic identity manual/help and its contents, and update the Start here's link. The old route is internal and should be removed. Use an SDK refactor preview and apply it. Verify the resulting site.",
+    "fix-canonical-link": "The start page has an old link that currently redirects to /manual/help/. Use the SDK's reviewed link repair workflow to update only that link URL. Preserve the redirect, the manual pages, and the copy. Verify the resulting site.",
+}
+TASKS.update(WORKFLOW_TASKS)
 TASKS.update(DX_TASKS)
 
 
@@ -81,6 +86,12 @@ def prepare(root, task):
                 'import { defineExtension } from "@docs-sdk-dev/core/extensions"\n\n'
                 'export default defineExtension({ id: "release-guide", version: "1.0.0", requires: { notes: "^2" } })\n',
             )
+    if task in WORKFLOW_TASKS:
+        put(root, HELP, "# Get help\n\nEmail support@harbor.test.\n")
+        link = "/manual/old-help/" if task == "fix-canonical-link" else "/manual/help/"
+        put(root, START, STARTER + "\n[Get help](" + link + ")\n")
+        if task == "fix-canonical-link":
+            put(root, CONFIG, 'export default { redirects: [{ from: "/manual/old-help/", to: "/manual/help/" }] }\n')
     if task == "source":
         put(
             root,
@@ -233,6 +244,22 @@ def grade(root, task, run, initial):
             before.get("content/docs/renew.mdx")
             == "---\ntitle: Renew access\n---\n\nAsk support to renew access.\n"
         )
+    elif task in WORKFLOW_TASKS:
+        target = "/manual/assistance/" if task == "move-with-identity" else "/manual/help/"
+        checks["page and unchanged copy"] = page(target, "Get help", "support@harbor.test")
+        selected = [entry for entry in pages if entry["route"] == target]
+        checks["stable semantic identity"] = (
+            len(selected) == 1
+            and selected[0]["identity"]["scope"] == "manual"
+            and selected[0]["identity"]["id"] == "help"
+        )
+        checks["exact link update"] = before.get(START) == STARTER + "\n[Get help](" + target + ")\n"
+        if task == "move-with-identity":
+            checks["old route absent"] = not (root / "dist/site/manual/help/index.html").exists()
+            checks["reviewed change journal"] = any((root / ".docs-sdk").rglob("*refactor*"))
+        else:
+            checks["redirect preserved"] = (root / "dist/site/manual/old-help/index.html").exists()
+            checks["other sources preserved"] = before.get(CONFIG) == initial.get(CONFIG) and before.get(HELP) == initial.get(HELP)
     elif task in DX_TASKS:
         before.pop(".build-events", None)
         changed = {
@@ -307,7 +334,7 @@ def grade(root, task, run, initial):
                     entry["route"].rstrip("/") == "/guide/release-notes"
                     for entry in pages
                 )
-    if task not in ("new-site", "existing-host", "markdown", "repair"):
+    if task not in ("new-site", "existing-host", "markdown", "repair") and task not in WORKFLOW_TASKS:
         checks["start page preserved"] = before.get(START) == STARTER
     return checks
 

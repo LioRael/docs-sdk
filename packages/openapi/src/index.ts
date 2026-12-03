@@ -1,3 +1,4 @@
+import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import metadata from "../package.json" with { type: "json" }
 import ts from "typescript"
@@ -1297,6 +1298,22 @@ const table = (head: string[], rows: string[][]) =>
     `| ${head.map(() => "---").join(" | ")} |`,
     ...rows.map((row) => `| ${row.map(cell).join(" | ")} |`),
   ].join("\n")
+type TableOutline = { kind: string; text: string; anchor: string; reference: string; level: number }
+const anchorSegment = (value: string) =>
+  value.replace(
+    /[^\p{L}\p{N}-]/gu,
+    (character) => "_" + character.codePointAt(0)!.toString(16) + "_",
+  )
+
+function outlinedTable(
+  head: string[],
+  rows: string[][],
+  outlines: readonly (TableOutline | null)[],
+) {
+  const [parsed] = parseContentMarkdown(table(head, rows)).content.blocks
+  if (parsed?.type !== "table") return { type: "markdown" as const, value: table(head, rows) }
+  return { ...parsed, rowOutlines: [null, ...outlines] }
+}
 const kebab = (text: string) =>
   text
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
@@ -1591,27 +1608,35 @@ const template = defineTemplate<Page>({
       build: ({ data: { operation, spec, api, scope, text } }) =>
         operation.parameters.length
           ? {
-              ...markdown(
-                [
-                  table(
-                    [text.name, text.in, text.type, text.required, text.description],
-                    operation.parameters.map((parameter) => [
-                      inlineCode(parameter.name),
-                      parameter.in,
-                      [parameter.type, parameter.contentType]
-                        .filter((item): item is string => !!item)
-                        .map(inlineCode)
-                        .join(" · "),
-                      parameter.required ? text.yes : text.no,
-                      describe(parameter, text),
-                    ]),
-                  ),
-                  ...operation.parameters.flatMap((parameter) =>
+              schemaVersion: 1 as const,
+              source: spec.source,
+              blocks: [
+                outlinedTable(
+                  [text.name, text.in, text.type, text.required, text.description],
+                  operation.parameters.map((parameter) => [
+                    inlineCode(parameter.name),
+                    parameter.in,
+                    [parameter.type, parameter.contentType]
+                      .filter((item): item is string => !!item)
+                      .map(inlineCode)
+                      .join(" · "),
+                    parameter.required ? text.yes : text.no,
+                    describe(parameter, text),
+                  ]),
+                  operation.parameters.map((parameter) => ({
+                    kind: "api-parameter",
+                    text: parameter.name,
+                    anchor: "parameter-" + parameter.in + "-" + anchorSegment(parameter.name),
+                    reference: api,
+                    level: 3,
+                  })),
+                ),
+                ...operation.parameters
+                  .flatMap((parameter) =>
                     exampleBlocks(parameter, text, parameter.in + " " + parameter.name),
-                  ),
-                ].join("\n\n"),
-                spec.source,
-              ),
+                  )
+                  .map((value) => ({ type: "markdown" as const, value })),
+              ],
               derivedFrom: [
                 api,
                 ...new Set(
@@ -1696,19 +1721,32 @@ const template = defineTemplate<Page>({
         const headerModels = headers.flatMap(({ header }) => mediaSchemas(data.spec, header))
         const models = [...new Set([...bodies, ...headerModels])]
         return {
-          ...markdown(
-            [
-              table(
-                [data.text.status, data.text.description, data.text.body],
-                rows.map((row) => [
-                  inlineCode(row.status),
-                  row.description,
-                  [row.schema, row.contentType]
-                    .filter((value): value is string => !!value)
-                    .map(inlineCode)
-                    .join(" · "),
-                ]),
+          schemaVersion: 1 as const,
+          source: data.spec.source,
+          blocks: [
+            outlinedTable(
+              [data.text.status, data.text.description, data.text.body],
+              rows.map((row) => [
+                inlineCode(row.status),
+                row.description,
+                [row.schema, row.contentType]
+                  .filter((value): value is string => !!value)
+                  .map(inlineCode)
+                  .join(" · "),
+              ]),
+              rows.map((row, index) =>
+                index > 0 && rows[index - 1]?.status === row.status
+                  ? null
+                  : {
+                      anchor: "response-" + anchorSegment(row.status),
+                      text: row.status,
+                      kind: "api-response",
+                      reference: data.api,
+                      level: 3,
+                    },
               ),
+            ),
+            ...[
               ...models.flatMap((schema) => modelDetails(schema, text, true)),
               ...rows.flatMap((row) =>
                 exampleBlocks(
@@ -1728,9 +1766,8 @@ const template = defineTemplate<Page>({
               ...headers.flatMap(({ status, header }) =>
                 exampleBlocks(header, text, `${status} ${header.name}`),
               ),
-            ].join("\n\n"),
-            data.spec.source,
-          ),
+            ].map((value) => ({ type: "markdown" as const, value })),
+          ],
           outline: [{ anchor: "responses", kind: "api-responses", reference: data.api }],
           derivedFrom: [data.api, ...models.map((schema) => `schema:${data.scope}/${schema.name}`)],
         }

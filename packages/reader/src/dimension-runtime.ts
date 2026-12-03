@@ -501,6 +501,7 @@ export function createDimensionRuntime<D extends Edition>(
     { storage },
   )
   const listeners = new Set<() => void>()
+  let revision = 0
   function inspect(identity: Identity, input: DimensionRequest = {}) {
     const definitions = registry.definitions(identity)
     const remembered = Object.fromEntries(
@@ -515,6 +516,7 @@ export function createDimensionRuntime<D extends Edition>(
   return {
     registry,
     inspect,
+    revision: () => revision,
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
@@ -546,6 +548,7 @@ export function createDimensionRuntime<D extends Edition>(
       if (selections.get(axis.id) === (value ?? null)) return
       if (value === undefined) selections.reset(axis.id)
       else selections.set(axis.id, value)
+      revision++
       for (const listener of listeners) listener()
     },
     choices(identity: Identity, name: string, input: DimensionRequest = {}) {

@@ -1,8 +1,8 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
 import {
   groupExamples,
-  isPackageModuleSpecifier,
   islandPreloadPolicies,
+  isPackageModuleSpecifier,
   type DefinedExample,
   type IslandPreload,
 } from "./source-reference.js"
@@ -277,6 +277,8 @@ export function componentRegistry(
       name: "Example",
       props: {
         ref: { type: "string", required: true },
+        outline: { type: "string" },
+        anchor: { type: "string" },
         context: { type: "json" },
         locked: { type: "json" },
       },

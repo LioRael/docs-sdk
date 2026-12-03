@@ -2,6 +2,7 @@ import {
   createComponent,
   createContext,
   createMemo,
+  For,
   Loading,
   Show,
   useContext,
@@ -9,13 +10,26 @@ import {
 } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import type { Identity, Provenance } from "@docs-sdk-dev/core"
-import { editSource } from "@docs-sdk-dev/core/reader"
+import {
+  anchoredMarkdown,
+  documentAnchorId,
+  documentEditHref,
+  documentSection,
+  documentSources,
+  documentUpdated,
+  metadataLabel,
+  outlineLayout,
+  type OutlineLayout,
+  sourceLabel,
+} from "@docs-sdk-dev/web/document"
 import { useDocument, type DocumentState } from "./runtime.js"
+import { Outline, ScrollSpy, type OutlineProjection } from "./outline.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
 type Section = PublishedDocument["sections"][number]
 const Current = createContext<Accessor<Exact>>()
+const AnchorPrefix = createContext<Accessor<string | undefined>>(() => undefined)
 
 export function useCurrentDocument() {
   return useContext(Current)
@@ -24,6 +38,8 @@ export function useCurrentDocument() {
 function Root(props: {
   identity: Identity | string
   children: JSX.Element
+  anchorPrefix?: string
+  scrollRoot?: HTMLElement
   fallback?(state: Exclude<DocumentState, Exact>): JSX.Element
 }) {
   const state = useDocument(() => props.identity)
@@ -44,9 +60,25 @@ function Root(props: {
       createComponent(Current, {
         value: () => result,
         get children() {
-          return dynamic(() => "article" as const)({
+          return createComponent(AnchorPrefix, {
+            value: () => props.anchorPrefix,
             get children() {
-              return props.children
+              return dynamic(() => "article" as const)({
+                "data-docs-page": "",
+                get "data-docs-anchor-prefix"() {
+                  return props.anchorPrefix
+                },
+                get children() {
+                  return [
+                    props.children,
+                    ScrollSpy({
+                      get scrollRoot() {
+                        return props.scrollRoot
+                      },
+                    }),
+                  ]
+                },
+              })
             },
           })
         },
@@ -80,27 +112,57 @@ function Content(
   props: {
     section?: string
     loading?: JSX.Element
+    missing?: JSX.Element
+    onError?(error: unknown): JSX.Element
     render?(markdown: string, page: PublishedDocument): JSX.Element
   } = {},
 ) {
   const state = useCurrentDocument()
-  const markdown = createMemo(async () => (await state().read(props.section))?.markdown)
+  const prefix = useContext(AnchorPrefix)
+  const read = createMemo(() => {
+    const document = state()
+    return document.read(props.section).then(
+      (result) => ({ document: document.document, markdown: result?.markdown }),
+      (error: unknown) => ({ error }),
+    )
+  })
   return createComponent(Loading, {
     get fallback() {
       return props.loading
     },
     get children() {
-      const text = markdown()
-      if (text === undefined) return undefined
+      const result = read()
+      if ("error" in result) {
+        if (props.onError) return props.onError(result.error)
+        throw result.error
+      }
+      if (result.markdown === undefined) return props.missing
       return props.render
-        ? props.render(text, state().document)
-        : dynamic(() => "pre" as const)({ children: text })
+        ? props.render(result.markdown, result.document)
+        : dynamic(() => "pre" as const)({
+            get children() {
+              return For({
+                each: anchoredMarkdown(result.document, result.markdown!, props.section),
+                children: ({ text, anchors }) => [
+                  ...anchors.map((anchor) =>
+                    dynamic(() => "span" as const)({
+                      get id() {
+                        return documentAnchorId(anchor, prefix())
+                      },
+                    }),
+                  ),
+                  text,
+                ],
+              })
+            },
+          })
     },
   })
 }
 function DocumentSection(props: { id: string; children?(section: Section): JSX.Element }) {
   const state = useCurrentDocument()
-  const section = () => state().document.sections.find((section) => section.id === props.id)
+  const prefix = useContext(AnchorPrefix)
+  const section = () => documentSection(state().document, props.id)
   return Show({
     get when() {
       return section()
@@ -108,7 +170,12 @@ function DocumentSection(props: { id: string; children?(section: Section): JSX.E
     get children() {
       return dynamic(() => "section" as const)({
         get id() {
-          return section()!.id
+          return documentAnchorId(section()!.id, prefix())
+        },
+        get "aria-labelledby"() {
+          return !props.children && section()!.title
+            ? documentAnchorId(section()!.id, prefix()) + ":title"
+            : undefined
         },
         get children() {
           return props.children
@@ -116,6 +183,9 @@ function DocumentSection(props: { id: string; children?(section: Section): JSX.E
             : [
                 section()!.title &&
                   dynamic(() => "h2" as const)({
+                    get id() {
+                      return documentAnchorId(section()!.id, prefix()) + ":title"
+                    },
                     get children() {
                       return section()!.title
                     },
@@ -138,11 +208,7 @@ function Metadata(props: { render?(key: string, value: unknown): JSX.Element } =
       return Object.entries(state().document.meta ?? {}).map(([key, value]) => [
         dynamic(() => "dt" as const)({ children: key }),
         dynamic(() => "dd" as const)({
-          children: props.render
-            ? props.render(key, value)
-            : typeof value === "string"
-              ? value
-              : JSON.stringify(value),
+          children: props.render ? props.render(key, value) : metadataLabel(value),
         }),
       ])
     },
@@ -159,17 +225,9 @@ function Source(
   return dynamic(() => "ul" as const)({
     get children() {
       const page = state().document
-      const sources =
-        props.section === undefined
-          ? page.provenance
-          : (page.sections.find((section) => section.id === props.section)?.provenance ?? [])
-      return sources.map((source) => {
+      return documentSources(page, props.section).map((source) => {
         const href = props.href?.(source, page)
-        const range = source.range
-        const label =
-          props.label?.(source) ??
-          source.source +
-            (range ? ":" + range.start + (range.end !== range.start ? "–" + range.end : "") : "")
+        const label = props.label?.(source) ?? sourceLabel(source)
         return dynamic(() => "li" as const)({
           children: href ? dynamic(() => "a" as const)({ href, children: label }) : label,
         })
@@ -184,12 +242,7 @@ function LastUpdated(
   } = {},
 ) {
   const state = useCurrentDocument()
-  const date = createMemo(() => {
-    const page = state().document
-    const raw = props.when ? props.when(page) : page.meta?.updatedAt
-    const value = raw instanceof Date ? raw : typeof raw === "string" ? new Date(raw) : undefined
-    return value && Number.isFinite(value.valueOf()) ? value : undefined
-  })
+  const date = createMemo(() => documentUpdated(state().document, props.when))
   return Show({
     get when() {
       return date()
@@ -211,11 +264,7 @@ function EditLink(props: {
   children: JSX.Element
 }) {
   const state = useCurrentDocument()
-  const href = createMemo(() => {
-    const page = state().document
-    const editable = editSource(page)
-    return editable ? props.href(editable, page) : undefined
-  })
+  const href = createMemo(() => documentEditHref(state().document, props.href))
   return Show({
     get when() {
       return href()
@@ -233,7 +282,55 @@ function EditLink(props: {
   })
 }
 
+function DocumentOutline(props: { view?: OutlineProjection | string; label?: string } = {}) {
+  const state = useCurrentDocument()
+  const prefix = useContext(AnchorPrefix)
+  const entries = createMemo(() => state().selectOutline(props.view))
+  function list(nodes: () => OutlineLayout[]): JSX.Element {
+    return Outline.List({
+      get children() {
+        return For({
+          get each() {
+            return nodes()
+          },
+          children: (node) =>
+            "entry" in node
+              ? Outline.Item({
+                  children: [
+                    Outline.Label({
+                      entry: node.entry,
+                      get target() {
+                        return documentAnchorId(node.entry.anchor, prefix())
+                      },
+                    }),
+                    node.children.length ? list(() => node.children) : undefined,
+                  ],
+                })
+              : Outline.Item({ children: [node.group, list(() => node.children)] }),
+        })
+      },
+    })
+  }
+  const layout = createMemo(() => outlineLayout(entries()))
+  return Show({
+    get when() {
+      return layout().length > 0
+    },
+    get children() {
+      return Outline.Root({
+        get "aria-label"() {
+          return props.label ?? "On this page"
+        },
+        get children() {
+          return list(layout)
+        },
+      })
+    },
+  })
+}
+
 export const Document = {
+  Outline: DocumentOutline,
   Root,
   Title,
   Description,

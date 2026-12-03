@@ -2,7 +2,7 @@ import { islandRuntimes } from "@docs-sdk-dev/node/internal/island-runtime"
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
-import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import { resolveTheme, type ThemeConfig, type ThemeTokens } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
 import { createHash, randomUUID } from "node:crypto"
 import {
@@ -725,7 +725,7 @@ export async function buildSite(
   cache?: { directory: string; toolchain: string },
   options: {
     exampleSources?: readonly string[]
-    resolvedTheme?: ResolvedTheme
+    themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: ComponentModules
     nativePages?: readonly NativeModule[]
@@ -1001,9 +1001,8 @@ export async function buildSite(
       }
     }
   }
-  const { htmlPage }: { htmlPage: Render } = await import(
-    pathToFileURL(join(server, "render.mjs")).href
-  )
+  const { htmlPage, nativeThemeTokens }: { htmlPage: Render; nativeThemeTokens?: ThemeTokens } =
+    await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
@@ -1011,7 +1010,7 @@ export async function buildSite(
     ? await readFile(join(server, "native-client.txt"), "utf8")
     : undefined
 
-  const design = options.resolvedTheme ?? resolveTheme()
+  const design = resolveTheme(options.themeConfig, nativeThemeTokens)
   const styles = new Set<string>()
   async function stylesheet(source: string) {
     const href = `/assets/docs-${digest(source).slice(0, 12)}.css`

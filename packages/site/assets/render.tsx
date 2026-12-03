@@ -13,6 +13,7 @@ import {
   checkRenderedContent,
   checkRenderedDocumentAnchors,
 } from "@docs-sdk-dev/web/content-anchors"
+import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { pageActions } from "@docs-sdk-dev/web/page-actions"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
@@ -40,11 +41,9 @@ import {
   createEditions,
   editionParts,
   editSource,
-  englishEditionText,
   localizedTitles,
   scopeBreadcrumbs,
   type Editions,
-  type EditionText,
   type NavigationItem,
   type NavigationNode,
 } from "@docs-sdk-dev/core/reader"
@@ -54,9 +53,16 @@ import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
-import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
+import {
+  clientLabelKeys,
+  editionTextFor as editionText,
+  fill,
+  labelsFor,
+} from "@docs-sdk-dev/web/labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
+
+export const nativeThemeTokens = theme.tokens
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
@@ -88,20 +94,6 @@ export function scrollableTables(html: string, label: string, typeRows = false) 
   })
 }
 
-/** A scope's first page: its own, or the first one nested in it. */
-/** The words of edition parts in the page's language: the site's labels, with languages named in their own language. */
-const editionText = (labels: Labels): EditionText => ({
-  ...englishEditionText,
-  dimension: (name) =>
-    name === "version"
-      ? labels.editionVersion
-      : name === "locale"
-        ? labels.editionLocale
-        : englishEditionText.dimension(name),
-  unavailable: (value) => fill(labels.editionUnavailable, { value }),
-  fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
-  allEditions: labels.allEditions,
-})
 const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
@@ -275,13 +267,15 @@ function defaultHtmlPage(
   const profile = documentRendererProfile(document)
   const renderers = themeRenderers(theme, profile)
   const native = auth?.dynamic ? undefined : nativePage(document)
-  const full = native?.view.layout === "full"
+  const full = (native?.view.layout ?? document.meta?.layout) === "full"
   const bare = native?.view.layout === false
   const customLayout =
     native?.view.layout === "custom"
       ? native.page.Layout
       : full
-        ? theme.FullLayout
+        ? theme.FullLayout === uiSdkTheme.FullLayout
+          ? undefined
+          : theme.FullLayout
         : theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default"
           ? undefined
           : theme.Layout
@@ -675,12 +669,12 @@ function defaultHtmlPage(
         </button>
       )}
       {headerView ? (
-        <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
+        <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
           <NavigationTree state={headerView} />
         </nav>
       ) : (
         !fumadocs && (
-          <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
+          <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
             {siblings(navigation.sections, activeNode, (section) => (
               <a aria-current={section.active ? "true" : undefined} href={firstRoute(section)}>
                 {section.label}
@@ -690,7 +684,7 @@ function defaultHtmlPage(
         )
       )}
       {uiSdk ? (
-        <div class="ui-header-actions">
+        <div class={docsChrome.headerActions.className}>
           {quickstartHref && (
             <a class="ui-quickstart" href={quickstartHref}>
               {labels.quickstart}
@@ -763,7 +757,32 @@ function defaultHtmlPage(
     </Sidebar>
   )
   const outlineLink = (item: (typeof outline)[number]) => <OutlineLink entry={item} />
-  const outlineLinks = () => outline.map(outlineLink)
+  const grouped = (entries: readonly (typeof outline)[number][]) =>
+    entries.some((entry) => "group" in entry && entry.group)
+  function renderOutline(
+    nodes: OutlineLayout[],
+    link: typeof outlineLink = outlineLink,
+  ): JSX.Element {
+    return (
+      <ul class="docs-outline-list">
+        {nodes.map((node) =>
+          "entry" in node ? (
+            <li>
+              {link(node.entry)}
+              {node.children.length > 0 && renderOutline(node.children, link)}
+            </li>
+          ) : (
+            <li>
+              <span>{node.group}</span>
+              {renderOutline(node.children, link)}
+            </li>
+          ),
+        )}
+      </ul>
+    )
+  }
+  const outlineLinks = () =>
+    grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
   const markdownHref =
     auth?.status || auth?.search ? undefined : `/content${document.route}index.md`
   // Copy needs a script, so its button is hidden until one enhances it; assistant links work without JavaScript.
@@ -801,24 +820,33 @@ function defaultHtmlPage(
   )
   const fumaHeadings =
     fumadocs && !home
-      ? semanticOutline(document, site.outlineView ?? { depth: [2, 6] }).map((item) => ({
-          id: item.anchor,
-          text: item.text,
-          depth: item.level,
-        }))
+      ? semanticOutline(
+          document,
+          (document.outlineView === undefined ? site.outlineView : document.outlineView) ?? {
+            depth: [2, 6],
+          },
+        )
       : []
   const fumaLinks = () => (
     <div class="fumadocs-toc-scroll">
       <div class="fumadocs-toc-list">
-        <ul>
-          {fumaHeadings.map((heading) => (
-            <li>
-              <a data-depth={heading.depth} href={anchorHref(heading.id)}>
-                {heading.text}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {grouped(fumaHeadings) ? (
+          renderOutline(outlineLayout(fumaHeadings), (heading) => (
+            <a data-depth={heading.level} href={anchorHref(heading.anchor)}>
+              {heading.text}
+            </a>
+          ))
+        ) : (
+          <ul>
+            {fumaHeadings.map((heading) => (
+              <li>
+                <a data-depth={heading.level} href={anchorHref(heading.anchor)}>
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
@@ -1047,7 +1075,9 @@ function defaultHtmlPage(
               <h1>{document.title}</h1>
             )}
             {builtIn && document.description && (
-              <p class={fumadocs ? "intro" : "article-lead"}>{document.description}</p>
+              <p class={fumadocs ? "intro" : docsChrome.articleDescription.className}>
+                {document.description}
+              </p>
             )}
             {pageActionBar()}
           </Heading>
@@ -1194,16 +1224,16 @@ function defaultHtmlPage(
     (previous || next) && (
       <Pagination {...region}>
         <PageNavigation.Root
-          class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"}
+          class={fumadocs ? "adjacent fumadocs-adjacent" : docsChrome.pagination.className}
           aria-label={labels.pagination}
         >
           {(["prev", "next"] as const).map((direction) => {
             const neighbor = direction === "prev" ? previous : next
             const label = direction === "prev" ? labels.previousPage : labels.nextPage
+            const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
             return (
               neighbor?.route && (
-                <a
-                  rel={direction}
+                <Link
                   class={fumadocs && direction === "next" ? "next" : undefined}
                   href={neighbor.route}
                   data-docs-prefetch={
@@ -1240,7 +1270,7 @@ function defaultHtmlPage(
                       {uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}
                     </>
                   )}
-                </a>
+                </Link>
               )
             )
           })}
@@ -1258,7 +1288,7 @@ function defaultHtmlPage(
     "data-docs-edition-manager": document.identity.dimensions.packageManager,
   }
   const article = () => (
-    <main id="main" data-docs-page-region="article" {...(!customLayout && articleMetadata)}>
+    <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
       {native ? (
         <>
           {editionNavigation()}
@@ -1275,7 +1305,10 @@ function defaultHtmlPage(
     !home && (
       <Outline {...region}>
         {uiSdk ? (
-          <div class="ui-outline-rail" data-docs-page-region="outline">
+          <div
+            class={docsChrome.outlineRail.className}
+            data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}
+          >
             <aside class="outline" data-slot="docs-outline">
               {outline.length > 1 && (
                 <nav aria-label={labels.onThisPage} data-docs-toc>
@@ -1592,11 +1625,15 @@ function defaultHtmlPage(
                                       aria-label={labels.onThisPage}
                                       data-docs-toc
                                     >
-                                      <ul>
-                                        {outline.map((item) => (
-                                          <li>{outlineLink(item)}</li>
-                                        ))}
-                                      </ul>
+                                      {grouped(outline) ? (
+                                        renderOutline(outlineLayout(outline))
+                                      ) : (
+                                        <ul>
+                                          {outline.map((item) => (
+                                            <li>{outlineLink(item)}</li>
+                                          ))}
+                                        </ul>
+                                      )}
                                     </nav>
                                   )}
                                 </Outline>

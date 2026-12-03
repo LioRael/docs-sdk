@@ -46,6 +46,7 @@ export interface ContextRead {
 }
 export interface ContextController extends ContextRead {
   options(id: string): readonly Json[] | undefined
+  canSet?(id: string): boolean
   /** Track the keys actually read during pure computation, including conditional dependencies. */
   observe<T>(
     derive: (context: ContextRead & Pick<ContextController, "options">) => T,
@@ -253,6 +254,16 @@ export function createContextStore(
         options(key) {
           const spec = definition(allowed(key, "read"))
           return "values" in spec ? spec.values : undefined
+        },
+        canSet(id) {
+          if (
+            disposed ||
+            locked.has(id) ||
+            (access && (!access.read.includes(id) || !access.write?.includes(id)))
+          )
+            return false
+          const key = registry.get(id)
+          return !!key && !("compute" in key) && key.writable !== false
         },
         set(key: any, value: Json) {
           const id = allowed(key, "write")

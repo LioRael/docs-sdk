@@ -44,6 +44,7 @@ import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
 import { DocsError, type Artifact, type ProjectionLoss } from "./model.js"
+import type { OutlineContribution, ProjectedOutline } from "@docs-sdk-dev/reader"
 import { pageBodyOffset } from "./pages.js"
 import { componentProps, type IslandActivation, type ComponentRegistry } from "./components.js"
 import { markdownAccessSegments } from "./access-content.js"
@@ -58,6 +59,7 @@ interface ComponentNode {
   fallbackSource?: string
   bindings?: PropBindings
   example?: NonNullable<import("./model.js").Fragment["example"]>
+  exampleOutline?: true
   type: "docsComponent"
   contentType?: string
   name: string
@@ -184,10 +186,17 @@ const componentHtml = {
     const children = state.all(component)
     if (component.example) {
       const example = component.example
+      const carrier =
+        component.exampleOutline &&
+        children.find(
+          (child: HastNode) => typeof child.properties?.dataDocsOutlineIndex === "number",
+        )
+      const index = carrier?.properties?.dataDocsOutlineIndex
+      if (carrier) delete carrier.properties!.dataDocsOutlineIndex
       return {
         type: "element",
         tagName,
-        properties: {},
+        properties: index === undefined ? {} : { dataDocsOutlineIndex: index },
         children: [
           ...(example.variants
             ? [{ type: "element", tagName, properties: { dataDocsExampleFallback: "" }, children }]
@@ -261,22 +270,30 @@ const html = unified()
       code(state, node) {
         const block = defaultHandlers.code(state, node)
         const title = codeTitle(node.meta)
-        return title
+        const root = title
           ? {
-              type: "element",
+              type: "element" as const,
               tagName: "figure",
               properties: {},
               children: [
                 {
-                  type: "element",
+                  type: "element" as const,
                   tagName: "figcaption",
                   properties: {},
-                  children: [{ type: "text", value: title }],
+                  children: [{ type: "text" as const, value: title }],
                 },
                 block,
               ],
             }
           : block
+        const code = block.children[0]
+        if (code?.type === "element" && typeof code.properties.dataDocsOutlineIndex === "number") {
+          Object.assign(root.properties, {
+            dataDocsOutlineIndex: code.properties.dataDocsOutlineIndex,
+          })
+          delete code.properties.dataDocsOutlineIndex
+        }
+        return root
       },
       ...componentHtml,
     },
@@ -295,7 +312,11 @@ const html = unified()
     ],
     attributes: {
       ...defaultSchema.attributes,
-      "*": [...(defaultSchema.attributes?.["*"] ?? []), "dataDocsHeadingIndex"],
+      "*": [
+        ...(defaultSchema.attributes?.["*"] ?? []),
+        "dataDocsHeadingIndex",
+        "dataDocsOutlineIndex",
+      ],
       audio: ["controls", "preload", "src", "ariaLabel"],
       video: ["controls", "preload", "src", "ariaLabel"],
       time: ["dateTime"],
@@ -390,10 +411,18 @@ export function headingSlug(text: string) {
  * (`usage`, `usage-1`). `custom` holds the ids authors chose (`## Install [#setup]`), in heading order. Returns the
  * headings in order so links can be checked and search can point at them.
  */
-function anchorElements(root: HastNode, custom: (string | undefined)[], footnoteScope: string) {
+function anchorElements(
+  root: HastNode,
+  custom: (string | undefined)[],
+  footnoteScope: string,
+  semantic: readonly ProjectedOutline[],
+  source: string,
+) {
   const anchors: string[] = []
   const headings: { id: string; text: string; depth: number }[] = []
   const indexes: number[] = []
+  const placements: { element: HastNode; index: number; headingCount: number }[] = []
+  const occupied = new Set<string>()
   const scopedFootnoteLabelId = footnoteLabelId + (footnoteScope ? "--" + footnoteScope : "")
   const text = (node: HastNode): string =>
     node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(text).join("")
@@ -409,6 +438,15 @@ function anchorElements(root: HastNode, custom: (string | undefined)[], footnote
       if (properties.dataFootnoteRef === true) properties.ariaDescribedBy = [scopedFootnoteLabelId]
     }
     if (properties?.id === footnoteLabelId) properties.id = scopedFootnoteLabelId
+    if (typeof properties?.id === "string") occupied.add(properties.id)
+    if (typeof properties?.dataDocsOutlineIndex === "number") {
+      placements.push({
+        element: node,
+        index: properties.dataDocsOutlineIndex,
+        headingCount: headings.length,
+      })
+      delete properties.dataDocsOutlineIndex
+    }
     if (
       node.tagName === "details" &&
       typeof node.properties?.dataDocsAnchor === "string" &&
@@ -420,6 +458,7 @@ function anchorElements(root: HastNode, custom: (string | undefined)[], footnote
       const body = node.children.splice(start)
       node.children.push({ type: "element", tagName: "div", properties: { id }, children: body })
       anchors.push(id)
+      occupied.add(id)
     }
     if (node.type === "element" && /^h[1-6]$/.test(node.tagName ?? "")) {
       const index = node.properties?.dataDocsHeadingIndex
@@ -432,6 +471,7 @@ function anchorElements(root: HastNode, custom: (string | undefined)[], footnote
       let id = base
       for (let count = 1; headings.some((heading) => heading.id === id); count++)
         id = `${base}-${count}`
+      occupied.add(id)
       headings.push({ id, text: label, depth: Number(node.tagName!.slice(1)) })
       indexes.push(index)
       node.properties = { ...node.properties, id }
@@ -440,9 +480,34 @@ function anchorElements(root: HastNode, custom: (string | undefined)[], footnote
     node.children?.forEach(visit)
   }
   visit(root)
+  if (
+    placements.length !== semantic.length ||
+    new Set(placements.map((item) => item.index)).size !== semantic.length
+  )
+    throw new DocsError(
+      "DOCS_OUTLINE_INVALID",
+      "A projected outline block has no visible anchor.",
+      { source },
+    )
+  const semanticEntries = placements.map(({ element, index, headingCount }) => {
+    const { anchor, level = 3, ...entry } = semantic[index]!
+    const base = anchor ?? "outline-" + (headingSlug(entry.text!) || "item")
+    if (anchor !== undefined && occupied.has(anchor))
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Duplicate outline anchor " + anchor, { source })
+    let id = base
+    for (let count = 1; occupied.has(id); count++) id = base + "-" + count
+    occupied.add(id)
+    element.properties = { ...element.properties, id }
+    anchors.push(id)
+    return {
+      index,
+      entry: { ...entry, anchor: id, position: { index: headingCount, level } },
+    } satisfies { index: number; entry: OutlineContribution }
+  })
   const needsIndexes =
     indexes.length !== custom.length || indexes.some((index, position) => index !== position)
   return {
+    semanticEntries,
     ...(headings.length ? { headings } : {}),
     ...(anchors.length ? { anchors } : {}),
     ...(needsIndexes && { headingIndexes: { count: custom.length, indexes } }),
@@ -1126,6 +1191,7 @@ function projectComponent(
   section: string | undefined,
   project: (node: Node) => Node,
   projectInline: (nodes: readonly Node[]) => Node[],
+  exampleKind: "example" | "playground" = "example",
 ): ComponentNode {
   const definition = components.get(element.name!)!
   const location = { source, section, line: element.position?.start.line }
@@ -1171,8 +1237,39 @@ function projectComponent(
     const tree = asset.fallbackBlocks
       ? contentBlockTree(asset.fallbackBlocks, undefined, fallbackSource, fallbackLosses).tree
       : parser.parse(asset.markdown)
+    if (props.anchor !== undefined && props.outline === undefined)
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "An example anchor needs an outline label.",
+        location,
+      )
+    if (props.outline !== undefined) {
+      const carrier = tree.children.find((child) =>
+        ["paragraph", "code", "table", "list", "blockquote"].includes(child.type),
+      )
+      if (!carrier)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "Add a portable body to locate this example outline.",
+          location,
+        )
+      if ((carrier.data as { docsOutline?: ProjectedOutline } | undefined)?.docsOutline)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "The example projection already owns this anchor.",
+          location,
+        )
+      Object.assign((carrier.data ??= {}), {
+        docsOutline: {
+          kind: exampleKind,
+          text: props.outline,
+          anchor: props.anchor,
+        },
+      })
+    }
     return {
       type: "docsComponent",
+      ...(props.outline !== undefined && { exampleOutline: true }),
       name: definition.name,
       example: asset.example,
       props: "{}",
@@ -1244,10 +1341,20 @@ function projectComponent(
         const original = originals.get(block)
         if (original) return [original]
         if (block.type === "markdown") {
+          if (block.outline)
+            throw new DocsError(
+              "DOCS_OUTLINE_INVALID",
+              "Use a structured block to contribute a precise outline anchor.",
+              { source },
+            )
           rejectUnscopedAccess(block.value, source)
           return parser.parse(block.value).children
         }
-        if (block.type === "media") return [mediaParagraph(block)]
+        if (block.type === "media") {
+          const node = mediaParagraph(block)
+          if (block.outline) Object.assign(node.data, { docsOutline: block.outline })
+          return [node]
+        }
         return [toNode(block)]
       })
     } else {
@@ -1386,6 +1493,7 @@ function projectMdx(
       section,
       project,
       projectInline,
+      "playground",
     ) as unknown as Node
   const code = literalCode(original)
   if (code) return { ...code, position: node.position }
@@ -2634,18 +2742,49 @@ function prepareProjection(
   }
   // Fumadocs' custom heading ids: `## Install the CLI [#install]` reads "Install the CLI" with the anchor `install`.
   const custom: (string | undefined)[] = []
-  const outline = new Map<
-    number,
-    Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor">
-  >()
-  const customId = (node: {
+  const outline = new Map<number, ProjectedOutline>()
+  type ProjectionNode = {
     type: string
     children?: unknown
+    position?: Node["position"]
+    inline?: boolean
     data?: {
       hProperties?: Record<string, unknown>
-      docsOutline?: Omit<import("@docs-sdk-dev/reader").OutlineContribution, "anchor">
+      docsOutline?: ProjectedOutline
     }
-  }) => {
+  }
+  const semantic: { outline: ProjectedOutline; node: ProjectionNode }[] = []
+  const customId = (node: ProjectionNode) => {
+    const item = node.data?.docsOutline
+    if (
+      item !== undefined &&
+      (!item ||
+        typeof item.kind !== "string" ||
+        !item.kind.trim() ||
+        (item.text !== undefined && (typeof item.text !== "string" || !item.text.trim())) ||
+        (item.parent !== undefined && (typeof item.parent !== "string" || !item.parent.trim())) ||
+        (item.reference !== undefined &&
+          (typeof item.reference !== "string" || !item.reference.trim())) ||
+        (item.anchor !== undefined &&
+          (typeof item.anchor !== "string" || !/^[\p{L}\p{N}_-]+$/u.test(item.anchor))) ||
+        (item.level !== undefined &&
+          (!Number.isSafeInteger(item.level) || item.level < 1 || item.level > 6)))
+    )
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Invalid outline block contribution.", {
+        source,
+        section,
+      })
+    if (node.type !== "heading" && item) {
+      if (!item.text)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "A non-heading outline block must have a label.",
+          { source, section },
+        )
+      const properties = (node.data!.hProperties ??= {})
+      properties.dataDocsOutlineIndex = semantic.length
+      semantic.push({ outline: item, node })
+    }
     if (node.type === "heading") {
       const last = (node.children as { type: string; value?: string }[] | undefined)?.at(-1)
       const match =
@@ -2676,7 +2815,49 @@ function prepareProjection(
     const url = definitions.get(reference.id)
     if (url) recordLink(url, reference.image, reference.line)
   }
-  const markdown = (changed ? parser.stringify(tree) : text).trim()
+  const portableText = changed ? parser.stringify(tree) : text
+  const markdown = portableText.trim()
+  const start = portableText.length - portableText.trimStart().length
+  function visibleBlocks(roots: ProjectionNode[]): ProjectionNode[] {
+    return roots.flatMap((node) => [
+      ...(isBlock(node as Node) || node.type === "listItem" || node.type === "tableRow"
+        ? [node]
+        : []),
+      ...(Array.isArray(node.children) ? visibleBlocks(node.children) : []),
+    ])
+  }
+  const positions =
+    !semantic.length || !changed
+      ? undefined
+      : (() => {
+          const before = visibleBlocks(tree.children)
+          const after = visibleBlocks(parser.parse(markdown).children)
+          if (
+            before.length !== after.length ||
+            before.some((node, index) => node.type !== after[index]!.type)
+          )
+            throw new DocsError(
+              "DOCS_OUTLINE_INVALID",
+              "The Markdown projection changes the contributed block boundaries.",
+              { source, section },
+            )
+          return new Map(before.map((node, index) => [node, after[index]!.position]))
+        })()
+  const semanticRanges = semantic.map(({ node }) => {
+    const position = positions?.get(node) ?? node.position
+    if (
+      position?.start.offset === undefined ||
+      position.end.offset === undefined ||
+      (positions && !positions.has(node))
+    )
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "Could not locate the outline block in its Markdown projection.",
+        { source, section },
+      )
+    const prefix = positions ? 0 : start
+    return [position.start.offset - prefix, position.end.offset - prefix] as const
+  })
   // Distinct numeric IDs cannot collide with a repeated reference's generated suffix.
   let index = 0
   for (const nodes of footnotes.values()) {
@@ -2688,7 +2869,13 @@ function prepareProjection(
     search: () => visibleMarkdownText(tree, false),
     web() {
       const hast = html.runSync(tree)
-      const anchors = anchorElements(hast as HastNode, custom, footnoteScope)
+      const { semanticEntries, ...anchors } = anchorElements(
+        hast as HastNode,
+        custom,
+        footnoteScope,
+        semantic.map((item) => item.outline),
+        source,
+      )
       if (anchors.headings && !changed && !text.includes("\r")) {
         const first = text.indexOf(markdown)
         // Trimming indentation can change CommonMark block structure. Only reuse exact lines.
@@ -2703,18 +2890,24 @@ function prepareProjection(
             },
           })
       }
-      const contributions = outline.size
+      const decorated = outline.size
         ? anchors.headings?.flatMap((heading, i) => {
             const item = outline.get(anchors.headingIndexes?.indexes[i] ?? i)
-            return item ? [{ ...item, anchor: heading.id }] : []
+            if (!item) return []
+            const { anchor: _anchor, level: _level, ...entry } = item
+            return [{ ...entry, anchor: heading.id }]
           })
         : undefined
-      if (outline.size && contributions?.length !== outline.size)
+      if (outline.size && decorated?.length !== outline.size)
         throw new DocsError(
           "DOCS_OUTLINE_INVALID",
           "A projected outline heading has no visible anchor.",
           { source, section },
         )
+      const contributions = [...(decorated ?? []), ...semanticEntries.map((item) => item.entry)]
+      const outlineRanges = semanticEntries.map(
+        ({ index, entry }) => [entry.anchor, semanticRanges[index]!] as const,
+      )
       return {
         ...(origins
           ? planWebContent(
@@ -2724,7 +2917,8 @@ function prepareProjection(
             )
           : { html: String(html.stringify(hast)), renderPlan: undefined }),
         ...anchors,
-        ...(contributions?.length && { outline: contributions }),
+        ...(contributions.length && { outline: contributions }),
+        ...(outlineRanges.length && { outlineRanges }),
       }
     },
     losses,
@@ -3097,9 +3291,21 @@ function contentNodes(
       children: item.blocks.map(toNode),
     })),
   })
-  function toNode(
-    block: Exclude<LiteralBlock, { type: "markdown" | "media" }>,
-  ): Extract<Node, { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }> {
+  type Structured = Exclude<LiteralBlock, { type: "markdown" | "media" }>
+  type StructuredNode = Extract<
+    Node,
+    { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }
+  >
+  let outlineMarks = 0
+  function toNode(block: Structured): StructuredNode {
+    const node = structuredNode(block)
+    if (block.outline) {
+      outlineMarks++
+      Object.assign((node.data ??= {}), { docsOutline: block.outline })
+    }
+    return node
+  }
+  function structuredNode(block: Structured): StructuredNode {
     rejectUnscopedBlockAccess(block, source)
     if (block.type === "blockquote")
       return { type: "blockquote", children: block.blocks.map(toNode) }
@@ -3115,21 +3321,20 @@ function contentNodes(
       return {
         type: "table",
         align: block.align,
-        children: block.rows.map((row) => ({
-          type: "tableRow",
-          children: row.map((cell) => ({ type: "tableCell", children: inlines(cell) })),
-        })),
+        children: block.rows.map((row, index) => {
+          const outline = block.rowOutlines?.[index]
+          if (outline) outlineMarks++
+          const result: Extract<StructuredNode, { type: "table" }>["children"][number] = {
+            type: "tableRow",
+            children: row.map((cell) => ({ type: "tableCell", children: inlines(cell) })),
+          }
+          if (outline) Object.assign((result.data ??= {}), { docsOutline: outline })
+          return result
+        }),
       }
-    if (block.type === "heading" && block.outline)
-      return {
-        type: "heading",
-        depth: block.depth,
-        children: inlines(block.children),
-        data: { docsOutline: block.outline },
-      } as Node & { type: "heading" }
     return { ...block, children: inlines(block.children) }
   }
-  return { toNode, renderMarkCount: () => renderMarks }
+  return { toNode, renderMarkCount: () => renderMarks, outlineMarkCount: () => outlineMarks }
 }
 
 function contentBlockTree(
@@ -3147,10 +3352,21 @@ function contentBlockTree(
     renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[]
   },
 ) {
-  const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
+  const { toNode, renderMarkCount, outlineMarkCount } = contentNodes(
+    annotations,
+    source,
+    losses,
+    origin,
+  )
   // A single native table already has a complete syntax tree. No cross-block Markdown can affect it.
   const only = blocks.length === 1 && blocks[0]
-  if (only && only.type === "table" && !options?.renderGroups?.length) {
+  if (
+    only &&
+    only.type === "table" &&
+    !only.outline &&
+    !only.rowOutlines &&
+    !options?.renderGroups?.length
+  ) {
     const tree = { type: "root" as const, children: [toNode(only)] }
     const table = (options?.templateTable ? templateTablePrinter : blockPrinter)
       .stringify(tree)
@@ -3159,10 +3375,34 @@ function contentBlockTree(
   }
   const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
-  const outlineParts = new Map<
-    number,
-    NonNullable<Extract<LiteralBlock, { type: "heading" }>["outline"]>
-  >()
+  const mediaOutlines = new Map<number, ProjectedOutline>()
+  const outlineParts = new Map<number, ReturnType<typeof toNode>>()
+  type OutlineNode = {
+    type: string
+    data?: object
+    position?: Node["position"]
+    children?: readonly OutlineNode[]
+  }
+  function copyOutlinePositions(
+    authored: OutlineNode,
+    parsed: OutlineNode | undefined,
+    replace: boolean,
+  ) {
+    const outline = (authored.data as { docsOutline?: ProjectedOutline } | undefined)?.docsOutline
+    if (outline) {
+      if (!parsed || authored.type !== parsed.type || !parsed.position)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "Surrounding Markdown hides the contributed block.",
+          { source },
+        )
+      if (replace) authored.position = parsed.position
+      else Object.assign((parsed.data ??= {}), { docsOutline: outline })
+    }
+    authored.children?.forEach((child, index) =>
+      copyOutlinePositions(child, parsed?.children?.[index], replace),
+    )
+  }
   const groups = options?.renderGroups ?? []
   const boundaries = new Map<number, number>()
   for (const group of groups) {
@@ -3183,31 +3423,38 @@ function contentBlockTree(
       boundaries.set(index, parts.length)
     }
     const before = renderMarkCount()
+    const beforeOutline = outlineMarkCount()
     if (block.type === "markdown") {
+      if (block.outline)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "Use a structured block to contribute a precise outline anchor.",
+          { source },
+        )
       rejectUnscopedAccess(block.value, source)
       flush()
       parts.push(block.value)
-    } else if (block.type === "heading" && block.outline) {
-      flush()
-      outlineParts.set(parts.length, block.outline)
-      const node = toNode(block)
-      if (renderMarkCount() > before) markedParts.set(parts.length, node)
-      parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
     } else if (block.type === "media") {
       if (!isMediaBlock(block))
         throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
+      if (block.outline) mediaOutlines.set(parts.length, block.outline)
       parts.push(
         blockPrinter.stringify({ type: "root", children: [mediaParagraph(block)] }).trimEnd(),
       )
       losses.push(mediaLoss(block.kind, source))
     } else {
       const node = toNode(block)
-      if (renderMarkCount() > before) {
+      const rendered = renderMarkCount() > before
+      const outlined = outlineMarkCount() > beforeOutline
+      if (rendered || outlined) {
         flush()
-        markedParts.set(parts.length, node)
-        parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
+        if (rendered) markedParts.set(parts.length, node)
+        if (outlined) outlineParts.set(parts.length, node)
+        const printer =
+          node.type === "table" && options?.templateTable ? templateTablePrinter : blockPrinter
+        parts.push(printer.stringify({ type: "root", children: [node] }).trimEnd())
       } else children.push(node)
     }
   }
@@ -3220,6 +3467,17 @@ function contentBlockTree(
     let offset = 0
     for (const [index, part] of parts.entries()) {
       const marked = markedParts.get(index)
+      const outlined = outlineParts.get(index)
+      if (outlined) {
+        const parsed = roots.get(offset)
+        if (parsed?.type !== outlined.type || parsed.position?.end.offset !== offset + part.length)
+          throw new DocsError(
+            "DOCS_OUTLINE_INVALID",
+            "Surrounding Markdown hides the contributed block.",
+            { source },
+          )
+        copyOutlinePositions(outlined, parsed, !!marked)
+      }
       if (marked) {
         const node = roots.get(offset)
         if (node?.type !== marked.type || node.position?.end.offset !== offset + part.length)
@@ -3229,17 +3487,6 @@ function contentBlockTree(
             { source },
           )
         Object.assign(node, marked)
-      }
-      const contribution = outlineParts.get(index)
-      if (contribution) {
-        const node = roots.get(offset)
-        if (node?.type !== "heading")
-          throw new DocsError(
-            "DOCS_OUTLINE_INVALID",
-            "Surrounding Markdown hides the contributed heading.",
-            { source },
-          )
-        Object.assign((node.data ??= {}), { docsOutline: contribution })
       }
       const media = mediaParts.get(index)
       if (media) {
@@ -3255,7 +3502,11 @@ function contentBlockTree(
             { source },
           )
         const player = node as MediaParagraph
-        player.data = { docsMedia: media.kind }
+        const outline = mediaOutlines.get(index)
+        player.data = {
+          docsMedia: media.kind,
+          ...(outline && { docsOutline: outline }),
+        } as typeof player.data
       }
       offset += part.length + 2
     }
@@ -3351,13 +3602,18 @@ export interface MdxAttributeEdit {
 }
 
 /** Locate elements and literal properties in supported semantic MDX, keeping offsets into the original source. */
-export function editableMdxElements(source: string, options: MdxSourceOptions = {}) {
+export function editableMdxElements(
+  source: string,
+  options: MdxSourceOptions & { allowCustomElements?: boolean } = {},
+) {
   const body = options.page
     ? maskMdxFrontmatter(source, options.file ?? "content.mdx")
     : source.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, (header) =>
         header.replace(/[^\r\n]/g, " "),
       )
-  const unsupported = inspectMdx(body).find((node) => !node.supported)
+  const unsupported = options.allowCustomElements
+    ? undefined
+    : inspectMdx(body).find((node) => !node.supported)
   if (unsupported)
     throw new DocsError("DOCS_EDIT_INVALID", "Cannot edit unsupported semantic MDX.", {
       ...(options.file && { source: options.file }),
@@ -3365,6 +3621,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
     })
   type Element = {
     offset: number
+    end: number
     component: string
     attributes: { name: string; value: string; start: number; end: number }[]
   }
@@ -3387,6 +3644,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
       )
       elements.push({
         offset: node.position!.start.offset!,
+        end: node.position!.end.offset!,
         component: node.name ?? "",
         attributes,
       })
@@ -3395,6 +3653,31 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
   }
   visit(parseMdx(body))
   return elements
+}
+
+/** Source spans whose text can contain a value binding, using the same nodes as projection. */
+export function markdownValueSpans(source: string, options: MdxSourceOptions = {}) {
+  const body = options.page ? maskMdxFrontmatter(source, options.file ?? "content.md") : source
+  const tree = options.file?.endsWith(".mdx") ? parseMdx(body) : parser.parse(body)
+  const spans: { start: number; end: number }[] = []
+  function visit(node: Node) {
+    if (
+      node.type === "text" ||
+      (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? ""))
+    ) {
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start !== undefined && end !== undefined) spans.push({ start, end })
+    }
+    if ("children" in node) for (const child of node.children) visit(child)
+  }
+  for (const node of tree.children) visit(node)
+  for (const { range } of markdownLinks(body, {
+    mdx: options.file?.endsWith(".mdx"),
+    sourceRanges: true,
+  }))
+    if (range) spans.push(range)
+  return spans
 }
 
 /** Replace one literal MDX property, preserving all other source bytes. */

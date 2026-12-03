@@ -8,7 +8,9 @@ import {
   type SearchResult,
   type SearchIndex,
   documentParts,
+  localizedTitles,
   type Manifest,
+  type OutlineProjection,
   type NavigableDocument,
   type NavigationOptions,
   type Resolution,
@@ -22,6 +24,35 @@ export function createDocumentPresenter(
   const navigation = createNavigation(documents, options)
   return (document: Parameters<typeof documentParts>[0]) =>
     documentParts(document, navigation, outline)
+}
+
+export function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions) {
+  const presenters = new Map<string, ReturnType<typeof createDocumentPresenter>>()
+  return (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
+    const locale = document.identity.dimensions.locale
+    const key = locale ?? ""
+    let present = presenters.get(key)
+    if (!present) {
+      present = createDocumentPresenter(
+        manifest.documents,
+        {
+          views: manifest.navigationViews,
+          declarations: manifest.dimensionDeclarations,
+          editions: manifest.dimensionPolicy,
+          dimensions: manifest.dimensionPolicy?.order,
+          labels: localizedTitles(
+            manifest.navigationTitles,
+            locale,
+            manifest.dimensionPolicy?.defaultLocale,
+          ),
+          ...options,
+        },
+        manifest.outlineView,
+      )
+      presenters.set(key, present)
+    }
+    return present(document)
+  }
 }
 
 export type RuntimeSearchOptions = NonNullable<
@@ -101,17 +132,7 @@ export function createDocsRuntime<R>(
         return facts.resolve(id, context)
       },
     },
-    present: createDocumentPresenter(
-      manifest.documents,
-      {
-        views: manifest.navigationViews,
-        declarations: manifest.dimensionDeclarations,
-        editions: manifest.dimensionPolicy,
-        dimensions: manifest.dimensionPolicy?.order,
-        ...(options?.navigation ?? navigation),
-      },
-      manifest.outlineView,
-    ),
+    present: createPublishedDocumentPresenter(manifest, options?.navigation ?? navigation),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
       if (search) {
@@ -141,6 +162,11 @@ export type DocumentState =
   | (ReturnType<typeof documentParts> & {
       status: "exact"
       document: Page
+      selectOutline(
+        view?: OutlineProjection | string,
+      ):
+        | NonNullable<ReturnType<DocsRuntime["reader"]["outline"]>>
+        | ReturnType<typeof documentParts>["outline"]
       read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
     })
 
@@ -148,10 +174,15 @@ export function resolveDocument(runtime: DocsRuntime, target: Identity | string)
   const result = runtime.reader.resolve(typeof target === "string" ? doc(target) : target)
   if (result.status !== "exact") return result
   const document = result.value
+  const presented = runtime.present(document)
   return {
     status: "exact",
     document,
-    ...runtime.present(document),
+    ...presented,
+    selectOutline: (view) =>
+      view === undefined
+        ? presented.outline
+        : (runtime.reader.outline(document.identity, view) ?? []),
     read: (section?: string) => runtime.reader.read(document.identity, section),
   }
 }

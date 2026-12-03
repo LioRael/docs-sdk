@@ -1,6 +1,14 @@
 "use client"
 
-import { createElement, Fragment, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import {
+  createElement,
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react"
 import { Button } from "@ui-sdk/react/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field"
@@ -19,20 +27,38 @@ import {
 
 export { parseRequestPanel } from "@docs-sdk-dev/web/api-request"
 
-export function ApiRequestPanel({ data }: { data: PanelProps }) {
+type RequestOptions = Parameters<typeof createApiRequestBehavior>[1]
+
+export function useApiRequestBehavior(
+  data: PanelProps,
+  { fetch, signal, onInvalid }: RequestOptions,
+) {
+  const request = useMemo(
+    () => createApiRequestBehavior(data, { fetch, signal, onInvalid }),
+    [data, fetch, signal, onInvalid],
+  )
+  useEffect(() => request.dispose, [request])
+  const state = useSyncExternalStore(request.subscribe, request.snapshot, request.serverSnapshot)
+  return { request, state }
+}
+
+export function ApiRequestPanel({
+  data,
+  transport = globalThis.fetch,
+  signal,
+}: {
+  data: PanelProps
+  transport?: RequestOptions["fetch"]
+  signal?: AbortSignal
+}) {
   const text = data.text
   const fields = useMemo(() => requestPanelFields(data), [data])
   const body = useRef<HTMLTextAreaElement>(null)
-  const request = useMemo(
-    () => createApiRequestBehavior(data, { fetch, onInvalid: () => body.current?.focus() }),
-    [data],
-  )
-  useEffect(() => request.dispose, [request])
-  const { values, pending, status, result, bodyError } = useSyncExternalStore(
-    request.subscribe,
-    request.snapshot,
-    request.serverSnapshot,
-  )
+  const onInvalid = useCallback(() => body.current?.focus(), [])
+  const {
+    request,
+    state: { values, pending, status, result, bodyError },
+  } = useApiRequestBehavior(data, { fetch: transport, signal, onInvalid })
   const input = (key: string) => ({
     value: values[key] ?? "",
     onValueChange: request.set(key),

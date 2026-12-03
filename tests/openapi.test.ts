@@ -15,6 +15,7 @@ import {
   checkContracts,
   createSemanticLoader,
   createSemanticReader,
+  semanticOutline,
 } from "@docs-sdk-dev/core/reader"
 import {
   apiEntities,
@@ -1143,6 +1144,21 @@ test("reference pages omit empty sections and pass the API contracts", async () 
   )
   assert.match(documentMarkdown(documents[2]!), /```http\nPUT \/components\/\{id\}\n```/)
   // Response body fields are documented once per schema, after the status table; request bodies keep their own table.
+  assert.deepEqual(
+    semanticOutline(documents[0]!, {
+      include: ["api-endpoint", "api-parameter", "api-response"],
+    }).map(({ anchor, kind }) => [anchor, kind]),
+    [
+      ["overview", "api-endpoint"],
+      ["parameter-query-framework", "api-parameter"],
+      ["parameter-query-limit", "api-parameter"],
+      ["response-200", "api-response"],
+    ],
+  )
+  assert.match(
+    documents[0]!.sections.find(({ id }) => id === "responses")!.artifacts[0]!.html,
+    /<tr id="response-200">/,
+  )
   const update = documentMarkdown(documents[2]!)
   assert.match(
     documentMarkdown(documents[0]!),

@@ -19,9 +19,10 @@ export function createPageBridge(signal: AbortSignal): IslandContext {
   if (!raw) return () => undefined
   const contract: PublishedContext = JSON.parse(raw)
   const keys = new Set(contract.keys.map((key) => key.id))
+  const locked = new Set(contract.locked)
   const urlKeys = new Set(contract.keys.filter((key) => key.url !== false).map((key) => key.id))
   for (const axis of scoped?.current()?.state.definitions ?? [])
-    if (keys.has(axis.name)) urlKeys.add(axis.name)
+    if (keys.has(axis.name) && !locked.has(axis.name)) urlKeys.add(axis.name)
   function preferences() {
     return Object.fromEntries(Object.entries(pageContext()).filter(([id]) => urlKeys.has(id)))
   }

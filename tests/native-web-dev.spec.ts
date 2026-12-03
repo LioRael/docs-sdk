@@ -55,7 +55,7 @@ for (const framework of ["react", "next"] as const) {
     await mkdir(".docs-sdk", { recursive: true })
     const root = await mkdtemp(resolve(".docs-sdk/native-dev-" + framework + "-"))
     await createProject(root, { framework })
-    const directory = resolve(root, "content/pages/guide")
+    const directory = resolve(root, "content/guide")
     await mkdir(resolve(directory, "_components"))
     const dependency = resolve(directory, "_components/title.ts")
     const title = (name: string) => `export const title = ${JSON.stringify(name)}\n`

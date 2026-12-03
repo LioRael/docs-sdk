@@ -1,8 +1,8 @@
-import { semanticOutline } from "@docs-sdk-dev/reader"
+import { semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
-import { documentMarkdown, sectionMarkdown } from "./document-reader.js"
+import { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./document-reader.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
 
 export { documentMarkdown, sectionMarkdown } from "./document-reader.js"
@@ -17,11 +17,7 @@ export function cloneCompiledDocument(document: Document): Document {
   }
   return copy
 }
-function publishedHeadings(
-  section: Section,
-  projectMarkdown: (markdown: string) => string,
-  locate: typeof headingPositions,
-) {
+function publishedHeadings(section: Section, markdown: string, locate: typeof headingPositions) {
   const headings = section.artifacts.flatMap((artifact) => artifact.headings ?? [])
   if (!headings.length) return {}
   const indexes: number[] = []
@@ -35,7 +31,6 @@ function publishedHeadings(
   const headingIndexes = section.artifacts.some((artifact) => artifact.headingIndexes)
     ? { count, indexes }
     : undefined
-  const markdown = projectMarkdown(sectionMarkdown(section))
   const original =
     section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
   const projection = original && projectedHeadings.get(original)
@@ -47,6 +42,51 @@ function publishedHeadings(
       { title: section.title, headings, headingIndexes },
       projection?.text === markdown ? () => projection.positions : locate,
     ),
+  }
+}
+function publishedOutline(
+  section: Section,
+  source: string,
+  projected: string,
+  projectMarkdown: (text: string) => string,
+) {
+  if (!section.artifacts.some((artifact) => artifact.outline?.length)) return undefined
+  const outline: OutlineContribution[] = []
+  const outlineRanges: [string, readonly [number, number]][] = []
+  let priorHeadings = 0
+  let offset =
+    source.length -
+    section.artifacts.reduce((length, artifact) => length + artifact.markdown.length + 2, 0) +
+    1
+  for (const artifact of section.artifacts) {
+    for (const item of artifact.outline ?? [])
+      outline.push(
+        item.position
+          ? { ...item, position: { ...item.position, index: priorHeadings + item.position.index } }
+          : item,
+      )
+    for (const [anchor, [from, through]] of artifact.outlineRanges ?? []) {
+      const start = offset + from
+      const end = offset + through
+      if (source === projected) outlineRanges.push([anchor, [start, end]])
+      else {
+        const before = projectMarkdown(source.slice(0, start))
+        const after = projectMarkdown(source.slice(0, end))
+        if (!after.startsWith(before) || !projected.startsWith(after))
+          throw new DocsError(
+            "DOCS_OUTLINE_INVALID",
+            "The publication transform changes an outline block boundary.",
+            { section: section.id, field: anchor },
+          )
+        outlineRanges.push([anchor, [before.length, after.length]])
+      }
+    }
+    priorHeadings += artifact.headings?.length ?? 0
+    offset += artifact.markdown.length + 2
+  }
+  return {
+    outline,
+    ...(outlineRanges.length && { outlineRanges: Object.fromEntries(outlineRanges) }),
   }
 }
 /** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
@@ -88,18 +128,32 @@ function assembleManifest(
     buildRevision,
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
     documents: documents.map((document) => {
-      if (
-        document.sections.some((section) =>
-          section.artifacts.some((artifact) => artifact.outline?.length),
-        )
-      )
-        semanticOutline(document)
+      semanticOutline(document)
       const base = `content${document.route}`
+      const titleMarkdown = projectMarkdown(documentMarkdownTitle(document) + "\n").trimEnd()
+      let documentOffset = titleMarkdown.length + 2
+      const sections = document.sections.map((section) => {
+        const offset = documentOffset
+        const source = sectionMarkdown(section)
+        const markdown = projectMarkdown(source)
+        documentOffset += markdown.trimEnd().length + 2
+        return {
+          id: section.id,
+          title: section.title,
+          markdown: `${base}sections/${section.id}.md`,
+          documentOffset: offset,
+          provenance: section.artifacts.flatMap((artifact) => artifact.provenance),
+          ...publishedOutline(section, source, markdown, projectMarkdown),
+          ...publishedHeadings(section, markdown, locate),
+        }
+      })
       return {
         key: document.key,
         identity: document.identity,
         route: document.route,
         title: document.title,
+        ...(document.outlineView !== undefined && { outlineView: document.outlineView }),
+        ...(document.navigationHidden && { navigationHidden: true }),
         ...(document.description ? { description: document.description } : {}),
         ...(document.meta ? { meta: document.meta } : {}),
         mode: document.mode,
@@ -107,16 +161,7 @@ function assembleManifest(
         template: document.template,
         provenance: document.provenance,
         markdown: `${base}index.md`,
-        sections: document.sections.map((section) => ({
-          id: section.id,
-          title: section.title,
-          markdown: `${base}sections/${section.id}.md`,
-          provenance: section.artifacts.flatMap((artifact) => artifact.provenance),
-          ...(section.artifacts.some((artifact) => artifact.outline?.length) && {
-            outline: section.artifacts.flatMap((artifact) => artifact.outline ?? []),
-          }),
-          ...publishedHeadings(section, projectMarkdown, locate),
-        })),
+        sections,
         ...(() => {
           const losses = document.sections.flatMap((section) =>
             section.artifacts.flatMap((artifact) =>

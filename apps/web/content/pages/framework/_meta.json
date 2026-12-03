@@ -1,4 +1,12 @@
 {
   "title": "Docs Framework",
-  "pages": ["sources", "generation", "rendering", "hosts", "extensions"]
+  "pages": [
+    "sources",
+    "generation",
+    "rendering",
+    "hosts",
+    "content-primitives",
+    "reading",
+    "extensions"
+  ]
 }

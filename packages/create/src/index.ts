@@ -81,7 +81,7 @@ export async function createProject(
     await writeFile(packagePath, JSON.stringify(manifest, null, 2) + "\n")
     await writeFile(
       join(directory, "AGENTS.md"),
-      "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n",
+      "# Documentation\n\nEdit content under `content/`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n",
     )
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")

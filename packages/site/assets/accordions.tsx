@@ -1,6 +1,6 @@
-import { fragment } from "./fragment.ts"
+import { accordionPanelValue, watchContentPanelAnchor } from "@docs-sdk-dev/web/choices"
 import { render } from "@solidjs/web"
-import { Accordion as Parts } from "@docs-sdk-dev/solid/content/choices"
+import { Accordion as Parts, createAccordionBehavior } from "@docs-sdk-dev/solid/content/choices"
 const {
   Root: Accordion,
   Header: AccordionHeader,
@@ -18,6 +18,7 @@ export function mount(signal: AbortSignal) {
         const summary = detail.querySelector(":scope > summary")!
         return {
           value: String(index),
+          id: detail.id || undefined,
           open: detail.open,
           title: summary.textContent,
           content: Array.from(detail.childNodes).filter((node) => node !== summary),
@@ -25,14 +26,16 @@ export function mount(signal: AbortSignal) {
       },
     )
     host.replaceChildren()
+    const controller = createAccordionBehavior<string>()
     const dispose = render(
       () => (
         <Accordion
+          controller={controller}
           multiple={host.dataset.docsAccordions === "multiple"}
           defaultValue={items.filter((item) => item.open).map((item) => item.value)}
         >
           {items.map((item) => (
-            <AccordionItem value={item.value}>
+            <AccordionItem value={item.value} id={item.id} data-docs-accordion-value={item.value}>
               <AccordionHeader>
                 <AccordionTrigger>{item.title}</AccordionTrigger>
               </AccordionHeader>
@@ -46,23 +49,11 @@ export function mount(signal: AbortSignal) {
       host,
     )
     signal.addEventListener("abort", dispose, { once: true })
+    watchContentPanelAnchor(
+      host,
+      (target) => accordionPanelValue(target, host),
+      (value) => controller.isOpen(value) === true || controller.open(value) === true,
+      signal,
+    )
   }
-  function revealTarget() {
-    const target = document.getElementById(fragment())
-    let item = target?.closest("[data-slot=accordion-item]")
-    let opened = false
-    while (item) {
-      const trigger = item.querySelector<HTMLButtonElement>(
-        ":scope > [data-slot=accordion-header] > [data-slot=accordion-trigger]",
-      )
-      if (trigger?.getAttribute("aria-expanded") === "false") {
-        trigger.click()
-        opened = true
-      }
-      item = item.parentElement?.closest("[data-slot=accordion-item]")
-    }
-    if (opened) target?.scrollIntoView()
-  }
-  revealTarget()
-  window.addEventListener("hashchange", revealTarget, { signal })
 }
