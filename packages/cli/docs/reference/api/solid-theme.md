@@ -26,6 +26,10 @@ Render public document metadata with host-owned routing, article content and con
 
 ### appearanceScript
 
+### composeThemes
+
+Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions.
+
 ### defineRenderers
 
 ### defineSolidTheme
@@ -41,6 +45,11 @@ Extend only the layouts or region components that change.
 ### defineTokens
 
 ### resolveTheme
+
+### staticRegion
+
+Mark a region component that renders the same markup on every page around its children, such as a site banner.
+Soft navigation keeps working with it, since nothing it adds changes between pages.
 
 ### themeRenderers
 

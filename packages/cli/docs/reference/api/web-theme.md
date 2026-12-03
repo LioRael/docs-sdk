@@ -20,10 +20,23 @@ Import from `@docs-sdk-dev/web/theme`. Inspect the installed entry’s TypeScrip
 
 ### composeNativeTheme
 
+### composeThemes
+
+Compose theme plugins in order. Renderers merge, and when two plugins wrap the same region, the later one wraps the
+earlier one's output, so a banner and an Ask AI button can both extend the header. Plugins that replace a region
+without rendering its children end the chain there.
+
 ### docsChrome
 
 ### docsLayoutMode
 
 ### docsPageRegions
 
+### isStaticRegion
+
 ### resolveDocsLayout
+
+### staticRegion
+
+Mark a region component that renders the same markup on every page around its children, such as a site banner.
+Soft navigation keeps working with it, since nothing it adds changes between pages.

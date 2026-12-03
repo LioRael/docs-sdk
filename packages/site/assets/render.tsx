@@ -3,7 +3,7 @@ import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
 import { productNavigation } from "./product-navigation.ts"
-import { docsChrome } from "@docs-sdk-dev/web/theme"
+import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
 import {
@@ -1502,19 +1502,16 @@ function defaultHtmlPage(
       </Footer>
     )
   const Layout = customLayout ?? (!full && uiSdk ? uiSdkTheme.Layout : undefined)
+  // An ArticleHeader renders inside the article region, which soft navigation replaces with the next page's, and a
+  // static region adds the same markup on every page.
   const softNavigation =
     !auth?.dynamic &&
     builtIn &&
     !bare &&
     !customLayout &&
-    ![
-      theme.Header,
-      theme.Sidebar,
-      theme.Outline,
-      theme.Footer,
-      theme.ArticleHeader,
-      theme.Pagination,
-    ].some(Boolean)
+    ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.Pagination].some(
+      (region) => region && !isStaticRegion(region),
+    )
   const PageLayout = localLayout ?? DefaultPageLayout
   const page = renderToString(() => (
     <NoHydration>

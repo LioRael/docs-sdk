@@ -85,6 +85,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid`](solid.md) |
 | [`@docs-sdk-dev/solid/agent`](solid-agent.md) |
 | [`@docs-sdk-dev/solid/anchor-navigation`](solid-anchor-navigation.md) |
+| [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
 | [`@docs-sdk-dev/solid/component-reference`](solid-component-reference.md) |
 | [`@docs-sdk-dev/solid/composition`](solid-composition.md) |
@@ -106,6 +107,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid/native-page`](solid-native-page.md) |
 | [`@docs-sdk-dev/solid/navigation`](solid-navigation.md) |
 | [`@docs-sdk-dev/solid/navigation-tree`](solid-navigation-tree.md) |
+| [`@docs-sdk-dev/solid/page-actions`](solid-page-actions.md) |
 | [`@docs-sdk-dev/solid/outline`](solid-outline.md) |
 | [`@docs-sdk-dev/solid/publication`](solid-publication.md) |
 | [`@docs-sdk-dev/solid/reading`](solid-reading.md) |
@@ -141,6 +143,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/web/labels`](web-labels.md) |
 | [`@docs-sdk-dev/web/metadata`](web-metadata.md) |
 | [`@docs-sdk-dev/web/navigation`](web-navigation.md) |
+| [`@docs-sdk-dev/web/page-actions`](web-page-actions.md) |
 | [`@docs-sdk-dev/web/playground`](web-playground.md) |
 | [`@docs-sdk-dev/web/protected-history`](web-protected-history.md) |
 | [`@docs-sdk-dev/web/reading`](web-reading.md) |

@@ -1,0 +1,14 @@
+import { composeThemes } from "@docs-sdk-dev/solid/theme"
+import { bannerTheme } from "@docs-sdk-dev/solid/banner"
+import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
+import "@docs-sdk-dev/solid/banner.css"
+import "@docs-sdk-dev/solid/page-actions.css"
+
+export default composeThemes(
+  bannerTheme({
+    id: "v2-launch",
+    message: "Version 2 is out.",
+    link: { href: "/guide/next/", text: "Read what changed" },
+  }),
+  pageActionsTheme({ url: "https://docs.example.test", targets: ["copy"] }),
+)

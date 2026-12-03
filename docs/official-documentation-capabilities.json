@@ -398,6 +398,18 @@
       "product": "SDK",
       "guide": "/sdk/composition/",
       "evidence": ["tests/official-guides.test.ts"]
+    },
+    {
+      "id": "theme-page-actions",
+      "product": "Site",
+      "guide": "/site/appearance/#add-page-actions",
+      "evidence": ["tests/page-actions.test.ts", "tests/page-actions.spec.ts"]
+    },
+    {
+      "id": "theme-banner-and-composition",
+      "product": "Site",
+      "guide": "/site/appearance/#add-a-banner",
+      "evidence": ["tests/theme-plugins.test.ts", "tests/theme-plugins.spec.ts"]
     }
   ],
   "config": [

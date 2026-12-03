@@ -142,3 +142,52 @@ export function composeNativeTheme<Node>(
     ? { ...theme, tokens: mergeTokens(parent?.tokens, overrides.tokens) }
     : theme
 }
+
+const regionNames: readonly RegionName[] = [
+  "Header",
+  "Sidebar",
+  "Outline",
+  "Footer",
+  "ArticleHeader",
+  "Pagination",
+]
+const staticRegionKey = Symbol.for("docs-sdk.static-region")
+
+/**
+ * Mark a region component that renders the same markup on every page around its children, such as a site banner.
+ * Soft navigation keeps working with it, since nothing it adds changes between pages.
+ */
+export function staticRegion<Component extends (...args: never[]) => unknown>(
+  component: Component,
+): Component {
+  return Object.assign(component, { [staticRegionKey]: true })
+}
+
+export function isStaticRegion(component: unknown) {
+  return (
+    typeof component === "function" &&
+    (component as { [staticRegionKey]?: boolean })[staticRegionKey] === true
+  )
+}
+
+/**
+ * Compose theme plugins in order. Renderers merge, and when two plugins wrap the same region, the later one wraps the
+ * earlier one's output, so a banner and an Ask AI button can both extend the header. Plugins that replace a region
+ * without rendering its children end the chain there.
+ */
+export function composeThemes<Node>(
+  ...themes: readonly NativeDocsTheme<Node>[]
+): NativeDocsTheme<Node> {
+  return themes.reduce<NativeDocsTheme<Node>>((parent, theme) => {
+    const composed = composeNativeTheme(parent, theme)
+    for (const name of regionNames) {
+      const outer = theme[name]
+      const inner = parent[name]
+      if (!outer || !inner) continue
+      const chained = (props: ThemeRegionProps<Node>) => outer({ ...props, children: inner(props) })
+      composed[name] =
+        isStaticRegion(outer) && isStaticRegion(inner) ? staticRegion(chained) : chained
+    }
+    return composed
+  }, {})
+}
