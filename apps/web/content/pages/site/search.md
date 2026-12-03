@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Tune headings and descriptions against real reader questions and measure retrieval."
 ---
 

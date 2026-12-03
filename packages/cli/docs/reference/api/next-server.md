@@ -237,7 +237,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
@@ -593,7 +593,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;

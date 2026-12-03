@@ -20,9 +20,9 @@ async function mountPage(initial = false) {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
-  if (document.querySelector("[data-docs-products-fallback]")) {
-    const { mountProducts } = await import("./product-switcher.tsx")
-    mountProducts(signal)
+  if (document.querySelector("[data-docs-header-menu]")) {
+    const { mountHeaderMenus } = await import("./header-menu.tsx")
+    mountHeaderMenus(signal)
   }
   const bridge =
     document.querySelector("[data-docs-context-bridge]") &&

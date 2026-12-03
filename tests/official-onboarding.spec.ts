@@ -72,7 +72,7 @@ test("the mobile product navigation opens the correct section and retires histor
   await page.goto("http://localhost/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
   await page.getByRole("button", { name: "Docs Site product" }).click()
-  const products = page.getByRole("menu").getByRole("menuitem")
+  const products = page.getByRole("navigation", { name: "Docs Site product" }).getByRole("link")
   await expect(products.locator("strong")).toHaveText(["Docs Site", "Docs Framework", "Docs SDK"])
   await products.filter({ hasText: "Docs Framework" }).click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs Framework")

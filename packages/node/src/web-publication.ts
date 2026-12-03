@@ -314,6 +314,7 @@ function ordinaryWebPublication(
       index,
       definition.registry?.ordered,
       titles,
+      definition.editions?.defaultLocale,
     )
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
   if (definition.registry) manifest.extensions = definition.registry.descriptor

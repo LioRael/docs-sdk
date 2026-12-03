@@ -1,4 +1,4 @@
-# Verified examples theme plugin
+# @docs-sdk-dev/solid/verified-examples
 
 ## Exports
 

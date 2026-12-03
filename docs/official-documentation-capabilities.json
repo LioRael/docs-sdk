@@ -610,6 +610,10 @@
       "guide": "/reference/configuration/"
     },
     {
+      "name": "site.githubUrl",
+      "guide": "/reference/configuration/"
+    },
+    {
       "name": "site.image",
       "guide": "/site/metadata/"
     },

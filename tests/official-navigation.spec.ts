@@ -37,13 +37,14 @@ test("the brand menu uses keyboard navigation and follows the current product th
   const trigger = page.getByRole("button", { name: "Docs Site product" })
   await trigger.focus()
   await trigger.press("ArrowDown")
-  const menu = page.getByRole("menu")
-  const items = menu.getByRole("menuitem")
+  const menu = page.getByRole("navigation", { name: "Docs Site product" })
+  const popup = menu.locator('[data-slot="navigation-menu-content"]')
+  const items = popup.getByRole("link")
   await expect(items).toHaveCount(3)
-  await expect(items.first()).toHaveAttribute("aria-current", "true")
+  await expect(items.first()).toHaveAttribute("aria-current", "page")
   await expect(items.first()).toBeFocused()
   await page.keyboard.press("Escape")
-  await expect(menu).toBeHidden()
+  await expect(popup).toBeHidden()
   await expect(trigger).toBeFocused()
 
   await trigger.press("ArrowDown")
@@ -126,6 +127,10 @@ test("native brand and section links remain available with JavaScript disabled",
     await expect(page).toHaveURL(/\/get-started\/introduction\/$/)
     await page.getByRole("link", { name: "Authoring", exact: true }).click()
     await expect(page).toHaveURL(/\/site\/authoring\/$/)
+    const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
+    await picker.locator("summary").click()
+    await picker.getByRole("link", { name: /中文/ }).click()
+    await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
   } finally {
     await context.close()
   }
@@ -171,11 +176,11 @@ test("a reading agent can discover the product menu and follow a published produ
 }) => {
   await openSite(page, "/get-started/introduction/?agent=1")
   await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Language", exact: true })).toBeVisible()
   const result = await page.evaluate(async () => {
     const bridge = (
       window as unknown as {
         docsAgent: {
-          snapshot(): { component: string; label: string }[]
           navigation: {
             list(): { href: string; label: string }[]
             open(href: string): { ok: boolean }
@@ -183,19 +188,155 @@ test("a reading agent can discover the product menu and follow a published produ
         }
       }
     ).docsAgent
-    const label = "Docs Site product"
-    const menu = bridge.snapshot().find((component) => component.label === label)
     const product = bridge.navigation.list().find(({ label }) => label === "Docs Framework")
-    return { label: menu?.label, opened: !!product && bridge.navigation.open(product.href).ok }
+    return !!product && bridge.navigation.open(product.href).ok
   })
-  expect(result).toEqual({ label: "Docs Site product", opened: true })
+  expect(result).toBe(true)
   await expect(page.getByRole("button", { name: "Docs Framework product" })).toBeVisible()
+})
+
+test("the official manual switches to Simplified Chinese and searches its published sections", async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await openSite(page, "/get-started/installation/")
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(page.locator('link[rel="alternate"][hreflang="zh-CN"]')).toHaveAttribute(
+    "href",
+    "https://docs-sdk.dev/zh-CN/get-started/installation/",
+  )
+
+  const header = page.getByRole("banner")
+  await expect(page.getByRole("main").locator('[data-slot^="edition"]')).toHaveCount(0)
+  const trigger = header.getByRole("button", { name: "Language", exact: true })
+  await trigger.press("Enter")
+  const popup = header.locator('.docs-language-picker [data-slot="navigation-menu-content"]')
+  const options = popup.getByRole("link")
+  await expect(options).toHaveCount(2)
+  const selected = popup.getByRole("link", { name: "English", exact: true })
+  await expect(selected).toHaveAttribute("aria-current", "page")
+  await expect(popup.getByRole("link", { name: /中文/ })).toHaveAttribute(
+    "href",
+    "/zh-CN/get-started/installation/",
+  )
+  await expect(popup).toHaveCSS("border-radius", "0px")
+  await expect(popup).toHaveCSS("width", "176px")
+  await expect(selected).toHaveCSS("height", "32px")
+  const rowGap = await options.evaluateAll(
+    ([first, second]) =>
+      second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom,
+  )
+  expect(rowGap).toBeLessThanOrEqual(2)
+  await trigger.press("Escape")
+  await expect(trigger).toBeFocused()
+  await expect(popup).toBeHidden()
+  await trigger.press("Enter")
+  await popup.getByRole("link", { name: /中文/ }).click()
+  await expect(page).toHaveURL(/\/zh-CN\/get-started\/installation\/$/)
+  await expect(page).toHaveTitle("安装 · Docs SDK")
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    "https://docs-sdk.dev/get-started/installation/",
+  )
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("安装")
+
+  await page.getByRole("button", { name: "搜索", exact: true }).click()
+  await expect(page.getByRole("combobox", { name: "搜索语言" })).toHaveText(/中文/)
+  await page.getByRole("combobox", { name: "搜索关键词" }).fill("发布多语言和多版本文档")
+  const result = page.getByRole("option", { name: /^发布多语言和多版本文档/ }).first()
+  await expect(result).toBeVisible()
+  await result.click()
+  await expect(page).toHaveURL(/\/zh-CN\/site\/editions\//)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("发布多语言和多版本文档")
+  await expect(errors).toEqual([])
+})
+
+test("the mobile language switcher opens the English edition from Chinese quick start", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSite(page, "/zh-CN/get-started/quick-start/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("快速开始")
+  await page.getByRole("tab", { name: "Site（SSR）", exact: true }).click()
+  await page.getByRole("tab", { name: "现有项目", exact: true }).click()
+  await expect(page.locator("main pre:visible")).toContainText("检查当前仓库")
+  await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
+
+  const header = page.getByRole("banner")
+  await expect(page.getByRole("main").locator('[data-slot^="edition"]')).toHaveCount(0)
+  await header.getByRole("button", { name: "语言", exact: true }).click()
+  await header
+    .getByRole("navigation", { name: "语言", exact: true })
+    .getByRole("link", { name: "English", exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/get-started\/quick-start\/$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
+})
+
+test("the site header offers the Chinese introduction on pages without a translation", async ({
+  page,
+}) => {
+  await openSite(page, "/site/development/")
+  const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
+  await expect(picker.getByRole("button", { name: "Language" })).toBeVisible()
+  await expect(picker.locator('a[hreflang="zh-CN"]')).toHaveAttribute(
+    "href",
+    "/zh-CN/get-started/introduction/",
+  )
+
+  await page.getByRole("banner").getByRole("link", { name: "Overview", exact: true }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  await page.locator("main").getByRole("link", { name: "manual installation" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
+  await expect(picker.locator('a[hreflang="zh-CN"]')).toHaveAttribute(
+    "href",
+    "/zh-CN/get-started/installation/",
+  )
+})
+
+test("the default header aligns language, search and the GitHub link on desktop and mobile", async ({
+  page,
+}) => {
+  await openSite(page, "/zh-CN/get-started/introduction/")
+  const header = page.getByRole("banner")
+  const language = header.getByRole("button", { name: "语言", exact: true })
+  const search = header.getByRole("button", { name: "搜索", exact: true })
+  const github = header.getByRole("link", { name: "GitHub", exact: true })
+  await expect(github).toHaveAttribute("href", "https://github.com/LioRael/docs-sdk")
+  await expect(github).toHaveAttribute("target", "_blank")
+
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const control of [language, search, github]) {
+      await expect(control).toBeVisible()
+      await expect(control).toHaveCSS("height", "32px")
+      await expect(control).toHaveCSS("border-top-width", "1px")
+    }
+    const positions = await Promise.all(
+      [language, search, github].map((control) => control.boundingBox()),
+    )
+    const [languageBox, searchBox, githubBox] = positions
+    expect(languageBox!.x + languageBox!.width).toBeLessThanOrEqual(searchBox!.x)
+    expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x)
+    expect(githubBox!.x + githubBox!.width).toBeLessThan(width)
+    expect(Math.abs(languageBox!.y - searchBox!.y)).toBeLessThan(1)
+    expect(Math.abs(searchBox!.y - githubBox!.y)).toBeLessThan(1)
+    if (width === 320) {
+      const drawer = await page.getByRole("button", { name: "菜单", exact: true }).boundingBox()
+      expect(githubBox!.x + githubBox!.width).toBeLessThanOrEqual(drawer!.x)
+    }
+  }
 })
 
 test("an explicit product choice updates the neutral homepage entry", async ({ page }) => {
   await openSite(page, "/get-started/introduction/")
   await page.getByRole("button", { name: "Docs Site product" }).click()
-  await page.getByRole("menuitem", { name: /Docs Framework/ }).click()
+  await page
+    .getByRole("navigation", { name: "Docs Site product" })
+    .getByRole("link", { name: /Docs Framework/ })
+    .click()
   await expect(page).toHaveURL(/\/framework\/overview\/$/)
   await page.goto(origin + "/")
   await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
@@ -227,4 +368,26 @@ test("package installation shares remembered choices without saving an incoming 
   )
   await page.goto(origin + path)
   await expect(pnpm).toHaveAttribute("aria-selected", "true")
+})
+
+test("a language choice is remembered without overriding an explicit edition link", async ({
+  page,
+}) => {
+  await openSite(page, "/site/development/")
+  const header = page.getByRole("banner")
+  await header.getByRole("button", { name: "Language", exact: true }).click()
+  await header
+    .getByRole("navigation", { name: "Language", exact: true })
+    .getByRole("link", { name: /中文/ })
+    .click()
+  await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+
+  await page.goto(origin + "/get-started/installation/")
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await page.goto(origin + "/")
+  const brand = header.locator("[data-docs-resume-product]")
+  await expect(brand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
+  await brand.click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
 })

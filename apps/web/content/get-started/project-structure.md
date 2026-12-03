@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Find the files to edit in a Site project."
 ---
 

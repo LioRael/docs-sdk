@@ -34,7 +34,7 @@ Add a key to `dimensions` when that same choice selects published resource varia
 | `cookie`  | Browser cookie storage, readable by request-time hosts that configure cookie recovery.         |
 | Custom ID | The adapter registered for the host or active account.                                         |
 
-Try the shared preference on the [Package Install page](/framework/components/code/package-install/). Select a manager and open the bare page URL again. The browser restores your choice. An incoming URL with `?pm=bun` selects Bun for that visit. Only an explicit selection saves the choice. On this site, the Docs brand link also returns to the last product chosen from the product menu. Opening a product link directly leaves that preference untouched.
+Try the shared preference on the [Package Install page](/framework/components/code/package-install/). Select a manager and open the bare page URL again. The browser restores your choice. An incoming URL with `?pm=bun` selects Bun for that visit. Only an explicit selection saves the choice. On this site, use the Docs brand link to resume a remembered product and language. A direct link still opens the edition at that address. Only selections from the product or language menu change those preferences.
 
 ## Choose a stable scope
 

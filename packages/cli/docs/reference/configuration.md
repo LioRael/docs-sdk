@@ -18,6 +18,7 @@ export default defineConfig({
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `site.title`           | Names the site in the header, page titles and agent index. The default is “Documentation”.                                 |
 | `site.url`             | Sets the public origin and optional path prefix. An absolute URL enables the sitemap and canonical URLs.                   |
+| `site.githubUrl`       | Adds a GitHub repository link to the default theme header.                                                                 |
 | `site.editUrl`         | Sets the edit-link pattern. Include `{path}` for the source file.                                                          |
 | `site.theme`           | Sets appearance, tokens, renderers or layout. Start with [appearance](../site/appearance.md).                                  |
 | `site.navigation`      | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`.                        |
@@ -143,6 +144,7 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `site`                      | Groups publication settings for a web host.                                                                        |
 | `site.title`                | Supplies the site title. Its default is `Documentation`.                                                           |
 | `site.url`                  | Sets the absolute public URL and optional mount prefix.                                                            |
+| `site.githubUrl`            | Sets the HTTPS GitHub repository URL for the default theme header, independently of page edit links.               |
 | `site.editUrl`              | Builds the edit link by substituting the project-relative `{path}`.                                                |
 | `site.image`                | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |
 | `site.context`              | Publishes the context policy for browser readers.                                                                  |
