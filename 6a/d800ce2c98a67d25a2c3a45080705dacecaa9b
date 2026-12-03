@@ -5,6 +5,8 @@ packages/react/src/server.ts
   s_3944ec75547c08::t_b61a956ca7bd06 54,58-59,96,99-102,104
   s_3944ec75547c08::t_52d95697754031 1,9,28-38,62-63,73-74,83,90,93,95,98
   s_3944ec75547c08::t_fc4174f1949af7 6
+  s_3944ec75547c08::t_ddacf33ec11e2f 19,56,60,76,103,105
+  s_3944ec75547c08::t_cc2cdcb9575977 57,106
 packages/cli/docs/framework/extensions.md
   s_3944ec75547c08::t_0e1d86645074f1 30-63
 apps/web/content/pages/site/authoring.md
@@ -13,6 +15,8 @@ apps/web/content/pages/site/authoring.md
   s_3944ec75547c08::t_e222efa11f793f 133
   s_3944ec75547c08::t_959fb04f2446ff 17,52,107
   s_3944ec75547c08::t_a4fedb2454795d 51,53,76
+  s_3944ec75547c08::t_cc2cdcb9575977 66,117
+  s_3944ec75547c08::t_24dc6fa9007954 135
 packages/node/src/load-config.ts
   s_3944ec75547c08::t_185627810d1092 1,45,83,145,150-151
   s_3944ec75547c08::t_0df4318df6b922 242
@@ -26,6 +30,7 @@ apps/web/content/pages/framework/hosts.mdx
   s_3944ec75547c08::t_a19e1b0fbbcc8d 30
   s_3944ec75547c08::t_48d0d74fba2eb7 7,28
   s_3944ec75547c08::t_95123d6bb84d15 29
+  s_3944ec75547c08::t_24dc6fa9007954 51-52
 packages/core/src/pages.ts
   s_3944ec75547c08::t_959fb04f2446ff 11
   s_3944ec75547c08::t_4ad227e7014d1e 4,48-72,143-144,146-147,160-163,192-193,225-227,234-237,275,277,279,288,304,319
@@ -44,6 +49,7 @@ packages/node/src/page-modules.ts
   s_3944ec75547c08::t_8853a4465e8874 55-63,67
   s_3944ec75547c08::t_389c6155b59cb5 201-213,231,259,265-266
   s_3944ec75547c08::t_efa28c9b1f877c 1,18-19,22-29,31-35,37-43,45-51,53-54,64-66,70-72,79-80,89,106-107,152,183-197,199,214-230,291-296,342,345-359,367,370-371,378-379,381
+  s_3944ec75547c08::t_cc2cdcb9575977 97
 packages/site/assets/client.tsx
   s_3944ec75547c08::t_830f1d578e2994 27-28,32-34
   s_3944ec75547c08::t_320749d39f8f68 30-31
@@ -53,6 +59,8 @@ packages/site/assets/render.tsx
   s_3944ec75547c08::t_f46eee7c97d3d7 2,11,426,508,556-561
   s_3944ec75547c08::t_10fd4a4b8b9a55 3,136-140,396-400,402-403,409,425,427-428,431-432,460,505,537-538,547-549,554
   s_3944ec75547c08::t_320749d39f8f68 17,22,68,539
+  s_3944ec75547c08::t_1458fc1c9946c7 135
+  s_3944ec75547c08::t_11c6cb73a75c84 12,401,429-430,506
 packages/node/src/project.ts
   s_3944ec75547c08::t_970c11ca223f57 411,433-436
   s_3944ec75547c08::t_deec665685f169 704
@@ -63,9 +71,11 @@ packages/node/src/project.ts
   s_3944ec75547c08::t_389c6155b59cb5 174
   s_3944ec75547c08::t_dabd69e099bf47 992
   s_3944ec75547c08::t_938ac27e986b82 6,146,151-152,162,287-289,393,398-400,403-406,416,418,432,668,747,751-752,854,982,985,1004-1005,1008-1013
+  s_3944ec75547c08::t_cc2cdcb9575977 145
 packages/next/README.md
   s_3944ec75547c08::t_732ce6f44c1206 10
   s_3944ec75547c08::t_319a56c9edb12a 8-9
+  s_3944ec75547c08::t_903aab13c340ba 3-7,11,42-43
 tests/native-solid.spec.ts
   s_3944ec75547c08::t_a347195da7d87b 7,38-46,73,87-92,136,146
   s_3944ec75547c08::t_7d2d4c62c78346 138,144
@@ -86,6 +96,7 @@ tests/next.spec.ts
   s_3944ec75547c08::t_319a56c9edb12a 65,72-76,88
   s_3944ec75547c08::t_aca31daf0e84d6 221
   s_3944ec75547c08::t_6a07e537691130 238-239
+  s_3944ec75547c08::t_be68de0a19681d 77-81,86,124-127
 packages/solid/src/content.ts
   s_3944ec75547c08::t_204c2e50f06683 8
 packages/cli/src/guide-summary.ts
@@ -116,6 +127,7 @@ packages/node/src/web-publication.ts
   s_3944ec75547c08::t_4e561889f76f49 21,117-118
   s_3944ec75547c08::t_b69a4fe2eec8b4 1,19,110-111,138-140,145-146
   s_3944ec75547c08::t_bd958f868d3085 22,141-143
+  s_3944ec75547c08::t_10a32e2ab10f76 4-6,18,20,37-45,50,63-64,80-81,86-87,91,108-109,112-116,119-137,144,160,162-163,167,188-189
 packages/create/hosts/react/README.md
   s_3944ec75547c08::t_732ce6f44c1206 3,5
 packages/solid/src/index.ts
@@ -149,6 +161,7 @@ packages/core/src/model.ts
   s_3944ec75547c08::t_a632e63773bc8d 188-196,200
 packages/next/src/publication.ts
   s_3944ec75547c08::t_1a3823c379a1fa 5,8,14,22,37
+  s_3944ec75547c08::t_2a47b4f8ae6e38 24,27,29,32,36
 packages/web/src/content-anchors.ts
   s_3944ec75547c08::t_6a0f6cec7ff8e5 25,32-35,45,47,61-62,64
   s_3944ec75547c08::t_13fbd0b1d4185e 3,20,23-24,27-31,57-60,63,65-66
@@ -207,13 +220,16 @@ packages/create/hosts/next/next.config.mjs
   s_3944ec75547c08::t_53992685d3cc97 5
 examples/next/prepare.ts
   s_3944ec75547c08::t_892929fcdcd295 3,5
+  s_3944ec75547c08::t_df5514c41852bd 6-8
 packages/next/src/server.ts
   s_3944ec75547c08::t_69fa640a8f8833 26,112,218,226-231
   s_3944ec75547c08::t_1a3823c379a1fa 9,20-24,33,114
   s_3944ec75547c08::t_319a56c9edb12a 25,111
   s_3944ec75547c08::t_4fa3d8fee880fe 118
+  s_3944ec75547c08::t_3f611eeb45d56d 105,113,115-117,119-120,220
 packages/node/src/source-views.ts
   s_3944ec75547c08::t_185627810d1092 5,19-22,24-40,44-46
+  s_3944ec75547c08::t_8a76649a50255b 49
 packages/site/assets/native-view.tsx
   s_3944ec75547c08::t_f46eee7c97d3d7 33
   s_3944ec75547c08::t_10fd4a4b8b9a55 1-2,4-8,10-28,31-32,38,40-59
@@ -227,6 +243,9 @@ packages/solid/src/native-page.ts
 tests/web-foundation.test.ts
   s_3944ec75547c08::t_6a6838c2789929 3,5,10-12,39-55,112-135,197
   s_3944ec75547c08::t_a4b8c3e3964a2d 18,56-57,87-111
+  s_3944ec75547c08::t_cbce3f79696d0c 58-86
+  s_3944ec75547c08::t_8e6195ef63c87b 15
+  s_3944ec75547c08::t_6fdffe758513f5 198
 scripts/test-framework-pack.ts
   s_3944ec75547c08::t_3210187beb3009 2,4-5,58-67,84-88,97-113,122-130,132
   s_3944ec75547c08::t_ce44fae0215de7 68-76,81,114-121
@@ -255,6 +274,7 @@ packages/create/hosts/next/native-routes.mjs
 packages/node/src/web.ts
   s_3944ec75547c08::t_e2ace75d600b5f 357,377-378,410,425-429,439,458-463,465-472
   s_3944ec75547c08::t_959fb04f2446ff 358-364,464
+  s_3944ec75547c08::t_8e6195ef63c87b 449
 packages/site/assets/native-fragment.ts
   s_3944ec75547c08::t_c1926e24d748d6 1-14
 packages/node/src/web-adapter.ts
@@ -267,6 +287,7 @@ docs/universal-content-authoring-implementation.md
   s_3944ec75547c08::t_18c54d57ecf51a 18,22
   s_3944ec75547c08::t_9af95d47d9f8cc 1-2,4-17,19-21,23,25-38
   s_3944ec75547c08::t_3f67ed65b9c923 39
+  s_3944ec75547c08::t_49dd2d6d7a2682 3,64,76-77
 tests/typed-page-source.test.ts
   s_3944ec75547c08::t_8853a4465e8874 246-247
   s_3944ec75547c08::t_959fb04f2446ff 34,39,41,43-48,53,59,66,71,75-79,165,167,171,184,187,189,191,193,195,213,215,227
@@ -278,15 +299,18 @@ packages/next/src/build.ts
   s_3944ec75547c08::t_4e561889f76f49 28,31
   s_3944ec75547c08::t_6fb470331af001 1,24-25,48-51,58-60,62-63,68-84
   s_3944ec75547c08::t_e04bc1e92948da 7,64,66-67,85
+  s_3944ec75547c08::t_2e376ff36f82d8 6,15-23,26-27,29-30,34-39,61,65,103-105,110
 packages/create/hosts/react/client.mjs
   s_3944ec75547c08::t_57530c6ec1097d 6-7
 packages/core/src/template.ts
   s_3944ec75547c08::t_a632e63773bc8d 32-33,221-225,588
   s_3944ec75547c08::t_dabd69e099bf47 54-56,62-65,69-71,595,625
   s_3944ec75547c08::t_7b949c8eabbb7b 12,57-61,66-68
+  s_3944ec75547c08::t_8a76649a50255b 627
 packages/site/src/web.ts
   s_3944ec75547c08::t_acf32a6686a178 66-68,70
   s_3944ec75547c08::t_e2ace75d600b5f 9
+  s_3944ec75547c08::t_11c6cb73a75c84 102
 packages/site/src/adapter.ts
   s_3944ec75547c08::t_320749d39f8f68 23,30-32,45-47,73,80,540,562,566,569-573,575,577-583,642,703
   s_3944ec75547c08::t_9d9f2610505477 8,22,24-28,33-39,41-44,48-50,52,54-56,59,65-72,74-79,81-82,84-86,335-336,495,516-518,523,676-677,680,682,684-691
@@ -295,12 +319,14 @@ packages/site/src/adapter.ts
   s_3944ec75547c08::t_e172165d4c5c32 29,58,574
 packages/create/hosts/react/tsconfig.json
   s_3944ec75547c08::t_079d95a33a2772 3-6,8-10,12
+  s_3944ec75547c08::t_cc2cdcb9575977 1-2,7,11,13
 packages/create/hosts/react/build.mjs
   s_3944ec75547c08::t_5046c2dbaf4ac1 8-46
   s_3944ec75547c08::t_9663759e2b3074 3,7,47-49
   s_3944ec75547c08::t_57530c6ec1097d 1-2,5
 skills/docs-sdk/references/site.md
   s_3944ec75547c08::t_16c054a05cb7df 5-6,9-10
+  s_3944ec75547c08::t_24dc6fa9007954 7-8
 bun.lock
   s_3944ec75547c08::t_11346bc1c82f68 277
 examples/next/app/[...slug]/page.tsx
@@ -315,12 +341,14 @@ packages/cli/docs/reference/syntax.md
   s_3944ec75547c08::t_dcbfec6829da47 31-34
 packages/cli/docs/site/authoring.md
   s_3944ec75547c08::t_6d3969fd5bc933 3-15,27-61,63-112,114,116,118-119,121-126,129,133
+  s_3944ec75547c08::t_cc2cdcb9575977 62,113,130-131
 packages/cli/llms.txt
   s_3944ec75547c08::t_61901742b728b6 3
 packages/cli/skills/docs-sdk/SKILL.md
   s_3944ec75547c08::t_9029e0c89c8f9b 3,27
 packages/cli/skills/docs-sdk/references/site.md
   s_3944ec75547c08::t_f2237613ee5786 5-6,9-10
+  s_3944ec75547c08::t_cc2cdcb9575977 7-8
 packages/cli/src/navigation-edit.ts
   s_3944ec75547c08::t_6a0d6139c9bfaf 3,20-21,44
 packages/core/src/frontmatter.ts
@@ -331,6 +359,7 @@ packages/create/hosts/next/app/[...slug]/page.js
   s_3944ec75547c08::t_0322cfd51e8d7b 1-13
 packages/create/hosts/next/lib/docs-page.js
   s_3944ec75547c08::t_60e283a9cb9921 5,7
+  s_3944ec75547c08::t_cc2cdcb9575977 1-4,6,8-11
 packages/create/template/package.json
   s_3944ec75547c08::t_f318cee7857d27 11-12,16-23
 packages/create/template/tsconfig.json
@@ -343,6 +372,17 @@ tests/create.test.ts
   s_3944ec75547c08::t_7b07a5cb309a38 16,19-22
 tests/navigation-edit.test.ts
   s_3944ec75547c08::t_655e6f239dcb8b 78-91
+tests/access-site.test.ts
+  s_3944ec75547c08::t_69870627e3dc7a 77-88,91,115-119,121,131-136
+examples/next/lib/docs.ts
+  s_3944ec75547c08::t_df5514c41852bd 4-5,8-11
+  s_3944ec75547c08::t_cc2cdcb9575977 12
+examples/next/content/pages/private/guide/confidential.tsx
+  s_3944ec75547c08::t_df5514c41852bd 1-7
+tests/access-authoring.test.ts
+  s_3944ec75547c08::t_ad966d2567f8dc 4,6,10,147-211
+packages/node/src/web-publication-reader.ts
+  s_3944ec75547c08::t_10a32e2ab10f76 30
 ---
 {
   "schema_version": "authorship/3.0.0",
