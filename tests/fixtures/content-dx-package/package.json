@@ -2,5 +2,8 @@
   "name": "@docs-dx/notes",
   "version": "1.0.0",
   "type": "module",
-  "exports": "./index.mjs"
+  "exports": {
+    "types": "./index.d.ts",
+    "default": "./index.mjs"
+  }
 }

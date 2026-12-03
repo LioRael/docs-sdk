@@ -40,6 +40,15 @@ try {
   const tarballs = new Map(
     packed.map((pkg) => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]),
   )
+  const [fixtureExtension] = Object.values<{ filename: string }>(
+    JSON.parse(
+      run(
+        "npm",
+        ["pack", "--json", "--pack-destination", scratch],
+        join(root, "tests/fixtures/content-dx-package"),
+      ),
+    ),
+  )
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
     await mkdir(project)
@@ -132,6 +141,12 @@ try {
       `,
       )
     }
+    const extensions = join(project, "content/extensions")
+    await mkdir(extensions, { recursive: true })
+    await writeFile(
+      join(extensions, "notes.extension.ts"),
+      'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
+    )
     const guide = join(project, "content/pages/guide")
     await writeFile(
       join(guide, "author.tsx"),
@@ -170,6 +185,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...dependencies.map((name) => tarballs.get(name)!),
+        join(scratch, fixtureExtension!.filename),
       ],
       project,
     )
@@ -179,9 +195,13 @@ try {
       ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])],
       project,
     )
-    assert.ok(build.includes(`"documents": ${framework === "react" ? 4 : 3}`))
+    assert.ok(build.includes(`"documents": ${framework === "react" ? 5 : 4}`))
     if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
+      assert.match(
+        await readFile(join(project, ".next/server/app/guide/release-notes.html"), "utf8"),
+        /Includes the extension.s published release summary/,
+      )
       const native = await readFile(join(project, ".next/server/app/guide/author.html"), "utf8")
       assert.match(native, /data-packed-native="author"/)
       assert.match(native, /id="portable-body"/)
@@ -210,6 +230,9 @@ try {
         for await (const line of createInterface({ input: server.stdout })) {
           const origin = line.match(/http:\/\/localhost:\d+/)?.[0]
           if (!origin) continue
+          const generated = await fetch(origin + "/guide/release-notes/")
+          assert.equal(generated.status, 200)
+          assert.match(await generated.text(), /Includes the extension.s published release summary/)
           const page = await fetch(origin + "/guide/author/")
           assert.equal(page.status, 200)
           const native = await page.text()
@@ -237,7 +260,9 @@ try {
       }
     }
     console.log(
-      "Built the independently installed " + framework + " starter with a native authoring page.",
+      "Built the independently installed " +
+        framework +
+        " starter with native authoring and an installed extension.",
     )
   }
 } finally {
