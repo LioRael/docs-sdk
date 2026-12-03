@@ -15,10 +15,16 @@ export declare const Document: {
         document: Pick<Parts.DocumentDetails, "title">;
         level?: Parts.DocumentHeadingLevel;
     }): import("react").ReactElement<{
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -26,14 +32,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -42,7 +46,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -125,9 +128,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLHeadingElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLHeadingElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLHeadingElement> | undefined;
@@ -300,10 +300,16 @@ export declare const Document: {
     Description({ document, ...props }: import("react").ComponentPropsWithoutRef<"p"> & {
         document: Pick<Parts.DocumentDetails, "description">;
     }): import("react").ReactElement<{
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -311,14 +317,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -327,7 +331,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -410,9 +413,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLParagraphElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLParagraphElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLParagraphElement> | undefined;
@@ -586,10 +586,16 @@ export declare const Document: {
         document: Pick<Parts.DocumentDetails, "meta">;
         render?(key: string, value: unknown): ReactNode;
     }): import("react").DetailedReactHTMLElement<{
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -597,14 +603,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -613,7 +617,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -696,9 +699,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLDListElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLDListElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLDListElement> | undefined;
@@ -874,10 +874,16 @@ export declare const Document: {
         href?(source: import("@docs-sdk-dev/core").Provenance, document: D): string | undefined;
         label?(source: import("@docs-sdk-dev/core").Provenance): string;
     }): import("react").ReactElement<{
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -885,14 +891,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -901,7 +905,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -984,9 +987,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLUListElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLUListElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLUListElement> | undefined;
@@ -1162,10 +1162,16 @@ export declare const Document: {
         format?(date: Date): string;
     }): import("react").DetailedReactHTMLElement<{
         dateTime: string;
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -1173,14 +1179,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -1189,7 +1193,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -1272,9 +1275,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLTimeElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLTimeElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLTimeElement> | undefined;
@@ -1449,10 +1449,17 @@ export declare const Document: {
         href(source: string, document: D): string | undefined;
     }): import("react").DetailedReactHTMLElement<{
         href: string;
+        media?: string | undefined | undefined;
+        title?: string | undefined | undefined;
+        content?: string | undefined | undefined;
+        id?: string | undefined | undefined;
         slot?: string | undefined | undefined;
         style?: import("react").CSSProperties | undefined;
-        title?: string | undefined | undefined;
         key?: import("react").Key | null | undefined;
+        className?: string | undefined | undefined;
+        dangerouslySetInnerHTML?: {
+            __html: string | TrustedHTML;
+        } | undefined | undefined;
         defaultChecked?: boolean | undefined | undefined;
         defaultValue?: string | number | readonly string[] | undefined;
         suppressContentEditableWarning?: boolean | undefined | undefined;
@@ -1460,14 +1467,12 @@ export declare const Document: {
         accessKey?: string | undefined | undefined;
         autoCapitalize?: "off" | "none" | "on" | "sentences" | "words" | "characters" | undefined | (string & {}) | undefined;
         autoFocus?: boolean | undefined | undefined;
-        className?: string | undefined | undefined;
         contentEditable?: (boolean | "true" | "false") | "inherit" | "plaintext-only" | undefined;
         contextMenu?: string | undefined | undefined;
         dir?: string | undefined | undefined;
         draggable?: (boolean | "true" | "false") | undefined;
         enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send" | undefined | undefined;
         hidden?: boolean | undefined | undefined;
-        id?: string | undefined | undefined;
         lang?: string | undefined | undefined;
         nonce?: string | undefined | undefined;
         spellCheck?: (boolean | "true" | "false") | undefined;
@@ -1476,7 +1481,6 @@ export declare const Document: {
         radioGroup?: string | undefined | undefined;
         role?: import("react").AriaRole | undefined;
         about?: string | undefined | undefined;
-        content?: string | undefined | undefined;
         datatype?: string | undefined | undefined;
         inlist?: any;
         prefix?: string | undefined | undefined;
@@ -1559,9 +1563,6 @@ export declare const Document: {
         "aria-valuenow"?: number | undefined | undefined;
         "aria-valuetext"?: string | undefined | undefined;
         children?: ReactNode;
-        dangerouslySetInnerHTML?: {
-            __html: string | TrustedHTML;
-        } | undefined | undefined;
         onCopy?: import("react").ClipboardEventHandler<HTMLAnchorElement> | undefined;
         onCopyCapture?: import("react").ClipboardEventHandler<HTMLAnchorElement> | undefined;
         onCut?: import("react").ClipboardEventHandler<HTMLAnchorElement> | undefined;
@@ -1733,7 +1734,6 @@ export declare const Document: {
         type?: string | undefined | undefined;
         download?: any;
         hrefLang?: string | undefined | undefined;
-        media?: string | undefined | undefined;
         ping?: string | undefined | undefined;
         target?: import("react").HTMLAttributeAnchorTarget | undefined;
         referrerPolicy?: import("react").HTMLAttributeReferrerPolicy | undefined;

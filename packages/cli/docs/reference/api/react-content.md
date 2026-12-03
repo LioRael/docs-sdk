@@ -19,7 +19,7 @@ export declare function Content({ content, document, context, projections, facts
 ### DocumentContent
 
 ```typescript
-export declare function DocumentContent({ document, renderers, locale, profile, surface, resourceBase, nativeBody, section }: {
+export declare function DocumentContent({ document, renderers, locale, profile, surface, resourceBase, nativeBody, section, restricted, previews }: {
     document: Document;
     section?: string;
     renderers?: Renderers;
@@ -28,6 +28,8 @@ export declare function DocumentContent({ document, renderers, locale, profile, 
     surface?: ContentRenderContext["surface"];
     resourceBase?: string;
     nativeBody?: boolean;
+    restricted?: true;
+    previews?: IslandPreviews;
 }): ReactNode;
 ```
 
