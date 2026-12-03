@@ -1,6 +1,6 @@
 import { discoverPages, DocsError } from "@docs-sdk-dev/core"
 import { writeOrder } from "./move.js"
-import { capture, digest, pagesDirectory, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
+import { capture, digest, navigationFiles, pagesDirectory, projectPath } from "@docs-sdk-dev/node/internal/project"
 import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
 export interface NavigationEdit { file: string; pages: string[] }
@@ -17,8 +17,8 @@ async function localNavigation(root: string, { file, pages }: NavigationEdit) {
   return { path, source, snapshot, candidate, candidateRevision: digest(candidate) }
 }
 
-function review(file: string, { source, snapshot, candidate, candidateRevision }: Awaited<ReturnType<typeof localNavigation>>) {
-  const files = snapshotFiles(snapshot)
+async function review(file: string, { source, snapshot, candidate, candidateRevision }: Awaited<ReturnType<typeof localNavigation>>) {
+  const files = await navigationFiles(snapshot)
   const folder = file.slice(0, file.lastIndexOf("/") + 1)
   const order = (inputs: typeof files) => discoverPages(inputs, pagesDirectory).pages
     .filter(page => page.file.startsWith(folder)).map(page => page.file)
@@ -41,7 +41,7 @@ export function applyNavigation(root: string, request: NavigationEdit & { expect
       if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
       throw new DocsError("DOCS_PLAN_STALE", "Project inputs changed after navigation review.")
     }
-    review(request.file, target)
+    await review(request.file, target)
     if (alreadyCurrent) return { status: "already_current", sourceApplied: false }
     await replaceSource(target.path, request.file, target.source.revision, target.candidate)
     return { status: "applied", sourceApplied: true }

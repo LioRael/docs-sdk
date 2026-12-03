@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
-import { execFileSync } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { once } from "node:events"
+import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createProject } from "create-docs-sdk"
@@ -60,12 +62,37 @@ try {
       const source = await readFile(config, "utf8")
       await writeFile(config, source.replace("defineConfig({", 'defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }],'))
     }
+    const guide = join(project, "content/pages/guide")
+    await writeFile(join(guide, "author.tsx"), `
+      import type { NativePageProps } from "@docs-sdk-dev/react"
+      import { content } from "@docs-sdk-dev/core/content"
+      export const meta = { title: "Independent native authoring", description: "A packed web host." }
+      export const body = content.group([content.heading("Portable body"), content.paragraph("Published without a JSX reader.")])
+      export default function Page({ children, document }: NativePageProps) {
+        return <section data-packed-native={document.identity.id}>{children}</section>
+      }
+    `)
+    if (framework === "react") await writeFile(join(guide, "author-interactive.tsx"), `
+      import { useState } from "react"
+      export const interactive = true
+      export const projection = { markdown: "A portable description of the counter." }
+      export default function Counter() {
+        const [count, setCount] = useState(0)
+        return <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
+      }
+    `)
     const dependencies = [...sdk.filter(name => framework === "next" || name !== "next"), "create-docs-sdk"]
     run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...dependencies.map(name => tarballs.get(name)!)], project)
+    run("npm", ["run", "typecheck"], project)
     const build = run("npm", ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])], project)
-    assert.match(build, /"documents": 2/)
+    assert.ok(build.includes(`"documents": ${framework === "react" ? 4 : 3}`))
     if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
+      const native = await readFile(join(project, ".next/server/app/guide/author.html"), "utf8")
+      assert.match(native, /data-packed-native="author"/)
+      assert.match(native, /id="portable-body"/)
+      assert.match(native, /Published without a JSX reader/)
+      assert.match(native, /<title>Independent native authoring<\/title>/)
       assert.match(build, /ƒ \/api\/search/)
       const home = await readFile(join(project, ".next/server/app/index.html"), "utf8")
       assert.match(home, /<title>Introduction<\/title>/)
@@ -74,8 +101,42 @@ try {
       const redirect = redirects.find((entry: { source: string }) => entry.source === "/old-guide")
       assert.equal(redirect?.statusCode, 308)
       assert.equal(redirect?.destination, "/guide/introduction/")
+    } else {
+      const server = spawn(process.execPath, ["server.mjs"], {
+        cwd: project, env: { ...process.env, PORT: "0" }, stdio: ["ignore", "pipe", "inherit"],
+      })
+      const closed = once(server, "close")
+      const timer = setTimeout(() => server.kill(), 30_000)
+      try {
+        let checked = false
+        for await (const line of createInterface({ input: server.stdout })) {
+          const origin = line.match(/http:\/\/localhost:\d+/)?.[0]
+          if (!origin) continue
+          const page = await fetch(origin + "/guide/author/")
+          assert.equal(page.status, 200)
+          const native = await page.text()
+          assert.match(native, /data-packed-native="author"/)
+          assert.match(native, /id="portable-body"/)
+          assert.match(native, /Published without a JSX reader/)
+          assert.doesNotMatch(native, /docs-page-data|\/_docs\/client\.js/)
+          const interactive = await (await fetch(origin + "/guide/author-interactive/")).text()
+          assert.match(interactive, /Packed counter /)
+          const routeChunk = interactive.match(/"nativeChunk":"(\/_docs\/native\/view-\d+\.js)"/)?.[1]
+          assert.ok(routeChunk)
+          assert.doesNotMatch(interactive, /content\/pages\/guide\/author-interactive\.tsx/)
+          assert.equal((await fetch(origin + routeChunk)).status, 200)
+          assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
+          checked = true
+          break
+        }
+        assert.ok(checked, "The independent React host served the native view")
+      } finally {
+        clearTimeout(timer)
+        server.kill()
+        await closed
+      }
     }
-    console.log("Built the independently installed " + framework + " starter.")
+    console.log("Built the independently installed " + framework + " starter with a native authoring page.")
   }
 } finally {
   await rm(scratch, { recursive: true, force: true })

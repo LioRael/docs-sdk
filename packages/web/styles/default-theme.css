@@ -134,9 +134,10 @@ body {
 .layout {
   grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr) var(--docs-layout-outline-width);
 }
-.layout[data-layout="home"] {
+.layout[data-layout="home"], .layout[data-layout="full"] {
   grid-template-columns: var(--docs-layout-sidebar-width) minmax(0, 1fr);
 }
+.layout[data-layout="full"] > main { max-inline-size: none; }
 .ui-sidebar-rail {
   min-inline-size: 0;
   contain: size;

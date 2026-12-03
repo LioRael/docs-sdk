@@ -46,12 +46,13 @@ export async function createProject(target: string, options: { name?: string; ve
     manifest.dependencies = {
       "@docs-sdk-dev/cli": "{{version}}", "@docs-sdk-dev/core": "{{version}}",
       "@docs-sdk-dev/react": "{{version}}", react: "19.3.1", "react-dom": "19.3.1",
-      ...(framework === "next" && { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" }),
+      ...(framework === "next" ? { "@docs-sdk-dev/next": "{{version}}", next: "16.4.6" } : { "@docs-sdk-dev/node": "{{version}}" }),
     }
-    if (framework === "react") manifest.devDependencies = { esbuild: "0.28.2" }
+    manifest.devDependencies = { "@types/node": "22.20.5", "@types/react": "19.3.3", "@types/react-dom": "19.3.0", typescript: "6.0.3",
+      ...(framework === "react" && { esbuild: "0.28.2" }) }
     manifest.scripts = {
-      "prepare-docs": "docs prepare-web", check: "docs check",
-      dev: framework === "next" ? "npm run prepare-docs && next dev" : "npm run build && npm start",
+      "prepare-docs": framework === "next" ? "node prepare.mjs" : "docs prepare-web", check: "docs check", typecheck: "tsc --noEmit",
+      dev: framework === "next" ? "node dev.mjs" : "node server.mjs --dev",
       build: "npm run prepare-docs && node build.mjs",
       start: framework === "next" ? "next start" : "node server.mjs",
     }
@@ -62,7 +63,7 @@ export async function createProject(target: string, options: { name?: string; ve
     await writeFile(join(directory, "AGENTS.md"), "# Documentation\n\nEdit content under `content/pages`. Run `npm run check` and `npm run build` to verify changes. Read the version-matched Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.\n")
     if (framework === "next") {
       const ignore = join(directory, ".gitignore")
-      await writeFile(ignore, (await readFile(ignore, "utf8")) + ".next/\n")
+      await writeFile(ignore, (await readFile(ignore, "utf8")) + ".next/\nnext-env.d.ts\n*.tsbuildinfo\n/app/(docs-sdk-native)/\n")
     }
   }
   const written: string[] = []

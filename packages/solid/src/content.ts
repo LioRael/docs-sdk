@@ -5,6 +5,7 @@ import { Field, FieldLabel, FieldControl } from "@ui-sdk/solid/field"
 import { ContentTabs } from "./choices.js"
 import { CodeBlock } from "./code-block.js"
 
+export { Content, useNativePage, type NativeContent, type NativeContentProps, type NativePageProps } from "./native-page.js"
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
 export * from "./choices.js"
 export { createReferenceBehavior, classifyLink, type ReferenceTarget, type ResolvedReference } from "./reference.js"

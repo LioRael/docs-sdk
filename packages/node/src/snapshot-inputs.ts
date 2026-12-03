@@ -3,7 +3,8 @@ import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
 
 export const inputConfig = "docs.inputs.json"
-export const reservedInputs: ReadonlySet<string> = new Set([".git", ".docs-sdk", ".next", "dist", "node_modules", "test-results", "playwright-report"])
+export const nextNativeRouteGroup = "(docs-sdk-native)"
+export const reservedInputs: ReadonlySet<string> = new Set([".git", ".docs-sdk", ".next", "dist", "node_modules", "test-results", "playwright-report", nextNativeRouteGroup])
 export const lockfiles = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"] as const
 const standard = ["docs.config.ts", "docs.access.ts", "content", "site", "public", "protected-assets", inputConfig, "docs.sources.json", "package.json", ...lockfiles]
 export const ignoredInput = (name: string) => reservedInputs.has(name)

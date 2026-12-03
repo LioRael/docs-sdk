@@ -1,9 +1,9 @@
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
-import { documentRendererProfile } from "@docs-sdk-dev/web/renderers"
+import { documentRendererProfile, nativeViewAnchorContractAttribute } from "@docs-sdk-dev/web/renderers"
+import { checkRenderedContent, checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
-import { checkRenderedContent } from "@docs-sdk-dev/web/content-anchors"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -11,18 +11,18 @@ import { Breadcrumb, Pagination as PageNavigation, NavigationTree, createNavigat
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/core/reader"
-import { renderToString, type JSX } from "@solidjs/web"
-import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
+import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
+import { DocsError, exampleModuleKey, type Artifact, type Document, type Section } from "@docs-sdk-dev/core"
 import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
-import type { SiteRenderTheme } from "@docs-sdk-dev/solid"
+import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
 import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
-import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
+import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
@@ -68,7 +68,7 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
   return localPage({ document, documents, revision, assets, site, renderDefault: () => defaultHtmlPage(...args) })
 }
 
-function defaultHtmlPage(document: Document, documents: Document[], revision: string, assets: { theme?: SiteRenderTheme; script?: string; styles: string[]; diagramScript?: string },
+function defaultHtmlPage(document: Document, documents: Document[], revision: string, assets: SitePageRenderInput["assets"],
   site: SitePageRenderInput["site"]) {
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
@@ -135,7 +135,12 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   // its actions, then its content. Everything it shows is also in the page's Markdown, except the actions' links.
   const profile = documentRendererProfile(document)
   const renderers = themeRenderers(theme, profile)
-  const customLayout = theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
+  const native = auth?.dynamic ? undefined : nativePage(document)
+  const full = native?.view.layout === "full"
+  const bare = native?.view.layout === false
+  const customLayout = native?.view.layout === "custom" ? native.page.Layout
+    : full ? theme.FullLayout
+    : theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
   const home = document.meta?.layout === "home"
   const actions = home && Array.isArray(document.meta?.actions) ? (document.meta.actions as unknown[]).flatMap(item =>
     typeof item === "object" && item !== null && typeof (item as { text?: unknown }).text === "string" && typeof (item as { href?: unknown }).href === "string"
@@ -391,22 +396,20 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {!fumadocs && editionNavigation()}
     {dimensionControls("document-header")}
   </>
-  const content = () => <>
-    {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
-    {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
-    {!customLayout && compactOutline()}
+  const formatArtifact = (artifact: Artifact, section: Pick<Section, "id" | "title">, index: number) => {
+    const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
+    if (body !== artifact.html) checkRenderedContent(artifact, body)
+    const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
+      `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
+    return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table, uiSdk)
+  }
+  const semanticBody = () => <>
     {document.sections.map(section =>
       <section id={section.id} aria-labelledby={section.title ? `${section.id}-heading` : undefined}
         class={fumadocs && section.artifacts.some(artifact => artifact.example) ? "doc-preview" : undefined}>
         {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
         {section.artifacts.map((artifact, index) => <>
-          <div class="prose" data-docs-example-fallback={artifact.example?.variants ? "" : undefined} innerHTML={(() => {
-            const body = renderers ? renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale: lang, surface: "page", profile }, renderers) : artifact.html
-            if (body !== artifact.html) checkRenderedContent(artifact, body)
-            const html = highlightHtml(body.replace(/<details name="user-content-docs-disclosure-(\d+)"/g, (_, group) =>
-              `<details name="docs-disclosure-${section.id}-${index}-${group}"`), renderMath, assets.theme?.code, uiSdk)
-            return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table, uiSdk)
-          })()}></div>
+          <div class="prose" data-docs-example-fallback={artifact.example?.variants ? "" : undefined} innerHTML={formatArtifact(artifact, section, index)}></div>
           {assets.script && artifact.example && <>
             <div class={fumadocs ? "doc-preview-surface" : "example"}
               data-slot={fumadocs ? "docs-preview-surface" : undefined}
@@ -422,6 +425,14 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
           </>}
         </>)}
       </section>)}
+  </>
+  const nativeView = native && renderNativeView(document, native, renderToString(() => <NoHydration>{semanticBody()}</NoHydration>, { noScripts: true }), site.context,
+    state?.resolved ?? document.identity.dimensions, artifact => `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0)}</div>`)
+  const content = () => <>
+    {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
+    {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
+    {!customLayout && !full && compactOutline()}
+    {nativeView ? nativeView.content() : semanticBody()}
     {fumadocs && <div class="source-links fumadocs-source-links">
       {markdownHref && <a href={markdownHref}>{labels.viewAsMarkdown} <span aria-hidden="true">↗</span></a>}
       <a href={agentIndexHref}>{labels.agentIndex} <span aria-hidden="true">↗</span></a>
@@ -449,7 +460,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     "data-docs-edition-manager": document.identity.dimensions.packageManager,
   }
   const article = () => <main id="main" data-docs-page-region="article" {...(!customLayout && articleMetadata)}>
-    {articleHeader()}{content()}{pagination()}
+    {native ? <>{editionNavigation()}{dimensionControls("document-header")}</> : articleHeader()}{content()}{pagination()}
   </main>
   const desktopOutline = () => !home && <Outline {...region}>{uiSdk ? <div class="ui-outline-rail" data-docs-page-region="outline">
     <aside class="outline" data-slot="docs-outline">
@@ -494,10 +505,10 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     </> : <><span>{labels.forAgents}</span>{agentLinks()}</>}
     <div class={uiSdk ? "appearance footer-appearance" : "appearance"} data-docs-appearance hidden />
   </footer></Footer>
-  const Layout = customLayout ?? (uiSdk ? uiSdkTheme.Layout : undefined)
-  const softNavigation = !auth?.dynamic && builtIn && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
+  const Layout = customLayout ?? (!full && uiSdk ? uiSdkTheme.Layout : undefined)
+  const softNavigation = !auth?.dynamic && builtIn && !bare && !customLayout && ![theme.Header, theme.Sidebar, theme.Outline, theme.Footer, theme.ArticleHeader, theme.Pagination].some(Boolean)
   const PageLayout = localLayout ?? DefaultPageLayout
-  const page = renderToString(() => <html lang={lang} data-docs-root="/" data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
+  const page = renderToString(() => <NoHydration><html lang={lang} data-docs-root="/" data-lenso-docs={fumadocs ? "" : undefined} data-docs-appearance-default={appearance}
     data-docs-theme={appearance === "system" ? undefined : appearance} data-docs-preset={assets.theme?.preset}
     data-docs-density={assets.theme?.density} data-docs-contrast={assets.theme?.contrast} data-docs-soft-navigation={softNavigation ? "" : undefined}>
     <head>
@@ -526,6 +537,9 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
       <script innerHTML={appearanceScript}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
+      {native && assets.nativeStyles?.[native.view.module]?.map(style => <link rel="stylesheet" data-docs-native-style href={style} />)}
+      {nativeView && ssr(nativeView.head)}
+      {native?.view.interactive && assets.nativeScript && <link rel="modulepreload" data-docs-native-client href={assets.nativeScript} />}
       {assets.diagramScript && document.sections.some(section => section.artifacts.some(
         artifact => artifact.html.includes('<pre><code class="language-mermaid">'))) &&
         <script defer data-docs-mermaid src={assets.diagramScript}></script>}
@@ -533,14 +547,20 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     </head>
     <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
       <a class={fumadocs ? "skip-link" : "skip"} href="#main">{labels.skipToContent}</a>
-      <PageLayout fumadocs={fumadocs} home={home} header={header} navigation={navigationRegion} mobileOutline={mobileOutline}
-        article={article} desktopOutline={desktopOutline} footer={footer} themeLayout={Layout ? () => <Layout document={{ identity: document.identity, title: document.title, description: document.description, route: document.route, meta: document.meta, template: document.template }}
+      {bare ? <main id="main" {...articleMetadata}>{nativeView?.content()}</main> :
+      <PageLayout fumadocs={fumadocs} home={home} full={full} header={header} navigation={navigationRegion} mobileOutline={mobileOutline}
+        article={article} desktopOutline={full ? () => null : desktopOutline} footer={footer} themeLayout={Layout ? () => <Layout document={{ identity: document.identity, title: document.title, description: document.description, route: document.route, meta: document.meta, template: document.template }}
         siteTitle={site.title} locale={lang} navigation={navigation} regions={{
           header, article, articleHeader, content, pagination, footer, search: customLayout ? searchControl : () => null,
           navigation: customLayout ? () => <Sidebar {...region}><nav data-slot="docs-sidebar" aria-label={labels.documentationNavigation}>{navigationTree(false)}</nav></Sidebar> : navigationRegion,
           outline: customLayout ? () => <Outline {...region}>{outline.length > 0 && <nav data-slot="docs-outline" aria-label={labels.onThisPage} data-docs-toc><ul>{outline.map(item => <li>{outlineLink(item)}</li>)}</ul></nav>}</Outline> : desktopOutline,
-        }} /> : undefined} />
+        }} /> : undefined} />}
     </body>
-  </html>)
+  </html></NoHydration>)
+  if (native) {
+    if (native.view.semantic && !page.includes(nativeViewAnchorContractAttribute + "="))
+      throw new DocsError("DOCS_NATIVE_VIEW_CONTENT", "Render the native view through the layout's article or content region.", { source: native.view.module })
+    checkRenderedDocumentAnchors(page)
+  }
   return "<!doctype html>\n" + page
 }

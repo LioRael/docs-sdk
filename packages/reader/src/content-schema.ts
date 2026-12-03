@@ -277,7 +277,7 @@ function validStructuredBlocks(blocks: unknown): boolean {
 function projectionLoss(value: unknown): value is ProjectionLoss {
   return record(value) && (value.target === "web" || value.target === "markdown")
     && (value.severity === "warning" || value.severity === "info")
-    && ["raw-html", "interactive-example", "mdx-component", "custom-block", "custom-mark", "media-player"].some(kind => kind === value.kind)
+    && ["raw-html", "interactive-example", "mdx-component", "custom-block", "custom-mark", "media-player", "native-view"].some(kind => kind === value.kind)
     && typeof value.source === "string" && typeof value.message === "string"
     && (value.line === undefined || typeof value.line === "number" && Number.isSafeInteger(value.line) && value.line >= 1)
 }

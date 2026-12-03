@@ -25,7 +25,7 @@ export interface Provenance {
  */
 export interface ProjectionLoss {
   target: "web" | "markdown"
-  kind: "raw-html" | "interactive-example" | "mdx-component" | "custom-block" | "custom-mark" | "media-player"
+  kind: "raw-html" | "interactive-example" | "mdx-component" | "custom-block" | "custom-mark" | "media-player" | "native-view"
   severity: "warning" | "info"
   source: string
   line?: number

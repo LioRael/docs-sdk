@@ -17,11 +17,11 @@ export function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & 
   return composeTheme<ReactNode, ReactDocsTheme>(parent, overrides)
 }
 
-export const uiSdkTheme = defineTheme({
-  Layout({ document, regions }) {
-    return createElement(Fragment, null, ...docsPageRegions.before.map(region => regions[region]()),
-      createElement("div", { ...docsChrome.grid, "data-layout": docsLayoutMode(document.meta?.layout === "home") },
-        ...docsPageRegions.grid.map(region => regions[region]())),
-      ...docsPageRegions.after.map(region => regions[region]()))
-  },
-})
+function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
+  return createElement(Fragment, null, ...docsPageRegions.before.map(region => regions[region]()),
+    createElement("div", { ...docsChrome.grid, "data-layout": docsLayoutMode(document.meta?.layout === "home", full) },
+      ...docsPageRegions.grid.map(region => regions[region]())),
+    ...docsPageRegions.after.map(region => regions[region]()))
+}
+
+export const uiSdkTheme = defineTheme({ Layout: props => pageLayout(props), FullLayout: props => pageLayout(props, true) })

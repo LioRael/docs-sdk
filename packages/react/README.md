@@ -6,6 +6,8 @@ In a Node host, pass the incoming request to `openWebPublicationView` from `@doc
 
 Pass safe account and status data through the `DocsPage` access prop or render `DocsAccess` separately. Use `defineTheme` to replace the sign-in, account, denial, locked, or upgrade presentation.
 
+A native View receives `NativePageProps` with its public `document` metadata and compiled semantic `children`. Place the children where the canonical body should appear. Use `Content` for other semantic fragments inside the View. Pass `projections={registry.projections}`, `facts` and `context` to resolve fragments that need them. Start with `docs init guide --framework react` for a complete host with route-scoped publishing and activation.
+
 ## Search
 
 Render `SearchDialog` from `@docs-sdk-dev/react/client` with your search endpoint for a keyboard-accessible dialog. For an inline surface, pass a `search(text, signal)` backend and `navigate(route)` to `SectionSearch`. Both accept `renderInput`, `renderResult`, `renderFooter`, and `groupLabel` from a client component. Set a label and message props when localizing the surface. Compose the headless `Search` parts to supply your own trigger, dialog, or filters.

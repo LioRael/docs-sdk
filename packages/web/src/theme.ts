@@ -38,8 +38,8 @@ export const docsChrome = {
   grid: { className: "layout", "data-docs-layout": "" },
 } as const
 
-export function docsLayoutMode(home: boolean) {
-  return home ? "home" : undefined
+export function docsLayoutMode(home: boolean, full = false) {
+  return full ? "full" : home ? "home" : undefined
 }
 
 export interface DocsLayoutProps<Node> {
@@ -52,5 +52,6 @@ export interface DocsLayoutProps<Node> {
 
 export type NativeDocsTheme<Node> = Partial<Record<RegionName, (props: ThemeRegionProps<Node>) => Node>> & ThemeContent<Node> & {
   Layout?(props: DocsLayoutProps<Node>): Node
+  FullLayout?(props: DocsLayoutProps<Node>): Node
   EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
 } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>

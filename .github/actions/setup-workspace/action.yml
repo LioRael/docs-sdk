@@ -1,0 +1,13 @@
+name: Set up the Docs SDK workspace
+description: Set up Node and Bun and install the locked workspace dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.4
+    - shell: bash
+      run: bun install --frozen-lockfile

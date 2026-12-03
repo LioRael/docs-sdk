@@ -1,4 +1,4 @@
-import { isComposedView, isSourceView, placeSourceViews, viewCollections, viewPage } from "./source-views.js"
+import { isComposedView, isPageView, isSourceView, placeSourceViews, viewCollections, viewPage } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
 import { createRegistry } from "@docs-sdk-dev/core/extensions"
@@ -42,6 +42,7 @@ export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> &
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
   federation?: Awaited<ReturnType<typeof import("./federation.js").discoverFederation>>
   templates?: ReadonlyMap<string, Template<any>>
+  pageViews?: readonly import("./config.js").PageView[]
   prepareSources?(read: ReadSource, entities: readonly EntityInput[], files: readonly string[], inspect?: boolean, reuse?: SourceReuse, extraction?: import("@docs-sdk-dev/core").ExtractionSession, readModule?: SourceContext["readMetadataModule"]): Promise<{ examples: import("@docs-sdk-dev/core").DefinedExample[]; pages: import("@docs-sdk-dev/core").PageInput[]; entities: EntityInput[]; privateFacts: EntityInput[]; assets?: ReadonlyMap<string, Uint8Array>; assetAccess?: ReadonlyMap<string, AccessRules>; navigationViews?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]>["views"] }>
   sourceReceipts?(): readonly import("./source-session.js").SourceLoadReceipt[]
   privateFacts?: readonly EntityInput[]
@@ -79,7 +80,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
   readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
-  let config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) ? { views: [declaration] } : declaration
+  let config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) || isPageView(declaration) ? { views: [declaration] } : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
   if (config.context) {
@@ -141,11 +142,13 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   const views = (config.views ?? []).filter((view): view is import("./config.js").SourceView => "from" in view)
   const viewSources = new Map(views.map(view => [view, entry ?? "docs.config.ts"]))
   const composed = (config.views ?? []).filter(isComposedView).map(view => viewPage(view, entry ?? "docs.config.ts"))
+  const pageViews = (config.views ?? []).filter(isPageView)
   for (const path of extensions) {
     const value = (await importFile(path)).default
     if (path.startsWith("content/views/")) {
       if (isComposedView(value)) { composed.push(viewPage(value, path)); continue }
-      if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed view.", { source: path })
+      if (isPageView(value)) { pageViews.push(value); continue }
+      if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed, composed or native page view.", { source: path })
       views.push(value)
       viewSources.set(value,path)
       continue
@@ -236,7 +239,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return groups
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
-  return { ...config, ...(dimensionDeclarations.length && {dimensionDeclarations}), pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
+  return { ...config, ...(dimensionDeclarations.length && {dimensionDeclarations}), ...(pageViews.length && { pageViews }), pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
     ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
     templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
     sourceReceipts: () => prepared?.session.receipts ?? [],

@@ -1,5 +1,5 @@
 import { DocsError } from "./model.js"
-import { contentPageFields, pageFields, parsePageFrontmatter } from "./pages.js"
+import { contentPageFields, pageFields, parsePageFrontmatter, type AuthoredPageData } from "./pages.js"
 
 /**
  * The Standard Schema interface (standardschema.dev) that Zod, Valibot, ArkType and others implement. Docs SDK depends
@@ -30,12 +30,12 @@ const key = (segment: PropertyKey | { key: PropertyKey }) => typeof segment === 
  * defaults and transforms apply. Fields Docs SDK reads (title, description, order, …) keep their own checks and values;
  * a schema may still require or constrain them. Issues fail with `DOCS_PAGE_INVALID`, naming the field and its line.
  */
-export async function validateFrontmatter(schema: FrontmatterSchema, page: FrontmatterTarget, text: string) {
+export async function validateFrontmatter(schema: FrontmatterSchema, page: FrontmatterTarget, text: string, authored?: AuthoredPageData, json = page.file.endsWith(".doc.json")) {
   const selected = typeof schema === "function" ? schema(page) : schema
   if (selected === undefined) return undefined
   if (typeof selected?.["~standard"]?.validate !== "function")
     throw new DocsError("DOCS_PROJECT_INVALID", "frontmatter is a Standard Schema, such as a Zod or Valibot object, or a function returning one.", { field: "frontmatter" })
-  const { values, line } = page.file.endsWith(".doc.json") ? { values: contentPageFields(text, page.file), line: () => 1 } : parsePageFrontmatter(text.split("\n"), page.file)
+  const { values, line } = authored ? { values: authored.fields, line: authored.line ?? (() => 1) } : json ? { values: contentPageFields(text, page.file), line: () => 1 } : parsePageFrontmatter(text.split("\n"), page.file)
   const result = await selected["~standard"].validate(values)
   if (result.issues) {
     const [first] = result.issues

@@ -62,18 +62,28 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
   expect(Object.keys(manifest.routes).some(path => path.includes("private"))).toBe(false)
-  const client = await readFile(join(app, ".next/server/app/[[...slug]]/page_client-reference-manifest.js"), "utf8")
+  const client = await readFile(join(app, ".next/server/app/[...slug]/page_client-reference-manifest.js"), "utf8")
   expect(client).toContain("/react/dist/copy.js")
   expect(client).not.toMatch(/packages\/(react\/dist\/content|next\/dist\/server|node\/dist\/project)\.js/)
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
   expect(staticHtml).not.toContain("data-docs-anchor-contract=")
+  const scripts = [...staticHtml.matchAll(/<script[^>]+src="\/_next\/(static\/[^"?]+\.js)"/g)].map(match => match[1]!)
+  expect(scripts.length).toBeGreaterThan(0)
+  for (const path of new Set(scripts)) {
+    const script = await readFile(join(app, ".next", path), "utf8")
+    expect(script).not.toContain("Next author count")
+  }
+  const publicData = await readFile(join(app, ".docs-sdk/next-publication.json"), "utf8")
+  expect(publicData).not.toMatch(/Confidential release marker|Internal release|confidential\.tsx|protectedNativeModules/)
+  const generatedRoutes = await readdir(join(app, "app/(docs-sdk-native)"), { recursive: true })
+  expect(generatedRoutes.some(path => path.includes("confidential"))).toBe(false)
   for (const relative of [".next/static", ".next/server/app"]) {
     const files = await readdir(join(app, relative), { recursive: true, withFileTypes: true })
     for (const file of files.filter(item => item.isFile() && (relative.endsWith("/static") || /\.(?:rsc|html)$/.test(item.name)))) {
       const built = await readFile(join(file.parentPath, file.name), "utf8")
-      expect(built).not.toMatch(/Confidential release marker|Sandstone code name|Glacier code name|Canary readiness checklist/)
+      expect(built).not.toMatch(/Confidential release marker|data-private-author-view|Sandstone code name|Glacier code name|Canary readiness checklist/)
     }
   }
   const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
@@ -108,7 +118,13 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   expect(denied.status()).toBe(404)
   expect(permitted.status()).toBe(200)
   expect(permitted.headers()["cache-control"]).toContain("no-store")
-  expect(await permitted.text()).toContain(privateText)
+  const privateHtml = await permitted.text()
+  expect(privateHtml).toContain(privateText)
+  expect(privateHtml).toContain("data-private-author-view")
+  expect((await request.get(origin + "/api/markdown/private/guide/confidential")).status()).toBe(404)
+  const privateMarkdown = await request.get(origin + "/api/markdown/private/guide/confidential", caller)
+  expect(privateMarkdown.headers()["cache-control"]).toBe("private, no-store")
+  expect(await privateMarkdown.text()).toContain(privateText)
   expect(await (await request.get(privateUrl)).text()).not.toContain(privateText)
   expect((await request.get(origin + "/api/markdown/guide/confidential")).status()).toBe(404)
   expect(await (await request.get(origin + "/api/search?q=confidential")).json()).toEqual([])
@@ -180,6 +196,45 @@ test("Next enforces document, block, tenant and asset access across request endp
   } finally {
     await writeFile(join(scratch, "sessions.json"), JSON.stringify(sessions))
   }
+})
+
+test("native RSC, client-authored pages and custom layouts share published semantics", async ({ page, browser, request }) => {
+  const prerender = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
+  expect(prerender.routes["/guide/native-author"].initialRevalidateSeconds).toBe(60)
+  expect(prerender.routes["/guide/native-client"].initialRevalidateSeconds).toBe(60)
+  const noScript = await browser.newContext({ javaScriptEnabled: false })
+  try {
+    const document = await noScript.newPage()
+    await document.goto(origin + "/guide/native-author")
+    await expect(document).toHaveTitle("Next native authoring")
+    await expect(document.getByText("Compiled on the server")).toBeVisible()
+    await expect(document.locator("h2#portable-setup")).toHaveText("Portable setup")
+    await expect(document.getByText("Extra presentation notes.")).toBeVisible()
+    await expect(document.locator("nav").getByRole("link", { name: "Portable setup", exact: true })).toHaveAttribute("href", "#portable-setup")
+  } finally { await noScript.close() }
+
+  await page.goto(origin + "/guide/native-author")
+  const button = page.getByRole("button", { name: "Next author count 0" })
+  await expect(button).toHaveAttribute("data-context-ready", "true")
+  await button.click()
+  await expect(page.getByRole("button", { name: "Next author count 1" })).toBeVisible()
+  await page.getByRole("navigation", { name: "Documentation", exact: true }).getByRole("link", { name: "Getting started", exact: true }).click()
+  await expect(page.locator("html")).not.toHaveAttribute("data-author-counter", "mounted")
+
+  await page.goto(origin + "/guide/native-client")
+  await expect(page.locator("h2#client-portable-body")).toHaveText("Client portable body")
+  await page.getByRole("button", { name: "Next author count 0" }).click()
+  await expect(page.getByRole("button", { name: "Next author count 1" })).toBeVisible()
+  await page.goto(origin + "/guide/native-layout")
+  await expect(page.locator("[data-custom-view-layout]").getByRole("heading", { name: "Custom author layout" })).toBeVisible()
+
+  const markdown = await (await request.get(origin + "/api/markdown/guide/native-author")).text()
+  expect(markdown).toContain("## Portable setup")
+  expect(markdown).not.toContain("Extra presentation notes")
+  const fallback = await (await request.get(origin + "/api/markdown/guide/native-layout")).text()
+  expect(fallback).toContain("portable reading alternative")
+  const result = await (await request.get(origin + "/api/search?q=universal%20authoring%20fixture")).json()
+  expect(result.some((hit: { route: string }) => hit.route.split("#")[0] === "/guide/native-author/")).toBe(true)
 })
 
 test("the shared Copy primitive and UI SDK command palette work from the keyboard", async ({ page }) => {

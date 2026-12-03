@@ -2,7 +2,8 @@ import { Children, cloneElement, createElement, Fragment, isValidElement, type R
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
 import type { Artifact, ContentScope, Context, Document, ExampleVariant, RenderSegment } from "@docs-sdk-dev/core"
-import { anchorContractAttribute, artifactAnchors, referenceFragment, rendererFor, type ContentRenderContext, type ContentRenderer, type ContentRenderers } from "@docs-sdk-dev/web/renderers"
+import { composeContent, projectContent, type ContentBlock, type ContentTree } from "@docs-sdk-dev/core/content"
+import { anchorContractAttribute, artifactAnchors, mergeRenderers, nativeBodyAttribute, referenceFragment, rendererFor, type ContentRenderContext, type ContentRenderer, type ContentRenderers } from "@docs-sdk-dev/web/renderers"
 import { codeCopyPlacement, codeCopyText, codeFrameAttribute, defaultCodeLineNumbers, isPlainCode } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
@@ -172,19 +173,46 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
   return fragment && reference ? reference({ node: fragment, context, children, renderDefault: () => children }) : children
 }
 
-export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase }: {
-  document: Document; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string
+function contentArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers?: Renderers, resourceBase?: string, key?: number) {
+  const body = renderArtifact(artifact, context, renderers, resourceBase)
+  return body === undefined
+    ? createElement("div", { key, className: "prose", dangerouslySetInnerHTML: { __html: artifact.html } })
+    : createElement("div", { key, className: "prose" }, body)
+}
+
+export interface ContentProps {
+  content: ContentTree | ContentBlock | readonly ContentBlock[]
+  document?: ContentRenderContext["document"]
+  context?: Context
+  projections?: Parameters<typeof composeContent>[3]
+  facts?: Parameters<typeof composeContent>[4]
+  renderers?: Renderers
+  profile?: string
+  source?: string
+}
+
+/** Render a semantic fragment in a React view. Native page children already carry the compiled document body. */
+export function Content({ content, document = { identity: { scope: "", id: "content", dimensions: {} }, route: "/", title: "Content" },
+  context = document.identity.dimensions, projections, facts, renderers, profile, source = "content" }: ContentProps) {
+  const origin = { kind: "placement" as const, placement: source }
+  const tree = "schemaVersion" in content ? content : { schemaVersion: 1 as const,
+    blocks: Array.isArray(content) ? content : [content as ContentBlock] }
+  const composed = composeContent(tree, origin, context, projections, facts)
+  const artifact = projectContent(composed.content, { source, origin, renderPlan: true })
+  return contentArtifact(artifact, { document, section: { id: "body" }, source: { source },
+    locale: context.locale ?? "en", surface: "page", profile }, mergeRenderers(defaultRenderers, renderers))
+}
+
+export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase, nativeBody }: {
+  document: Document; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string; nativeBody?: boolean
 }): ReactNode {
   const custom = renderers && Object.entries(renderers).some(([kind, renderer]) => renderer && renderer !== defaultRenderers[kind as keyof Renderers])
-  return document.sections.map(section => createElement("section", { key: section.id, id: section.id,
+  const sections = document.sections.map(section => createElement("section", { key: section.id, id: section.id,
     ...(custom && { [anchorContractAttribute]: JSON.stringify([[section.id], ...(section.title ? [[section.id + "-heading"]] : []),
       ...section.artifacts.flatMap(artifact => artifactAnchors(artifact).map(id => [id, artifact.provenance[0]?.source]))]) }),
     "aria-labelledby": section.title ? section.id + "-heading" : undefined },
   section.title && createElement("h2", { id: section.id + "-heading" }, section.title),
-  ...section.artifacts.map((artifact, key) => {
-    const body = renderArtifact(artifact, { document, section, source: artifact.provenance[0], locale, surface, profile }, renderers, resourceBase)
-    return body === undefined
-      ? createElement("div", { key, className: "prose", dangerouslySetInnerHTML: { __html: artifact.html } })
-      : createElement("div", { key, className: "prose" }, body)
-  })))
+  ...section.artifacts.map((artifact, key) => contentArtifact(artifact,
+    { document, section, source: artifact.provenance[0], locale, surface, profile }, renderers, resourceBase, key))))
+  return nativeBody ? createElement("div", { [nativeBodyAttribute]: "" }, sections) : sections
 }
