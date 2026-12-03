@@ -1,0 +1,19 @@
+scripts/test-framework-pack.ts
+  s_4fd0a46bf14a7f::t_77f2e23cacdaf0 21-36,45,69-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b216357d9515ba36742ad28c05a4524d74e4c2d",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
