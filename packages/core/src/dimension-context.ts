@@ -19,12 +19,13 @@ export function dimensionContext(
     id: axis.name,
     values: axis.values,
     default: axis.default ?? axis.values[0]!,
-    url: false,
+    url: axis.kind === "preference" ? axis.url !== false : false,
   }))
   const tabs = host?.grants.Tabs
   return {
     ...host,
     keys: [...(host?.keys ?? []), ...keys],
+    dimensionKeys: [...(host?.dimensionKeys ?? []), ...keys.map((key) => key.id)],
     grants: {
       ...host?.grants,
       Tabs: {
@@ -65,13 +66,19 @@ export function scopedContext(
   }
   if (!contract) return contract
   return {
+    ...contract,
+    ...(contract.dimensionKeys && {
+      dimensionKeys: contract.dimensionKeys.filter((id) => !Object.hasOwn(scope.values, id)),
+    }),
     ...(locked.size && { locked: [...locked] }),
     keys: contract.keys.map((key) =>
       Object.hasOwn(scope.values, key.id)
         ? {
             ...key,
             default: scope.values[key.id]!,
-            ...(locked.has(key.id) && { url: false, writable: false, persistence: undefined }),
+            url: false,
+            persistence: undefined,
+            ...(locked.has(key.id) && { writable: false }),
           }
         : key,
     ),

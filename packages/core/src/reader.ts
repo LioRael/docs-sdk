@@ -5,6 +5,8 @@ export {
   createSemanticReader,
   decodeSemanticShard,
   type Resolution,
+  type RegisteredDimension,
+  dimensionPersistenceBinding,
   type ExternalReference,
   type TraceOptions,
   type TraceStep,

@@ -127,6 +127,10 @@ export interface DocsConfig {
    */
   site?: {
     context?: import("@docs-sdk-dev/core/context").PublishedContext
+    /** Stable project identity used for reading preferences across base path changes. */
+    persistenceId?: string
+    /** Import origin-wide legacy Context keys on a dedicated project origin. */
+    migrateLegacyContext?: boolean
     theme?: ThemeConfig
     url?: string
     title?: string

@@ -206,6 +206,8 @@ async function compilePublication(
     ]),
   )
   const presentation: AccessPresentation = {
+    persistenceId: definition.site?.persistenceId,
+    migrateLegacyContext: definition.site?.migrateLegacyContext,
     searchCode: definition.site?.searchCode,
     outline: definition.site?.outline,
     outlineViews: definition.outlineViews,
@@ -294,6 +296,8 @@ function ordinaryWebPublication(
     ]),
   )
   const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
+  if (definition.site?.persistenceId) manifest.persistenceId = definition.site.persistenceId
+  if (definition.site?.migrateLegacyContext) manifest.migrateLegacyContext = true
   const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline

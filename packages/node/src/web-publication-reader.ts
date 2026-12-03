@@ -105,6 +105,8 @@ export type AccessPresentation = {
   preferences?: Manifest["preferences"]
   dimensions?: readonly string[]
   basePath?: string
+  persistenceId?: string
+  migrateLegacyContext?: boolean
 }
 
 export function publicationContexts(
@@ -138,6 +140,7 @@ export function publicationContexts(
         id,
         default: choice.default ?? choice.values[0]!,
         values: choice.values,
+        url: true,
       }))
       const names = additions.map((key) => key.id)
       const tabs = contract?.grants.Tabs
@@ -156,15 +159,6 @@ export function publicationContexts(
     } else if (contract) contexts[document.key] = contract
     const page = contexts[document.key]
     if (!page) continue
-    const preferenceIDs = new Set(
-      axes.filter((axis) => axis.kind === "preference").map((axis) => axis.name),
-    )
-    contexts[document.key] = {
-      ...page,
-      keys: page.keys.map((key) =>
-        preferenceIDs.has(key.id) && !page.locked?.includes(key.id) ? { ...key, url: true } : key,
-      ),
-    }
   }
   return contexts
 }
@@ -194,6 +188,8 @@ export function createWebPublicationView(
   if (presentation.outline) manifest.outlineView = presentation.outline
   if (presentation.outlineViews) manifest.outlineViews = presentation.outlineViews
   if (presentation.basePath) manifest.basePath = presentation.basePath
+  if (presentation.persistenceId) manifest.persistenceId = presentation.persistenceId
+  if (presentation.migrateLegacyContext) manifest.migrateLegacyContext = true
   const search = indexSearchRecords(searchRecords(documents, presentation.searchCode))
   const registry = view.relationTypes && {
     entities: new Map(),
