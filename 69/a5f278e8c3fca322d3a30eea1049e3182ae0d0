@@ -1,0 +1,37 @@
+tests/operations.test.ts
+  s_3431c88dbb6dee::t_5f583e2ec80285 188-191
+packages/cli/src/commands.ts
+  s_3431c88dbb6dee::t_9489997c873001 541-542,557
+  s_3431c88dbb6dee::t_b2f82067601e77 61,538-540
+tests/impact-fallback.test.ts
+  s_3431c88dbb6dee::t_5f583e2ec80285 26,32
+packages/core/package.json
+  s_3431c88dbb6dee::t_9489997c873001 20-21,287-294
+  s_3431c88dbb6dee::t_752856e83414ac 295-296
+packages/cli/src/cli.ts
+  s_3431c88dbb6dee::t_9489997c873001 238-278,300-301
+  s_3431c88dbb6dee::t_0309c1365598d0 4,228,232-233,279-299,332,363-368
+packages/node/src/project.ts
+  s_3431c88dbb6dee::t_5f583e2ec80285 390,392-394,782-785,1318,1324
+  s_3431c88dbb6dee::t_4b1766aee35b97 1328,1335
+packages/core/src/pages.ts
+  s_3431c88dbb6dee::t_2acf7d8c197fdf 753-758
+tests/commands.test.ts
+  s_3431c88dbb6dee::t_94017d37684202 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69a5f278e8c3fca322d3a30eea1049e3182ae0d0",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
