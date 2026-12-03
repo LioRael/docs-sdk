@@ -1,0 +1,19 @@
+docs/island-resource-benchmark.md
+  s_073428fbf9a09a::t_befa3f92648077 104-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be5a48b72e230b6abe01483fd60e17f35cab8e0f",
+  "prompts": {},
+  "sessions": {
+    "s_073428fbf9a09a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-2a0f-7ef1-9b68-f4cee6aa468f",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
