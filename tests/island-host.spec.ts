@@ -74,3 +74,63 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
   } finally {await server.close(); await rm(root,{recursive:true,force:true})}
 })
+
+test("resource-only intent preloads the closure once without evaluation or activation", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/island-preload-"))
+  const server = await createServer({root, configFile:false, server:{host:"127.0.0.1", port:0}, logLevel:"error"})
+  try {
+    await Promise.all([
+      writeFile(resolve(root, "index.html"), `<!doctype html><title>Resource scheduling</title>
+        <section id="first" tabindex="0" data-docs-component="Example" data-docs-island data-docs-activation="manual">First fallback</section>
+        <section id="second" tabindex="0" data-docs-component="Example" data-docs-island data-docs-activation="manual">Second fallback</section>
+        <section id="none" tabindex="0" data-docs-component="Disabled" data-docs-island data-docs-preload="none" data-docs-activation="manual">Disabled fallback</section>
+        <button id="activate">Activate</button><script type="module" src="/host.js"></script>`),
+      writeFile(resolve(root, "host.js"), `
+        import { mountContentIslands } from "@docs-sdk-dev/web/islands"
+        const resource = (href, kind = "module") => ({ href, kind, bytes: 256 })
+        const entry = Object.assign(() => import("/entry.js").then(module => module.mount), {
+          resources: { revision: "revision", files: [resource("/dependency.js"), resource("/entry.js"), resource("/example.css", "style")] }
+        })
+        const disabled = Object.assign(() => Promise.reject(Error("unexpected activation")), {
+          resources: { revision: "revision", files: [resource("/disabled.js")] }
+        })
+        const controller = new AbortController()
+        window.events = []
+        const controls = mountContentIslands(document, { Example: entry, Disabled: disabled }, {
+          signal: controller.signal, onPreload: event => window.events.push(event)
+        }, () => () => {})
+        document.querySelector("#activate").onclick = () => controls.activate(document.querySelector("#first"))
+        document.documentElement.dataset.ready = ""
+      `),
+      writeFile(resolve(root, "entry.js"), `import { text } from "/dependency.js"
+        window.evaluated = (window.evaluated || 0) + 1
+        export function mount({host}) { host.textContent = text; return () => {} }`),
+      writeFile(resolve(root, "dependency.js"), 'export const text = "Island mounted"'),
+      writeFile(resolve(root, "example.css"), 'section { color: rgb(255, 0, 0) }'),
+      writeFile(resolve(root, "disabled.js"), 'throw new Error("unexpected import")'),
+    ])
+    await server.listen()
+    const requests: string[] = []
+    page.on("request", request => requests.push(new URL(request.url()).pathname))
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await expect(page.locator("[data-ready]")).toHaveCount(1)
+    await page.locator("#none").focus()
+    await page.locator("#first").focus()
+    await expect.poll(() => requests.filter(url => ["/entry.js", "/dependency.js", "/example.css"].includes(url)).sort())
+      .toEqual(["/dependency.js", "/entry.js", "/example.css"])
+    await page.locator("#second").hover()
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, "events").some((event: {status: string}) => event.status === "reused"))).toBe(true)
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBeUndefined()
+    await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+    await expect(page.locator("#first")).not.toHaveCSS("color", "rgb(255, 0, 0)")
+    expect(requests).not.toContain("/disabled.js")
+    await page.locator("#activate").click()
+    await expect(page.locator("#first")).toHaveText("Island mounted")
+    await expect(page.locator("#second")).toHaveText("Second fallback")
+    expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
+  } finally {
+    await server.close()
+    await rm(root, {recursive:true, force:true})
+  }
+})
