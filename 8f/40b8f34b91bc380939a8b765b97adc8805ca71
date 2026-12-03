@@ -1,0 +1,193 @@
+packages/site/assets/render.tsx
+  s_4fd0a46bf14a7f::t_b42e88b40143b5 448
+  s_4fd0a46bf14a7f::t_48019e2efc4a35 1,161-162,395,397,418,439-442,541-545
+packages/solid/src/navigation.ts
+  s_4fd0a46bf14a7f::t_b42e88b40143b5 55-56
+  s_4fd0a46bf14a7f::t_8e23f76efbcc3a 57
+.changeset/island-resource-scheduling.md
+  s_4fd0a46bf14a7f::t_8155f6bc4158e8 1-9
+apps/web/content/examples/storage-estimate.component.ts
+  s_4fd0a46bf14a7f::t_a8511acf27d62d 1-10
+apps/web/content/examples/storage-estimate.tsx
+  s_4fd0a46bf14a7f::t_7c0963ef053252 1-10
+apps/web/content/pages/framework/rendering.mdx
+  s_4fd0a46bf14a7f::t_72feb6400cee84 88,90,92-103,107,115-116,122-139
+apps/web/docs.config.ts
+  s_4fd0a46bf14a7f::t_f53fd792919761 3,15
+docs/island-resource-benchmark.md
+  s_4fd0a46bf14a7f::t_6b51eec7254078 1-133
+docs/island-resource-implementation.md
+  s_4fd0a46bf14a7f::t_f319364733584a 1-28
+examples/next/app/api/island-preloads/[...slug]/route.ts
+  s_4fd0a46bf14a7f::t_500cab53f642f7 1-7
+examples/next/content/pages/guide/profile-variants.mdx
+  s_4fd0a46bf14a7f::t_f929924cd1e0c8 1-8
+examples/next/content/pages/guide/profiles.mdx
+  s_4fd0a46bf14a7f::t_35e82f1c24d4e7 1-4,7,9,11
+examples/next/content/pages/guide/start.md
+  s_4fd0a46bf14a7f::t_865aa9595a2c0b 2
+examples/next/docs.config.ts
+  s_4fd0a46bf14a7f::t_0236a4aa60ea8c 12
+examples/next/lib/docs-page.tsx
+  s_4fd0a46bf14a7f::t_60d825bd87554d 4-6,9,18-26,32,34,40
+examples/next/lib/preview.tsx
+  s_4fd0a46bf14a7f::t_d94ff1b32b22a6 6-7,17,24-30
+examples/next/site/vue-preview.ts
+  s_4fd0a46bf14a7f::t_3e013db8bca479 1
+packages/cli/docs/framework/rendering.md
+  s_4fd0a46bf14a7f::t_5e3943fd12a65c 84,86,88-99,103,111-112,118-135
+packages/cli/skills/docs-sdk/SKILL.md
+  s_4fd0a46bf14a7f::t_7d2417ff3e69f4 23
+packages/cli/skills/docs-sdk/references/islands.md
+  s_4fd0a46bf14a7f::t_92aa7fe5b04aad 1-9
+packages/core/src/components.ts
+  s_4fd0a46bf14a7f::t_1c75fdcc87baab 2,52-53,109-110
+packages/core/src/markdown.ts
+  s_4fd0a46bf14a7f::t_ac30813376210c 2,18,21,29,106,115,147-148,678,1264,1266-1271
+packages/core/src/model.ts
+  s_4fd0a46bf14a7f::t_52f593ea01a646 41-62,65,68,198-199
+packages/core/src/resource-build.ts
+  s_4fd0a46bf14a7f::t_6360dc06a040c7 1,17,21-22,83-84,90-91
+packages/core/src/source-reference.ts
+  s_4fd0a46bf14a7f::t_c565ab011ded4e 6-8,104,112,115-117,123,151
+packages/create/hosts/next/app/api/island-preloads/[...slug]/route.js
+  s_4fd0a46bf14a7f::t_3c064c5e7ab3f1 1-7
+packages/create/hosts/next/lib/docs-page.js
+  s_4fd0a46bf14a7f::t_1c08f92eefe6ff 2,10
+packages/next/README.md
+  s_4fd0a46bf14a7f::t_fef60cf90935cb 44-49
+packages/next/package.json
+  s_4fd0a46bf14a7f::t_121d50dfeb9fdb 28-31
+packages/next/src/build-profile.ts
+  s_4fd0a46bf14a7f::t_9cd3ed92c41440 68-80,82-84,87,90
+packages/next/src/client.ts
+  s_4fd0a46bf14a7f::t_bbd208c49dad18 1-40
+packages/next/src/server.ts
+  s_4fd0a46bf14a7f::t_962f957f99b618 13-15,224-233
+packages/node/src/project.ts
+  s_4fd0a46bf14a7f::t_75bf333286bb4f 556,560-569
+packages/node/src/web-adapter.ts
+  s_4fd0a46bf14a7f::t_f1a4746463c167 1,13,29
+packages/react/README.md
+  s_4fd0a46bf14a7f::t_2f3b6957d25521 26-31
+packages/react/src/client.ts
+  s_4fd0a46bf14a7f::t_ddc2e744f9e7b8 11,22
+packages/react/src/content.ts
+  s_4fd0a46bf14a7f::t_83cb6f3bc3ef51 1,16-17,25-35,94-98,119,123-124,140,165,202-217,219,226,234-235,264-265,275
+packages/react/src/context.ts
+  s_4fd0a46bf14a7f::t_5f31f4c5bce120 8,15,54,57,64-66,71-75
+packages/react/src/island-effects.ts
+  s_4fd0a46bf14a7f::t_98bdcfa13006d6 6,11-12,14-22
+packages/react/src/island-head.ts
+  s_4fd0a46bf14a7f::t_9b6b66b699d5a2 1-14
+packages/react/src/island-resources.ts
+  s_4fd0a46bf14a7f::t_9cf65211c0a7ea 1-12
+packages/react/src/playground.ts
+  s_4fd0a46bf14a7f::t_44d5f048541adb 3,10,13,20-21,28-29,34,43-61,76
+packages/react/src/resource-preview.ts
+  s_4fd0a46bf14a7f::t_f9d965dc8cfa67 4,6-7,12,17,20-21,35,41-43,45,54
+packages/react/src/server.ts
+  s_4fd0a46bf14a7f::t_4487b34e030b2c 1,11,16,21,64,69,98,141-145
+packages/site/README.md
+  s_4fd0a46bf14a7f::t_1c8fb4ce964047 12-17
+packages/site/assets/client.tsx
+  s_4fd0a46bf14a7f::t_980aed062b8d94 2,6-7,40-44,71-100,102-103,105,120
+packages/site/assets/components.tsx
+  s_4fd0a46bf14a7f::t_2e1392b9597806 5,39-47
+packages/site/assets/examples.tsx
+  s_4fd0a46bf14a7f::t_4d42843de2516a 13,15,135,140,145,157,194,223-224,232,236,261-276,279
+packages/site/assets/island-plan.ts
+  s_4fd0a46bf14a7f::t_1b3f002e71dd61 1-102
+packages/site/assets/routes.ts
+  s_4fd0a46bf14a7f::t_5562cf021b2680 8
+packages/site/assets/virtual.d.ts
+  s_4fd0a46bf14a7f::t_b8d382dd900c1d 22-26
+packages/site/src/adapter.ts
+  s_4fd0a46bf14a7f::t_79179d606fb444 15-16,279,293-297,501,572,602,609-613,713-718,720-746
+packages/site/src/build-profile.ts
+  s_4fd0a46bf14a7f::t_e65da14127c3a5 5,46-47,53-57,60-64
+packages/site/src/chunk-closure.ts
+  s_4fd0a46bf14a7f::t_2a8b6ce0d45000 1-24
+packages/site/src/dev-inspector.ts
+  s_4fd0a46bf14a7f::t_62ebecc3d8c155 1,3,14-70,119,136
+packages/site/src/server-renderer.ts
+  s_4fd0a46bf14a7f::t_e447832d141bbe 127,129
+packages/site/src/site-server.ts
+  s_4fd0a46bf14a7f::t_cba2cbe1171300 44,49
+packages/site/src/web.ts
+  s_4fd0a46bf14a7f::t_f6a79dcb81e516 46-47,69,100
+packages/solid/src/render.ts
+  s_4fd0a46bf14a7f::t_f4274f420841cc 1,10-11,16-31,37-38,40,46-49,66
+packages/solid/src/theme.ts
+  s_4fd0a46bf14a7f::t_872ca7162855fd 13-16
+packages/web/package.json
+  s_4fd0a46bf14a7f::t_64f4806ea862ec 60-63,68-71
+packages/web/src/content-anchors.ts
+  s_4fd0a46bf14a7f::t_f1c76454f24bda 87
+packages/web/src/island-adapter.ts
+  s_4fd0a46bf14a7f::t_98e5924a3a08e4 26-28,35,40-62
+packages/web/src/island-plan.ts
+  s_4fd0a46bf14a7f::t_aa48541811bf0c 1-28
+packages/web/src/island-preload.ts
+  s_4fd0a46bf14a7f::t_d82703a51efa08 1-227
+packages/web/src/island-preview.ts
+  s_4fd0a46bf14a7f::t_81e4856fba344a 1-49
+packages/web/src/islands.ts
+  s_4fd0a46bf14a7f::t_f53f2a761bf4f6 1,4-6,10,19,21-26,38-41,44-46,63-65,76-112,115,117-118,122-127,130-139,143-147,152,155,161-162,164,166-170,172,179-181,184-188,194-203
+packages/web/src/resource-preview.ts
+  s_4fd0a46bf14a7f::t_667c5b6725b940 1-3,6-86,89,97,113-115
+scripts/bench-island-resources.mjs
+  s_4fd0a46bf14a7f::t_65366c733dbf15 1-239
+scripts/bench-static-server.mjs
+  s_4fd0a46bf14a7f::t_6b8f1bf487f7f6 11,36
+scripts/prepare-island-benchmark.mjs
+  s_4fd0a46bf14a7f::t_da03ad26eda550 1-57
+scripts/prepare-react-island-benchmark.mjs
+  s_4fd0a46bf14a7f::t_49ab433e204106 1-62
+scripts/summarize-island-benchmark.mjs
+  s_4fd0a46bf14a7f::t_2cb7315c07488d 1-36
+scripts/test-framework-pack.ts
+  s_4fd0a46bf14a7f::t_2b8db5fc7110c2 181-196,220,241,247-264
+skills/docs-sdk/SKILL.md
+  s_4fd0a46bf14a7f::t_a996630521858f 23
+skills/docs-sdk/references/islands.md
+  s_4fd0a46bf14a7f::t_0fc06556a16608 1-9
+tests/island-host.spec.ts
+  s_4fd0a46bf14a7f::t_0e5ac6dc648a1c 77-140
+tests/island-preload.test.ts
+  s_4fd0a46bf14a7f::t_a236493c10fa11 1-32
+tests/mdx-components.test.ts
+  s_4fd0a46bf14a7f::t_98c19d6f80049a 23,26,31-32
+tests/next.spec.ts
+  s_4fd0a46bf14a7f::t_241e3aa955fd40 292-301,303-317,369-397,404-405,409-410,418-424,426-428,442-454
+tests/official-onboarding.spec.ts
+  s_4fd0a46bf14a7f::t_f14e0d1db46733 80-96
+tests/registered-examples.spec.ts
+  s_4fd0a46bf14a7f::t_7779d192ef8fea 181
+tests/resources.test.ts
+  s_4fd0a46bf14a7f::t_73afe2514fe7ba 270-288
+tests/site-island-preview.spec.ts
+  s_4fd0a46bf14a7f::t_4c3aa405074bac 1-80
+tests/site-island-resources.test.ts
+  s_4fd0a46bf14a7f::t_06e1c721868748 1-19
+tests/site.spec.ts
+  s_4fd0a46bf14a7f::t_24038157f1071e 149-151
+tests/source-references.test.ts
+  s_4fd0a46bf14a7f::t_30a61ab1920bdf 37,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f40b8f34b91bc380939a8b765b97adc8805ca71",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
