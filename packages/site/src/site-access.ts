@@ -12,11 +12,13 @@ import { privateResponseHeaders as policyHeaders, servePublicationMcp } from "@d
 import { mountHtml, mountMarkdown } from "@docs-sdk-dev/node/internal/site-mount"
 import { siteAccessAssets, siteAccessFile, type StoredSiteAccess } from "@docs-sdk-dev/node/internal/web"
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
 import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
 import { publishedTypes, sendAsset } from "./published-file.js"
 
 type Renderer = Awaited<ReturnType<typeof openSiteSsr>>
 const api = "/api/docs/"
+const historyGuard = `<script>(${revalidateProtectedHistory.toString()})(${hideProtectedPage.toString()})</script>`
 const safePath = (path: string) => path.startsWith("/") && !path.startsWith("//") && !/[\\\u0000-\u001f]|%(?:2f|5c)/i.test(path)
 
 function webRequest(request: IncomingMessage, response: ServerResponse, target: string, origin?: string) {
@@ -93,9 +95,10 @@ export async function openSiteRequestAccess(directory: string, published: Manife
     const asset = assets.has(path)
     const originalMarkdown = allMarkdown.get(path)
     const markdownPath = !!originalMarkdown || path.startsWith("/content/") && !publicFile
+    const undisclosed = !publicFile && !publishedPaths.has(route) && !publicAliases.has(route)
     const html = route === "/" && (!publishedPaths.size || dynamicRoutes.has(documents[0]?.route ?? "")) || dynamicRoutes.has(route)
       || alias || plan.siteRestricted && !publicFile && operation === undefined && !path.startsWith("/content/") && !path.includes(".")
-    if (!endpoint && operation === undefined && !asset && !markdownPath && !html) return false
+    if (!endpoint && operation === undefined && !html && !undisclosed && !asset && !markdownPath) return false
 
     const send = (body: string | null, status: number, type = "text/plain; charset=utf-8", headers: Record<string, string> = {}) => {
       response.writeHead(status, { "content-type": type, ...policyHeaders, ...headers })
@@ -126,13 +129,15 @@ export async function openSiteRequestAccess(directory: string, published: Manife
         preferences: publication?.manifest.preferences, dimensions: publication?.manifest.dimensionPolicy?.order,
         outlineView: publication?.manifest.outlineView, navigationViews: publication?.manifest.navigationViews,
         titles: publication?.manifest.navigationTitles, editions: publication?.manifest.dimensionPolicy })
-      return send(base ? mountHtml(body, base) : body, status, "text/html; charset=utf-8")
+      const guarded = /<\/head>/i.test(body) ? body.replace(/<\/head>/i, end => historyGuard + end) : body + historyGuard
+      return send(base ? mountHtml(guarded, base) : guarded, status, "text/html; charset=utf-8")
     }
     if (!view.siteAllowed) {
       const status = view.account ? 403 : 401
       if (operation && operation !== "search-page") return json({ error: status === 401 ? "Sign in required" : "Access denied" }, status)
       if (asset) return false
       if (markdownPath) return json({ error: "Not found" }, 404)
+      if (!html && operation === undefined) return false
       if (login && !view.account) {
         const next = url.pathname + url.search
         const returnTo = safePath(next) ? `?returnTo=${encodeURIComponent(next)}` : ""
@@ -154,6 +159,15 @@ export async function openSiteRequestAccess(directory: string, published: Manife
         ...(/^text\/(?:html|javascript)|application\/octet-stream/.test(type) && { "content-disposition": "attachment" }),
       })
       return true
+    }
+    if (operation === undefined && !markdownPath) {
+      const redirect = view.redirects.find(rule => rule.from === route)
+      if (redirect) return send(null, 302, undefined, { location: redirect.to.startsWith("/") ? base + redirect.to : redirect.to })
+      const page = view.documents.find(document => document.route === route) ?? (route === "/" ? view.documents[0] : undefined)
+      if (!page) return false
+      if (!path.endsWith("/") && !path.endsWith("/index.html"))
+        return send(null, 308, undefined, { location: base + route + url.search })
+      return renderPage(page, 200, createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base }))
     }
     const publication = createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base })
     const { manifest } = publication
@@ -205,14 +219,6 @@ export async function openSiteRequestAccess(directory: string, published: Manife
       if (!excerpt) return json({ error: "Not found" }, 404)
       return operation === "agent" ? json({ ...excerpt, buildRevision: stored.revision }) : send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
     }
-    if (markdownPath) return json({ error: "Not found" }, 404)
-    if (operation !== undefined) return json({ error: "Not found" }, 404)
-    const redirect = view.redirects.find(rule => rule.from === route)
-    if (redirect) return send(null, 302, undefined, { location: redirect.to.startsWith("/") ? base + redirect.to : redirect.to })
-    const page = byRoute.get(route) ?? (route === "/" ? view.documents[0] : undefined)
-    if (!page) return false
-    if (!path.endsWith("/") && !path.endsWith("/index.html"))
-      return send(null, 308, undefined, { location: base + route + url.search })
-    return renderPage(page, 200, publication)
+    return json({ error: "Not found" }, 404)
   }
 }

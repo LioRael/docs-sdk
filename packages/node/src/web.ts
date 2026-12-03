@@ -573,7 +573,7 @@ export async function preparePublication(output: string, web: WebBuild | undefin
   // keep serving the old pages.
   const { providerAssets, publication, registry, accessDelivery: _delivery, projectDefinition: _project, ...settings } = options
   const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-  const semantics = validateSemantics(documents, options, builders.entities?.build)
+  const semantics = validateSemantics(documents, accessDelivery ? { ...options, registry: accessDelivery.definition.registry } : options, builders.entities?.build)
   const serverRevision = options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
   const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
   const revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,

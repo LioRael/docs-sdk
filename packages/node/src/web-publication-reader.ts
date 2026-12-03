@@ -71,7 +71,8 @@ export function createWebPublicationView(view: AccessView, revision: string, pre
   if (presentation.outline) manifest.outlineView = presentation.outline
   if (presentation.basePath) manifest.basePath = presentation.basePath
   const search = indexSearchRecords(searchRecords(documents, presentation.searchCode))
-  const { index } = buildSemanticIndex(documents, { digest, entities, relations })
+  const registry = view.relationTypes && { entities: new Map(), relations: new Map(view.relationTypes.map(type => [type.name, type])) }
+  const { index } = buildSemanticIndex(documents, { digest, entities, relations, registry })
   const ids = new Set(index.entities.map(item => item.id))
   const graph = { ...index, relations: index.relations.filter(edge => ids.has(edge.source) && ids.has(edge.target)) }
   return { manifest, documents, search, semantic: graph, ...(Object.keys(contexts).length && { contexts }),

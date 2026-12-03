@@ -9,6 +9,7 @@ import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { PresentedPage } from "@docs-sdk-dev/react/server"
 import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
+import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 
 type PageEntry = Manifest["documents"][number]
@@ -71,11 +72,6 @@ function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
   result.delete("etag")
   result.delete("last-modified")
   return new Response(body, { ...init, headers: result })
-}
-
-function prefetched(request: Request) {
-  return request.headers.has("next-router-prefetch") || request.headers.has("next-router-segment-prefetch") ||
-    /\bprefetch\b/i.test([request.headers.get("purpose"), request.headers.get("sec-purpose")].join(" "))
 }
 
 export function createDocs(settings: {
@@ -144,7 +140,7 @@ export function createDocs(settings: {
   async function forRequest(request: Request) {
     await connection()
     const publicView = await settings.publicPublication()
-    const publication = prefetched(request) || publicView.accessRequired === false || !settings.accessPublication
+    const publication = isAccessPrefetch(request) || publicView.accessRequired === false || !settings.accessPublication
       ? publicView : await settings.accessPublication(request, publicView.manifest.buildRevision)
     if (publication.manifest.buildRevision !== publicView.manifest.buildRevision)
       throw new Error("The request publication does not match the public build revision.")

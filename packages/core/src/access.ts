@@ -104,6 +104,12 @@ export function validateAccessRules(rules: AccessRules, definition?: Pick<Access
   }
 }
 
+export function isAccessPrefetch(request: Request) {
+  const { headers } = request
+  return headers.has("next-router-prefetch") || headers.has("next-router-segment-prefetch") ||
+    /\b(?:prefetch|prerender)\b/i.test([headers.get("purpose"), headers.get("sec-purpose")].join(" "))
+}
+
 /** A request owns its session and must create a fresh one after authorization changes. */
 export function createAccessSession(definition: AccessDefinition, request: Request) {
   const { evaluate, account } = definition.session(request)

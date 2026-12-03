@@ -53,6 +53,8 @@ export default defineConfig({
 
 Use root-relative, query-free paths for auth endpoints. Site dispatches those paths to `handle` before the documentation gate. A custom host can point to its own handler instead. Configure the identity provider’s allowed callbacks in that host. When implementing a handler, validate any requested return destination as local and apply the host’s cookie and CSRF rules. The Site theme submits the logout action with POST.
 
+Provide `account` if the theme should distinguish a signed-in reader who lacks access from a reader who needs to sign in. Return display fields the reader may see.
+
 ## Assign policies to content
 
 Use the same access rule in Markdown, MDX, JSON or TypeScript. A document rule applies across its editions. Use `editionAccess` to limit one edition independently.
@@ -97,6 +99,6 @@ Publish the contents of `dist/site` to the public origin. Keep the matching `dis
 
 Site derives public navigation, outlines, Markdown, search and semantic artifacts from the public view. Request-time HTML and content endpoints read a view constructed with the current session. Protected responses use `Cache-Control: private, no-store` and vary by Cookie and Authorization. Preserve those headers in the proxy, bypass shared caching for protected routes, and keep strict deployment rules around the server directory.
 
-The protected HTTP endpoints live under `/api/docs/`. Use `manifest`, `search?q=…`, `semantic?id=…`, `markdown?route=…`, `agent?route=…` and POST `mcp` with the caller’s usual cookie or bearer token. The HTTP MCP endpoint exposes documentation Context, Check and visible resources. Check evaluates the caller’s published view. Local CLI checks analyze the working project and run with the developer’s filesystem access.
+The protected HTTP endpoints live under `/api/docs/`. Use `manifest`, `search?q=…`, `semantic?id=…`, `markdown?route=…`, `agent?route=…`, `llms.txt`, `llms-full.txt` and POST `mcp` with the caller’s usual cookie or bearer token. The HTTP MCP endpoint exposes documentation Context, Check and visible resources. Check evaluates the caller’s published view. Local CLI checks analyze the working project and run with the developer’s filesystem access. `docs dev` uses request authorization for a protected project and disables its browser authoring and inspection routes.
 
 Read [Framework hosts](/framework/hosts/) to reuse the same definition in an application, or [Deploy a site](/site/deploy/) for the server layout.

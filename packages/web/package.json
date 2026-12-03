@@ -33,6 +33,10 @@
       "types": "./dist/runtime.d.ts",
       "default": "./dist/runtime.js"
     },
+    "./protected-history": {
+      "types": "./dist/protected-history.d.ts",
+      "default": "./dist/protected-history.js"
+    },
     "./dimension": {
       "types": "./dist/dimension.d.ts",
       "default": "./dist/dimension.js"

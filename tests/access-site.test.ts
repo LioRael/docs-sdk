@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
+import { planAccessView, publicAccessView, requestAccessView, type EntityInput } from "@docs-sdk-dev/core"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
+import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
 import { publishDocumentation } from "../packages/cli/src/dependency.ts"
@@ -31,6 +33,23 @@ test("named policies infer the host context and fail closed", async () => {
   assert.equal(await session.allows(["missing"], resource), false)
   assert.equal(await session.allows([{ any: ["unavailable", "paid"] }], resource), false)
   assert.equal(contexts, 1)
+})
+
+test("an authorized graph preserves registered relations and hides their denied dependencies", async () => {
+  const access = defineAccess({ context: request => request.headers.has("authorization"), policies: { member: value => value } })
+  const entities: EntityInput[] = [
+    { id: "symbol:inputs", type: "symbol", data: { name: "input fact" }, provenance: [], access: ["member"] },
+    { id: "symbol:generated", type: "symbol", data: { name: "derived fact" }, provenance: [],
+      relations: [{ type: "catalog/uses", target: "symbol:inputs" }] },
+  ]
+  const plan = planAccessView([], { access, entities,
+    relationTypes: [{ name: "catalog/uses", from: "symbol", to: "symbol", impact: "dependants", context: "compatible" }] })!
+  const publicView = createWebPublicationView(publicAccessView(plan, []), "fixture")
+  assert.deepEqual(publicView.semantic.entities, [])
+  const request = new Request("https://docs.example", { headers: { authorization: "fixture" } })
+  const authorized = createWebPublicationView(await requestAccessView(plan, [], access, request), "fixture")
+  assert.deepEqual(authorized.semantic.entities.map(entity => entity.id), ["symbol:generated", "symbol:inputs"])
+  assert.deepEqual(authorized.semantic.relations.map(relation => relation.type), ["catalog/uses"])
 })
 
 test("the native Site splits public artifacts and reevaluates host sessions at every private surface", async t => {
@@ -78,7 +97,9 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   }
   const anonymous = await get("/guide/welcome/")
   assert.equal(anonymous.status, 200)
-  assert.match(await anonymous.text(), /plan a visit/)
+  const publicHtml = await anonymous.text()
+  assert.match(publicHtml, /plan a visit/)
+  assert.doesNotMatch(publicHtml, /revalidateProtectedHistory/)
   for (const path of ["/guide/pro/", "/guide/pro/index.html", "/content/guide/pro/index.md", "/content/guide/pro/sections/body.md",
     "/protected-assets/calibration.txt", "/api/docs/markdown?route=/guide/pro/", "/api/docs/agent?route=/guide/pro/"]) {
     const denied = await get(path)
@@ -109,7 +130,9 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
     noStore(miss)
   }
   assert.doesNotMatch(await (await get("/guide/handbook/", member)).text(), forbidden)
-  assert.match(await (await get("/guide/handbook/", pro)).text(), /silverwhistle/)
+  const protectedHtml = await (await get("/guide/handbook/", pro)).text()
+  assert.match(protectedHtml, /silverwhistle/)
+  assert.match(protectedHtml, /revalidateProtectedHistory/)
   assert.doesNotMatch(await (await get("/guide/composed/", member)).text(), forbidden)
   assert.match(await (await get("/guide/composed/", pro)).text(), /silverwhistle/)
   assert.deepEqual((await (await get("/api/docs/search?q=silverwhistle", member)).json()).results, [])
@@ -124,6 +147,10 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const deniedPrefetch = await get("/guide/pro/", member, { headers: { purpose: "prefetch", "if-none-match": "*" } })
   assert.equal(deniedPrefetch.status, 404)
   noStore(deniedPrefetch)
+  const authorizedPrefetch = await get("/guide/handbook/", pro, { headers: { "sec-purpose": "prefetch;prerender" } })
+  assert.equal(authorizedPrefetch.status, 200)
+  noStore(authorizedPrefetch)
+  assert.doesNotMatch(await authorizedPrefetch.text(), /silverwhistle/)
   const revoked = await get("/session", pro, { method: "DELETE" })
   assert.equal(revoked.status, 204)
   assert.equal((await get("/guide/pro/", pro)).status, 404)

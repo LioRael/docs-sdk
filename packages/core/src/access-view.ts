@@ -1,10 +1,11 @@
 import { canonicalJson, contextKey, documentEntityId, sectionEntityId, variantId, type Context, type EntityInput, type RelationContribution } from "./semantic.js"
 import { DocsError, type Document } from "./model.js"
 import { pageAnchors, type Redirect } from "./outputs.js"
-import { createAccessSession, validateAccessRules, type AccessAccount, type AccessDefinition, type AccessResource, type AccessRules } from "./access.js"
+import { createAccessSession, isAccessPrefetch, validateAccessRules, type AccessAccount, type AccessDefinition, type AccessResource, type AccessRules } from "./access.js"
 import type { DimensionDeclaration, DimensionDefinitions, NavigationPlacement, PublishedNavigation } from "@docs-sdk-dev/reader"
 import type { EditionPolicy } from "./editions.js"
 import type { LocalizedText } from "./navigation.js"
+import type { RelationDefinition } from "./extensions.js"
 
 type Gate = { resource: AccessResource; rules: AccessRules }
 type Node = { gates?: Gate[]; needs?: string[]; unavailable?: true }
@@ -26,6 +27,7 @@ export interface AccessViewPlan {
   navigationTitles?: Readonly<Record<string, LocalizedText>>
   dimensionDeclarations?: readonly DimensionDeclaration[]
   editions?: EditionPolicy
+  relationTypes?: readonly RelationDefinition[]
 }
 
 export interface AccessView {
@@ -37,6 +39,7 @@ export interface AccessView {
   navigationTitles?: Readonly<Record<string, LocalizedText>>
   dimensionDeclarations?: DimensionDeclaration[]
   editions?: EditionPolicy
+  relationTypes?: readonly RelationDefinition[]
   siteAllowed: boolean
   account?: AccessAccount
   allowsAsset(path: string): boolean
@@ -53,6 +56,7 @@ interface PlanOptions {
   entities?: readonly EntityInput[]
   privateFacts?: readonly EntityInput[]
   relations?: readonly RelationContribution[]
+  relationTypes?: readonly RelationDefinition[]
   redirects?: readonly Redirect[]
 }
 
@@ -94,7 +98,7 @@ function walkDenied(nodes: Record<string, Node>, initial: Iterable<string>) {
 /** Prepare the dependency boundary of an existing compiled publication. The plan belongs in trusted server storage. */
 export function planAccessView(documents: readonly Document[], options: PlanOptions): AccessViewPlan | undefined {
   const { access, site: siteRules = [], publication: publicationRules = [], assets = new Map<string, AccessRules>(),
-    redirects = [], entities = [], privateFacts = [], relations = [] } = options
+    redirects = [], entities = [], privateFacts = [], relations = [], relationTypes } = options
   if (!options.enabled && !siteRules.length && !publicationRules.length && ![...assets.values()].some(rules => rules.length)
     && !entities.some(entity => entity.access?.length) && !privateFacts.some(entity => entity.access?.length)
     && !documents.some(document => document.access?.length || document.accessOrigins?.length || document.entities?.some(entity => entity.access?.length) ||
@@ -259,14 +263,15 @@ export function planAccessView(documents: readonly Document[], options: PlanOpti
       depend(id, matches.flatMap(target => [target.node, ...target.children ?? []]))
     }
   }
+  const derivedTypes = new Set<string>(["derivedFrom", ...relationTypes?.filter(type => type.impact === "dependants").map(type => type.name) ?? []])
   for (const { node, entity, document } of facts) {
     sources(node, entity.provenance.map(item => item.source), document)
-    derived(node, entity.relations?.filter(relation => relation.type === "derivedFrom" || relation.type === "contains")
+    derived(node, entity.relations?.filter(relation => derivedTypes.has(relation.type) || relation.type === "contains")
       .map(relation => relation.target) ?? [])
     for (const contribution of factIDs.get(entity.id) ?? [])
       if (contextKey(contribution.context) === contextKey(entity.context)) depend(node, [contribution.node])
   }
-  for (const relation of relations) if (relation.type === "derivedFrom") {
+  for (const relation of relations) if (derivedTypes.has(relation.type)) {
     const targets = [...named.get(relation.source) ?? [], ...factIDs.get(relation.source) ?? []]
     const context = relation.targetContext && { [relation.target]: [relation.targetContext] }
     for (const { node, children, context: edition } of targets)
@@ -333,7 +338,8 @@ export function planAccessView(documents: readonly Document[], options: PlanOpti
     return [page.node, ...page.children].some(key => denied.has(key)) ? [document.route] : []
   })
   return { nodes, privateSources: [...privateSources].sort(), privateAssets: privateAssets.sort(), dynamicRoutes,
-    siteRestricted: siteRules.length > 0 || publicationRules.length > 0, facts, assets: assetNodes, actions, redirects: plannedRedirects, relations }
+    siteRestricted: siteRules.length > 0 || publicationRules.length > 0, facts, assets: assetNodes, actions, redirects: plannedRedirects,
+    relations, relationTypes }
 }
 
 function allowedView(plan: AccessViewPlan, documents: readonly Document[], denied: ReadonlySet<string>, account?: AccessAccount): AccessView {
@@ -416,7 +422,7 @@ function allowedView(plan: AccessViewPlan, documents: readonly Document[], denie
     documents: selected, entities, relations: plan.relations.filter(relation => letsRead(relation.source, undefined, relation.sourceContext) &&
       letsRead(relation.target, relation.context ?? relation.sourceContext, relation.targetContext)),
     redirects: plan.redirects.flatMap(item => denied.has(item.node) ? [] : [item.value]),
-    navigationViews, navigationTitles, dimensionDeclarations, editions,
+    navigationViews, navigationTitles, dimensionDeclarations, editions, relationTypes: plan.relationTypes,
     siteAllowed: !denied.has(site) && !denied.has(publication), ...(account && { account }),
     allowsAsset: path => Object.hasOwn(plan.assets, path) && !denied.has(plan.assets[path]!),
   }
@@ -481,6 +487,7 @@ export function publicAccessView(plan: AccessViewPlan, documents: readonly Docum
 
 /** Resolve and apply authorization once for this request before constructing a Reader or any projection. */
 export async function requestAccessView(plan: AccessViewPlan, documents: readonly Document[], access: AccessDefinition, request: Request): Promise<AccessView> {
+  if (isAccessPrefetch(request)) return publicAccessView(plan, documents)
   if (!access || typeof access.session !== "function")
     throw new DocsError("DOCS_ACCESS_INVALID", "A request-authorized publication requires its server access definition.")
   const session = createAccessSession(access, request)

@@ -11,7 +11,7 @@ export type PublicationAccessPlan = AccessViewPlan
 export type PublicationAccessView = AccessView
 
 type AccessProject = Pick<ProjectDefinition, "access" | "assetAccess" | "site" | "publication" | "providerAssets" |
-  "entities" | "privateFacts" | "relations" | "redirects" | "editions" | "dimensions" | "urls" | "inheritedAssetAccess">
+  "entities" | "privateFacts" | "relations" | "registry" | "redirects" | "editions" | "dimensions" | "urls" | "inheritedAssetAccess">
 
 export function publicationAssetBytes(definition: Pick<AccessProject, "providerAssets">, snapshot: Snapshot) {
   const assets = new Map<string, Uint8Array>()
@@ -63,7 +63,8 @@ export function planPublicationAccess(definition: AccessProject, documents: read
   const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions, definition.urls)
   const plan = planAccessView(documents, { access, enabled: !!(access && site?.auth), site: siteRules,
     publication: publicationRules, assets, assetAliases: [...aliases.values()].filter(paths => paths.length > 1),
-    url: site?.url, entities, privateFacts, relations, redirects })
+    url: site?.url, entities, privateFacts, relations, redirects,
+    relationTypes: definition.registry && [...definition.registry.relations.values()] })
   for (const path of protectedFiles) if (!plan?.privateAssets.includes("/" + path))
     throw new DocsError("DOCS_ACCESS_INVALID", "A file under protected-assets requires an effective access policy.", { source: path, field: "assetAccess" })
   return plan
