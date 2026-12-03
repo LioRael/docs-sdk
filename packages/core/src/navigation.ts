@@ -1,5 +1,6 @@
 import {
   semanticOutline,
+  outlineViews,
   selectNavigationView,
   type PublishedNavigation,
   type OutlineView,
@@ -159,7 +160,7 @@ export interface OutlineItem {
 }
 /** Works on compiled documents (headings on artifacts) and manifest entries (headings on sections). */
 export function pageOutline(document: OutlineDocument): OutlineItem[] {
-  const entries = semanticOutline(document, { mode: "compact" })
+  const entries = semanticOutline(document, outlineViews.compact)
   const levels = new Map<string, number>()
   return entries.map(({ anchor, text, parent }) => {
     const level = (parent ? (levels.get(parent) ?? 0) : 0) + 1

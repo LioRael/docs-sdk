@@ -23,7 +23,7 @@ import {
   type NavigationPlacement,
 } from "./navigation-view.js"
 import {
-  semanticOutline,
+  publishedOutline,
   outlineViews,
   type OutlineContribution,
   type OutlineProjection,
@@ -254,7 +254,6 @@ export function createReader(
       context.locale,
       manifest.dimensionPolicy?.defaultLocale,
     )
-    const { sections } = directory.for(page, labels)
     function group(node: NavigationNode): NavigationPlacement {
       return {
         id: "scope:" + node.scope,
@@ -272,7 +271,12 @@ export function createReader(
         ],
       }
     }
-    return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
+    return {
+      name: "sidebar",
+      context,
+      nodes: directory.for(page, labels).sections.map(group),
+      reads: [],
+    }
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   const resolveCompatible = (identity: Identity) =>
@@ -314,12 +318,17 @@ export function createReader(
     outline(identity: Identity, view?: OutlineProjection | string) {
       const page = lookup(identity)
       if (!page) return null
+      const policies = manifest.outlineViews
       if (typeof view === "string") {
-        if (view === "compact" || view === "full") return semanticOutline(page, outlineViews[view])
-        if (!manifest.outlineViews || !Object.hasOwn(manifest.outlineViews, view)) return null
-        return semanticOutline(page, manifest.outlineViews[view])
+        const named =
+          view === "compact" || view === "full"
+            ? outlineViews[view]
+            : policies && Object.hasOwn(policies, view)
+              ? policies[view]
+              : undefined
+        return named ? publishedOutline(page, named) : null
       }
-      return semanticOutline(
+      return publishedOutline(
         page,
         view ??
           (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
@@ -369,10 +378,7 @@ export function createReader(
       if (!("id" in target)) return null
       if (headingId === target.id) return { ...target, markdown: await readText(target.markdown) }
       const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
-      const semanticRange =
-        semantic && Object.hasOwn(target.outlineRanges ?? {}, headingId)
-          ? target.outlineRanges![headingId]
-          : undefined
+      const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
       const headings = target.headings ?? []
       const index = headings.findIndex((heading) => heading.id === headingId)
       if (index === -1 && !semanticRange) return null
@@ -389,7 +395,7 @@ export function createReader(
       if (!semanticRange && !ranges)
         throw new DocsError(
           "DOCS_HEADING_INDEX_MISSING",
-          "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.",
+          "Rebuild to index headings, or use the Core compatibility reader.",
           { source: target.markdown },
         )
       const range = semanticRange ?? ranges?.[index]

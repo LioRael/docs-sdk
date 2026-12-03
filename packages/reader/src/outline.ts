@@ -62,7 +62,7 @@ export interface OutlineProjection extends OutlineDefinition {
 }
 
 export const outlineViews = {
-  compact: { mode: "compact" },
+  compact: { mode: "compact", exclude: ["api-parameter", "api-response"] },
   full: { mode: "full" },
 } as const satisfies Record<string, OutlineView>
 
@@ -110,31 +110,79 @@ export interface OutlineDocument {
   })[]
 }
 
+const outlineContract = {
+  contribution(
+    item: OutlineContribution,
+    existing: ReadonlyMap<string, OutlineContribution>,
+    section: string,
+  ) {
+    if (!item.kind || existing.has(item.anchor) || (item.position && item.anchor === section))
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Invalid or duplicate outline contribution.", {
+        section,
+        field: item.anchor,
+      })
+  },
+  entry(
+    anchor: string,
+    item: OutlineContribution | undefined,
+    existing: ReadonlySet<string>,
+    section: string,
+  ) {
+    if (existing.has(anchor))
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Duplicate outline anchor " + anchor, { section })
+    if (item?.parent !== undefined && !existing.has(item.parent))
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Outline parent must name an earlier anchor.", {
+        section,
+        field: item.parent,
+      })
+  },
+  position(item: OutlineContribution, headingCount: number, section: string) {
+    const { index, level } = item.position!
+    if (
+      !item.text?.trim() ||
+      !Number.isSafeInteger(index) ||
+      index < 0 ||
+      index > headingCount ||
+      !Number.isSafeInteger(level) ||
+      level < 1 ||
+      level > 6
+    )
+      throw new DocsError("DOCS_OUTLINE_INVALID", "Invalid semantic outline position.", {
+        section,
+        field: item.anchor,
+      })
+  },
+  finish(remaining: ReadonlyMap<string, OutlineContribution>, section: string) {
+    if (remaining.size)
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "Missing rendered anchors: " + [...remaining.keys()].join(", "),
+        { section },
+      )
+  },
+}
+
 /** Canonical ordering and parentage are independent of any view. */
-function outlineModel(document: OutlineDocument, compact: boolean) {
+function outlineModel(
+  document: OutlineDocument,
+  compact: boolean,
+  validate?: typeof outlineContract,
+) {
   const entries: OutlineEntry[] = []
-  const anchors = new Set<string>()
-  const headingLevels = new Map<string, number>()
+  const anchors = validate && new Set<string>()
+  const headingsInOutline = new Set<string>()
   const topHeadings = new Map<string, number>()
-  const anchoredBlocks = new Set<string>()
   for (const section of document.sections) {
     const sources = section.artifacts ?? [section]
     const contributions = new Map<string, OutlineContribution>()
     for (const source of sources)
       for (const item of source.outline ?? []) {
-        if (
-          !item.kind ||
-          contributions.has(item.anchor) ||
-          (item.position && item.anchor === section.id)
-        )
-          throw new DocsError(
-            "DOCS_OUTLINE_INVALID",
-            "Invalid or duplicate outline contribution.",
-            { section: section.id, field: item.anchor },
-          )
+        validate?.contribution(item, contributions, section.id)
         contributions.set(item.anchor, item)
       }
     const parents: { anchor: string; level: number }[] = []
+    const hasSection = section.title || contributions.has(section.id)
+    let shallowest = 7
     function add(
       anchor: string,
       text: string,
@@ -144,43 +192,32 @@ function outlineModel(document: OutlineDocument, compact: boolean) {
     ) {
       const item = contributions.get(anchor)
       contributions.delete(anchor)
-      if (anchors.has(anchor))
-        throw new DocsError("DOCS_OUTLINE_INVALID", "Duplicate outline anchor " + anchor, {
-          section: section.id,
-        })
-      if (item?.parent !== undefined && !anchors.has(item.parent))
-        throw new DocsError("DOCS_OUTLINE_INVALID", "Outline parent must name an earlier anchor.", {
-          section: section.id,
-          field: item.parent,
-        })
+      validate?.entry(anchor, item, anchors!, section.id)
       while (parents.length && parents.at(-1)!.level >= level) parents.pop()
-      const ancestor = item?.parent ?? parents.at(-1)?.anchor
       // The section is a semantic container even if its first heading is also level 2.
       const parent =
-        ancestor ?? (kind !== "section" && anchors.has(section.id) ? section.id : undefined)
+        item?.parent ??
+        parents.at(-1)?.anchor ??
+        (hasSection && anchor !== section.id ? section.id : undefined)
       parents.push({ anchor, level })
       if (compact && !item?.position && kind === "heading") {
-        headingLevels.set(anchor, level)
-        topHeadings.set(section.id, Math.min(topHeadings.get(section.id) ?? Infinity, level))
-      } else if (compact && item?.position) anchoredBlocks.add(section.id)
-      kind = item?.kind ?? kind
-      anchors.add(anchor)
+        headingsInOutline.add(anchor)
+        shallowest = Math.min(shallowest, level)
+      }
+      anchors?.add(anchor)
       const entry = {
         anchor,
         text: item?.text ?? text,
-        kind,
+        kind: item?.kind ?? kind,
         level,
         section: section.id,
-        ...(parent && { parent }),
-        ...(item?.reference && { reference: item.reference }),
-        ...(provenance?.length && { provenance }),
+        parent,
+        reference: item?.reference,
+        provenance,
       }
       entries.push(entry)
     }
-    if (
-      section.title ||
-      (contributions.has(section.id) && !contributions.get(section.id)!.position)
-    )
+    if (hasSection)
       add(
         section.id,
         section.title ?? section.id,
@@ -190,81 +227,54 @@ function outlineModel(document: OutlineDocument, compact: boolean) {
       )
     for (const source of sources) {
       const headings = source.headings ?? []
-      const groups = new Map<number, OutlineContribution[]>()
-      for (const item of source.outline ?? []) {
-        const position = item.position
-        if (!position) continue
-        const { index, level } = position
-        if (
-          !item.text?.trim() ||
-          !Number.isSafeInteger(index) ||
-          index < 0 ||
-          index > headings.length ||
-          !Number.isSafeInteger(level) ||
-          level < 1 ||
-          level > 6
-        )
-          throw new DocsError("DOCS_OUTLINE_INVALID", "Invalid semantic outline position.", {
-            section: section.id,
-            field: item.anchor,
-          })
-        const group = groups.get(index) ?? []
-        group.push(item)
-        groups.set(index, group)
-      }
+      const blocks = (source.outline ?? []).filter((item) => item.position)
+      for (const item of blocks) validate?.position(item, headings.length, section.id)
+      blocks.sort((left, right) => left.position!.index - right.position!.index)
+      let next = 0
       for (let index = 0; index <= headings.length; index++) {
-        for (const item of groups.get(index) ?? [])
+        while (blocks[next]?.position!.index === index) {
+          const item = blocks[next++]!
           add(item.anchor, item.text!, item.position!.level, item.kind, source.provenance)
+        }
         const heading = headings[index]
         if (heading) add(heading.id, heading.text, heading.depth, "heading", source.provenance)
       }
     }
-    if (contributions.size)
-      throw new DocsError(
-        "DOCS_OUTLINE_INVALID",
-        "Missing rendered anchors: " + [...contributions.keys()].join(", "),
-        { section: section.id },
-      )
+    if (shallowest < 7) topHeadings.set(section.id, shallowest)
+    validate?.finish(contributions, section.id)
   }
-  return { entries, headingLevels, topHeadings, anchoredBlocks }
+  return { entries, headingsInOutline, topHeadings }
 }
 
-/** Select entries from the canonical outline. A hidden parent promotes its children. */
+/** Validate and select entries from the canonical outline. A hidden parent promotes its children. */
 export function semanticOutline(
   document: OutlineDocument,
   view: OutlineProjection = outlineViews.full,
 ): OutlineEntry[] {
-  defineOutline(view)
-  const { entries, headingLevels, topHeadings, anchoredBlocks } = outlineModel(
+  return publishedOutline(document, defineOutline(view), outlineContract)
+}
+
+/** Publications already passed the compiler's structural anchor checks. */
+export function publishedOutline(
+  document: OutlineDocument,
+  view: OutlineProjection = outlineViews.full,
+  validate?: typeof outlineContract,
+): OutlineEntry[] {
+  const { entries, headingsInOutline, topHeadings } = outlineModel(
     document,
     view.mode === "compact",
+    validate,
   )
-  if (
-    view.mode !== "compact" &&
-    !view.include &&
-    !view.exclude &&
-    !view.depth &&
-    !view.filter &&
-    !view.groupBy &&
-    !view.group &&
-    !view.compare &&
-    view.sort !== "title"
-  )
-    return entries
-  const excluded =
-    view.exclude ??
-    (view.mode === "compact" && !view.include ? ["api-parameter", "api-response"] : undefined)
-  const retained = new Map<string, string | undefined>()
+  if (view === outlineViews.full) return entries
+  const retained = new Map<string | undefined, string | undefined>()
   const visible: OutlineEntry[] = []
   for (const entry of entries) {
-    const heading = headingLevels.get(entry.anchor)
-    const parent = entry.parent === undefined ? undefined : retained.get(entry.parent)
+    const heading = headingsInOutline.has(entry.anchor)
+    const parent = retained.get(entry.parent)
     if (
-      (view.mode === "compact" &&
-        heading !== undefined &&
-        heading !== topHeadings.get(entry.section)) ||
+      (heading && entry.level !== topHeadings.get(entry.section)) ||
       (view.include && !view.include.includes(entry.kind)) ||
-      excluded?.includes(entry.kind) ||
+      view.exclude?.includes(entry.kind) ||
       (view.depth && (entry.level < view.depth[0] || entry.level > view.depth[1])) ||
       (view.filter && !view.filter(entry))
     ) {
@@ -272,17 +282,8 @@ export function semanticOutline(
       continue
     }
     const group = view.group?.(entry) ?? (view.groupBy && entry[view.groupBy])
-    const { parent: _parent, ...fields } = entry
-    const compactParent =
-      view.mode === "compact" && heading !== undefined && !anchoredBlocks.has(entry.section)
-        ? retained.get(entry.section)
-        : parent
     retained.set(entry.anchor, entry.anchor)
-    visible.push({
-      ...fields,
-      ...(compactParent && { parent: compactParent }),
-      ...(group && { group }),
-    })
+    visible.push({ ...entry, parent, group })
   }
   const compare =
     view.compare ??
@@ -290,16 +291,11 @@ export function semanticOutline(
       ? (left: OutlineEntry, right: OutlineEntry) => left.text.localeCompare(right.text, "en")
       : undefined)
   if (!compare) return visible
-  const sorted: OutlineEntry[] = []
-  function visit(branches: OutlineBranch[]) {
-    branches.sort((left, right) => compare!(left.entry, right.entry))
-    for (const branch of branches) {
-      sorted.push(branch.entry)
-      visit(branch.children)
-    }
-  }
-  visit(outlineTree(visible))
-  return sorted
+  const order = (branches: OutlineBranch[]): OutlineEntry[] =>
+    branches
+      .sort((left, right) => compare(left.entry, right.entry))
+      .flatMap(({ entry, children }) => [entry, ...order(children)])
+  return order(outlineTree(visible))
 }
 
 export interface OutlineBranch {
@@ -310,10 +306,10 @@ export interface OutlineBranch {
 /** Group a selected outline by visible parent without needing the document or inspecting the DOM. */
 export function outlineTree(entries: readonly OutlineEntry[]): OutlineBranch[] {
   const tree: OutlineBranch[] = []
-  const branches = new Map<string, OutlineBranch>()
+  const branches = new Map<string | undefined, OutlineBranch>()
   for (const entry of entries) {
     const branch = { entry, children: [] }
-    const parent = entry.parent ? branches.get(entry.parent) : undefined
+    const parent = branches.get(entry.parent)
     ;(parent?.children ?? tree).push(branch)
     branches.set(entry.anchor, branch)
   }

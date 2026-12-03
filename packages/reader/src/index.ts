@@ -8,7 +8,22 @@ export * from "./module.js"
 export * from "./references.js"
 export * from "./open-docs.js"
 export * from "./navigation-view.js"
-export * from "./outline.js"
+export {
+  defineOutline,
+  outlineTree,
+  outlineViews,
+  semanticOutline,
+  validateOutlineSetting,
+  type OutlineBranch,
+  type OutlineContribution,
+  type OutlineDefinition,
+  type OutlineDocument,
+  type OutlineEntry,
+  type OutlineProjection,
+  type OutlineSetting,
+  type OutlineView,
+  type ProjectedOutline,
+} from "./outline.js"
 export * from "./dimensions.js"
 export * from "./directory-navigation.js"
 export * from "./context-store.js"
