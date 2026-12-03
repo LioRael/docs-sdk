@@ -21,7 +21,7 @@ import type { ExampleControls, IslandPreload } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
-import { fill, readClientLabels } from "./labels.ts"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
 type Example = (props?: {

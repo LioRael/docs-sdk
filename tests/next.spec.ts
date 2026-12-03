@@ -121,7 +121,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     }
   }
   const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
-  expect(referenceHtml).toMatch(/id="settings" data-reference-heading=""/)
+  expect(referenceHtml).toMatch(
+    /<h2(?=[^>]* id="settings")(?=[^>]* data-reference-heading="")[^>]*>/,
+  )
 
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
@@ -535,8 +537,8 @@ test("Next emits bounded hints for its fixed public profile before activation", 
 test("Next warms bounded public island resources on adjacent link focus", async ({ page }) => {
   await page.goto(origin + "/guide/start")
   const next = page
-    .getByRole("navigation", { name: "Adjacent pages" })
-    .getByRole("link", { name: "Build profiles" })
+    .getByRole("navigation", { name: "Pages", exact: true })
+    .getByRole("link", { name: "Next Build profiles", exact: true })
   await expect(next).toHaveAttribute("rel", "next")
   const plan = page.waitForResponse((response) =>
     response.url().endsWith("/api/island-preloads/guide/profiles"),

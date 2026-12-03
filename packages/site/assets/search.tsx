@@ -18,7 +18,7 @@ import {
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
 import { createSignal, flush, Show } from "solid-js"
-import { fill, readClientLabels } from "./labels.ts"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 const loadCommand = () => import("./search-command.tsx")

@@ -1,0 +1,82 @@
+# React bound document parts
+
+## Exports
+
+Import from `@docs-sdk-dev/react/document/client`.
+
+### Document
+
+```typescript
+export declare const Document: {
+    Root: typeof Root;
+    Title: typeof Title;
+    Description: typeof Description;
+    Content: typeof Content;
+    Section: typeof Section;
+    Metadata: typeof Metadata;
+    Source: typeof Source;
+    LastUpdated: typeof LastUpdated;
+    EditLink: typeof EditLink;
+};
+```
+
+### useCurrentDocument
+
+```typescript
+export declare function useCurrentDocument(): {
+    navigation: import("@docs-sdk-dev/core").Navigation;
+    outline: import("@docs-sdk-dev/core").OutlineItem[];
+} & {
+    status: "exact";
+    document: {
+        key: string;
+        identity: Identity & {
+            dimensions: Record<string, string>;
+        };
+        route: string;
+        title: string;
+        description?: string;
+        meta?: Record<string, unknown>;
+        origin?: {
+            kind: "generated" | "overlay" | "authored";
+            collection: string;
+            source: string;
+            upstreamRevision: string;
+            authored?: string;
+        };
+        mode: "template" | "replacement" | "markdown";
+        template?: {
+            id: string;
+            revision: string;
+        };
+        provenance: import("@docs-sdk-dev/core").Provenance[];
+        markdown: string;
+        sections: {
+            id: string;
+            title?: string;
+            markdown: string;
+            provenance: import("@docs-sdk-dev/core").Provenance[];
+            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+        }[];
+        losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
+            section: string;
+        })[];
+    };
+    read(section?: string): ReturnType<import("@docs-sdk-dev/web/runtime").DocsRuntime["reader"]["read"]>;
+};
+```

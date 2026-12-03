@@ -98,6 +98,101 @@ test("an inline search surface shares the SDK request lifecycle across input, fi
   }
 })
 
+test("React composes search filters, result actions, errors and history with the shared store", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/search-react-composed-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
+      import { createElement as h, StrictMode } from "react"
+      import { createRoot } from "react-dom/client"
+      import { createAgent } from "@ui-sdk/react/agent"
+      import { Button } from "@ui-sdk/react/button"
+      import { Search, useSearchBehavior } from "@docs-sdk-dev/react/search"
+      window.testAgent = createAgent()
+      function App() {
+        const behavior = useSearchBehavior({
+          filters: "en", historyLimit: 2, initialHistory: ["previous"], initialQuery: "initial",
+          async search(text, { signal, filters }) {
+            if (text === "slow") await new Promise(resolve => {
+              signal.addEventListener("abort", () => { document.body.dataset.aborted = "true"; resolve() }, { once: true })
+            })
+            if (text === "error") throw Error("unavailable")
+            return text === "empty" ? [] : [filters + "/" + text]
+          },
+          select(hit) { document.body.dataset.selected = hit },
+        })
+        return h(Search.Root, { behavior, "aria-label": "Find documentation" },
+          h(Search.Input, { "aria-label": "Find pages" }),
+          h(Search.Filters, null, h("legend", null, "Language"),
+            h(Button, { onClick: () => behavior.setFilters("fr") }, "French results")),
+          h(Search.Loading, null, "Searching sections"),
+          h(Search.Error, null, "Search temporarily unavailable"),
+          h(Search.Empty, null, "Nothing matches"),
+          h(Search.Results, null, behavior.results.map(hit =>
+            h(Search.Item, { key: hit, value: hit, onSelect: () => behavior.select(hit) }, hit))),
+          h(Search.History, { children: ({ history, query, clearHistory }) =>
+            h("nav", { "aria-label": "Recent searches" },
+              history.map(text => h(Button, { key: text, onClick: () => query(text) }, text)),
+              h(Button, { onClick: clearHistory }, "Clear searches")) }))
+      }
+      createRoot(document.querySelector("main")).render(h(StrictMode, null, h(App)));
+    `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const input = page.getByRole("combobox", { name: "Find pages" })
+    await expect(input).toHaveValue("initial")
+    await expect(page.getByRole("option", { name: "en/initial" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "previous" })).toBeVisible()
+    await input.fill("slow")
+    await expect(page.getByText("Searching sections")).toBeVisible()
+    await expect(page.getByText("Nothing matches")).toHaveCount(0)
+    await input.fill("empty")
+    await expect(page.locator("body")).toHaveAttribute("data-aborted", "true")
+    await expect(page.getByText("Nothing matches")).toBeVisible()
+    await input.fill("error")
+    await expect(page.getByRole("status")).toHaveText("Search temporarily unavailable")
+    await expect(page.getByText("Nothing matches")).toHaveCount(0)
+    expect(
+      await page.evaluate(async () => {
+        const agent = (
+          window as unknown as {
+            testAgent: ReturnType<typeof import("@ui-sdk/react/agent").createAgent>
+          }
+        ).testAgent
+        return (await agent.act({ steps: [{ ref: "French results", action: "press" }] })).ok
+      }),
+    ).toBe(true)
+    await input.fill("guide")
+    await expect(page.getByRole("option", { name: "fr/guide" })).toBeVisible()
+    await input.press("ArrowDown")
+    await input.press("Enter")
+    await expect(page.locator("body")).toHaveAttribute("data-selected", "fr/guide")
+    const history = page.getByRole("navigation", { name: "Recent searches" })
+    await history.getByRole("button", { name: "previous" }).click()
+    await expect(input).toHaveValue("previous")
+    await history.getByRole("button", { name: "Clear searches" }).click()
+    await expect(history).toHaveCount(0)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 for (const framework of ["Solid", "React"] as const) {
   test(`${framework} search exposes the same slots and result actions`, async ({ page }) => {
     await mkdir(".docs-sdk", { recursive: true })
@@ -202,6 +297,72 @@ for (const framework of ["Solid", "React"] as const) {
     }
   })
 }
+
+test("Solid connects the same headless search parts to a host backend", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/search-solid-composed-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  try {
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Find pages</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
+      import { createComponent as h, For } from "solid-js"
+      import { dynamic, render } from "@solidjs/web"
+      import { Search, createSearchBehavior } from "@docs-sdk-dev/solid/search"
+      const HistoryOutput = dynamic(() => "output")
+      function App() {
+        const behavior = createSearchBehavior({
+          historyLimit: 1,
+          async search(text) {
+            if (text === "error") throw Error("Unavailable")
+            return text === "empty" ? [] : [text]
+          },
+          select(hit) { document.body.dataset.selected = hit },
+        })
+        return h(Search.Root, { behavior, get children() { return [
+          h(Search.Input, { "aria-label": "Find guides" }),
+          h(Search.Empty, { children: "No guide found" }),
+          h(Search.Error, { children: "Guide search unavailable" }),
+          h(Search.Results, { get children() {
+            return For({ get each() { return behavior.results() }, children(hit) {
+              return h(Search.Item, { value: hit, onSelect: () => behavior.select(hit), children: hit })
+            } })
+          } }),
+          h(Search.History, { children: state => HistoryOutput({ "aria-label": "Recent searches",
+            get children() { return state.history().join(", ") },
+          }) }),
+        ] } })
+      }
+      render(App, document.querySelector("main"))
+    `,
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    const input = page.getByRole("combobox", { name: "Find guides" })
+    await input.fill("empty")
+    await expect(page.getByText("No guide found")).toBeVisible()
+    await input.fill("error")
+    await expect(page.getByRole("status")).toHaveText("Guide search unavailable")
+    await expect(page.getByText("No guide found")).toHaveCount(0)
+    await input.fill("Components")
+    await expect(page.getByRole("option", { name: "Components" })).toBeVisible()
+    await input.press("Enter")
+    await expect(page.locator("body")).toHaveAttribute("data-selected", "Components")
+    await expect(page.getByRole("status", { name: "Recent searches" })).toHaveText("Components")
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test("Solid search hydrates its initial query and leaves the backend idle during SSR", async ({
   page,

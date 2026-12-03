@@ -138,9 +138,19 @@ export interface TypeMetadata<Name extends string, S extends DataSchema> {
   allowsSource?: BlockProjection["allowsSource"]
   mdx?: string
 }
+export interface ContentOutlineContribution {
+  title: string
+  reference?: string
+  parent?: string
+  /** Zero-based index into this content type's literal projection. Children from the host are excluded as targets. */
+  block?: number
+  kind?: string
+  level?: number
+  anchor?: string
+}
 export type BlockType<Name extends string, S extends DataSchema> = TypeMetadata<Name, S> & {
   kind: "block" | "container"
-  outline?(data: OutputOf<S>): { title: string; reference?: string }
+  outline?(data: OutputOf<S>): ContentOutlineContribution | readonly ContentOutlineContribution[]
   fallback(data: OutputOf<S>): string
   project(data: OutputOf<S>, children: readonly LiteralBlock[]): readonly LiteralBlock[]
 }
@@ -232,7 +242,7 @@ export function createContent<const T extends readonly ContentType[] = []>({
 
 export const content = createContent()
 
-/** Bind a contribution to its actual projected heading; the compiler assigns the final, deduplicated anchor. */
+/** Attach outline data to the projected block that will carry its rendered anchor. */
 export function projectRegisteredBlock(
   type: BlockType<string, DataSchema>,
   data: JsonValue,
@@ -243,27 +253,48 @@ export function projectRegisteredBlock(
   const blocks = type.project(data, children)
   if (!isLiteralProjection(blocks))
     throw new DocsError("DOCS_COMPONENT_PROJECTION", `Invalid portable projection from ${type.id}.`)
-  const entry = type.outline?.(data)
-  if (!entry) return blocks
-  if (!entry.title?.trim())
-    throw new DocsError("DOCS_OUTLINE_INVALID", `Expected an outline title from ${type.id}.`)
-  const first = blocks.find((block) => block.type === "heading" && !children.includes(block))
-  if (!first)
-    throw new DocsError(
-      "DOCS_OUTLINE_INVALID",
-      `${type.id} must project its own visible heading for an outline contribution.`,
+  const outline = type.outline?.(data)
+  if (!outline) return blocks
+  const entries: readonly ContentOutlineContribution[] = "title" in outline ? [outline] : outline
+  const own = (block: LiteralBlock) => block.type !== "markdown" && !children.includes(block)
+  const defaultBlock = blocks.findIndex((block) => block.type === "heading" && own(block))
+  const contributions = new Map<number, LiteralBlock["outline"]>()
+  function invalid(message: string): never {
+    throw new DocsError("DOCS_OUTLINE_INVALID", message + " (" + type.id + ").")
+  }
+  for (const entry of entries) {
+    if (!entry.title?.trim()) invalid("Expected an outline title")
+    if (entry.kind !== undefined && !entry.kind.trim()) invalid("Expected a nonempty outline kind")
+    if (
+      entry.level !== undefined &&
+      (!Number.isSafeInteger(entry.level) || entry.level < 1 || entry.level > 6)
     )
-  return blocks.map((block) =>
-    block === first
-      ? {
-          ...block,
-          outline: {
-            kind: type.id,
-            text: entry.title,
-            ...(entry.reference && { reference: entry.reference }),
-          },
-        }
-      : block,
+      invalid("Outline level must be between 1 and 6")
+    const index = entry.block ?? (defaultBlock < 0 ? blocks.findIndex(own) : defaultBlock)
+    const block = blocks[index]
+    if (
+      !Number.isSafeInteger(index) ||
+      !block ||
+      !own(block) ||
+      block.outline ||
+      contributions.has(index)
+    )
+      invalid("Expected a distinct, visible projected block owned by the content type")
+    if (entry.anchor !== undefined && !/^[\p{L}\p{N}_-]+$/u.test(entry.anchor))
+      invalid("Invalid outline anchor")
+    if (block.type === "heading" && (entry.anchor !== undefined || entry.level !== undefined))
+      invalid("A projected heading supplies its own anchor and level")
+    contributions.set(index, {
+      kind: entry.kind ?? type.id,
+      text: entry.title,
+      ...(entry.reference && { reference: entry.reference }),
+      ...(entry.anchor !== undefined && { anchor: entry.anchor }),
+      ...(entry.level !== undefined && { level: entry.level }),
+      ...(entry.parent !== undefined && { parent: entry.parent }),
+    })
+  }
+  return blocks.map((block, index) =>
+    contributions.has(index) ? { ...block, outline: contributions.get(index) } : block,
   )
 }
 

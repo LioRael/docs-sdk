@@ -36,6 +36,11 @@ function* searchSections(
 ) {
   for (const document of documents) {
     const context = document.identity.dimensions
+    const outline = document.sections.some((section) =>
+      section.artifacts.some((artifact) => artifact.outline?.length),
+    )
+      ? semanticOutline(document)
+      : []
     for (const [position, section] of document.sections.entries()) {
       const body = section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
       const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
@@ -47,7 +52,9 @@ function* searchSections(
       )
       const contributions = section.artifacts.flatMap((artifact) => artifact.outline ?? [])
       const subheadings = contributions.length
-        ? semanticOutline({ sections: [section] }).map(({ anchor, text }) => ({ anchor, text }))
+        ? outline
+            .filter((entry) => entry.section === section.id && entry.anchor !== section.id)
+            .map(({ anchor, text }) => ({ anchor, text }))
         : section.artifacts.flatMap((artifact) =>
             (artifact.headings ?? []).map((heading) => ({
               anchor: heading.id,

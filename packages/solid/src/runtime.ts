@@ -2,7 +2,11 @@ import { createContext, createMemo, useContext, type Accessor } from "solid-js"
 import type { Identity } from "@docs-sdk-dev/core"
 import { resolveDocument, type DocsRuntime, type DocumentState } from "@docs-sdk-dev/web/runtime"
 
-export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+export {
+  createDocsRuntime,
+  createDocumentPresenter,
+  createPublishedDocumentPresenter,
+} from "@docs-sdk-dev/web/runtime"
 export type {
   DocsRuntime,
   DocumentState,

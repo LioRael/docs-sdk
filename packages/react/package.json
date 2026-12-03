@@ -21,6 +21,42 @@
     "directory": "packages/react"
   },
   "exports": {
+    "./document": {
+      "types": "./dist/document.d.ts",
+      "default": "./dist/document.js"
+    },
+    "./document/client": {
+      "types": "./dist/document-client.d.ts",
+      "default": "./dist/document-client.js"
+    },
+    "./content/client": {
+      "types": "./dist/content-client.d.ts",
+      "default": "./dist/content-client.js"
+    },
+    "./outline": {
+      "types": "./dist/outline.d.ts",
+      "default": "./dist/outline.js"
+    },
+    "./feedback": {
+      "types": "./dist/feedback.d.ts",
+      "default": "./dist/feedback.js"
+    },
+    "./reading": {
+      "types": "./dist/reading.d.ts",
+      "default": "./dist/reading.js"
+    },
+    "./search": {
+      "types": "./dist/search.d.ts",
+      "default": "./dist/search.js"
+    },
+    "./dimension-picker": {
+      "types": "./dist/dimension-picker.d.ts",
+      "default": "./dist/dimension-picker.js"
+    },
+    "./navigation-tree": {
+      "types": "./dist/navigation-tree.d.ts",
+      "default": "./dist/navigation-tree.js"
+    },
     "./validation": {
       "types": "./dist/validation.d.ts",
       "default": "./dist/validation.js"

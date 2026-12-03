@@ -23,7 +23,11 @@ export {
   selectNavigationView,
   defineOutline,
   semanticOutline,
+  outlineTree,
+  type OutlineBranch,
   type PublishedNavigation,
   type NavigationPlacement,
+  type OutlineEntry,
+  type OutlineContribution,
   type OutlineView,
 } from "@docs-sdk-dev/reader"

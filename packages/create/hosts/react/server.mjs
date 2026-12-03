@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { createDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
+import { createPublishedDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
-import { hasPackageIslands } from "@docs-sdk-dev/core"
+import { hasPackageIslands, isProviderAssetPath } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
 import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
 import { Page } from "./page.mjs"
 
@@ -28,15 +29,7 @@ async function openRuntime() {
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
-  const present = createDocumentPresenter(
-    manifest.documents,
-    {
-      views: manifest.navigationViews,
-      declarations: manifest.dimensionDeclarations,
-      editions: manifest.dimensionPolicy,
-    },
-    manifest.outlineView,
-  )
+  const present = createPublishedDocumentPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme())
   const contentTypes = new Map([
     [".js", "text/javascript"],
@@ -100,21 +93,32 @@ async function openRuntime() {
       response.on("close", () => clients.delete(response))
       return
     }
-    const resourcePath = pathname.slice(1)
+    let resourcePath = pathname.slice(1)
+    if (resourcePath.startsWith("resource-assets/")) {
+      let parts
+      try {
+        parts = resourcePath.split("/").map(decodeURIComponent)
+      } catch {
+        return response.writeHead(404).end()
+      }
+      resourcePath = parts.join("/")
+      if (parts.some((part) => part.includes("/")) || !isProviderAssetPath(resourcePath))
+        return response.writeHead(404).end()
+    }
     if (resources && Object.hasOwn(resources, resourcePath)) {
-      const asset = resources[resourcePath]
-      const etag = `"${asset.sha256}"`
-      const matches = request.headers["if-none-match"]
-        ?.split(",")
-        .some((tag) => [etag, "*"].includes(tag.trim().replace(/^W\//, "")))
+      const headers = new Headers()
+      const validator = request.headers["if-none-match"]
+      if (validator) headers.set("if-none-match", validator)
+      const asset = publicResourceAssetResponse(
+        resourcePath,
+        resources[resourcePath],
+        new Request(url, { method: request.method, headers }),
+      )
+      const type = contentTypes.get(extname(resourcePath))
+      if (type) asset.headers.set("content-type", type)
       return response
-        .writeHead(matches ? 304 : 200, {
-          "cache-control": "public, max-age=0, must-revalidate",
-          "content-type": contentTypes.get(extname(pathname)) ?? "application/octet-stream",
-          "x-content-type-options": "nosniff",
-          etag,
-        })
-        .end(matches || request.method === "HEAD" ? undefined : Buffer.from(asset.base64, "base64"))
+        .writeHead(asset.status, Object.fromEntries(asset.headers))
+        .end(asset.body ? Buffer.from(await asset.arrayBuffer()) : undefined)
     }
     if (readOg && resourcePath.startsWith("resource-assets/metadata/og/")) {
       const abort = new AbortController()

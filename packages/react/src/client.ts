@@ -10,7 +10,17 @@ export {
 export { CodeBlock, createCodeBlockBehavior, type CodeSource } from "./code-block.js"
 export { ThemeSwitcher } from "./appearance.js"
 export { CopyButton, CopyCode } from "./copy.js"
-export { RegisteredIslands, ScrollSpy, useIslands } from "./reading.js"
+export { Document, useCurrentDocument, type PublishedDocument } from "./document-client.js"
+export { Outline, OutlineLink, useOutline, ScrollSpy } from "./outline.js"
+export {
+  Reading,
+  createReadingPreferences,
+  useReadingProgress,
+  observeReadingProgress,
+  RegisteredIslands,
+  useIslands,
+} from "./reading.js"
+export { Feedback, createFeedbackBehavior } from "./feedback.js"
 export {
   activateContentIsland,
   createIslandLoader,
@@ -23,6 +33,11 @@ export {
   Search,
   SearchDialog,
   SectionSearch,
+  useSearchBehavior,
+  useRuntimeSearchBehavior,
+  createSearchStore,
+  type SearchBehaviorOptions,
+  type SearchSnapshot,
   type SearchDialogProps,
   type SectionSearchProps,
 } from "./search.js"
@@ -33,8 +48,23 @@ export {
   createChoiceBehavior,
   createDimensionBehavior,
 } from "./choices.js"
-export { DimensionPicker, DimensionSelect } from "./dimension-picker.js"
-export { InteractiveNavigationTree } from "./navigation-tree.js"
+export {
+  Dimension,
+  DimensionPicker,
+  DimensionSelect,
+  DimensionSelectParts,
+  useDimensionBehavior,
+  DocumentDimensionPicker,
+  ContextDimensionPicker,
+  BoundDimensionPicker,
+} from "./dimension-picker.js"
+export {
+  InteractiveNavigationTree,
+  NavigationTreeParts,
+  useNavigationTreeModel,
+  visibleTreeRows,
+  type InteractiveNavigationTreeProps,
+} from "./navigation-tree.js"
 export { Playground, VariantPlayground } from "./playground.js"
 export { ReferencePreview } from "./reference.js"
 export {

@@ -57,6 +57,7 @@ export function createCompiledPublication({
     readDocument,
     readText,
     reader,
+    hasNativeView: (entry: { key: string }) => pages.get(entry.key)?.nativeView !== undefined,
     readContext: (page: { key: string }) =>
       contexts && Object.hasOwn(contexts, page.key) ? contexts[page.key] : undefined,
     ...(resources && {

@@ -321,7 +321,7 @@ export function defineTokens(preset: ThemePreset): ThemePreset {
   return preset
 }
 
-export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
+export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens): ResolvedTheme {
   checkFields(config, "site.theme", [
     "preset",
     "presets",
@@ -359,6 +359,7 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
     invalid("site.theme.preset", "unknown preset " + String(preset))
   const density = choice(config.density, ["comfortable", "compact"], "density")
   const contrast = choice(config.contrast, ["standard", "increased"], "contrast")
+  validateTokens(themeTokens, "theme.tokens")
   validateTokens(config.tokens, "site.theme.tokens")
   const layers: (ThemeTokens | undefined)[] = [
     builtInPresets.get(preset),
@@ -381,6 +382,7 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
         }
       : undefined,
     presets.get(preset),
+    themeTokens,
     config.tokens,
   ]
   function resolve(scheme: Scheme): Values {

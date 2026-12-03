@@ -1,4 +1,3 @@
-import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { canonicalJson, DocsError, exampleModuleKey } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
@@ -140,7 +139,6 @@ export const withWeb: WithWeb = async (
         ),
       )
     const projectRoot = await realpath(root)
-    const resolvedTheme = resolveTheme(theme)
     const moduleEntries = Object.values(components).flatMap((component) =>
       component.packageModule ? [component.module] : [],
     )
@@ -197,7 +195,7 @@ export const withWeb: WithWeb = async (
           }
         : cache,
       {
-        resolvedTheme,
+        themeConfig: theme,
         components,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources: declaredExamples.flatMap(

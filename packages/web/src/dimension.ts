@@ -2,10 +2,14 @@ import {
   createEditions,
   editionChoiceText,
   editionParts,
+  englishEditionText,
   type EditionSwitcher,
   type EditionText,
   type Manifest,
 } from "@docs-sdk-dev/core/reader"
+import type { ContextController } from "@docs-sdk-dev/core/context"
+
+type DimensionPage = Manifest["documents"][number]
 
 export function createDimensionBehavior(manifest: Manifest) {
   const policy = manifest.dimensionPolicy
@@ -20,12 +24,30 @@ export function createDimensionBehavior(manifest: Manifest) {
     inspect: editions.runtime.inspect,
     choices: editions.runtime.choices,
     subscribe: editions.runtime.subscribe,
+    revision: editions.runtime.revision,
     state: editions.state,
-    parts(page: Manifest["documents"][number], text?: EditionText) {
+    parts(page: DimensionPage, text?: EditionText) {
       return editionParts(editions.state(page), text, policy?.order)
     },
+    pickerChoices(
+      page: DimensionPage,
+      dimension: string,
+      text: EditionText = englishEditionText,
+    ): readonly DimensionSelectChoice[] {
+      const axes = editions.runtime.registry.definitions(page.identity)
+      if (axes.find((axis) => axis.name === dimension)?.kind === "preference") {
+        return editions.runtime
+          .choices(page.identity, dimension, { edition: page.identity.dimensions })
+          .map((choice) => ({
+            ...choice,
+            label: text.value(dimension, choice.value),
+          }))
+      }
+      const switcher = editions.state(page).dimensions.find((axis) => axis.dimension === dimension)
+      return switcher ? editionSelectChoices(switcher, text) : []
+    },
     select(
-      page: Manifest["documents"][number],
+      page: DimensionPage,
       dimension: string,
       value: string,
       navigate: (route: string) => void,
@@ -61,6 +83,20 @@ export interface DimensionSelectChoice {
   available: boolean
   current: boolean
   label?: string
+}
+
+export function contextDimensionChoices(
+  context: ContextController,
+  key: string,
+  current: unknown,
+  label: (value: string) => string = (value) => value,
+): DimensionSelectChoice[] {
+  const available = context.canSet?.(key) ?? true
+  return (context.options(key) ?? []).flatMap((value) =>
+    typeof value === "string"
+      ? [{ value, label: label(value), available, current: current === value }]
+      : [],
+  )
 }
 
 export function createDimensionSelectModel(choices: readonly DimensionSelectChoice[]) {

@@ -1,4 +1,4 @@
-import { readClientLabels } from "./labels.ts"
+import { readClientLabels } from "@docs-sdk-dev/web/labels"
 
 interface Mermaid {
   initialize(config: object): void

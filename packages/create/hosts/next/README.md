@@ -7,3 +7,7 @@ Run `npm install` then `npm run dev`. Open the URL printed by Next and edit cont
 `npm run build` compiles the documentation and runs the Next production build. `npm start` serves it. The App Router owns routing and caching. The starter includes search, portable Markdown at `/api/markdown/guide/introduction` and scoped Agent context at `/api/agent/guide/introduction?section=body`. Keep request-authorized content in a separate publication and call the private loader from a dynamic route.
 
 Use a default React component in a native `.tsx` page. Export `body` to publish semantic content and render `children` to place it in the native page. Add `"use client"` to components that use browser interactions. Keep custom `Layout` exports as Server Components so they can call the theme's region functions.
+
+## Customize the document UI
+
+Keep `DocsPage` for the default shell. For a custom server layout, import `Document` from `@docs-sdk-dev/react/document` and pass the compiled document to its parts. Import interactive controls from their domain entries, such as `@docs-sdk-dev/react/search` and `@docs-sdk-dev/react/content/client`.

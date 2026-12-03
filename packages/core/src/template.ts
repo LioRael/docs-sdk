@@ -1223,7 +1223,8 @@ export function createCompiler(
     )
     return {
       ...output,
-      ...("outline" in content && content.outline && { outline: content.outline }),
+      ...("outline" in content &&
+        content.outline && { outline: [...content.outline, ...(output.outline ?? [])] }),
       ...(widget && { html: output.html + widgetHtml(widget) }),
       ...(values.reads.length && { valueReads: values.reads }),
       example: "example" in content ? content.example : undefined,

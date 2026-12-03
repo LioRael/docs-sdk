@@ -6,7 +6,11 @@ const measurement = defineContentType({
   id: "field/measurement", name: "measurement", kind: "block", version: 2, mdx: "Measurement", schema: fields,
   migrations: new Map([[1, old => ({ label: old.title })]]),
   fallback: data => data.label,
-  project: data => [content.paragraph(data.label)],
+  outline: data => [
+    { block: 0, anchor: "measurement", title: "Measurement: " + data.label, level: 3 },
+    { block: 1, anchor: "verification", title: "Verified field notes", kind: "verification", level: 4 },
+  ],
+  project: data => [content.paragraph(data.label), content.paragraph("Verified in the field.")],
 })
 const note = defineContentType({
   id: "field/note", name: "note", kind: "container", version: 1, mdx: "FieldNote", schema: fields,

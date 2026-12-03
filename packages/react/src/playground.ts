@@ -79,6 +79,12 @@ export function VariantPlayground({
   })
 }
 
+export function usePlaygroundBehavior(controls?: ExampleControls) {
+  const store = useMemo(() => createPlaygroundStore(() => controls), [controls])
+  const values = useSyncExternalStore(store.subscribe, store.values, store.serverSnapshot)
+  return { values, set: store.set, reset: store.reset }
+}
+
 export function Playground({
   name,
   controls,
@@ -113,8 +119,7 @@ export function Playground({
       })
     return () => lifetime.abort()
   }, [resources, preload])
-  const store = useMemo(() => createPlaygroundStore(() => controls), [controls])
-  const values = useSyncExternalStore(store.subscribe, store.values, store.serverSnapshot)
+  const { values, set: setValue, reset } = usePlaygroundBehavior(controls)
   const [open, setOpen] = useState(false)
   const [example, setExample] = useState<{ load: typeof load; component: Example }>()
   const [failed, setFailed] = useState(false)
@@ -162,7 +167,7 @@ export function Playground({
               createElement("legend", null, "Props"),
               ...controls.props.map((control) => {
                 const value = values[control.name]
-                const set = (next: PlaygroundValue) => store.set(control.name, next)
+                const set = (next: PlaygroundValue) => setValue(control.name, next)
                 if (control.kind === "boolean")
                   return createElement(
                     "label",
@@ -208,7 +213,7 @@ export function Playground({
               }),
               createElement(
                 Button,
-                { className: "playground-reset", onClick: store.reset },
+                { className: "playground-reset", onClick: reset },
                 "Reset props",
               ),
             ),

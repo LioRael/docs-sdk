@@ -1,38 +1,26 @@
-import { createComponent, createContext, createSignal, useContext } from "solid-js"
+import { createComponent, createContext, createEffect, createSignal, useContext } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 
-export function createFeedbackBehavior(host: {
-  allowed(value: string): boolean
-  submit(value: string): Promise<void> | void
-}) {
-  const [status, setStatus] = createSignal<"idle" | "pending" | "sent" | "error">("idle")
-  const available = (value: string) => status() !== "pending" && host.allowed(value)
-  return {
-    status,
-    available,
-    async send(value: string) {
-      if (!available(value)) return false
-      setStatus("pending")
-      try {
-        await host.submit(value)
-        setStatus("sent")
-        return true
-      } catch {
-        setStatus("error")
-        return false
-      }
-    },
-  }
-}
+import { createFeedbackBehavior } from "@docs-sdk-dev/web/feedback"
+
+export { createFeedbackBehavior }
 
 type Behavior = ReturnType<typeof createFeedbackBehavior>
-const Current = createContext<Behavior>()
+const Current = createContext<{ behavior: Behavior; status: Behavior["status"] }>()
 
 function Root(props: { behavior: Behavior; label: string; children: JSX.Element }) {
+  const [status, setStatus] = createSignal(props.behavior.status())
+  createEffect(
+    () => props.behavior,
+    (behavior) => {
+      setStatus(behavior.status())
+      return behavior.subscribe(() => setStatus(behavior.status()))
+    },
+  )
   return createComponent(Current, {
     get value() {
-      return props.behavior
+      return { behavior: props.behavior, status }
     },
     get children() {
       return dynamic(() => "fieldset" as const)({
@@ -54,9 +42,9 @@ function Trigger(props: { value: string; children: JSX.Element }) {
   const state = useContext(Current)
   return createComponent(Button, {
     get disabled() {
-      return !state.available(props.value)
+      return state.status() === "pending" || !state.behavior.available(props.value)
     },
-    onClick: () => state.send(props.value),
+    onClick: () => state.behavior.send(props.value),
     get children() {
       return props.children
     },

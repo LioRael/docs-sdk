@@ -1,5 +1,5 @@
 import type { SolidDocsTheme } from "./theme.js"
-import { composeTheme } from "@docs-sdk-dev/web/renderers"
+import { composeNativeTheme } from "@docs-sdk-dev/web/theme"
 import type { JSX } from "@solidjs/web"
 export { defineRenderers, defineThemeProfile } from "./renderers.js"
 export type { SolidDocsTheme } from "./theme.js"
@@ -9,5 +9,5 @@ export function defineTheme({
   extends: parent,
   ...overrides
 }: SolidDocsTheme & { extends?: SolidDocsTheme }): SolidDocsTheme {
-  return composeTheme<JSX.Element, SolidDocsTheme>(parent, overrides)
+  return composeNativeTheme<JSX.Element>(parent, overrides)
 }

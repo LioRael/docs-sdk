@@ -82,6 +82,71 @@ export default sdkReference({
       title: "Solid runtime",
       exports: ["createDocsRuntime", "DocsRuntime", "createDocumentPresenter", "DocsProvider"],
     },
+    "@docs-sdk-dev/solid/document": {
+      id: "solid-document",
+      title: "Solid document parts",
+      exports: ["Document", "useCurrentDocument"],
+    },
+    "@docs-sdk-dev/react/document": {
+      id: "react-document",
+      title: "React server document parts",
+      exports: ["Document", "DocumentDetails"],
+    },
+    "@docs-sdk-dev/react/document/client": {
+      id: "react-document-client",
+      title: "React bound document parts",
+      exports: ["Document", "useCurrentDocument"],
+    },
+    "@docs-sdk-dev/react/content": {
+      id: "react-content",
+      title: "React content rendering",
+      exports: ["Content", "DocumentContent", "Heading", "Table", "Callout"],
+    },
+    "@docs-sdk-dev/react/content/client": {
+      id: "react-content-client",
+      title: "React interactive content",
+      exports: ["ContentTabs", "MediaZoom", "PackageInstall", "ApiReference", "Playground"],
+    },
+    "@docs-sdk-dev/react/outline": {
+      id: "react-outline",
+      title: "React outline",
+      exports: ["Outline", "ScrollSpy", "useOutline"],
+    },
+    "@docs-sdk-dev/react/reading": {
+      id: "react-reading",
+      title: "React reading",
+      exports: ["Reading", "useReadingProgress"],
+    },
+    "@docs-sdk-dev/react/feedback": {
+      id: "react-feedback",
+      title: "React feedback",
+      exports: ["Feedback", "createFeedbackBehavior"],
+    },
+    "@docs-sdk-dev/react/navigation": {
+      id: "react-navigation",
+      title: "React navigation",
+      exports: ["Navigation", "Breadcrumb", "Pagination"],
+    },
+    "@docs-sdk-dev/react/search": {
+      id: "react-search",
+      title: "React search",
+      exports: ["Search", "SearchDialog", "useSearchBehavior"],
+    },
+    "@docs-sdk-dev/react/dimension-picker": {
+      id: "react-dimension-picker",
+      title: "React dimensions",
+      exports: ["Dimension", "DimensionPicker", "useDimensionBehavior"],
+    },
+    "@docs-sdk-dev/react/theme": {
+      id: "react-theme",
+      title: "React themes",
+      exports: ["defineTheme", "defineTokens", "DocsLayout", "themeTokenStyles"],
+    },
+    "@docs-sdk-dev/next/server": {
+      id: "next-server",
+      title: "Next.js App Router",
+      exports: ["createDocs", "publicPublication", "openAccessPublication"],
+    },
     "@docs-sdk-dev/typescript": {
       id: "typescript",
       title: "TypeScript references",

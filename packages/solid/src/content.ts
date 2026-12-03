@@ -1,9 +1,11 @@
 import { createComponent } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
+import { anchorHref, createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel, FieldControl } from "@ui-sdk/solid/field"
 import { ContentTabs } from "./choices.js"
 import { CodeBlock } from "./code-block.js"
+import { CopyButton } from "./copy.js"
 
 export {
   Content,
@@ -81,14 +83,7 @@ export const FileList = {
   Children: dynamic(() => "ul" as const),
 }
 
-export function createHeadingBehavior(
-  anchor: string,
-  page: () => URL,
-  write = (text: string) => navigator.clipboard.writeText(text),
-) {
-  const href = "#" + encodeURIComponent(anchor)
-  return { anchor, href, copy: () => write(new URL(href, page()).href) }
-}
+export { createHeadingBehavior }
 export const Heading = {
   Root(props: { depth: 1 | 2 | 3 | 4 | 5 | 6; anchor: string; children: JSX.Element }) {
     return dynamic(() => `h${props.depth}` as const)({
@@ -103,7 +98,7 @@ export const Heading = {
   Anchor(props: { anchor: string; children: JSX.Element }) {
     return dynamic(() => "a" as const)({
       get href() {
-        return "#" + encodeURIComponent(props.anchor)
+        return anchorHref(props.anchor)
       },
       get children() {
         return props.children
@@ -114,8 +109,13 @@ export const Heading = {
     behavior: ReturnType<typeof createHeadingBehavior>
     children: JSX.Element
   }) {
-    return createComponent(Button, {
-      onClick: () => props.behavior.copy(),
+    return createComponent(CopyButton, {
+      get text() {
+        return props.behavior.href
+      },
+      write: () => props.behavior.copy(),
+      copied: "Copied",
+      failed: "Copy failed",
       get children() {
         return props.children
       },
@@ -134,9 +134,15 @@ function CopyCommand(props: {
   children: JSX.Element
   write?(value: string): Promise<void>
 }) {
-  return createComponent(Button, {
-    onClick: () =>
-      props.write ? props.write(props.value) : navigator.clipboard.writeText(props.value),
+  return createComponent(CopyButton, {
+    get text() {
+      return props.value
+    },
+    get write() {
+      return props.write
+    },
+    copied: "Copied",
+    failed: "Copy failed",
     get children() {
       return props.children
     },

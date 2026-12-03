@@ -44,6 +44,7 @@ import {
 } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
+import { ProgressiveAccordion, type Disclosure } from "./progressive-accordion.js"
 import { ProgressiveTabs } from "./progressive-tabs.js"
 import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
@@ -54,6 +55,39 @@ import {
   type IslandPreview,
   type IslandPreviewSnapshot,
 } from "@docs-sdk-dev/web/island-preview"
+
+export {
+  Callout,
+  Cards,
+  FileList,
+  Heading,
+  Media,
+  Reference,
+  Steps,
+  Table,
+  TypeTable,
+} from "./content-primitives.js"
+export { createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
+export {
+  createReferenceBehavior,
+  classifyLink,
+  type ReferenceTarget,
+  type ResolvedReference,
+} from "@docs-sdk-dev/web/reference"
+export {
+  createPlaygroundStore as createPlaygroundBehavior,
+  type PlaygroundValue,
+} from "@docs-sdk-dev/web/playground"
+export {
+  createApiRequestBehavior,
+  buildRequest,
+  initialValues,
+  parameterKey,
+  credentialKey,
+  type BuiltRequest,
+  type PanelProps,
+  type RequestSnapshot,
+} from "@docs-sdk-dev/web/api-request"
 
 export type IslandPreviews = Readonly<Record<string, IslandPreview>>
 
@@ -89,6 +123,7 @@ type RenderableArtifact = Pick<
 >
 type Renderers = ContentRenderers<ReactNode>
 
+const builtInAccordion: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 
 function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
@@ -160,6 +195,7 @@ export const defaultRenderers: Renderers = {
   codeGroup: builtInTabs,
   packageInstall: builtInTabs,
   codeBlock: builtInCodeBlock,
+  accordions: builtInAccordion,
 }
 
 function properties(node: Html.Element) {
@@ -344,6 +380,44 @@ export function renderArtifact(
           fallback: element(panels.map((panel) => panel.fallback)),
         })
     }
+    if (
+      renderer === builtInAccordion &&
+      (attrs["data-docs-accordions"] === "single" || attrs["data-docs-accordions"] === "multiple")
+    ) {
+      const items: Disclosure[] = []
+      const fallback = childNodes.map((child, index) => {
+        if (!("tagName" in child) || child.tagName !== "details") return render(child, index)
+        const summary = child.childNodes.find(
+          (node) => "tagName" in node && node.tagName === "summary",
+        )
+        if (!summary || !("childNodes" in summary)) return render(child, index)
+        const detail = properties(child)
+        const value = String(index)
+        const title = renderChildren(summary.childNodes)
+        const content = renderChildren(child.childNodes.filter((node) => node !== summary))
+        items.push({
+          value,
+          title: contentText(summary).trim(),
+          content,
+          anchor: typeof detail.id === "string" ? detail.id : undefined,
+        })
+        return createElement(
+          "details",
+          { ...detail, key: value, "data-docs-accordion-value": value },
+          createElement("summary", { ...properties(summary) }, title),
+          ...content,
+        )
+      })
+      if (items.length)
+        return createElement(ProgressiveAccordion, {
+          key,
+          attributes: attrs,
+          items,
+          multiple: attrs["data-docs-accordions"] === "multiple",
+          fallback,
+        })
+      return element(fallback)
+    }
     if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
       return element([
         createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] }),
@@ -504,10 +578,12 @@ export function DocumentContent({
   surface = "page",
   resourceBase,
   nativeBody,
+  section,
   restricted,
   previews,
 }: {
   document: Document
+  section?: string
   renderers?: Renderers
   locale?: string
   profile?: string
@@ -522,7 +598,11 @@ export function DocumentContent({
     Object.entries(renderers).some(
       ([kind, renderer]) => renderer && renderer !== defaultRenderers[kind as keyof Renderers],
     )
-  const sections = document.sections.map((section) =>
+  const selected =
+    section === undefined
+      ? document.sections
+      : document.sections.filter((item) => item.id === section)
+  const sections = selected.map((section) =>
     createElement(
       "section",
       {

@@ -13,6 +13,15 @@ export function anchorHref(anchor: string) {
   return "#" + encodeURIComponent(anchor)
 }
 
+export function createHeadingBehavior(
+  anchor: string,
+  page: () => URL,
+  write = (text: string) => navigator.clipboard.writeText(text),
+) {
+  const href = anchorHref(anchor)
+  return { anchor, href, copy: () => write(new URL(href, page()).href) }
+}
+
 export function fragmentAnchor(hash: string) {
   if (hash[0] !== "#") return
   try {

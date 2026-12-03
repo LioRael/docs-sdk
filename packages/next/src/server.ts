@@ -7,18 +7,26 @@ import type { Document, ResolvedMetadata } from "@docs-sdk-dev/core"
 import {
   localeAlternates,
   type SearchResult,
-  type createSearch,
   type createSemanticReader,
 } from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server"
-import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
+import {
+  publicResourceAssetResponse,
+  resourceAssetHeaders,
+  type WebResourceAsset,
+} from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import { type IslandResource } from "@docs-sdk-dev/web/islands"
 import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
-import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import {
+  createDocsRuntime,
+  createPublishedDocumentPresenter,
+  type DocsRuntime,
+  type RuntimeSearchOptions,
+} from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
 
 type PageEntry = Manifest["documents"][number]
@@ -45,15 +53,14 @@ export interface DocsPublication {
   readDocument(page: PageEntry): Awaitable<Document>
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
+  readText?(path: string): Promise<string>
+  hasNativeView?(page: PageEntry): Awaitable<boolean>
   readNativeView?(path: string): Awaitable<NativePageModule | undefined>
   readResource?(path: string): Awaitable<WebResourceAsset | undefined>
   readOgResource?(path: string, request?: Request): Awaitable<Response | undefined>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
-  search?(
-    text: string,
-    options?: Parameters<ReturnType<typeof createSearch>["query"]>[1],
-  ): Awaitable<readonly SearchResult[]>
+  search?(text: string, options?: RuntimeSearchOptions): Awaitable<readonly SearchResult[]>
   serveMcp?(request: Request): Awaitable<Response>
 }
 
@@ -66,39 +73,11 @@ function routeParams(path: string) {
   return { slug: path.split("/").filter(Boolean).map(decodeURIComponent) }
 }
 
-const assetTypes = new Map([
-  ["js", "text/javascript"],
-  ["mjs", "text/javascript"],
-  ["css", "text/css"],
-  ["txt", "text/plain"],
-  ["json", "application/json"],
-  ["xml", "application/xml; charset=utf-8"],
-  ["svg", "image/svg+xml"],
-  ["png", "image/png"],
-  ["jpg", "image/jpeg"],
-  ["jpeg", "image/jpeg"],
-  ["webp", "image/webp"],
-  ["gif", "image/gif"],
-  ["avif", "image/avif"],
-  ["woff", "font/woff"],
-  ["woff2", "font/woff2"],
-  ["wasm", "application/wasm"],
-])
-
 function index({ manifest }: DocsPublication) {
   const routes = new Map(
     manifest.documents.map((page) => [route(routeParams(page.route).slug), page]),
   )
-  const present = createDocumentPresenter(
-    manifest.documents,
-    {
-      views: manifest.navigationViews,
-      declarations: manifest.dimensionDeclarations,
-      editions: manifest.dimensionPolicy,
-      dimensions: manifest.dimensionPolicy?.order,
-    },
-    manifest.outlineView,
-  )
+  const present = createPublishedDocumentPresenter(manifest)
   let languages: ReturnType<typeof localeAlternates> | undefined
   return { routes, present, languages: () => (languages ??= localeAlternates(manifest.documents)) }
 }
@@ -277,28 +256,16 @@ export function createDocs(settings: {
     const asset = await publication.readResource?.(name)
     if (!asset)
       return (!isPrivate && (await publication.readOgResource?.(name, request))) || missing()
-    const assetHeaders = {
-      "x-content-type-options": "nosniff",
-      "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream",
-    }
-    const body = request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64")
-    if (isPrivate)
-      return privateResponse(body, {
-        headers: { ...assetHeaders, "content-security-policy": "sandbox; default-src 'none'" },
-      })
-    const etag = '"' + asset.sha256 + '"'
-    const validators = request?.headers
-      .get("if-none-match")
-      ?.split(",")
-      .map((tag) => tag.trim().replace(/^W\//, ""))
-    const responseHeaders = {
-      ...assetHeaders,
-      etag,
-      "cache-control": "public, max-age=0, must-revalidate",
-    }
-    if (validators?.includes(etag) || validators?.includes("*"))
-      return new Response(null, { status: 304, headers: responseHeaders })
-    return new Response(body, { headers: responseHeaders })
+    if (!isPrivate) return publicResourceAssetResponse(name, asset, request)
+    return privateResponse(
+      request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64"),
+      {
+        headers: {
+          ...resourceAssetHeaders(name),
+          "content-security-policy": "sandbox; default-src 'none'",
+        },
+      },
+    )
   }
 
   async function forRequest(request: Request) {
@@ -317,6 +284,7 @@ export function createDocs(settings: {
       lookup ??= index(publication)
       return { lookup, entry: lookup.routes.get(route(slug)) }
     }
+    let runtime: DocsRuntime | undefined
     function publicEntryFor(slug: readonly string[], entry: PageEntry | undefined) {
       if (!entry) return
       const publicEntry = publicIndex(publicView).routes.get(route(slug))
@@ -324,6 +292,22 @@ export function createDocs(settings: {
     }
     return {
       manifest: publication.manifest,
+      /** A runtime over the same filtered Reader and resource indexes as the page. */
+      get runtime() {
+        const { reader, readText, search } = publication
+        if (!reader || !readText) return undefined
+        return (runtime ??= createDocsRuntime({
+          reader: {
+            manifest: publication.manifest,
+            reader,
+            readText: readText.bind(publication),
+            resolve: publication.resolve?.bind(publication),
+            search:
+              search &&
+              (async (text, options) => [...(await search.call(publication, text, options))]),
+          },
+        }))
+      },
       reader: publication.reader,
       async getPage(slug: readonly string[]) {
         const { lookup, entry } = entryFor(slug)
@@ -423,7 +407,10 @@ export function createDocs(settings: {
       if (!excludeNative) return pages.map((entry) => routeParams(entry.route))
       const eligible = await Promise.all(
         pages.map(async (entry) =>
-          entry.route !== "/" && !(await publication.readDocument(entry)).nativeView
+          entry.route !== "/" &&
+          !(publication.hasNativeView
+            ? await publication.hasNativeView(entry)
+            : (await publication.readDocument(entry)).nativeView)
             ? routeParams(entry.route)
             : undefined,
         ),

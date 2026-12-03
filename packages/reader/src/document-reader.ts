@@ -163,6 +163,8 @@ export interface Manifest {
       headings?: { id: string; text: string; depth: number }[]
       /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
       headingRanges?: readonly (readonly [number, number])[]
+      /** Exact Markdown ranges for independent semantic outline anchors. */
+      outlineRanges?: Record<string, readonly [number, number]>
       /** A separately inventoried artifact for a short heading in a large section. */
       headingFiles?: Record<number, string>
       /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -332,8 +334,8 @@ export function createReader(
         : { status: "not-found" }
     },
     /**
-     * Read a document edition, one section, or the part of a section under one heading (its anchor, as search results
-     * and `headings` name it): the heading line through the line before the next heading at the same or a higher level.
+     * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
+     * semantic anchor reads its projected block.
      */
     async read(identity: Identity, sectionId?: string, headingId?: string) {
       const document = lookup(identity)
@@ -343,21 +345,33 @@ export function createReader(
           : document?.sections.find((section) => section.id === sectionId)
       if (!target) return null
       if (headingId === undefined) return { ...target, markdown: await readText(target.markdown) }
-      if (!("headings" in target)) return null
+      if (!("id" in target)) return null
+      if (headingId === target.id) return { ...target, markdown: await readText(target.markdown) }
+      const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
+      const semanticRange =
+        semantic && Object.hasOwn(target.outlineRanges ?? {}, headingId)
+          ? target.outlineRanges![headingId]
+          : undefined
       const headings = target.headings ?? []
       const index = headings.findIndex((heading) => heading.id === headingId)
-      if (index === -1) return null
+      if (index === -1 && !semanticRange) return null
+      const heading =
+        index === -1
+          ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
+          : headings[index]!
       const chunk = target.headingFiles?.[index]
-      if (chunk) return { ...target, heading: headings[index]!, markdown: await readText(chunk) }
+      if (chunk) return { ...target, heading, markdown: await readText(chunk) }
       const markdown = await readText(target.markdown)
-      const ranges = target.headingRanges ?? (await legacyHeadings?.(markdown, target))
-      if (!ranges)
+      const ranges = semanticRange
+        ? undefined
+        : (target.headingRanges ?? (await legacyHeadings?.(markdown, target)))
+      if (!semanticRange && !ranges)
         throw new DocsError(
           "DOCS_HEADING_INDEX_MISSING",
           "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.",
           { source: target.markdown },
         )
-      const range = ranges[index]
+      const range = semanticRange ?? ranges?.[index]
       if (
         !range ||
         !Number.isSafeInteger(range[0]) ||
@@ -368,7 +382,7 @@ export function createReader(
       )
         return null
       const text = markdown.slice(range[0], range[1]).trim() + "\n"
-      return { ...target, heading: headings[index]!, markdown: text }
+      return { ...target, heading, markdown: text }
     },
   }
 }

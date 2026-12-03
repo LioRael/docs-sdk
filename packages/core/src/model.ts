@@ -247,6 +247,10 @@ export interface Artifact {
   renderKinds?: readonly import("./render-plan.js").RenderKind[]
 
   outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
+  outlineRanges?: readonly (readonly [
+    anchor: string,
+    range: readonly [start: number, end: number],
+  ])[]
   externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string

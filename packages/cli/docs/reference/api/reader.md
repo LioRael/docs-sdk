@@ -58,6 +58,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -110,6 +114,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -133,6 +141,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
@@ -173,6 +185,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -199,6 +215,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         };
@@ -235,6 +255,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
@@ -275,6 +299,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -301,6 +329,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         };
@@ -342,6 +374,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -427,6 +463,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -479,6 +519,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -502,6 +546,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
@@ -542,6 +590,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -568,6 +620,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             };
@@ -622,6 +678,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -674,6 +734,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -697,6 +761,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
@@ -737,6 +805,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -763,6 +835,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             };
@@ -798,6 +874,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
@@ -838,6 +918,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -864,6 +948,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             };
@@ -905,6 +993,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -986,6 +1078,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -1031,6 +1127,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -1076,6 +1176,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -1121,6 +1225,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -1167,6 +1275,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -1230,6 +1342,10 @@ export declare function openDocs({ revision, host, packages, }: {
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -1255,6 +1371,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | {
@@ -1295,6 +1415,10 @@ export declare function openDocs({ revision, host, packages, }: {
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             }[];
@@ -1321,6 +1445,10 @@ export declare function openDocs({ revision, host, packages, }: {
                 number,
                 number
             ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             headingFiles?: Record<number, string>;
             headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
         } | null>;
@@ -1394,6 +1522,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                 number,
                 number
             ])[];
+            /** Exact Markdown ranges for independent semantic outline anchors. */
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             /** A separately inventoried artifact for a short heading in a large section. */
             headingFiles?: Record<number, string>;
             /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1445,6 +1578,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                 number,
                 number
             ])[];
+            /** Exact Markdown ranges for independent semantic outline anchors. */
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             /** A separately inventoried artifact for a short heading in a large section. */
             headingFiles?: Record<number, string>;
             /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1497,6 +1635,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                 number,
                 number
             ])[];
+            /** Exact Markdown ranges for independent semantic outline anchors. */
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             /** A separately inventoried artifact for a short heading in a large section. */
             headingFiles?: Record<number, string>;
             /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1548,6 +1691,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                     number,
                     number
                 ])[];
+                /** Exact Markdown ranges for independent semantic outline anchors. */
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 /** A separately inventoried artifact for a short heading in a large section. */
                 headingFiles?: Record<number, string>;
                 /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1600,6 +1748,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                 number,
                 number
             ])[];
+            /** Exact Markdown ranges for independent semantic outline anchors. */
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             /** A separately inventoried artifact for a short heading in a large section. */
             headingFiles?: Record<number, string>;
             /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1670,6 +1823,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                     number,
                     number
                 ])[];
+                /** Exact Markdown ranges for independent semantic outline anchors. */
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 /** A separately inventoried artifact for a short heading in a large section. */
                 headingFiles?: Record<number, string>;
                 /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1685,8 +1843,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
     /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
     resolve(identity: Identity): Resolution<Manifest["documents"][number]>;
     /**
-     * Read a document edition, one section, or the part of a section under one heading (its anchor, as search results
-     * and `headings` name it): the heading line through the line before the next heading at the same or a higher level.
+     * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
+     * semantic anchor reads its projected block.
      */
     read(identity: Identity, sectionId?: string, headingId?: string): Promise<{
         markdown: string;
@@ -1705,6 +1863,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             number,
             number
         ])[];
+        /** Exact Markdown ranges for independent semantic outline anchors. */
+        outlineRanges?: Record<string, readonly [
+            number,
+            number
+        ]>;
         /** A separately inventoried artifact for a short heading in a large section. */
         headingFiles?: Record<number, string>;
         /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1750,6 +1913,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
                 number,
                 number
             ])[];
+            /** Exact Markdown ranges for independent semantic outline anchors. */
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
             /** A separately inventoried artifact for a short heading in a large section. */
             headingFiles?: Record<number, string>;
             /** Present when the Markdown heading order differs from the rendered anchors. */
@@ -1781,6 +1949,11 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             number,
             number
         ])[];
+        /** Exact Markdown ranges for independent semantic outline anchors. */
+        outlineRanges?: Record<string, readonly [
+            number,
+            number
+        ]>;
         /** A separately inventoried artifact for a short heading in a large section. */
         headingFiles?: Record<number, string>;
         /** Present when the Markdown heading order differs from the rendered anchors. */
