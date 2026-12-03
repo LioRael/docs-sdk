@@ -146,6 +146,11 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal, registerPlayground, context, document, scheduling)
   }
+  if (document.querySelector("[data-docs-banner-dismiss]")) {
+    const module = await import("./banner.ts")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-copy-page]")) {
     const module = await import("./page-copy.tsx")
     if (signal.aborted) return

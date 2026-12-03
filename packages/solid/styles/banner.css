@@ -1,0 +1,51 @@
+/* The announcement from bannerTheme. Import this stylesheet from the project theme that composes it. */
+.docs-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem var(--docs-spacing-page-inset, 1rem);
+  border-block-end: var(--docs-shape-divider-width, 1px) solid var(--line);
+  background: var(--subtle);
+  color: var(--fg);
+  font-size: var(--docs-typography-small-size);
+  text-align: center;
+}
+.docs-banner[hidden] {
+  display: none;
+}
+.docs-banner[data-tone="warning"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+.docs-banner p {
+  margin: 0;
+}
+.docs-banner a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.docs-banner-dismiss {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border: 0;
+  border-radius: var(--docs-shape-panel-radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+.docs-banner-dismiss[hidden] {
+  display: none;
+}
+.docs-banner-dismiss:hover {
+  color: var(--fg);
+}
+.docs-banner-dismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
