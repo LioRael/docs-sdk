@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Follow one page from its source to a published section."
 ---
 

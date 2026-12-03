@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Publish documentation that people can browse and applications can read."
 ---
 

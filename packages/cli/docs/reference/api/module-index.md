@@ -120,6 +120,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid/search-ui`](solid-search-ui.md) |
 | [`@docs-sdk-dev/solid/theme`](solid-theme.md) |
 | [`@docs-sdk-dev/solid/theme-definition`](solid-theme-definition.md) |
+| [`@docs-sdk-dev/solid/verified-examples`](solid-verified-examples.md) |
 | [`@docs-sdk-dev/solid/workbench`](solid-workbench.md) |
 | [`@docs-sdk-dev/typescript`](typescript.md) |
 | [`@docs-sdk-dev/typescript/upgrade`](typescript-upgrade.md) |

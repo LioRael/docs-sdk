@@ -125,6 +125,7 @@ export const apiModules = {
   "@docs-sdk-dev/solid/search-ui": { id: "solid-search-ui" },
   "@docs-sdk-dev/solid/theme": { id: "solid-theme" },
   "@docs-sdk-dev/solid/theme-definition": { id: "solid-theme-definition" },
+  "@docs-sdk-dev/solid/verified-examples": { id: "solid-verified-examples" },
   "@docs-sdk-dev/solid/workbench": { id: "solid-workbench" },
   "@docs-sdk-dev/typescript": { id: "typescript", title: "TypeScript references" },
   "@docs-sdk-dev/typescript/upgrade": { id: "typescript-upgrade" },
