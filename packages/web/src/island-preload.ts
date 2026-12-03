@@ -58,6 +58,8 @@ function resourceQueue(document: Document) {
   const cache = new Map<string, Promise<"failed" | "loaded">>()
   const pending: Job[] = []
   let active = 0
+  let route: string | undefined
+  let spent = { bytes: 0, requests: 0 }
   function drain() {
     while (pending.length) {
       const next = pending.findIndex(job => active < job.concurrency)
@@ -104,7 +106,14 @@ function resourceQueue(document: Document) {
     }
   }
   return {
-    has: (key: string) => cache.has(key),
+    has: (key: string) => cache.has(key) || pending.some(job => job.key === key),
+    pageBudget(pathname: string) {
+      if (route !== pathname) {
+        route = pathname
+        spent = { bytes: 0, requests: 0 }
+      }
+      return spent
+    },
     enqueue(jobs: Job[]) {
       pending.push(...jobs)
       pending.sort((left, right) => priorities[left.reason] - priorities[right.reason])
@@ -142,8 +151,6 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
   const observer = win && typeof win.IntersectionObserver === "function" ? new win.IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) near.get(entry.target)?.()
   }, { rootMargin: "800px" }) : undefined
-  let bytes = 0
-  let requests = 0
   signal.addEventListener("abort", () => { observer?.disconnect(); near.clear(); queue.cancel(signal) }, { once: true })
 
   const lifetimes = new WeakMap<AbortSignal, AbortSignal>()
@@ -164,6 +171,7 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
     const lowPriority = network === "slow" && reason !== "intent"
     const byteLimit = lowPriority ? Math.min(64 * 1024, limits.bytes) : limits.bytes
     const concurrency = Math.min(limits.concurrency, lowPriority ? 2 : defaults.concurrency)
+    const spent = queue.pageBudget(win.location.pathname)
     const jobs = new Map<string, Job>()
     let cost = 0
     for (const entry of resource.files) {
@@ -177,8 +185,8 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
       jobs.set(key, { key, file, reason, concurrency, signal: jobSignal, complete(status) {
         if (status === "canceled") {
           scheduled.delete(key)
-          bytes -= size(file)
-          requests--
+          spent.bytes -= size(file)
+          spent.requests--
           return
         }
         if (status === "failed") scheduled.delete(key)
@@ -186,13 +194,13 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
       } })
     }
     if (!jobs.size) { onEvent?.({ reason, status: "reused", files: resource.files.length, bytes: 0 }); return }
-    if (bytes + cost > byteLimit || requests + jobs.size > limits.requests) {
+    if (spent.bytes + cost > byteLimit || spent.requests + jobs.size > limits.requests) {
       onEvent?.({ reason, status: "budget", files: jobs.size, bytes: cost })
       return
     }
     for (const key of jobs.keys()) scheduled.add(key)
-    bytes += cost
-    requests += jobs.size
+    spent.bytes += cost
+    spent.requests += jobs.size
     onEvent?.({ reason, status: "queued", files: jobs.size, bytes: cost })
     queue.enqueue([...jobs.values()])
   }
