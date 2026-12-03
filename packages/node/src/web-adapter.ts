@@ -1,3 +1,5 @@
+import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
+import type { OgImagesManifest } from "./og-images.js"
 import type { Document, SearchRecord } from "@docs-sdk-dev/core"
 import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { Snapshot } from "./project.js"
@@ -56,6 +58,7 @@ export type SiteRender = (
     search?: Record<string, string>
     editUrl?: string
     image?: string
+    metadata?: ResolvedMetadata
     sidebar?: "all" | "section" | "window" | "auto"
     titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>
     dimensions?: readonly string[]
@@ -76,6 +79,7 @@ export interface SiteSsrInput {
   documents: Document[]
   revision: string
   protected?: boolean
+  og?: OgImagesManifest
   pages: readonly { route: string; document: Document; site: SitePageRenderInput["site"] }[]
 }
 

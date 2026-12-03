@@ -27,7 +27,15 @@ import {
   pageTitles,
   project,
 } from "./project.js"
-import { assetFiles, checkSite, publicationOptions, validateSemantics } from "./web.js"
+import {
+  assetFiles,
+  checkSite,
+  publicationOptions,
+  siteBasePath,
+  siteSettings,
+  validateSemantics,
+} from "./web.js"
+import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import {
   planPublicationAccess,
   populateAccessPresentation,
@@ -102,6 +110,7 @@ async function compilePublication(
   expectedSnapshot: string | undefined,
   isRuntime: boolean,
   cache?: WebPublicationCache,
+  runtimeMetadata = false,
 ) {
   const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot, undefined, cache?.providers)
@@ -135,16 +144,56 @@ async function compilePublication(
       : undefined
   const redirects = checkSite(documents, definition.redirects, files, definition)
   const nativeInputs = nativeInputRevisions(snapshot, documents)
+  const settings = siteSettings(definition.site, assetFiles(snapshot, definition.providerAssets))
+  const basePath = siteBasePath(settings.root)
+  async function withMetadata(
+    publication: NativeWebPublication,
+    view?: ReturnType<typeof publicPublicationAccess>,
+  ) {
+    const value = await prepareMetadata({
+      root,
+      snapshot,
+      definition,
+      documents: publication.documents,
+      site: { name: settings.title, root: settings.root, image: settings.image },
+      access: plan && view ? { plan, view } : undefined,
+      runtime: runtimeMetadata,
+      includeReferencedPublicFiles: true,
+    })
+    publication.metadata = Object.fromEntries(
+      Object.entries(value.pages).map(([key, page]) => [key, page.metadata]),
+    )
+    const robots = snapshot.publicAssets.get("public/robots.txt")
+    if (robots && (!view || view.allowsAsset("/robots.txt"))) value.files.set("robots.txt", robots)
+    publication.resources = { ...publication.resources, ...webMetadataResources(value.files) }
+    if (value.deferred) publication.og = value.deferred
+    if (basePath) publication.manifest.basePath = basePath
+    publication.manifest.buildRevision = digest(
+      canonicalJson([
+        publication.manifest.buildRevision,
+        publication.metadata,
+        Object.entries(publication.resources).map(([path, resource]) => [path, resource.sha256]),
+        publication.og,
+      ]),
+    )
+    // Metadata author fields describe resource origins and are consumed during compilation.
+    publication.documents = publication.documents.map(
+      ({ metadata, metadataSource, ...document }) => document,
+    )
+    return publication
+  }
   if (!plan)
     return {
-      publication: ordinaryWebPublication(
-        documents,
-        definition,
-        snapshot,
-        index,
-        redirects,
-        nativeInputs,
-        cache,
+      publication: await withMetadata(
+        ordinaryWebPublication(
+          documents,
+          definition,
+          snapshot,
+          index,
+          redirects,
+          nativeInputs,
+          cache,
+        ),
       ),
     }
 
@@ -162,6 +211,7 @@ async function compilePublication(
     context: definition.site?.context,
     preferences: definition.preferences,
     dimensions: definition.dimensions,
+    ...(basePath && { basePath }),
   }
   const buildRevision = digest(
     canonicalJson([
@@ -195,7 +245,9 @@ async function compilePublication(
     presentation,
     ...(nativeInputs && { nativeInputs }),
   }
-  return { publication, server }
+  const published = await withMetadata(publication, view)
+  server.buildRevision = published.manifest.buildRevision
+  return { publication: published, server }
 }
 
 /** Compile a public artifact. Request-time policy content requires an explicit private destination. */
@@ -370,6 +422,7 @@ export async function writeWebPublication(
     expectedSnapshot,
     !!options.privateOutput,
     options.cache,
+    true,
   )
   let privateOutput: string | undefined
   await mkdir(dirname(file), { recursive: true })

@@ -12,6 +12,14 @@ export * from "./outputs.js"
 export * from "./semantic.js"
 export * from "./operations.js"
 export * from "./pages.js"
+export * from "./metadata.js"
+export {
+  defineMetadata,
+  metadataDefinition,
+  metadataImageReferences,
+  type MetadataDefinition,
+} from "./metadata-authoring.js"
+export * from "./og.js"
 export * from "./editions.js"
 export * from "./translations.js"
 export {

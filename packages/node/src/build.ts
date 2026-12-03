@@ -17,6 +17,7 @@ import {
 import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { publicationOptions, publish, type OutputBuilders } from "./web.js"
 import type { WithWeb } from "./web-adapter.js"
+import type { OgCacheObservation } from "./metadata-publication.js"
 
 export interface BuildOptions {
   projections?: ProjectionCache
@@ -28,6 +29,7 @@ export interface BuildOptions {
   ssr?: boolean
   accessSsr?: boolean
   withWeb?: WithWeb
+  onOgCache?(document: string, observation: OgCacheObservation): void
 }
 
 export async function buildSnapshot(
@@ -43,6 +45,7 @@ export async function buildSnapshot(
     ssr,
     accessSsr,
     withWeb,
+    onOgCache,
   }: BuildOptions = {},
 ) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
@@ -94,7 +97,7 @@ export async function buildSnapshot(
     root,
     snapshot,
     documents,
-    { ...publicationOptions(definition), ssr },
+    { ...publicationOptions(definition), ssr, onOgCache },
     outputBuilders,
     stateRoot,
     withWeb,

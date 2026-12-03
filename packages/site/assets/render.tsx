@@ -1,3 +1,5 @@
+import { metadataHtml } from "@docs-sdk-dev/web/metadata"
+import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
@@ -36,7 +38,6 @@ import {
   editionParts,
   editSource,
   englishEditionText,
-  localeAlternates,
   localizedTitles,
   scopeBreadcrumbs,
   type Editions,
@@ -60,8 +61,6 @@ const navigations = new WeakMap<
   readonly Document[],
   Map<string, ReturnType<typeof createDocumentPresenter>>
 >()
-
-const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
 
 /**
  * Render one page under the site's title. With `site.root` (the validated site URL without a trailing slash), the head
@@ -126,7 +125,6 @@ function defaultHtmlPage(
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(
@@ -155,9 +153,6 @@ function defaultHtmlPage(
         site.outlineView,
       )),
     )
-  let alternates = alternatesOf.get(documents)
-  if (!alternates && siteRoot)
-    alternatesOf.set(documents, (alternates = localeAlternates(documents)))
   const { navigation, outline } = navigator(document)
   const viewState = (name: string) => {
     const model = navigation.views?.[name]
@@ -1370,7 +1365,6 @@ function defaultHtmlPage(
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="docs-build" content={revision} />
-          {auth?.dynamic && <meta name="robots" content="noindex, noarchive" />}
           {auth && (
             <style
               innerHTML={
@@ -1408,25 +1402,19 @@ function defaultHtmlPage(
               title={labels.manifest}
             />
           )}
-          <title>
-            {document.title} · {site.title}
-          </title>
-          {document.description && <meta name="description" content={document.description} />}
-          {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}
-          {/* Link previews in chat apps and social networks read Open Graph; the URL needs site.url, as canonical does. */}
-          <meta property="og:type" content="article" />
-          <meta property="og:site_name" content={site.title} />
-          <meta property="og:title" content={document.title} />
-          {document.description && (
-            <meta property="og:description" content={document.description} />
+          {ssr(
+            metadataHtml(
+              site.metadata ??
+                (auth?.dynamic
+                  ? nonPublicMetadata(document.title)
+                  : resolveMetadata({
+                      site: { name: site.title, root: site.root, image: site.image },
+                      documents: documents.some((item) => item.key === document.key)
+                        ? documents
+                        : [document],
+                    }).byDocument.get(document.key)!.metadata),
+            ),
           )}
-          {siteRoot && <meta property="og:url" content={siteRoot + document.route} />}
-          {site.image && <meta property="og:image" content={site.image} />}
-          <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
-          {siteRoot &&
-            (alternates?.get(document.key) ?? []).map((link) => (
-              <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />
-            ))}
           <script innerHTML={appearanceScript}></script>
           {assets.styles.map((style) => (
             <link rel="stylesheet" href={style} />

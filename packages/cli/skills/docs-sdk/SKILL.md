@@ -18,7 +18,7 @@ When only a Reader or Framework package is installed, use its public exports and
 | Requested result                                                                        | Start here                                              |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Static or server-rendered Docs Site, or a handbook beside an existing app               | [Set up a project](references/setup.md)                 |
-| Write a page, repair a link, add an edition or change appearance                        | [Maintain a site](references/site.md)                   |
+| Write a page, add an edition, change appearance, SEO, indexing, or social previews      | [Maintain a site](references/site.md)                   |
 | Render documentation in a host, read published data or resolve dependency documentation | [Integrate a host or Reader](references/integration.md) |
 | Protect content or reuse host sessions                                                  | [Configure access control](references/access.md)        |
 | Bring in external records, generate references or share an extension                    | [Connect and extend](references/extension.md)           |

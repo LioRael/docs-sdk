@@ -124,6 +124,7 @@ export function viewPage(view: ComposedView, source: string): PageInput {
     scope: view.scope ?? ["views", ...namespace].join("/"),
     ...(view.dimensionDefinitions && { dimensionDefinitions: view.dimensionDefinitions }),
     title: view.title ?? view.id,
+    ...(view.metadata && { metadata: view.metadata }),
     file: source,
     parts: view.content,
     dimensions: view.dimensions,

@@ -1,3 +1,4 @@
+import type { MetadataDiagnostic } from "./metadata.js"
 import type { DiagnosticFix } from "@docs-sdk-dev/reader"
 import { DocsError, type Document, type ProjectionLoss, type Provenance } from "./model.js"
 import { canonicalJson, type SemanticDiagnostic } from "./semantic.js"
@@ -5,7 +6,7 @@ import type { ProviderDiagnostic, ProviderReceipt } from "./providers.js"
 import type { ContractFinding } from "./contracts.js"
 import type { Diagnostic as OperationDiagnostic } from "./operations.js"
 
-type Domain = "contract" | "projection" | "provider" | "semantic" | "operation"
+type Domain = "contract" | "projection" | "provider" | "semantic" | "operation" | "metadata"
 export interface DocumentationDiagnostic {
   domain: Domain
   code: string
@@ -26,7 +27,12 @@ export interface DocumentationDiagnostic {
   related?: readonly Provenance[]
   waived?: string
   detail:
-    ContractFinding | ProjectionLoss | ProviderDiagnostic | SemanticDiagnostic | OperationDiagnostic
+    | ContractFinding
+    | ProjectionLoss
+    | ProviderDiagnostic
+    | SemanticDiagnostic
+    | OperationDiagnostic
+    | MetadataDiagnostic
 }
 
 export function contractDiagnostic(finding: ContractFinding): DocumentationDiagnostic {

@@ -9,6 +9,7 @@ import {
   type RelationContribution,
 } from "./semantic.js"
 import { DocsError, type Document } from "./model.js"
+import { metadataImageReferences } from "./metadata-authoring.js"
 import { pageAnchors, type Redirect } from "./outputs.js"
 import {
   createAccessSession,
@@ -39,6 +40,7 @@ export interface AccessViewPlan {
   privateSources: string[]
   protectedNativeModules?: string[]
   privateAssets: string[]
+  privateMetadataAssets?: string[]
   dynamicRoutes: string[]
   siteRestricted: boolean
   facts: Fact[]
@@ -75,6 +77,8 @@ interface PlanOptions {
   publication?: AccessRules
   assets?: ReadonlyMap<string, AccessRules>
   assetAliases?: readonly (readonly string[])[]
+  metadataAssets?: ReadonlyMap<string, readonly string[]>
+  metadataOnlyAssets?: ReadonlySet<string>
   url?: string
   entities?: readonly EntityInput[]
   privateFacts?: readonly EntityInput[]
@@ -485,6 +489,21 @@ export function planAccessView(
   // A linked asset inherits the restrictions of the content that publishes it, including a protected section or block.
   // Repeated use accumulates requirements. Cycles are allowed because a denial propagates to every dependent.
   for (const [asset, uses] of assetUses) depend(asset, uses)
+  // Metadata may omit a restricted image without restricting the document that references it.
+  for (const [index, document] of documents.entries()) {
+    for (const path of options.metadataAssets?.get(document.key) ?? []) {
+      const asset = assetNodes[path]
+      if (asset) depend(asset, [docNode(index)])
+    }
+    for (const href of metadataImageReferences(document.metadata)) {
+      const source = document.metadataSource
+      const route = source?.startsWith("public/") ? "/" + source.slice("public/".length) : undefined
+      if (!route && !href.startsWith("/") && !/^https?:\/\//i.test(href)) continue
+      const path = localUrl(href, route ?? "/", siteUrl)?.path
+      const asset = path && assetNodes[path]
+      if (asset) depend(asset, [docNode(index)])
+    }
+  }
   const denied = walkDenied(
     nodes,
     Object.keys(nodes).filter((key) => nodes[key]!.gates || nodes[key]!.unavailable),
@@ -515,9 +534,12 @@ export function planAccessView(
     .filter((module) => denied.has(nativeNode(module)) || privateSources.has(module))
     .sort()
   for (const module of protectedNativeModules) privateSources.add(module)
-  const privateAssets = Object.entries(assetNodes).flatMap(([path, id]) =>
+  const deniedAssets = Object.entries(assetNodes).flatMap(([path, id]) =>
     denied.has(id) ? [path] : [],
   )
+  const metadataOnly = (path: string) => options.metadataOnlyAssets?.has(path)
+  const privateAssets = deniedAssets.filter((path) => !metadataOnly(path))
+  const privateMetadataAssets = deniedAssets.filter(metadataOnly)
   const dynamicRoutes = documents.flatMap((document) => {
     const page = paths.get(document.route)!
     const module = document.nativeView?.module
@@ -531,6 +553,7 @@ export function planAccessView(
     privateSources: [...privateSources].sort(),
     ...(protectedNativeModules.length && { protectedNativeModules }),
     privateAssets: privateAssets.sort(),
+    ...(privateMetadataAssets.length && { privateMetadataAssets: privateMetadataAssets.sort() }),
     dynamicRoutes,
     siteRestricted: siteRules.length > 0 || publicationRules.length > 0,
     facts,

@@ -1,5 +1,5 @@
 import { createElement, type ComponentType, type ReactNode } from "react"
-import type { Document } from "@docs-sdk-dev/core"
+import type { Document, ResolvedMetadata } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
 import { ScrollSpy } from "./reading.js"
@@ -29,6 +29,7 @@ import { DocsAccess, type DocsAccessProps } from "./access-status.js"
 export * from "./content.js"
 export * from "./navigation.js"
 export * from "./theme.js"
+export { DocsMetadata, renderMetadataHead } from "./metadata.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
 export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 export {
@@ -42,6 +43,7 @@ export interface PresentedPage {
   outline: readonly OutlineItem[]
   context?: PublishedContext
   resourceBase?: string
+  metadata?: ResolvedMetadata
   private?: true
   native?: NativePageModule
 }
@@ -169,7 +171,7 @@ function documentShell({
                       createElement(
                         "header",
                         docsChrome.header,
-                        createElement("a", docsChrome.brand, siteTitle),
+                        createElement(link ?? "a", { ...docsChrome.brand, children: siteTitle }),
                         search,
                         access && createElement(DocsAccess, { ...access, theme }),
                       ),

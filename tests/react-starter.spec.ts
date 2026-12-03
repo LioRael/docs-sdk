@@ -146,7 +146,7 @@ export default defineConfig({ site: { title: "Docs" },
         await expect(staticPage).toHaveURL(/#installation$/)
         await staticPage.setViewportSize({ width: 1280, height: 720 })
         await staticPage.getByRole("link", { name: "Writing pages", exact: true }).last().click()
-        await expect(staticPage).toHaveTitle("Writing pages")
+        await expect(staticPage).toHaveTitle("Writing pages · Docs")
         await staticPage.goto(origin! + "/guide/anchor-tabs/#linked-detail")
         await expect(staticPage.getByText("The first panel remains readable.")).toBeVisible()
         await expect(staticPage.locator("h2#linked-detail")).toBeVisible()

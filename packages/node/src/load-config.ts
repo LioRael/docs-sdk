@@ -50,6 +50,8 @@ import {
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 import { digest } from "./digest.js"
 import { accessRules, validateAccessRules, type AccessRules } from "@docs-sdk-dev/core/access"
+import { metadataDefinition, type MetadataLayer } from "@docs-sdk-dev/core"
+import { projectMetadataLayer } from "./metadata-inputs.js"
 
 type Compilation = ReturnType<typeof createCompiler>
 type Options = Parameters<Compilation["collection"]>[2]
@@ -95,6 +97,7 @@ export type ProjectDefinition = Omit<
   DocsConfig,
   "collections" | "dimensions" | "templates" | "connections"
 > & {
+  metadataLayers?: readonly MetadataLayer[]
   connections?: ReadonlyMap<string, Connection>
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
@@ -229,6 +232,40 @@ export async function loadConfig(
     extensionList.flatMap((extension) =>
       locate(get(extension), registry!.origins.get(extension) ?? source),
     )
+  const metadataDefaults = contributions((extension) => extension.metadata)
+  const metadataByDefinition = new Map(
+    [...metadataDefaults, ...locate(config.metadata), ...local.metadata].map((item) => [
+      item.value,
+      item,
+    ]),
+  )
+  const extensionMetadata = new Set(metadataDefaults.map(({ value }) => value))
+  const metadataLayers = [...metadataByDefinition.values()].map((item) =>
+    projectMetadataLayer(
+      metadataDefinition(item.value, item.file),
+      item.file,
+      "directory" in item ? { id: item.id ?? "", directory: item.directory === true } : undefined,
+      extensionMetadata.has(item.value) && !("directory" in item) ? -1 : 0,
+    ),
+  )
+  function ogDefinitions<T extends { id: string; source?: string; revision?: string }>(
+    kind: string,
+    entries: readonly Located<T>[],
+  ) {
+    return [...indexResources(kind, entries, ({ value }) => value.id).values()].map(
+      ({ value, file }) => ({ ...value, source: value.source ?? file }),
+    )
+  }
+  const ogTemplates = ogDefinitions("OG template", [
+    ...local.ogTemplates,
+    ...contributions((extension) => extension.ogTemplates),
+    ...locate(config.ogTemplates),
+  ])
+  const ogRenderers = ogDefinitions("OG renderer", [
+    ...local.ogRenderers,
+    ...contributions((extension) => extension.ogRenderers),
+    ...locate(config.ogRenderers),
+  ])
   const contexts = [
     ...new Map(
       [
@@ -738,6 +775,9 @@ export async function loadConfig(
     { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return {
     ...config,
+    ...(metadataLayers.length && { metadataLayers }),
+    ...(ogTemplates.length && { ogTemplates }),
+    ...(ogRenderers.length && { ogRenderers }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
     ...(pageViews.length && { pageViews }),
     pages: [

@@ -34,7 +34,11 @@ export const withWeb: WithWeb = async (
   try {
     const protectedInputs =
       access &&
-      new Set([...access.privateSources, ...access.privateAssets.map((path) => "public" + path)])
+      new Set([
+        ...access.privateSources,
+        ...access.privateAssets.map((path) => "public" + path),
+        ...(access.privateMetadataAssets ?? []).map((path) => path.slice(1)),
+      ])
     let accessBundleRevision: string | undefined
     if (protectedInputs) {
       if (!snapshot.files.has("docs.config.ts"))

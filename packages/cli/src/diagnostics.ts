@@ -4,6 +4,8 @@ import {
   createSemanticReader,
   documentationDiagnostics,
   isDocsError,
+  sortDocumentationDiagnostics,
+  type DocumentationDiagnostic,
   type DocsError,
 } from "@docs-sdk-dev/core"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
@@ -11,7 +13,10 @@ import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/nod
 import {
   planPublicationAccess,
   publicationAssetBytes,
+  publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/access-publication"
+
+import { prepareMetadata } from "@docs-sdk-dev/node/internal/metadata-publication"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {
@@ -25,13 +30,40 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
     const definition = await loadProject(root, snapshot)
     const documents = await project(snapshot, definition).compile()
     const errors: DocsError[] = []
+    const metadataFindings: DocumentationDiagnostic[] = []
     try {
       const plan = planPublicationAccess(definition, documents, snapshot)
       const publicFiles = plan
         ? [...publicationAssetBytes(definition, snapshot).keys()].map((path) => "public" + path)
         : assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
-      siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
+      const settings = siteSettings(
+        definition.site,
+        publicFiles,
+        snapshot.files.has("site/style.css"),
+      )
+      const view = plan && publicPublicationAccess(plan, documents)
+      const metadata = await prepareMetadata({
+        checkOnly: true,
+        root,
+        snapshot,
+        definition,
+        documents: view ? view.documents : documents,
+        site: { name: settings.title, root: settings.root, image: settings.image },
+        access: plan && view ? { plan, view } : undefined,
+      })
+      for (const [document, page] of Object.entries(metadata.pages)) {
+        for (const diagnostic of page.diagnostics ?? []) {
+          metadataFindings.push({
+            domain: "metadata",
+            code: diagnostic.code,
+            message: diagnostic.message,
+            severity: "warning",
+            location: { document, source: diagnostic.source },
+            detail: diagnostic,
+          })
+        }
+      }
     } catch (error) {
       if (!isDocsError(error)) throw error
       errors.push(error)
@@ -47,13 +79,16 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       additionalContracts: definition.contractRules,
     })
     return result(
-      documentationDiagnostics({
-        findings,
-        documents,
-        providers: definition.providerReceipts,
-        semantic: diagnostics,
-        errors,
-      }),
+      sortDocumentationDiagnostics([
+        ...metadataFindings,
+        ...documentationDiagnostics({
+          findings,
+          documents,
+          providers: definition.providerReceipts,
+          semantic: diagnostics,
+          errors,
+        }),
+      ]),
     )
   } catch (error) {
     if (!isDocsError(error)) throw error

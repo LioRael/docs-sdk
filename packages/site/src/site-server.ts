@@ -25,6 +25,12 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       )
     },
   )
+  const og =
+    render.og &&
+    (await import("@docs-sdk-dev/node/internal/og-resource")).createOgResourceHandler(
+      render.og,
+      root,
+    )
   const base = manifest.basePath ?? ""
   const pages = new Set(manifest.documents.map((page) => page.route))
   pages.add("/")
@@ -82,6 +88,21 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     const route = path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
     const directoryRoute = route.endsWith("/") ? route : route + "/"
     const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
+    if (path.startsWith("/resource-assets/metadata/") && !files.has(name)) {
+      if (!reading) return methodNotAllowed()
+      const headers = new Headers()
+      const match = request.headers["if-none-match"]
+      if (match) headers.set("if-none-match", match)
+      const incoming = new Request(url, { method: request.method, headers })
+      const result = await og?.(path.slice(1), incoming)
+      if (result) {
+        response.writeHead(result.status, Object.fromEntries(result.headers))
+        response.end(result.body ? Buffer.from(await result.arrayBuffer()) : undefined)
+        return
+      }
+      response.writeHead(404, { "cache-control": "no-store" }).end()
+      return
+    }
     if (access && (await access(request, response, url, path, directoryRoute, files.has(name))))
       return
     if (!reading) return methodNotAllowed()
@@ -119,7 +140,9 @@ export async function openSiteRequestHandler(root: string, directory: string) {
             file,
             publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream",
             info.size,
-            "no-cache",
+            name.startsWith("resource-assets/metadata/")
+              ? "public, max-age=31536000, immutable"
+              : "no-cache",
           )
       }
     }

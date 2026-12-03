@@ -92,6 +92,10 @@
     "./sources": {
       "types": "./dist/sources.d.ts",
       "default": "./dist/sources.js"
+    },
+    "./metadata": {
+      "types": "./dist/metadata.d.ts",
+      "default": "./dist/metadata.js"
     }
   },
   "dependencies": {

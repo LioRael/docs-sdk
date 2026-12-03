@@ -9,6 +9,12 @@ import type {
 import type { ProjectContext } from "@docs-sdk-dev/core/context"
 import type { Extension } from "@docs-sdk-dev/core/extensions"
 import type { ComponentDefinition } from "@docs-sdk-dev/core"
+import {
+  metadataDefinition,
+  type MetadataDefinition,
+  type OgRendererDefinition,
+  type OgTemplateDefinition,
+} from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { isComposedView, isPageView, isSourceView } from "./source-views.js"
 
@@ -25,6 +31,9 @@ export async function loadProjectResources(
     connections: [] as Located<Connection>[],
     contexts: [] as Located<ProjectContext>[],
     extensions: [] as Located<Extension>[],
+    metadata: [] as (Located<MetadataDefinition> & { directory: boolean })[],
+    ogRenderers: [] as Located<OgRendererDefinition>[],
+    ogTemplates: [] as Located<OgTemplateDefinition>[],
     providers: [] as Located<ContentProvider>[],
     sources: [] as Located<SourceInstance<any>>[],
     templates: [] as Located<TemplateDefinition<any>>[],
@@ -130,6 +139,31 @@ export async function loadProjectResources(
         if (!object || typeof object.id !== "string" || typeof object.version !== "string")
           throw invalid("an extension from defineExtension() or a configured extension factory")
         resources.extensions.push({ value: object as unknown as Extension, file })
+        break
+      case "metadata":
+        resources.metadata.push({
+          value: metadataDefinition(value, file),
+          file,
+          id,
+          directory: "directory" in descriptor,
+        })
+        break
+      case "og-template":
+      case "og-renderer":
+        if (
+          !object ||
+          typeof object.render !== "function" ||
+          typeof object.id !== "string" ||
+          !object.id.trim()
+        )
+          throw invalid(
+            kind === "og-template"
+              ? "an OG template from defineOgTemplate()"
+              : "an OG renderer from defineOgRenderer()",
+          )
+        if (kind === "og-template")
+          resources.ogTemplates.push({ value: object as unknown as OgTemplateDefinition, file })
+        else resources.ogRenderers.push({ value: object as unknown as OgRendererDefinition, file })
         break
     }
   }

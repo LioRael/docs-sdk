@@ -98,7 +98,7 @@ for (const framework of ["react", "next"] as const) {
         const moduleLoaded = () =>
           page.evaluate(() => Object.hasOwn(window, "__docsDxCounterLoaded"))
         await page.goto(url)
-        await expect(page).toHaveTitle("Counter")
+        await expect(page).toHaveTitle("Counter · Documentation")
         await expect(page.getByText("Portable release counter.")).toBeVisible()
         await expect(page.getByRole("button", { name: "Release counter 0" })).toHaveCount(0)
         expect(await moduleLoaded()).toBe(false)

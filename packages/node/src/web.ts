@@ -1,3 +1,5 @@
+import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
+import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
 import { sep } from "node:path"
 import { relative } from "node:path"
@@ -220,6 +222,7 @@ const generated = new Set([
   "manifest.json",
   "search.json",
   "sitemap.xml",
+  "metadata.json",
   "contracts.json",
   "dependencies.json",
   "llms.txt",
@@ -310,6 +313,9 @@ interface AccessDelivery {
 export interface OutputOptions {
   ssr?: boolean
   projectDefinition?: ProjectDefinition
+  metadataRoot?: string
+  metadata?: MetadataPublication
+  onOgCache?: Parameters<typeof prepareMetadata>[0]["onOgCache"]
   accessDelivery?: AccessDelivery
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   publication?: PublicationConfig
@@ -601,6 +607,7 @@ export async function writeOutputs(
     providerReceipts,
     providerAssets,
     accessDelivery,
+    metadata,
     site,
     redirects: declared = [],
     dimensions,
@@ -643,7 +650,7 @@ export async function writeOutputs(
     if (publicFiles) checkPublic(publicFiles, documents, redirects)
   }
   const settings = siteSettings(site, publicFiles)
-  const { root, title, editUrl, image, sidebar } = settings
+  const { root, title, editUrl, sidebar } = settings
   const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
@@ -720,7 +727,9 @@ export async function writeOutputs(
         search: searchPaths,
         dimensions: projectDimensions(dimensions),
         editions: policy,
-        ...(preview && image && { image }),
+        metadata: preview
+          ? metadata?.pages[document.key]?.metadata
+          : nonPublicMetadata(document.title),
       }
       if (ssr)
         serverPages.push({
@@ -972,6 +981,7 @@ export async function writeOutputs(
           revision,
           pages: serverPages,
           ...(accessDelivery && { protected: true }),
+          ...(metadata?.deferred && { og: metadata.deferred }),
         })
       }
       await write("content/404/index.md", markdown(documentMarkdown(notFound)))
@@ -1019,7 +1029,19 @@ export async function writeOutputs(
           labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale),
         }))
           await write(`search/${key}/${path}`, bytes)
-    if (web && site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
+    if (web && metadata) {
+      for (const [path, bytes] of metadata.files) {
+        if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+          throw new DocsError(
+            "DOCS_PUBLIC_CONFLICT",
+            "A project asset collides with a generated metadata artifact.",
+            { source: path },
+          )
+        await write(path, bytes)
+      }
+      await write("metadata.json", canonicalJson(metadata.pages) + "\n")
+    } else if (web && site?.url !== undefined)
+      await write("sitemap.xml", sitemap(site.url, documents))
     const deliveryRedirects = redirects.map(({ from, to }) => ({
       from,
       to: to.startsWith("/") ? prefix + to : to,
@@ -1269,6 +1291,9 @@ export async function preparePublication(
     registry,
     accessDelivery: _delivery,
     projectDefinition: _project,
+    metadataRoot,
+    metadata: _metadata,
+    onOgCache,
     ...settings
   } = options
   const assetDigests = Object.fromEntries(
@@ -1281,7 +1306,29 @@ export async function preparePublication(
   )
   const serverRevision =
     options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
-  const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
+  const site = siteSettings(options.site)
+  const metadata =
+    web &&
+    (await prepareMetadata({
+      documents,
+      root: metadataRoot,
+      snapshot,
+      site: { name: site.title, root: site.root, image: site.image },
+      definition: accessDelivery?.definition ?? projectDefinition,
+      access: accessDelivery,
+      runtime: options.ssr,
+      onOgCache,
+    }))
+  const metadataRevision =
+    metadata &&
+    digest(
+      canonicalJson([
+        metadata.pages,
+        [...metadata.files].map(([path, bytes]) => [path, digest(bytes)]),
+        metadata.deferred,
+      ]),
+    )
+  const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
   const revision = digest(
     canonicalJson([
       "artifact-inventory-v11",
@@ -1293,6 +1340,7 @@ export async function preparePublication(
       {
         ...settings,
         ...(serverRevision && { serverRevision }),
+        ...(metadataRevision && { metadataRevision }),
         ...(accessDelivery && {
           accessRevision: digest(
             canonicalJson([
@@ -1338,7 +1386,7 @@ export async function preparePublication(
     documents,
     revision,
     web,
-    { ...options, snapshot: publicSnapshot },
+    { ...options, snapshot: publicSnapshot, metadata: metadata || undefined },
     builders,
     semantics,
   )
@@ -1478,7 +1526,7 @@ export async function publish(
       { field: "site.auth" },
     )
   }
-  options = { ...options, projectDefinition: undefined }
+  options = { ...options, metadataRoot: root }
   let revision = ""
   let inventoryRevision = ""
   let compiledExamples = 0

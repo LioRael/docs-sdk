@@ -77,6 +77,7 @@ test.afterAll(async () => {
 test("Next publishes RSC static routes, Reader Markdown and a private request-time page", async ({
   browser,
   request,
+  page: browserPage,
 }) => {
   const manifest = JSON.parse(await readFile(join(app, ".next/prerender-manifest.json"), "utf8"))
   expect(manifest.routes["/guide/start"].initialRevalidateSeconds).toBe(60)
@@ -126,13 +127,21 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   try {
     const page = await context.newPage()
     await page.goto(origin + "/guide/start")
-    await expect(page).toHaveTitle("Getting started")
+    await expect(page).toHaveTitle("Getting started · Docs SDK integration")
     await expect(page.locator("h2#install")).toHaveText("Install")
     await page.getByRole("link", { name: "reference", exact: true }).click()
     await expect(page.locator("h2#settings")).toHaveText("Settings")
   } finally {
     await context.close()
   }
+
+  await browserPage.goto(origin + "/guide/start/")
+  const cardTitle = browserPage.locator('head meta[property="og:title"]')
+  await expect(cardTitle).toHaveAttribute("content", "Getting started")
+  await browserPage.getByRole("link", { name: "reference", exact: true }).click()
+  await expect(browserPage).toHaveTitle("Reference · Docs SDK integration")
+  await expect(cardTitle).toHaveCount(1)
+  await expect(cardTitle).toHaveAttribute("content", "Reference")
 
   const cached = await request.get(origin + "/guide/start")
   expect(cached.headers()["cache-control"]).toContain("s-maxage=60")
@@ -161,6 +170,12 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const privateHtml = await permitted.text()
   expect(privateHtml).toContain(privateText)
   expect(privateHtml).toContain("data-private-author-view")
+  const privateHead = privateHtml.split("</head>")[0]!
+  expect(privateHead).toMatch(/name="robots" content="[^"]*noindex[^"]*noarchive/)
+  expect(privateHead).not.toMatch(/Internal release|rel="canonical"|property="og:|name="twitter:/)
+  const possibleImage = "/resource-assets/metadata/og/" + "0".repeat(64) + ".png"
+  for (const credentials of [undefined, caller])
+    expect((await request.get(origin + possibleImage, credentials)).status()).toBe(404)
   expect((await request.get(origin + "/api/markdown/private/guide/confidential")).status()).toBe(
     404,
   )
@@ -273,7 +288,7 @@ test("native RSC, client-authored pages and custom layouts share published seman
   try {
     const document = await noScript.newPage()
     await document.goto(origin + "/guide/native-author")
-    await expect(document).toHaveTitle("Next native authoring")
+    await expect(document).toHaveTitle("Next native authoring · Docs SDK integration")
     await expect(document.getByText("Compiled on the server")).toBeVisible()
     await expect(document.locator("h2#portable-setup")).toHaveText("Portable setup")
     await expect(document.getByText("Extra presentation notes.")).toBeVisible()

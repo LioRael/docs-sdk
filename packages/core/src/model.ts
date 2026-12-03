@@ -181,6 +181,7 @@ interface EntryMetadata {
   title: string
   /** One or two sentences for search results, link previews and the HTML description. */
   description?: string
+  metadata?: import("./metadata.js").MetadataInput
   /**
    * This edition translates another: `from` names the dimensions that differ (such as `{ locale: "en" }`) and
    * `revision` pins the source edition's authored-content revision the translation was made from.
@@ -285,6 +286,9 @@ export interface Document {
   route: string
   title: string
   description?: string
+  /** Build-side SEO input, resolved against the public publication before delivery. */
+  metadata?: import("./metadata.js").MetadataInput
+  metadataSource?: string
   translation?: Translation
   /** Frontmatter fields Docs SDK does not define, as the author wrote them, for themes, plugins and agents. */
   meta?: Record<string, unknown>

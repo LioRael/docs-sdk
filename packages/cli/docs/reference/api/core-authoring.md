@@ -136,3 +136,24 @@ export declare function extendTemplate<Data>(base: Template<Data>, extension: {
 ```typescript
 export declare function defineModule<const Definition extends ModuleDefinition>(definition: Definition): Definition;
 ```
+
+### defineMetadata
+
+Declare SEO defaults with optional publication context and document selectors.
+
+```typescript
+/** Declare SEO defaults with optional publication context and document selectors. */
+export declare function defineMetadata(value: MetadataInput, match?: Omit<MetadataDefinition, "kind" | "value">): MetadataDefinition;
+```
+
+### defineOgTemplate
+
+```typescript
+export declare const defineOgTemplate: (template: OgTemplateDefinition) => OgTemplateDefinition;
+```
+
+### defineOgRenderer
+
+```typescript
+export declare const defineOgRenderer: (renderer: OgRendererDefinition) => OgRendererDefinition;
+```

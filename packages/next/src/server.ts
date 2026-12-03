@@ -3,7 +3,7 @@ import { headers } from "next/headers.js"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"
 import { cache } from "react"
-import type { Document } from "@docs-sdk-dev/core"
+import type { Document, ResolvedMetadata } from "@docs-sdk-dev/core"
 import {
   localeAlternates,
   type SearchResult,
@@ -16,11 +16,13 @@ import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publicati
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import { toNextMetadata } from "./metadata.js"
 
 type PageEntry = Manifest["documents"][number]
 type Awaitable<T> = T | Promise<T>
 
 export { openAccessPublication, openPublication, publicPublication } from "./publication.js"
+export { DocsMetadata, toNextMetadata } from "./metadata.js"
 
 export interface NativeViews {
   revision: string
@@ -36,11 +38,13 @@ interface RouteView {
 export interface DocsPublication {
   manifest: Manifest
   accessRequired?: boolean
+  metadata?: Readonly<Record<string, ResolvedMetadata>>
   readDocument(page: PageEntry): Awaitable<Document>
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
   readNativeView?(path: string): Awaitable<NativePageModule | undefined>
   readResource?(path: string): Awaitable<WebResourceAsset | undefined>
+  readOgResource?(path: string, request?: Request): Awaitable<Response | undefined>
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
   search?(
@@ -65,9 +69,11 @@ const assetTypes = new Map([
   ["css", "text/css"],
   ["txt", "text/plain"],
   ["json", "application/json"],
+  ["xml", "application/xml; charset=utf-8"],
   ["svg", "image/svg+xml"],
   ["png", "image/png"],
   ["jpg", "image/jpeg"],
+  ["jpeg", "image/jpeg"],
   ["webp", "image/webp"],
   ["gif", "image/gif"],
   ["avif", "image/avif"],
@@ -90,16 +96,20 @@ function index({ manifest }: DocsPublication) {
     },
     manifest.outlineView,
   )
-  return { routes, present, languages: localeAlternates(manifest.documents) }
+  let languages: ReturnType<typeof localeAlternates> | undefined
+  return { routes, present, languages: () => (languages ??= localeAlternates(manifest.documents)) }
 }
 
 function metadata(
+  publication: DocsPublication,
   page: PageEntry | undefined,
   base: string,
-  languages: ReturnType<typeof localeAlternates>,
+  languages: ReturnType<typeof index>["languages"],
 ): Metadata {
   if (!page) return {}
-  const alternates = languages.get(page.key)
+  const resolved = pageMetadata(publication, page)
+  if (resolved) return toNextMetadata(resolved)
+  const alternates = languages().get(page.key)
   return {
     title: page.title,
     description: page.description,
@@ -110,6 +120,20 @@ function metadata(
       }),
     },
   }
+}
+
+function pageMetadata(publication: DocsPublication, page: PageEntry) {
+  const values = publication.metadata
+  return values && Object.hasOwn(values, page.key) ? values[page.key] : undefined
+}
+
+const protectedMetadata: Metadata = {
+  title: null,
+  description: null,
+  alternates: null,
+  openGraph: null,
+  twitter: null,
+  robots: { index: false, follow: false, noarchive: true },
 }
 
 function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
@@ -139,15 +163,22 @@ export function createDocs(settings: {
   authorizePrivate?(): Awaitable<DocsPublication | null>
   basePath?: string
 }) {
-  const base = settings.basePath ?? ""
+  const publicViewForRender = cache(async () => settings.publicPublication())
   const publicIndexes = new WeakMap<Manifest, ReturnType<typeof index>>()
-  async function publicPage(slug: readonly string[]) {
-    const publication = await settings.publicPublication()
+  function publicIndex(publication: DocsPublication) {
     let lookup = publicIndexes.get(publication.manifest)
     if (!lookup) {
       lookup = index(publication)
       publicIndexes.set(publication.manifest, lookup)
     }
+    return lookup
+  }
+  function basePath(publication: DocsPublication) {
+    return settings.basePath ?? publication.manifest.basePath ?? ""
+  }
+  async function publicPage(slug: readonly string[]) {
+    const publication = await publicViewForRender()
+    const lookup = publicIndex(publication)
     return { publication, lookup, entry: lookup.routes.get(route(slug)) }
   }
   async function present(
@@ -158,7 +189,13 @@ export function createDocs(settings: {
       private: restricted,
       resources,
       routeView,
-    }: { private?: true; resources?: false; routeView?: RouteView } = {},
+      metadata: resolvedMetadata,
+    }: {
+      private?: true
+      resources?: false
+      routeView?: RouteView
+      metadata?: ResolvedMetadata
+    } = {},
   ): Promise<PresentedPage | null> {
     if (!entry) return null
     const document = await publication.readDocument(entry)
@@ -197,7 +234,9 @@ export function createDocs(settings: {
       ...(native?.default && { native }),
       ...(context && { context }),
       ...(restricted && { private: true }),
-      ...(resources !== false && publication.readResource && { resourceBase: base }),
+      ...(resolvedMetadata && { metadata: resolvedMetadata }),
+      ...(resources !== false &&
+        publication.readResource && { resourceBase: basePath(publication) }),
     }
   }
 
@@ -233,7 +272,8 @@ export function createDocs(settings: {
       isPrivate ? privateResponse(null, { status: 404 }) : new Response(null, { status: 404 })
     if (!name || !isPublicationPath(name)) return missing()
     const asset = await publication.readResource?.(name)
-    if (!asset) return missing()
+    if (!asset)
+      return (!isPrivate && (await publication.readOgResource?.(name, request))) || missing()
     const assetHeaders = {
       "x-content-type-options": "nosniff",
       "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream",
@@ -274,16 +314,32 @@ export function createDocs(settings: {
       lookup ??= index(publication)
       return { lookup, entry: lookup.routes.get(route(slug)) }
     }
+    function publicEntryFor(slug: readonly string[], entry: PageEntry | undefined) {
+      if (!entry) return
+      const publicEntry = publicIndex(publicView).routes.get(route(slug))
+      return publicEntry?.key === entry.key ? publicEntry : undefined
+    }
     return {
       manifest: publication.manifest,
       reader: publication.reader,
       async getPage(slug: readonly string[]) {
         const { lookup, entry } = entryFor(slug)
-        return present(publication, lookup, entry, { private: true })
+        const publicEntry = publicEntryFor(slug, entry)
+        return present(publication, lookup, entry, {
+          private: true,
+          metadata: publicEntry && pageMetadata(publicView, publicEntry),
+        })
       },
       getMetadata(slug: readonly string[]) {
-        const { lookup, entry } = entryFor(slug)
-        return metadata(entry, base, lookup.languages)
+        const publicEntry = publicEntryFor(slug, entryFor(slug).entry)
+        return publicEntry
+          ? metadata(
+              publicView,
+              publicEntry,
+              basePath(publicView),
+              publicIndex(publicView).languages,
+            )
+          : protectedMetadata
       },
       getRedirect(slug: readonly string[]) {
         if (!entryFor(slug).entry)
@@ -333,11 +389,14 @@ export function createDocs(settings: {
     },
     async getPage(slug: readonly string[], routeView?: RouteView) {
       const { publication, lookup, entry } = await publicPage(slug)
-      return present(publication, lookup, entry, { routeView })
+      return present(publication, lookup, entry, {
+        routeView,
+        metadata: entry && pageMetadata(publication, entry),
+      })
     },
     async getMetadata(slug: readonly string[]) {
-      const { entry, lookup } = await publicPage(slug)
-      return metadata(entry, base, lookup.languages)
+      const { publication, entry, lookup } = await publicPage(slug)
+      return metadata(publication, entry, basePath(publication), lookup.languages)
     },
     async generateStaticParams({ excludeNative = false }: { excludeNative?: boolean } = {}) {
       const publication = await settings.publicPublication()
@@ -364,6 +423,10 @@ export function createDocs(settings: {
     },
     async getResourceAsset(path: readonly string[], request?: Request) {
       return assetFor(await settings.publicPublication(), resourcePath(path), request, false)
+    },
+    async getDiscoveryAsset(path: string, request?: Request) {
+      const name = /^(?:robots\.txt|sitemap(?:-[1-9][0-9]*)?\.xml)$/.test(path) ? path : undefined
+      return assetFor(await settings.publicPublication(), name, request, false)
     },
     async getRedirect(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)

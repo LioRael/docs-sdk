@@ -14,6 +14,7 @@ type File = { text: string; revision: string; git?: Provenance["git"] }
 const exportsOfInterest = [
   "default",
   "meta",
+  "metadata",
   "body",
   "projection",
   "layout",
@@ -233,7 +234,11 @@ function inspect(
   }
 
   const entry = selected.get("default")
-  const marked = selected.has("meta") || selected.has("body") || selected.has("projection")
+  const marked =
+    selected.has("meta") ||
+    selected.has("metadata") ||
+    selected.has("body") ||
+    selected.has("projection")
   if (!entry) {
     if (strict && marked)
       throw new DocsError(
@@ -602,6 +607,8 @@ export function pageModuleData(
     if (content || parts) invalid("projection", "Export a canonical body or a Markdown projection.")
   }
   const { layout: metaLayout, interactive: metaInteractive, ...metadata } = meta
+  if (data.metadata !== undefined && metadata.metadata !== undefined)
+    invalid("metadata", "Declare metadata once, either as an export or within meta.")
   const interactive =
     data.interactive !== undefined
       ? data.interactive
@@ -637,7 +644,10 @@ export function pageModuleData(
     ? ({ module: path, layout, interactive, semantic: !!(content || parts) } as NativePageView)
     : undefined
   return {
-    fields: metadata,
+    fields: {
+      ...metadata,
+      ...(data.metadata !== undefined && { metadata: data.metadata }),
+    },
     content,
     parts,
     markdown,

@@ -5,24 +5,27 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { createDocumentPresenter } from "@docs-sdk-dev/react/server"
+import { createDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { hasPackageIslands } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
 import { Page } from "./page.mjs"
 
 const dev = process.argv.includes("--dev")
 const clients = new Set()
 const reload =
-  "new EventSource('/_docs/events').addEventListener('change', () => location.reload())"
+  "new EventSource(new URL('events', document.currentScript.src)).addEventListener('change', () => location.reload())"
 
 async function openRuntime() {
-  const { manifest, documents, search, contexts } = JSON.parse(
+  const { manifest, documents, search, contexts, metadata, resources, og } = JSON.parse(
     await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"),
   )
+  const readOg = og && createOgResourceHandler(og)
+  const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
   const present = createDocumentPresenter(
@@ -43,8 +46,12 @@ async function openRuntime() {
     [".svg", "image/svg+xml"],
     [".png", "image/png"],
     [".jpg", "image/jpeg"],
+    [".jpeg", "image/jpeg"],
+    [".gif", "image/gif"],
     [".webp", "image/webp"],
     [".avif", "image/avif"],
+    [".xml", "application/xml; charset=utf-8"],
+    [".txt", "text/plain; charset=utf-8"],
   ])
   const packageBindings = documents.some(hasPackageIslands)
     ? await import(
@@ -73,7 +80,60 @@ async function openRuntime() {
   let searcher
 
   async function handle(request, response) {
-    const { pathname, searchParams } = new URL(request.url ?? "/", "http://localhost")
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return response.writeHead(405, { allow: "GET, HEAD" }).end()
+    const url = new URL(request.url ?? "/", "http://localhost")
+    if (base && url.pathname !== base && !url.pathname.startsWith(base + "/"))
+      return response.writeHead(404).end("Document not found")
+    const pathname = url.pathname.slice(base.length) || "/"
+    const { searchParams } = url
+    if (dev && pathname === "/_docs/reload.js")
+      return response.writeHead(200, { "content-type": "text/javascript" }).end(reload)
+    if (dev && pathname === "/_docs/events") {
+      response.writeHead(200, {
+        "content-type": "text/event-stream",
+        "cache-control": "no-store",
+        connection: "keep-alive",
+      })
+      response.write(": connected\n\n")
+      clients.add(response)
+      response.on("close", () => clients.delete(response))
+      return
+    }
+    const resourcePath = pathname.slice(1)
+    if (resources && Object.hasOwn(resources, resourcePath)) {
+      const asset = resources[resourcePath]
+      const etag = `"${asset.sha256}"`
+      const matches = request.headers["if-none-match"]
+        ?.split(",")
+        .some((tag) => [etag, "*"].includes(tag.trim().replace(/^W\//, "")))
+      return response
+        .writeHead(matches ? 304 : 200, {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-type": contentTypes.get(extname(pathname)) ?? "application/octet-stream",
+          "x-content-type-options": "nosniff",
+          etag,
+        })
+        .end(matches || request.method === "HEAD" ? undefined : Buffer.from(asset.base64, "base64"))
+    }
+    if (readOg && resourcePath.startsWith("resource-assets/metadata/og/")) {
+      const abort = new AbortController()
+      const stop = () => abort.abort()
+      response.once("close", stop)
+      try {
+        const headers = new Headers(request.headers)
+        const image = await readOg(
+          resourcePath,
+          new Request(url, { method: request.method, headers, signal: abort.signal }),
+        )
+        if (image)
+          return response
+            .writeHead(image.status, Object.fromEntries(image.headers))
+            .end(image.body ? Buffer.from(await image.arrayBuffer()) : undefined)
+      } finally {
+        response.off("close", stop)
+      }
+    }
     if (pathname === "/_docs/search") {
       const query = searchParams.get("q")?.slice(0, 200) ?? ""
       const hits = query.trim()
@@ -102,13 +162,19 @@ async function openRuntime() {
 
     const route = pathname.endsWith("/") ? pathname : pathname + "/"
     const redirect = redirects.get(route)
-    if (redirect) return response.writeHead(308, { location: redirect }).end()
+    if (redirect) return response.writeHead(308, { location: base + redirect }).end()
     const document = route === "/" ? documents[0] : pages.get(route)
     if (!document) return response.writeHead(404).end("Document not found")
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
     const native = view && (await import(new URL("server/" + view.server, bundleDirectory)))
-    const page = { ...present(document), document, context: contexts?.[document.key] }
+    const page = {
+      ...present(document),
+      document,
+      context: contexts?.[document.key],
+      resourceBase: base,
+    }
+    const resolved = metadata?.[document.key]
     const activate = !view || document.nativeView.interactive
     const packageIslands = hasPackageIslands(document)
     const packageOnly = !activate && packageIslands
@@ -170,12 +236,20 @@ async function openRuntime() {
             name: "viewport",
             content: "width=device-width, initial-scale=1",
           }),
-          createElement("title", null, document.title),
-          document.description &&
-            createElement("meta", { name: "description", content: document.description }),
+          resolved
+            ? createElement(DocsMetadata, { metadata: resolved })
+            : [
+                createElement("title", { key: "title" }, document.title),
+                document.description &&
+                  createElement("meta", {
+                    key: "description",
+                    name: "description",
+                    content: document.description,
+                  }),
+              ],
           createElement("script", { dangerouslySetInnerHTML: { __html: appearanceScript } }),
           createElement("style", null, styles),
-          createElement("link", { rel: "stylesheet", href: "/_docs/client.css" }),
+          createElement("link", { rel: "stylesheet", href: `${base}/_docs/client.css` }),
           view?.css && createElement("link", { rel: "stylesheet", href: view.css }),
         ),
         createElement(
@@ -199,8 +273,8 @@ async function openRuntime() {
               type: "application/json",
               dangerouslySetInnerHTML: { __html: pageData },
             }),
-          pageData && createElement("script", { type: "module", src: "/_docs/client.js" }),
-          dev && createElement("script", { src: "/_docs/reload.js", defer: true }),
+          pageData && createElement("script", { type: "module", src: `${base}/_docs/client.js` }),
+          dev && createElement("script", { src: `${base}/_docs/reload.js`, defer: true }),
         ),
       ),
     )
@@ -232,7 +306,7 @@ if (dev) {
   const cache = createWebPublicationCache()
   let revision
   closeWatch = await watchProjectInputs(process.cwd(), async () => {
-    const result = await writeWebPublication(process.cwd(), undefined, undefined, cache)
+    const result = await writeWebPublication(process.cwd(), undefined, undefined, { cache })
     if (revision === result.buildRevision) return
     await buildReact()
     current = await openRuntime()
@@ -243,20 +317,6 @@ if (dev) {
 } else current = await openRuntime()
 
 const server = createServer((request, response) => {
-  const path = request.url?.split("?")[0]
-  if (dev && path === "/_docs/reload.js")
-    return response.writeHead(200, { "content-type": "text/javascript" }).end(reload)
-  if (dev && path === "/_docs/events") {
-    response.writeHead(200, {
-      "content-type": "text/event-stream",
-      "cache-control": "no-store",
-      connection: "keep-alive",
-    })
-    response.write(": connected\n\n")
-    clients.add(response)
-    response.on("close", () => clients.delete(response))
-    return
-  }
   void current(request, response).catch((error) => {
     console.error(error)
     if (response.headersSent) response.destroy(error)

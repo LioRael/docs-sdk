@@ -67,6 +67,9 @@ export interface Extension {
   optionalRequires?: Readonly<Record<string, string>>
   views?: readonly ProjectViewDefinition[]
   contexts?: readonly ProjectContext[]
+  metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[]
+  ogTemplates?: readonly import("./og.js").OgTemplateDefinition[]
+  ogRenderers?: readonly import("./og.js").OgRendererDefinition[]
   connections?: readonly Connection[]
   examples?: readonly import("./source-reference.js").DefinedExample[]
   pages?: readonly import("./template.js").PageInput[]
@@ -399,6 +402,9 @@ export function createRegistry<const E extends readonly Extension[]>({
     ...(e.contexts?.length && {
       contexts: e.contexts.flatMap((context) => context.keys.map((key) => key.id)),
     }),
+    ...(e.metadata?.length && { metadata: e.metadata.length }),
+    ...(e.ogTemplates?.length && { ogTemplates: e.ogTemplates.map(({ id }) => id) }),
+    ...(e.ogRenderers?.length && { ogRenderers: e.ogRenderers.map(({ id }) => id) }),
   }))
   return {
     descriptor,

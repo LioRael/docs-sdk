@@ -2865,15 +2865,20 @@ export const operations = [
       const publication = await published(root, receipt.buildRevision, receipt.inventoryRevision)
       const report = await (
         await import("./site-audit.js")
-      ).auditSite(publication.manifest, publication.readText, (path) => {
-        if (!("artifact" in publication)) return false
-        try {
-          publication.artifact(path)
-          return true
-        } catch {
-          return false
-        }
-      })
+      ).auditSite(
+        publication.manifest,
+        publication.readText,
+        (path) => {
+          if (!("artifact" in publication)) return false
+          try {
+            publication.artifact(path)
+            return true
+          } catch {
+            return false
+          }
+        },
+        publication.readBytes,
+      )
       return {
         ...source,
         diagnostics: [...source.diagnostics, ...report.findings],

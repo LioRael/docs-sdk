@@ -10,6 +10,12 @@ For a custom host managing its own route files, `buildPublication()` also suppor
 
 The default public native view may be a Server Component or a Client Component. Both receive the canonical semantic body as a `children` slot and serializable document metadata. Export named `Layout` components from the server so they can call theme regions.
 
+## Metadata and public discovery
+
+Return `docs.getMetadata(slug)` from `generateMetadata` for the resolved Next.js metadata. Render `<DocsMetadata metadata={page.metadata} />` from `@docs-sdk-dev/next/server` in the same page to include JSON-LD and any social tags requiring exact output. These APIs use the same public publication as `getPage` for SSG, ISR, and request-time rendering. Set `htmlLimitedBots: /.*/` for blocking metadata in the initial HTML for every user agent, as the scaffold does.
+
+Use `publicationBasePath(file)` from `@docs-sdk-dev/next/build` as the App Router `basePath` when the configured documentation URL has a path. The scaffold uses `publicationDiscoveryRewrites` and an App Router handler calling `docs.getDiscoveryAsset` to serve `robots.txt`, the sitemap, and sitemap shards. Serve generated images with the public `docs.getResourceAsset` handler. Include the public publication file in deployments. Explicitly dynamic default OG images use the Node.js runtime. Include `@takumi-rs/core` and its matching platform binding in standalone and serverless deployments that render images on request. Pre-rendered images and custom-renderer outputs travel in the publication and need the renderer only during the build.
+
 ## Request-time access
 
 Define policies with `defineAccess` and register that definition in `docs.config.ts`. A protected publication needs a separate server file. In the application's build script, generate both files before `next build`.

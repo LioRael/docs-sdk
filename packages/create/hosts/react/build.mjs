@@ -8,6 +8,7 @@ import { readNativeWebPublication } from "@docs-sdk-dev/node/internal/web-public
 export async function buildReact() {
   const publicationFile = ".docs-sdk/web-publication.json"
   const { manifest, documents } = await readNativeWebPublication(process.cwd(), publicationFile)
+  const publicPath = (manifest.basePath ?? "") + "/_docs"
   await writePackageIslands(process.cwd(), documents)
   const outdir = `.docs-sdk/react/${manifest.buildRevision}`
   const browser = resolve(outdir, "browser")
@@ -38,7 +39,7 @@ export async function buildReact() {
       ]),
     ),
     assetNames: "assets/[name]-[hash]",
-    publicPath: "/_docs",
+    publicPath,
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
   }
   const clientEntries = [...sources]
@@ -75,8 +76,10 @@ export async function buildReact() {
         path,
         {
           server: `${entry.name}.mjs`,
-          ...(entry.interactive && { client: `/_docs/${entry.name}.js` }),
-          ...(css && { css: "/_docs/" + assetName(entry.interactive ? browser : server, css) }),
+          ...(entry.interactive && { client: `${publicPath}/${entry.name}.js` }),
+          ...(css && {
+            css: `${publicPath}/${assetName(entry.interactive ? browser : server, css)}`,
+          }),
         },
       ]
     }),

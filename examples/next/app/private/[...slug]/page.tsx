@@ -11,7 +11,7 @@ const origin = () => process.env.DOCS_PUBLIC_ORIGIN ?? "http://localhost:3000"
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params
   const view = await docs.forPage(new URL(pathFor(slug), origin()))
-  return { ...view.getMetadata(["private", ...slug]), robots: { index: false, follow: false } }
+  return view.getMetadata(["private", ...slug])
 }
 
 export default async function PrivatePage({ params }: Props) {
