@@ -37,7 +37,6 @@ function prompt(layer: typeof goal.default, existing: boolean) {
 }
 
 export default defineTemplate({
-  id: "agent-task",
   sections: {
     goal: {
       title: "What are you building?",
