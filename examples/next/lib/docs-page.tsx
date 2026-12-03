@@ -1,13 +1,16 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ReferencePreview, SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
+import { Heading } from "@docs-sdk-dev/react/content"
 import { defineTheme, DocsPage, type PresentedPage } from "@docs-sdk-dev/react/server"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
 export { docs } from "./docs"
 
 const referenceTheme = defineTheme({ renderers: { heading: { variants: {
-  2: ({ node, children }) => <h2 id={node.anchor} data-reference-heading="">{children}</h2>,
+  2: ({ node, children, renderDefault }) => node.anchor
+    ? <Heading.Root depth={2} anchor={node.anchor} data-reference-heading="">{children}</Heading.Root>
+    : renderDefault(),
 } } } })
 
 export function renderDocsPage(page: PresentedPage | null) {

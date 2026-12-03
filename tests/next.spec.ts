@@ -87,7 +87,7 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
     }
   }
   const referenceHtml = await readFile(join(app, ".next/server/app/guide/reference.html"), "utf8")
-  expect(referenceHtml).toMatch(/id="settings" data-reference-heading=""/)
+  expect(referenceHtml).toMatch(/<h2(?=[^>]* id="settings")(?=[^>]* data-reference-heading="")[^>]*>/)
 
   const context = await browser.newContext({ javaScriptEnabled: false })
   try {
