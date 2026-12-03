@@ -1,0 +1,69 @@
+AGENTS.md
+  s_3431c88dbb6dee::t_6d6d3d579b8f2f 59
+apps/web/content/extensions/api.extension.ts
+  s_3431c88dbb6dee::t_d6980558f93d09 60-63,81-164
+apps/web/content/outlines/reading.outline.ts
+  s_3431c88dbb6dee::t_47ef8bdfa79a39 1-3
+apps/web/content/pages/framework/reading.md
+  s_3431c88dbb6dee::t_4402f8e08e243f 3,21-38,42-43,87,109-110
+apps/web/package.json
+  s_3431c88dbb6dee::t_1ecab71d85bf6e 13,15
+bun.lock
+  s_3431c88dbb6dee::t_bd591c7ccca0cd 53,55
+examples/next/README.md
+  s_3431c88dbb6dee::t_7b922710dcc58b 10
+examples/next/content/outlines/reference.outline.ts
+  s_3431c88dbb6dee::t_c32a64a71472fe 1-3
+examples/next/content/pages/guide/reference.mdx
+  s_3431c88dbb6dee::t_35e54efecd39b4 1-4
+skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_2673da7e32ba16 13-14
+packages/cli/docs/framework/reading.md
+  s_3431c88dbb6dee::t_1750491c1fed36 16-33,37-38,82,104-105
+packages/cli/docs/index.md
+  s_3431c88dbb6dee::t_d900a8e2e1f298 75
+packages/cli/docs/reference/api/core-extensions.md
+  s_3431c88dbb6dee::t_d8c561dffb9082 28-30,91,181
+packages/cli/docs/reference/api/next-server.md
+  s_3431c88dbb6dee::t_89985f1817948b 17-1221
+packages/cli/docs/reference/api/react-content.md
+  s_3431c88dbb6dee::t_6ce13c562d75de 13,22
+packages/cli/docs/reference/api/react-dimension-picker.md
+  s_3431c88dbb6dee::t_3ce557c337c294 24,35-483
+packages/cli/docs/reference/api/react-document-client.md
+  s_3431c88dbb6dee::t_8c618fc940bd2a 11,39-40,83
+packages/cli/docs/reference/api/react-document.md
+  s_3431c88dbb6dee::t_f4938d53bd08e5 18-20,25-28,30,33-38,40-41,43,299-326,328,584-612,614,870-900,902,1158-1188,1190,1446-1477,1479-1480,1698-1735,1738-1739
+packages/cli/docs/reference/api/react-outline.md
+  s_3431c88dbb6dee::t_8cfa3cf7e382f6 30-90
+packages/cli/docs/reference/api/react-reading.md
+  s_3431c88dbb6dee::t_e4f3003f896864 26-38
+packages/cli/docs/reference/api/reader-node.md
+  s_3431c88dbb6dee::t_0234e8cc4d5da1 82,114-117,137,169-172,192,224-227,247,279-282,305,337-340,433,464-467,489-492,515-518,530,562-565,698,730-733,753,785-788,808,840-843,863,895-898,921,953-956,1049,1080-1083,1105-1108,1131-1134,1146,1178-1181
+packages/cli/docs/reference/api/reader.md
+  s_3431c88dbb6dee::t_26fb3c9a6ec154 31,63-66,89,121-124,142,173-176,198-201,224-227,258,289-292,314-317,340-343,355,387-390,446,478-481,504,536-539,557,588-591,613-616,639-642,667,699-702,725,757-760,778,809-812,834-837,860-863,893,924-927,949-952,975-978,990,1022-1025,1077,1109-1112,1128,1160-1163,1179,1211-1214,1230,1262-1265,1282,1314-1317,1332,1351,1383-1386,1406,1437-1440,1462-1465,1488-1491,1532,1567-1571,1590,1625-1629,1649,1684-1688,1707,1742-1746,1766,1801-1805,1823,1843,1878-1882,1898-1899,1910,1944-1948,1975-1979,2006-2010,2045,2048-2049,2055-2114
+packages/cli/docs/reference/api/site-config.md
+  s_3431c88dbb6dee::t_75b64edd1cbf85 31-33,117
+packages/cli/docs/reference/api/solid-document.md
+  s_3431c88dbb6dee::t_3db5696965b7ff 11,39-40,83
+packages/cli/docs/reference/api/solid-outline.md
+  s_3431c88dbb6dee::t_049520041fad01 1-94
+packages/cli/skills/docs-sdk/references/site.md
+  s_3431c88dbb6dee::t_110bcc6dad5086 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3d9786623235830c6365eca9d2d32dc61aebcbde",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
