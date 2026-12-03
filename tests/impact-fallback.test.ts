@@ -23,13 +23,13 @@ test("impact reports added files, and falls back to file attribution, saying why
     assert.deepEqual((await impact(fixture)).changes, [], "nothing changed since the build")
 
     // A file nothing reads is reported as added, and changes no facts.
-    await writeFile(resolve(fixture, "content/notes/_unused.md"), "Not referenced yet.\n")
+    await writeFile(resolve(fixture, "content/_notes/unused.md"), "Not referenced yet.\n")
     const added = await impact(fixture)
     assert.deepEqual(
       [added.mode, added.changes],
       [
         "semantic",
-        [{ path: "content/notes/_unused.md", change: "added", attribution: "no-semantic-change" }],
+        [{ path: "content/_notes/unused.md", change: "added", attribution: "no-semantic-change" }],
       ],
     )
     assert.deepEqual(added.documents, [])

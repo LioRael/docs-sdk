@@ -41,7 +41,7 @@ const collection = componentReference(
         title: "Disclosure (fr)",
         dimensions: { version: "v1", locale: "fr" },
         data,
-        sections: { props: { before: { file: "content/notes/disclosure-fr.md" } } },
+        sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
       },
       {
         id: "callout",
@@ -77,7 +77,7 @@ test("the source index names each file's dependent variants", () => {
       "component:components/disclosure@version=v1",
     ),
   )
-  assert.deepEqual(sources.sources["content/notes/disclosure-fr.md"]!.variants, [
+  assert.deepEqual(sources.sources["content/_notes/disclosure-fr.md"]!.variants, [
     "section:components/disclosure#props@locale=fr,version=v1",
   ])
   assert.ok(sources.sources["site/disclosure.tsx"]!.revisions.length === 1)
@@ -105,7 +105,7 @@ test("a component source change reaches every edition that documents it, and not
 })
 
 test("an edition-specific fragment affects only that edition", async () => {
-  const report = await analyze({ path: "content/notes/disclosure-fr.md", change: "modified" })
+  const report = await analyze({ path: "content/_notes/disclosure-fr.md", change: "modified" })
   assert.deepEqual(
     report.documents.map((document) => [document.variant, document.sections]),
     [["document:components/disclosure@locale=fr,version=v1", ["props"]]],
@@ -183,7 +183,7 @@ test("the semantic diff reports only facts and sections whose content changed", 
             title: "Disclosure (fr)",
             dimensions: { version: "v1", locale: "fr" },
             data,
-            sections: { props: { before: { file: "content/notes/disclosure-fr.md" } } },
+            sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
           },
         ],
       },
