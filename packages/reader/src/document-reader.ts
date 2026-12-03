@@ -1,4 +1,3 @@
-import { validPersistenceId } from "./persistence.js"
 import {
   DocsError,
   type Identity,
@@ -472,23 +471,6 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
       "DOCS_ARTIFACT_INTEGRITY",
       "Manifest and inventory name different builds.",
       { source: "manifest.json" },
-    )
-  if (manifest.persistenceId !== undefined && !validPersistenceId(manifest.persistenceId))
-    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest has an invalid persistence ID.", {
-      source: "manifest.json",
-      field: "persistenceId",
-    })
-  if (
-    manifest.migrateLegacyContext !== undefined &&
-    typeof manifest.migrateLegacyContext !== "boolean"
-  )
-    throw new DocsError(
-      "DOCS_ARTIFACT_INTEGRITY",
-      "Manifest has an invalid legacy Context migration flag.",
-      {
-        source: "manifest.json",
-        field: "migrateLegacyContext",
-      },
     )
   return manifest
 }

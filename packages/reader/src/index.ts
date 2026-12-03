@@ -24,7 +24,17 @@ export {
   type OutlineView,
   type ProjectedOutline,
 } from "./outline.js"
-export * from "./dimensions.js"
+export {
+  availableContextValues,
+  defineContext,
+  defineDimensions,
+  validateContext,
+  type ContextPolicy,
+  type Dimension,
+  type DimensionDefinitions,
+  type DimensionSelection,
+  type ReadingPreferences,
+} from "./dimensions.js"
 export * from "./directory-navigation.js"
 export * from "./context-store.js"
 export {

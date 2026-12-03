@@ -3,6 +3,7 @@ import type { ContextPersistenceBinding, PersistenceRuntime } from "./persistenc
 import {
   defineDimensions,
   validateContext,
+  validatePublishedDimensions,
   type Dimension,
   type DimensionDefinitions,
   type ContextPolicy,
@@ -84,10 +85,11 @@ export function resolveDocumentContext<D extends { identity: { dimensions: Conte
   return result.status === "exact" ? { status: "exact", value: result.value.document } : result
 }
 
-export function createDimensionRegistry<D extends Edition>(
+function buildDimensionRegistry<D extends Edition>(
   documents: readonly D[],
-  declarations: readonly DimensionDeclaration[] = [],
-  policy?: PublishedDimensionPolicy,
+  declarations: readonly DimensionDeclaration[],
+  policy: PublishedDimensionPolicy | undefined,
+  validate: (definitions: DimensionDefinitions) => unknown,
 ) {
   const groups = new Map<string, D[]>()
   const byOwner = new Map<string, Map<string, RegisteredDimension>>()
@@ -131,7 +133,7 @@ export function createDimensionRegistry<D extends Edition>(
   }
 
   for (const { owner, definitions, source } of declarations) {
-    defineDimensions(definitions)
+    validate(definitions)
     for (const [name, axis] of Object.entries(definitions)) add(owner, name, axis, source)
   }
   const project = byOwner.get("project")
@@ -250,6 +252,14 @@ export function createDimensionRegistry<D extends Edition>(
   }
 }
 
+export function createDimensionRegistry<D extends Edition>(
+  documents: readonly D[],
+  declarations: readonly DimensionDeclaration[] = [],
+  policy?: PublishedDimensionPolicy,
+) {
+  return buildDimensionRegistry(documents, declarations, policy, defineDimensions)
+}
+
 export interface DimensionRequest {
   requested?: Context
   edition?: Context
@@ -311,13 +321,16 @@ export function dimensionDeclarationsFor(
   return declarations
 }
 
-/** Read-only context inspection also serves pinned hosts that do not own any mutable selection state. */
-export function createDimensionInspector<D extends Edition>(publication: DimensionPublication<D>) {
+function buildDimensionInspector<D extends Edition>(
+  publication: DimensionPublication<D>,
+  validate: (definitions: DimensionDefinitions) => unknown,
+) {
   const policy = publication.dimensionPolicy
-  const registry = createDimensionRegistry(
+  const registry = buildDimensionRegistry(
     publication.documents,
     dimensionDeclarationsFor(publication),
     policy,
+    validate,
   )
   function inspect(identity: Identity, input: DimensionRequest = {}): DimensionInspection<D> {
     const definitions = registry.definitions(identity)
@@ -477,6 +490,11 @@ export function createDimensionInspector<D extends Edition>(publication: Dimensi
   return { registry, inspect }
 }
 
+/** Read-only context inspection also serves pinned hosts that do not own any mutable selection state. */
+export function createDimensionInspector<D extends Edition>(publication: DimensionPublication<D>) {
+  return buildDimensionInspector(publication, validatePublishedDimensions)
+}
+
 /** Address a Context key explicitly bound to this Dimension's semantic selection. */
 export function dimensionPersistenceBinding(axis: RegisteredDimension): ContextPersistenceBinding {
   const { owner } = axis
@@ -504,7 +522,7 @@ export function createDimensionRuntime<D extends Edition>(
   publication: DimensionPublication<D>,
   options: { storage?: Record<string, DimensionStorage>; persistence?: PersistenceRuntime } = {},
 ) {
-  const reader = createDimensionInspector(publication)
+  const reader = buildDimensionInspector(publication, defineDimensions)
   const { registry } = reader
   const selectable = registry.all.filter((axis) => axis.values.length)
   const axes = new Map(selectable.map((axis) => [axis.id, axis]))

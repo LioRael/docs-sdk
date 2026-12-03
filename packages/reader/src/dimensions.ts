@@ -54,23 +54,9 @@ export type DimensionSelection<D extends DimensionDefinitions> = {
 }
 
 export function defineDimensions<const D extends DimensionDefinitions>(definitions: D): D {
-  const token = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
-  const invalid = (name: string): never => {
-    throw new DocsError("DOCS_PROJECT_INVALID", "Invalid dimension definition.", {
-      field: "dimensions." + name,
-    })
-  }
-  if (!definitions || typeof definitions !== "object" || Array.isArray(definitions)) invalid("")
+  validatePublishedDimensions(definitions)
   for (const [name, axis] of Object.entries(definitions)) {
     if (
-      !axis ||
-      typeof axis !== "object" ||
-      Array.isArray(axis) ||
-      !(
-        axis.kind === "preference" ? /^[A-Za-z][A-Za-z0-9._-]*$/ : /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
-      ).test(name) ||
-      (axis.kind !== undefined && axis.kind !== "edition" && axis.kind !== "preference") ||
-      (axis.kind === "preference" && (axis.values === undefined || axis.fallback !== undefined)) ||
       Object.keys(axis).some(
         (key) =>
           ![
@@ -84,26 +70,51 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
             "contextKey",
             "presentation",
           ].includes(key),
-      )
+      ) ||
+      (axis.persistence !== undefined && !validPersistencePolicy(axis.persistence, true)) ||
+      (axis.url !== undefined && typeof axis.url !== "boolean") ||
+      (axis.contextKey !== undefined &&
+        (axis.kind !== "preference" ||
+          typeof axis.contextKey !== "string" ||
+          !axis.contextKey.trim()))
     )
-      invalid(name)
-    if (axis.persistence !== undefined && !validPersistencePolicy(axis.persistence, true))
-      invalid(name)
-    if (axis.url !== undefined && typeof axis.url !== "boolean") invalid(name)
-    if (
-      axis.contextKey !== undefined &&
-      (axis.kind !== "preference" || typeof axis.contextKey !== "string" || !axis.contextKey.trim())
-    )
-      invalid(name)
+      invalidDimension(name)
     if (
       axis.presentation !== undefined &&
       (!axis.presentation ||
         !Array.isArray(axis.presentation.regions) ||
         axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()))
     )
-      invalid(name)
+      invalidDimension(name)
     if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim()))
-      invalid(name)
+      invalidDimension(name)
+  }
+  return definitions
+}
+
+function invalidDimension(name: string): never {
+  throw new DocsError("DOCS_PROJECT_INVALID", "Invalid dimension definition.", {
+    field: "dimensions." + name,
+  })
+}
+
+/** The edition resolver checks only fields it uses, leaving browser policy validation to its host. */
+export function validatePublishedDimensions(definitions: DimensionDefinitions) {
+  const token = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
+  if (!definitions || typeof definitions !== "object" || Array.isArray(definitions))
+    invalidDimension("")
+  for (const [name, axis] of Object.entries(definitions)) {
+    if (
+      !axis ||
+      typeof axis !== "object" ||
+      Array.isArray(axis) ||
+      !(
+        axis.kind === "preference" ? /^[A-Za-z][A-Za-z0-9._-]*$/ : /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
+      ).test(name) ||
+      (axis.kind !== undefined && axis.kind !== "edition" && axis.kind !== "preference") ||
+      (axis.kind === "preference" && (axis.values === undefined || axis.fallback !== undefined))
+    )
+      invalidDimension(name)
     if (axis.kind === "preference") {
       defineContext({ [name]: { values: axis.values!, default: axis.default } })
       continue
@@ -115,7 +126,7 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
         axis.values.some((value) => typeof value !== "string" || !token.test(value)) ||
         new Set(axis.values).size !== axis.values.length)
     )
-      invalid(name)
+      invalidDimension(name)
 
     for (const value of [axis.default, axis.fallback])
       if (
@@ -124,9 +135,8 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
           !token.test(value) ||
           (axis.values && !axis.values.includes(value)))
       )
-        invalid(name)
+        invalidDimension(name)
   }
-  return definitions
 }
 
 type Choices = Readonly<Record<string, string>>
