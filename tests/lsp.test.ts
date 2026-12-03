@@ -278,3 +278,187 @@ test(
     assert.equal(await exited, 0)
   },
 )
+
+test(
+  "editor symbols share project discovery and include enabled extension resources",
+  { timeout: 120_000 },
+  async (t) => {
+    await mkdir(resolve(".docs-sdk"), { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/lsp-project-symbols-"))
+    t.after(() => rm(root, { recursive: true, force: true }))
+    await mkdir(resolve(root, "content/guide"), { recursive: true })
+    await mkdir(resolve(root, "content/extensions"), { recursive: true })
+    await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+    const extension = resolve(root, "content/extensions/widgets.extension.ts")
+    await writeFile(
+      extension,
+      `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    export default defineExtension({
+      id: "fixtures/widgets", version: "1.0.0",
+      templates: [defineTemplate({ id: "widget", sections: { details: "Details." } })],
+    })
+  `,
+    )
+    const startFile = resolve(root, "content/guide/start.md")
+    const start = "---\ntemplate: widget\n---\n# Start\n\nSee [Other](/guide/other/).\n"
+    await writeFile(startFile, start)
+    const other = resolve(root, "content/guide/other.md")
+    await writeFile(other, "# Other\n\nOriginal summary.\n")
+    const play = resolve(root, "content/guide/_play.tsx")
+    const code = [
+      'import { doc as target } from "@docs-sdk-dev/core/authoring"',
+      'export const reference = target("guide/other", { section: "body" })',
+      'export const invalid = target("guide/missing")',
+      'export function helper(target: (id: string) => void) { target("guide/ignored") }',
+    ]
+    const text = code.join("\n") + "\n"
+    await writeFile(play, text)
+    const lsp = client(root)
+    t.after(() => {
+      if (lsp.child.exitCode === null) lsp.child.kill()
+    })
+    const init = await lsp.request("initialize", {
+      capabilities: {
+        workspace: {
+          workspaceEdit: { documentChanges: true, resourceOperations: ["create", "delete"] },
+        },
+      },
+    })
+    assert.equal(init.capabilities.referencesProvider, true)
+    assert.ok(init.capabilities.renameProvider.prepareProvider)
+
+    const open = (file: string, text: string, languageId: string) => {
+      const uri = pathToFileURL(file).href
+      lsp.notify("textDocument/didOpen", { textDocument: { uri, languageId, version: 1, text } })
+      return uri
+    }
+    const requestAt = (method: string, uri: string, line: number, character: number) =>
+      lsp.request("textDocument/" + method, {
+        textDocument: { uri },
+        position: { line, character },
+        context: { includeDeclaration: true },
+      })
+    const startUri = open(startFile, start, "markdown")
+    const tsUri = open(play, text, "typescriptreact")
+    const issues = await lsp.diagnostics(tsUri, 1)
+    assert.equal(issues.filter((item) => item.code === "DOCS_REFERENCE_UNKNOWN").length, 1)
+    assert.equal(
+      issues.find((item) => item.code === "DOCS_REFERENCE_UNKNOWN")?.range.start.line,
+      2,
+      JSON.stringify(issues),
+    )
+    const template = await requestAt("completion", startUri, 1, "template: wi".length)
+    assert.ok(
+      template.items.some((item: { label: string }) => item.label === "widget"),
+      JSON.stringify(template),
+    )
+    const origin = await requestAt("hover", startUri, 1, "template: wi".length)
+    assert.match(origin.contents.value, /fixtures\/widgets/)
+    const declaration = await requestAt("definition", startUri, 1, "template: wi".length)
+    assert.equal(declaration.uri, pathToFileURL(extension).href)
+    const position = code[1]!.indexOf("guide/other") + 2
+    const definitions = await requestAt("definition", tsUri, 1, position)
+    assert.equal(definitions.uri, pathToFileURL(other).href)
+    const references = await requestAt("references", tsUri, 1, position)
+    assert.deepEqual(
+      references.map((item: { uri: string }) => item.uri).sort(),
+      [pathToFileURL(other).href, startUri, tsUri].sort(),
+    )
+
+    const renameParams = {
+      textDocument: { uri: tsUri },
+      position: { line: 1, character: position },
+    }
+    assert.equal(
+      (await lsp.request("textDocument/prepareRename", renameParams)).placeholder,
+      "guide/other",
+    )
+    const rename = await lsp.request("textDocument/rename", { ...renameParams, newName: "new" })
+    assert.ok(
+      rename.documentChanges.some(
+        (change: { kind?: string; uri?: string }) =>
+          change.kind === "create" && change.uri?.endsWith("/new.md"),
+      ),
+      JSON.stringify(rename),
+    )
+    assert.ok(
+      rename.documentChanges.some(
+        (change: {
+          textDocument?: { uri: string; version: number }
+          edits?: { newText: string }[]
+        }) =>
+          change.textDocument?.uri === startUri &&
+          change.textDocument.version === 1 &&
+          change.edits?.some((edit) => edit.newText.includes("/guide/new/")),
+      ),
+      JSON.stringify(rename),
+    )
+    assert.match(await readFile(other, "utf8"), /Original summary/)
+    lsp.notify("textDocument/didChange", {
+      textDocument: { uri: startUri, version: 2 },
+      contentChanges: [{ text: start + "Unsaved note" }],
+    })
+    await assert.rejects(
+      lsp.request("textDocument/rename", { ...renameParams, newName: "new" }),
+      /Save or close/,
+    )
+
+    const jsonText =
+      '{"schemaVersion":2,"kind":"document","title":"Data","template":"widget","blocks":[]}'
+    const jsonUri = open(resolve(root, "content/guide/data.doc.json"), jsonText, "json")
+    const jsonOrigin = await requestAt("definition", jsonUri, 0, jsonText.indexOf("widget") + 2)
+    assert.equal(jsonOrigin.uri, pathToFileURL(extension).href)
+  },
+)
+
+test("project declarations are optional type-only files and exclude protected content", async (t) => {
+  const { generateProjectDeclarations } = await import("../packages/cli/src/project-symbols.js")
+  await mkdir(resolve(".docs-sdk"), { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/project-declarations-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
+  await mkdir(resolve(root, "content/extensions"), { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
+    import { defineAccess } from "@docs-sdk-dev/core/access"
+    export default { access: defineAccess({ context: () => false, policies: { member: allowed => allowed } }) }
+  `,
+  )
+  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\nWelcome.\n")
+  await writeFile(
+    resolve(root, "content/pages/guide/company-draft.md"),
+    "---\naccess: member\n---\n# Company draft\n\nUnreleased item.\n",
+  )
+  await writeFile(
+    resolve(root, "content/extensions/declarations.extension.ts"),
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import { defineComponent } from "@docs-sdk-dev/core"
+    export default defineExtension({
+      id: "fixtures/declarations", version: "1.0.0",
+      components: [
+        defineComponent({ name: "Tone", props: { kind: { type: "string", values: ["normal", "quiet"], required: true } }, markdown: () => "Tone" }),
+      ],
+    })
+  `,
+  )
+  await writeFile(
+    resolve(root, "content/extensions/member.extension.ts"),
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    export default defineExtension({
+      id: "fixtures/member", version: "1.0.0",
+      views: [{ id: "private-notes", title: "Private notes", access: "member", content: [{ markdown: "Protected." }] }],
+    })
+  `,
+  )
+  const declarations = await generateProjectDeclarations(root)
+  assert.match(declarations, /"guide\/start": "body"/)
+  assert.match(declarations, /"Tone": \{ "kind": "normal" \| "quiet" \}/)
+  assert.match(declarations, /export type ExtensionId = "fixtures\/declarations"/)
+  assert.doesNotMatch(declarations, /company-draft|private-notes|Unreleased item|^import /m)
+})

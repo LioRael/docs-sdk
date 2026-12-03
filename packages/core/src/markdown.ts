@@ -3351,13 +3351,18 @@ export interface MdxAttributeEdit {
 }
 
 /** Locate elements and literal properties in supported semantic MDX, keeping offsets into the original source. */
-export function editableMdxElements(source: string, options: MdxSourceOptions = {}) {
+export function editableMdxElements(
+  source: string,
+  options: MdxSourceOptions & { allowCustomElements?: boolean } = {},
+) {
   const body = options.page
     ? maskMdxFrontmatter(source, options.file ?? "content.mdx")
     : source.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?=\r?\n|$)/, (header) =>
         header.replace(/[^\r\n]/g, " "),
       )
-  const unsupported = inspectMdx(body).find((node) => !node.supported)
+  const unsupported = options.allowCustomElements
+    ? undefined
+    : inspectMdx(body).find((node) => !node.supported)
   if (unsupported)
     throw new DocsError("DOCS_EDIT_INVALID", "Cannot edit unsupported semantic MDX.", {
       ...(options.file && { source: options.file }),
@@ -3365,6 +3370,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
     })
   type Element = {
     offset: number
+    end: number
     component: string
     attributes: { name: string; value: string; start: number; end: number }[]
   }
@@ -3387,6 +3393,7 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
       )
       elements.push({
         offset: node.position!.start.offset!,
+        end: node.position!.end.offset!,
         component: node.name ?? "",
         attributes,
       })
@@ -3395,6 +3402,31 @@ export function editableMdxElements(source: string, options: MdxSourceOptions = 
   }
   visit(parseMdx(body))
   return elements
+}
+
+/** Source spans whose text can contain a value binding, using the same nodes as projection. */
+export function markdownValueSpans(source: string, options: MdxSourceOptions = {}) {
+  const body = options.page ? maskMdxFrontmatter(source, options.file ?? "content.md") : source
+  const tree = options.file?.endsWith(".mdx") ? parseMdx(body) : parser.parse(body)
+  const spans: { start: number; end: number }[] = []
+  function visit(node: Node) {
+    if (
+      node.type === "text" ||
+      (node.type === "code" && /(?:^|\s)docs-values(?:\s|$)/.test(node.meta ?? ""))
+    ) {
+      const start = node.position?.start.offset
+      const end = node.position?.end.offset
+      if (start !== undefined && end !== undefined) spans.push({ start, end })
+    }
+    if ("children" in node) for (const child of node.children) visit(child)
+  }
+  for (const node of tree.children) visit(node)
+  for (const { range } of markdownLinks(body, {
+    mdx: options.file?.endsWith(".mdx"),
+    sourceRanges: true,
+  }))
+    if (range) spans.push(range)
+  return spans
 }
 
 /** Replace one literal MDX property, preserving all other source bytes. */

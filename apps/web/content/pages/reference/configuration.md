@@ -39,7 +39,11 @@ Run `docs validate` from the project root to compile the configuration and check
 
 ## Connect an editor
 
-Register the project-local `node_modules/.bin/docs` command with the arguments `lsp --root /absolute/path/to/manual` in the editor's LSP client. Select Markdown and MDX as the file types and use stdio as the transport. The server reads the manual's config and checks unsaved buffers. Type a partial page link or rename a heading to verify completion and diagnostics. Saving a file refreshes the compiled project.
+Register the project-local `node_modules/.bin/docs` command with the arguments `lsp --root /absolute/path/to/manual` in an editor that supports the Language Server Protocol. Use stdio as the transport and attach the server to Markdown, MDX, JSON, TypeScript and TSX alongside your existing language servers.
+
+Type a partial link, an MDX component name or a literal argument to `doc()` to see available targets. Hover over a reference to read its resolved identity and find its source. Find References includes supported literals and Markdown links in the project. Saving a file refreshes the project, including contributions from enabled extensions.
+
+Editors that support versioned workspace edits can rename a supported reference using the same semantic preview as `docs move` and `docs rename`. Save open edits first. A document move keeps the document's identity and updates affected links. Use the CLI preview if a reference needs manual review.
 
 For example, Neovim 0.11 can start the server directly from the project directory.
 
@@ -47,11 +51,24 @@ For example, Neovim 0.11 can start the server directly from the project director
 vim.filetype.add({ extension = { mdx = "mdx" } })
 vim.lsp.config("docs_sdk", {
   cmd = { "node_modules/.bin/docs", "lsp" },
-  filetypes = { "markdown", "mdx" },
+  filetypes = { "markdown", "mdx", "json", "typescript", "typescriptreact" },
   root_markers = { "docs.config.ts", "package.json" },
 })
 vim.lsp.enable("docs_sdk")
 ```
+
+## Generate project types
+
+For TypeScript authoring, run `docs typegen --project > docs.generated.d.ts` from the project root. Use a type-only import to check a literal against the IDs and props resolved by the project.
+
+```ts
+import type { DocumentId, SectionId } from "./docs.generated.js"
+
+const document = "guide/installation" satisfies DocumentId
+const section = "body" satisfies SectionId<typeof document>
+```
+
+The declarations also cover Templates, Sources, Connections, Collections, Views, Context Keys, Dimensions, Components, semantic entities and enabled extensions. They are generated from the public authoring view. Regenerate after adding or removing files, changing dimension choices or updating extensions. The declaration file adds no runtime dependency.
 
 ## Capture deployment inputs
 

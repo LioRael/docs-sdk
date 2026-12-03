@@ -8,7 +8,7 @@ import {
 } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
-import { createRegistry, type Extension } from "@docs-sdk-dev/core/extensions"
+import { createRegistry, extensionIdentity, type Extension } from "@docs-sdk-dev/core/extensions"
 import {
   discoverProjectResources,
   type ProjectResourceDiscovery,
@@ -91,11 +91,29 @@ export function registerCollection<Data>(
     },
   }
 }
+export interface ProjectResourceOrigin {
+  kind:
+    | "template"
+    | "source"
+    | "connection"
+    | "collection"
+    | "view"
+    | "component"
+    | "context"
+    | "extension"
+  id: string
+  file: string
+  extension?: string
+  restricted?: boolean
+  values?: readonly (string | number | boolean | null)[]
+}
+
 export type ProjectDefinition = Omit<
   DocsConfig,
   "collections" | "dimensions" | "templates" | "connections"
 > & {
   connections?: ReadonlyMap<string, Connection>
+  resourceOrigins?(): readonly ProjectResourceOrigin[]
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
@@ -396,18 +414,20 @@ export async function loadConfig(
     ],
     ({ value, id }) => id ?? value.sourceId,
   )
-  const connections = new Map(
+  const connectionEntries = indexResources(
+    "connection",
     [
-      ...indexResources(
-        "connection",
-        [
-          ...local.connections,
-          ...contributions((extension) => extension.connections),
-          ...locate(config.connections),
-        ],
-        ({ value, id }) => value.id ?? id,
-      ),
-    ].map(([id, { value }]) => [id, value.id === id ? value : { ...value, id }]),
+      ...local.connections,
+      ...contributions((extension) => extension.connections),
+      ...locate(config.connections),
+    ],
+    ({ value, id }) => value.id ?? id,
+  )
+  const connections = new Map(
+    [...connectionEntries].map(([id, { value }]) => [
+      id,
+      value.id === id ? value : { ...value, id },
+    ]),
   )
   const templateEntries = indexResources(
     "template",
@@ -481,6 +501,7 @@ export async function loadConfig(
   ]
   type LinkedView = SourceViewDefinition & { id: string }
   const views: LinkedView[] = []
+  const viewEntries = new Map<string, Located<ProjectViewDefinition>>()
   const viewSources = new Map<LinkedView, string>()
   const composed: import("@docs-sdk-dev/core").PageInput[] = []
   const pageViews: import("./config.js").PageView[] = []
@@ -501,6 +522,7 @@ export async function loadConfig(
       throw new DocsError("DOCS_RESOURCE_INVALID", "Discover this view or supply its ID.", {
         source: file,
       })
+    viewEntries.set(id, { value, file })
     if (isSourceView(value)) {
       const view = { ...value, id }
       views.push(view)
@@ -730,10 +752,40 @@ export async function loadConfig(
       )
     return {
       groups,
+      owners,
       queryViews,
       queryPaths: new Map(queryViews.map((view, index) => [view, viewSources.get(views[index]!)!])),
     }
   }
+  const extensionOwners = new Map<unknown, string>()
+  for (const extension of extensionList) {
+    const key = extensionIdentity(extension)
+    for (const item of [
+      ...(extension.templates ?? []),
+      ...(extension.sources ?? []),
+      ...(extension.providers ?? []),
+      ...(extension.collections ?? []),
+      ...(extension.components ?? []),
+      ...(extension.connections ?? []),
+      ...(extension.views ?? []),
+      ...(extension.contexts ?? []),
+    ])
+      extensionOwners.set(item, key)
+  }
+  const resourceRows = <T>(
+    kind: ProjectResourceOrigin["kind"],
+    entries: ReadonlyMap<string, Located<T>>,
+  ): ProjectResourceOrigin[] =>
+    [...entries].map(([id, { value, file }]) => ({
+      kind,
+      id,
+      file,
+      ...(extensionOwners.has(value) && { extension: extensionOwners.get(value) }),
+      ...(value &&
+        typeof value === "object" &&
+        "access" in value &&
+        value.access !== undefined && { restricted: true }),
+    }))
   let prepared:
     { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return {
@@ -769,6 +821,55 @@ export async function loadConfig(
     ...(registry && { registry }),
     components,
     componentSources,
+    resourceOrigins: () => [
+      ...resourceRows("template", templateEntries),
+      ...resourceRows("connection", connectionEntries),
+      ...resourceRows("source", sourceNames),
+      ...resourceRows("source", providers),
+      ...resourceRows("collection", prepared?.groups.owners ?? new Map()),
+      ...resourceRows("view", viewEntries),
+      ...resourceRows("component", registeredComponents),
+      ...extensionList.map((extension): ProjectResourceOrigin => ({
+        kind: "extension",
+        id: extensionIdentity(extension),
+        file: origins.get(extension) ?? source,
+      })),
+      ...[
+        ...new Map([
+          ...contexts.flatMap(({ value, file }) =>
+            value.keys.map(
+              (key) =>
+                [
+                  key.id,
+                  {
+                    kind: "context" as const,
+                    id: key.id,
+                    file,
+                    extension: extensionOwners.get(value),
+                    values: key.values?.filter(
+                      (item): item is string | number | boolean | null =>
+                        item === null ||
+                        typeof item === "string" ||
+                        typeof item === "number" ||
+                        typeof item === "boolean",
+                    ),
+                  },
+                ] as const,
+            ),
+          ),
+          ...(config.site?.context?.keys ?? [])
+            .filter(
+              (key) =>
+                !contexts.some(({ value }) =>
+                  value.keys.some((candidate) => candidate.id === key.id),
+                ),
+            )
+            .map(
+              (key) => [key.id, { kind: "context" as const, id: key.id, file: source }] as const,
+            ),
+        ]).values(),
+      ],
+    ],
     contractRules,
     connections,
     templates: authoredTemplates,
