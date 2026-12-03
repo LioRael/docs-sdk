@@ -18,6 +18,8 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 
 ```sh
 bun install --frozen-lockfile
+bun run format                 # format workspace sources
+bun run format:check           # check formatting without editing files
 bun run check                  # tsc -b packages, then tsc --noEmit
 bun run test                   # node:test unit tests (tests/*.test.ts)
 bun run build                  # build apps/web/dist/site (HTML, Markdown, manifest, semantic index, example assets)
@@ -37,6 +39,8 @@ Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test
 
 CI (`.github/workflows/ci.yml`) runs for pull requests and pushes to `main`. Use **Run workflow** for a branch without a pull request. Two Node test shards, package checks, and site verification run in parallel. Site verification builds the sites, runs the retrieval evaluations and browser tests, and reports documentation impact against the base branch on pull requests (non-blocking). When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
 
+Use the workspace's pinned Prettier for supported source files. Run `bun run format:check` before submitting changes. To format selected files, run `bunx --no-install prettier --write <paths>` from the workspace root. Keep formatting-only changes separate from behavior changes. `.prettierignore` covers generated files and test inputs whose original bytes matter.
+
 ## CLI
 
 Use `bun run dev` and `bun run build` for the official site. For project commands pass the application root, for example `bun run docs context "install" --root apps/web` or `bun run docs check --root apps/web`. Edit the owning Markdown, MDX, JSON, TS or TSX source with native file tools. The installed authoring guide documents the export conventions. The operation registry in `packages/cli/src/operations.ts` supplies advanced transaction, inspection, publishing and MCP APIs. Use `docs guide --advanced` for the full catalog. Keep changes, effects and schemas accurate. Run `bun run guide` and `bun run docs:package` after changing agent guidance.
@@ -52,7 +56,7 @@ Use `bun run dev` and `bun run build` for the official site. For project command
 - `packages/cli` owns the `docs` executable, command and operation contracts, agent tools, and authoring workflows. Build-only dependencies load through Site when the requested delivery uses it.
 - `packages/web` shares rendering and theme contracts, styles, document presentation, search and navigation state, clipboard primitives, context and browser island lifecycles. It has no framework runtime dependency.
 - `packages/solid` and `packages/react` provide each framework's native components and bindings. Keep React server renderers and client adapters in separate entries. `packages/next` integrates the React SDK and App Router without loading Site. Test rendering in `apps/playground`, `examples/react`, and `examples/next`.
-- Official content lives in `apps/web/content/pages`. `apps/web/docs.config.ts` uses public SDK packages. Sample components, visual tests, sample releases and their retrieval fixtures belong to `apps/playground`. Both apps have their own build and publication history. Add a source file under `content/pages` to publish a page. Markdown and MDX use frontmatter and headings, JSON uses the structured document envelope, and TS/TSX use the existing Content API and optional native view. Use `_meta.json` for folder names and order. `docs.config.ts` declares collections (generated references), `site`, `redirects` and `contracts`; `apps/playground/content/` and `apps/playground/site/` hold sample content and components. `starter/` is copied by `bun run starter`; `packages/create` (`create-docs-sdk`) makes a new project from `packages/create/template` against published packages, checked end to end by `bun run test:pack`.
+- Official content lives under `apps/web/content/`. Add a page by creating a Markdown file under `content/<scope>/` or in the existing `content/pages/` layout beside related pages. The first heading supplies the title. Use `_meta.ts` or `_meta.json` for scoped defaults and navigation. Discover shared resources from named files such as `.template.ts`, `.view.ts` and `.extension.ts`. Keep project-wide settings in `docs.config.ts` when they differ from defaults. Examples and visual fixtures belong to `apps/playground`. Use the published starter in `packages/create/template` and verify independent installs with `bun run test:pack`.
 
 ### Semantic model rules
 
@@ -75,7 +79,7 @@ Plans validate candidate output, including the semantic index, against an `expec
 
 ### Redirects
 
-`docs.config.ts` declares `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. When you move or remove a page, check `removedRoutes` in `docs impact` and add a redirect for each one. Builds fail with `DOCS_LINK_BROKEN` when content links to a site path that is neither a page nor a redirect, or to a `#fragment` that is not a section or heading anchor of that page.
+`docs.config.ts` declares `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. Use `docs move` to review a route change, and add `--redirect` when a public URL needs to keep working. Review `removedRoutes` in `docs impact` before removing any existing public route. Builds fail with `DOCS_LINK_BROKEN` when content links to a site path that is neither a page nor a redirect, or to a `#fragment` that is not a section or heading anchor of that page.
 
 ### Translations
 

@@ -4,13 +4,19 @@ import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
-const externalControls = (page: Document) => Array.from(page.querySelectorAll("[data-docs-switcher]")).some(node => !node.closest("main"))
-const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client]'
-const identity = (page: Document) => JSON.stringify([
-  page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
-  page.querySelector("script[data-docs-client]")?.getAttribute("src"),
-  ...Array.from(page.querySelectorAll('link[rel="stylesheet"]:not([data-docs-native-style])'), link => link.getAttribute("href")),
-])
+const externalControls = (page: Document) =>
+  Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
+const metadata =
+  'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client]'
+const identity = (page: Document) =>
+  JSON.stringify([
+    page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
+    page.querySelector("script[data-docs-client]")?.getAttribute("src"),
+    ...Array.from(
+      page.querySelectorAll('link[rel="stylesheet"]:not([data-docs-native-style])'),
+      (link) => link.getAttribute("href"),
+    ),
+  ])
 
 export function mountRoutes(options: {
   beforeChange: () => void
@@ -18,17 +24,28 @@ export function mountRoutes(options: {
 }): (href: string, context?: Record<string, string>) => void {
   const current = canonicalContextUrl(new URL(location.href), document)
   if (current.href !== location.href) history.replaceState(history.state, "", current.href)
-  document.addEventListener("click", event => {
-    if (!(event.target instanceof Element)) return
-    const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
-    if (!anchor || anchor.hasAttribute("download") || anchor.getAttribute("href")?.startsWith("#")) return
-    if (anchor.closest('[data-slot="editions"], [data-docs-switcher]')) return
-    const original = anchor.getAttribute("href")!
-    const href = withPageContext(anchor.href)
-    if (href === anchor.href) return
-    anchor.href = href
-    setTimeout(() => { if (anchor.href === href) anchor.setAttribute("href", original) }, 0)
-  }, true)
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!(event.target instanceof Element)) return
+      const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
+      if (
+        !anchor ||
+        anchor.hasAttribute("download") ||
+        anchor.getAttribute("href")?.startsWith("#")
+      )
+        return
+      if (anchor.closest('[data-slot="editions"], [data-docs-switcher]')) return
+      const original = anchor.getAttribute("href")!
+      const href = withPageContext(anchor.href)
+      if (href === anchor.href) return
+      anchor.href = href
+      setTimeout(() => {
+        if (anchor.href === href) anchor.setAttribute("href", original)
+      }, 0)
+    },
+    true,
+  )
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
     return (href, context) => location.assign(withPageContext(href, context))
@@ -38,7 +55,9 @@ export function mountRoutes(options: {
   const stateKey = "docsSdkEntry"
   let nextId = 0
   let displayed = new URL(location.href)
-  window.addEventListener(managerChange, () => { displayed = new URL(location.href) })
+  window.addEventListener(managerChange, () => {
+    displayed = new URL(location.href)
+  })
   let request: AbortController | undefined
   let entry = markEntry()
   history.scrollRestoration = "manual"
@@ -72,11 +91,19 @@ export function mountRoutes(options: {
     request?.abort()
     const controller = new AbortController()
     request = controller
-    const fallback = () => traversal || location.href === url.href ? location.reload() : location.assign(url.href)
+    const fallback = () =>
+      traversal || location.href === url.href ? location.reload() : location.assign(url.href)
     try {
-      const response = await fetch(url.href, { signal: controller.signal, headers: { Accept: "text/html" } })
+      const response = await fetch(url.href, {
+        signal: controller.signal,
+        headers: { Accept: "text/html" },
+      })
       if (controller.signal.aborted) return
-      if (!response.ok || response.redirected || !response.headers.get("content-type")?.startsWith("text/html")) {
+      if (
+        !response.ok ||
+        response.redirected ||
+        !response.headers.get("content-type")?.startsWith("text/html")
+      ) {
         fallback()
         return
       }
@@ -87,13 +114,24 @@ export function mountRoutes(options: {
       const nextSearch = next.querySelector("[data-docs-search]")
       const search = document.querySelector("[data-docs-search]")
       const currentNav = Array.from(document.querySelectorAll<HTMLElement>("[data-docs-nav]"))
-      const nextNav = new Map(Array.from(next.querySelectorAll<HTMLElement>("[data-docs-nav]"), node => [node.dataset.docsNav, node]))
-      if (!incoming?.querySelector(":scope > main") || !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
-          next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
-          next.documentElement.lang !== document.documentElement.lang || identity(next) !== build ||
-          next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
-          externalControls(document) || externalControls(next) ||
-          currentNav.length !== nextNav.size || currentNav.some(node => !nextNav.has(node.dataset.docsNav))) {
+      const nextNav = new Map(
+        Array.from(next.querySelectorAll<HTMLElement>("[data-docs-nav]"), (node) => [
+          node.dataset.docsNav,
+          node,
+        ]),
+      )
+      if (
+        !incoming?.querySelector(":scope > main") ||
+        !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
+        next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
+        next.documentElement.lang !== document.documentElement.lang ||
+        identity(next) !== build ||
+        next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
+        externalControls(document) ||
+        externalControls(next) ||
+        currentNav.length !== nextNav.size ||
+        currentNav.some((node) => !nextNav.has(node.dataset.docsNav))
+      ) {
         fallback()
         return
       }
@@ -104,15 +142,21 @@ export function mountRoutes(options: {
       if (!traversal) history.pushState({ [stateKey]: ++nextId }, "", url.href)
       entry = markEntry()
       displayed = url
-      for (const node of currentNav) patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
+      for (const node of currentNav)
+        patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
       let searchChanged = preferenceChanged
-      if (search && nextSearch) for (const name of ["data-docs-context", "data-docs-search-scope", "data-docs-search-index"]) {
-        const value = nextSearch.getAttribute(name)
-        if (value === search.getAttribute(name)) continue
-        searchChanged = true
-        if (value === null) search.removeAttribute(name)
-        else search.setAttribute(name, value)
-      }
+      if (search && nextSearch)
+        for (const name of [
+          "data-docs-context",
+          "data-docs-search-scope",
+          "data-docs-search-index",
+        ]) {
+          const value = nextSearch.getAttribute(name)
+          if (value === search.getAttribute(name)) continue
+          searchChanged = true
+          if (value === null) search.removeAttribute(name)
+          else search.setAttribute(name, value)
+        }
       for (const node of layout!.querySelectorAll(pageRegion)) node.remove()
       layout!.append(...Array.from(incoming.querySelectorAll(pageRegion)))
       const layoutName = incoming.getAttribute("data-layout")
@@ -151,15 +195,24 @@ export function mountRoutes(options: {
   }
 
   function isInternalPage(url: URL) {
-    return url.origin === location.origin && /^https?:$/.test(url.protocol) && url.pathname.endsWith("/") &&
+    return (
+      url.origin === location.origin &&
+      /^https?:$/.test(url.protocol) &&
+      url.pathname.endsWith("/") &&
       (url.pathname !== location.pathname || url.search !== location.search)
+    )
   }
 
-  document.addEventListener("click", event => {
-    if (event.defaultPrevented || !isPrimaryNavigation(event) ||
-        !(event.target instanceof Element)) return
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || !isPrimaryNavigation(event) || !(event.target instanceof Element))
+      return
     const anchor = event.target.closest<HTMLAnchorElement>("a[href]")
-    if (!(anchor instanceof HTMLAnchorElement) || (anchor.target && anchor.target !== "_self") || anchor.hasAttribute("download")) return
+    if (
+      !(anchor instanceof HTMLAnchorElement) ||
+      (anchor.target && anchor.target !== "_self") ||
+      anchor.hasAttribute("download")
+    )
+      return
     const url = new URL(anchor.href)
     if (!isInternalPage(url)) return
     event.preventDefault()
@@ -168,7 +221,8 @@ export function mountRoutes(options: {
   addEventListener("scroll", remember, { passive: true })
   addEventListener("popstate", () => {
     const url = new URL(location.href)
-    if (url.pathname !== displayed.pathname || url.search !== displayed.search) void change(url, true)
+    if (url.pathname !== displayed.pathname || url.search !== displayed.search)
+      void change(url, true)
     else {
       request?.abort()
       displayed = url
@@ -178,7 +232,12 @@ export function mountRoutes(options: {
   })
   addEventListener("hashchange", () => {
     const url = new URL(location.href)
-    if (url.pathname !== displayed.pathname || url.search !== displayed.search || url.hash === displayed.hash) return
+    if (
+      url.pathname !== displayed.pathname ||
+      url.search !== displayed.search ||
+      url.hash === displayed.hash
+    )
+      return
     displayed = url
     entry = markEntry()
   })

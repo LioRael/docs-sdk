@@ -1,22 +1,58 @@
+import { islandRuntimes } from "@docs-sdk-dev/node/internal/island-runtime"
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { resolveTheme, type ThemeConfig, type ThemeTokens } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
 import { createHash, randomUUID } from "node:crypto"
-import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises"
 import { createRequire, isBuiltin } from "node:module"
-import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
+import {
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  posix,
+  relative,
+  resolve,
+  sep,
+} from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { componentModules, scopeLabel, segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import {
+  componentModules,
+  scopeLabel,
+  segmentSearchText,
+  DocsError,
+  type Document,
+  type SearchRecord,
+} from "@docs-sdk-dev/core"
 import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
 
-export type { SolidDocsTheme as SiteTheme, ThemeRegionProps, DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
+export type {
+  SolidDocsTheme as SiteTheme,
+  ThemeRegionProps,
+  DocsLayoutProps,
+} from "@docs-sdk-dev/solid/theme"
 
 import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
-export type { SitePageRenderInput, SiteRenderTheme, CodePresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+export type {
+  SitePageRenderInput,
+  SiteRenderTheme,
+  CodePresentation,
+} from "@docs-sdk-dev/node/internal/web-adapter"
 const virtualExamples = "virtual:docs-examples"
 const virtualTheme = "virtual:docs-theme"
 const virtualNativePages = "virtual:docs-native-pages"
@@ -26,61 +62,114 @@ const virtualNativeLoaders = "virtual:docs-native-loaders"
 
 type NativeModule = [module: string, interactive: boolean]
 
-function nativePagePlugin(pages: readonly NativeModule[], target: "server" | "client" | "activation", staged?: ReadonlyMap<string, string>): Plugin {
+function nativePagePlugin(
+  pages: readonly NativeModule[],
+  target: "server" | "client" | "activation",
+  staged?: ReadonlyMap<string, string>,
+): Plugin {
   const browser = target === "activation"
   const nativeRenderer = fileURLToPath(new URL("../assets/native-view.tsx", import.meta.url))
-  const routes = new Map(pages.filter(([, interactive]) => target === "server" || interactive)
-    .map(([module]) => ["/" + module, digest(module).slice(0, 16)]))
+  const routes = new Map(
+    pages
+      .filter(([, interactive]) => target === "server" || interactive)
+      .map(([module]) => ["/" + module, digest(module).slice(0, 16)]),
+  )
   const clientGraph = new Set<string>()
   for (const module of routes.keys()) {
-    if (!module.endsWith(".ts") && !module.endsWith(".tsx") || /[\\?#:]/.test(module) ||
-        module.slice(1).split("/").some(part => !part || part === "." || part === ".."))
-      throw new DocsError("DOCS_NATIVE_PAGE_INVALID", "Expected a project-relative TypeScript view module.", { source: module.slice(1) })
+    if (
+      (!module.endsWith(".ts") && !module.endsWith(".tsx")) ||
+      /[\\?#:]/.test(module) ||
+      module
+        .slice(1)
+        .split("/")
+        .some((part) => !part || part === "." || part === "..")
+    )
+      throw new DocsError(
+        "DOCS_NATIVE_PAGE_INVALID",
+        "Expected a project-relative TypeScript view module.",
+        { source: module.slice(1) },
+      )
   }
-  const privateModule = /(?:^|\/)server-only(?:\/|$)|(?:^|\/)\.env(?:[.\/]|$)|\.server(?:\.[cm]?[jt]sx?)?(?:\?|$)/
+  const privateModule =
+    /(?:^|\/)server-only(?:\/|$)|(?:^|\/)\.env(?:[.\/]|$)|\.server(?:\.[cm]?[jt]sx?)?(?:\?|$)/
   return {
     name: "docs-sdk-native-pages",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      if (target === "server" && source === virtualNativeRenderer) return routes.size ? nativeRenderer : "\0" + source
-      if (target === "server" && source === virtualNativePages || target === "client" && source === virtualNativeClient ||
-          browser && source === virtualNativeLoaders) return "\0" + source
+      if (target === "server" && source === virtualNativeRenderer)
+        return routes.size ? nativeRenderer : "\0" + source
+      if (
+        (target === "server" && source === virtualNativePages) ||
+        (target === "client" && source === virtualNativeClient) ||
+        (browser && source === virtualNativeLoaders)
+      )
+        return "\0" + source
       if (!browser || !importer) return
       const entry = importer === "\0" + virtualNativeLoaders && routes.has(source)
       if (!entry && !clientGraph.has(importer)) return
       if (isBuiltin(source) || privateModule.test(source))
-        throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a server-only module. Keep this import in a static view or server boundary.", { source: importer })
+        throw new DocsError(
+          "DOCS_NATIVE_PAGE_CLIENT",
+          "An interactive native page imports a server-only module. Keep this import in a static view or server boundary.",
+          { source: importer },
+        )
       const local = source.startsWith(".") || source.startsWith("/")
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
       if (resolved && !resolved.external) {
         const file = resolved.id.split("?")[0]!
         const inside = file.startsWith(this.environment.getTopLevelConfig().root + sep)
         if (local && !inside && !staged?.has(file))
-          throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a local file outside its project.", { source: importer })
+          throw new DocsError(
+            "DOCS_NATIVE_PAGE_CLIENT",
+            "An interactive native page imports a local file outside its project.",
+            { source: importer },
+          )
         if (inside && !file.includes(sep + "node_modules" + sep)) {
           if (privateModule.test(file))
-            throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a server-only module.", { source: importer })
+            throw new DocsError(
+              "DOCS_NATIVE_PAGE_CLIENT",
+              "An interactive native page imports a server-only module.",
+              { source: importer },
+            )
           clientGraph.add(resolved.id)
         }
       }
       return resolved
     },
     transform(code, id) {
-      if (clientGraph.has(id) && /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*["']use server["']\s*;?/.test(code))
-        throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "A server module cannot be bundled for an interactive native page.", { source: id })
+      if (
+        clientGraph.has(id) &&
+        /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*["']use server["']\s*;?/.test(code)
+      )
+        throw new DocsError(
+          "DOCS_NATIVE_PAGE_CLIENT",
+          "A server module cannot be bundled for an interactive native page.",
+          { source: id },
+        )
     },
     load(id) {
-      if (id === "\0" + virtualNativeRenderer) return "export const nativePage = () => undefined; export const renderNativeView = () => undefined"
+      if (id === "\0" + virtualNativeRenderer)
+        return "export const nativePage = () => undefined; export const renderNativeView = () => undefined"
       if (id === "\0" + virtualNativePages) {
-        const entries = [...routes].map(([path, key]) =>
-          `import(${JSON.stringify(path)}).then(page => [${JSON.stringify(path.slice(1))}, { page, key: ${JSON.stringify(key)} }])`)
-        return entries.length ? `export default Object.fromEntries(await Promise.all([${entries.join(",\n")}]))` : "export default {}"
+        const entries = [...routes].map(
+          ([path, key]) =>
+            `import(${JSON.stringify(path)}).then(page => [${JSON.stringify(path.slice(1))}, { page, key: ${JSON.stringify(key)} }])`,
+        )
+        return entries.length
+          ? `export default Object.fromEntries(await Promise.all([${entries.join(",\n")}]))`
+          : "export default {}"
       }
-      if (id === "\0" + virtualNativeClient) return routes.size
-        ? "export default source => import(/* @vite-ignore */ source)"
-        : "export default undefined"
-      if (id === "\0" + virtualNativeLoaders) return `export default {${[...routes].map(([path, key]) =>
-        `${JSON.stringify(key)}: () => import(${JSON.stringify(path)}).then(({default: Page, body}) => ({default: Page, body}))`).join(",\n")}}`
+      if (id === "\0" + virtualNativeClient)
+        return routes.size
+          ? "export default source => import(/* @vite-ignore */ source)"
+          : "export default undefined"
+      if (id === "\0" + virtualNativeLoaders)
+        return `export default {${[...routes]
+          .map(
+            ([path, key]) =>
+              `${JSON.stringify(key)}: () => import(${JSON.stringify(path)}).then(({default: Page, body}) => ({default: Page, body}))`,
+          )
+          .join(",\n")}}`
     },
   }
 }
@@ -89,27 +178,57 @@ function nativePagePlugin(pages: readonly NativeModule[], target: "server" | "cl
  * Bundle exactly the examples that documents declare, each as its own on-demand chunk. Paths are project-relative;
  * the client maps an example's declared source to its loader.
  */
-function examplesPlugin(root: string, examples: readonly string[], sources: readonly string[], compiled: Set<string>): Plugin {
-  const tracked = new Set([...examples, ...sources].map(file => resolve(root, file)))
+function examplesPlugin(
+  root: string,
+  examples: readonly string[],
+  sources: readonly string[],
+  compiled: Set<string>,
+): Plugin {
+  const tracked = new Set([...examples, ...sources].map((file) => resolve(root, file)))
   for (const file of examples) {
     if (file.startsWith("/") || file.split("/").includes("..") || !/\.[jt]sx?$/.test(file))
-      throw new DocsError("DOCS_EXAMPLE_INVALID", "Examples must be project-relative JavaScript or TypeScript modules.", { source: file })
+      throw new DocsError(
+        "DOCS_EXAMPLE_INVALID",
+        "Examples must be project-relative JavaScript or TypeScript modules.",
+        { source: file },
+      )
   }
   const resolved = "\0" + virtualExamples
   return {
     name: "docs-sdk-examples",
-    transform(_code, id) { if (tracked.has(id)) compiled.add(id) },
-    resolveId: source => source === virtualExamples ? resolved : undefined,
-    load: id => id === resolved ? `export const sources = {${[...new Set(sources)].sort().map(file => JSON.stringify(file) + ": () => import(" + JSON.stringify("/" + file + "?raw") + ")").join(",")}};
-export default {${[...new Set(examples)].sort()
-      .map(file => `${JSON.stringify(file)}: () => import(${JSON.stringify("/" + file)})`).join(",\n")}}` : undefined,
+    transform(_code, id) {
+      if (tracked.has(id)) compiled.add(id)
+    },
+    resolveId: (source) => (source === virtualExamples ? resolved : undefined),
+    load: (id) =>
+      id === resolved
+        ? `export const sources = {${[...new Set(sources)]
+            .sort()
+            .map(
+              (file) =>
+                JSON.stringify(file) +
+                ": () => import(" +
+                JSON.stringify("/" + file + "?raw") +
+                ")",
+            )
+            .join(",")}};
+export default {${[...new Set(examples)]
+            .sort()
+            .map((file) => `${JSON.stringify(file)}: () => import(${JSON.stringify("/" + file)})`)
+            .join(",\n")}}`
+        : undefined,
   }
 }
 
 const virtualComponents = "virtual:docs-components"
 /** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
 type IslandFramework = "react" | "vue" | "svelte"
-type ComponentModules = Readonly<Record<string, { module: string; export?: string; framework?: IslandFramework }>>
+type ComponentModules = Readonly<
+  Record<
+    string,
+    { module: string; packageModule?: true; export?: string; framework?: IslandFramework }
+  >
+>
 const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
@@ -117,101 +236,84 @@ const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}
  * framework's mount runtime.
  */
 function componentsPlugin(components: ComponentModules): Plugin {
-  for (const [name, { module, framework }] of Object.entries(components)) {
+  for (const [name, { module, packageModule, framework }] of Object.entries(components)) {
     const allowed = componentModules[framework ?? "solid"]
-    if (!allowed || module.startsWith("/") || module.split("/").includes("..") || !allowed.pattern.test(module))
-      throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative module: ${allowed?.label ?? "one for solid, react, vue or svelte"}.`, { source: module })
+    if (
+      !allowed ||
+      module.startsWith("/") ||
+      module.split("/").includes("..") ||
+      (!packageModule && !allowed.pattern.test(module))
+    )
+      throw new DocsError(
+        "DOCS_COMPONENT_INVALID",
+        `${name}.web must be a project-relative module: ${allowed?.label ?? "one for solid, react, vue or svelte"}.`,
+        { source: module },
+      )
   }
   const resolved = "\0" + virtualComponents
   return {
     name: "docs-sdk-components",
-    resolveId: source => source === virtualComponents ? resolved : undefined,
-    load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([name, { module, framework, export: symbol }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${framework
-        ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})` : ""} }`).join(",\n")}}` : undefined,
+    resolveId: (source) => (source === virtualComponents ? resolved : undefined),
+    load: (id) =>
+      id === resolved
+        ? `export default {${Object.entries(components)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(
+              ([name, { module, packageModule, framework, export: symbol }]) =>
+                `${JSON.stringify(name)}: { load: () => import(${JSON.stringify(packageModule ? module : "/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${
+                  framework
+                    ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})`
+                    : ""
+                } }`,
+            )
+            .join(",\n")}}`
+        : undefined,
   }
 }
 
-/**
- * Mount runtimes, one per framework. Each imports its framework from the project, which installs it; this package
- * depends on none of them. Each mounts a component with the compiled children an island received, kept as live DOM
- * nodes in one element, and returns its unmount.
- */
-const islandRuntimes: Record<IslandFramework, string> = {
-  react: `import { createElement, useLayoutEffect, useRef } from "react"
-import { createRoot } from "react-dom/client"
-function Children({ nodes, inline }) {
-  const ref = useRef(null)
-  useLayoutEffect(() => { ref.current?.replaceChildren(...nodes) }, [])
-  return createElement(inline ? "span" : "div", { ref, "data-docs-children-root": "", style: { display: "contents" } })
-}
-export function mount(Component, props, nodes, host, inline) {
-  const root = createRoot(host)
-  const update = input => root.render(createElement(Component, input, nodes.length ? createElement(Children, { nodes, inline }) : undefined))
-  update(props)
-  return Object.assign(() => root.unmount(), { update })
-}
-`,
-  // The children are the default slot.
-  vue: `import { createApp, h, onMounted, ref, shallowRef } from "vue"
-const Children = {
-  props: ["nodes", "inline"],
-  setup(props) {
-    const root = ref(null)
-    onMounted(() => { root.value?.replaceChildren(...props.nodes) })
-    return () => h(props.inline ? "span" : "div", { ref: root, "data-docs-children-root": "", style: { display: "contents" } })
-  },
-}
-export function mount(Component, props, nodes, host, inline) {
-  const current = shallowRef(props)
-  const app = createApp({ render: () => h(Component, current.value, nodes.length ? { default: () => h(Children, { nodes, inline }) } : undefined) })
-  app.mount(host)
-  return Object.assign(() => app.unmount(), { update: input => { current.value = input } })
-}
-`,
-  // The children are the \`children\` snippet, which a component renders with {@render children?.()}.
-  svelte: `import { createRawSnippet, mount as mountComponent, unmount } from "svelte"
-import { writable, fromStore } from "svelte/store"
-export function mount(Component, props, nodes, host, inline) {
-  const tag = inline ? "span" : "div"
-  const children = nodes.length ? createRawSnippet(() => ({
-    render: () => "<" + tag + ' data-docs-children-root="" style="display: contents"></' + tag + ">",
-    setup(element) { element.replaceChildren(...nodes) },
-  })) : undefined
-  const state = writable(props)
-  const current = fromStore(state)
-  const reactiveProps = {}
-  for (const key of Object.keys(props)) Object.defineProperty(reactiveProps, key, { enumerable: true, get: () => current.current[key] })
-  if (children) reactiveProps.children = children
-  const component = mountComponent(Component, { target: host, props: reactiveProps })
-  return Object.assign(() => { void unmount(component) }, { update: state.set })
-}
-`,
-}
-
 function islandRuntimesPlugin(components: ComponentModules): Plugin {
-  const used = new Map(Object.values(components).flatMap(({ framework }) => framework ? [[islandRuntime(framework), framework] as const] : []))
+  const used = new Map(
+    Object.values(components).flatMap(({ framework }) =>
+      framework ? [[islandRuntime(framework), framework] as const] : [],
+    ),
+  )
   return {
     name: "docs-sdk-island-runtimes",
-    resolveId: source => used.has(source) ? "\0" + source : undefined,
-    load: id => id.startsWith("\0") && used.has(id.slice(1)) ? islandRuntimes[used.get(id.slice(1))!] : undefined,
+    resolveId: (source) => (used.has(source) ? "\0" + source : undefined),
+    load: (id) =>
+      id.startsWith("\0") && used.has(id.slice(1))
+        ? islandRuntimes[used.get(id.slice(1))!]
+        : undefined,
   }
 }
 
 /** The Vite plugin that compiles each framework's component files, installed by the project that uses it. */
 const frameworkCompilers = {
-  vue: { name: "Vue", plugin: "@vitejs/plugin-vue", runtime: "vue",
-    create: (module: any) => module.default() as Plugin | Plugin[] },
+  vue: {
+    name: "Vue",
+    plugin: "@vitejs/plugin-vue",
+    runtime: "vue",
+    create: (module: any) => module.default() as Plugin | Plugin[],
+  },
   // svelte.config.js is not read, so the build depends only on inputs its cache key records.
-  svelte: { name: "Svelte", plugin: "@sveltejs/vite-plugin-svelte", runtime: "svelte",
-    create: (module: any) => module.svelte({ configFile: false }) as Plugin | Plugin[] },
+  svelte: {
+    name: "Svelte",
+    plugin: "@sveltejs/vite-plugin-svelte",
+    runtime: "svelte",
+    create: (module: any) => module.svelte({ configFile: false }) as Plugin | Plugin[],
+  },
 } as const
 
 /** The installed package's manifest, found by walking up from a file it resolves to. */
 async function packageManifest(file: string, name: string) {
-  for (let directory = dirname(file); directory !== dirname(directory); directory = dirname(directory)) {
+  for (
+    let directory = dirname(file);
+    directory !== dirname(directory);
+    directory = dirname(directory)
+  ) {
     const text = await readFile(join(directory, "package.json"), "utf8").catch(() => undefined)
-    if (text !== undefined && (JSON.parse(text) as { name?: string }).name === name) return { path: join(directory, "package.json"), text }
+    if (text !== undefined && (JSON.parse(text) as { name?: string }).name === name)
+      return { path: join(directory, "package.json"), text }
   }
   throw new Error(`Cannot find the package.json of ${name} above ${file}.`)
 }
@@ -223,22 +325,41 @@ async function packageManifest(file: string, name: string) {
 async function frameworkPlugins(root: string, components: ComponentModules) {
   const host = createRequire(join(root, "package.json"))
   const used = new Map<"vue" | "svelte", string[]>()
-  for (const [name, { framework }] of Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1))
-    if (framework === "vue" || framework === "svelte") used.set(framework, [...used.get(framework) ?? [], name])
-  return Promise.all([...used].sort(([a], [b]) => a < b ? -1 : 1).map(async ([framework, names]) => {
-    const compiler = frameworkCompilers[framework]
-    const packages = [compiler.plugin, compiler.runtime]
-    const entries = packages.map(name => {
-      try { return host.resolve(name) } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error
-        throw new DocsError("DOCS_COMPONENT_INVALID", `${names.join(", ")} ${names.length > 1 ? "are" : "is a"} ${compiler.name} component${names.length > 1 ? "s" : ""}. Install ${packages.join(" and ")} in this project to build ${names.length > 1 ? "them" : "it"}.`,
-          { source: components[names[0]!]!.module })
-      }
-    })
-    const manifests = await Promise.all(packages.map((name, index) => packageManifest(entries[index]!, name)))
-    return { framework, revision: digest(JSON.stringify(manifests.map(manifest => [manifest.path, manifest.text]))),
-      load: async () => compiler.create(await import(pathToFileURL(entries[0]!).href)) }
-  }))
+  for (const [name, { framework }] of Object.entries(components).sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  ))
+    if (framework === "vue" || framework === "svelte")
+      used.set(framework, [...(used.get(framework) ?? []), name])
+  return Promise.all(
+    [...used]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(async ([framework, names]) => {
+        const compiler = frameworkCompilers[framework]
+        const packages = [compiler.plugin, compiler.runtime]
+        const entries = packages.map((name) => {
+          try {
+            return host.resolve(name)
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error
+            throw new DocsError(
+              "DOCS_COMPONENT_INVALID",
+              `${names.join(", ")} ${names.length > 1 ? "are" : "is a"} ${compiler.name} component${names.length > 1 ? "s" : ""}. Install ${packages.join(" and ")} in this project to build ${names.length > 1 ? "them" : "it"}.`,
+              { source: components[names[0]!]!.module },
+            )
+          }
+        })
+        const manifests = await Promise.all(
+          packages.map((name, index) => packageManifest(entries[index]!, name)),
+        )
+        return {
+          framework,
+          revision: digest(
+            JSON.stringify(manifests.map((manifest) => [manifest.path, manifest.text])),
+          ),
+          load: async () => compiler.create(await import(pathToFileURL(entries[0]!).href)),
+        }
+      }),
+  )
 }
 
 /**
@@ -246,22 +367,35 @@ async function frameworkPlugins(root: string, components: ComponentModules) {
  * It runs before the Solid compiler, which then finds no JSX left in them. React and react-dom come from the project.
  */
 function reactIslandsPlugin(components: ComponentModules): Plugin {
-  const entries = new Set(Object.values(components).filter(item => item.framework === "react").map(item => "/" + item.module))
+  const entries = new Set(
+    Object.values(components)
+      .filter((item) => item.framework === "react")
+      .map((item) => "/" + item.module),
+  )
   const react = new Set<string>()
   return {
-    name: "docs-sdk-react-islands", enforce: "pre",
+    name: "docs-sdk-react-islands",
+    enforce: "pre",
     async resolveId(source, importer, options) {
       const entry = importer === "\0" + virtualComponents && entries.has(source)
       if (!entry && !(importer && react.has(importer))) return
       if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
       const found = await this.resolve(source, importer, { ...options, skipSelf: true })
-      if (found && !found.external && /\.[cm]?[jt]sx?$/.test(found.id.split("?")[0]!) && !found.id.includes("/node_modules/")) react.add(found.id)
+      if (
+        found &&
+        !found.external &&
+        /\.[cm]?[jt]sx?$/.test(found.id.split("?")[0]!) &&
+        !found.id.includes("/node_modules/")
+      )
+        react.add(found.id)
       return found
     },
     async transform(code, id) {
       if (!react.has(id)) return
       const { transformWithOxc } = await import("vite")
-      const result = await transformWithOxc(code, id.split("?")[0]!, { jsx: { runtime: "automatic", importSource: "react" } })
+      const result = await transformWithOxc(code, id.split("?")[0]!, {
+        jsx: { runtime: "automatic", importSource: "react" },
+      })
       return { code: result.code, map: result.map }
     },
   }
@@ -270,49 +404,96 @@ function reactIslandsPlugin(components: ComponentModules): Plugin {
 function mathPlugin(enabled: boolean): Plugin {
   const id = "virtual:docs-math"
   const renderer = fileURLToPath(new URL("../assets/math.ts", import.meta.url))
-  return { name: "docs-sdk-math", resolveId: key => key === id ? (enabled ? renderer : "\0" + id) : undefined,
-    load: key => key === "\0" + id ? "export default undefined" : undefined }
+  return {
+    name: "docs-sdk-math",
+    resolveId: (key) => (key === id ? (enabled ? renderer : "\0" + id) : undefined),
+    load: (key) => (key === "\0" + id ? "export default undefined" : undefined),
+  }
 }
 
-function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean }): Plugin {
-  if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
-    throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
+function themePlugin(
+  file?: string,
+  installed?: string,
+  client = false,
+  local?: { layout?: boolean; page?: boolean; renderers?: boolean },
+): Plugin {
+  if (
+    file &&
+    (!/\.[jt]sx?$/.test(file) ||
+      /[\\?#:]/.test(file) ||
+      file.split("/").some((part) => !part || part === "." || part === ".."))
+  )
+    throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", {
+      source: file,
+    })
   const id = client ? "virtual:docs-theme-client" : virtualTheme
   const virtual = "\0" + id
-  return { name: "docs-sdk-theme", async resolveId(key, importer) {
-    if (key === id) return virtual
-    if (installed && importer === virtual && key === installed) {
-      const entry = await this.resolve(key, join(this.environment.getTopLevelConfig().root, "package.json"), { skipSelf: true })
-      if (!entry || entry.external) throw new DocsError("DOCS_SITE_INVALID", `Cannot bundle installed theme entry ${installed}.`)
-      return entry
-    }
-  }, load(key) {
-    if (key !== virtual) return
-    if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
-    const source = installed ?? (file && "/" + file)
-    const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
-    const theme = local?.renderers ? `import renderers from "/site/renderers.tsx"
+  return {
+    name: "docs-sdk-theme",
+    async resolveId(key, importer) {
+      if (key === id) return virtual
+      if (installed && importer === virtual && key === installed) {
+        const entry = await this.resolve(
+          key,
+          join(this.environment.getTopLevelConfig().root, "package.json"),
+          { skipSelf: true },
+        )
+        if (!entry || entry.external)
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            `Cannot bundle installed theme entry ${installed}.`,
+          )
+        return entry
+      }
+    },
+    load(key) {
+      if (key !== virtual) return
+      if (client)
+        return installed
+          ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})`
+          : "export const loadThemeClient = undefined"
+      const source = installed ?? (file && "/" + file)
+      const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
+      const theme = local?.renderers
+        ? `import renderers from "/site/renderers.tsx"
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
-export default defineTheme({ extends: base, renderers })` : "export default base"
-    const layout = local?.layout ? 'export { default as localLayout } from "/site/layout.tsx"' : "export const localLayout = undefined"
-    const page = local?.page ? 'export { default as localPage } from "/site/render-page.ts"' : "export const localPage = undefined"
-    return [base, theme, layout, page].join("\n")
-  } }
+export default defineTheme({ extends: base, renderers })`
+        : "export default base"
+      const layout = local?.layout
+        ? 'export { default as localLayout } from "/site/layout.tsx"'
+        : "export const localLayout = undefined"
+      const page = local?.page
+        ? 'export { default as localPage } from "/site/render-page.ts"'
+        : "export const localPage = undefined"
+      return [base, theme, layout, page].join("\n")
+    },
+  }
 }
 
 const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 const adapterRevision = digest(await readFile(new URL(import.meta.url)))
 
 /** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
-type ModuleSource = (file: string, phase: "load" | "cache") => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
+type ModuleSource = (
+  file: string,
+  phase: "load" | "cache",
+) => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
 
 function webInputKind(path: string, suffix: string, assetsInclude: (path: string) => boolean) {
   if (suffix === "?raw") return "raw"
-  if (suffix === "?url" || (assetsInclude(path) && ["", "?inline", "?no-inline"].includes(suffix))) return "asset"
+  if (suffix === "?url" || (assetsInclude(path) && ["", "?inline", "?no-inline"].includes(suffix)))
+    return "asset"
   if (!suffix && /\.(?:[cm]?[jt]sx?|json|vue|svelte)$/.test(path)) return "module"
 }
 
-function capturedModules(source: ModuleSource | undefined, revisions: Map<string, string>, probes: Map<string, string | null>, stage: string, staged: Map<string, string>, projectPath: (id: string) => string): Plugin {
+function capturedModules(
+  source: ModuleSource | undefined,
+  revisions: Map<string, string>,
+  probes: Map<string, string | null>,
+  stage: string,
+  staged: Map<string, string>,
+  projectPath: (id: string) => string,
+): Plugin {
   const copies = new Map<string, Promise<string>>()
   function existsInSnapshot(path: string) {
     const file = source?.(path, "cache")
@@ -329,11 +510,16 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
     return copy
   }
   return {
-    name: "docs-sdk-captured-modules", enforce: "pre",
+    name: "docs-sdk-captured-modules",
+    enforce: "pre",
     async resolveId(specifier, importer) {
       if (!source || !importer) return
-      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme || importer === "\0" + virtualComponents ||
-        importer === "\0" + virtualNativePages || importer === "\0" + virtualNativeLoaders
+      const entry =
+        importer === "\0" + virtualExamples ||
+        importer === "\0" + virtualTheme ||
+        importer === "\0" + virtualComponents ||
+        importer === "\0" + virtualNativePages ||
+        importer === "\0" + virtualNativeLoaders
       if (!entry && !revisions.has(importer)) return
       const config = this.environment.getTopLevelConfig()
       const name = specifier.split("?")[0]!
@@ -341,9 +527,11 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
       if (!name || specifier.includes("#")) return
       let path
       if (name.startsWith("/") && !name.startsWith("//")) path = resolve(config.root, "." + name)
-      else if (!entry && (name.startsWith("./") || name.startsWith("../"))) path = resolve(dirname(importer), name)
+      else if (!entry && (name.startsWith("./") || name.startsWith("../")))
+        path = resolve(dirname(importer), name)
       else return
-      if (webInputKind(path, suffix, config.assetsInclude) && existsInSnapshot(path)) return path + suffix
+      if (webInputKind(path, suffix, config.assetsInclude) && existsInSnapshot(path))
+        return path + suffix
       if (entry || suffix) return
       const extension = extname(name)
       if (extension) {
@@ -388,12 +576,17 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
           if (!file.bytes) return
           // Different URL modes can load concurrently. Give Vite one completed immutable file for all of them.
           let copy = copies.get(path)
-          if (!copy) copies.set(path, copy = stageAsset(path, file.bytes))
+          if (!copy) copies.set(path, (copy = stageAsset(path, file.bytes)))
           revisions.set(id, file.revision)
-          return { code: `export { default } from ${JSON.stringify(await copy + suffix)}`, moduleType: "js" }
+          return {
+            code: `export { default } from ${JSON.stringify((await copy) + suffix)}`,
+            moduleType: "js",
+          }
         }
         revisions.set(id, file.revision)
-        return kind === "raw" ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" } : file.text
+        return kind === "raw"
+          ? { code: `export default ${JSON.stringify(file.text)}`, moduleType: "js" }
+          : file.text
       }
     },
   }
@@ -407,23 +600,31 @@ function cssDependencies(files: Set<string>): Plugin {
   return {
     name: "docs-sdk-css-dependencies",
     configResolved(config) {
-      const css = config.plugins.find(plugin => plugin.name === "vite:css")
+      const css = config.plugins.find((plugin) => plugin.name === "vite:css")
       const transform = css?.transform
-      if (!css || !transform || typeof transform === "function") throw new Error("Unsupported Vite CSS transform hook.")
+      if (!css || !transform || typeof transform === "function")
+        throw new Error("Unsupported Vite CSS transform hook.")
       const handler = transform.handler
-      css.transform = { ...transform, handler(code, id, options) {
-        const context = Object.create(this) as typeof this
-        context.addWatchFile = file => {
-          files.add(file)
-          this.addWatchFile(file)
-        }
-        return handler.call(context, code, id, options)
-      } }
+      css.transform = {
+        ...transform,
+        handler(code, id, options) {
+          const context = Object.create(this) as typeof this
+          context.addWatchFile = (file) => {
+            files.add(file)
+            this.addWatchFile(file)
+          }
+          return handler.call(context, code, id, options)
+        },
+      }
     },
   }
 }
 
-function modulesPlugin(modules: Set<string>, captured: Map<string, string>, staged: Map<string, string>): Plugin {
+function modulesPlugin(
+  modules: Set<string>,
+  captured: Map<string, string>,
+  staged: Map<string, string>,
+): Plugin {
   return {
     name: "docs-sdk-modules",
     generateBundle(_options, bundle) {
@@ -447,10 +648,15 @@ async function includePackageManifests(modules: Set<string>) {
     while (!visited.has(directory)) {
       visited.add(directory)
       const manifest = join(directory, "package.json")
-      if (await stat(manifest).then(info => info.isFile(), (error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error
-        return false
-      })) {
+      if (
+        await stat(manifest).then(
+          (info) => info.isFile(),
+          (error: NodeJS.ErrnoException) => {
+            if (error.code !== "ENOENT") throw error
+            return false
+          },
+        )
+      ) {
         modules.add(manifest)
         break
       }
@@ -470,8 +676,11 @@ async function unchanged(modules: Record<string, string>) {
 
 /** Keep the newest few entries in a directory; older ones belong to sources or toolchains no longer in use. */
 async function prune(directory: string, keep: number) {
-  const entries = await Promise.all((await readdir(directory).catch(() => [] as string[])).filter(name => /^[0-9a-f]{64}$/.test(name))
-    .map(async name => ({ name, time: (await stat(join(directory, name))).mtimeMs })))
+  const entries = await Promise.all(
+    (await readdir(directory).catch(() => [] as string[]))
+      .filter((name) => /^[0-9a-f]{64}$/.test(name))
+      .map(async (name) => ({ name, time: (await stat(join(directory, name))).mtimeMs })),
+  )
   for (const { name } of entries.sort((left, right) => right.time - left.time).slice(keep))
     await rm(join(directory, name), { recursive: true, force: true })
 }
@@ -480,8 +689,22 @@ async function prune(directory: string, keep: number) {
 async function lookup(directory: string, source?: ModuleSource) {
   for (const name of await readdir(directory).catch(() => [] as string[])) {
     if (!/^[0-9a-f]{64}$/.test(name)) continue
-    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(text => JSON.parse(text) as { modules: Record<string, string>; captured: Record<string, string | null> }, () => null)
-    if (meta && Object.entries(meta.captured).every(([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision) && await unchanged(meta.modules)) return { directory: join(directory, name), captured: meta.captured }
+    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(
+      (text) =>
+        JSON.parse(text) as {
+          modules: Record<string, string>
+          captured: Record<string, string | null>
+        },
+      () => null,
+    )
+    if (
+      meta &&
+      Object.entries(meta.captured).every(
+        ([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision,
+      ) &&
+      (await unchanged(meta.modules))
+    )
+      return { directory: join(directory, name), captured: meta.captured }
   }
   return null
 }
@@ -491,8 +714,27 @@ async function lookup(directory: string, source?: ModuleSource) {
  * revision, this adapter, the declared examples and every bundled source module are unchanged; any edit to a bundled
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
-export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; themeConfig?: ThemeConfig; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+export async function buildSite(
+  root: string,
+  stage: string,
+  css?: string,
+  examples: readonly string[] = [],
+  cache?: { directory: string; toolchain: string },
+  options: {
+    exampleSources?: readonly string[]
+    themeConfig?: ThemeConfig
+    local?: { layout?: boolean; page?: boolean; renderers?: boolean }
+    components?: ComponentModules
+    nativePages?: readonly NativeModule[]
+    theme?: string
+    themePackage?: string
+    themeClientPackage?: string
+    math?: boolean
+    diagrams?: boolean
+    moduleSource?: ModuleSource
+    prepareSourceRoot?: (directory: string) => Promise<void>
+  } = {},
+) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -508,7 +750,14 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       if (input) await writeFile(join(envDir, name), input.bytes?.() ?? input.text)
     }
   }
-  const common = { root: projectRoot, envDir, mode, configFile: false as const, logLevel: "silent" as const, publicDir: false as const }
+  const common = {
+    root: projectRoot,
+    envDir,
+    mode,
+    configFile: false as const,
+    logLevel: "silent" as const,
+    publicDir: false as const,
+  }
   const vite = await import("vite")
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
@@ -516,12 +765,35 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const nativePages = options.nativePages ?? []
   const nativePaths = new Set(nativePages.map(([file]) => file))
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
-  const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, local: options.local, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
-    runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
-    environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(), exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
-    components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
-    nativePages,
-    compilers: compilers.map(compiler => [compiler.framework, compiler.revision]) }))
+  const key =
+    cache &&
+    digest(
+      JSON.stringify({
+        format: 3,
+        capturedModules: !!options.moduleSource,
+        sourceRoot: !!options.prepareSourceRoot,
+        adapter: adapterRevision,
+        toolchain: cache.toolchain,
+        theme: options.theme,
+        local: options.local,
+        themePackage: options.themePackage,
+        themeClientPackage: options.themeClientPackage,
+        math: !!options.math,
+        root,
+        runtime: [
+          process.versions.node,
+          process.platform,
+          process.arch,
+          process.env.NODE_ENV ?? "production",
+        ],
+        environment: Object.entries(environment!).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        examples: [...new Set(examples)].sort(),
+        exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
+        components: Object.entries(options.components ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
+        nativePages,
+        compilers: compilers.map((compiler) => [compiler.framework, compiler.revision]),
+      }),
+    )
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
   const compiledExamples = new Set<string>()
@@ -550,33 +822,108 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     }
     function projectPath(file: string) {
       return common.root !== projectRoot && file.startsWith(common.root + sep)
-        ? join(projectRoot, relative(common.root, file)) : file
+        ? join(projectRoot, relative(common.root, file))
+        : file
     }
     const source = options.moduleSource
-    const inputPlugin = capturedModules(source && ((file, phase) => source(projectPath(file), phase)), captured, probes, stage, staged, projectPath)
-    const ssr = await build({ ...common,
+    const inputPlugin = capturedModules(
+      source && ((file, phase) => source(projectPath(file), phase)),
+      captured,
+      probes,
+      stage,
+      staged,
+      projectPath,
+    )
+    const ssr = await build({
+      ...common,
       // The static host mounts HTML URLs. CSS resources resolve relative to their emitted stylesheet.
-      experimental: { renderBuiltUrl(file, { hostType }) {
-        if (hostType === "css") return "./" + posix.relative("assets", file)
-      } },
-      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [trackCss && cssDependencies(modules), inputPlugin, nativePagePlugin(nativePages, "server"), solid({ ...solidOptions, ssr: hydrateNative }), themePlugin(options.theme, options.themePackage, false, options.local), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
-      outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
-    } })
-    const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
-      outDir: output, manifest: true, rolldownOptions: { input: client },
-    } })
+      experimental: {
+        renderBuiltUrl(file, { hostType }) {
+          if (hostType === "css") return "./" + posix.relative("assets", file)
+        },
+      },
+      ssr: {
+        noExternal: [
+          "katex",
+          "@docs-sdk-dev/solid",
+          ...(options.themePackage
+            ? [
+                options.themePackage
+                  .split("/")
+                  .slice(0, options.themePackage.startsWith("@") ? 2 : 1)
+                  .join("/"),
+              ]
+            : []),
+        ],
+      },
+      plugins: [
+        trackCss && cssDependencies(modules),
+        inputPlugin,
+        nativePagePlugin(nativePages, "server"),
+        solid({ ...solidOptions, ssr: hydrateNative }),
+        themePlugin(options.theme, options.themePackage, false, options.local),
+        mathPlugin(!!options.math),
+        modulesPlugin(modules, captured, staged),
+      ],
+      build: {
+        outDir: server,
+        ssr: renderer,
+        emitAssets: true,
+        manifest: true,
+        minify: false,
+        rolldownOptions: {
+          experimental: { attachDebugInfo: "none" },
+          output: { entryFileNames: "render.mjs" },
+        },
+      },
+    })
+    const frameworks = await Promise.all(compilers.map((compiler) => compiler.load()))
+    await build({
+      ...common,
+      base: "./",
+      plugins: [
+        trackCss && cssDependencies(modules),
+        reactIslandsPlugin(options.components ?? {}),
+        nativePagePlugin(nativePages, "client"),
+        inputPlugin,
+        ...frameworks,
+        solid(solidOptions),
+        examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
+        componentsPlugin(options.components ?? {}),
+        islandRuntimesPlugin(options.components ?? {}),
+        themePlugin(undefined, options.themeClientPackage, true),
+        modulesPlugin(modules, captured, staged),
+      ],
+      build: {
+        outDir: output,
+        manifest: true,
+        rolldownOptions: { input: client },
+      },
+    })
     if (hydrateNative) {
       // Solid's hydration exports share a module with its DOM runtime. A separate entry build keeps their bytes out of ordinary routes.
       const outDir = join(stage, "native-public")
       const input = fileURLToPath(new URL("../assets/native-client.tsx", import.meta.url))
-      await build({ ...common, base: "./",
-        plugins: [trackCss && cssDependencies(modules), nativePagePlugin(nativePages, "activation", staged), inputPlugin,
-          solid({ ...solidOptions, ssr: true }), modulesPlugin(modules, captured, staged)],
-        build: { outDir, manifest: true, rolldownOptions: { input, preserveEntrySignatures: "strict" } },
+      await build({
+        ...common,
+        base: "./",
+        plugins: [
+          trackCss && cssDependencies(modules),
+          nativePagePlugin(nativePages, "activation", staged),
+          inputPlugin,
+          solid({ ...solidOptions, ssr: true }),
+          modulesPlugin(modules, captured, staged),
+        ],
+        build: {
+          outDir,
+          manifest: true,
+          rolldownOptions: { input, preserveEntrySignatures: "strict" },
+        },
       })
-      const nativeManifest: Manifest = JSON.parse(await readFile(join(outDir, ".vite/manifest.json"), "utf8"))
-      const entry = Object.values(nativeManifest).find(chunk => chunk.isEntry)
+      const nativeManifest: Manifest = JSON.parse(
+        await readFile(join(outDir, ".vite/manifest.json"), "utf8"),
+      )
+      const entry = Object.values(nativeManifest).find((chunk) => chunk.isEntry)
       if (!entry) throw new Error("Missing Solid native client entry in the Vite manifest.")
       await cp(join(outDir, "assets"), join(output, "assets"), { recursive: true })
       await writeFile(join(server, "native-client.txt"), "/" + entry.file)
@@ -611,7 +958,11 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         modules.delete(file)
       }
     }
-    inputs = Object.fromEntries([...probes, ...captured].map(([file, revision]) => [projectPath(file), revision] as const).sort(([a], [b]) => a.localeCompare(b)))
+    inputs = Object.fromEntries(
+      [...probes, ...captured]
+        .map(([file, revision]) => [projectPath(file), revision] as const)
+        .sort(([a], [b]) => a.localeCompare(b)),
+    )
     if (slot && cache) {
       // Write a complete entry beside the cache, then rename it into place, so readers never see half an entry.
       // Entries are named by their recorded sources, so reverting an edit or switching branches finds the old build.
@@ -620,8 +971,13 @@ export async function buildSite(root: string, stage: string, css?: string, examp
         await mkdir(temporary, { recursive: true })
         await cp(server, join(temporary, "server"), { recursive: true })
         await cp(output, join(temporary, "public"), { recursive: true })
-        if (options.themePackage || options.themeClientPackage) await includePackageManifests(modules)
-        const recorded = Object.fromEntries(await Promise.all([...modules].sort().map(async file => [file, digest(await readFile(file))])))
+        if (options.themePackage || options.themeClientPackage)
+          await includePackageManifests(modules)
+        const recorded = Object.fromEntries(
+          await Promise.all(
+            [...modules].sort().map(async (file) => [file, digest(await readFile(file))]),
+          ),
+        )
         const metadata = JSON.stringify({ modules: recorded, captured: inputs })
         await writeFile(join(temporary, "meta.json"), metadata)
         const entry = join(slot, digest(metadata))
@@ -635,11 +991,14 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       }
     }
   }
-  const { htmlPage, nativeThemeTokens }: { htmlPage: Render; nativeThemeTokens?: ThemeTokens } = await import(pathToFileURL(join(server, "render.mjs")).href)
+  const { htmlPage, nativeThemeTokens }: { htmlPage: Render; nativeThemeTokens?: ThemeTokens } =
+    await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
-  const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
+  const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
-  const nativeScript = hydrateNative ? await readFile(join(server, "native-client.txt"), "utf8") : undefined
+  const nativeScript = hydrateNative
+    ? await readFile(join(server, "native-client.txt"), "utf8")
+    : undefined
 
   const design = resolveTheme(options.themeConfig, nativeThemeTokens)
   const styles = new Set<string>()
@@ -657,55 +1016,107 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset } = design
-  const theme: SiteRenderTheme = { appearance, density, contrast, preset, code: {
-    light: design.light.code.syntax, dark: design.dark.code.syntax, lineNumbers: design.light.code.lineNumbers === "visible",
-  } }
+  const theme: SiteRenderTheme = {
+    appearance,
+    density,
+    contrast,
+    preset,
+    code: {
+      light: design.light.code.syntax,
+      dark: design.dark.code.syntax,
+      lineNumbers: design.light.code.lineNumbers === "visible",
+    },
+  }
   let diagramScript: string | undefined
   if (options.diagrams) {
     const host = createRequire(join(root, "package.json"))
     let vendor: string | undefined
-    try { vendor = host.resolve("mermaid/dist/mermaid.min.js") }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error }
+    try {
+      vendor = host.resolve("mermaid/dist/mermaid.min.js")
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error
+    }
     if (vendor) {
       const bytes = await readFile(vendor)
       diagramScript = `/assets/mermaid-${digest(bytes)}.js`
       await writeFile(join(output, diagramScript), bytes)
     }
   }
-  const serverManifest: Manifest = JSON.parse(await readFile(join(server, ".vite/manifest.json"), "utf8"))
+  const serverManifest: Manifest = JSON.parse(
+    await readFile(join(server, ".vite/manifest.json"), "utf8"),
+  )
   function rendererStyles(key: string, styles: Set<string>, visited: Set<string>, routes: boolean) {
     if (visited.has(key) || (!routes && nativePaths.has(key))) return
     visited.add(key)
     const chunk = serverManifest[key]!
-    for (const dependency of chunk.imports ?? []) rendererStyles(dependency, styles, visited, routes)
+    for (const dependency of chunk.imports ?? [])
+      rendererStyles(dependency, styles, visited, routes)
     for (const file of chunk.css ?? []) styles.add("/" + file)
-    for (const dependency of chunk.dynamicImports ?? []) rendererStyles(dependency, styles, visited, routes)
+    for (const dependency of chunk.dynamicImports ?? [])
+      rendererStyles(dependency, styles, visited, routes)
   }
   const visited = new Set<string>()
-  for (const [key, chunk] of Object.entries(serverManifest)) if (chunk.isEntry) rendererStyles(key, styles, visited, false)
-  const nativeStyles = Object.fromEntries(nativePages.flatMap(([file]) => {
-    if (!serverManifest[file]) return []
-    const local = new Set<string>()
-    rendererStyles(file, local, new Set(visited), true)
-    return local.size ? [[file, [...local]]] : []
-  }))
+  for (const [key, chunk] of Object.entries(serverManifest))
+    if (chunk.isEntry) rendererStyles(key, styles, visited, false)
+  const nativeStyles = Object.fromEntries(
+    nativePages.flatMap(([file]) => {
+      if (!serverManifest[file]) return []
+      const local = new Set<string>()
+      rendererStyles(file, local, new Set(visited), true)
+      return local.size ? [[file, [...local]]] : []
+    }),
+  )
   if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
-  const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
+  const built = new Set(
+    Object.entries(manifest)
+      .filter(([, chunk]) => chunk.isDynamicEntry)
+      .map(([file]) => file),
+  )
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
   // stylesheet. Hosts fold it into the build revision, so a changed renderer, script or style is a new revision.
   // Vite keys its private manifest by paths relative to the project. Only the emitted files
   // and selected entry are part of the publication, even when the adapter is installed elsewhere.
   const assetsDirectory = join(output, "assets")
   const assetFiles = (await readdir(assetsDirectory, { withFileTypes: true, recursive: true }))
-    .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
-  const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
-  const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
-  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript, ...(nativePages.length && { nativeStyles, nativeScript }) }
-  return { render: htmlPage, assets,
-    prepareSsrBundle: (directory: string) => prepareSiteSsrBundle(directory, join(server, "render.mjs")),
-    prepareSsr: (directory: string, input: SiteSsrInput) => prepareSiteSsr(directory, input, assets),
-    examples: built, compiledExamples:compiledExamples.size, cache: status, identity,
-    capturedInputs: inputs, search: searchFiles }
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"),
+    )
+    .sort()
+  const assetDigests = await Promise.all(
+    assetFiles.map(async (file) => [file, digest(await readFile(join(assetsDirectory, file)))]),
+  )
+  const identity = digest(
+    JSON.stringify([
+      digest(await readFile(join(server, "render.mjs"))),
+      clientEntry.file,
+      assetDigests,
+      [...styles],
+      theme,
+      diagramScript,
+    ]),
+  )
+  const assets = {
+    script: "/" + clientEntry.file,
+    styles: [...styles],
+    theme,
+    diagramScript,
+    ...(nativePages.length && { nativeStyles, nativeScript }),
+  }
+  return {
+    render: htmlPage,
+    assets,
+    prepareSsrBundle: (directory: string) =>
+      prepareSiteSsrBundle(directory, join(server, "render.mjs")),
+    prepareSsr: (directory: string, input: SiteSsrInput) =>
+      prepareSiteSsr(directory, input, assets),
+    examples: built,
+    compiledExamples: compiledExamples.size,
+    cache: status,
+    identity,
+    capturedInputs: inputs,
+    search: searchFiles,
+  }
 }
 
 /** The fields the site's search reads, and the weight each counts for, shared by the index and the search box. */
@@ -716,28 +1127,42 @@ export { searchFields } from "@docs-sdk-dev/web/search-contract"
  * box fetches only the dictionary and the shards a query needs instead of the whole index. Records keep only what a
  * result shows; agents read the full index (search.json) instead.
  */
-export async function searchFiles(records: readonly SiteSearchRecord[], options: { labels?: Readonly<Record<string, string>> } = {}) {
+export async function searchFiles(
+  records: readonly SiteSearchRecord[],
+  options: { labels?: Readonly<Record<string, string>> } = {},
+) {
   const { files } = await buildStaticIndex({
-    records: records.map(record => {
+    records: records.map((record) => {
       const segment = (text: string) => segmentSearchText(text, record.context.locale)
       const labels = [record.title, record.heading].filter(Boolean).join(" ")
       const segmentedLabels = segment(labels)
       return {
-        title: record.title, ...(record.heading ? { heading: record.heading } : {}),
+        title: record.title,
+        ...(record.heading ? { heading: record.heading } : {}),
         ...(segmentedLabels === labels ? {} : { segmentedLabels }),
-        subheadingText: segment((record.subheadings ?? []).map(subheading => subheading.text).join(" ")),
-        ...(record.description ? { description: segment(record.description) } : {}), text: segment(record.text),
-        document: record.document, route: record.route, snippet: record.snippet, context: record.context,
-        ...(record.subheadings ? { subheadings: record.subheadings } : {}), ...(record.tags?.length ? { tags: record.tags } : {}),
+        subheadingText: segment(
+          (record.subheadings ?? []).map((subheading) => subheading.text).join(" "),
+        ),
+        ...(record.description ? { description: segment(record.description) } : {}),
+        text: segment(record.text),
+        document: record.document,
+        route: record.route,
+        snippet: record.snippet,
+        context: record.context,
+        ...(record.subheadings ? { subheadings: record.subheadings } : {}),
+        ...(record.tags?.length ? { tags: record.tags } : {}),
       }
     }),
-    schema: Object.fromEntries(searchFields.map(field => [field, "string" as const])),
+    schema: Object.fromEntries(searchFields.map((field) => [field, "string" as const])),
   })
   const filters = searchFilters(records, options.labels)
   if (filters) {
     // The search box reads the manifest before its first query anyway, so the filters cost no request of their own.
     const manifest = JSON.parse(new TextDecoder().decode(files.get("manifest.json")))
-    files.set("manifest.json", new TextEncoder().encode(JSON.stringify({ ...manifest, docsFilters: filters })))
+    files.set(
+      "manifest.json",
+      new TextEncoder().encode(JSON.stringify({ ...manifest, docsFilters: filters })),
+    )
   }
   return files
 }
@@ -750,14 +1175,33 @@ export type SiteSearchRecord = SearchRecord & { tags?: readonly string[] }
  * navigation order (when there are two or more), labels for those whose navigation label is not the default one for
  * their scope, and every tag pages declare. Absent when there is nothing to narrow by.
  */
-export interface SearchFilterOptions { sections?: string[]; labels?: Record<string, string>; tags?: string[] }
+export interface SearchFilterOptions {
+  sections?: string[]
+  labels?: Record<string, string>
+  tags?: string[]
+}
 
-function searchFilters(records: readonly SiteSearchRecord[], labels: Readonly<Record<string, string>> = {}): SearchFilterOptions | undefined {
-  const sections = [...new Set(records.flatMap(record => record.document ? [record.document.slice("document:".length).split("/")[0]!] : []))]
-  const tags = [...new Set(records.flatMap(record => record.tags ?? []))].sort()
-  const named = Object.fromEntries(sections.flatMap(scope => labels[scope] && labels[scope] !== scopeLabel(scope) ? [[scope, labels[scope]]] : []))
+function searchFilters(
+  records: readonly SiteSearchRecord[],
+  labels: Readonly<Record<string, string>> = {},
+): SearchFilterOptions | undefined {
+  const sections = [
+    ...new Set(
+      records.flatMap((record) =>
+        record.document ? [record.document.slice("document:".length).split("/")[0]!] : [],
+      ),
+    ),
+  ]
+  const tags = [...new Set(records.flatMap((record) => record.tags ?? []))].sort()
+  const named = Object.fromEntries(
+    sections.flatMap((scope) =>
+      labels[scope] && labels[scope] !== scopeLabel(scope) ? [[scope, labels[scope]]] : [],
+    ),
+  )
   const filters: SearchFilterOptions = {
-    ...(sections.length > 1 ? { sections, ...(Object.keys(named).length ? { labels: named } : {}) } : {}),
+    ...(sections.length > 1
+      ? { sections, ...(Object.keys(named).length ? { labels: named } : {}) }
+      : {}),
     ...(tags.length ? { tags } : {}),
   }
   return Object.keys(filters).length ? filters : undefined

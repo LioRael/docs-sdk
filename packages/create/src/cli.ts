@@ -5,9 +5,21 @@ try {
   const { target, framework } = starterArgs(process.argv.slice(2))
   if (!target) throw new Error("Usage: create-docs-sdk <folder> [--framework solid|react|next]")
   await createProject(target, { framework })
-  process.stdout.write([`Created ${target}.`, "", "Next:", `  cd ${target}`, "  npm install        (or bun install, pnpm install)",
-    framework && framework !== "solid" ? "  npm run dev        serves the documentation in the selected host" : "  npx docs dev       serves the site and rebuilds on save", "",
-    "Pages are the Markdown files in content/pages. AGENTS.md tells your agent where the docs are.", ""].join("\n"))
+  process.stdout.write(
+    [
+      `Created ${target}.`,
+      "",
+      "Next:",
+      `  cd ${target}`,
+      "  npm install        (or bun install, pnpm install)",
+      framework && framework !== "solid"
+        ? "  npm run dev        serves the documentation in the selected host"
+        : "  npx docs dev       serves the site and rebuilds on save",
+      "",
+      "Pages are the Markdown files in content/. AGENTS.md tells your agent where the docs are.",
+      "",
+    ].join("\n"),
+  )
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
   process.exitCode = 1

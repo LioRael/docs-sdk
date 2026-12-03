@@ -14,6 +14,20 @@ python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/re
 
 Select a smaller experiment with `--tasks new-site existing-host --arms A B C`. Pass `--docs` and `--skill` to test an immutable content snapshot. The default model is `gpt-6.2-sol` at low reasoning effort, with 300 seconds per agent and three parallel cases. Repeat with new output paths to measure variance. Host contention and provider caching affect elapsed time and charged tokens. A matching model name does not freeze a hosted model deployment.
 
+## Content-centric authoring
+
+Run `bun run eval:authoring dx` for the scripted workflow budgets. The check publishes plain Markdown, installs and enables a packed extension offline, composes the package's document into a typed local view, recovers from an incompatible dependency, and disables the extension. It counts author files, workflow steps and imported APIs. The dependency diagnostic must point to the activation file and preserve the previous publication. It also previews and applies a page creation, then moves a page and checks its stable identity and explanation. The browser script inventory must retain the same paths, bytes and digests for each static variant.
+
+Use the same candidate toolchain to measure real agent attempts separately.
+
+```sh
+python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/content-dx" \
+  --tasks zero-config-page move-with-identity fix-canonical-link recover-extension --arms C
+```
+
+Each result records the number of files changed and site-wide configuration files. The first-build and grade rate requires the observed first build to succeed and the completed submission to pass the independent grader. The report includes the number of submissions and observed builds so missing build attempts are visible.
+The recovery task starts with an intentional incompatibility. Its completion and build attempts appear separately from the first-build rate.
+
 ## What is measured
 
 - **Completion and structure.** Every required task assertion must pass. The grader reads built routes and output, exercises a registered operation or changes upstream data and rebuilds as appropriate. It checks the requested dependency declarations, preserved source files, package version and host entry where relevant.

@@ -2,7 +2,10 @@
   "name": "docs-sdk-website",
   "private": true,
   "type": "module",
-  "scripts": { "build": "docs build", "dev": "docs dev" },
+  "scripts": {
+    "build": "docs build",
+    "dev": "docs dev"
+  },
   "dependencies": {
     "@docs-sdk-dev/cli": "workspace:*",
     "@docs-sdk-dev/core": "workspace:*",
@@ -11,7 +14,6 @@
     "@docs-sdk-dev/reader": "workspace:*",
     "@docs-sdk-dev/site": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
-    "@docs-sdk-dev/typescript": "workspace:*",
-    "typescript": "6.0.3"
+    "@docs-sdk-dev/typescript": "workspace:*"
   }
 }

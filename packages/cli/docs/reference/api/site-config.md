@@ -17,7 +17,10 @@ export declare function defineConfig(config: DocsConfigFactory): DocsConfigFacto
 export interface DocsConfig {
     access?: AccessDefinition;
     assetAccess?: Readonly<Record<string, AccessRule>>;
-    views?: readonly (SourceView | ComposedView | PageView)[];
+    views?: readonly ProjectViewDefinition[];
+    connections?: readonly Connection[];
+    templates?: readonly import("@docs-sdk-dev/core").TemplateDefinition<any>[];
+    resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery;
     context?: import("@docs-sdk-dev/core/context").ProjectContext;
     /** Trusted values and providers for static publication projections. */
     values?: import("@docs-sdk-dev/core").ValueEnvironment;
@@ -52,7 +55,7 @@ export interface DocsConfig {
     relations?: readonly RelationContribution[];
     providers?: readonly ContentProvider[];
     /**
-     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/pages`.
+     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/`.
      */
     pages?: readonly PageInput[];
     /** Match local project-relative paths; map changes their logical placement under the content root. */
@@ -74,6 +77,8 @@ export interface DocsConfig {
      * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
      */
     frontmatter?: FrontmatterSchema;
+    /** Standard schemas selected explicitly by directory or page metadata. */
+    metadataSchemas?: Readonly<Record<string, FrontmatterSchema>>;
     /** Severity overrides and reasoned exceptions for documentation contracts. */
     contracts?: ContractConfig;
     /** Additional deterministic checks over the compiled graph. */

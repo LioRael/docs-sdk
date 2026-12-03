@@ -4,15 +4,27 @@ import solid from "@solidjs/vite-plugin"
 import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
 
-test("an inline search surface shares the SDK request lifecycle across input, filters, failures and selection", async ({ page }) => {
+test("an inline search surface shares the SDK request lifecycle across input, filters, failures and selection", async ({
+  page,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/search-host-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
-    await writeFile(resolve(root, "index.html"), `<!doctype html><title>Custom search</title>
+    await writeFile(
+      resolve(root, "index.html"),
+      `<!doctype html><title>Custom search</title>
       <div id="dimension"></div><label>Query<input id="query"></label><button id="filter">French</button><button id="select">Open result</button>
-      <output></output><script type="module" src="/app.ts"></script>`)
-    await writeFile(resolve(root, "app.ts"), `
+      <output></output><script type="module" src="/app.ts"></script>`,
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { render } from "@solidjs/web"
       import { DimensionPicker } from "@docs-sdk-dev/solid/dimension-picker"
       import { createRoot, createEffect, createComponent } from "solid-js"
@@ -47,16 +59,21 @@ test("an inline search surface shares the SDK request lifecycle across input, fi
         document.querySelector("#select").onclick = () => state.select(state.results()[0])
         createEffect(() => [state.status(), ...state.results(), ...state.history()].join(" "), value => { surface.value = value })
       })
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
-    const field = page.getByLabel("Query"), output = page.locator("output")
+    const field = page.getByLabel("Query"),
+      output = page.locator("output")
     await expect(output).toHaveAttribute("data-first", "old")
     await expect(output).toHaveAttribute("data-dispatched", "new,cold")
     await expect(output).toHaveText("idle")
     const picker = page.getByRole("combobox", { name: "Platform" })
     await picker.click()
-    await expect(page.getByRole("option", { name: "other" })).toHaveAttribute("aria-disabled", "true")
+    await expect(page.getByRole("option", { name: "other" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
     await page.getByRole("option", { name: "web" }).click()
     await expect(page.locator("body")).toHaveAttribute("data-route", "/web/")
     await field.fill("slow")

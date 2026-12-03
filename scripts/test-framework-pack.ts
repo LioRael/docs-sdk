@@ -14,12 +14,22 @@ const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
 const sdk = ["reader", "core", "web", "react", "next", "node", "cli"]
 const packedSdk = [...sdk, "solid", "site", "typescript"]
 function run(executable: string, args: string[], cwd: string) {
-  return execFileSync(executable, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" } })
+  return execFileSync(executable, args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
+  })
 }
 
-async function withHost(project: string, args: string[], exercise: (origin: string) => Promise<void>) {
+async function withHost(
+  project: string,
+  args: string[],
+  exercise: (origin: string) => Promise<void>,
+) {
   const child = spawn(process.execPath, args, {
-    cwd: project, env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", PORT: "0" },
+    cwd: project,
+    env: { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", PORT: "0" },
     stdio: ["ignore", "pipe", "inherit"],
   })
   const closed = once(child, "close")
@@ -43,9 +53,19 @@ async function withSolidOutput(project: string, exercise: (origin: string) => Pr
     const path = new URL(request.url!, "http://localhost").pathname
     const file = resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path))
     if (!file.startsWith(root + "/")) return response.writeHead(404).end()
-    const type = path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : path.endsWith(".txt") ? "text/plain" : path.endsWith("/") ? "text/html" : "application/octet-stream"
-    void readFile(file).then(body => response.writeHead(200, { "content-type": type }).end(body),
-      () => response.writeHead(404).end())
+    const type = path.endsWith(".js")
+      ? "text/javascript"
+      : path.endsWith(".css")
+        ? "text/css"
+        : path.endsWith(".txt")
+          ? "text/plain"
+          : path.endsWith("/")
+            ? "text/html"
+            : "application/octet-stream"
+    void readFile(file).then(
+      (body) => response.writeHead(200, { "content-type": type }).end(body),
+      () => response.writeHead(404).end(),
+    )
   })
   server.listen(0, "127.0.0.1")
   await once(server, "listening")
@@ -55,31 +75,53 @@ async function withSolidOutput(project: string, exercise: (origin: string) => Pr
     await exercise("http://127.0.0.1:" + address.port)
   } finally {
     server.closeAllConnections()
-    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    )
   }
 }
 
 async function verifyInstalledAccess(project: string, framework: "solid" | "react" | "next") {
   const config = join(project, "docs.config.ts")
-  await writeFile(join(project, "fixture-access.mjs"), `
+  await writeFile(
+    join(project, "fixture-access.mjs"),
+    `
     import { defineAccess } from "@docs-sdk-dev/core/access"
     export const access = defineAccess({
       context: request => ({ allowed: request.headers.get("x-fixture-member") === "member" }),
       policies: { member: ({ allowed }) => allowed },
     })
-  `)
-  await writeFile(config, 'import { access } from "./fixture-access.mjs"\n' +
-    (await readFile(config, "utf8")).replace("defineConfig({", "defineConfig({ access,"))
-  await writeFile(join(project, "content/pages/guide/access-fixture.md"), `---
+  `,
+  )
+  await writeFile(
+    config,
+    'import { access } from "./fixture-access.mjs"\n' +
+      (await readFile(config, "utf8")).replace("defineConfig({", "defineConfig({ access,"),
+  )
+  await writeFile(
+    join(project, "content/pages/guide/access-fixture.md"),
+    `---
 access: member
 ---
 
 # Scoped inspection
 
 The authorization fixture contains a private inspection marker.
-`)
-  run(process.execPath, ["node_modules/@docs-sdk-dev/cli/dist/cli.js", "prepare-web", "--private-output", ".docs-sdk/fixture-private.json"], project)
-  await writeFile(join(project, "check-access.mjs"), `
+`,
+  )
+  run(
+    process.execPath,
+    [
+      "node_modules/@docs-sdk-dev/cli/dist/cli.js",
+      "prepare-web",
+      "--private-output",
+      ".docs-sdk/fixture-private.json",
+    ],
+    project,
+  )
+  await writeFile(
+    join(project, "check-access.mjs"),
+    `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
     import { doc } from "@docs-sdk-dev/reader"
@@ -98,7 +140,9 @@ The authorization fixture contains a private inspection marker.
     assert.equal(member.reader.resolve(identity).status, "exact")
     assert.match((await member.reader.read(identity)).markdown, /private inspection marker/)
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
-    ${framework === "solid" ? `
+    ${
+      framework === "solid"
+        ? `
       const { createComponent } = await import("solid-js")
       const { renderToStream } = await import("@solidjs/web")
       const { DocsProvider, createDocsRuntime } = await import("@docs-sdk-dev/solid")
@@ -109,7 +153,8 @@ The authorization fixture contains a private inspection marker.
       } }), { noScripts: true })
       assert.match(html, /Scoped inspection/)
       assert.match(html, /private inspection marker/)
-    ` : `
+    `
+        : `
       const { createElement } = await import("react")
       const { renderToStaticMarkup } = await import("react-dom/server")
       const { createDocsRuntime, Document } = await import("@docs-sdk-dev/react/server")
@@ -119,17 +164,25 @@ The authorization fixture contains a private inspection marker.
       }))
       assert.match(render(member), /Scoped inspection/)
       assert.equal(render(anonymous), "")
-    `}
-  `)
+    `
+    }
+  `,
+  )
   run(process.execPath, ["check-access.mjs"], project)
 }
 
 const frameworks = ["solid", "react", "next"] as const
 const initialScriptBudgets = { solid: 50_000, react: 250_000, next: 350_000 }
 const requested = process.argv.slice(2)
-assert.ok(requested.every(name => frameworks.some(framework => framework === name)), "Expected a host name")
-const hosts = frameworks.filter(framework => !requested.length || requested.includes(framework))
-const browser = process.env.DOCS_FRAMEWORK_BROWSER === "1" ? await (await import("@playwright/test")).chromium.launch() : undefined
+assert.ok(
+  requested.every((name) => frameworks.some((framework) => framework === name)),
+  "Expected a host name",
+)
+const hosts = frameworks.filter((framework) => !requested.length || requested.includes(framework))
+const browser =
+  process.env.DOCS_FRAMEWORK_BROWSER === "1"
+    ? await (await import("@playwright/test")).chromium.launch()
+    : undefined
 async function exerciseBrowser(origin: string, route: string) {
   if (!browser) return
   const { expect } = await import("@playwright/test")
@@ -139,10 +192,19 @@ async function exerciseBrowser(origin: string, route: string) {
     await page.goto(origin + route)
     const heading = page.getByRole("heading", { name: "Shared capability fixture", exact: true })
     await expect(heading).toBeVisible()
-    await expect(page.getByText("This text is rendered by the packed third-party extension.")).toBeVisible()
+    await expect(
+      page.getByText("This text is rendered by the packed third-party extension."),
+    ).toBeVisible()
     await expect(page.locator('[data-packed-theme="field"]')).toBeVisible()
-    await expect.poll(() => page.locator("html").evaluate(root =>
-      getComputedStyle(root).getPropertyValue("--docs-color-accent").trim())).toBe("#527")
+    await expect
+      .poll(() =>
+        page
+          .locator("html")
+          .evaluate((root) =>
+            getComputedStyle(root).getPropertyValue("--docs-color-accent").trim(),
+          ),
+      )
+      .toBe("#527")
     const nested = page.getByRole("link", { name: "Stable nested anchor", exact: true }).first()
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
@@ -159,34 +221,91 @@ async function exerciseBrowser(origin: string, route: string) {
     await page.goto(origin + route)
     await page.getByRole("tab", { name: "Second", exact: true }).click()
     await expect(page.getByText("The second panel remains addressable.")).toBeVisible()
-    await expect(page.getByRole("tab", { name: "Second", exact: true })).toHaveAttribute("aria-selected", "true")
+    await expect(page.getByRole("tab", { name: "Second", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
     await expect(page).toHaveURL(/ctx\.inputMethod=second/)
-    await page.getByRole("button", { name: /^Search/ }).first().click()
+    await page
+      .getByRole("button", { name: /^Search/ })
+      .first()
+      .click()
     const dialog = page.getByRole("dialog")
     const query = dialog.getByRole("combobox", { name: /search (query|documentation)/i })
     await expect(query).toBeFocused()
     await query.fill("install the reader")
-    await expect(dialog.getByRole("option", { name: /Shared capability fixture.*Install the reader/i }).first()).toBeVisible()
+    await expect(
+      dialog
+        .getByRole("option", { name: /Shared capability fixture.*Install the reader/i })
+        .first(),
+    ).toBeVisible()
   } finally {
     await context.close()
   }
 }
 
 try {
-  const packed = Object.values<{ name: string; filename: string }>(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch,
-    ...packedSdk.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name]), "--workspace", "create-docs-sdk"], root)))
-  const tarballs = new Map(packed.map(pkg => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]))
-  const extensionPack = run("npm", ["pack", "--silent", "--pack-destination", scratch, resolve("tests/fixtures/content-extension")], root).trim()
+  const packed = Object.values<{ name: string; filename: string }>(
+    JSON.parse(
+      run(
+        "npm",
+        [
+          "pack",
+          "--json",
+          "--pack-destination",
+          scratch,
+          ...packedSdk.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
+          "--workspace",
+          "create-docs-sdk",
+        ],
+        root,
+      ),
+    ),
+  )
+  const tarballs = new Map(
+    packed.map((pkg) => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]),
+  )
+  const extensionPack = run(
+    "npm",
+    [
+      "pack",
+      "--silent",
+      "--pack-destination",
+      scratch,
+      resolve("tests/fixtures/content-extension"),
+    ],
+    root,
+  ).trim()
   const extensionTarball = join(scratch, extensionPack)
-  for (const framework of hosts.filter(framework => framework !== "solid")) {
+  const [fixtureExtension] = Object.values<{ filename: string }>(
+    JSON.parse(
+      run(
+        "npm",
+        ["pack", "--json", "--pack-destination", scratch],
+        join(root, "tests/fixtures/content-dx-package"),
+      ),
+    ),
+  )
+  for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
     await mkdir(project)
-    await writeFile(join(project, "package.json"), JSON.stringify({ private: true, type: "module" }))
-    const packages = framework === "react" ? ["react", "web", "core", "reader"] : sdk.filter(name => name !== "cli")
-    await writeFile(join(project, "index.ts"), framework === "react"
-      ? 'import { DocsPage, defineTheme } from "@docs-sdk-dev/react/server"; export { DocsPage, defineTheme };'
-      : 'import { createDocs } from "@docs-sdk-dev/next/server"; import { buildPublication } from "@docs-sdk-dev/next/build"; export { createDocs, buildPublication };')
-    await writeFile(join(project, "capabilities.tsx"), `
+    await writeFile(
+      join(project, "package.json"),
+      JSON.stringify({ private: true, type: "module" }),
+    )
+    const packages =
+      framework === "react"
+        ? ["react", "web", "core", "reader"]
+        : sdk.filter((name) => name !== "cli")
+    await writeFile(
+      join(project, "index.ts"),
+      framework === "react"
+        ? 'import { DocsPage, defineTheme } from "@docs-sdk-dev/react/server"; export { DocsPage, defineTheme };'
+        : 'import { createDocs } from "@docs-sdk-dev/next/server"; import { buildPublication } from "@docs-sdk-dev/next/build"; export { createDocs, buildPublication };',
+    )
+    await writeFile(
+      join(project, "capabilities.tsx"),
+      `
       import { Document } from "@docs-sdk-dev/react/document"
       import { Document as BoundDocument } from "@docs-sdk-dev/react/document/client"
       import { Callout, Table } from "@docs-sdk-dev/react/content"
@@ -200,15 +319,57 @@ try {
       export const sections = <Document.Root><Document.Title document={{title: "Installed"}} /></Document.Root>
       export const bound = <BoundDocument.Root identity="guide/author"><BoundDocument.Title /></BoundDocument.Root>
       export { Callout, Table, CodeBlock, MediaZoom, createMediaZoomBehavior, Feedback, Reading, Outline, Search, Navigation, Dimension }
-    `)
-    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...packages.map(name => tarballs.get(name)!),
-      "react@19.3.1", "react-dom@19.3.1", "@types/react@19.3.3", "@types/react-dom@19.3.0",
-      ...(framework === "next" ? ["next@16.4.6"] : [])], project)
-    run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--ignoreConfig", "--noEmit", "--strict", "--skipLibCheck",
-      "--module", "NodeNext", "--target", "ES2023", "--jsx", "react-jsx", "index.ts", "capabilities.tsx"], project)
-    const forbidden = ["solid-js", "@docs-sdk-dev/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"]
+    `,
+    )
+    run(
+      "npm",
+      [
+        "install",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        ...packages.map((name) => tarballs.get(name)!),
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "@types/react@19.3.3",
+        "@types/react-dom@19.3.0",
+        ...(framework === "next" ? ["next@16.4.6"] : []),
+      ],
+      project,
+    )
+    run(
+      process.execPath,
+      [
+        resolve("node_modules/typescript/bin/tsc"),
+        "--ignoreConfig",
+        "--noEmit",
+        "--strict",
+        "--skipLibCheck",
+        "--module",
+        "NodeNext",
+        "--target",
+        "ES2023",
+        "--jsx",
+        "react-jsx",
+        "index.ts",
+        "capabilities.tsx",
+      ],
+      project,
+    )
+    const forbidden = [
+      "solid-js",
+      "@docs-sdk-dev/solid",
+      "@docs-sdk-dev/site",
+      "@docs-sdk-dev/cli",
+      "vite",
+    ]
     if (framework === "react") forbidden.push("next", "@docs-sdk-dev/node", "@docs-sdk-dev/next")
-    run(process.execPath, ["--input-type=module", "-e", `
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
       import assert from "node:assert/strict"
       for (const name of ${JSON.stringify(forbidden)}) assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
       const { createElement } = await import("react")
@@ -229,7 +390,10 @@ try {
       const reader = JSON.parse(await readFile("node_modules/@docs-sdk-dev/reader/package.json", "utf8"))
       assert.deepEqual(reader.dependencies ?? {}, {})
       ${framework === "next" ? 'assert.equal(typeof (await import("@docs-sdk-dev/next/build")).buildPublication, "function")' : ""}
-    `], project)
+    `,
+      ],
+      project,
+    )
     assert.ok(tarballs.has(framework))
     console.log("Verified independent " + framework + " tarball installation and types.")
   }
@@ -237,34 +401,60 @@ try {
     console.log("Building independent " + framework + " fixture.")
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
+    await assert.rejects(readFile(join(project, "docs.config.ts")), { code: "ENOENT" })
     if (framework === "next") {
-      const config = join(project, "docs.config.ts")
-      const source = await readFile(config, "utf8")
-      await writeFile(config, source.replace("defineConfig({", 'defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }],'))
+      await writeFile(
+        join(project, "docs.config.ts"),
+        `
+        import { defineConfig } from "@docs-sdk-dev/cli/config"
+        export default defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+      `,
+      )
     }
-    const guide = join(project, "content/pages/guide")
+    const extensions = join(project, "content/extensions")
+    await mkdir(extensions, { recursive: true })
+    await writeFile(
+      join(extensions, "notes.extension.ts"),
+      'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
+    )
+    const guide = join(project, "content/guide")
+    await writeFile(join(guide, "package-counter.mdx"), "# Package counter\n\n<ReleaseCounter />\n")
+    await writeFile(
+      join(extensions, "field-notes.extension.ts"),
+      'export { default } from "field-notes-extension"\n',
+    )
     const config = join(project, "docs.config.ts")
-    await writeFile(config, 'import extension from "field-notes-extension"\n' +
-      (await readFile(config, "utf8"))
-        .replace("defineConfig({", `defineConfig({ extensions: [extension],
-          providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
-            entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
-              bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
-          }) }],
-        `)
-        .replace("site: {", 'site: { outline: { include: ["heading", "field/note"], depth: [2, 4] },'))
+    const configSource = await readFile(config, "utf8").catch((error) => {
+      if (error.code !== "ENOENT") throw error
+      return 'import { defineConfig } from "@docs-sdk-dev/cli/config"\nexport default defineConfig({})\n'
+    })
+    await writeFile(config, configSource.replace(
+      "defineConfig({",
+      `defineConfig({
+        site: { outline: { include: ["heading", "field/note"], depth: [2, 4] } },
+        providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
+          entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
+            bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
+        }) }],
+      `,
+    ))
     if (framework === "solid") {
       await mkdir(join(project, "site"))
-      await writeFile(join(project, "site/theme.tsx"), `
+      await writeFile(
+        join(project, "site/theme.tsx"),
+        `
         import { defineTheme, uiSdkTheme } from "@docs-sdk-dev/solid/theme"
         export default defineTheme({
           extends: uiSdkTheme,
           tokens: { colors: { accent: "#527" } },
           renderers: { "component:field/note": props => <aside data-packed-theme="field">{props.renderDefault()}</aside> },
         })
-      `)
+      `,
+      )
     } else {
-      await writeFile(join(project, "theme.mjs"), `
+      await writeFile(
+        join(project, "theme.mjs"),
+        `
         import { createElement } from "react"
         import { defineTheme, uiSdkTheme } from "@docs-sdk-dev/react/theme"
         export const theme = defineTheme({
@@ -272,16 +462,36 @@ try {
           tokens: { colors: { accent: "#527" } },
           renderers: { "component:field/note": props => createElement("aside", { "data-packed-theme": "field" }, props.renderDefault()) },
         })
-      `)
+      `,
+      )
       const pageFile = join(project, framework === "react" ? "page.mjs" : "lib/docs-page.js")
-      await writeFile(pageFile, 'import { theme } from "' + (framework === "react" ? "." : "..") + '/theme.mjs"\n' +
-        (await readFile(pageFile, "utf8")).replace(framework === "react" ? "page, siteTitle:" : "<DocsPage page={page}",
-          framework === "react" ? "page, theme, siteTitle:" : "<DocsPage page={page} theme={theme}"))
+      await writeFile(
+        pageFile,
+        'import { theme } from "' +
+          (framework === "react" ? "." : "..") +
+          '/theme.mjs"\n' +
+          (await readFile(pageFile, "utf8")).replace(
+            framework === "react" ? "page, siteTitle:" : "<DocsPage page={page}",
+            framework === "react"
+              ? "page, theme, siteTitle:"
+              : "<DocsPage page={page} theme={theme}",
+          ),
+      )
       const htmlFile = join(project, framework === "react" ? "server.mjs" : "app/layout.js")
-      await writeFile(htmlFile, 'import { theme } from "' + (framework === "react" ? "." : "..") + '/theme.mjs"\n' +
-        (await readFile(htmlFile, "utf8")).replace("themeTokenStyles(resolveTheme())", "themeTokenStyles(resolveTheme({}, theme.tokens))"))
+      await writeFile(
+        htmlFile,
+        'import { theme } from "' +
+          (framework === "react" ? "." : "..") +
+          '/theme.mjs"\n' +
+          (await readFile(htmlFile, "utf8")).replace(
+            "themeTokenStyles(resolveTheme())",
+            "themeTokenStyles(resolveTheme({}, theme.tokens))",
+          ),
+      )
     }
-    await writeFile(join(guide, "capability.mdx"), `---
+    await writeFile(
+      join(guide, "capability.mdx"),
+      `---
 dimensionDefinitions:
   inputMethod:
     kind: preference
@@ -311,8 +521,11 @@ The second panel remains addressable.
 
 </Tab>
 </Tabs>
-`)
-    await writeFile(join(guide, "author.tsx"), `
+`,
+    )
+    await writeFile(
+      join(guide, "author.tsx"),
+      `
       import type { NativePageProps } from "${framework === "solid" ? "@docs-sdk-dev/solid/native-page" : "@docs-sdk-dev/react"}"
       ${framework === "solid" ? "" : 'import { Document } from "@docs-sdk-dev/react/document"'}
       import { content } from "@docs-sdk-dev/core/content"
@@ -320,11 +533,15 @@ The second panel remains addressable.
       export const body = content.group([content.heading("Portable body"), content.paragraph("Published without a JSX reader.")])
       export default function Page({ children, document }: NativePageProps) {
         return <section data-packed-native={document.identity.id}>
-          ${framework === "solid" ? '<p>{document.description}</p>' : '<Document.Description document={document} />'}
+          ${framework === "solid" ? "<p>{document.description}</p>" : "<Document.Description document={document} />"}
           {children}</section>
       }
-    `)
-    if (framework === "react") await writeFile(join(guide, "author-interactive.tsx"), `
+    `,
+    )
+    if (framework === "react")
+      await writeFile(
+        join(guide, "author-interactive.tsx"),
+        `
       import { useState } from "react"
       export const interactive = true
       export const projection = { markdown: "A portable description of the counter." }
@@ -332,15 +549,36 @@ The second panel remains addressable.
         const [count, setCount] = useState(0)
         return <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
       }
-    `)
-    const dependencies = [...(framework === "solid" ? packedSdk.filter(name => name !== "react" && name !== "next")
-      : sdk.filter(name => framework === "next" || name !== "next")), "create-docs-sdk"]
-    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", extensionTarball, ...dependencies.map(name => tarballs.get(name)!)], project)
+    `,
+      )
+    const dependencies = [
+      ...(framework === "solid"
+        ? packedSdk.filter((name) => name !== "react" && name !== "next")
+        : sdk.filter((name) => framework === "next" || name !== "next")),
+      "create-docs-sdk",
+    ]
+    run(
+      "npm",
+      [
+        "install",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        extensionTarball,
+        ...dependencies.map((name) => tarballs.get(name)!),
+        join(scratch, fixtureExtension!.filename),
+      ],
+      project,
+    )
     run("npm", ["run", "typecheck"], project)
     const started = performance.now()
-    const build = run("npm", ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])], project)
+    const build = run(
+      "npm",
+      ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])],
+      project,
+    )
     const elapsed = Math.round(performance.now() - started)
-    assert.match(build, new RegExp(`"documents": ${framework === "react" ? 5 : 4}`))
+    assert.match(build, new RegExp(`"documents": ${framework === "react" ? 7 : 6}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -348,7 +586,10 @@ The second panel remains addressable.
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
       assert.match(html, /href="\/resource-assets\/framework-parity\/report.txt"/)
-      assert.match(html, /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/)
+      assert.match(
+        html,
+        /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/,
+      )
     }
     let reactScriptBytes = 0
     if (framework === "solid") {
@@ -357,27 +598,52 @@ The second panel remains addressable.
       assert.match(native, /id="portable-body"/)
       assert.match(native, /Published without a JSX reader/)
       verifyDocument(await readFile(join(project, "dist/site/guide/capability/index.html"), "utf8"))
-      if (browser) await withSolidOutput(project, origin => exerciseBrowser(origin, "/guide/capability/"))
+      if (browser)
+        await withSolidOutput(project, (origin) => exerciseBrowser(origin, "/guide/capability/"))
     } else if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
+      assert.match(
+        await readFile(join(project, ".next/server/app/guide/release-notes.html"), "utf8"),
+        /Includes the extension.s published release summary/,
+      )
+      const packaged = await readFile(
+        join(project, ".next/server/app/guide/package-counter.html"),
+        "utf8",
+      )
+      assert.match(packaged, /Portable release counter/)
+      assert.match(packaged, /data-docs-island/)
       const native = await readFile(join(project, ".next/server/app/guide/author.html"), "utf8")
       assert.match(native, /data-packed-native="author"/)
       assert.match(native, /id="portable-body"/)
       assert.match(native, /Published without a JSX reader/)
       assert.match(native, /<title>Independent native authoring<\/title>/)
-      verifyDocument(await readFile(join(project, ".next/server/app/guide/capability.html"), "utf8"))
+      verifyDocument(
+        await readFile(join(project, ".next/server/app/guide/capability.html"), "utf8"),
+      )
       assert.match(build, /ƒ \/api\/search/)
       const home = await readFile(join(project, ".next/server/app/index.html"), "utf8")
       assert.match(home, /<title>Introduction<\/title>/)
       assert.match(home, /<h1>Introduction<\/h1>/)
-      const { redirects } = JSON.parse(await readFile(join(project, ".next/routes-manifest.json"), "utf8"))
+      const { redirects } = JSON.parse(
+        await readFile(join(project, ".next/routes-manifest.json"), "utf8"),
+      )
       const redirect = redirects.find((entry: { source: string }) => entry.source === "/old-guide")
       assert.equal(redirect?.statusCode, 308)
       assert.equal(redirect?.destination, "/guide/introduction/")
-      if (browser) await withHost(project, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
-        origin => exerciseBrowser(origin, "/guide/capability"))
+      if (browser)
+        await withHost(
+          project,
+          ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
+          (origin) => exerciseBrowser(origin, "/guide/capability"),
+        )
     } else {
-      await withHost(project, ["server.mjs"], async origin => {
+      await withHost(project, ["server.mjs"], async (origin) => {
+        const generated = await fetch(origin + "/guide/release-notes/")
+        assert.equal(generated.status, 200)
+        assert.match(await generated.text(), /Includes the extension.s published release summary/)
+        const packaged = await fetch(origin + "/guide/package-counter/")
+        assert.equal(packaged.status, 200)
+        assert.match(await packaged.text(), /data-docs-island/)
         const page = await fetch(origin + "/guide/author/")
         assert.equal(page.status, 200)
         const native = await page.text()
@@ -389,13 +655,18 @@ The second panel remains addressable.
         const report = await fetch(assetUrl)
         assert.equal(report.status, 200)
         assert.equal(await report.text(), "The same published asset for each host.\n")
-        assert.equal((await fetch(assetUrl, { method: "HEAD" })).headers.get("etag"), report.headers.get("etag"))
+        assert.equal(
+          (await fetch(assetUrl, { method: "HEAD" })).headers.get("etag"),
+          report.headers.get("etag"),
+        )
         const etag = report.headers.get("etag")
         assert.ok(etag)
         assert.equal((await fetch(assetUrl, { headers: { "if-none-match": etag } })).status, 304)
         const markup = await (await fetch(origin + "/guide/capability/")).text()
         verifyDocument(markup)
-        const sources = [...markup.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g)].map(match => match[1]!)
+        const sources = [...markup.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g)].map(
+          (match) => match[1]!,
+        )
         for (const path of new Set(sources)) {
           const asset = await fetch(origin + path)
           assert.equal(asset.status, 200)
@@ -411,18 +682,35 @@ The second panel remains addressable.
         await exerciseBrowser(origin, "/guide/capability/")
       })
     }
-    const staticHtml = framework === "solid" ? await readFile(join(project, "dist/site/guide/capability/index.html"), "utf8")
-      : framework === "next" ? await readFile(join(project, ".next/server/app/guide/capability.html"), "utf8") : undefined
-    const scripts = new Set([...(staticHtml?.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g) ?? [])].map(match => match[1]!))
+    const staticHtml =
+      framework === "solid"
+        ? await readFile(join(project, "dist/site/guide/capability/index.html"), "utf8")
+        : framework === "next"
+          ? await readFile(join(project, ".next/server/app/guide/capability.html"), "utf8")
+          : undefined
+    const scripts = new Set(
+      [...(staticHtml?.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g) ?? [])].map(
+        (match) => match[1]!,
+      ),
+    )
     let startupBytes = reactScriptBytes
     for (const path of scripts) {
       const base = framework === "solid" ? "dist/site" : ".next"
-      startupBytes += gzipSync(await readFile(join(project, base, decodeURIComponent(path.replace(/^\/(?:_next\/)?/, ""))))).length
+      startupBytes += gzipSync(
+        await readFile(
+          join(project, base, decodeURIComponent(path.replace(/^\/(?:_next\/)?/, ""))),
+        ),
+      ).length
     }
     const budget = initialScriptBudgets[framework]
-    assert.ok(startupBytes > 0 && startupBytes <= budget, `${framework} initial JavaScript is ${startupBytes} gzip bytes. Budget ${budget}.`)
+    assert.ok(
+      startupBytes > 0 && startupBytes <= budget,
+      `${framework} initial JavaScript is ${startupBytes} gzip bytes. Budget ${budget}.`,
+    )
     await verifyInstalledAccess(project, framework)
-    console.log(JSON.stringify({ framework, buildMs: elapsed, initialScriptGzipBytes: startupBytes }))
+    console.log(
+      JSON.stringify({ framework, buildMs: elapsed, initialScriptGzipBytes: startupBytes }),
+    )
   }
 } finally {
   await browser?.close()

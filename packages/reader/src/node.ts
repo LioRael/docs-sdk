@@ -10,7 +10,11 @@ type Location = { directory: string; manifest: Software }
 const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "ENOENT"
 
 /** Resolve physical node_modules installs (including workspace symlinks) from the actual importing directory. */
-export async function findInstalledPackage(fromDirectory: string, name: string, options: { projectRoot?: string } = {}): Promise<Location | undefined> {
+export async function findInstalledPackage(
+  fromDirectory: string,
+  name: string,
+  options: { projectRoot?: string } = {},
+): Promise<Location | undefined> {
   if (!isSoftwarePackageName(name)) throw new Error(`Invalid package name: ${name}`)
   const boundary = options.projectRoot ? await realpath(options.projectRoot) : undefined
   async function metadata(directory: string) {
@@ -18,11 +22,16 @@ export async function findInstalledPackage(fromDirectory: string, name: string, 
       const path = await realpath(join(directory, "package.json"))
       if (boundary) within(boundary, path)
       return JSON.parse(await readFile(path, "utf8"))
-    } catch (error) { if (missing(error)) return; throw error }
+    } catch (error) {
+      if (missing(error)) return
+      throw error
+    }
   }
   async function location(directory: string, manifest: Software) {
     if (manifest?.name !== name || typeof manifest.version !== "string" || !manifest.version)
-      throw new Error(`Installed package does not identify ${name} and an exact version at ${directory}.`)
+      throw new Error(
+        `Installed package does not identify ${name} and an exact version at ${directory}.`,
+      )
     const path = await realpath(directory)
     if (boundary && path !== boundary) within(boundary, path)
     return { directory: path, manifest }
@@ -47,44 +56,80 @@ export async function findInstalledPackage(fromDirectory: string, name: string, 
   for (const current of ancestors) {
     if (basename(current) === "node_modules") continue
     const directory = join(current, "node_modules", name)
-    try { await lstat(directory) } catch (error) { if (missing(error)) continue; throw error }
+    try {
+      await lstat(directory)
+    } catch (error) {
+      if (missing(error)) continue
+      throw error
+    }
     const manifest = await metadata(directory)
-    if (manifest === undefined) throw new Error(`Installed package metadata missing for ${name} at ${directory}.`)
+    if (manifest === undefined)
+      throw new Error(`Installed package metadata missing for ${name} at ${directory}.`)
     return location(directory, manifest)
   }
 }
 
 type Declaration = { schemaVersion: 1; inventoryRevision: string } & (
-  { distribution: "embedded" } | { distribution: "sidecar"; package: string } | { distribution: "remote"; base: string }
+  | { distribution: "embedded" }
+  | { distribution: "sidecar"; package: string }
+  | { distribution: "remote"; base: string }
 )
 function declaration(value: unknown): Declaration {
   const item = value as Partial<Declaration> | null
-  if (!item || item.schemaVersion !== 1 || typeof item.inventoryRevision !== "string" || !/^[a-f0-9]{64}$/.test(item.inventoryRevision)
-    || !(item.distribution === "embedded" || item.distribution === "sidecar" && typeof item.package === "string" && isSoftwarePackageName(item.package)
-      || item.distribution === "remote" && typeof item.base === "string"))
+  if (
+    !item ||
+    item.schemaVersion !== 1 ||
+    typeof item.inventoryRevision !== "string" ||
+    !/^[a-f0-9]{64}$/.test(item.inventoryRevision) ||
+    !(
+      item.distribution === "embedded" ||
+      (item.distribution === "sidecar" &&
+        typeof item.package === "string" &&
+        isSoftwarePackageName(item.package)) ||
+      (item.distribution === "remote" && typeof item.base === "string")
+    )
+  )
     throw new Error("Invalid version 1 docsSdk package declaration.")
   return item as Declaration
 }
 
 function relativeArtifact(path: string) {
-  if (!path || /[\\%?#:\x00-\x1f]/.test(path) || path.split("/").some(part => !part || part === "." || part === ".."))
+  if (
+    !path ||
+    /[\\%?#:\x00-\x1f]/.test(path) ||
+    path.split("/").some((part) => !part || part === "." || part === "..")
+  )
     throw new Error("Invalid relative documentation artifact path.")
   return path
 }
 function within(root: string, path: string) {
   const child = relative(root, path)
-  if (!child || child === ".." || child.startsWith(".." + sep) || isAbsolute(child)) throw new Error("Documentation path escapes its package.")
+  if (!child || child === ".." || child.startsWith(".." + sep) || isAbsolute(child))
+    throw new Error("Documentation path escapes its package.")
   return path
 }
 function remoteBase(value: string) {
   const url = new URL(value)
-  if (!["http:", "https:"].includes(url.protocol) || url.search || url.hash || url.username || url.password)
-    throw new Error("Expected an HTTP(S) publication directory without credentials, query, or fragment.")
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password
+  )
+    throw new Error(
+      "Expected an HTTP(S) publication directory without credentials, query, or fragment.",
+    )
   if (!url.pathname.endsWith("/")) url.pathname += "/"
   return url.href
 }
 
-export interface InstallationRead { from: string; name: string; version?: string; manifest?: string }
+export interface InstallationRead {
+  from: string
+  name: string
+  version?: string
+  manifest?: string
+}
 export interface DiscoveryOptions {
   remoteBases?: readonly string[]
   projectRoot?: string
@@ -100,32 +145,47 @@ export function createDocumentationResolver(fromDirectory: string, options: Disc
   function find(name: string) {
     let location = locations.get(name)
     if (!location) {
-      location = findInstalledPackage(fromDirectory, name, options).then(installed => {
-        options.onInstallation?.({ from: fromDirectory, name, ...(installed && {
-          version: installed.manifest.version, manifest: join(installed.directory, "package.json"),
-        }) })
+      location = findInstalledPackage(fromDirectory, name, options).then((installed) => {
+        options.onInstallation?.({
+          from: fromDirectory,
+          name,
+          ...(installed && {
+            version: installed.manifest.version,
+            manifest: join(installed.directory, "package.json"),
+          }),
+        })
         return installed
       })
       locations.set(name, location)
     }
     return location
   }
-  return { find, open(name: string) {
-    let publication = publications.get(name)
-    if (!publication) {
-      publication = openInstalled(name, find, options)
-      publications.set(name, publication)
-    }
-    return publication
-  } }
+  return {
+    find,
+    open(name: string) {
+      let publication = publications.get(name)
+      if (!publication) {
+        publication = openInstalled(name, find, options)
+        publications.set(name, publication)
+      }
+      return publication
+    },
+  }
 }
 
-export function discoverDocumentation(fromDirectory: string, name: string, options: DiscoveryOptions = {}) {
+export function discoverDocumentation(
+  fromDirectory: string,
+  name: string,
+  options: DiscoveryOptions = {},
+) {
   return createDocumentationResolver(fromDirectory, options).open(name)
 }
 
 /** Resolve documentation relative to an importing module, including nested installs. */
-export async function openPackageDocs(name: string, { from, ...options }: DiscoveryOptions & { from: URL | string }) {
+export async function openPackageDocs(
+  name: string,
+  { from, ...options }: DiscoveryOptions & { from: URL | string },
+) {
   const file = new URL(from)
   const path = fileURLToPath(file)
   const directory = file.pathname.endsWith("/") ? path : dirname(path)
@@ -134,45 +194,64 @@ export async function openPackageDocs(name: string, { from, ...options }: Discov
   return { status: result.status, docs: result }
 }
 
-async function openInstalled(name: string, find: (name: string) => Promise<Location | undefined>, options: DiscoveryOptions) {
+async function openInstalled(
+  name: string,
+  find: (name: string) => Promise<Location | undefined>,
+  options: DiscoveryOptions,
+) {
   const installed = await find(name)
   if (!installed) return { status: "package-missing" as const, package: name }
   const software = { name, version: installed.manifest.version }
-  if (installed.manifest.docsSdk === undefined) return { status: "declaration-missing" as const, software }
+  if (installed.manifest.docsSdk === undefined)
+    return { status: "declaration-missing" as const, software }
   const source = declaration(installed.manifest.docsSdk)
   const inventoryRevision = source.inventoryRevision
   let readBytes: (path: string) => Promise<Uint8Array>
   if (source.distribution === "remote") {
     const base = remoteBase(source.base)
-    if (!(options.remoteBases ?? []).some(allowed => remoteBase(allowed) === base)) return { status: "remote-denied" as const, software, base }
-    readBytes = async path => {
+    if (!(options.remoteBases ?? []).some((allowed) => remoteBase(allowed) === base))
+      return { status: "remote-denied" as const, software, base }
+    readBytes = async (path) => {
       const encoded = relativeArtifact(path).split("/").map(encodeURIComponent).join("/")
-      const response = await fetch(new URL(inventoryRevision + "/" + encoded, base), { redirect: "error", credentials: "omit" })
-      if (path === "artifacts.json" && (response.status === 404 || response.status === 410)) throw new MissingPublication()
-      if (!response.ok) throw new Error(`Missing remote documentation artifact ${path} (HTTP ${response.status}).`)
+      const response = await fetch(new URL(inventoryRevision + "/" + encoded, base), {
+        redirect: "error",
+        credentials: "omit",
+      })
+      if (path === "artifacts.json" && (response.status === 404 || response.status === 410))
+        throw new MissingPublication()
+      if (!response.ok)
+        throw new Error(`Missing remote documentation artifact ${path} (HTTP ${response.status}).`)
       return new Uint8Array(await response.arrayBuffer())
     }
   } else {
     const owner = source.distribution === "embedded" ? installed : await find(source.package)
     if (!owner) return { status: "sidecar-missing" as const, software }
-    const release = await realpath(resolve(owner.directory, "docs", inventoryRevision)).catch(error => {
-      if (missing(error)) return undefined
-      throw error
-    })
+    const release = await realpath(resolve(owner.directory, "docs", inventoryRevision)).catch(
+      (error) => {
+        if (missing(error)) return undefined
+        throw error
+      },
+    )
     if (!release) return { status: "publication-missing" as const, software, inventoryRevision }
     const root = within(owner.directory, release)
-    readBytes = async path => {
-      try { return await readFile(within(root, await realpath(join(root, relativeArtifact(path))))) }
-      catch (error) { if (path === "artifacts.json" && missing(error)) throw new MissingPublication(); throw error }
+    readBytes = async (path) => {
+      try {
+        return await readFile(within(root, await realpath(join(root, relativeArtifact(path)))))
+      } catch (error) {
+        if (path === "artifacts.json" && missing(error)) throw new MissingPublication()
+        throw error
+      }
     }
   }
   try {
     const module = await openDocumentModule(inventoryRevision, software, {
-      readBytes, sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+      readBytes,
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
     })
     return module.status === "opened" ? { ...module, directory: installed.directory } : module
   } catch (error) {
-    if (error instanceof MissingPublication) return { status: "publication-missing" as const, software, inventoryRevision }
+    if (error instanceof MissingPublication)
+      return { status: "publication-missing" as const, software, inventoryRevision }
     throw error
   }
 }

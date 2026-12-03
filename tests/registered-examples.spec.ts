@@ -5,7 +5,10 @@ import { serveDev } from "../packages/cli/src/dev.ts"
 
 const frameworks = ["solid", "react", "vue", "svelte"] as const
 
-test("MDX and template examples load the named exports and dispose each framework on navigation", async ({ browser, page }) => {
+test("MDX and template examples load the named exports and dispose each framework on navigation", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/registered-examples-"))
@@ -17,7 +20,10 @@ test("MDX and template examples load the named exports and dispose each framewor
     const staticPage = await noScript.newPage()
     const routes = ["/guide/counters/", "/reference/counters/"]
     for (const route of routes) {
-      const markdown = await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8")
+      const markdown = await readFile(
+        resolve(root, "dist/site/content" + route + "index.md"),
+        "utf8",
+      )
       await staticPage.goto(new URL(route, server.url).href)
       for (const framework of frameworks) {
         expect(markdown).toContain("Portable **" + framework + "** counter.")
@@ -25,26 +31,38 @@ test("MDX and template examples load the named exports and dispose each framewor
       }
     }
     const scripts: Response[] = []
-    page.on("response", response => { if (response.request().resourceType() === "script") scripts.push(response) })
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") scripts.push(response)
+    })
     const errors: string[] = []
-    page.on("pageerror", error => errors.push(error.message))
+    page.on("pageerror", (error) => errors.push(error.message))
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text())
+    })
     await page.goto(new URL(routes[0] + "?pm=npm", server.url).href)
     await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
-    const unavailableScripts = new Set(scripts.map(response => response.url()))
+    const unavailableScripts = new Set(scripts.map((response) => response.url()))
     await page.getByRole("tab", { name: "Bun", exact: true }).click()
     await expect(page).toHaveURL(new URL(routes[0] + "?pm=bun", server.url).href)
-    await page.evaluate(kinds => {
-      for (const kind of kinds) window.addEventListener("disposed-" + kind, () => { document.documentElement.setAttribute("data-disposed-" + kind, "") })
+    await page.evaluate((kinds) => {
+      for (const kind of kinds)
+        window.addEventListener("disposed-" + kind, () => {
+          document.documentElement.setAttribute("data-disposed-" + kind, "")
+        })
     }, frameworks)
     for (const route of routes) {
       if (route === routes[1]) {
         await page.locator('#body a[href="/reference/counters/"]').click()
-        await expect(page).toHaveURL(new URL(route + "?pm=bun&ctx.framework=react", server.url).href)
-        for (const framework of frameworks) await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
+        await expect(page).toHaveURL(
+          new URL(route + "?pm=bun&ctx.framework=react", server.url).href,
+        )
+        for (const framework of frameworks)
+          await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
       }
       for (const framework of frameworks) {
-        if (framework === "solid") await page.getByRole("button", { name: "Run solid-counter example" }).click()
+        if (framework === "solid")
+          await page.getByRole("button", { name: "Run solid-counter example" }).click()
         const label = framework === "react" && route === routes[1] ? "react-template" : framework
         const counter = page.getByRole("button", { name: label + " 0", exact: true })
         await counter.scrollIntoViewIfNeeded()
@@ -54,61 +72,76 @@ test("MDX and template examples load the named exports and dispose each framewor
       if (route === routes[0]) {
         await page.getByRole("tab", { name: "npm", exact: true }).click()
         await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
-        for (const framework of frameworks) await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
-        await page.evaluate(kinds => { for (const kind of kinds) document.documentElement.removeAttribute("data-disposed-" + kind) }, frameworks)
+        for (const framework of frameworks)
+          await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
+        await page.evaluate((kinds) => {
+          for (const kind of kinds)
+            document.documentElement.removeAttribute("data-disposed-" + kind)
+        }, frameworks)
         await page.getByRole("tab", { name: "Bun", exact: true }).click()
         await page.getByRole("button", { name: "Run solid-counter example" }).click()
-        for (const framework of frameworks) await expect(page.getByRole("button", { name: framework + " 0", exact: true })).toBeVisible()
+        for (const framework of frameworks)
+          await expect(
+            page.getByRole("button", { name: framework + " 0", exact: true }),
+          ).toBeVisible()
       }
       await expect(page.getByText(/Wrong (Solid|React|Vue|Svelte) export/)).toHaveCount(0)
     }
-    await page.getByRole("button", {name: "react radius 8"}).click()
-    for (const framework of frameworks) await expect(page.getByText(framework + " radius 9", {exact: true})).toBeVisible()
-    const scriptBodies = await Promise.all(scripts.map(async response => ({ url: response.url(), body: await response.text() })))
-    const reactChunk = scriptBodies.find(script => script.body.includes("disposed-react"))!
+    await page.getByRole("button", { name: "react radius 8" }).click()
+    for (const framework of frameworks)
+      await expect(page.getByText(framework + " radius 9", { exact: true })).toBeVisible()
+    const scriptBodies = await Promise.all(
+      scripts.map(async (response) => ({ url: response.url(), body: await response.text() })),
+    )
+    const reactChunk = scriptBodies.find((script) => script.body.includes("disposed-react"))!
     expect(reactChunk).toBeDefined()
     expect(unavailableScripts.has(reactChunk.url)).toBe(false)
     const offlinePage = await browser.newPage()
     try {
-      await offlinePage.route(reactChunk.url, route => route.abort())
-      const aborted = offlinePage.waitForEvent("requestfailed", { predicate: request => request.url() === reactChunk.url })
+      await offlinePage.route(reactChunk.url, (route) => route.abort())
+      const aborted = offlinePage.waitForEvent("requestfailed", {
+        predicate: (request) => request.url() === reactChunk.url,
+      })
       await offlinePage.goto(new URL(routes[0] + "?pm=bun", server.url).href)
       await offlinePage.locator('[data-docs-example-name="react-counter"]').scrollIntoViewIfNeeded()
       await aborted
       await expect(offlinePage.getByText("Portable react counter.")).toBeVisible()
       await expect(offlinePage.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
-    } finally { await offlinePage.close() }
+    } finally {
+      await offlinePage.close()
+    }
     await page.goto(new URL("/guide/playground/", server.url).href)
-    await page.getByRole("button", {name: "Run controlled example"}).click()
-    await expect(page.getByRole("button", {name: "First 0"})).toBeVisible()
-    await page.getByRole("textbox", {name: "label"}).fill("Second")
-    await expect(page.getByRole("button", {name: "Second 0"})).toBeVisible()
+    await page.getByRole("button", { name: "Run controlled example" }).click()
+    await expect(page.getByRole("button", { name: "First 0" })).toBeVisible()
+    await page.getByRole("textbox", { name: "label" }).fill("Second")
+    await expect(page.getByRole("button", { name: "Second 0" })).toBeVisible()
     await page.locator(".playground-reset").click()
-    await expect(page.getByRole("button", {name: "First 0"})).toBeVisible()
+    await expect(page.getByRole("button", { name: "First 0" })).toBeVisible()
     await staticPage.goto(new URL("/guide/binding/", server.url).href)
     await expect(staticPage.getByText("VueReading fallback 8")).toBeVisible()
     await page.goto(new URL("/guide/binding/", server.url).href)
-    const dial = page.getByRole("slider", {name: "Radius"})
+    const dial = page.getByRole("slider", { name: "Radius" })
     await expect(dial).toHaveValue("8")
     await dial.press("ArrowRight")
-    for (const name of ["React", "Solid", "Vue", "Svelte"]) await expect(page.getByText(name + " bound 9", {exact: true})).toBeVisible()
+    for (const name of ["React", "Solid", "Vue", "Svelte"])
+      await expect(page.getByText(name + " bound 9", { exact: true })).toBeVisible()
     await page.goto(new URL("/guide/choices/", server.url).href)
     let loads = 0
     page.on("load", () => loads++)
-    const choice = (field: string) => page.getByRole("combobox", {name: field})
+    const choice = (field: string) => page.getByRole("combobox", { name: field })
     // These registered commands use visible activation; their static projections exist before mount.
     await page.locator('[data-docs-component="Command"]').scrollIntoViewIfNeeded()
-    await expect(page.getByText("npm install @acme/react", {exact:true})).toBeVisible()
+    await expect(page.getByText("npm install @acme/react", { exact: true })).toBeVisible()
     await page.locator('[data-docs-component="LockedCommand"]').scrollIntoViewIfNeeded()
-    await expect(page.getByText("npm install @acme/vue", {exact:true})).toBeVisible()
-    await page.getByRole("tab", {name:"Bun", exact:true}).first().click()
+    await expect(page.getByText("npm install @acme/vue", { exact: true })).toBeVisible()
+    await page.getByRole("tab", { name: "Bun", exact: true }).first().click()
     await expect(choice("packageManager")).toHaveValue("bun")
-    await expect(page.getByRole("tab", {name:"Bun", selected:true})).toHaveCount(2)
+    await expect(page.getByRole("tab", { name: "Bun", selected: true })).toHaveCount(2)
     await choice("packageManager").selectOption("pnpm")
     await choice("framework").selectOption("solid")
-    await expect(page.getByRole("tab", {name:"pnpm", selected:true})).toHaveCount(2)
-    await expect(page.getByText("pnpm add @acme/solid", {exact:true})).toBeVisible()
-    await expect(page.getByText("pnpm add @acme/vue", {exact:true})).toBeVisible()
+    await expect(page.getByRole("tab", { name: "pnpm", selected: true })).toHaveCount(2)
+    await expect(page.getByText("pnpm add @acme/solid", { exact: true })).toBeVisible()
+    await expect(page.getByText("pnpm add @acme/vue", { exact: true })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe("/guide/choices/")
     expect(loads).toBe(0)
     expect(errors).toEqual([])
@@ -119,69 +152,96 @@ test("MDX and template examples load the named exports and dispose each framewor
   }
 })
 
-test("one registered example selects its native module and matching source across Markdown, MDX and templates", async ({browser, page}) => {
-  await mkdir(".docs-sdk",{recursive:true})
+test("one registered example selects its native module and matching source across Markdown, MDX and templates", async ({
+  browser,
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/example-variants-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
-  const noJS = await browser.newContext({javaScriptEnabled:false})
+  const noJS = await browser.newContext({ javaScriptEnabled: false })
   try {
-    await cp(resolve("tests/fixtures/registered-examples"),root,{recursive:true})
-    server = await serveDev(root,{port:0,log(){}})
-    const address = (path: string) => new URL(path,server!.url).href
+    await cp(resolve("tests/fixtures/registered-examples"), root, { recursive: true })
+    server = await serveDev(root, { port: 0, log() {} })
+    const address = (path: string) => new URL(path, server!.url).href
     const staticPage = await noJS.newPage()
     for (const route of ["/guide/variants/", "/guide/directive/", "/reference/variants/"]) {
       await staticPage.goto(address(route))
-      await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
-      expect(await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8")).toContain("Portable variant for react.")
+      await expect(
+        staticPage.getByText("Portable variant for react.", { exact: true }),
+      ).toBeVisible()
+      expect(
+        await readFile(resolve(root, "dist/site/content" + route + "index.md"), "utf8"),
+      ).toContain("Portable variant for react.")
     }
     await staticPage.goto(address("/guide/platform/"))
-    await expect(staticPage.getByText("Browser preview.", {exact:true})).toBeVisible()
+    await expect(staticPage.getByText("Browser preview.", { exact: true })).toBeVisible()
     await page.goto(address("/guide/platform/"))
-    await expect(page.getByRole("button",{name:"react 0",exact:true})).toBeVisible()
-    await page.getByRole("combobox",{name:"platform"}).selectOption("desktop")
-    await expect(page.getByRole("button",{name:"vue 0",exact:true})).toBeVisible()
-    await expect(page.getByText("Desktop preview.", {exact:true})).toBeVisible()
+    await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
+    await page.getByRole("combobox", { name: "platform" }).selectOption("desktop")
+    await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
+    await expect(page.getByText("Desktop preview.", { exact: true })).toBeVisible()
     expect(page.url()).toBe(address("/guide/platform/"))
     const requested: Response[] = []
-    page.on("response", response => { if (response.request().resourceType() === "script") requested.push(response) })
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") requested.push(response)
+    })
     await page.goto(address("/guide/variants/?ctx.framework=react"))
-    await expect(page.getByRole("button",{name:"react 0",exact:true})).toBeVisible()
-    const first = await Promise.all(requested.map(async r => ({url:r.url(), body:await r.text()})))
-    const selected = (body:string, fw:string) => body.includes("disposed-" + fw)
-    expect(first.some(script=>selected(script.body,"react"))).toBe(true)
-    for (const fw of ["solid","vue","svelte"]) expect(first.some(script=>selected(script.body,fw))).toBe(false)
-    for (const fw of ["vue","svelte"]) expect(first.filter(script=>script.url.toLowerCase().includes(fw+"-islands"))).toHaveLength(0)
-    await page.getByText("site/react.tsx", {exact:true}).click()
+    await expect(page.getByRole("button", { name: "react 0", exact: true })).toBeVisible()
+    const first = await Promise.all(
+      requested.map(async (r) => ({ url: r.url(), body: await r.text() })),
+    )
+    const selected = (body: string, fw: string) => body.includes("disposed-" + fw)
+    expect(first.some((script) => selected(script.body, "react"))).toBe(true)
+    for (const fw of ["solid", "vue", "svelte"])
+      expect(first.some((script) => selected(script.body, fw))).toBe(false)
+    for (const fw of ["vue", "svelte"])
+      expect(
+        first.filter((script) => script.url.toLowerCase().includes(fw + "-islands")),
+      ).toHaveLength(0)
+    await page.getByText("site/react.tsx", { exact: true }).click()
     await expect(page.locator("details[open] code")).toContainText("export function Counter(")
-    await page.getByRole("combobox",{name:"framework"}).selectOption("vue")
-    await expect(page.getByRole("button",{name:"vue 0",exact:true})).toBeVisible()
-    await expect(page.getByRole("button",{name:"react 0",exact:true})).toHaveCount(0)
-    await expect(page.getByText("Portable variant for vue.", {exact:true})).toBeVisible()
-    await expect(page.getByText("Portable variant for react.", {exact:true})).toHaveCount(0)
-    await page.getByText("site/vue.vue", {exact:true}).click()
+    await page.getByRole("combobox", { name: "framework" }).selectOption("vue")
+    await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "react 0", exact: true })).toHaveCount(0)
+    await expect(page.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
+    await expect(page.getByText("Portable variant for react.", { exact: true })).toHaveCount(0)
+    await page.getByText("site/vue.vue", { exact: true }).click()
     await expect(page.locator("details[open] code")).toContainText("export const Counter")
     expect(new URL(page.url()).pathname).toBe("/guide/variants/")
     for (const route of ["/guide/compare/", "/guide/scopes/", "/reference/compare/"]) {
       await staticPage.goto(address(route))
-      if (route === "/guide/scopes/") await expect(staticPage.getByText("Scoped text uses vue.")).toBeVisible()
-      await expect(staticPage.getByText("Portable variant for vue.", {exact:true})).toBeVisible()
-      await expect(staticPage.getByText("Portable variant for react.", {exact:true})).toBeVisible()
-      await page.goto(address(route+"?ctx.framework=svelte"))
-      await expect(page.getByRole("button", {name:"svelte 0",exact:true})).toBeVisible()
-      await expect(page.getByRole("button", {name:"vue 0",exact:true})).toBeVisible()
+      if (route === "/guide/scopes/")
+        await expect(staticPage.getByText("Scoped text uses vue.")).toBeVisible()
+      await expect(staticPage.getByText("Portable variant for vue.", { exact: true })).toBeVisible()
+      await expect(
+        staticPage.getByText("Portable variant for react.", { exact: true }),
+      ).toBeVisible()
+      await page.goto(address(route + "?ctx.framework=svelte"))
+      await expect(page.getByRole("button", { name: "svelte 0", exact: true })).toBeVisible()
+      await expect(page.getByRole("button", { name: "vue 0", exact: true })).toBeVisible()
     }
     await page.goto(address("/guide/published/?pm=npm"))
-    await expect(page.getByText("Portable npm example.", {exact:true})).toBeVisible()
-    await expect(page.getByRole("button", {name:"npm install widgets",exact:true})).toHaveCSS("color", "rgb(17, 68, 119)")
-    await page.getByRole("tab",{name:"Bun",exact:true}).click()
-    await page.getByRole("button", {name:"bun add widgets",exact:true}).click()
-    await expect(page.getByRole("button", {name:"Copied bun add widgets",exact:true})).toBeVisible()
-    await page.getByText("site/profile-example.ts", {exact:true}).click()
+    await expect(page.getByText("Portable npm example.", { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "npm install widgets", exact: true })).toHaveCSS(
+      "color",
+      "rgb(17, 68, 119)",
+    )
+    await page.getByRole("tab", { name: "Bun", exact: true }).click()
+    await page.getByRole("button", { name: "bun add widgets", exact: true }).click()
+    await expect(
+      page.getByRole("button", { name: "Copied bun add widgets", exact: true }),
+    ).toBeVisible()
+    await page.getByText("site/profile-example.ts", { exact: true }).click()
     await expect(page.locator("details[open] code")).toContainText("bun add widgets")
     expect(await page.locator('link[href*="resource-assets/interactive/"]').count()).toBe(1)
     await page.goto(address("/guide/sparse/?ctx.framework=vue"))
     await expect(page.getByText("Example unavailable for this context.")).toBeVisible()
-    await expect(page.getByText("Sparse example.", {exact:true})).toBeVisible()
+    await expect(page.getByText("Sparse example.", { exact: true })).toBeVisible()
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
-  } finally {await noJS.close();await server?.close();await rm(root,{recursive:true,force:true})}
+  } finally {
+    await noJS.close()
+    await server?.close()
+    await rm(root, { recursive: true, force: true })
+  }
 })

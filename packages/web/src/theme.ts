@@ -3,8 +3,10 @@ import type { Navigation } from "@docs-sdk-dev/core/reader"
 import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 
-export type RegionName = "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination"
-type AccessRegionName = "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
+export type RegionName =
+  "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination"
+type AccessRegionName =
+  "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
 export interface ThemeAccessProps<Node> {
   login?: string
@@ -25,10 +27,23 @@ export interface ThemeRegionProps<Node> {
   children: Node
 }
 
-export type DocsRegions<Node> = Record<"header" | "navigation" | "article" | "outline" | "footer" | "search" | "articleHeader" | "content" | "pagination", () => Node>
+export type DocsRegions<Node> = Record<
+  | "header"
+  | "navigation"
+  | "article"
+  | "outline"
+  | "footer"
+  | "search"
+  | "articleHeader"
+  | "content"
+  | "pagination",
+  () => Node
+>
 
 export const docsPageRegions = {
-  before: ["header", "search"], grid: ["navigation", "article", "outline"], after: ["footer"],
+  before: ["header", "search"],
+  grid: ["navigation", "article", "outline"],
+  after: ["footer"],
 } as const satisfies Record<string, readonly (keyof DocsRegions<unknown>)[]>
 
 export const docsChrome = {
@@ -58,22 +73,44 @@ export interface DocsLayoutProps<Node> {
   regions: DocsRegions<Node>
 }
 
-export type NativeDocsTheme<Node> = Partial<Record<RegionName, (props: ThemeRegionProps<Node>) => Node>> & ThemeContent<Node> & {
-  tokens?: ThemeTokens
-  Layout?(props: DocsLayoutProps<Node>): Node
-  FullLayout?(props: DocsLayoutProps<Node>): Node
-  EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
-} & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>
+export type NativeDocsTheme<Node> = Partial<
+  Record<RegionName, (props: ThemeRegionProps<Node>) => Node>
+> &
+  ThemeContent<Node> & {
+    tokens?: ThemeTokens
+    Layout?(props: DocsLayoutProps<Node>): Node
+    FullLayout?(props: DocsLayoutProps<Node>): Node
+    EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+  } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>
 
 const emptyRegion = () => null
 
-export function completeDocsRegions<Node>(regions: Pick<DocsRegions<Node>, "article"> & Partial<DocsRegions<Node | null>>): DocsRegions<Node | null> {
-  return { header: emptyRegion, navigation: emptyRegion, outline: emptyRegion, footer: emptyRegion,
-    search: emptyRegion, articleHeader: emptyRegion, content: regions.article, pagination: emptyRegion, ...regions }
+export function completeDocsRegions<Node>(
+  regions: Pick<DocsRegions<Node>, "article"> & Partial<DocsRegions<Node | null>>,
+): DocsRegions<Node | null> {
+  return {
+    header: emptyRegion,
+    navigation: emptyRegion,
+    outline: emptyRegion,
+    footer: emptyRegion,
+    search: emptyRegion,
+    articleHeader: emptyRegion,
+    content: regions.article,
+    pagination: emptyRegion,
+    ...regions,
+  }
 }
 
-export function resolveDocsLayout<Node>(theme: NativeDocsTheme<Node> | undefined, surface: "page" | "embedded", full = false) {
-  return (surface === "embedded" && theme?.EmbeddedLayout) || (full ? theme?.FullLayout : theme?.Layout) || undefined
+export function resolveDocsLayout<Node>(
+  theme: NativeDocsTheme<Node> | undefined,
+  surface: "page" | "embedded",
+  full = false,
+) {
+  return (
+    (surface === "embedded" && theme?.EmbeddedLayout) ||
+    (full ? theme?.FullLayout : theme?.Layout) ||
+    undefined
+  )
 }
 
 type TokenLayer = Record<string, Record<string, string | { light?: string; dark?: string }>>
@@ -81,17 +118,27 @@ function mergeTokens(parent: ThemeTokens | undefined, overrides: ThemeTokens | u
   const tokens: TokenLayer = {}
   for (const [domain, group] of Object.entries({ ...parent, ...overrides })) {
     const inherited = (parent as TokenLayer | undefined)?.[domain]
-    const definitions = tokens[domain] = { ...inherited }
+    const definitions = (tokens[domain] = { ...inherited })
     for (const [key, value] of Object.entries(group ?? {})) {
       const previous = inherited?.[key]
-      definitions[key] = typeof value === "string" || previous === undefined ? value
-        : { ...(typeof previous === "string" ? { light: previous, dark: previous } : previous), ...value }
+      definitions[key] =
+        typeof value === "string" || previous === undefined
+          ? value
+          : {
+              ...(typeof previous === "string" ? { light: previous, dark: previous } : previous),
+              ...value,
+            }
     }
   }
   return tokens as ThemeTokens
 }
 
-export function composeNativeTheme<Node>(parent: NativeDocsTheme<Node> | undefined, overrides: NativeDocsTheme<Node>): NativeDocsTheme<Node> {
+export function composeNativeTheme<Node>(
+  parent: NativeDocsTheme<Node> | undefined,
+  overrides: NativeDocsTheme<Node>,
+): NativeDocsTheme<Node> {
   const theme = composeTheme<Node, NativeDocsTheme<Node>>(parent, overrides)
-  return overrides.tokens ? { ...theme, tokens: mergeTokens(parent?.tokens, overrides.tokens) } : theme
+  return overrides.tokens
+    ? { ...theme, tokens: mergeTokens(parent?.tokens, overrides.tokens) }
+    : theme
 }

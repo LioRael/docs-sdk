@@ -51,12 +51,6 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 ## Reference
 
 - [Public API](./reference/api.md)
-- [Configuration](./reference/configuration.md)
-- [Command line](./reference/cli.md)
-- [Content syntax](./reference/syntax.md)
-- [Runtime and package compatibility](./reference/compatibility.md)
-- [Diagnose a failed build](./reference/diagnostics.md)
-- [Migrate an existing manual](./reference/migration.md)
 - [Site configuration](./reference/api/site-config.md)
 - [Sources and authoring](./reference/api/core-authoring.md)
 - [Context and bindings](./reference/api/core-context.md)
@@ -80,4 +74,10 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Next.js App Router](./reference/api/next-server.md)
 - [TypeScript references](./reference/api/typescript.md)
 - [OpenAPI references](./reference/api/openapi.md)
+- [Configuration](./reference/configuration.md)
+- [Command line](./reference/cli.md)
 - [Command catalog](./reference/cli/commands.md)
+- [Content syntax](./reference/syntax.md)
+- [Runtime and package compatibility](./reference/compatibility.md)
+- [Diagnose a failed build](./reference/diagnostics.md)
+- [Migrate an existing manual](./reference/migration.md)

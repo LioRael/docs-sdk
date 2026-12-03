@@ -14,22 +14,38 @@ type CopyApi = { copy(): Promise<void> }
 declare const copySlot: SlotFactory<CopyState, CopyApi>
 type CopySlots = { root: ReturnType<typeof copySlot<{}, CopyState>> }
 
-export const copyPrimitive: ReturnType<typeof definePrimitive<CopyOptions, CopyState, CopyApi, CopySlots>> = definePrimitive({
+export const copyPrimitive: ReturnType<
+  typeof definePrimitive<CopyOptions, CopyState, CopyApi, CopySlots>
+> = definePrimitive({
   name: "docs-copy",
-  options: { text: "string", copied: "string", failed: "string", feedbackMs: "number", write: "action" },
+  options: {
+    text: "string",
+    copied: "string",
+    failed: "string",
+    feedbackMs: "number",
+    write: "action",
+  },
   state: (_options: CopyOptions): { status: CopyStatus } => ({ status: "idle" }),
   api(context) {
     let timer: ReturnType<typeof setTimeout> | undefined
     let request = 0
     let currentText = context.options().text
-    const reset = () => { clearTimeout(timer); request++; context.store.set({ status: "idle" }) }
-    context.onOptions(options => {
+    const reset = () => {
+      clearTimeout(timer)
+      request++
+      context.store.set({ status: "idle" })
+    }
+    context.onOptions((options) => {
       if (options.text === currentText) return
       currentText = options.text
       reset()
     })
-    context.onDestroy(() => { clearTimeout(timer); request++ })
-    return { async copy() {
+    context.onDestroy(() => {
+      clearTimeout(timer)
+      request++
+    })
+    return {
+      async copy() {
       clearTimeout(timer)
       const id = ++request
       const { text, copied, failed, feedbackMs = 1500, write } = context.options()
@@ -46,13 +62,16 @@ export const copyPrimitive: ReturnType<typeof definePrimitive<CopyOptions, CopyS
       if (root) announce(status === "copied" ? copied : failed, { doc: root.ownerDocument })
       clearTimeout(timer)
       timer = setTimeout(reset, feedbackMs)
-    } }
   },
-  slots: slot => ({
+    }
+  },
+  slots: (slot) => ({
     root: slot<{}, { status: CopyStatus }>({
       state: ({ status }) => ({ status }),
       attrs: ({ status }) => ({ type: "button", "data-copy-status": status }),
-      press: ({ api }) => { void api.copy() },
+      press: ({ api }) => {
+        void api.copy()
+      },
     }),
   }),
   agent: { actions: ["copy"] },

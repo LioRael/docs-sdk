@@ -1,12 +1,28 @@
-export { DocsError, isDocsError, type Identity, type Provenance, type ProjectionLoss, type MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
-import type { Context, Identity, Provenance, ProjectionLoss, MarkdownHeadingIndexes } from "@docs-sdk-dev/reader"
+export {
+  DocsError,
+  isDocsError,
+  type Identity,
+  type Provenance,
+  type ProjectionLoss,
+  type MarkdownHeadingIndexes,
+} from "@docs-sdk-dev/reader"
+import type {
+  Context,
+  Identity,
+  Provenance,
+  ProjectionLoss,
+  MarkdownHeadingIndexes,
+} from "@docs-sdk-dev/reader"
 export type { ViewPlacement } from "@docs-sdk-dev/reader/composition"
 
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import type { EntityInput, EntityType } from "./semantic.js"
 import type { AccessResource, AccessRule, AccessRules } from "./access.js"
 
-export interface AccessOrigin { resource: AccessResource; rules: AccessRules }
+export interface AccessOrigin {
+  resource: AccessResource
+  rules: AccessRules
+}
 
 /** One prop a reader can change in an example's playground, and the value it starts with. */
 export interface ExampleControl {
@@ -38,13 +54,42 @@ export interface Widget {
   /** What Markdown readers miss, for the projection loss, such as "API request panel". */
   description: string
 }
-export interface ResourcePreview { id: string; entry: string; css: readonly string[]; source: string; export: string }
+export interface ResourcePreview {
+  id: string
+  entry: string
+  css: readonly string[]
+  source: string
+  export: string
+}
 /** Requested producer checks. A declaration carries no verifier result. */
 export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "render", boolean>>>
-export interface ExampleModule { verify?: ExampleVerification; files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
-export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackBlocks?: readonly import("./content-schema.js").LiteralBlock[]; fallbackHtml?: string }
-export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
-export interface ExampleAsset extends ExampleModule { groupFallbackHtml?: string; contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
+export interface ExampleModule {
+  verify?: ExampleVerification
+  files?: readonly string[]
+  resource?: ResourcePreview
+  id: string
+  source: string
+  export?: string
+  framework?: "react" | "vue" | "svelte"
+  context?: Context
+  controls?: ExampleControls
+}
+export interface ExampleVariant extends ExampleModule {
+  context: Context
+  markdown: string
+  fallbackBlocks?: readonly import("./content-schema.js").LiteralBlock[]
+  fallbackHtml?: string
+}
+export interface ContentScope {
+  values: Record<string, string>
+  locked?: readonly string[]
+}
+export interface ExampleAsset extends ExampleModule {
+  groupFallbackHtml?: string
+  contextScope?: ContentScope
+  projectionContext?: Record<string, string>
+  variants?: readonly ExampleVariant[]
+}
 export interface Fragment {
   access?: AccessRule
   /** A registered example placement authored in a template. */
@@ -62,8 +107,20 @@ export interface Fragment {
   derivedFrom?: readonly string[]
 }
 
-export type SemanticContent = (ReturnType<typeof import("@docs-sdk-dev/reader").include> | ReturnType<typeof import("@docs-sdk-dev/reader").reference>) & { source?: string }
-export type Content = (import("./bound-tabs.js").CallbackContent | Fragment | { file: string } | SemanticContent | (import("./content-schema.js").ContentTree & { source?: string; derivedFrom?: readonly string[] })) & { contextScope?: ContentScope; access?: AccessRule }
+export type SemanticContent = (
+  | ReturnType<typeof import("@docs-sdk-dev/reader").include>
+  | ReturnType<typeof import("@docs-sdk-dev/reader").reference>
+) & { source?: string }
+export type Content = (
+  | import("./bound-tabs.js").CallbackContent
+  | Fragment
+  | { file: string }
+  | SemanticContent
+  | (import("./content-schema.js").ContentTree & {
+      source?: string
+      derivedFrom?: readonly string[]
+    })
+) & { contextScope?: ContentScope; access?: AccessRule }
 export type Contents = Content | readonly Content[]
 export interface SectionOverride {
   access?: AccessRule
@@ -97,8 +154,16 @@ export interface Template<Data> {
     access?: AccessRule
     inheritedAccess?: AccessRules
     /** `source` is where the entry was declared, for provenance of text that comes from entry data. */
-    build: (context: { data: Data; source: string; context?: Readonly<Record<string, string>> }) => Contents | null
-    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => { plan?: import("./generation.js").GenerationPlan; key: string; generate(): Contents | null }
+    build: (context: {
+      data: Data
+      source: string
+      context?: Readonly<Record<string, string>>
+    }) => Contents | null
+    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => {
+      plan?: import("./generation.js").GenerationPlan
+      key: string
+      generate(): Contents | null
+    }
   }[]
   /** Validates entry input and supplies the normalized data to every section. */
   schema?: StandardSchemaV1<unknown, Data>
@@ -110,6 +175,13 @@ interface EntryMetadata {
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
+  contextScope?: ContentScope
+  navigationHidden?: boolean
+  scopedComponents?: readonly string[]
+  metadataSchema?: string
+  defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
+  meta?: Document["meta"]
+  references?: Document["references"]
   accessOrigins?: readonly AccessOrigin[]
   sectionAccess?: Readonly<Record<string, AccessRule>>
   id: string
@@ -130,8 +202,14 @@ interface EntryMetadata {
   /** Typed entities a provider extracted for this entry, such as a component and its props. */
   entities?: readonly EntityInput[]
 }
-export type Entry<Data> = EntryMetadata & (
-  | { data: Data; order?: readonly string[]; sections?: Record<string, SectionOverride>; replace?: never }
+export type Entry<Data> = EntryMetadata &
+  (
+    | {
+        data: Data
+        order?: readonly string[]
+        sections?: Record<string, SectionOverride>
+        replace?: never
+      }
   | { replace: Content; data?: never; order?: never; sections?: never }
 )
 export interface Collection<Data> {
@@ -174,7 +252,13 @@ export interface Artifact {
   example?: Fragment["example"]
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
   embeddedExamples?: NonNullable<Fragment["example"]>[]
-  islands?: { name: string; module: string; export?: string; framework?: "react" | "vue" | "svelte" }[]
+  islands?: {
+    name: string
+    module: string
+    packageModule?: true
+    export?: string
+    framework?: "react" | "vue" | "svelte"
+  }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {
@@ -184,7 +268,10 @@ export interface Section {
   title?: string
   artifacts: Artifact[]
 }
-export interface Translation { from: Record<string, string>; revision: string }
+export interface Translation {
+  from: Record<string, string>
+  revision: string
+}
 
 /** A trusted producer-side module. Native hosts compile it with their own JSX and server/client rules. */
 export interface NativePageView {
@@ -196,7 +283,10 @@ export interface NativePageView {
 }
 
 export interface Document {
+  defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
   access?: AccessRules
+  contextScope?: ContentScope
+  navigationHidden?: boolean
   accessOrigins?: readonly AccessOrigin[]
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
@@ -226,5 +316,7 @@ export interface ReadSource {
   /** Read a host-authorized, pinned external snapshot. */
   external?(name: string): ReturnType<ReadSource>
   /** Byte-capable hosts can also expose an independent copy of the original input on demand. */
-  (path: string): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
+  (
+    path: string,
+  ): Promise<{ text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }>
 }

@@ -8,7 +8,7 @@ import { buildSite } from "../packages/cli/src/operations.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
 import { createPrivateKnowledgeHandler } from "../examples/react/src/private-knowledge.ts"
 
-test("authorization selects a complete private publication before ranked search and semantic trace", async t => {
+test("authorization selects a complete private publication before ranked search and semantic trace", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/private-knowledge-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -19,29 +19,46 @@ test("authorization selects a complete private publication before ranked search 
     await writeFile(join(folder, "package.json"), '{"type":"module"}')
     const source = "content/" + word + ".json"
     await writeFile(join(folder, source), JSON.stringify({ code: word }))
-    await writeFile(join(folder, "content/project.ts"), `export const collections = () => ({})
+    await writeFile(
+      join(folder, "content/project.ts"),
+      `export const collections = () => ({})
       export const providers = [{ id: "dispatch", revision: "1", inputs: [${JSON.stringify(source)}], async collect(read) {
         const source = ${JSON.stringify(source)}, file = await read(source)
         const provenance = [{ source, revision: file.revision }]
         return { entities: [{ id: "api:dispatch", type: "api", data: JSON.parse(file.text), provenance }],
           relations: [{ source: "section:help/guide#body", type: "derivedFrom", target: "api:dispatch", provenance }] }
-      } }]`)
-    await writeFile(join(pages, "guide.md"), `# Dispatch guide\n\nUse the ${word} code for dispatch.\n`)
+      } }]`,
+    )
+    await writeFile(
+      join(pages, "guide.md"),
+      `# Dispatch guide\n\nUse the ${word} code for dispatch.\n`,
+    )
     const { inventoryRevision } = await buildSite(folder)
-    return openPinnedReader(inventoryRevision, { readBytes: path => readFile(join(folder, "dist/site", path)),
-      sha256: bytes => createHash("sha256").update(bytes).digest("hex") })
+    return openPinnedReader(inventoryRevision, {
+      readBytes: (path) => readFile(join(folder, "dist/site", path)),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    })
   }
   const garden = await build("garden", "juniper")
   const harbor = await build("harbor", "pelican")
-  const sessions = new Map([["first", garden], ["second", harbor]])
-  const handler = createPrivateKnowledgeHandler(async request => sessions.get(request.headers.get("Authorization") ?? "") ?? null)
+  const sessions = new Map([
+    ["first", garden],
+    ["second", harbor],
+  ])
+  const handler = createPrivateKnowledgeHandler(
+    async (request) => sessions.get(request.headers.get("Authorization") ?? "") ?? null,
+  )
   const server = createFetchServer("https://help.example", handler)
-  await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
-  t.after(() => new Promise<void>(done => server.close(() => done())))
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
+  t.after(() => new Promise<void>((done) => server.close(() => done())))
   const address = server.address()
   assert.ok(address && typeof address === "object")
-  const get = (token: string, path: string) => fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { Authorization: token } })
-  for (const [token, own, other] of [["first", "juniper", "pelican"], ["second", "pelican", "juniper"]] as const) {
+  const get = (token: string, path: string) =>
+    fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { Authorization: token } })
+  for (const [token, own, other] of [
+    ["first", "juniper", "pelican"],
+    ["second", "pelican", "juniper"],
+  ] as const) {
     const hit = await get(token, "/search?q=dispatch")
     assert.equal(hit.headers.get("Cache-Control"), "private, no-store")
     assert.match((await hit.json()).results[0].snippet, new RegExp(own))

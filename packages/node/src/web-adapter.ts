@@ -8,9 +8,19 @@ export interface CodePresentation {
   lineNumbers: boolean
 }
 
-export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
+export type SiteRenderTheme = Pick<
+  ResolvedTheme,
+  "appearance" | "density" | "contrast" | "preset"
+> & { code: CodePresentation }
 
-export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
+export type SiteAssets = {
+  theme?: SiteRenderTheme
+  script: string
+  styles: string[]
+  diagramScript?: string
+  nativeStyles?: Record<string, string[]>
+  nativeScript?: string
+}
 export interface SiteAuthPresentation {
   login?: string
   logout?: string
@@ -19,14 +29,39 @@ export interface SiteAuthPresentation {
   account?: { name?: string }
   status?: "sign-in" | "denied" | "locked"
   dynamic?: boolean
-  search?: { query: string; results: readonly { title: string; heading?: string; route: string; snippet: string }[] }
+  search?: {
+    query: string
+    results: readonly { title: string; heading?: string; route: string; snippet: string }[]
+  }
 }
 /**
  * `site.title` names the site in page titles and the header. `site.root` is the validated site URL without a trailing
  * slash; with it, pages name absolute canonical and hreflang links.
  */
-export type SiteRender = (document: Document, documents: Document[], revision: string, assets: SiteAssets,
-  site: { auth?: SiteAuthPresentation; dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
+export type SiteRender = (
+  document: Document,
+  documents: Document[],
+  revision: string,
+  assets: SiteAssets,
+  site: {
+    auth?: SiteAuthPresentation
+    dimensionManifest?: import("@docs-sdk-dev/reader").Manifest
+    context?: import("@docs-sdk-dev/core/context").PublishedContext
+    navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]
+    outlineView?: import("@docs-sdk-dev/reader").OutlineView
+    preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]
+    root?: string
+    title: string
+    labels?: Record<string, Record<string, unknown>>
+    search?: Record<string, string>
+    editUrl?: string
+    image?: string
+    sidebar?: "all" | "section" | "window" | "auto"
+    titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>
+    dimensions?: readonly string[]
+    editions?: import("@docs-sdk-dev/core").EditionPolicy
+  },
+) => string
 
 /** Inputs available to a project-owned complete Site HTML renderer. */
 export interface SitePageRenderInput {
@@ -56,9 +91,18 @@ export interface WebBuild {
   identity: string
   accessBundleRevision?: string
   projectionInputs: Record<string, string | null>
-  search(records: readonly (SearchRecord & { tags?: readonly string[] })[], options?: { labels?: Readonly<Record<string, string>> }): Promise<Map<string, Uint8Array>>
+  search(
+    records: readonly (SearchRecord & { tags?: readonly string[] })[],
+    options?: { labels?: Readonly<Record<string, string>> },
+  ): Promise<Map<string, Uint8Array>>
 }
 
-export type WithWeb = (root: string, snapshot: Snapshot, documents: readonly Document[],
-  callback: (web: WebBuild & { output: string }) => Promise<void>, theme?: ThemeConfig, stateRoot?: string,
-  access?: import("./access-publication.js").PublicationAccessPlan) => Promise<void>
+export type WithWeb = (
+  root: string,
+  snapshot: Snapshot,
+  documents: readonly Document[],
+  callback: (web: WebBuild & { output: string }) => Promise<void>,
+  theme?: ThemeConfig,
+  stateRoot?: string,
+  access?: import("./access-publication.js").PublicationAccessPlan,
+) => Promise<void>

@@ -5,7 +5,6 @@
 | `docs start [--host <address>] [--port <port>]` | Serve a Site built with docs build --ssr, rendering pages on each request. |
 | `docs preview [--port <port>]` | Serve an existing publication without loading project code or rebuilding. |
 | `docs init [new-or-empty-directory] [--framework solid\|react\|next]` | Create a documentation project for the selected host. |
-| `docs typegen [publication-dir [--pin <inventory-sha256>]]` | Print TypeScript declarations for the published document IDs, sections and module exports. |
 | `docs dev [--port <port>] [--workbench]` | Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page. |
 | `docs op <id> [input-json\|-] [--extensions] [--allow read\|read,write] [--no-project-code]` | Run any operation by its ID with JSON input and print the response envelope. Use - to read one JSON input from stdin. |
 | `docs operations [--extensions]` | Print every operation's ID, version, effect and input and output schemas as JSON. |
@@ -13,6 +12,23 @@
 | `docs verify-examples [--example <id>] --allow-execute` | Verify the checks declared by trusted documentation examples. |
 | `docs lsp` | Serve a language server for Markdown and MDX pages on stdio: diagnostics as you type, completion of routes, anchors, components, props and entity IDs, hover and go to definition. |
 | `docs mcp [--advanced [--extensions]] [--allow read\|read,write] [--no-project-code] \| --remote <site-url> [--pin <sha256>]` | Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory. |
+| `docs explain <target> [--expected-snapshot <sha256>]` | Explain observed discovery, composition and provenance of public content. |
+| `docs inspect <target>` | Explain observed discovery, composition and provenance of public content. |
+| `docs new <path> [--title <title>] [--kind markdown\|mdx\|json]` | Preview the file, identity and route of a new authored document. |
+| `docs new <path> [--title <title>] [--kind markdown\|mdx\|json] --apply <review>` | Create the reviewed document on the captured source revision. |
+| `docs fix [file]` | Preview safe link repairs and report outstanding diagnostics. |
+| `docs fix [file] --apply <review>` | Apply exact reviewed link repairs to one authored file. |
+| `docs skills [extension[#instance] [--read]]` | List version-matched Skills from enabled packages, or read a selected Skill as reference data. |
+| `docs typegen --project` | Generate TypeScript declarations from the captured project without a publication. |
+| `docs move <document> <destination> [--redirect]` | Preview a semantic refactor with exact file edits, route changes and unresolved references. |
+| `docs move <document> <destination> [--redirect] --apply <review>` | Apply a reviewed semantic refactor to the same project revision. |
+| `docs rename undo <review>` | Restore the exact before-bytes of a previously applied refactor. |
+| `docs upgrade extension <name> --package <package> [--apply <review>]` | Review a registry item before installation. |
+| `docs rename document\|resource\|context\|dimension <from> <to> [--dimension <axis>] [--redirect]` | Preview a semantic refactor with exact file edits, route changes and unresolved references. |
+| `docs rename document\|resource\|context\|dimension <from> <to> [--dimension <axis>] [--redirect] --apply <review>` | Apply a reviewed semantic refactor to the same project revision. |
+| `docs add [--package <name> \| --registry <file>]` | List templates, source resources and extension modules from an installed package or a checked-out registry. |
+| `docs add <name> [--package <name> \| --registry <file>] [--mode copy\|package]` | Review a registry item before installation. |
+| `docs add <name> [--package <name> \| --registry <file>] [--mode copy\|package] --apply <review>` | Install the reviewed registry item under the project lock. |
 | `docs audit [--site]` | Audit captured documentation and optionally inspect rendered HTML from a verified Site publication. |
 | `docs resources plan <request-json>` | Explain the derivation path from captured resource declarations without running transformations. |
 | `docs resources coverage <request-json>` | Compare sparse requested contexts against declarations and optionally a pinned published semantic index. |
@@ -26,7 +42,7 @@
 | `docs eject <resource> [--package <name> \| --registry <file>]` | Review source, dependencies and version of a local Site resource. |
 | `docs eject <resource> [--package <name> \| --registry <file>] --apply <review>` | Install the reviewed source without overwriting local edits. |
 | `docs doctor` | Report project configuration, installed CLI capabilities and publication availability without loading project code. |
-| `docs registry list (--package <name>\|--registry <file>)` | List template and source resources from an installed package or a checked-out registry. |
+| `docs registry list (--package <name>\|--registry <file>)` | List templates, source resources and extension modules from an installed package or a checked-out registry. |
 | `docs registry preview <name> (--package <name>\|--registry <file>) [--mode copy\|package]` | Review a registry item before installation. |
 | `docs registry apply <name> (--package <name>\|--registry <file>) [--mode copy\|package] --review <sha256>` | Install the reviewed registry item under the project lock. |
 | `docs templates [package]` | List data templates declared by an installed npm package. |
@@ -60,7 +76,7 @@
 | `docs mdx-apply <request-json>` | Apply a reviewed literal attribute edit to a locally owned MDX page under the source lock. |
 | `docs mdx-inspect <request-json>` | List a page of editable MDX elements and their source positions without rendering the page. Continue with nextOffset and expectedRevision. |
 | `docs mdx <file> [<edit-json> <expected-revision>]` | Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML. |
-| `docs inspect <binding> [--expected-snapshot <sha256>]` | Describe a template binding: sections, effective order, editable schema and consumers. |
+| `docs inspect template <binding> [--expected-snapshot <sha256>]` | Describe a template binding: sections, effective order, editable schema and consumers. |
 | `docs inspect-page <request-json>` | Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor. |
 | `docs plan <request-json>` | Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect. |
 | `docs plan-read <request-json>` | Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor. |

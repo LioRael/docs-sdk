@@ -9,7 +9,7 @@ import { discoverDocumentation } from "@docs-sdk-dev/reader/node"
 
 const revision = "794a87cef5cef0c130a207d64fcd0c79a1fd5516"
 const upstream = resolve(process.argv[2])
-const source = path => execFileSync("git", ["show", revision + ":" + path], { cwd: upstream })
+const source = (path) => execFileSync("git", ["show", revision + ":" + path], { cwd: upstream })
 const cli = resolve("packages/cli/dist/cli.js")
 const root = await mkdtemp(join(tmpdir(), "docs-fumadocs-workspace-"))
 try {
@@ -27,19 +27,35 @@ try {
     const title = markdown.toString().split("\n")[0].replace(/^# /, "")
     await writeFile(join(directory, "package.json"), manifest)
     await writeFile(join(page, "intro.md"), markdown)
-    const release = await publishDocumentation({ root: directory, output: join(directory, "dist"), exports: { overview: { scope: "guide", id: "intro" } } })
+    const release = await publishDocumentation({
+      root: directory,
+      output: join(directory, "dist"),
+      exports: { overview: { scope: "guide", id: "intro" } },
+    })
     await mkdir(join(directory, "docs"))
     await rename(release.directory, join(directory, "docs", release.inventoryRevision))
-    pkg.docsSdk = { schemaVersion: 1, distribution: "embedded", inventoryRevision: release.inventoryRevision }
+    pkg.docsSdk = {
+      schemaVersion: 1,
+      distribution: "embedded",
+      inventoryRevision: release.inventoryRevision,
+    }
     await writeFile(join(directory, "package.json"), JSON.stringify(pkg))
     const reader = await discoverDocumentation(directory, pkg.name)
     assert.equal(reader.status, "opened")
     const article = await reader.readExport("overview", {})
     assert.equal(article.status, "exact")
     assert.equal(article.value.title, title)
-    members.push({ name: pkg.name, version: pkg.version, title, revision: release.inventoryRevision })
+    members.push({
+      name: pkg.name,
+      version: pkg.version,
+      title,
+      revision: release.inventoryRevision,
+    })
   }
-  await writeFile(join(root, "docs.config.ts"), 'export default { modules: [{ workspace: "packages/*" }] }')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'export default { modules: [{ workspace: "packages/*" }] }',
+  )
   execFileSync(process.execPath, [cli, "build", "--root", root])
   for (const member of members) {
     const route = member.name + "/overview"

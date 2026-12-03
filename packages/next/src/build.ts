@@ -3,7 +3,15 @@ import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promise
 import { randomUUID } from "node:crypto"
 import { createRequire } from "node:module"
 import { dirname, join, relative, resolve, sep } from "node:path"
-import { createWebPublicationCache, readNativeWebPublication, verifyNativeWebInputs, writeWebPublication, type NativeWebPublication, type WebPublication } from "@docs-sdk-dev/node/internal/web-publication"
+import {
+  createWebPublicationCache,
+  readNativeWebPublication,
+  verifyNativeWebInputs,
+  writeWebPublication,
+  type NativeWebPublication,
+  type WebPublication,
+} from "@docs-sdk-dev/node/internal/web-publication"
+import { writePackageIslands } from "@docs-sdk-dev/node"
 import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
@@ -12,38 +20,72 @@ export type { NativeRoutes } from "./native-routes.js"
 
 const defaultPublication = ".docs-sdk/next-publication.json"
 
-interface NextPublicationOptions { privateOutput?: string; nativeRoutes?: NativeRoutes }
+interface NextPublicationOptions {
+  privateOutput?: string
+  nativeRoutes?: NativeRoutes
+}
 type PublicationOptions = NativeRoutes | NextPublicationOptions
 
 function publicationOptions(options: PublicationOptions): NextPublicationOptions {
   return "entry" in options ? { nativeRoutes: options } : options
 }
 
-export async function buildPublication(root = process.cwd(), output = defaultPublication, options: PublicationOptions = {}) {
+export async function buildPublication(
+  root = process.cwd(),
+  output = defaultPublication,
+  options: PublicationOptions = {},
+) {
   return preparePublication(root, output, publicationOptions(options))
 }
 
-async function preparePublication(root: string, output: string, { nativeRoutes, privateOutput }: NextPublicationOptions, cache?: ReturnType<typeof createWebPublicationCache>) {
-  return writeWebPublication(root, output, undefined, { privateOutput, cache, async beforePublish(publication) {
-    await verifyNativeWebInputs(root, publication)
-    await prepareNativeViews(root, publication, nativeRoutes)
-  }
+async function preparePublication(
+  root: string,
+  output: string,
+  { nativeRoutes, privateOutput }: NextPublicationOptions,
+  cache?: ReturnType<typeof createWebPublicationCache>,
+) {
+  return writeWebPublication(root, output, undefined, {
+    privateOutput,
+    cache,
+    async beforePublish(publication) {
+      await verifyNativeWebInputs(root, publication)
+      await prepareNativeViews(root, publication, nativeRoutes)
+    },
   })
 }
 
-async function prepareNativeViews(root: string, publication: NativeWebPublication, routes?: NativeRoutes) {
+async function prepareNativeViews(
+  root: string,
+  publication: NativeWebPublication,
+  routes?: NativeRoutes,
+) {
+  await writePackageIslands(root, publication.documents)
   const protectedModules = new Set(publication.protectedNativeModules)
-  const documents = publication.documents.map(document => document.nativeView && protectedModules.has(document.nativeView.module)
-    ? { ...document, nativeView: undefined } : document)
+  const documents = publication.documents.map((document) =>
+    document.nativeView && protectedModules.has(document.nativeView.module)
+      ? { ...document, nativeView: undefined }
+      : document,
+  )
   if (routes) return writeNativeRoutes(root, { ...publication, documents }, routes)
   const { manifest } = publication
   const target = resolve(root, ".docs-sdk/next-native-views.mjs")
-  const modules = new Set(documents.flatMap(page => page.nativeView ? [page.nativeView.module] : []))
-  const entries = [...modules].sort().map(source => {
+  const modules = new Set(
+    documents.flatMap((page) => (page.nativeView ? [page.nativeView.module] : [])),
+  )
+  const entries = [...modules].sort().map((source) => {
     const path = "./" + relative(dirname(target), resolve(root, source)).split(sep).join("/")
     return `    [${JSON.stringify(source)}]: () => import(${JSON.stringify(path)}),`
   })
-  const code = ["import 'server-only'", "export const nativeViews = {", `  revision: ${JSON.stringify(manifest.buildRevision)},`, "  modules: {", ...entries, "  },", "}", ""].join("\n")
+  const code = [
+    "import 'server-only'",
+    "export const nativeViews = {",
+    `  revision: ${JSON.stringify(manifest.buildRevision)},`,
+    "  modules: {",
+    ...entries,
+    "  },",
+    "}",
+    "",
+  ].join("\n")
   await mkdir(dirname(target), { recursive: true })
   const previous = await readFile(target, "utf8").catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error
@@ -58,7 +100,11 @@ async function prepareNativeViews(root: string, publication: NativeWebPublicatio
   }
 }
 
-export async function devNext(args: readonly string[] = [], publication = defaultPublication, options: PublicationOptions = {}) {
+export async function devNext(
+  args: readonly string[] = [],
+  publication = defaultPublication,
+  options: PublicationOptions = {},
+) {
   const root = process.cwd()
   const cache = createWebPublicationCache()
   const close = await watchProjectInputs(root, async () => {
@@ -89,20 +135,34 @@ export async function devNext(args: readonly string[] = [], publication = defaul
 export async function publicationRedirects(file: string) {
   const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
   return (manifest.redirects ?? []).map(({ from, to }) => ({
-    source: from.replace(/\/$/, "") || "/", destination: to, permanent: true as const,
+    source: from.replace(/\/$/, "") || "/",
+    destination: to,
+    permanent: true as const,
   }))
 }
 
 export async function checkNextRenderedAnchors(directory = ".next") {
-  for (const entry of await readdir(join(directory, "server/app"), { recursive: true, withFileTypes: true })) {
+  for (const entry of await readdir(join(directory, "server/app"), {
+    recursive: true,
+    withFileTypes: true,
+  })) {
     if (!entry.isFile() || !entry.name.endsWith(".html")) continue
     checkRenderedDocumentAnchors(await readFile(join(entry.parentPath, entry.name), "utf8"))
   }
 }
 
-export async function buildNext(args: readonly string[] = [], directory = ".next", publication = defaultPublication, options: PublicationOptions = {}) {
+export async function buildNext(
+  args: readonly string[] = [],
+  directory = ".next",
+  publication = defaultPublication,
+  options: PublicationOptions = {},
+) {
   const { nativeRoutes, privateOutput } = publicationOptions(options)
-  await prepareNativeViews(process.cwd(), await readNativeWebPublication(process.cwd(), publication, privateOutput), nativeRoutes)
+  await prepareNativeViews(
+    process.cwd(),
+    await readNativeWebPublication(process.cwd(), publication, privateOutput),
+    nativeRoutes,
+  )
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next")
   const result = spawnSync(process.execPath, [next, "build", ...args], { stdio: "inherit" })
   if (result.error) throw result.error

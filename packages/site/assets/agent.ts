@@ -1,15 +1,33 @@
-import { createDocsAgent, createDocumentNavigationActions, createPlaygroundActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
+import {
+  createDocsAgent,
+  createDocumentNavigationActions,
+  createPlaygroundActions,
+  readingAction,
+  type DocumentTarget,
+} from "@docs-sdk-dev/solid/agent"
 import { pageContext, scoped } from "./package-manager.ts"
 import { readClientLabels } from "@docs-sdk-dev/web/labels"
 
 function targets() {
   const siteRoot = document.documentElement.dataset.docsRoot ?? "/"
   const result = new Map<string, DocumentTarget>()
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href], [data-slot="docs-outline"] nav a[href^="#"]')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    '[data-slot="docs-sidebar"] a[href], [data-docs-toc] a[href], [data-slot="docs-outline"] nav a[href^="#"]',
+  )) {
     const url = new URL(link.href)
-    if (url.origin !== location.origin || !url.pathname.startsWith(siteRoot) || !url.pathname.endsWith("/")) continue
+    if (
+      url.origin !== location.origin ||
+      !url.pathname.startsWith(siteRoot) ||
+      !url.pathname.endsWith("/")
+    )
+      continue
     const href = url.pathname + url.search + url.hash
-    if (!result.has(href)) result.set(href, { href, label: link.textContent.trim(), kind: link.closest('[data-docs-toc], [data-slot="docs-outline"]') ? "outline" : "document" })
+    if (!result.has(href))
+      result.set(href, {
+        href,
+        label: link.textContent.trim(),
+        kind: link.closest('[data-docs-toc], [data-slot="docs-outline"]') ? "outline" : "document",
+      })
   }
   return [...result.values()]
 }
@@ -21,9 +39,18 @@ export function connect(navigate: (href: string) => void) {
     buildRevision: document.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
     markdown: document.querySelector<HTMLElement>("[data-docs-markdown]")?.dataset.docsMarkdown,
   })
-  const agent = createDocsAgent({ context, allow: action => readingAction(action, readClientLabels()) })
+  const agent = createDocsAgent({
+    context,
+    allow: (action) => readingAction(action, readClientLabels()),
+  })
   const playgrounds = createPlaygroundActions(() => true)
-  Object.defineProperty(window, "docsAgent", { value: Object.assign(agent, { dimensionContext: () => scoped?.current()?.state, navigation: createDocumentNavigationActions(targets, navigate), playgrounds: playgrounds.actions }) })
+  Object.defineProperty(window, "docsAgent", {
+    value: Object.assign(agent, {
+      dimensionContext: () => scoped?.current()?.state,
+      navigation: createDocumentNavigationActions(targets, navigate),
+      playgrounds: playgrounds.actions,
+    }),
+  })
   Object.defineProperty(window, "docsExamples", { value: agent })
   return playgrounds.register
 }

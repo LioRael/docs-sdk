@@ -1,6 +1,6 @@
 # Docs SDK Starter
 
-Requires Node 22.12+ and Bun. This workspace includes the SDK source and a locked dependency graph.
+Requires Node 22.12+ and Bun. This SDK source workspace includes a locked dependency graph and a shared component reference example. To start a Markdown site with the published packages, run `npm create docs-sdk@latest my-docs`. The published starter discovers pages under `content/` and uses the default site settings.
 
 ```sh
 bun install --frozen-lockfile
@@ -12,7 +12,7 @@ bun run dev
 
 ## Add a guide
 
-Create `content/pages/guide/deployment.md` with ordinary Markdown. The file is the page: its folder `guide` is its section, its name `deployment` its ID, and its first heading its title. Nothing needs registering.
+Create `content/guide/deployment.md` with ordinary Markdown. The file is the page: its folder `guide` is its section, its name `deployment` its ID, and its first heading its title. Nothing needs registering.
 
 ```markdown
 ---
@@ -24,7 +24,7 @@ description: Publish the built site.
 Build the site and serve the static files.
 ```
 
-Pages in a folder are ordered by title, or by `order` in frontmatter. To set the order, or the folder's name in the navigation, add `content/pages/guide/_meta.json`:
+Pages in a folder are ordered by title, or by `order` in frontmatter. To set the order, or the folder's name in the navigation, add `content/guide/_meta.json`:
 
 ```json
 { "title": "Guides", "pages": ["getting-started", "deployment"] }
@@ -73,7 +73,7 @@ The default theme works without configuration. To change the accent, add `theme:
 
 ## Add a reading choice to one guide
 
-Start with a single Markdown page. When a guide needs two ways to follow the same instructions, save it as `content/pages/guide/verify.mdx` and add a preference in frontmatter.
+Start with a single Markdown page. When a guide needs two ways to follow the same instructions, save it as `content/guide/verify.mdx` and add a preference in frontmatter.
 
 ```mdx
 ---
@@ -92,4 +92,4 @@ dimensionDefinitions:
 </Tabs>
 ```
 
-Both choices use `/guide/verify/`. To share this choice across the guides, move its definition to `scopes.guide.dimensions` in `docs.config.ts`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.
+Both choices use `/guide/verify/`. To share this choice across the guides, set `defaults.dimensionDefinitions` in `content/guide/_meta.json`. For a translation, add an actual edition in an `@locale=fr` folder. The logical document inherits its definitions across all editions. The installed CLI guide `docs/site/editions.md` covers defaults, sparse availability and migration.

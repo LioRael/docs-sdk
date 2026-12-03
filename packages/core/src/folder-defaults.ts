@@ -1,0 +1,259 @@
+import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import { accessRules, type AccessRule, type AccessRules } from "./access.js"
+import { DocsError, type ContentScope, type Document } from "./model.js"
+import type { LocalizedText } from "./navigation.js"
+import type { PageReference } from "./pages.js"
+
+export interface AutomaticPages {
+  kind: "auto"
+  sort?: "title" | "order" | "path"
+}
+
+export interface FolderDefaults {
+  template?: string | null
+  dimensions?: Readonly<Record<string, string | null>> | null
+  dimensionDefinitions?: DimensionDefinitions | null
+  layout?: "home" | "docs" | "full" | null
+  context?: { values?: Readonly<Record<string, string | null>>; locked?: readonly string[] } | null
+  navigation?: { hidden: boolean } | null
+  components?: readonly string[] | null
+  references?: readonly (PageReference | string)[] | null
+  metadataSchema?: string | null
+  access?: AccessRule
+}
+
+export interface FolderMetadata {
+  title?: LocalizedText
+  pages?: readonly (string | AutomaticPages)[]
+  defaults?: FolderDefaults
+}
+
+export type ScopedDefaultField = keyof FolderDefaults
+export interface ScopedDefaultOrigin {
+  field: ScopedDefaultField
+  source: string
+  action: "set" | "merge" | "clear" | "require"
+}
+
+export interface ResolvedFolderDefaults {
+  values: FolderDefaults
+  access: AccessRules
+  origins: ScopedDefaultOrigin[]
+}
+
+const fields = new Set<ScopedDefaultField>([
+  "template",
+  "dimensions",
+  "dimensionDefinitions",
+  "layout",
+  "context",
+  "navigation",
+  "components",
+  "references",
+  "metadataSchema",
+  "access",
+])
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value)
+const text = (value: unknown): value is string =>
+  typeof value === "string" && value.trim().length > 0
+const name = /^[A-Za-z][A-Za-z0-9_.-]*$/
+const validName = (value: unknown): value is string =>
+  text(value) && name.test(value) && !["constructor", "prototype"].includes(value)
+const names = (value: unknown) =>
+  Array.isArray(value) && value.every(validName) && new Set(value).size === value.length
+const choices = (value: unknown) =>
+  object(value) &&
+  Object.entries(value).every(([key, item]) => validName(key) && (item === null || text(item)))
+const reference = (value: unknown) => {
+  if (text(value)) return /^[a-z]+:\S+$/.test(value)
+  return (
+    object(value) &&
+    text(value.object) &&
+    /^[a-z]+:\S+$/.test(value.object) &&
+    (value.revision === undefined || text(value.revision)) &&
+    Object.keys(value).every((key) => key === "object" || key === "revision")
+  )
+}
+
+function invalid(source: string, field: string, message: string): never {
+  throw new DocsError("DOCS_PAGE_INVALID", message, { source, field: "defaults." + field })
+}
+
+export function validateFolderDefaults(value: unknown, source: string): FolderDefaults {
+  if (!object(value)) invalid(source, "", "Folder defaults must be an object.")
+  for (const [field, setting] of Object.entries(value)) {
+    if (!fields.has(field as ScopedDefaultField)) invalid(source, field, "Unknown folder default.")
+    if (field === "access") {
+      accessRules(setting, source)
+      continue
+    }
+    if (setting === null || setting === undefined) continue
+    const valid = (() => {
+      switch (field as ScopedDefaultField) {
+        case "template":
+        case "metadataSchema":
+          return text(setting)
+        case "layout":
+          return ["home", "docs", "full"].includes(setting as string)
+        case "dimensions":
+          return choices(setting)
+        case "dimensionDefinitions":
+          if (!object(setting)) return false
+          defineDimensions(setting as DimensionDefinitions)
+          return true
+        case "context":
+          return (
+            object(setting) &&
+            (setting.values === undefined || choices(setting.values)) &&
+            (setting.locked === undefined || names(setting.locked)) &&
+            Object.keys(setting).every((key) => key === "values" || key === "locked")
+          )
+        case "navigation":
+          return (
+            object(setting) &&
+            typeof setting.hidden === "boolean" &&
+            Object.keys(setting).length === 1
+          )
+        case "components":
+          return names(setting)
+        case "references":
+          return Array.isArray(setting) && setting.every(reference)
+        default:
+          return false
+      }
+    })()
+    if (!valid) invalid(source, field, "Invalid folder default for " + field + ".")
+  }
+  return value as FolderDefaults
+}
+
+function mergeChoices(
+  previous: Readonly<Record<string, string | null>> = {},
+  next: Readonly<Record<string, string | null>>,
+) {
+  return Object.fromEntries(
+    Object.entries({ ...previous, ...next }).filter(([, value]) => value !== null),
+  )
+}
+
+/** Later scopes override ordinary settings. Access rules and inherited context locks always accumulate. */
+export function resolveFolderDefaults(
+  layers: readonly { source: string; defaults: FolderDefaults }[],
+  inherited?: ResolvedFolderDefaults,
+): ResolvedFolderDefaults {
+  const values = { ...inherited?.values }
+  const access = [...(inherited?.access ?? [])]
+  const origins = [...(inherited?.origins ?? [])]
+  for (const { defaults, source } of layers) {
+    for (const field of fields) {
+      const setting = defaults[field]
+      if (setting === undefined) continue
+      let action: ScopedDefaultOrigin["action"] = setting === null ? "clear" : "set"
+      switch (field) {
+        case "access":
+          access.push(...accessRules(setting, source))
+          action = "require"
+          break
+        case "dimensions":
+          values.dimensions =
+            defaults.dimensions && mergeChoices(values.dimensions ?? {}, defaults.dimensions)
+          if (setting !== null) action = "merge"
+          break
+        case "dimensionDefinitions":
+          values.dimensionDefinitions = defaults.dimensionDefinitions && {
+            ...values.dimensionDefinitions,
+            ...defaults.dimensionDefinitions,
+          }
+          if (setting !== null) action = "merge"
+          break
+        case "context": {
+          const locked = values.context?.locked ?? []
+          const previous = values.context?.values ?? {}
+          const next = defaults.context?.values ?? {}
+          for (const key of locked)
+            if (Object.hasOwn(next, key) && next[key] !== previous[key])
+              invalid(
+                source,
+                field,
+                "A child scope cannot override or clear the locked context key " + key + ".",
+              )
+          const valuesForContext = mergeChoices(
+            setting === null
+              ? Object.fromEntries(locked.map((key) => [key, previous[key] ?? null]))
+              : previous,
+            next,
+          )
+          const locks = [...new Set([...locked, ...(defaults.context?.locked ?? [])])]
+          if (locks.some((key) => !Object.hasOwn(valuesForContext, key)))
+            invalid(source, field, "Declare a value before locking its context key.")
+          values.context = { values: valuesForContext, locked: locks }
+          if (setting !== null) action = "merge"
+          break
+        }
+        default:
+          Object.assign(values, { [field]: setting })
+      }
+      origins.push({ field, source, action })
+    }
+  }
+  return { values, access, origins }
+}
+
+/** Apply directory metadata to a producer record entering the same document compiler as file-authored pages. */
+export function applyFolderDefaults<
+  T extends {
+    inheritedAccess?: AccessRules
+    contextScope?: ContentScope
+    dimensions?: Record<string, string>
+    dimensionDefinitions?: DimensionDefinitions
+    navigationHidden?: boolean
+    scopedComponents?: readonly string[]
+    metadataSchema?: string
+    defaultOrigins?: readonly ScopedDefaultOrigin[]
+    meta?: Document["meta"]
+    references?: Document["references"]
+  },
+>(record: T, defaults: ResolvedFolderDefaults, source: string, allowTemplate = false): T {
+  if (!defaults.origins.length) return record
+  const { values, access } = defaults
+  const context = record.contextScope
+    ? resolveFolderDefaults([{ source, defaults: { context: record.contextScope } }], defaults)
+        .values.context
+    : values.context
+  const meta = {
+    ...(allowTemplate && values.template && { template: values.template }),
+    ...(values.layout && { layout: values.layout }),
+    ...record.meta,
+  }
+  return {
+    ...record,
+    ...(Object.keys(meta).length && { meta }),
+    ...(values.dimensions && {
+      dimensions: { ...mergeChoices({}, values.dimensions), ...record.dimensions },
+    }),
+    ...(values.dimensionDefinitions && {
+      dimensionDefinitions: { ...values.dimensionDefinitions, ...record.dimensionDefinitions },
+    }),
+    ...(values.components &&
+      record.scopedComponents === undefined && { scopedComponents: values.components }),
+    ...(values.metadataSchema &&
+      record.metadataSchema === undefined && { metadataSchema: values.metadataSchema }),
+    ...(values.navigation &&
+      record.navigationHidden === undefined && { navigationHidden: values.navigation.hidden }),
+    ...(values.references &&
+      record.references === undefined && {
+        references: values.references.map((item) =>
+          typeof item === "string" ? { object: item } : item,
+        ),
+      }),
+    ...(context && {
+      contextScope: {
+        values: mergeChoices({}, context.values ?? {}),
+        locked: context.locked,
+      },
+    }),
+    ...(access.length && { inheritedAccess: [...access, ...(record.inheritedAccess ?? [])] }),
+    defaultOrigins: defaults.origins,
+  }
+}

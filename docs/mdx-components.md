@@ -41,14 +41,14 @@ Click to count retries.
 
 ## Output
 
-| Target | What it holds |
-| --- | --- |
-| Published Markdown, search, `llms-full.txt`, Context | The projection, in place of the element. |
-| Web HTML | The projection, wrapped in `<div data-docs-component="Name" data-docs-props='…'>` (or `<span>` inline). This works without JavaScript, and CSS can style `[data-docs-component="Since"]`. |
-| Web with `web` and `framework: "react"` | The same, mounted with `react-dom` from the project. The module and the local modules it imports compile with React's JSX runtime. React loads only on pages with a React component. |
-| Web with `web` and `framework: "vue"` | The same, from a `.vue` single-file component compiled by `@vitejs/plugin-vue` and mounted with `createApp`, both from the project. The children are the default slot. |
-| Web with `web` and `framework: "svelte"` | The same, from a `.svelte` component compiled by `@sveltejs/vite-plugin-svelte` (without reading `svelte.config.js`) and mounted with Svelte 5 `mount`, both from the project. The children are the `children` snippet. |
-| Web with `web` | The same wrapper. On the client, the Site mounts the module's default export with the props, once the wrapper is near the viewport. The children's HTML is passed in as `children`. The projection is the fallback and the no-JS view. |
+| Target                                               | What it holds                                                                                                                                                                                                                          |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Published Markdown, search, `llms-full.txt`, Context | The projection, in place of the element.                                                                                                                                                                                               |
+| Web HTML                                             | The projection, wrapped in `<div data-docs-component="Name" data-docs-props='…'>` (or `<span>` inline). This works without JavaScript, and CSS can style `[data-docs-component="Since"]`.                                              |
+| Web with `web` and `framework: "react"`              | The same, mounted with `react-dom` from the project. The module and the local modules it imports compile with React's JSX runtime. React loads only on pages with a React component.                                                   |
+| Web with `web` and `framework: "vue"`                | The same, from a `.vue` single-file component compiled by `@vitejs/plugin-vue` and mounted with `createApp`, both from the project. The children are the default slot.                                                                 |
+| Web with `web` and `framework: "svelte"`             | The same, from a `.svelte` component compiled by `@sveltejs/vite-plugin-svelte` (without reading `svelte.config.js`) and mounted with Svelte 5 `mount`, both from the project. The children are the `children` snippet.                |
+| Web with `web`                                       | The same wrapper. On the client, the Site mounts the module's default export with the props, once the wrapper is near the viewport. The children's HTML is passed in as `children`. The projection is the fallback and the no-JS view. |
 
 A component with a `web` module records an `info` projection loss for Markdown ("`<Counter>` is interactive on the web; Markdown shows its text projection"). This matches interactive examples, so `projection-complete` stays quiet but the reduction is visible.
 

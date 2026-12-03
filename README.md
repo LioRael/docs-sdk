@@ -13,15 +13,15 @@ npm install
 npm run dev
 ```
 
-For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). After installation, use the skill and the manual shipped with that version. The [installation guide](apps/web/content/pages/get-started/installation.md) covers new projects and existing workspaces. This branch also documents APIs under development for the next package release.
+For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). After installation, use the skill and the manual shipped with that version. The [installation guide](apps/web/content/get-started/installation.md) covers new projects and existing workspaces. This branch also documents APIs under development for the next package release.
 
 ## Choose a layer
 
-| What you want to build | Start here |
-| --- | --- |
-| A documentation site, from Markdown to deployment | [Docs Site](apps/web/content/pages/site) |
-| A documentation experience inside an existing app | [Docs Framework](apps/web/content/pages/framework) |
-| A documentation producer or a reader for another tool | [Docs SDK](apps/web/content/pages/sdk) |
+| What you want to build                                | Start here                                         |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| A documentation site, from Markdown to deployment     | [Docs Site](apps/web/content/pages/site)           |
+| A documentation experience inside an existing app     | [Docs Framework](apps/web/content/pages/framework) |
+| A documentation producer or a reader for another tool | [Docs SDK](apps/web/content/pages/sdk)             |
 
 ## Work on this repository
 

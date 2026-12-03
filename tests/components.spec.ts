@@ -4,7 +4,10 @@ import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
-test("project components read as their projection without scripts and mount as islands with them", async ({ browser, page }) => {
+test("project components read as their projection without scripts and mount as islands with them", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(90_000)
   const root = await mkdtemp(resolve(".docs-sdk/components-"))
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
@@ -16,7 +19,9 @@ test("project components read as their projection without scripts and mount as i
     expect(markdown).toContain("## Retry window *Since 0.4*")
     expect(markdown).toContain("Each click counts one **retry**.\n\nRetries: 3.")
     expect(markdown).not.toContain("<Counter")
-    expect(await readFile(resolve(root, "dist/site/llms-full.txt"), "utf8")).toContain("Retries: 3.")
+    expect(await readFile(resolve(root, "dist/site/llms-full.txt"), "utf8")).toContain(
+      "Retries: 3.",
+    )
     server = await serveDev(root, { port: 0, log() {} })
     const url = new URL("/guide/start/", server.url).href
 
@@ -25,17 +30,24 @@ test("project components read as their projection without scripts and mount as i
     await expect(staticPage.locator('[data-docs-component="Since"]')).toHaveText("Since 0.4")
     await expect(staticPage.locator('[data-docs-component="Counter"]')).toContainText("Retries: 3.")
     await expect(staticPage.locator('[data-server-preview="counter"]')).toContainText("Retries: 3.")
-    await expect(staticPage.locator('[data-server-preview="toggle"]')).toContainText("Networks drop requests.")
-    for (const slot of await staticPage.locator("[data-docs-children]").all()) await expect(slot).toBeHidden()
-    await expect(staticPage.locator('[data-docs-component="Toggle"]')).toContainText("Networks drop requests.")
+    await expect(staticPage.locator('[data-server-preview="toggle"]')).toContainText(
+      "Networks drop requests.",
+    )
+    for (const slot of await staticPage.locator("[data-docs-children]").all())
+      await expect(slot).toBeHidden()
+    await expect(staticPage.locator('[data-docs-component="Toggle"]')).toContainText(
+      "Networks drop requests.",
+    )
     expect(markdown).toContain("**Why retry?**\n\nNetworks **drop** requests.")
     await expect(staticPage.locator('[data-docs-component="Tally"]')).toContainText("Votes: 2.")
-    await expect(staticPage.locator('[data-docs-component="Reveal"]')).toContainText("Votes shape the roadmap.")
+    await expect(staticPage.locator('[data-docs-component="Reveal"]')).toContainText(
+      "Votes shape the roadmap.",
+    )
     expect(markdown).toContain("Each vote counts one **voice**.\n\nVotes: 2.")
     expect(markdown).toContain("**Why vote?**\n\nVotes **shape** the roadmap.")
 
     const errors: string[] = []
-    page.on("pageerror", error => errors.push(error.message))
+    page.on("pageerror", (error) => errors.push(error.message))
     await page.goto(url)
     const activate = page.getByRole("button", { name: "Open Counter" })
     await expect(page.getByRole("button", { name: "Retries: 3" })).toHaveCount(0)
@@ -76,14 +88,24 @@ test("project components read as their projection without scripts and mount as i
     await page.waitForFunction(() => "docsAgent" in window)
     await expect(page.getByRole("button", { name: "Open Counter" })).toBeVisible()
     const denied = await page.evaluate(() =>
-      (window as unknown as { docsAgent: { act(request: unknown): Promise<{ ok: boolean }> } }).docsAgent.act({
+      (
+        window as unknown as { docsAgent: { act(request: unknown): Promise<{ ok: boolean }> } }
+      ).docsAgent.act({
         steps: [{ ref: "Open Counter", action: "press" }],
-      }))
+      }),
+    )
     expect(denied.ok).toBe(false)
     const navigation = await page.evaluate(() => {
-      const bridge = (window as unknown as { docsAgent: { navigation: {
-        list(): { href: string }[]; open(href: string): { ok: boolean }
-      } } }).docsAgent.navigation
+      const bridge = (
+        window as unknown as {
+          docsAgent: {
+            navigation: {
+              list(): { href: string }[]
+              open(href: string): { ok: boolean }
+            }
+          }
+        }
+      ).docsAgent.navigation
       return { targets: bridge.list(), unknown: bridge.open("https://unavailable.invalid/") }
     })
     expect(navigation.targets.length).toBeGreaterThan(0)
@@ -93,15 +115,23 @@ test("project components read as their projection without scripts and mount as i
     const settings = page.getByRole("button", { name: "Counter settings" })
     await expect(settings).toHaveAttribute("aria-expanded", "false")
     const custom = await page.evaluate(() => {
-      const bridge = (window as unknown as { docsAgent: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent> }).docsAgent
-      const settings = bridge.snapshot().find(item => item.label === "Counter settings")!
+      const bridge = (
+        window as unknown as {
+          docsAgent: ReturnType<typeof import("@ui-sdk/solid/agent").createAgent>
+        }
+      ).docsAgent
+      const settings = bridge.snapshot().find((item) => item.label === "Counter settings")!
       return bridge.act({ steps: [{ ref: settings.ref, action: "setOpen", args: [true] }] })
     })
     expect(custom.ok).toBe(false)
     await expect(settings).toHaveAttribute("aria-expanded", "false")
     await settings.click()
     await expect(settings).toHaveAttribute("aria-expanded", "true")
-    await page.evaluate(() => window.addEventListener("counter-disposed", () => { document.documentElement.dataset.counterDisposed = "true" }))
+    await page.evaluate(() =>
+      window.addEventListener("counter-disposed", () => {
+        document.documentElement.dataset.counterDisposed = "true"
+      }),
+    )
     await page.locator('#body a[href="/guide/next/"]').click()
     await expect(page).toHaveURL(/\/guide\/next\//)
     await expect(page.locator("html")).toHaveAttribute("data-counter-disposed", "true")

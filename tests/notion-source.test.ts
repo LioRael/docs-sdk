@@ -10,7 +10,12 @@ import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
 const uuid = (n: number) => n.toString(16).padStart(32, "0")
-const span = (text: string) => ({ type: "text", text: { content: text }, plain_text: text, href: null })
+const span = (text: string) => ({
+  type: "text",
+  text: { content: text },
+  plain_text: text,
+  href: null,
+})
 const page = (n: number, title: string, status = "stable") => ({
   object: "page",
   id: uuid(n),
@@ -44,8 +49,13 @@ function fixture() {
     assert.equal(init?.redirect, "error")
     if (url.hostname === "files.example") {
       assert.equal(headers.get("authorization"), null)
-      if (url.pathname === "/clip") return new Response(Uint8Array.of(73, 68, 51), {headers:{"Content-Type":"audio/mpeg"}})
-      return new Response(Uint8Array.of(137, 80, 78, 71), { headers: { "Content-Type": "image/png" } })
+      if (url.pathname === "/clip")
+        return new Response(Uint8Array.of(73, 68, 51), {
+          headers: { "Content-Type": "audio/mpeg" },
+        })
+      return new Response(Uint8Array.of(137, 80, 78, 71), {
+        headers: { "Content-Type": "image/png" },
+      })
     }
     assert.equal(url.origin, "https://api.notion.com")
     assert.equal(headers.get("authorization"), "Bearer producer-only")
@@ -92,17 +102,33 @@ function fixture() {
           }),
           block(8, "unknown_widget", { rich_text: [span("Readable unknown")] }),
           block(10, "paragraph", {
-            rich_text: [{ type: "mention", mention: { type: "page", page: { id: uuid(3) } }, plain_text: "Secret" }],
+            rich_text: [
+              {
+                type: "mention",
+                mention: { type: "page", page: { id: uuid(3) } },
+                plain_text: "Secret",
+              },
+            ],
           }),
         ])
       case "/v1/blocks/" + uuid(5) + "/children":
-        return listing([block(6, "bulleted_list_item", { rich_text: [span("Nested step")] }),
-          block(12, "quote", {rich_text:[span("Before running")]}, true)])
+        return listing([
+          block(6, "bulleted_list_item", { rich_text: [span("Nested step")] }),
+          block(12, "quote", { rich_text: [span("Before running")] }, true),
+        ])
       case "/v1/blocks/" + uuid(12) + "/children":
         return listing([
-          block(14, "audio", {type:"file", file:{url:"https://files.example/clip?signature=temporary-key"}, caption:[span("Listen here")]}),
-          block(15, "video", {type:"external", external:{url:"https://private.example/hidden"}, caption:[span("Restricted preview")]}),
-          block(13, "paragraph", {rich_text:[span("Check the output")]}),
+          block(14, "audio", {
+            type: "file",
+            file: { url: "https://files.example/clip?signature=temporary-key" },
+            caption: [span("Listen here")],
+          }),
+          block(15, "video", {
+            type: "external",
+            external: { url: "https://private.example/hidden" },
+            caption: [span("Restricted preview")],
+          }),
+          block(13, "paragraph", { rich_text: [span("Check the output")] }),
         ])
       case "/v1/blocks/" + uuid(2) + "/children":
         return listing([block(11, "paragraph", { rich_text: [span("Styling on disk")] })])
@@ -141,19 +167,28 @@ test("Notion scans only authorized pages and blocks; pagination, signed files, d
   const initial = await notion.scan(opts)
   assert.equal(initial.pages.length, 2)
   assert.ok(!JSON.stringify(initial).match(/Secret|temporary-key|producer-only|files.example/))
-  assert.ok(initial.pages[0]?.data.diagnostics.some(item => item.block === uuid(8)))
-  assert.deepEqual(initial.pages[0]?.data.positions.find((item) => item.block === uuid(6))?.position, [1, 0])
-  const list = initial.pages[0]!.blocks.find(block => block.type === "list")!
-  assert.deepEqual(list.items[0]!.blocks.map(block => block.type), ["paragraph", "list", "blockquote"])
+  assert.ok(initial.pages[0]?.data.diagnostics.some((item) => item.block === uuid(8)))
+  assert.deepEqual(
+    initial.pages[0]?.data.positions.find((item) => item.block === uuid(6))?.position,
+    [1, 0],
+  )
+  const list = initial.pages[0]!.blocks.find((block) => block.type === "list")!
+  assert.deepEqual(
+    list.items[0]!.blocks.map((block) => block.type),
+    ["paragraph", "list", "blockquote"],
+  )
   const quote = list.items[0]!.blocks[2]!
   assert.ok(quote.type === "blockquote")
-  const audioPath = initial.pages[0]!.assets.find(asset => asset.path.endsWith(".mp3"))!.path
-  assert.deepEqual(quote.blocks.map(block => block.type === "paragraph" && block.children), [
-    [{type:"text",value:"Before running"}],
-    [{type:"link",url:"/" + audioPath,children:[{type:"text",value:"Listen here"}]}],
-    [{type:"text",value:"Restricted preview"}],
-    [{type:"text",value:"Check the output"}],
-  ])
+  const audioPath = initial.pages[0]!.assets.find((asset) => asset.path.endsWith(".mp3"))!.path
+  assert.deepEqual(
+    quote.blocks.map((block) => block.type === "paragraph" && block.children),
+    [
+      [{ type: "text", value: "Before running" }],
+      [{ type: "link", url: "/" + audioPath, children: [{ type: "text", value: "Listen here" }] }],
+      [{ type: "text", value: "Restricted preview" }],
+      [{ type: "text", value: "Check the output" }],
+    ],
+  )
   assert.ok(!f.calls.includes("/v1/blocks/" + uuid(3) + "/children"))
   f.second(503)
   await assert.rejects(notion.scan(opts), /503/)
@@ -185,16 +220,31 @@ test("Notion scans only authorized pages and blocks; pagination, signed files, d
   assert.deepEqual(fromData.pages[0]?.data.related, [uuid(2)])
   assert.notEqual(initial.sourceId, fromData.sourceId)
   assert.throws(
-    () => notion.pinned(initial, { audience: "staff", policyRevision: "grant-1", revision: initial.revision }),
+    () =>
+      notion.pinned(initial, {
+        audience: "staff",
+        policyRevision: "grant-1",
+        revision: initial.revision,
+      }),
     /grant mismatch/,
   )
-  await assert.rejects(notion.scan({ ...opts, root: { database: uuid(9) } as never }), /data source ID/)
-  await assert.rejects(notion.scan({ ...opts, token: "also" } as never), /either token or connection/)
+  await assert.rejects(
+    notion.scan({ ...opts, root: { database: uuid(9) } as never }),
+    /data source ID/,
+  )
+  await assert.rejects(
+    notion.scan({ ...opts, token: "also" } as never),
+    /either token or connection/,
+  )
 })
 
 test("captured Notion pages build without credentials and publish a directly readable native body and content-addressed bytes", async (t) => {
   const f = fixture(),
-    snapshot = await notion.scan({ connection: f.connection, root: { page: uuid(1) }, policy: f.policy })
+    snapshot = await notion.scan({
+      connection: f.connection,
+      root: { page: uuid(1) },
+      policy: f.policy,
+    })
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-notion-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(root, "node_modules"))
@@ -218,24 +268,39 @@ export default { collections: [defineCollection({id:"handbook",from:source})] }
   assert.ok(doc.markdown.includes("Nested step"))
   assert.match(doc.markdown, /^\s*> Check the output$/m)
   assert.ok(doc.markdown.includes("Readable unknown"))
-  const audio = snapshot.pages[0]!.assets.find(asset => asset.path.endsWith(".mp3"))!
-  assert.deepEqual([...(await readFile(join(root, result.directory, audio.path)))], [73,68,51])
-  assert.match(doc.markdown, /Before running[\s\S]*> \[Listen here\]\([^)]+\)[\s\S]*> Restricted preview[\s\S]*> Check the output/)
-  const entry = reader.manifest.documents.find(item => item.identity.id === uuid(1))!
-  for (const block of [14,15]) {
-    assert.deepEqual(entry.losses?.filter(loss => loss.source === "notion/" + uuid(1) + "/" + uuid(block))
-      .map(loss => [loss.target,loss.kind,loss.severity]).sort(), [
-        ["markdown","media-player",block === 14 ? "info" : "warning"],["web","media-player","warning"],
-      ])
+  const audio = snapshot.pages[0]!.assets.find((asset) => asset.path.endsWith(".mp3"))!
+  assert.deepEqual([...(await readFile(join(root, result.directory, audio.path)))], [73, 68, 51])
+  assert.match(
+    doc.markdown,
+    /Before running[\s\S]*> \[Listen here\]\([^)]+\)[\s\S]*> Restricted preview[\s\S]*> Check the output/,
+  )
+  const entry = reader.manifest.documents.find((item) => item.identity.id === uuid(1))!
+  for (const block of [14, 15]) {
+    assert.deepEqual(
+      entry.losses
+        ?.filter((loss) => loss.source === "notion/" + uuid(1) + "/" + uuid(block))
+        .map((loss) => [loss.target, loss.kind, loss.severity])
+        .sort(),
+      [
+        ["markdown", "media-player", block === 14 ? "info" : "warning"],
+        ["web", "media-player", "warning"],
+      ],
+    )
   }
-  const html = await readFile(join(root,result.directory,entry.route,"index.html"),"utf8")
+  const html = await readFile(join(root, result.directory, entry.route, "index.html"), "utf8")
   const quotation = html.match(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/)?.[1]
   assert.ok(quotation)
-  assert.match(quotation, /Before running[\s\S]*<a [^>]*>Listen here<\/a>[\s\S]*Restricted preview[\s\S]*Check the output/)
+  assert.match(
+    quotation,
+    /Before running[\s\S]*<a [^>]*>Listen here<\/a>[\s\S]*Restricted preview[\s\S]*Check the output/,
+  )
   assert.ok(quotation.includes(audio.path))
   assert.ok(!quotation.includes("private.example"))
-  const asset = snapshot.pages[0]!.assets.find(asset => asset.path.endsWith(".png"))!
-  assert.deepEqual([...(await readFile(join(root, result.directory, asset.path)))], [137, 80, 78, 71])
+  const asset = snapshot.pages[0]!.assets.find((asset) => asset.path.endsWith(".png"))!
+  assert.deepEqual(
+    [...(await readFile(join(root, result.directory, asset.path)))],
+    [137, 80, 78, 71],
+  )
   assert.ok(doc.markdown.includes(asset.path))
   for (const path of await readdir(join(root, result.directory), { recursive: true })) {
     if (/\.(?:json|md|html)$/.test(path))
@@ -258,7 +323,9 @@ test("live build keeps its prior revision after a failed scan and publishes the 
       redirect: "error",
       headers: { authorization: "Bearer producer-only", "Notion-Version": "2025-09-03" },
     })
-    res.writeHead(response.status, { "Content-Type": "application/json" }).end(await response.text())
+    res
+      .writeHead(response.status, { "Content-Type": "application/json" })
+      .end(await response.text())
   }).listen(0, "127.0.0.1")
   await once(server, "listening")
   t.after(() => {
@@ -295,7 +362,11 @@ export default {collections:[{id:"handbook",from:source}]}
   const reader = await open(updated.inventoryRevision)
   assert.equal(reader.manifest.documents.length, 1)
   assert.equal(await reader.reader.read({ scope: "handbook", id: uuid(2) }), null)
-  assert.ok(!(await reader.reader.read({ scope: "handbook", id: uuid(1) }))!.markdown.includes("Switch styles"))
+  assert.ok(
+    !(await reader.reader.read({ scope: "handbook", id: uuid(1) }))!.markdown.includes(
+      "Switch styles",
+    ),
+  )
   f.child(401)
   const revoked = await buildSite(root)
   assert.equal((await open(revoked.inventoryRevision)).manifest.documents.length, 0)
@@ -303,22 +374,44 @@ export default {collections:[{id:"handbook",from:source}]}
 
 test("Notion cancellation rejects even with a transport that ignores the signal and stops late pagination", async () => {
   const controller = new AbortController()
-  let resume!: (response:Response)=>void, entered!:()=>void, calls = 0
-  const ready=new Promise<void>(resolve=>{entered=resolve})
-  const connection=notion.connect({token:"fixture",fetch:async()=>{
-    calls++
-    entered()
-    return new Promise<Response>(resolve=>{resume=resolve})
-  }})
-  const options={root:{dataSource:uuid(9)},connection,signal:controller.signal}
-  const scan=notion.scan(options)
+  let resume!: (response: Response) => void,
+    entered!: () => void,
+    calls = 0
+  const ready = new Promise<void>((resolve) => {
+    entered = resolve
+  })
+  const connection = notion.connect({
+    token: "fixture",
+    fetch: async () => {
+      calls++
+      entered()
+      return new Promise<Response>((resolve) => {
+        resume = resolve
+      })
+    },
+  })
+  const options = { root: { dataSource: uuid(9) }, connection, signal: controller.signal }
+  const scan = notion.scan(options)
   await ready
   controller.abort(new Error("superseded scan"))
-  await assert.rejects(scan,/superseded scan/)
-  resume(listing([page(1,"Late response")],"next"))
-  await new Promise(resolve=>setImmediate(resolve))
-  await assert.rejects(notion.scan(options),/superseded scan/)
-  const source = notion({root:options.root,connection})
-  await assert.rejects(async()=>source({scope:"guide",files:[],read:async()=>{throw Error("unused")},glob:()=>[],stat:async()=>undefined,signal:controller.signal}),/superseded scan/)
-  assert.equal(calls,1)
+  await assert.rejects(scan, /superseded scan/)
+  resume(listing([page(1, "Late response")], "next"))
+  await new Promise((resolve) => setImmediate(resolve))
+  await assert.rejects(notion.scan(options), /superseded scan/)
+  const source = notion({ root: options.root, connection })
+  await assert.rejects(
+    async () =>
+      source({
+        scope: "guide",
+        files: [],
+        read: async () => {
+          throw Error("unused")
+        },
+        glob: () => [],
+        stat: async () => undefined,
+        signal: controller.signal,
+      }),
+    /superseded scan/,
+  )
+  assert.equal(calls, 1)
 })

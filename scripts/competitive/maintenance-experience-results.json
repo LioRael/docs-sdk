@@ -398,37 +398,14 @@
         }
       ],
       "contextCalls": [
-        [
-          "vite",
-          "atlas"
-        ],
-        [
-          "recipe",
-          "atlas"
-        ],
-        [
-          "vite",
-          "luna"
-        ],
-        [
-          "vitest",
-          "atlas"
-        ],
-        [
-          "vitest",
-          "luna"
-        ],
-        [
-          "recipe",
-          "luna"
-        ],
-        [
-          "recipe",
-          "harbor"
-        ],
-        [
-          "check"
-        ]
+        ["vite", "atlas"],
+        ["recipe", "atlas"],
+        ["vite", "luna"],
+        ["vitest", "atlas"],
+        ["vitest", "luna"],
+        ["recipe", "luna"],
+        ["recipe", "harbor"],
+        ["check"]
       ],
       "explicitContext7Reads": 0,
       "traceSha256": "959a27bbbabe53a7f368105cf0305b23c7ac029f37e6b54e2e5b0ca733de9461"
@@ -759,11 +736,7 @@
           "reasoning_output_tokens": 10
         }
       ],
-      "contextCalls": [
-        [
-          "check"
-        ]
-      ],
+      "contextCalls": [["check"]],
       "explicitContext7Reads": 0,
       "traceSha256": "f6129e0bbbbe5d9abdef496b6729a2544db638230fee51116183803316a06a93"
     },

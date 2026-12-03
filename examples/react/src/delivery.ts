@@ -10,12 +10,16 @@ type Publication = Awaited<ReturnType<typeof openPinnedReader>>
 const alternatesByPublication = new WeakMap<Publication, ReturnType<typeof localeAlternates>>()
 
 /** Shared Fetch handler. The host chooses routes to render on demand and serves other assets itself. */
-export function createPortalHandler(publication: Publication, options: {
-  renderOnRequest(scope: string): boolean
-  serveAsset(request: Request): Promise<Response>
-}) {
+export function createPortalHandler(
+  publication: Publication,
+  options: {
+    renderOnRequest(scope: string): boolean
+    serveAsset(request: Request): Promise<Response>
+  },
+) {
   return async (request: Request) => {
-    if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } })
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } })
     const url = new URL(request.url)
     const route = publication.reader.route(url.pathname)
     if (route.status === "not-found") return options.serveAsset(request)
@@ -26,9 +30,15 @@ export function createPortalHandler(publication: Publication, options: {
     }
     const page = route.document
     const dynamic = options.renderOnRequest(page.identity.scope)
-    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": dynamic ? "private, no-store" : "no-cache" }
+    const headers = {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": dynamic ? "private, no-store" : "no-cache",
+    }
     if (request.method === "HEAD") return new Response(null, { headers })
-    if (!dynamic) return new Response(await publication.readText(page.route.slice(1) + "index.html"), { headers })
+    if (!dynamic)
+      return new Response(await publication.readText(page.route.slice(1) + "index.html"), {
+        headers,
+      })
     const document = await publication.reader.read(page.identity)
     if (!document) throw new Error("The pinned publication has no Markdown for " + page.key)
     const content = projectContent(parseContentMarkdown(document.markdown).content)
@@ -38,10 +48,27 @@ export function createPortalHandler(publication: Publication, options: {
       alternatesByPublication.set(publication, alternates)
     }
     const root = url.origin + (publication.manifest.basePath ?? "")
-    const html = renderToStaticMarkup(h("html", { lang: page.identity.dimensions.locale },
-      h("head", null, h("title", null, page.title), h("link", { rel: "canonical", href: root + page.route }),
-        ...(alternates.get(page.key) ?? []).map(link => h("link", { key: link.locale, rel: "alternate", hrefLang: link.locale, href: root + link.route }))),
-      h("body", null, h("main", { dangerouslySetInnerHTML: { __html: content.html } }))))
+    const html = renderToStaticMarkup(
+      h(
+        "html",
+        { lang: page.identity.dimensions.locale },
+        h(
+          "head",
+          null,
+          h("title", null, page.title),
+          h("link", { rel: "canonical", href: root + page.route }),
+          ...(alternates.get(page.key) ?? []).map((link) =>
+            h("link", {
+              key: link.locale,
+              rel: "alternate",
+              hrefLang: link.locale,
+              href: root + link.route,
+            }),
+          ),
+        ),
+        h("body", null, h("main", { dangerouslySetInnerHTML: { __html: content.html } })),
+      ),
+    )
     return new Response("<!doctype html>" + html, { headers })
   }
 }

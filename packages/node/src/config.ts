@@ -1,50 +1,62 @@
-export {defineMeta, type FolderMetadata} from "@docs-sdk-dev/core"
-import type { ModuleDefinition, SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
+export { defineMeta, nav, type FolderDefaults, type FolderMetadata } from "@docs-sdk-dev/core"
+import type {
+  ModuleDefinition,
+  CollectionDefinition,
+  SourceCollectionDefinition,
+  SourceInstance,
+} from "@docs-sdk-dev/core/authoring"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { AccessDefinition, AccessRule } from "@docs-sdk-dev/core/access"
-export { defineTokens, defineTheme, type ThemePreset, type ThemeTokens, type ThemeConfig } from "@docs-sdk-dev/core/theme"
-export { defineComponent, type ComponentDefinition, type ComponentProp, type FrontmatterSchema, type StandardSchemaV1 } from "@docs-sdk-dev/core"
-import type { ComponentDefinition, FrontmatterSchema, Collection, ContentProvider, Contract, ContractConfig, PageInput, EditionPolicy, EntityInput, UrlPolicy, LocalizedText, ReadSource, Redirect, RelationContribution } from "@docs-sdk-dev/core"
+export {
+  defineTokens,
+  defineTheme,
+  type ThemePreset,
+  type ThemeTokens,
+  type ThemeConfig,
+} from "@docs-sdk-dev/core/theme"
+export {
+  defineComponent,
+  type ComponentDefinition,
+  type ComponentProp,
+  type FrontmatterSchema,
+  type StandardSchemaV1,
+} from "@docs-sdk-dev/core"
+import type {
+  ComponentDefinition,
+  FrontmatterSchema,
+  ContentProvider,
+  Contract,
+  ContractConfig,
+  PageInput,
+  EditionPolicy,
+  EntityInput,
+  UrlPolicy,
+  LocalizedText,
+  ReadSource,
+  Redirect,
+  RelationContribution,
+} from "@docs-sdk-dev/core"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
-type Collections = readonly (Collection<any> | SourceCollection<any>)[]
+type Collections = readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
 
-export { definePublication, publish, type DeliveryAdapter, type PublicationConfig } from "./publication-targets.js"
+export {
+  definePublication,
+  publish,
+  type DeliveryAdapter,
+  type PublicationConfig,
+} from "./publication-targets.js"
 
-/** Producer-side placement of captured records or a named source collection. */
-export interface SourceView {
-  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
-  id: string
-  from: import("@docs-sdk-dev/core/authoring").SourceInstance<any> | SourceCollection<any>
-  where?: Readonly<Record<string, string | number | boolean | null>>
-  sortBy?: string
-  groupBy?: string
-  route?: string
-  link?: (record: {id:string; value:any; variant:string}) => {href:string; title:string}
-}
-export type ViewModule = Omit<NonNullable<PageInput["nativeView"]>, "semantic">
+import type { Connection, ProjectViewDefinition } from "@docs-sdk-dev/core/authoring"
+export type { ComposedView, PageView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
 
-/** Render an existing authored document with a trusted native module. */
-export interface PageView {
-  file: string
-  view: ViewModule
-}
-
-export interface ComposedView {
-  access?: AccessRule
-  scope?: string
-  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
-  id: string
-  title?: string
-  route?: string
-  dimensions?: Record<string,string>
-  content: readonly import("@docs-sdk-dev/core").Content[]
-  view?: ViewModule
-}
 export interface DocsConfig {
   access?: AccessDefinition
   assetAccess?: Readonly<Record<string, AccessRule>>
-  views?: readonly (SourceView | ComposedView | PageView)[]
+  views?: readonly ProjectViewDefinition[]
+  connections?: readonly Connection[]
+  templates?: readonly import("@docs-sdk-dev/core").TemplateDefinition<any>[]
+  resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery
   context?: import("@docs-sdk-dev/core/context").ProjectContext
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
@@ -55,8 +67,20 @@ export interface DocsConfig {
   examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[]
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
-  packageIncludes?: Readonly<Record<string, { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }>>
-  modules?: readonly (ReturnType<typeof import("@docs-sdk-dev/core/authoring").workspace> | (import("@docs-sdk-dev/core/authoring").ModuleMount & { package: string; version: string; inventoryRevision: string }))[]
+  packageIncludes?: Readonly<
+    Record<
+      string,
+      { version: string; inventoryRevision: string; siteUrl?: string; facts?: readonly string[] }
+    >
+  >
+  modules?: readonly (
+    | ReturnType<typeof import("@docs-sdk-dev/core/authoring").workspace>
+    | (import("@docs-sdk-dev/core/authoring").ModuleMount & {
+        package: string
+        version: string
+        inventoryRevision: string
+      })
+  )[]
   /** Substitute a discovered template wherever the exact source and template ID are used. */
   templateReplacements?: readonly { source: string; id: string; use: string }[]
   module?: ModuleDefinition
@@ -66,9 +90,9 @@ export interface DocsConfig {
   relations?: readonly RelationContribution[]
   providers?: readonly ContentProvider[]
   /**
-   * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/pages`.
+   * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/`.
    */
-  pages?: readonly PageInput[];
+  pages?: readonly PageInput[]
   /** Match local project-relative paths; map changes their logical placement under the content root. */
   pageDiscovery?: {
     include?: readonly string[]
@@ -79,44 +103,65 @@ export interface DocsConfig {
    * Components MDX pages may use, made with defineComponent: literal props, a required Markdown projection that
    * Markdown, search and agents read, and an optional Solid module the site mounts in its place.
    */
-  components?: readonly ComponentDefinition<any>[];
+  components?: readonly ComponentDefinition<any>[]
   /**
    * A Standard Schema (Zod, Valibot, ArkType…) every page's frontmatter must match, or a function choosing one per page
    * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
    */
-  frontmatter?: FrontmatterSchema;
+  frontmatter?: FrontmatterSchema
+  /** Standard schemas selected explicitly by directory or page metadata. */
+  metadataSchemas?: Readonly<Record<string, FrontmatterSchema>>
   /** Severity overrides and reasoned exceptions for documentation contracts. */
-  contracts?: ContractConfig;
+  contracts?: ContractConfig
   /** Additional deterministic checks over the compiled graph. */
-  contractRules?: readonly Contract[];
+  contractRules?: readonly Contract[]
   /**
    * The deployed site. `title` names it in page titles, the header and llms.txt (default "Documentation"); with a
    * `url`, builds write sitemap.xml and canonical links with absolute page URLs.
    */
-  site?: { context?: import("@docs-sdk-dev/core/context").PublishedContext; theme?: ThemeConfig; url?: string; title?: string; searchCode?: "include" | "exclude"; labels?: Record<string, Record<string, string>>;
-    access?: AccessRule;
-    auth?: { login?: string; denied?: string; upgrade?: string; logout?: string; routes?: readonly string[] };
+  site?: {
+    context?: import("@docs-sdk-dev/core/context").PublishedContext
+    theme?: ThemeConfig
+    url?: string
+    title?: string
+    searchCode?: "include" | "exclude"
+    labels?: Record<string, Record<string, string>>
+    access?: AccessRule
+    auth?: {
+      login?: string
+      denied?: string
+      upgrade?: string
+      logout?: string
+      routes?: readonly string[]
+    }
     /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
-    editUrl?: string;
+    editUrl?: string
     /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
-    image?: string;
+    image?: string
     /**
      * `sidebar: "section"` lists only the current section in the sidebar, with other sections and folders off the
      * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `"auto"` switches from all to window above 100 navigation items. `titles` names
      * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
      */
-    outline?: import("@docs-sdk-dev/reader").OutlineView;
-    navigation?: { views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, LocalizedText> } };
+    outline?: import("@docs-sdk-dev/reader").OutlineView
+    navigation?: {
+      views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>
+      sidebar?: "all" | "section" | "window" | "auto"
+      titles?: Record<string, LocalizedText>
+    }
+  }
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
-  redirects?: readonly Redirect[];
+  redirects?: readonly Redirect[]
   /** Exact logical scope names (identity.scope), independent of navigation placement. */
-  scopes?: Readonly<Record<string, { dimensions: import("@docs-sdk-dev/reader").DimensionDefinitions }>>
+  scopes?: Readonly<
+    Record<string, { dimensions: import("@docs-sdk-dev/reader").DimensionDefinitions }>
+  >
   /**
    * Shared definitions, or the order edition URLs name dimensions in. Unlisted edition axes follow alphabetically.
    */
-  dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions;
+  dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions
   /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
-  editions?: EditionPolicy;
+  editions?: EditionPolicy
   /**
    * How edition URLs read. The default, `{ editions: "pairs" }`, names each dimension after the scope:
    * `/cli/version/v2/locale/fr/install/`. `{ editions: "values" }` leads with the values in `dimensions` order:
@@ -124,7 +169,7 @@ export interface DocsConfig {
    * leaves `editions.defaultVersion`/`defaultLocale` out of canonical URLs, and `redirectPairs: true` redirects the
    * pairs-style URLs after switching. Switching changes every edition URL; `docs impact` lists the old ones.
    */
-  urls?: UrlPolicy;
+  urls?: UrlPolicy
 }
 
 export type DocsConfigFactory = (inputs: {

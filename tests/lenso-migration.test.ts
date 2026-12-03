@@ -11,7 +11,9 @@ const run = promisify(execFile)
 const cli = resolve("packages/cli/dist/cli.js")
 const fixture = resolve("tests/fixtures/lenso-legacy")
 const command = async (root: string, ...args: string[]) =>
-  JSON.parse((await run(process.execPath, [cli, "--root", root, ...args], { maxBuffer: 8_000_000 })).stdout)
+  JSON.parse(
+    (await run(process.execPath, [cli, "--root", root, ...args], { maxBuffer: 8_000_000 })).stdout,
+  )
 
 test("a reviewed Lenso migration preserves four actual editions, heading fragments, locale text and upstream plugin locations", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-lenso-"))
@@ -22,7 +24,15 @@ test("a reviewed Lenso migration preserves four actual editions, heading fragmen
   await mkdir(join(legacy, "dist/_docs"), { recursive: true })
   await cp(join(legacy, "published-pages.json"), join(legacy, "dist/_docs/manifest.json"))
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  const options = ["migrate", "lenso", "legacy", "--scope", "examples/cli", "--source-base", "https://old.example.test"]
+  const options = [
+    "migrate",
+    "lenso",
+    "legacy",
+    "--scope",
+    "examples/cli",
+    "--source-base",
+    "https://old.example.test",
+  ]
   const preview = await command(root, ...options, "--preview")
   assert.equal(preview.summary.ready, 4)
   assert.deepEqual(preview.skipped, [])
@@ -31,7 +41,9 @@ test("a reviewed Lenso migration preserves four actual editions, heading fragmen
     [79, "openapi"],
   ] as const)
     assert.ok(
-      preview.diagnostics.some((d: { line: number; message: string }) => d.line === line && d.message.includes(label)),
+      preview.diagnostics.some(
+        (d: { line: number; message: string }) => d.line === line && d.message.includes(label),
+      ),
     )
   const pinned = ["--write", "--expected-plan", preview.planRevision]
   assert.equal((await command(root, ...options, ...pinned)).status, "applied")
@@ -43,7 +55,11 @@ test("a reviewed Lenso migration preserves four actual editions, heading fragmen
   const manifest = JSON.parse(await readFile(join(migrated, "dist/site/manifest.json"), "utf8"))
   for (const page of old.pages.filter((p: { id: string }) => p.id === "install")) {
     const doc = manifest.documents.find((p: { route: string }) => p.route === page.route)
-    assert.deepEqual(doc.identity, { id: "install", scope: "examples/cli", dimensions: page.dimensions })
+    assert.deepEqual(doc.identity, {
+      id: "install",
+      scope: "examples/cli",
+      dimensions: page.dimensions,
+    })
     const html = await readFile(join(migrated, "dist/site", page.route, "index.html"), "utf8")
     assert.ok(html.includes(page.title) && html.includes('id="' + page.headings[0].id + '"'))
     assert.ok(html.includes("https://old.example.test/reference/variants/"))
@@ -83,9 +99,18 @@ test("a literal legacy collection stays editable through one SDK template and un
     ["en", "The content."],
   ])
     assert.ok(
-      (await readFile(join(dest, "dist/site/guides/locale/" + locale + "/start/index.html"), "utf8")).includes(body!),
+      (
+        await readFile(
+          join(dest, "dist/site/guides/locale/" + locale + "/start/index.html"),
+          "utf8",
+        )
+      ).includes(body!),
     )
-  assert.equal((await readFile(join(dest, "docs.config.ts"), "utf8")).match(/template: defineTemplate/g)?.length, 1)
+  assert.equal(
+    (await readFile(join(dest, "docs.config.ts"), "utf8")).match(/template: defineTemplate/g)
+      ?.length,
+    1,
+  )
   assert.equal(await readFile(join(root, "docs.config.ts"), "utf8"), config)
   await assert.rejects(prepareLensoMigration(root, { target: "../other" }), /local Lenso checkout/)
 })

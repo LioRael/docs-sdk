@@ -15,16 +15,16 @@ When only a Reader or Framework package is installed, use its public exports and
 
 ## Choose the smallest change
 
-| Requested result | Start here |
-| --- | --- |
-| Static or server-rendered Docs Site, or a handbook beside an existing app | [Set up a project](references/setup.md) |
-| Write a page, repair a link, add an edition or change appearance | [Maintain a site](references/site.md) |
+| Requested result                                                                        | Start here                                              |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Static or server-rendered Docs Site, or a handbook beside an existing app               | [Set up a project](references/setup.md)                 |
+| Write a page, repair a link, add an edition or change appearance                        | [Maintain a site](references/site.md)                   |
 | Render documentation in a host, read published data or resolve dependency documentation | [Integrate a host or Reader](references/integration.md) |
-| Protect content or reuse host sessions | [Configure access control](references/access.md) |
-| Bring in external records, generate references or share an extension | [Connect and extend](references/extension.md) |
-| Move a site from another documentation system | [Review a migration](references/migrate.md) |
+| Protect content or reuse host sessions                                                  | [Configure access control](references/access.md)        |
+| Bring in external records, generate references or share an extension                    | [Connect and extend](references/extension.md)           |
+| Move a site from another documentation system                                           | [Review a migration](references/migrate.md)             |
 
-Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source before changing a generated page.
+Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source with `docs explain TARGET` before changing a generated page. For moves, renames, and safe link repairs, read the preview and pass its review to apply when authorized.
 
 ## Verify the result
 

@@ -1,24 +1,56 @@
-import {expect, test} from "@playwright/test"
-import {createElement} from "react"
-import {renderToString} from "react-dom/server"
-import {mkdir, mkdtemp, rm, writeFile} from "node:fs/promises"
-import {resolve} from "node:path"
-import {createServer} from "vite"
+import { expect, test } from "@playwright/test"
+import { createElement } from "react"
+import { renderToString } from "react-dom/server"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { createServer } from "vite"
 
-test("independent host hydrates genuine React SSR, keeps snapshots on the mount path and cancels async manual islands", async ({page}) => {
-  await mkdir(".docs-sdk", {recursive:true})
+test("independent host hydrates genuine React SSR, keeps snapshots on the mount path and cancels async manual islands", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/island-host-"))
-  const server = await createServer({root, configFile:false, server:{host:"127.0.0.1", port:0}, logLevel:"error"})
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
     const ssr = renderToString(createElement("button", null, "React 0"))
-    const island = (id: string, component: string, mode: string, html: string) => '<section id="' + id + '" data-docs-island data-docs-component="' + component + '" data-docs-activation="' + mode + '">' + html + '</section>'
-    await writeFile(resolve(root, "index.html"), '<!doctype html><title>Embedded gallery</title>' +
-      island("actual", "React", "manual", '<div data-ssr="react" data-revision="current">' + ssr + '</div>') +
-      island("stale", "React", "manual", '<div data-ssr="react" data-revision="older">' + ssr + '</div>') +
-      island("snapshot", "React", "manual", '<div data-ssr="vue">Portable snapshot</div>') +
-      island("never", "Never", "never", "Permanent fallback") + island("late", "Late", "manual", "Late fallback") +
-      '<button id="open">Activate</button><button id="later">Start delayed mount</button><button id="cancel">Cancel</button><script type="module" src="/host.js"></script>')
-    await writeFile(resolve(root,"host.js"), `
+    const island = (id: string, component: string, mode: string, html: string) =>
+      '<section id="' +
+      id +
+      '" data-docs-island data-docs-component="' +
+      component +
+      '" data-docs-activation="' +
+      mode +
+      '">' +
+      html +
+      "</section>"
+    await writeFile(
+      resolve(root, "index.html"),
+      "<!doctype html><title>Embedded gallery</title>" +
+        island(
+          "actual",
+          "React",
+          "manual",
+          '<div data-ssr="react" data-revision="current">' + ssr + "</div>",
+        ) +
+        island(
+          "stale",
+          "React",
+          "manual",
+          '<div data-ssr="react" data-revision="older">' + ssr + "</div>",
+        ) +
+        island("snapshot", "React", "manual", '<div data-ssr="vue">Portable snapshot</div>') +
+        island("never", "Never", "never", "Permanent fallback") +
+        island("late", "Late", "manual", "Late fallback") +
+        '<button id="open">Activate</button><button id="later">Start delayed mount</button><button id="cancel">Cancel</button><script type="module" src="/host.js"></script>',
+    )
+    await writeFile(
+      resolve(root, "host.js"),
+      `
       import {createElement, useState} from "react"
       import {createRoot, hydrateRoot} from "react-dom/client"
       import {mountContentIslands} from "@docs-sdk-dev/solid/islands"
@@ -46,7 +78,8 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
       document.querySelector("#later").onclick = () => controls.activate(document.querySelector("#late"))
       document.querySelector("#cancel").onclick = () => {controller.abort(); window.finish()}
       window.ready=true
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     await page.waitForFunction(() => (window as any).ready)
@@ -54,10 +87,18 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     await page.locator("#actual").hover()
     await expect.poll(() => page.evaluate(() => (window as any).requests)).toBe(1)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
-    await page.getByText("Activate", {exact:true}).click()
+    await page.getByText("Activate", { exact: true }).click()
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(3)
-    expect(await page.evaluate(() => document.querySelector("#actual button") === (window as any).original)).toBe(true)
-    expect(await page.evaluate(() => document.querySelector("#stale button") === (window as any).originalStale)).toBe(false)
+    expect(
+      await page.evaluate(
+        () => document.querySelector("#actual button") === (window as any).original,
+      ),
+    ).toBe(true)
+    expect(
+      await page.evaluate(
+        () => document.querySelector("#stale button") === (window as any).originalStale,
+      ),
+    ).toBe(false)
     expect(await page.evaluate(() => (window as any).shadow)).toBe(true)
     await page.locator("#actual button").click()
     await expect(page.locator("#actual button")).toHaveText("React 1")
@@ -72,5 +113,8 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
     await expect(page.locator("#late")).toHaveText("Late fallback")
     await expect(page.locator("#never")).toHaveText("Permanent fallback")
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
-  } finally {await server.close(); await rm(root,{recursive:true,force:true})}
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
 })

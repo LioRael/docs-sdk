@@ -1,20 +1,23 @@
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 import { sharedPageContext, type Manifest } from "@docs-sdk-dev/core/document-reader"
 
-export let scoped: Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
+export let scoped:
+  Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
 export async function loadDimensions() {
-  if (document.querySelector("[data-docs-dimensions]")) scoped = await (await import("./scoped-context.ts")).loadScopedContext()
+  if (document.querySelector("[data-docs-dimensions]"))
+    scoped = await (await import("./scoped-context.ts")).loadScopedContext()
 }
 
 export const managerChange = "docs-package-manager-change"
 
 function edition(page: Document) {
   const value = page.querySelector<HTMLElement>("[data-docs-edition]")?.dataset.docsEdition
-  return value ? JSON.parse(value) as Record<string, string> : {}
+  return value ? (JSON.parse(value) as Record<string, string>) : {}
 }
 
 function policy(): Manifest["preferences"] {
-  const raw = document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
+  const raw =
+    document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
   return raw ? JSON.parse(raw) : undefined
 }
 
@@ -22,7 +25,11 @@ export function pageContext(url = new URL(location.href)) {
   const current = scoped?.current(url)
   if (current) {
     const manager = url.searchParams.get("pm")
-    return {...(manager && ["npm", "pnpm", "yarn", "bun"].includes(manager) && {packageManager:manager}), ...current.state.resolved}
+    return {
+      ...(manager &&
+        ["npm", "pnpm", "yarn", "bun"].includes(manager) && { packageManager: manager }),
+      ...current.state.resolved,
+    }
   }
   const choices = policy()
   const params = new URLSearchParams(url.searchParams)
@@ -49,15 +56,19 @@ export function pageContext(url = new URL(location.href)) {
 }
 
 export function supportedChoice(name: string, value: string) {
-  if (scoped?.current()?.state.definitions.some(axis => axis.name === name)) return scoped.choices(name).some(item => item.value === value && item.available)
+  if (scoped?.current()?.state.definitions.some((axis) => axis.name === name))
+    return scoped.choices(name).some((item) => item.value === value && item.available)
   const fixed = edition(document)[name]
   if (fixed) return value === fixed
   const choices = policy()?.[name]?.values
-  return choices ? choices.includes(value) : name === "packageManager" && ["npm", "pnpm", "yarn", "bun"].includes(value)
+  return choices
+    ? choices.includes(value)
+    : name === "packageManager" && ["npm", "pnpm", "yarn", "bun"].includes(value)
 }
 
 export function selectChoice(name: string, value: string) {
-  if (scoped?.current()?.state.definitions.some(axis => axis.name === name)) return scoped.choose(name, value)
+  if (scoped?.current()?.state.definitions.some((axis) => axis.name === name))
+    return scoped.choose(name, value)
   if (!supportedChoice(name, value) || pageContext()[name] === value) return
   const url = new URL(location.href)
   url.searchParams.set(contextParameter(name), value)
@@ -76,7 +87,11 @@ export function withPageContext(href: string, context?: Record<string, string>) 
   if (!Object.keys(context).length) return href
   const url = new URL(href, location.href)
   const root = document.documentElement.dataset.docsRoot ?? "/"
-  if (url.origin === location.origin && url.pathname.startsWith(root) && url.pathname.endsWith("/")) {
+  if (
+    url.origin === location.origin &&
+    url.pathname.startsWith(root) &&
+    url.pathname.endsWith("/")
+  ) {
     for (const [dimension, value] of Object.entries(context)) {
       const key = contextParameter(dimension)
       if (!url.searchParams.has(key)) url.searchParams.set(key, value)
@@ -87,6 +102,7 @@ export function withPageContext(href: string, context?: Record<string, string>) 
 
 export function canonicalContextUrl(url: URL, page: Document) {
   if (scoped) return url
-  for (const dimension of Object.keys(edition(page))) url.searchParams.delete(contextParameter(dimension))
+  for (const dimension of Object.keys(edition(page)))
+    url.searchParams.delete(contextParameter(dimension))
   return url
 }

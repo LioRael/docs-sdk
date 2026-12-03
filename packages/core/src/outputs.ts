@@ -17,35 +17,58 @@ export function cloneCompiledDocument(document: Document): Document {
   }
   return copy
 }
-function publishedHeadings(section: Section, projectMarkdown: (markdown: string) => string, locate: typeof headingPositions) {
-  const headings = section.artifacts.flatMap(artifact => artifact.headings ?? [])
+function publishedHeadings(
+  section: Section,
+  projectMarkdown: (markdown: string) => string,
+  locate: typeof headingPositions,
+) {
+  const headings = section.artifacts.flatMap((artifact) => artifact.headings ?? [])
   if (!headings.length) return {}
   const indexes: number[] = []
   let count = 0
   for (const artifact of section.artifacts) {
     const locations = artifact.headingIndexes
-    for (const index of locations?.indexes ?? artifact.headings?.keys() ?? []) indexes.push(count + index)
+    for (const index of locations?.indexes ?? artifact.headings?.keys() ?? [])
+      indexes.push(count + index)
     count += locations?.count ?? artifact.headings?.length ?? 0
   }
-  const headingIndexes = section.artifacts.some(artifact => artifact.headingIndexes) ? { count, indexes } : undefined
+  const headingIndexes = section.artifacts.some((artifact) => artifact.headingIndexes)
+    ? { count, indexes }
+    : undefined
   const markdown = projectMarkdown(sectionMarkdown(section))
-  const original = section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
+  const original =
+    section.artifacts.length === 1 && !section.title ? section.artifacts[0]!.headings : undefined
   const projection = original && projectedHeadings.get(original)
-  return { headings, ...(headingIndexes && { headingIndexes }),
-    headingRanges: headingRanges(markdown, { title: section.title, headings, headingIndexes },
-      projection?.text === markdown ? () => projection.positions : locate) }
+  return {
+    headings,
+    ...(headingIndexes && { headingIndexes }),
+    headingRanges: headingRanges(
+      markdown,
+      { title: section.title, headings, headingIndexes },
+      projection?.text === markdown ? () => projection.positions : locate,
+    ),
+  }
 }
 function publishedOutline(section: Section, projectMarkdown: (text: string) => string) {
-  if (!section.artifacts.some(artifact => artifact.outline?.length)) return undefined
+  if (!section.artifacts.some((artifact) => artifact.outline?.length)) return undefined
   const outline: OutlineContribution[] = []
   const outlineRanges: [string, readonly [number, number]][] = []
   let priorHeadings = 0
   const source = sectionMarkdown(section)
-  let offset = source.length - section.artifacts.reduce((length, artifact) => length + artifact.markdown.length + 2, 0) + 1
-  const projected = section.artifacts.some(artifact => artifact.outlineRanges?.length) ? projectMarkdown(source) : source
+  let offset =
+    source.length -
+    section.artifacts.reduce((length, artifact) => length + artifact.markdown.length + 2, 0) +
+    1
+  const projected = section.artifacts.some((artifact) => artifact.outlineRanges?.length)
+    ? projectMarkdown(source)
+    : source
   for (const artifact of section.artifacts) {
-    for (const item of artifact.outline ?? []) outline.push(item.position
-      ? { ...item, position: { ...item.position, index: priorHeadings + item.position.index } } : item)
+    for (const item of artifact.outline ?? [])
+      outline.push(
+        item.position
+          ? { ...item, position: { ...item.position, index: priorHeadings + item.position.index } }
+          : item,
+      )
     for (const [anchor, [from, through]] of artifact.outlineRanges ?? []) {
       const start = offset + from
       const end = offset + through
@@ -54,21 +77,32 @@ function publishedOutline(section: Section, projectMarkdown: (text: string) => s
         const before = projectMarkdown(source.slice(0, start))
         const after = projectMarkdown(source.slice(0, end))
         if (!after.startsWith(before) || !projected.startsWith(after))
-          throw new DocsError("DOCS_OUTLINE_INVALID", "The publication transform changes an outline block boundary.", { section: section.id, field: anchor })
+          throw new DocsError(
+            "DOCS_OUTLINE_INVALID",
+            "The publication transform changes an outline block boundary.",
+            { section: section.id, field: anchor },
+          )
         outlineRanges.push([anchor, [before.length, after.length]])
       }
     }
     priorHeadings += artifact.headings?.length ?? 0
     offset += artifact.markdown.length + 2
   }
-  return { outline, ...(outlineRanges.length && { outlineRanges: Object.fromEntries(outlineRanges) }) }
+  return {
+    outline,
+    ...(outlineRanges.length && { outlineRanges: Object.fromEntries(outlineRanges) }),
+  }
 }
 /** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
 export function createManifestBuilder() {
   let previous = new Map<string, ReturnType<typeof headingPositions>>()
-  return (documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string) => {
+  return (
+    documents: Document[],
+    buildRevision: string,
+    projectMarkdown?: (text: string) => string,
+  ) => {
     const current = new Map<string, ReturnType<typeof headingPositions>>()
-    const manifest = assembleManifest(documents, buildRevision, projectMarkdown, text => {
+    const manifest = assembleManifest(documents, buildRevision, projectMarkdown, (text) => {
       const positions = current.get(text) ?? previous.get(text) ?? headingPositions(text)
       current.set(text, positions)
       return positions
@@ -77,42 +111,83 @@ export function createManifestBuilder() {
     return manifest
   }
 }
-export function createManifest(documents: Document[], buildRevision: string, projectMarkdown?: (text: string) => string): Manifest {
+export function createManifest(
+  documents: Document[],
+  buildRevision: string,
+  projectMarkdown?: (text: string) => string,
+): Manifest {
   return assembleManifest(documents, buildRevision, projectMarkdown, headingPositions)
 }
-function assembleManifest(documents: Document[], buildRevision: string, projectMarkdown = (text: string) => text, locate: typeof headingPositions): Manifest {
-  const dimensionDeclarations = documents.flatMap(document => document.dimensionDeclarations ?? [])
-  return { schemaVersion: 1, buildRevision, ...(dimensionDeclarations.length && {dimensionDeclarations}), documents: documents.map(document => {
-    if (document.sections.some(section => section.artifacts.some(artifact => artifact.outline?.length))) semanticOutline(document)
-    const base = `content${document.route}`
-    return {
-      key: document.key, identity: document.identity, route: document.route, title: document.title,
-      ...(document.description ? { description: document.description } : {}), ...(document.meta ? { meta: document.meta } : {}), mode: document.mode, ...(document.origin && { origin: document.origin }),
-      template: document.template, provenance: document.provenance, markdown: `${base}index.md`,
-      sections: document.sections.map(section => ({
-        id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
-        provenance: section.artifacts.flatMap(artifact => artifact.provenance),
-        ...publishedOutline(section, projectMarkdown),
-        ...publishedHeadings(section, projectMarkdown, locate),
-      })),
-      ...(() => {
-        const losses = document.sections.flatMap(section => section.artifacts.flatMap(artifact =>
-          (artifact.losses ?? []).map(loss => ({ ...loss, section: section.id }))))
-        return losses.length ? { losses } : {}
-      })(),
-    }
-  }) }
+function assembleManifest(
+  documents: Document[],
+  buildRevision: string,
+  projectMarkdown = (text: string) => text,
+  locate: typeof headingPositions,
+): Manifest {
+  const dimensionDeclarations = documents.flatMap(
+    (document) => document.dimensionDeclarations ?? [],
+  )
+  return {
+    schemaVersion: 1,
+    buildRevision,
+    ...(dimensionDeclarations.length && { dimensionDeclarations }),
+    documents: documents.map((document) => {
+      if (
+        document.sections.some((section) =>
+          section.artifacts.some((artifact) => artifact.outline?.length),
+        )
+      )
+        semanticOutline(document)
+      const base = `content${document.route}`
+      return {
+        key: document.key,
+        identity: document.identity,
+        route: document.route,
+        title: document.title,
+        ...(document.navigationHidden && { navigationHidden: true }),
+        ...(document.description ? { description: document.description } : {}),
+        ...(document.meta ? { meta: document.meta } : {}),
+        mode: document.mode,
+        ...(document.origin && { origin: document.origin }),
+        template: document.template,
+        provenance: document.provenance,
+        markdown: `${base}index.md`,
+        sections: document.sections.map((section) => ({
+          id: section.id,
+          title: section.title,
+          markdown: `${base}sections/${section.id}.md`,
+          provenance: section.artifacts.flatMap((artifact) => artifact.provenance),
+          ...publishedOutline(section, projectMarkdown),
+          ...publishedHeadings(section, projectMarkdown, locate),
+        })),
+        ...(() => {
+          const losses = document.sections.flatMap((section) =>
+            section.artifacts.flatMap((artifact) =>
+              (artifact.losses ?? []).map((loss) => ({ ...loss, section: section.id })),
+            ),
+          )
+          return losses.length ? { losses } : {}
+        })(),
+      }
+    }),
+  }
 }
 
 /** A URL the site used to serve, and where it now lives: a page route (optionally with a fragment) or an absolute URL. */
-export interface Redirect { from: string; to: string }
+export interface Redirect {
+  from: string
+  to: string
+}
 
 /**
  * Validate redirects against the routes a build publishes and normalize `from` to the trailing-slash form routes use.
  * A redirect may not shadow a page, repeat a `from`, or point at a route the build does not publish: each of those
  * would serve a page that does not exist or hide one that does.
  */
-export function resolveRedirects(redirects: readonly Redirect[], routes: Iterable<string>): Redirect[] {
+export function resolveRedirects(
+  redirects: readonly Redirect[],
+  routes: Iterable<string>,
+): Redirect[] {
   const published = new Set(routes)
   const seen = new Set<string>()
   const invalid = (index: number, message: string): never => {
@@ -120,26 +195,48 @@ export function resolveRedirects(redirects: readonly Redirect[], routes: Iterabl
   }
   const resolved = redirects.map((redirect, index) => {
     const { from, to } = redirect ?? {}
-    if (typeof from !== "string" || !/^\/[^?#\s]*$/.test(from) || from === "/" || from.includes("//")
-      || from.split("/").some(part => part === "." || part === ".."))
-      invalid(index, `Redirect from ${JSON.stringify(from)} must be a site path such as /docs/old/, without a query or fragment.`)
+    if (
+      typeof from !== "string" ||
+      !/^\/[^?#\s]*$/.test(from) ||
+      from === "/" ||
+      from.includes("//") ||
+      from.split("/").some((part) => part === "." || part === "..")
+    )
+      invalid(
+        index,
+        `Redirect from ${JSON.stringify(from)} must be a site path such as /docs/old/, without a query or fragment.`,
+      )
     const path = from.endsWith("/") ? from : `${from}/`
-    if (published.has(path)) invalid(index, `Redirect from ${path} would hide the page published there.`)
+    if (published.has(path))
+      invalid(index, `Redirect from ${path} would hide the page published there.`)
     if (seen.has(path)) invalid(index, `Two redirects start from ${path}.`)
     seen.add(path)
     if (typeof to !== "string") invalid(index, `Redirect from ${path} needs a target.`)
     if (/^https?:\/\//.test(to)) {
-      try { new URL(to) } catch { invalid(index, `Redirect target ${to} is not a valid URL.`) }
+      try {
+        new URL(to)
+      } catch {
+        invalid(index, `Redirect target ${to} is not a valid URL.`)
+      }
     } else if (!published.has(to.split(/[?#]/, 1)[0]!))
-      invalid(index, `Redirect from ${path} points at ${to}, which this build does not publish. Use a page route such as /guide/getting-started/.`)
+      invalid(
+        index,
+        `Redirect from ${path} points at ${to}, which this build does not publish. Use a page route such as /guide/getting-started/.`,
+      )
     return { from: path, to }
   })
-  return resolved.sort((left, right) => left.from < right.from ? -1 : left.from > right.from ? 1 : 0)
+  return resolved.sort((left, right) =>
+    left.from < right.from ? -1 : left.from > right.from ? 1 : 0,
+  )
 }
 
 /** A static redirect page: works on any static host, keeps a plain link for clients that ignore refresh, is not indexed. */
 export function redirectHtml(to: string) {
-  const href = to.replaceAll("&", "&amp;").replaceAll("\"", "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  const href = to
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -160,41 +257,85 @@ ${to.startsWith("/") && !to.startsWith("//") && !to.includes("#") ? '<script>if 
  * ordinary file and keep using the static pages.
  */
 export function hostRedirects(redirects: readonly Redirect[]) {
-  return redirects.flatMap(redirect => [`${redirect.from} ${redirect.to} 301`, `${redirect.from.slice(0, -1)} ${redirect.to} 301`])
-    .join("\n") + "\n"
+  return (
+    redirects
+      .flatMap((redirect) => [
+        `${redirect.from} ${redirect.to} 301`,
+        `${redirect.from.slice(0, -1)} ${redirect.to} 301`,
+      ])
+      .join("\n") + "\n"
+  )
 }
 
 /** URLs a previous build served, as a page or a redirect, that the next one serves as neither. */
-export function removedRoutes(before: Pick<Manifest, "documents" | "redirects" | "basePath">,
-  after: { routes: Iterable<string>; redirects?: readonly Redirect[]; basePath?: string }) {
-  const publicRoutes = (routes: Iterable<string>, redirects: readonly Redirect[] = [], basePath = "") =>
-    [...routes, ...redirects.map(redirect => redirect.from)].map(route => basePath + route)
+export function removedRoutes(
+  before: Pick<Manifest, "documents" | "redirects" | "basePath">,
+  after: { routes: Iterable<string>; redirects?: readonly Redirect[]; basePath?: string },
+) {
+  const publicRoutes = (
+    routes: Iterable<string>,
+    redirects: readonly Redirect[] = [],
+    basePath = "",
+  ) => [...routes, ...redirects.map((redirect) => redirect.from)].map((route) => basePath + route)
   const served = new Set(publicRoutes(after.routes, after.redirects, after.basePath))
-  return [...new Set(publicRoutes(before.documents.map(document => document.route), before.redirects, before.basePath))]
-    .filter(route => !served.has(route)).sort()
+  return [
+    ...new Set(
+      publicRoutes(
+        before.documents.map((document) => document.route),
+        before.redirects,
+        before.basePath,
+      ),
+    ),
+  ]
+    .filter((route) => !served.has(route))
+    .sort()
 }
 
-export interface BrokenLink { url: string; document: string; section?: string; source: string; line?: number; reason: "page" | "file" | "fragment" }
+export interface BrokenLink {
+  url: string
+  document: string
+  section?: string
+  source: string
+  line?: number
+  reason: "page" | "file" | "fragment"
+}
 
 /** Decode a URL part, or undefined when its percent-escapes are malformed (such a link cannot resolve to anything). */
-const decode = (text: string, whole: (text: string) => string) => { try { return whole(text) } catch { return undefined } }
+const decode = (text: string, whole: (text: string) => string) => {
+  try {
+    return whole(text)
+  } catch {
+    return undefined
+  }
+}
 
-const artifactAnchors = (artifact: Document["sections"][number]["artifacts"][number]) =>
-  [...(artifact.headings ?? []).map(heading => heading.id), ...(artifact.anchors ?? [])]
+const artifactAnchors = (artifact: Document["sections"][number]["artifacts"][number]) => [
+  ...(artifact.headings ?? []).map((heading) => heading.id),
+  ...(artifact.anchors ?? []),
+]
 
 /** Every anchor a page has: its sections, headings and authored component anchors. */
-export const pageAnchors = (document: Document) =>
-  [...document.sections.map(section => section.id), ...document.sections.flatMap(section => section.artifacts.flatMap(artifactAnchors))]
+export const pageAnchors = (document: Document) => [
+  ...document.sections.map((section) => section.id),
+  ...document.sections.flatMap((section) => section.artifacts.flatMap(artifactAnchors)),
+]
 
 /** Anchors that appear more than once on a page, such as a heading whose slug equals a section ID. Links to them are ambiguous. */
 export function duplicateAnchors(documents: readonly Document[]) {
-  return documents.flatMap(document => {
-    const seen = new Set(document.sections.map(section => section.id))
+  return documents.flatMap((document) => {
+    const seen = new Set(document.sections.map((section) => section.id))
     const duplicates: { document: string; anchor: string; source: string }[] = []
-    for (const section of document.sections) for (const artifact of section.artifacts) for (const anchor of artifactAnchors(artifact)) {
-      if (seen.has(anchor)) duplicates.push({ document: document.key, anchor, source: artifact.provenance[0]?.source ?? document.key })
-      seen.add(anchor)
-    }
+    for (const section of document.sections)
+      for (const artifact of section.artifacts)
+        for (const anchor of artifactAnchors(artifact)) {
+          if (seen.has(anchor))
+            duplicates.push({
+              document: document.key,
+              anchor,
+              source: artifact.provenance[0]?.source ?? document.key,
+            })
+          seen.add(anchor)
+        }
     return duplicates
   })
 }
@@ -207,57 +348,115 @@ export function duplicateAnchors(documents: readonly Document[]) {
  * link to a page (or on a same-page `#link`) must name one of its section or heading anchors; fragments through a
  * redirect are not checked, since the redirect may be to another site. Queries are ignored.
  */
-export function brokenLinks(documents: readonly Document[], redirects: readonly Redirect[] = [], files?: ReadonlySet<string>, generatedAssets?: ReadonlySet<string>,
-  { checkImages = true, check }: { checkImages?: boolean; /** Read only these documents' links; all documents still count as targets. */ check?: (document: Document) => boolean } = {}): BrokenLink[] {
-  const anchors = new Map(documents.map(document => [document.route, new Set(pageAnchors(document))]))
+export function brokenLinks(
+  documents: readonly Document[],
+  redirects: readonly Redirect[] = [],
+  files?: ReadonlySet<string>,
+  generatedAssets?: ReadonlySet<string>,
+  {
+    checkImages = true,
+    check,
+  }: {
+    checkImages?: boolean
+    /** Read only these documents' links; all documents still count as targets. */ check?: (
+      document: Document,
+    ) => boolean
+  } = {},
+): BrokenLink[] {
+  const anchors = new Map(
+    documents.map((document) => [document.route, new Set(pageAnchors(document))]),
+  )
   if (documents[0]) anchors.set("/", anchors.get(documents[0].route)!)
-  const pages = new Set([...anchors.keys(), ...redirects.map(redirect => redirect.from)])
-  const markdown = new Set(documents.flatMap(document => [`/content${document.route}index.md`,
-    ...document.sections.map(section => `/content${document.route}sections/${section.id}.md`)]))
+  const pages = new Set([...anchors.keys(), ...redirects.map((redirect) => redirect.from)])
+  const markdown = new Set(
+    documents.flatMap((document) => [
+      `/content${document.route}index.md`,
+      ...document.sections.map((section) => `/content${document.route}sections/${section.id}.md`),
+    ]),
+  )
   const broken: BrokenLink[] = []
-  for (const document of documents) for (const section of check && !check(document) ? [] : document.sections) for (const artifact of section.artifacts) {
-    const links = [...artifact.links ?? []]
-    // Generated HTML can contribute an anchor without a Markdown source token.
-    const known = new Set(links.map(link => link.url))
-    for (const match of artifact.html.matchAll(/<a\b[^>]* href="(\/(?!\/)[^"]*|#[^"]*)"/g)) {
-      const url = match[1]!.replaceAll("&amp;", "&")
-      if (!known.has(url)) { links.push({ url }); known.add(url) }
-    }
-    for (const link of links) {
-      if (link.image || link.media) {
-        if (!files || !checkImages) continue
-        const routes = document === documents[0] && !link.url.startsWith("/") ? [document.route, "/"] : [document.route]
-        const missing = routes.some(route => {
-          const base = new URL(route, "https://docs.invalid")
-          const target = URL.parse(link.url, base)
-          if (target && target.origin !== base.origin) return false
-          const path = target && !/%(?:2f|5c)/i.test(target.pathname) ? decode(target.pathname, decodeURIComponent) : undefined
-          return !path || !files.has(path) && !(generatedAssets?.has(path) ?? path.startsWith("/assets/"))
-        })
-        if (missing)
-          broken.push({ url: link.url, document: document.key, section: section.id, source: artifact.provenance[0]?.source ?? document.key,
-            ...(link.line === undefined ? {} : { line: link.line }), reason: "file" })
-        continue
+  for (const document of documents)
+    for (const section of check && !check(document) ? [] : document.sections)
+      for (const artifact of section.artifacts) {
+        const links = [...(artifact.links ?? [])]
+        // Generated HTML can contribute an anchor without a Markdown source token.
+        const known = new Set(links.map((link) => link.url))
+        for (const match of artifact.html.matchAll(/<a\b[^>]* href="(\/(?!\/)[^"]*|#[^"]*)"/g)) {
+          const url = match[1]!.replaceAll("&amp;", "&")
+          if (!known.has(url)) {
+            links.push({ url })
+            known.add(url)
+          }
+        }
+        for (const link of links) {
+          if (link.image || link.media) {
+            if (!files || !checkImages) continue
+            const routes =
+              document === documents[0] && !link.url.startsWith("/")
+                ? [document.route, "/"]
+                : [document.route]
+            const missing = routes.some((route) => {
+              const base = new URL(route, "https://docs.invalid")
+              const target = URL.parse(link.url, base)
+              if (target && target.origin !== base.origin) return false
+              const path =
+                target && !/%(?:2f|5c)/i.test(target.pathname)
+                  ? decode(target.pathname, decodeURIComponent)
+                  : undefined
+              return (
+                !path ||
+                (!files.has(path) && !(generatedAssets?.has(path) ?? path.startsWith("/assets/")))
+              )
+            })
+            if (missing)
+              broken.push({
+                url: link.url,
+                document: document.key,
+                section: section.id,
+                source: artifact.provenance[0]?.source ?? document.key,
+                ...(link.line === undefined ? {} : { line: link.line }),
+                reason: "file",
+              })
+            continue
+          }
+          const hash = link.url.indexOf("#")
+          const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
+          const rawPath = link.url.split(/[?#]/, 1)[0]!
+          const decoded = decode(rawPath, decodeURI)
+          let path = decoded === "" ? document.route : (decoded ?? "")
+          const last = path.slice(path.lastIndexOf("/") + 1)
+          let reason: BrokenLink["reason"] | undefined
+          if (decoded === undefined) reason = "page"
+          else if (fragment === undefined) reason = "fragment"
+          else if (
+            files &&
+            rawPath.startsWith("/") &&
+            !/%(?:2f|5c)/i.test(rawPath) &&
+            files.has(
+              decode(
+                URL.parse(rawPath, "https://docs.invalid")?.pathname ?? "",
+                decodeURIComponent,
+              ) ?? "",
+            )
+          )
+            continue
+          else if (path.endsWith("/") || !last.includes(".")) {
+            if (!path.endsWith("/")) path += "/"
+            if (!pages.has(path)) reason = "page"
+            else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment))
+              reason = "fragment"
+          } else if (path.startsWith("/content/") && !markdown.has(path)) reason = "file"
+          if (reason)
+            broken.push({
+              url: link.url,
+              document: document.key,
+              section: section.id,
+              source: artifact.provenance[0]?.source ?? document.key,
+              ...(link.line === undefined ? {} : { line: link.line }),
+              reason,
+            })
+        }
       }
-      const hash = link.url.indexOf("#")
-      const fragment = hash === -1 ? "" : decode(link.url.slice(hash + 1), decodeURIComponent)
-      const rawPath = link.url.split(/[?#]/, 1)[0]!
-      const decoded = decode(rawPath, decodeURI)
-      let path = decoded === "" ? document.route : decoded ?? ""
-      const last = path.slice(path.lastIndexOf("/") + 1)
-      let reason: BrokenLink["reason"] | undefined
-      if (decoded === undefined) reason = "page"
-      else if (fragment === undefined) reason = "fragment"
-      else if (files && rawPath.startsWith("/") && !/%(?:2f|5c)/i.test(rawPath) && files.has(decode(URL.parse(rawPath, "https://docs.invalid")?.pathname ?? "", decodeURIComponent) ?? "")) continue
-      else if (path.endsWith("/") || !last.includes(".")) {
-        if (!path.endsWith("/")) path += "/"
-        if (!pages.has(path)) reason = "page"
-        else if (fragment && anchors.get(path) && !anchors.get(path)!.has(fragment)) reason = "fragment"
-      } else if (path.startsWith("/content/") && !markdown.has(path)) reason = "file"
-      if (reason) broken.push({ url: link.url, document: document.key, section: section.id, source: artifact.provenance[0]?.source ?? document.key,
-        ...(link.line === undefined ? {} : { line: link.line }), reason })
-    }
-  }
   return broken
 }
 
@@ -266,19 +465,34 @@ export function brokenLinks(documents: readonly Document[], redirects: readonly 
  * its edition when it has one and its description when it has one, so an agent can choose what to read. `titles`
  * names scopes as the site's navigation does.
  */
-export function llmsText(manifest: Pick<Manifest, "documents">, title: string, titles?: Readonly<Record<string, string>>, full?: string) {
+export function llmsText(
+  manifest: Pick<Manifest, "documents">,
+  title: string,
+  titles?: Readonly<Record<string, string>>,
+  full?: string,
+) {
   const text = (value: string) => value.replace(/[[\]\n]/g, " ")
   const scopes = new Map<string, string[]>()
   for (const document of manifest.documents) {
     const edition = editionLabel(document.identity.dimensions)
-    const line = `- [${text(document.title)}](/${document.markdown})${edition ? ` (${edition})` : ""}`
-      + (document.description ? `: ${text(document.description)}` : "")
+    const line =
+      `- [${text(document.title)}](/${document.markdown})${edition ? ` (${edition})` : ""}` +
+      (document.description ? `: ${text(document.description)}` : "")
     const lines = scopes.get(document.identity.scope)
     if (lines) lines.push(line)
     else scopes.set(document.identity.scope, [line])
   }
-  return [`# ${title}`, "", ...(full ? [`> Every page in one file: [llms-full.txt](${full})`, ""] : []),
-    ...[...scopes].flatMap(([scope, lines]) => [`## ${titles?.[scope] ?? scopeLabel(scope)}`, "", ...lines, ""])].join("\n")
+  return [
+    `# ${title}`,
+    "",
+    ...(full ? [`> Every page in one file: [llms-full.txt](${full})`, ""] : []),
+    ...[...scopes].flatMap(([scope, lines]) => [
+      `## ${titles?.[scope] ?? scopeLabel(scope)}`,
+      "",
+      ...lines,
+      "",
+    ]),
+  ].join("\n")
 }
 
 /**
@@ -286,10 +500,29 @@ export function llmsText(manifest: Pick<Manifest, "documents">, title: string, t
  * whole site at once. Each page follows a `---` line and its URL, with its edition when it has one, so a reader can cite
  * the page and tell editions apart. `pages` holds each page's Markdown as published, links already mounted.
  */
-export function llmsFullText(pages: readonly { route: string; dimensions: Readonly<Record<string, string>>; markdown: string }[], title: string) {
-  return [`# ${title}`, "", `> Every page of ${title} in Markdown, in navigation order. Each page follows a --- line and its URL.`, "",
-    ...pages.flatMap(page => {
+export function llmsFullText(
+  pages: readonly {
+    route: string
+    dimensions: Readonly<Record<string, string>>
+    markdown: string
+  }[],
+  title: string,
+) {
+  return [
+    `# ${title}`,
+    "",
+    `> Every page of ${title} in Markdown, in navigation order. Each page follows a --- line and its URL.`,
+    "",
+    ...pages.flatMap((page) => {
       const edition = editionLabel({ ...page.dimensions })
-      return ["---", "", `URL: ${page.route}${edition ? ` (${edition})` : ""}`, "", page.markdown.trimEnd(), ""]
-    })].join("\n")
+      return [
+        "---",
+        "",
+        `URL: ${page.route}${edition ? ` (${edition})` : ""}`,
+        "",
+        page.markdown.trimEnd(),
+        "",
+      ]
+    }),
+  ].join("\n")
 }

@@ -1,7 +1,7 @@
 Use your **account token**.
 
-| Header | Value |
-| --- | --- |
+| Header        | Value         |
+| ------------- | ------------- |
 | Authorization | Account token |
 
 1. Open account settings.

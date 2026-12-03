@@ -1,25 +1,45 @@
-import { canonicalJson, resolveContext, variantId, type Context, type Relation, type SemanticIndex } from "./semantic.js"
+import {
+  canonicalJson,
+  resolveContext,
+  variantId,
+  type Context,
+  type Relation,
+  type SemanticIndex,
+} from "./semantic.js"
 
 /** Collect published document editions reachable from changed facts and changed relation owners. */
-export function collectDependants(index: SemanticIndex, changedVariants: ReadonlySet<string>, changedEdges: ReadonlySet<string>,
-  documents: Map<string, Set<string>>) {
+export function collectDependants(
+  index: SemanticIndex,
+  changedVariants: ReadonlySet<string>,
+  changedEdges: ReadonlySet<string>,
+  documents: Map<string, Set<string>>,
+) {
   if (!changedVariants.size && !changedEdges.size) return
   const incoming = new Map<string, Relation[]>()
-  const edges = index.relations.filter(edge => changedEdges.has(edge.id))
-  const entities = new Map(index.entities.map(entity => [entity.id, entity]))
+  const edges = index.relations.filter((edge) => changedEdges.has(edge.id))
+  const entities = new Map(index.entities.map((entity) => [entity.id, entity]))
   const contexts = new Map<string, Context>()
-  const seeds = index.entities.filter(entity => entity.variants.some(variant => changedVariants.has(variant.variantId)))
-  for (const entity of index.entities) if (entity.type === "document") {
-    for (const variant of entity.variants) contexts.set(canonicalJson(variant.context), variant.context)
-  }
+  const seeds = index.entities.filter((entity) =>
+    entity.variants.some((variant) => changedVariants.has(variant.variantId)),
+  )
+  for (const entity of index.entities)
+    if (entity.type === "document") {
+      for (const variant of entity.variants)
+        contexts.set(canonicalJson(variant.context), variant.context)
+    }
   for (const edge of index.relations) {
-    if (!edge.propagatesImpact && !["contains", "derivedFrom", "references", "requires"].includes(edge.type)) continue
+    if (
+      !edge.propagatesImpact &&
+      !["contains", "derivedFrom", "references", "requires"].includes(edge.type)
+    )
+      continue
     let list = incoming.get(edge.target)
-    if (!list) incoming.set(edge.target, list = [])
+    if (!list) incoming.set(edge.target, (list = []))
     list.push(edge)
   }
   for (const context of contexts.values()) {
-    const matches = (edge: Relation) => Object.entries(edge.context ?? {}).every(([key, value]) => context[key] === value)
+    const matches = (edge: Relation) =>
+      Object.entries(edge.context ?? {}).every(([key, value]) => context[key] === value)
     const resolved = new Map<string, string | undefined>()
     function selected(id: string) {
       if (!resolved.has(id)) {
@@ -38,13 +58,14 @@ export function collectDependants(index: SemanticIndex, changedVariants: Readonl
         const entity = entities.get(id)!
         if (entity.type === "document" && variant !== cause && variant === variantId(id, context)) {
           let causes = documents.get(variant)
-          if (!causes) documents.set(variant, causes = new Set())
+          if (!causes) documents.set(variant, (causes = new Set()))
           causes.add(cause)
         }
-        for (const edge of incoming.get(id) ?? []) if (matches(edge) && !seen.has(edge.source)) {
-          seen.add(edge.source)
-          queue.push(edge.source)
-        }
+        for (const edge of incoming.get(id) ?? [])
+          if (matches(edge) && !seen.has(edge.source)) {
+            seen.add(edge.source)
+            queue.push(edge.source)
+          }
       }
     }
     for (const entity of seeds) {

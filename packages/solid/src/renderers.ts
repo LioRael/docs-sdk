@@ -1,6 +1,10 @@
 import type { JSX } from "@solidjs/web"
-import type { ContentRenderer as Renderer, ContentRendererProps as RendererProps,
-  ContentRenderers as Renderers, RendererProfile as Profile } from "@docs-sdk-dev/web/renderers"
+import type {
+  ContentRenderer as Renderer,
+  ContentRendererProps as RendererProps,
+  ContentRenderers as Renderers,
+  RendererProfile as Profile,
+} from "@docs-sdk-dev/web/renderers"
 
 export { mergeRenderers, rendererFor } from "@docs-sdk-dev/web/renderers"
 export type { ContentRenderContext } from "@docs-sdk-dev/web/renderers"

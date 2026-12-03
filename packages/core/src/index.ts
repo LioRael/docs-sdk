@@ -1,5 +1,11 @@
 export * from "./model.js"
-export { defineAccess, createAccessSession, type AccessDefinition, type AccessResource, type AccessRule } from "./access.js"
+export {
+  defineAccess,
+  createAccessSession,
+  type AccessDefinition,
+  type AccessResource,
+  type AccessRule,
+} from "./access.js"
 export * from "./reader.js"
 export * from "./template.js"
 export * from "./outputs.js"
@@ -8,7 +14,18 @@ export * from "./operations.js"
 export * from "./pages.js"
 export * from "./editions.js"
 export * from "./translations.js"
-export { markdownAsMdx, materializeFumadocsConditions, inspectMdx, markdownDependencies, markdownLinks, semanticComponents, type ResolveMdxFact, type ResolveDocumentInclude, type ResolvePackageInclude, type MdxConstruct } from "./markdown.js"
+export {
+  markdownAsMdx,
+  materializeFumadocsConditions,
+  inspectMdx,
+  markdownDependencies,
+  markdownLinks,
+  semanticComponents,
+  type ResolveMdxFact,
+  type ResolveDocumentInclude,
+  type ResolvePackageInclude,
+  type MdxConstruct,
+} from "./markdown.js"
 export * from "./providers.js"
 export * from "./extraction.js"
 export * from "./components.js"
@@ -20,11 +37,27 @@ export * from "./diagnostics.js"
 export * from "./source-reference.js"
 
 export * from "./navigation-builder.js"
-export { dimensionContext, documentDimensions } from "./dimension-context.js"
-export { defineDimensions, type DimensionDefinitions, type DimensionSelection, type Dimension } from "@docs-sdk-dev/reader"
+export { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
+export {
+  defineDimensions,
+  type DimensionDefinitions,
+  type DimensionSelection,
+  type Dimension,
+} from "@docs-sdk-dev/reader"
 export * from "./context.js"
 export * from "./values.js"
 
-export { createGenerationCache, defineDerivedSection, type GenerationPlan, type GenerationRevision } from "./generation.js"
+export {
+  createGenerationCache,
+  defineDerivedSection,
+  type GenerationPlan,
+  type GenerationRevision,
+} from "./generation.js"
 
-export { planAccessView, publicAccessView, requestAccessView, type AccessView, type AccessViewPlan } from "./access-view.js"
+export {
+  planAccessView,
+  publicAccessView,
+  requestAccessView,
+  type AccessView,
+  type AccessViewPlan,
+} from "./access-view.js"

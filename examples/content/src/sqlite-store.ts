@@ -1,10 +1,18 @@
 import { createHash } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
 import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
-import { isAuthoredContent, type AtomicContentStore, type DraftWrite, type ContentRelease, type PublicationStore } from "@docs-sdk-dev/core/edit"
+import {
+  isAuthoredContent,
+  type AtomicContentStore,
+  type DraftWrite,
+  type ContentRelease,
+  type PublicationStore,
+} from "@docs-sdk-dev/core/edit"
 
 const digest = (json: string) => createHash("sha256").update(json).digest("hex")
-const conflict = (id: string): never => { throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`) }
+const conflict = (id: string): never => {
+  throw new DocsError("DOCS_REVISION_CONFLICT", `Revision changed for ${id}.`)
+}
 
 /** The host opens, scopes and closes its database. Draft CAS and release selection run under a database write lock. */
 export function sqlitePublicationStore(db: DatabaseSync) {
@@ -21,13 +29,18 @@ export function sqlitePublicationStore(db: DatabaseSync) {
       const result = action()
       db.exec("COMMIT")
       return result
-    } catch (error) { db.exec("ROLLBACK"); throw error }
+    } catch (error) {
+      db.exec("ROLLBACK")
+      throw error
+    }
   }
   function head(id: string) {
-    return db.prepare("SELECT revision FROM content_heads WHERE id = ?").get(id)?.revision as string | undefined
+    return db.prepare("SELECT revision FROM content_heads WHERE id = ?").get(id)?.revision as
+      string | undefined
   }
   function live() {
-    return db.prepare("SELECT revision FROM content_live WHERE singleton = 1").get()?.revision as string | undefined
+    return db.prepare("SELECT revision FROM content_live WHERE singleton = 1").get()?.revision as
+      string | undefined
   }
   function verified(json: unknown, revision: string) {
     if (typeof json !== "string" || digest(json) !== revision)
@@ -36,25 +49,30 @@ export function sqlitePublicationStore(db: DatabaseSync) {
   }
   function content(id: string, revision: string | undefined) {
     if (revision === undefined) return null
-    const row = db.prepare("SELECT json FROM content_history WHERE id = ? AND revision = ?").get(id, revision)
+    const row = db
+      .prepare("SELECT json FROM content_history WHERE id = ? AND revision = ?")
+      .get(id, revision)
     if (!row) return null
     const value: unknown = verified(row.json, revision)
-    if (!isAuthoredContent(value)) throw new DocsError("DOCS_STORE_INTEGRITY", `Invalid content for ${id}.`)
+    if (!isAuthoredContent(value))
+      throw new DocsError("DOCS_STORE_INTEGRITY", `Invalid content for ${id}.`)
     return { id, revision, value }
   }
   function release(pinned?: string): ContentRelease | null {
     const revision = pinned ?? live()
     if (revision === undefined) return null
     const row = db.prepare("SELECT json FROM content_releases WHERE revision = ?").get(revision)
-    if (!row && pinned === undefined) throw new DocsError("DOCS_STORE_INTEGRITY", "Missing live release " + revision + ".")
+    if (!row && pinned === undefined)
+      throw new DocsError("DOCS_STORE_INTEGRITY", "Missing live release " + revision + ".")
     return row ? { revision, documents: verified(row.json, revision) } : null
   }
   function readPublishedBatch(ids: readonly string[], pinned?: string) {
     const selected = release(pinned)
-    return ids.map(id => {
+    return ids.map((id) => {
       if (!selected || !Object.hasOwn(selected.documents, id)) return null
       const record = content(id, selected.documents[id])
-      if (!record) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing published content for ${id}.`)
+      if (!record)
+        throw new DocsError("DOCS_STORE_INTEGRITY", `Missing published content for ${id}.`)
       return record
     })
   }
@@ -63,10 +81,15 @@ export function sqlitePublicationStore(db: DatabaseSync) {
     return write(() => {
       const ids = new Set<string>()
       return writes.map(({ id, expected, value }) => {
-        if (ids.has(id)) throw new DocsError("DOCS_EDIT_INVALID", "A draft batch must contain distinct document IDs.")
+        if (ids.has(id))
+          throw new DocsError(
+            "DOCS_EDIT_INVALID",
+            "A draft batch must contain distinct document IDs.",
+          )
         ids.add(id)
         if ((head(id) ?? null) !== expected) return conflict(id)
-        if (!isAuthoredContent(value)) throw new DocsError("DOCS_EDIT_INVALID", "Invalid authored content.")
+        if (!isAuthoredContent(value))
+          throw new DocsError("DOCS_EDIT_INVALID", "Invalid authored content.")
         const json = canonicalJson(value)
         const revision = digest(json)
         db.prepare("INSERT OR IGNORE INTO content_history VALUES (?, ?, ?)").run(id, revision, json)
@@ -83,7 +106,9 @@ export function sqlitePublicationStore(db: DatabaseSync) {
         throw new DocsError("DOCS_STORE_INTEGRITY", `Missing draft content for ${id}.`)
       return record
     },
-    async commit(id, expected, value) { return (await commitBatch([{ id, expected, value }]))[0]! },
+    async commit(id, expected, value) {
+      return (await commitBatch([{ id, expected, value }]))[0]!
+    },
     commitBatch,
     release,
     publish(expectedLive, documents) {
@@ -91,7 +116,8 @@ export function sqlitePublicationStore(db: DatabaseSync) {
         if ((live() ?? null) !== expectedLive) return conflict("publication")
         for (const [id, revision] of Object.entries(documents)) {
           if (head(id) !== revision) return conflict(id)
-          if (!content(id, revision)) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing selected content for ${id}.`)
+          if (!content(id, revision))
+            throw new DocsError("DOCS_STORE_INTEGRITY", `Missing selected content for ${id}.`)
         }
         const json = canonicalJson(documents)
         const revision = digest(json)
@@ -106,7 +132,8 @@ export function sqlitePublicationStore(db: DatabaseSync) {
         const previous = release(revision)
         if (!previous) throw new DocsError("DOCS_RELEASE_MISSING", `Unknown release ${revision}.`)
         for (const [id, pinned] of Object.entries(previous.documents))
-          if (!content(id, pinned)) throw new DocsError("DOCS_STORE_INTEGRITY", `Missing historical content for ${id}.`)
+          if (!content(id, pinned))
+            throw new DocsError("DOCS_STORE_INTEGRITY", `Missing historical content for ${id}.`)
         select.run(revision)
         return previous
       })

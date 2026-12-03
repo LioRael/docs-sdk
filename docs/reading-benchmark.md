@@ -20,12 +20,12 @@ The setup command fetches the official Next minimal starter at a pinned commit a
 
 The driver repeats each task three times at 1280 × 900 and 390 × 844. Each product and viewport starts a fresh Chromium context on every trial. Each task starts on the same corresponding page. The five-second action timeout applies equally to both sites.
 
-| Task | Successful observable outcome |
-| --- | --- |
-| Navigate | From Overview, use the visible navigation to open the Recovery page, opening the mobile menu when needed. |
-| Find | From Maintenance, open Search, type `retry window` at 80 ms per character, choose a matching result and find the answer “The retry window lasts 45 seconds.” |
-| Copy | Use the code block's copy button. Read the system clipboard in Chromium and check the complete command `relay replay --safe`. |
-| Permalink | Click a visible link to Replay command, open its resulting URL in another tab, and verify the targeted element is the intended heading. |
+| Task      | Successful observable outcome                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Navigate  | From Overview, use the visible navigation to open the Recovery page, opening the mobile menu when needed.                                                    |
+| Find      | From Maintenance, open Search, type `retry window` at 80 ms per character, choose a matching result and find the answer “The retry window lasts 45 seconds.” |
+| Copy      | Use the code block's copy button. Read the system clipboard in Chromium and check the complete command `relay replay --safe`.                                |
+| Permalink | Click a visible link to Replay command, open its resulting URL in another tab, and verify the targeted element is the intended heading.                      |
 
 These tasks exercise accessible roles, controls and observable navigation. The mobile trials use a touch-enabled Chromium viewport. Scripted action times exclude initial page loading and human decision time. The benchmark covers local English-language reading, includes warm package caches, and does not measure screen-reader proficiency, physical-device behavior or subjective visual preference.
 
@@ -33,13 +33,13 @@ These tasks exercise accessible roles, controls and observable navigation. The m
 
 On detached Docs SDK commit `8ed6a92`, Fumadocs completed 24 of 24 task attempts. Docs Site completed 21 of 24. All three failures were mobile permalinks. The page displayed the target heading, but the phone layout offered no visible heading link or table-of-contents control. Both sites passed every navigation, clipboard and search attempt. A separate exploratory mixed-version SDK install intermittently lost the beginning of a search typed immediately after opening the dialog. The scored builds used local tarballs for every SDK package.
 
-| Baseline cost | Fumadocs | Docs Site |
-| --- | ---: | ---: |
-| Cached install, seconds | 0.598 | 0.293 |
-| Allocated `node_modules`, MiB | 545.0 | 135.2 |
-| Dependency entries from `bun pm ls --all` | 263 | 176 |
-| Clean production build, seconds | 9.895 | 0.712 |
-| Non-content starter files including package manifest | 12 | 1 |
+| Baseline cost                                        | Fumadocs | Docs Site |
+| ---------------------------------------------------- | -------: | --------: |
+| Cached install, seconds                              |    0.598 |     0.293 |
+| Allocated `node_modules`, MiB                        |    545.0 |     135.2 |
+| Dependency entries from `bun pm ls --all`            |      263 |       176 |
+| Clean production build, seconds                      |    9.895 |     0.712 |
+| Non-content starter files including package manifest |       12 |         1 |
 
 Fumadocs ships those files in its starter. Docs Site takes a Markdown directory and the site dependency. Installing unpublished workspace tarballs requires benchmark-only overrides. Installation and build measurements are single runs with populated package download caches. Git fetch, SDK compilation/packing and Chromium installation are outside those timings. The measured machine ran macOS 27.2.1 on an M2 Pro, Node 26.10.0, Bun 1.4.4 and Chromium 159.0.8154.6.
 
@@ -47,12 +47,12 @@ Fumadocs ships those files in its starter. Docs Site takes a Markdown directory 
 
 At detached commit `b33430b`, each site completed all 24 attempts. Docs Site now exposes a mobile page outline with heading links. All three fresh mobile contexts could open the outline and share the exact heading. The same run measured a 9.734 s Fumadocs build and a 0.944 s Docs Site build. Cache-warm installs took 1.376 s and 0.384 s respectively.
 
-| Product | Viewport | Navigate | Find | Copy | Permalink |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Fumadocs | 1280 px | 68 ms | 1195 ms | 105 ms | 222 ms |
-| Fumadocs | 390 px | 464 ms | 1176 ms | 93 ms | 191 ms |
-| Docs Site | 1280 px | 52 ms | 1103 ms | 98 ms | 208 ms |
-| Docs Site | 390 px | 104 ms | 1087 ms | 88 ms | 175 ms |
+| Product   | Viewport | Navigate |    Find |   Copy | Permalink |
+| --------- | -------- | -------: | ------: | -----: | --------: |
+| Fumadocs  | 1280 px  |    68 ms | 1195 ms | 105 ms |    222 ms |
+| Fumadocs  | 390 px   |   464 ms | 1176 ms |  93 ms |    191 ms |
+| Docs Site | 1280 px  |    52 ms | 1103 ms |  98 ms |    208 ms |
+| Docs Site | 390 px   |   104 ms | 1087 ms |  88 ms |    175 ms |
 
 Each cell is the median scripted interaction time across three successful attempts. Search includes paced typing of the same query. The install footprint and build measurements favor Docs Site for this small corpus. Task completion alone provides no evidence of a user preference for either reading interface. [Per-trial timings and build receipts](../scripts/competitive/reading-results.json)
 
@@ -93,7 +93,7 @@ Give each participant the following prompts on each site. Alternate which produc
 For a keyboard session, ask the participant to repeat navigation and search without a pointer and dismiss search back to its trigger. For a screen-reader session, let a participant who uses that setup locate the main heading, page outline, search results and selected section with their usual controls. Record the browser, OS, assistive technology, zoom or text scale, and any switch in input method.
 
 | Participant ID | Product and order | Task | Done unaided / with help / abandoned | Seconds | Wrong turns | Reader's own words |
-| --- | --- | --- | --- | ---: | ---: | --- |
-| | | | | | | |
+| -------------- | ----------------- | ---- | ------------------------------------ | ------: | ----------: | ------------------ |
+|                |                   |      |                                      |         |             |                    |
 
 After both sites, ask which they would choose for reading, which task shaped that choice, and what they found difficult on either site. Keep individual observations alongside totals, report the number of participants, and publish only feedback participants agree to share. No participant responses have been collected for this benchmark.

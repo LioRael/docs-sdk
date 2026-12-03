@@ -1,12 +1,46 @@
 import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/theme-packages"
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { compileNavigationViews, canonicalJson, buildSemanticIndex, encodeSemanticShards, DocsError, removedRoutes, type Document, type Manifest, type SemanticIndex } from "@docs-sdk-dev/core"
-import { analyzeImpact, checkContracts, createSemanticReader, createSemanticLoader, decodeArtifactInventory, diffSemanticIndexes, openPinnedReader, type FileChange, type SemanticDiff, type SourceIndex } from "@docs-sdk-dev/core/reader"
-import { publicationRecord, verifyPublicationInputs } from "@docs-sdk-dev/node/internal/publications"
+import {
+  compileNavigationViews,
+  canonicalJson,
+  buildSemanticIndex,
+  encodeSemanticShards,
+  DocsError,
+  removedRoutes,
+  type Document,
+  type Manifest,
+  type SemanticIndex,
+} from "@docs-sdk-dev/core"
+import {
+  analyzeImpact,
+  checkContracts,
+  createSemanticReader,
+  createSemanticLoader,
+  decodeArtifactInventory,
+  diffSemanticIndexes,
+  openPinnedReader,
+  type FileChange,
+  type SemanticDiff,
+  type SourceIndex,
+} from "@docs-sdk-dev/core/reader"
+import {
+  publicationRecord,
+  verifyPublicationInputs,
+} from "@docs-sdk-dev/node/internal/publications"
 import { changedAssetReaders, assetReaders } from "@docs-sdk-dev/node/internal/asset-impact"
 import { documentOrderDiffers } from "@docs-sdk-dev/node/internal/artifacts"
-import { captureExpected, digest, loadProject, pageTitles, presentationRevision, project, projectRedirects, toolchainState, type Snapshot } from "@docs-sdk-dev/node/internal/project"
+import {
+  captureExpected,
+  digest,
+  loadProject,
+  pageTitles,
+  presentationRevision,
+  project,
+  projectRedirects,
+  toolchainState,
+  type Snapshot,
+} from "@docs-sdk-dev/node/internal/project"
 import { webEnvironmentInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { chunkOffset } from "./read-chunk.js"
 import { siteBasePath, siteRoot } from "./web.js"
@@ -19,9 +53,15 @@ type CompiledProject = {
   contracts?: ReturnType<typeof checkContracts>
 }
 
-function changedKeys(previous: Map<string, string | undefined>, current: Map<string, string | undefined>) {
-  return [...new Set([...previous.keys(), ...current.keys()])].filter(key =>
-    previous.has(key) !== current.has(key) || previous.get(key) !== current.get(key)).sort()
+function changedKeys(
+  previous: Map<string, string | undefined>,
+  current: Map<string, string | undefined>,
+) {
+  return [...new Set([...previous.keys(), ...current.keys()])]
+    .filter(
+      (key) => previous.has(key) !== current.has(key) || previous.get(key) !== current.get(key),
+    )
+    .sort()
 }
 
 export interface ImpactOptions {
@@ -43,30 +83,64 @@ export interface ImpactOptions {
  * to it, saying why, when the project does not compile. It also lists `removedRoutes`: URLs the baseline served, as a
  * page or a redirect, that the current project serves as neither, so links to them would break.
  */
-export async function impact(root: string, options: ImpactOptions = {}, compiled?: CompiledProject) {
+export async function impact(
+  root: string,
+  options: ImpactOptions = {},
+  compiled?: CompiledProject,
+) {
   if (options.baselinePin && !options.against)
-    throw new DocsError("DOCS_OPERATION_INPUT", "A baseline inventory pin requires an explicit build directory.", { field: "input.baselinePin" })
+    throw new DocsError(
+      "DOCS_OPERATION_INPUT",
+      "A baseline inventory pin requires an explicit build directory.",
+      { field: "input.baselinePin" },
+    )
   if (options.against && options.mode === "files")
-    throw new DocsError("DOCS_OPERATION_INPUT", "File attribution needs the local build's file map; use semantic mode with against.", { field: "input.mode" })
-  const directory = await realpath(resolve(root, options.against ?? "dist/site")).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error
-    throw new DocsError("DOCS_BUILD_MISSING", options.against ? `No build at ${options.against}.` : "Build the project before analyzing impact.")
-  })
+    throw new DocsError(
+      "DOCS_OPERATION_INPUT",
+      "File attribution needs the local build's file map; use semantic mode with against.",
+      { field: "input.mode" },
+    )
+  const directory = await realpath(resolve(root, options.against ?? "dist/site")).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error
+      throw new DocsError(
+        "DOCS_BUILD_MISSING",
+        options.against
+          ? `No build at ${options.against}.`
+          : "Build the project before analyzing impact.",
+      )
+    },
+  )
   const readOutput = (file: string) => readFile(resolve(directory, file))
   const inventoryBytes = options.baselinePin ? await readOutput("artifacts.json") : undefined
-  const publication = options.baselinePin && inventoryBytes ? await openPinnedReader(options.baselinePin, {
-    sha256: digest,
-    readBytes: path => path === "artifacts.json" ? Promise.resolve(inventoryBytes) : readOutput(path),
-  }) : undefined
-  const readBaseline = publication?.readText ?? ((file: string) => readFile(resolve(directory, file), "utf8"))
-  const manifest = publication?.manifest ?? JSON.parse(await readBaseline("manifest.json").catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error
-    throw new DocsError("DOCS_BUILD_MISSING", `No manifest.json in ${options.against ?? "dist/site"}.`)
-  })) as Manifest
+  const publication =
+    options.baselinePin && inventoryBytes
+      ? await openPinnedReader(options.baselinePin, {
+          sha256: digest,
+          readBytes: (path) =>
+            path === "artifacts.json" ? Promise.resolve(inventoryBytes) : readOutput(path),
+        })
+      : undefined
+  const readBaseline =
+    publication?.readText ?? ((file: string) => readFile(resolve(directory, file), "utf8"))
+  const manifest =
+    publication?.manifest ??
+    (JSON.parse(
+      await readBaseline("manifest.json").catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error
+        throw new DocsError(
+          "DOCS_BUILD_MISSING",
+          `No manifest.json in ${options.against ?? "dist/site"}.`,
+        )
+      }),
+    ) as Manifest)
   if (!manifest.snapshot || !manifest.dependencies || manifest.semantic?.schemaVersion !== 2)
-    throw new DocsError("DOCS_SNAPSHOT_MISSING", "This build records no snapshot or dependencies. Rebuild with this version.")
+    throw new DocsError(
+      "DOCS_SNAPSHOT_MISSING",
+      "This build records no snapshot or dependencies. Rebuild with this version.",
+    )
   const sources = JSON.parse(await readBaseline(manifest.dependencies.path)) as SourceIndex
-  const current = compiled?.snapshot ?? await captureExpected(root, options.expectedSnapshot)
+  const current = compiled?.snapshot ?? (await captureExpected(root, options.expectedSnapshot))
   const changes: FileChange[] = []
   let baseline: { revision: string; buildRevision?: string; directory?: string }
   let unchecked: string[] = []
@@ -79,20 +153,26 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
       if (!file) changes.push({ path, change: "removed" })
       else if (!entry.revisions.includes(file.revision)) changes.push({ path, change: "modified" })
     }
-    const previousPublic = Object.keys(manifest.snapshot.roles).filter(path => path.startsWith("public/"))
+    const previousPublic = Object.keys(manifest.snapshot.roles).filter((path) =>
+      path.startsWith("public/"),
+    )
     const publicPaths = new Set([...previousPublic, ...current.publicAssets.keys()])
     if (publicPaths.size) {
-      const inventory = inventoryBytes ? decodeArtifactInventory(inventoryBytes) : await readOutput("artifacts.json").then(decodeArtifactInventory, error => {
-        if (error.code !== "ENOENT") throw error
-        return undefined
-      })
+      const inventory = inventoryBytes
+        ? decodeArtifactInventory(inventoryBytes)
+        : await readOutput("artifacts.json").then(decodeArtifactInventory, (error) => {
+            if (error.code !== "ENOENT") throw error
+            return undefined
+          })
       for (const path of publicPaths) {
         const outputPath = path.slice("public/".length)
         const file = current.files.get(path)
         if (!Object.hasOwn(manifest.snapshot.roles, path)) changes.push({ path, change: "added" })
         else if (!file) changes.push({ path, change: "removed" })
         else {
-          const previous = inventory?.files[outputPath]?.sha256 ?? digest(await (publication?.readBytes ?? readOutput)(outputPath))
+          const previous =
+            inventory?.files[outputPath]?.sha256 ??
+            digest(await (publication?.readBytes ?? readOutput)(outputPath))
           if (file.revision !== previous) changes.push({ path, change: "modified" })
         }
       }
@@ -101,40 +181,82 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
       const before = manifest.snapshot.lockfiles
       const after = toolchainState(current.files).lockfiles
       for (const path of new Set([...Object.keys(before), ...Object.keys(after)])) {
-        if (before[path] !== after[path] && !changes.some(change => change.path === path))
-          changes.push({ path, change: !Object.hasOwn(before, path) ? "added" : !Object.hasOwn(after, path) ? "removed" : "modified" })
+        if (before[path] !== after[path] && !changes.some((change) => change.path === path))
+          changes.push({
+            path,
+            change: !Object.hasOwn(before, path)
+              ? "added"
+              : !Object.hasOwn(after, path)
+                ? "removed"
+                : "modified",
+          })
       }
     } else {
       const lockfile = current.files.has("bun.lock") ? "bun.lock" : "package-lock.json"
-      if (manifest.snapshot.toolchain && current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain)
+      if (
+        manifest.snapshot.toolchain &&
+        current.files.get(lockfile)?.revision !== manifest.snapshot.toolchain
+      )
         changes.push({ path: lockfile, change: "modified" })
     }
     const projectionInputs = manifest.snapshot.projectionInputs ?? {}
-    const changedPaths = new Set(changes.map(change => change.path))
+    const changedPaths = new Set(changes.map((change) => change.path))
     for (const [path, before] of Object.entries(projectionInputs)) {
       if (path.startsWith(themePackagePrefix)) continue
       const after = current.files.get(path)?.revision ?? null
       if (before !== after && !changedPaths.has(path))
-        changes.push({ path, change: before === null ? "added" : after === null ? "removed" : "modified" })
+        changes.push({
+          path,
+          change: before === null ? "added" : after === null ? "removed" : "modified",
+        })
     }
-    unchecked = Object.entries(manifest.snapshot.roles).filter(([path, role]) => role === "projection" && !Object.hasOwn(projectionInputs, path) && !path.startsWith("public/")).map(([path]) => path)
-    for (const path of current.files.keys()) if (webEnvironmentInput(path) && !unchecked.includes(path)) unchecked.push(path)
-    baseline = { revision: manifest.snapshot.revision, buildRevision: manifest.buildRevision, directory: options.against }
+    unchecked = Object.entries(manifest.snapshot.roles)
+      .filter(
+        ([path, role]) =>
+          role === "projection" &&
+          !Object.hasOwn(projectionInputs, path) &&
+          !path.startsWith("public/"),
+      )
+      .map(([path]) => path)
+    for (const path of current.files.keys())
+      if (webEnvironmentInput(path) && !unchecked.includes(path)) unchecked.push(path)
+    baseline = {
+      revision: manifest.snapshot.revision,
+      buildRevision: manifest.buildRevision,
+      directory: options.against,
+    }
   } else {
-    const local = await publicationRecord(root, manifest.buildRevision) ?? await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8")
-      .then(text => JSON.parse(text) as { revision: string; buildRevision: string; files: Record<string, string> }, (error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error
-        return null
-      })
-    if (!local || local.buildRevision !== manifest.buildRevision || local.revision !== manifest.snapshot.revision)
-      throw new DocsError("DOCS_SNAPSHOT_MISSING", "No local record of the published build's inputs. Run docs build here, or pass against.")
+    const local =
+      (await publicationRecord(root, manifest.buildRevision)) ??
+      (await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8").then(
+        (text) =>
+          JSON.parse(text) as {
+            revision: string
+            buildRevision: string
+            files: Record<string, string>
+          },
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error
+          return null
+        },
+      ))
+    if (
+      !local ||
+      local.buildRevision !== manifest.buildRevision ||
+      local.revision !== manifest.snapshot.revision
+    )
+      throw new DocsError(
+        "DOCS_SNAPSHOT_MISSING",
+        "No local record of the published build's inputs. Run docs build here, or pass against.",
+      )
     verifyPublicationInputs(local, manifest.snapshot)
     for (const [path, file] of current.files) {
       const before = local.files[path]
       if (before === undefined) changes.push({ path, change: "added" })
       else if (before !== file.revision) changes.push({ path, change: "modified" })
     }
-    for (const path of Object.keys(local.files)) if (!current.files.has(path)) changes.push({ path, change: "removed" })
+    for (const path of Object.keys(local.files))
+      if (!current.files.has(path)) changes.push({ path, change: "removed" })
     baseline = { revision: local.revision, buildRevision: manifest.buildRevision }
   }
   for (const [path, before] of Object.entries(manifest.snapshot.projectionInputs ?? {})) {
@@ -143,26 +265,53 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
     if (before !== after?.revision) changes.push({ path, change: after ? "modified" : "removed" })
   }
   const semantic = createSemanticLoader(manifest.semantic, readBaseline, { digest })
-  const roles = { ...manifest.snapshot.roles, ...Object.fromEntries([...current.publicAssets.keys()].map(path => [path, "projection" as const])) }
+  const roles = {
+    ...manifest.snapshot.roles,
+    ...Object.fromEntries(
+      [...current.publicAssets.keys()].map((path) => [path, "projection" as const]),
+    ),
+  }
   const webEnvironmentChanges = changes.filter(({ path }) => webEnvironmentInput(path))
   for (const { path } of webEnvironmentChanges) roles[path] = "projection"
-  const webEnvironmentUnchecked = options.against !== undefined && unchecked.some(webEnvironmentInput)
+  const webEnvironmentUnchecked =
+    options.against !== undefined && unchecked.some(webEnvironmentInput)
   const environmentChanged = current.environment?.revision !== manifest.snapshot.environmentRevision
-  if (!sources.publicAssets && changes.some(change => change.change !== "added" && change.path.startsWith("public/")))
+  if (
+    !sources.publicAssets &&
+    changes.some((change) => change.change !== "added" && change.path.startsWith("public/"))
+  )
     unchecked.push("public asset links in the older baseline")
-  const base = { ...(environmentChanged && { environmentChanged }), baseline: { snapshot: baseline.revision, buildRevision: manifest.buildRevision,
-    ...(baseline.directory ? { directory: baseline.directory } : {}),
-    ...(options.baselinePin ? { inventoryRevision: options.baselinePin } : {}) }, current: current.revision,
-    ...(options.against || unchecked.length ? {
-      unchecked: options.against ? [...unchecked, "files the baseline build did not record as sources"] : unchecked,
-    } : {}) }
-  const publicChanges = changes.filter(change => change.path.startsWith("public/"))
+  const base = {
+    ...(environmentChanged && { environmentChanged }),
+    baseline: {
+      snapshot: baseline.revision,
+      buildRevision: manifest.buildRevision,
+      ...(baseline.directory ? { directory: baseline.directory } : {}),
+      ...(options.baselinePin ? { inventoryRevision: options.baselinePin } : {}),
+    },
+    current: current.revision,
+    ...(options.against || unchecked.length
+      ? {
+          unchecked: options.against
+            ? [...unchecked, "files the baseline build did not record as sources"]
+            : unchecked,
+        }
+      : {}),
+  }
+  const publicChanges = changes.filter((change) => change.path.startsWith("public/"))
   const baselineAssetDependants = changedAssetReaders(publicChanges, sources.publicAssets)
-  const files = async (fallback?: unknown) => ({ ...base, mode: "files" as const, ...(fallback ? { fallback } : {}),
+  const files = async (fallback?: unknown) => ({
+    ...base,
+    mode: "files" as const,
+    ...(fallback ? { fallback } : {}),
     ...(baselineAssetDependants.length > 0 && { assetDependants: baselineAssetDependants }),
-    ...await analyzeImpact({ changes, sources, roles, semantic }),
+    ...(await analyzeImpact({ changes, sources, roles, semantic })),
     ...(environmentChanged && { coverage: "conservative" as const }),
-    ...((environmentChanged || webEnvironmentChanges.length > 0) && { recommendation: "rebuild-all" as const }), shardsRead: semantic.loaded().length })
+    ...((environmentChanged || webEnvironmentChanges.length > 0) && {
+      recommendation: "rebuild-all" as const,
+    }),
+    shardsRead: semantic.loaded().length,
+  })
   if (options.mode === "files") return files()
   let after
   let currentPresentation: string
@@ -175,121 +324,320 @@ export async function impact(root: string, options: ImpactOptions = {}, compiled
   let changedReceipts: string[]
   let removed: string[]
   try {
-    const definition = compiled?.definition ?? await loadProject(root, current)
-    const assets = (providers: Manifest["providers"]) => new Map((providers ?? []).flatMap(provider =>
-      (provider.assets ?? []).map(asset => [asset.path, asset.revision] as const)))
-    const receipts = (providers: Manifest["providers"]) => new Map((providers ?? []).map(item => [item.id, canonicalJson(item)]))
+    const definition = compiled?.definition ?? (await loadProject(root, current))
+    const assets = (providers: Manifest["providers"]) =>
+      new Map(
+        (providers ?? []).flatMap((provider) =>
+          (provider.assets ?? []).map((asset) => [asset.path, asset.revision] as const),
+        ),
+      )
+    const receipts = (providers: Manifest["providers"]) =>
+      new Map((providers ?? []).map((item) => [item.id, canonicalJson(item)]))
     const beforeAssets = assets(manifest.providers)
     const afterAssets = assets(definition.providerReceipts)
     changedAssets = changedKeys(beforeAssets, afterAssets)
-    const providerChanges = changedAssets.map((path): FileChange => ({ path: "/" + path,
-      change: !beforeAssets.has(path) ? "added" : !afterAssets.has(path) ? "removed" : "modified" }))
-    providerAssetLinksUnchecked = !sources.providerAssets && providerChanges.some(change => change.change !== "added")
-    changedReceipts = changedKeys(receipts(manifest.providers), receipts(definition.providerReceipts))
-    const documents = compiled?.documents ?? await project(current, definition).compile()
+    const providerChanges = changedAssets.map((path): FileChange => ({
+      path: "/" + path,
+      change: !beforeAssets.has(path) ? "added" : !afterAssets.has(path) ? "removed" : "modified",
+    }))
+    providerAssetLinksUnchecked =
+      !sources.providerAssets && providerChanges.some((change) => change.change !== "added")
+    changedReceipts = changedKeys(
+      receipts(manifest.providers),
+      receipts(definition.providerReceipts),
+    )
+    const documents = compiled?.documents ?? (await project(current, definition).compile())
     navigationOrderChanged = documentOrderDiffers(manifest.documents, documents)
-    const changedPublicFiles = new Set(publicChanges.filter(change => change.change !== "removed").map(change => change.path))
-    const changedProviderFiles = new Set(providerChanges.filter(change => change.change !== "removed").map(change => change.path))
+    const changedPublicFiles = new Set(
+      publicChanges.filter((change) => change.change !== "removed").map((change) => change.path),
+    )
+    const changedProviderFiles = new Set(
+      providerChanges.filter((change) => change.change !== "removed").map((change) => change.path),
+    )
     assetDependants = [
-      ...changedAssetReaders(publicChanges, sources.publicAssets, assetReaders(documents, changedPublicFiles, "public")),
-      ...changedAssetReaders(providerChanges, sources.providerAssets, assetReaders(documents, changedProviderFiles, "")),
+      ...changedAssetReaders(
+        publicChanges,
+        sources.publicAssets,
+        assetReaders(documents, changedPublicFiles, "public"),
+      ),
+      ...changedAssetReaders(
+        providerChanges,
+        sources.providerAssets,
+        assetReaders(documents, changedProviderFiles, ""),
+      ),
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics } = buildSemanticIndex(documents, { digest, registry: definition.registry, relations: definition.relations, entities: definition.entities })
-      if (diagnostics.length) throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, { source: diagnostics[0]!.source })
+      const { index, diagnostics } = buildSemanticIndex(documents, {
+        digest,
+        registry: definition.registry,
+        relations: definition.relations,
+        entities: definition.entities,
+      })
+      if (diagnostics.length)
+        throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
+          source: diagnostics[0]!.source,
+        })
       after = index
     }
     const views = definition.site?.navigation?.views
-    if (views || manifest.navigationViews) navigationOrderChanged ||= canonicalJson(manifest.navigationViews) !==
-      canonicalJson(views && compileNavigationViews(views, documents, after))
-    const contracts = compiled?.contracts ?? checkContracts(after, createSemanticReader(after), { config: definition.contracts, additionalContracts: definition.contractRules })
-    contractPolicyChanged = manifest.contracts?.configRevision === undefined ? undefined
-      : manifest.contracts.configRevision !== digest(canonicalJson(definition.contracts ?? {}))
-    contractsChanged = !manifest.contracts || canonicalJson(contracts) !==
-      canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
-    const routes = documents.map(document => document.route)
-    const redirects = projectRedirects(documents, definition.redirects, definition.editions, definition.dimensions, definition.urls)
-    currentPresentation = presentationRevision(definition.site, redirects, definition.dimensions, definition.editions, pageTitles(current), definition.urls, definition.dimensionDeclarations)
-    const basePath = siteBasePath(definition.site?.url === undefined ? undefined : siteRoot(definition.site.url))
+    if (views || manifest.navigationViews)
+      navigationOrderChanged ||=
+        canonicalJson(manifest.navigationViews) !==
+        canonicalJson(views && compileNavigationViews(views, documents, after))
+    const contracts =
+      compiled?.contracts ??
+      checkContracts(after, createSemanticReader(after), {
+        config: definition.contracts,
+        additionalContracts: definition.contractRules,
+      })
+    contractPolicyChanged =
+      manifest.contracts?.configRevision === undefined
+        ? undefined
+        : manifest.contracts.configRevision !== digest(canonicalJson(definition.contracts ?? {}))
+    contractsChanged =
+      !manifest.contracts ||
+      canonicalJson(contracts) !==
+        canonicalJson(JSON.parse(await readBaseline(manifest.contracts.path)))
+    const routes = documents.map((document) => document.route)
+    const redirects = projectRedirects(
+      documents,
+      definition.redirects,
+      definition.editions,
+      definition.dimensions,
+      definition.urls,
+    )
+    currentPresentation = presentationRevision(
+      definition.site,
+      redirects,
+      definition.dimensions,
+      definition.editions,
+      pageTitles(current),
+      definition.urls,
+      definition.dimensionDeclarations,
+    )
+    const basePath = siteBasePath(
+      definition.site?.url === undefined ? undefined : siteRoot(definition.site.url),
+    )
     removed = removedRoutes(manifest, { routes, redirects, basePath })
   } catch (error) {
     if (options.against) throw error
-    const fallback = await files({ reason: "The current project does not compile, so impact is attributed by file.",
-      diagnostic: error instanceof DocsError ? error.diagnostic() : { code: "DOCS_COMMAND_FAILED", message: String(error) } })
-    return { ...fallback, coverage: "conservative" as const, recommendation: "rebuild-all" as const }
+    const fallback = await files({
+      reason: "The current project does not compile, so impact is attributed by file.",
+      diagnostic:
+        error instanceof DocsError
+          ? error.diagnostic()
+          : { code: "DOCS_COMMAND_FAILED", message: String(error) },
+    })
+    return {
+      ...fallback,
+      coverage: "conservative" as const,
+      recommendation: "rebuild-all" as const,
+    }
   }
   // Skip reading the previous shards only after comparing the freshly compiled facts and provenance.
-  if (!changes.length && !options.against && !changedReceipts.length && !contractsChanged && !contractPolicyChanged && !removed.length && !navigationOrderChanged &&
+  if (
+    !changes.length &&
+    !options.against &&
+    !changedReceipts.length &&
+    !contractsChanged &&
+    !contractPolicyChanged &&
+    !removed.length &&
+    !navigationOrderChanged &&
     currentPresentation === manifest.snapshot.presentationRevision &&
-    encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision)
-    return { ...base, mode: "semantic" as const, coverage: "complete" as const,
-      recommendation: environmentChanged ? "rebuild-all" as const : "none" as const,
-      changes: [], documents: [], dependants: [], entities: {}, relations: [], evidence: [], providerAssets: [], providerReceipts: [], contractsChanged, contractPolicyChanged,
-      navigation: false, removedRoutes: [], shardsRead: 0, presentationChanged: undefined }
-  const diff = diffSemanticIndexes(await semantic.loadAll(), after, changes.map(change => change.path))
+    encodeSemanticShards(after, { digest }).pointer.revision === manifest.semantic.revision
+  )
+    return {
+      ...base,
+      mode: "semantic" as const,
+      coverage: "complete" as const,
+      recommendation: environmentChanged ? ("rebuild-all" as const) : ("none" as const),
+      changes: [],
+      documents: [],
+      dependants: [],
+      entities: {},
+      relations: [],
+      evidence: [],
+      providerAssets: [],
+      providerReceipts: [],
+      contractsChanged,
+      contractPolicyChanged,
+      navigation: false,
+      removedRoutes: [],
+      shardsRead: 0,
+      presentationChanged: undefined,
+    }
+  const diff = diffSemanticIndexes(
+    await semantic.loadAll(),
+    after,
+    changes.map((change) => change.path),
+  )
   const navigation = diff.navigation || navigationOrderChanged
-  const role = (path: string) => Object.hasOwn(roles, path) ? roles[path] : undefined
+  const role = (path: string) => (Object.hasOwn(roles, path) ? roles[path] : undefined)
   // Facts are compared exactly; only output the semantic model does not describe (styles, renderer) is attributed by role.
-  const rendering = changes.some(change => ["toolchain", "projection"].includes(role(change.path) ?? ""))
-  const touched = new Set([...diff.documents.flatMap(document => document.causes),
-    ...Object.values(diff.entities).flat().flatMap(entity => entity.causes),
-    ...diff.relations.flatMap(edge => edge.causes), ...diff.evidence.flatMap(item => item.causes)])
+  const rendering = changes.some((change) =>
+    ["toolchain", "projection"].includes(role(change.path) ?? ""),
+  )
+  const touched = new Set([
+    ...diff.documents.flatMap((document) => document.causes),
+    ...Object.values(diff.entities)
+      .flat()
+      .flatMap((entity) => entity.causes),
+    ...diff.relations.flatMap((edge) => edge.causes),
+    ...diff.evidence.flatMap((item) => item.causes),
+  ])
   const pinned = manifest.snapshot.presentationRevision
   const presentationChanged = pinned !== undefined && currentPresentation !== pinned
-  const rebuildAll = pinned === undefined || presentationChanged || rendering || environmentChanged || webEnvironmentUnchecked || navigation
-  return { ...base, mode: "semantic" as const, coverage: pinned === undefined || webEnvironmentUnchecked ? "conservative" as const : "complete" as const,
-    ...(pinned === undefined || providerAssetLinksUnchecked ? { unchecked: [...base.unchecked ?? [],
-      ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
-      ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
-    ] } : {}),
+  const rebuildAll =
+    pinned === undefined ||
+    presentationChanged ||
+    rendering ||
+    environmentChanged ||
+    webEnvironmentUnchecked ||
+    navigation
+  return {
+    ...base,
+    mode: "semantic" as const,
+    coverage:
+      pinned === undefined || webEnvironmentUnchecked
+        ? ("conservative" as const)
+        : ("complete" as const),
+    ...(pinned === undefined || providerAssetLinksUnchecked
+      ? {
+          unchecked: [
+            ...(base.unchecked ?? []),
+            ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
+            ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
+          ],
+        }
+      : {}),
     ...(presentationChanged && { presentationChanged: true }),
-    recommendation: rebuildAll ? "rebuild-all" as const
-      : (contractsChanged || contractPolicyChanged || changedReceipts.length || diff.documents.length || Object.keys(diff.entities).length || diff.relations.length || diff.evidence.length)
-        ? "rebuild-affected" as const : "none" as const,
-    changes: changes.sort((left, right) => left.path < right.path ? -1 : 1).map(change => ({ ...change,
-      attribution: role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change") })),
-    ...diff, navigation, ...(assetDependants.length > 0 && { assetDependants }),
-    contractsChanged, contractPolicyChanged, providerAssets: changedAssets, providerReceipts: changedReceipts, removedRoutes: removed, shardsRead: semantic.loaded().length }
+    recommendation: rebuildAll
+      ? ("rebuild-all" as const)
+      : contractsChanged ||
+          contractPolicyChanged ||
+          changedReceipts.length ||
+          diff.documents.length ||
+          Object.keys(diff.entities).length ||
+          diff.relations.length ||
+          diff.evidence.length
+        ? ("rebuild-affected" as const)
+        : ("none" as const),
+    changes: changes
+      .sort((left, right) => (left.path < right.path ? -1 : 1))
+      .map((change) => ({
+        ...change,
+        attribution:
+          role(change.path) ?? (touched.has(change.path) ? "dependants" : "no-semantic-change"),
+      })),
+    ...diff,
+    navigation,
+    ...(assetDependants.length > 0 && { assetDependants }),
+    contractsChanged,
+    contractPolicyChanged,
+    providerAssets: changedAssets,
+    providerReceipts: changedReceipts,
+    removedRoutes: removed,
+    shardsRead: semantic.loaded().length,
+  }
 }
 
 type Report = Awaited<ReturnType<typeof impact>>
 export const impactSections = [
-  "changes", "documents", "entities", "relations", "evidence", "dependants",
-  "externalReferences", "assetDependants", "providerAssets", "providerReceipts", "removedRoutes", "unchecked",
+  "changes",
+  "documents",
+  "entities",
+  "relations",
+  "evidence",
+  "dependants",
+  "externalReferences",
+  "assetDependants",
+  "providerAssets",
+  "providerReceipts",
+  "removedRoutes",
+  "unchecked",
 ] as const
-export type ImpactSection = typeof impactSections[number]
+export type ImpactSection = (typeof impactSections)[number]
 
 /** Read a bounded part of the current impact report. Both source and findings must agree on continuation. */
-export async function impactPage(root: string, { section, limit = 25, cursor, ...options }: ImpactOptions & {
-  section: ImpactSection; limit?: number; cursor?: string
-}) {
+export async function impactPage(
+  root: string,
+  {
+    section,
+    limit = 25,
+    cursor,
+    ...options
+  }: ImpactOptions & {
+    section: ImpactSection
+    limit?: number
+    cursor?: string
+  },
+) {
   const report = await impact(root, options)
   const reportRevision = digest(canonicalJson(report))
   const scope = digest(canonicalJson([reportRevision, section]))
-  const invalid = () => new DocsError("DOCS_IMPACT_CURSOR", "Invalid or stale impact cursor. Restart the report.", { field: "input.cursor" })
+  const invalid = () =>
+    new DocsError("DOCS_IMPACT_CURSOR", "Invalid or stale impact cursor. Restart the report.", {
+      field: "input.cursor",
+    })
   const offset = chunkOffset(cursor, scope, invalid)
-  const { baseline, current, mode, coverage, recommendation, environmentChanged, shardsRead } = report
+  const { baseline, current, mode, coverage, recommendation, environmentChanged, shardsRead } =
+    report
   const semantic = report.mode === "semantic" ? report : undefined
-  const entities: Record<string, readonly (string | SemanticDiff["entities"][string][number])[]> = report.entities
+  const entities: Record<string, readonly (string | SemanticDiff["entities"][string][number])[]> =
+    report.entities
   const rows = {
-    changes: report.changes, documents: report.documents,
-    entities: section === "entities" ? Object.entries(entities).flatMap(([type, group]) =>
-      group.map(item => typeof item === "string" ? { type, variant: item } : { type, ...item })) : [],
-    relations: semantic?.relations ?? [], evidence: semantic?.evidence ?? [], dependants: semantic?.dependants ?? [],
+    changes: report.changes,
+    documents: report.documents,
+    entities:
+      section === "entities"
+        ? Object.entries(entities).flatMap(([type, group]) =>
+            group.map((item) =>
+              typeof item === "string" ? { type, variant: item } : { type, ...item },
+            ),
+          )
+        : [],
+    relations: semantic?.relations ?? [],
+    evidence: semantic?.evidence ?? [],
+    dependants: semantic?.dependants ?? [],
     externalReferences: semantic?.externalReferences ?? [],
-    assetDependants: report.assetDependants ?? [], providerAssets: semantic?.providerAssets ?? [],
-    providerReceipts: semantic?.providerReceipts ?? [], removedRoutes: semantic?.removedRoutes ?? [], unchecked: report.unchecked ?? [],
+    assetDependants: report.assetDependants ?? [],
+    providerAssets: semantic?.providerAssets ?? [],
+    providerReceipts: semantic?.providerReceipts ?? [],
+    removedRoutes: semantic?.removedRoutes ?? [],
+    unchecked: report.unchecked ?? [],
   }[section]
   if (offset > 0 && offset >= rows.length) throw invalid()
   const end = Math.min(rows.length, offset + limit)
-  const summary = semantic ? { navigation: semantic.navigation, contractsChanged: semantic.contractsChanged,
-    ...(semantic.contractPolicyChanged !== undefined && { contractPolicyChanged: semantic.contractPolicyChanged }),
-    ...(semantic.presentationChanged !== undefined && { presentationChanged: semantic.presentationChanged }) }
-    : "fallback" in report ? { fallback: report.fallback } : {}
-  return { baseline, current, mode, coverage, recommendation, shardsRead, ...summary,
+  const summary = semantic
+    ? {
+        navigation: semantic.navigation,
+        contractsChanged: semantic.contractsChanged,
+        ...(semantic.contractPolicyChanged !== undefined && {
+          contractPolicyChanged: semantic.contractPolicyChanged,
+        }),
+        ...(semantic.presentationChanged !== undefined && {
+          presentationChanged: semantic.presentationChanged,
+        }),
+      }
+    : "fallback" in report
+      ? { fallback: report.fallback }
+      : {}
+  return {
+    baseline,
+    current,
+    mode,
+    coverage,
+    recommendation,
+    shardsRead,
+    ...summary,
     ...(environmentChanged !== undefined && { environmentChanged }),
-    reportRevision, section, total: rows.length, items: rows.slice(offset, end), ...(end < rows.length && { nextCursor: scope + ":" + end }) }
+    reportRevision,
+    section,
+    total: rows.length,
+    items: rows.slice(offset, end),
+    ...(end < rows.length && { nextCursor: scope + ":" + end }),
+  }
 }
 
 const cell = (text: string) => text.replaceAll("|", "\\|")
@@ -297,44 +645,119 @@ const cell = (text: string) => text.replaceAll("|", "\\|")
 /** A readable impact report for people and CI summaries. Agents should read the JSON report instead. */
 export function impactMarkdown(report: Report) {
   const lines = ["## Documentation impact", ""]
-  const against = "directory" in report.baseline && report.baseline.directory ? ` against \`${report.baseline.directory}\`` : ""
-  lines.push(`Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`, "")
+  const against =
+    "directory" in report.baseline && report.baseline.directory
+      ? ` against \`${report.baseline.directory}\``
+      : ""
+  lines.push(
+    `Mode \`${report.mode}\`${against}: coverage **${report.coverage}**, recommendation **${report.recommendation}**.`,
+    "",
+  )
   lines.push(`Current source snapshot \`${report.current}\`.`, "")
-  if (report.baseline.inventoryRevision) lines.push(`Baseline inventory \`${report.baseline.inventoryRevision}\`.`, "")
+  if (report.baseline.inventoryRevision)
+    lines.push(`Baseline inventory \`${report.baseline.inventoryRevision}\`.`, "")
   if (report.environmentChanged) lines.push("Declared project environment inputs changed.", "")
-  if (report.mode === "semantic" && report.presentationChanged) lines.push("Site configuration changed, so the site needs a full rebuild.", "")
-  if (report.mode === "semantic" && report.navigation) lines.push("Published navigation changed. Rebuild the site to update it.", "")
-  if ("removedRoutes" in report && report.removedRoutes.length) lines.push("**URLs that would break.** These were published before and "
-    + "are now neither a page nor a redirect. Add redirects at their previous locations. If the mount changed, configure the redirects on the host for the former path.", "",
-    ...report.removedRoutes.map(route => `- \`${route}\``), "")
+  if (report.mode === "semantic" && report.presentationChanged)
+    lines.push("Site configuration changed, so the site needs a full rebuild.", "")
+  if (report.mode === "semantic" && report.navigation)
+    lines.push("Published navigation changed. Rebuild the site to update it.", "")
+  if ("removedRoutes" in report && report.removedRoutes.length)
+    lines.push(
+      "**URLs that would break.** These were published before and " +
+        "are now neither a page nor a redirect. Add redirects at their previous locations. If the mount changed, configure the redirects on the host for the former path.",
+      "",
+      ...report.removedRoutes.map((route) => `- \`${route}\``),
+      "",
+    )
   if (!report.documents.length) lines.push("No documentation content changed.", "")
   else {
     lines.push("| Page | Edition | Sections | Caused by |", "| --- | --- | --- | --- |")
     for (const document of report.documents) {
-      const edition = Object.entries(document.context).map(([key, value]) => `${key}=${value}`).join(", ") || "—"
-      const sections = document.sections.map(section => typeof section === "string" ? section : section.change === "modified" ? section.id : `${section.id} (${section.change})`)
-      lines.push(`| ${cell(document.title ?? document.entity)} \`${document.route ?? ""}\` | ${edition} | ${sections.join(", ") || "—"} | ${document.causes.map(cause => `\`${cause}\``).join(", ") || "project code"} |`)
+      const edition =
+        Object.entries(document.context)
+          .map(([key, value]) => `${key}=${value}`)
+          .join(", ") || "—"
+      const sections = document.sections.map((section) =>
+        typeof section === "string"
+          ? section
+          : section.change === "modified"
+            ? section.id
+            : `${section.id} (${section.change})`,
+      )
+      lines.push(
+        `| ${cell(document.title ?? document.entity)} \`${document.route ?? ""}\` | ${edition} | ${sections.join(", ") || "—"} | ${document.causes.map((cause) => `\`${cause}\``).join(", ") || "project code"} |`,
+      )
     }
     lines.push("")
   }
   if (report.mode === "semantic" && report.dependants?.length) {
-    lines.push("Document dependency changes:", "", ...report.dependants.map(item => `- \`${item.document}\` depends on ${item.causes.map(id => `\`${id}\``).join(", ")}`), "")
+    lines.push(
+      "Document dependency changes:",
+      "",
+      ...report.dependants.map(
+        (item) =>
+          `- \`${item.document}\` depends on ${item.causes.map((id) => `\`${id}\``).join(", ")}`,
+      ),
+      "",
+    )
   }
-  if (report.mode === "semantic" && report.contractPolicyChanged) lines.push("Documentation contract configuration changed.", "")
-  if (report.mode === "semantic" && report.contractsChanged) lines.push("The published documentation contract report would change.", "")
-  if (report.mode === "semantic" && report.providerReceipts?.length) lines.push("Changed provider receipts:", "", ...report.providerReceipts.map(id => `- \`${id}\``), "")
-  if (report.mode === "semantic" && report.providerAssets?.length) lines.push("Changed provider assets:", "", ...report.providerAssets.map(path => `- \`${path}\``), "")
+  if (report.mode === "semantic" && report.contractPolicyChanged)
+    lines.push("Documentation contract configuration changed.", "")
+  if (report.mode === "semantic" && report.contractsChanged)
+    lines.push("The published documentation contract report would change.", "")
+  if (report.mode === "semantic" && report.providerReceipts?.length)
+    lines.push(
+      "Changed provider receipts:",
+      "",
+      ...report.providerReceipts.map((id) => `- \`${id}\``),
+      "",
+    )
+  if (report.mode === "semantic" && report.providerAssets?.length)
+    lines.push(
+      "Changed provider assets:",
+      "",
+      ...report.providerAssets.map((path) => `- \`${path}\``),
+      "",
+    )
   if ("assetDependants" in report && report.assetDependants?.length) {
-    lines.push("Pages that link to changed public assets:", "",
-      ...report.assetDependants.flatMap(asset => asset.documents.map(document =>
-        `- \`${asset.path}\` (${asset.change}): \`${document.route}\` (${document.sections.join(", ")})`)), "")
+    lines.push(
+      "Pages that link to changed public assets:",
+      "",
+      ...report.assetDependants.flatMap((asset) =>
+        asset.documents.map(
+          (document) =>
+            `- \`${asset.path}\` (${asset.change}): \`${document.route}\` (${document.sections.join(", ")})`,
+        ),
+      ),
+      "",
+    )
   }
-  const facts = Object.entries(report.entities).flatMap(([type, list]) => (list as (string | { variant: string; change: string })[])
-    .map(item => typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`).map(text => `- ${type}: ${text}`))
-  if (report.mode === "semantic" && report.relations?.length) lines.push("Changed relations:", "", ...report.relations.map(edge => `- \`${edge.id}\` ${edge.change}`), "")
-  if (report.mode === "semantic" && report.evidence?.length) lines.push(`Changed evidence for ${report.evidence.length} entities or relations.`, "")
+  const facts = Object.entries(report.entities).flatMap(([type, list]) =>
+    (list as (string | { variant: string; change: string })[])
+      .map((item) =>
+        typeof item === "string" ? `\`${item}\`` : `\`${item.variant}\` ${item.change}`,
+      )
+      .map((text) => `- ${type}: ${text}`),
+  )
+  if (report.mode === "semantic" && report.relations?.length)
+    lines.push(
+      "Changed relations:",
+      "",
+      ...report.relations.map((edge) => `- \`${edge.id}\` ${edge.change}`),
+      "",
+    )
+  if (report.mode === "semantic" && report.evidence?.length)
+    lines.push(`Changed evidence for ${report.evidence.length} entities or relations.`, "")
   if (facts.length) lines.push("Changed facts:", "", ...facts, "")
-  if ("unchecked" in report && report.unchecked?.length) lines.push(`Not checked: ${report.unchecked.map(item => item.includes(" ") ? item : `\`${item}\``).join(", ")}.`, "")
-  if ("fallback" in report && report.fallback) lines.push(`Fell back to file attribution: ${(report.fallback as { reason: string }).reason}`, "")
+  if ("unchecked" in report && report.unchecked?.length)
+    lines.push(
+      `Not checked: ${report.unchecked.map((item) => (item.includes(" ") ? item : `\`${item}\``)).join(", ")}.`,
+      "",
+    )
+  if ("fallback" in report && report.fallback)
+    lines.push(
+      `Fell back to file attribution: ${(report.fallback as { reason: string }).reason}`,
+      "",
+    )
   return lines.join("\n")
 }

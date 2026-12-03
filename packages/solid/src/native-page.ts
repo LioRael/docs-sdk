@@ -4,7 +4,11 @@ import type { ContentBlock, ContentTree, composeContent } from "@docs-sdk-dev/co
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import type { NativePageDocument } from "@docs-sdk-dev/web/renderers"
 
-export type NativePageProps = { document: NativePageDocument; children?: JSX.Element; docsContext?: ContextController }
+export type NativePageProps = {
+  document: NativePageDocument
+  children?: JSX.Element
+  docsContext?: ContextController
+}
 export type NativeContent = ContentTree | ContentBlock | readonly ContentBlock[]
 export type NativeContentProjection = { key: string; html: string; canonical: boolean }
 export type NativeContentProps = {
@@ -29,10 +33,14 @@ export function Content(props: NativeContentProps = {}) {
   return scope.render(scope.project(props))
 }
 
-export function nativeContentKey(content: NativeContent | undefined, body: NativeContent | undefined) {
+export function nativeContentKey(
+  content: NativeContent | undefined,
+  body: NativeContent | undefined,
+) {
   if (content === undefined || content === body) return "body"
   const text = JSON.stringify(content)
   let hash = 2166136261
-  for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619)
+  for (let index = 0; index < text.length; index++)
+    hash = Math.imul(hash ^ text.charCodeAt(index), 16777619)
   return (hash >>> 0).toString(36)
 }

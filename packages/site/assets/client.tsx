@@ -1,11 +1,13 @@
-import {loadDimensions, scoped} from "./package-manager.ts"
+import { loadDimensions, scoped } from "./package-manager.ts"
 import { loadThemeClient } from "virtual:docs-theme-client"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import { mountSearch } from "./search.tsx"
 
-const agentMode = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("agent") === "1"
+const agentMode =
+  ["localhost", "127.0.0.1"].includes(location.hostname) &&
+  new URLSearchParams(location.search).get("agent") === "1"
 const container = document.querySelector<HTMLElement>("[data-docs-search]")
 let navigation: typeof import("./navigation.tsx") | undefined
 let search: Awaited<ReturnType<typeof mountSearch>> | undefined
@@ -17,27 +19,35 @@ async function mountPage(initial = false) {
   lifecycle = controller
   const { signal } = controller
   if (scoped && document.querySelector("[data-docs-switcher]")) {
-    const {mount} = await import("./dimension-controls.tsx")
+    const { mount } = await import("./dimension-controls.tsx")
     if (signal.aborted) return
     await mount(scoped, signal)
   }
   if (signal.aborted) return
-  const bridge = document.querySelector("[data-docs-context-bridge]") && (await import("./context-bridge.ts")).createPageBridge
+  const bridge =
+    document.querySelector("[data-docs-context-bridge]") &&
+    (await import("./context-bridge.ts")).createPageBridge
   if (signal.aborted) return
   const context = bridge ? bridge(signal) : undefined
   if (loadNativeClient) {
     const native = document.querySelector<HTMLElement>("[data-docs-native-module]")
-    const entry = native && document.head.querySelector<HTMLLinkElement>("link[data-docs-native-client]")
+    const entry =
+      native && document.head.querySelector<HTMLLinkElement>("link[data-docs-native-client]")
     if (entry) {
-      await loadNativeClient(entry.href).then(module => {
-        if (!signal.aborted) return module.mount(native, signal, initial, context)
-      }).catch(report)
+      await loadNativeClient(entry.href)
+        .then((module) => {
+          if (!signal.aborted) return module.mount(native, signal, initial, context)
+        })
+        .catch(report)
     }
     if (signal.aborted) return
   }
-  if (loadThemeClient) void loadThemeClient().then(({ mountTheme }) => {
-    if (!signal.aborted) mountTheme(document, signal)
-  }).catch(report)
+  if (loadThemeClient)
+    void loadThemeClient()
+      .then(({ mountTheme }) => {
+        if (!signal.aborted) mountTheme(document, signal)
+      })
+      .catch(report)
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return
@@ -49,9 +59,11 @@ async function mountPage(initial = false) {
     module.mount(signal)
   }
   if (document.querySelector("[data-fumadocs-toc]")) {
-    void import("./fumadocs-toc.ts").then(module => {
-      if (!signal.aborted) module.mount(signal)
-    }).catch(report)
+    void import("./fumadocs-toc.ts")
+      .then((module) => {
+        if (!signal.aborted) module.mount(signal)
+      })
+      .catch(report)
   }
   if (document.querySelector("[data-docs-accordions]")) {
     const module = await import("./accordions.tsx")
@@ -96,12 +108,15 @@ async function mountPage(initial = false) {
 }
 
 function report(error: unknown) {
-  if (document.visibilityState === "visible") console.error("Could not enhance the documentation page.", error)
+  if (document.visibilityState === "visible")
+    console.error("Could not enhance the documentation page.", error)
 }
 
 async function start() {
   await loadDimensions().catch(report)
-  if (document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")) {
+  if (
+    document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")
+  ) {
     navigation = await import("./navigation.tsx")
     navigation.mount()
   }
@@ -120,7 +135,11 @@ async function start() {
   })
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
   if (container) {
-    search = await mountSearch(container, navigate, agentMode || document.documentElement.dataset.docsPreset !== "default")
+    search = await mountSearch(
+      container,
+      navigate,
+      agentMode || document.documentElement.dataset.docsPreset !== "default",
+    )
     container.hidden = false
   }
   await mountPage(true)
@@ -132,7 +151,7 @@ if (CSS.supports("color", "light-dark(white, black)")) {
     const control = host.matches(".rail-appearance, .footer-appearance")
       ? import("./appearance.tsx")
       : import("./appearance-select.tsx")
-    void control.then(module => module.mount(host)).catch(report)
+    void control.then((module) => module.mount(host)).catch(report)
   }
 }
 void start().catch(report)

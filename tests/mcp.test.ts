@@ -6,67 +6,130 @@ import { join } from "node:path"
 import { createMcpServer, protocolVersions } from "../packages/cli/src/mcp.ts"
 import { operations } from "../packages/cli/src/operations.ts"
 
-const request = (id: number, method: string, params?: Record<string, unknown>) => ({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) })
-type Result = { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
+const request = (id: number, method: string, params?: Record<string, unknown>) => ({
+  jsonrpc: "2.0",
+  id,
+  method,
+  ...(params ? { params } : {}),
+})
+type Result =
+  { result: any; error?: never } | { error: { code: number; message: string }; result?: never }
 
 test("the default MCP profile offers Context and Check and refuses advanced tools", async () => {
   const server = createMcpServer({ root: ".", allow: ["read", "write"] })
-  assert.deepEqual(server.tools().map(tool => tool.name), ["docs_context", "contracts_check"])
-  assert.deepEqual(createMcpServer({ root: ".", allow: ["read"], allowProjectCode: false }).tools().map(tool => tool.name), ["docs_context"])
-  assert.equal((await server.handle(request(1, "tools/call", { name: "template_apply" })) as Result).error?.code, -32602)
+  assert.deepEqual(
+    server.tools().map((tool) => tool.name),
+    ["docs_context", "contracts_check"],
+  )
+  assert.deepEqual(
+    createMcpServer({ root: ".", allow: ["read"], allowProjectCode: false })
+      .tools()
+      .map((tool) => tool.name),
+    ["docs_context"],
+  )
+  assert.equal(
+    ((await server.handle(request(1, "tools/call", { name: "template_apply" }))) as Result).error
+      ?.code,
+    -32602,
+  )
 })
 
 test("initialize negotiates the protocol and declares tools and resources", async () => {
   const server = createMcpServer({ advanced: true, root: ".", allow: ["read"] })
-  const known = await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } })) as Result
+  const known = (await server.handle(
+    request(1, "initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "t", version: "0" },
+    }),
+  )) as Result
   assert.equal(known.result.protocolVersion, "2025-06-18")
-  assert.deepEqual(known.result.capabilities, { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } })
+  assert.deepEqual(known.result.capabilities, {
+    tools: { listChanged: false },
+    resources: { listChanged: false, subscribe: false },
+  })
   assert.equal(known.result.serverInfo.name, "docs-sdk")
-  const unknown = await createMcpServer({ advanced: true, root: ".", allow: ["read"] }).handle(request(1, "initialize", { protocolVersion: "1999-01-01" })) as Result
-  assert.equal(unknown.result.protocolVersion, protocolVersions[0], "an unsupported request gets the newest supported version")
-  assert.deepEqual((await server.handle(request(2, "ping")) as Result).result, {})
-  assert.equal(await server.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined, "notifications get no reply")
+  const unknown = (await createMcpServer({ advanced: true, root: ".", allow: ["read"] }).handle(
+    request(1, "initialize", { protocolVersion: "1999-01-01" }),
+  )) as Result
+  assert.equal(
+    unknown.result.protocolVersion,
+    protocolVersions[0],
+    "an unsupported request gets the newest supported version",
+  )
+  assert.deepEqual(((await server.handle(request(2, "ping"))) as Result).result, {})
+  assert.equal(
+    await server.handle({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    undefined,
+    "notifications get no reply",
+  )
 })
 
 test("empty and write-only grants omit published resources and read guidance", async () => {
   for (const allow of [[], ["write"]] as const) {
     const server = createMcpServer({ advanced: true, root: ".", allow })
-    const init = (await server.handle(request(1, "initialize")) as Result).result
+    const init = ((await server.handle(request(1, "initialize"))) as Result).result
     assert.equal(init.capabilities.resources, undefined)
     assert.doesNotMatch(init.instructions, /docs_search|docs:\/\//)
     for (const method of ["resources/list", "resources/read"])
-      assert.equal((await server.handle(request(2, method)) as Result).error?.code, -32601)
-    const result = (await server.handle(request(3, "tools/call", { name: "docs_read" })) as Result).result
-    assert.match(JSON.parse(result.content[0].text).diagnostics[0].message, /requires read permission/)
+      assert.equal(((await server.handle(request(2, method))) as Result).error?.code, -32601)
+    const result = (
+      (await server.handle(request(3, "tools/call", { name: "docs_read" }))) as Result
+    ).result
+    assert.match(
+      JSON.parse(result.content[0].text).diagnostics[0].message,
+      /requires read permission/,
+    )
   }
 })
 
 test("read-only servers list only tools that change nothing, with annotations from the contract", async () => {
   const readOnly = createMcpServer({ advanced: true, root: ".", allow: ["read"] })
   await readOnly.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
-  const tools = (await readOnly.handle(request(2, "tools/list")) as Result).result.tools as any[]
-  assert.deepEqual(tools.map(tool => tool.name), operations.filter(operation => operation.effect === "read" && !operation.changes.length)
-    .map(operation => operation.id.replaceAll(".", "_")))
-  assert.ok(!tools.some(tool => tool.name === "template_plan" || tool.name === "docs_build"))
-  const trace = tools.find(tool => tool.name === "semantic_trace")
-  assert.deepEqual(trace.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false })
+  const tools = ((await readOnly.handle(request(2, "tools/list"))) as Result).result.tools as any[]
+  assert.deepEqual(
+    tools.map((tool) => tool.name),
+    operations
+      .filter((operation) => operation.effect === "read" && !operation.changes.length)
+      .map((operation) => operation.id.replaceAll(".", "_")),
+  )
+  assert.ok(!tools.some((tool) => tool.name === "template_plan" || tool.name === "docs_build"))
+  const trace = tools.find((tool) => tool.name === "semantic_trace")
+  assert.deepEqual(trace.annotations, {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  })
   assert.equal(trace.inputSchema.required[0], "id")
   assert.ok(trace.outputSchema, "structured output on 2025-06-18")
-  assert.equal(tools.find(tool => tool.name === "docs_read").outputSchema, undefined, "nullable results have no output schema")
+  assert.equal(
+    tools.find((tool) => tool.name === "docs_read").outputSchema,
+    undefined,
+    "nullable results have no output schema",
+  )
 
   const writer = createMcpServer({ advanced: true, root: ".", allow: ["read", "write"] })
   await writer.handle(request(1, "initialize", { protocolVersion: "2024-11-05" }))
-  const all = (await writer.handle(request(2, "tools/list")) as Result).result.tools as any[]
+  const all = ((await writer.handle(request(2, "tools/list"))) as Result).result.tools as any[]
   assert.equal(all.length, operations.length)
   for (const operation of operations) {
     assert.ok(operation.reads?.length, operation.id)
-    assert.deepEqual(all.find(tool => tool.name === operation.id.replaceAll(".", "_"))._meta["docs-sdk.dev/reads"], operation.reads)
+    assert.deepEqual(
+      all.find((tool) => tool.name === operation.id.replaceAll(".", "_"))._meta[
+        "docs-sdk.dev/reads"
+      ],
+      operation.reads,
+    )
   }
-  assert.equal(all.find(tool => tool.name === "template_apply").annotations.readOnlyHint, false)
+  assert.equal(all.find((tool) => tool.name === "template_apply").annotations.readOnlyHint, false)
   for (const name of ["docs_build", "template_plan"])
-    assert.equal(all.find(tool => tool.name === name).annotations.idempotentHint, false, name)
-  assert.equal(all.find(tool => tool.name === "template_apply").annotations.idempotentHint, true)
-  assert.ok(all.every(tool => tool.outputSchema === undefined), "older protocols get no output schemas")
+    assert.equal(all.find((tool) => tool.name === name).annotations.idempotentHint, false, name)
+  assert.equal(all.find((tool) => tool.name === "template_apply").annotations.idempotentHint, true)
+  assert.ok(
+    all.every((tool) => tool.outputSchema === undefined),
+    "older protocols get no output schemas",
+  )
 })
 
 test("calls report failures as tool errors and hidden tools are refused and audited", async () => {
@@ -74,21 +137,54 @@ test("calls report failures as tool errors and hidden tools are refused and audi
   try {
     const server = createMcpServer({ advanced: true, root, allow: ["read"] })
     await server.handle(request(1, "initialize", { protocolVersion: "2025-06-18" }))
-    const missing = (await server.handle(request(2, "tools/call", { name: "docs_read", arguments: { identity: { scope: "guide", id: "x" } } })) as Result).result
+    const missing = (
+      (await server.handle(
+        request(2, "tools/call", {
+          name: "docs_read",
+          arguments: { identity: { scope: "guide", id: "x" } },
+        }),
+      )) as Result
+    ).result
     assert.equal(missing.isError, true)
     assert.equal(JSON.parse(missing.content[0].text).diagnostics[0].code, "DOCS_BUILD_MISSING")
-    const invalid = (await server.handle(request(3, "tools/call", { name: "semantic_trace", arguments: { id: 7 } })) as Result).result
+    const invalid = (
+      (await server.handle(
+        request(3, "tools/call", { name: "semantic_trace", arguments: { id: 7 } }),
+      )) as Result
+    ).result
     assert.equal(JSON.parse(invalid.content[0].text).diagnostics[0].code, "DOCS_OPERATION_INPUT")
-    const malformed = await server.handle(request(8, "tools/call", { name: "semantic_trace", arguments: null })) as Result
+    const malformed = (await server.handle(
+      request(8, "tools/call", { name: "semantic_trace", arguments: null }),
+    )) as Result
     assert.equal(malformed.error!.code, -32602)
-    const hidden = (await server.handle(request(4, "tools/call", { name: "template_plan", arguments: {} })) as Result).result
+    const hidden = (
+      (await server.handle(
+        request(4, "tools/call", { name: "template_plan", arguments: {} }),
+      )) as Result
+    ).result
     assert.deepEqual([hidden.isError, JSON.parse(hidden.content[0].text).status], [true, "denied"])
-    const log = (await readFile(join(root, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
-    assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.plan", "denied"]])
+    const log = (await readFile(join(root, ".docs-sdk/audit.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+    assert.deepEqual(
+      log.map((record) => [record.operation, record.status]),
+      [["template.plan", "denied"]],
+    )
     assert.match(log[0].request, /^[0-9a-f]{64}$/)
-    assert.equal((await server.handle(request(5, "tools/call", { name: "nope" })) as Result).error!.code, -32602)
-    assert.equal((await server.handle(request(6, "prompts/list")) as Result).error!.code, -32601, "prompts are not offered")
-    assert.equal((await server.handle({ id: 7, method: "ping" } as never) as Result).error!.code, -32600)
+    assert.equal(
+      ((await server.handle(request(5, "tools/call", { name: "nope" }))) as Result).error!.code,
+      -32602,
+    )
+    assert.equal(
+      ((await server.handle(request(6, "prompts/list"))) as Result).error!.code,
+      -32601,
+      "prompts are not offered",
+    )
+    assert.equal(
+      ((await server.handle({ id: 7, method: "ping" } as never)) as Result).error!.code,
+      -32600,
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -98,22 +194,58 @@ test("published pages are resources: listed with their editions, read by URI onl
   const root = await mkdtemp(join(tmpdir(), "docs-mcp-resources-"))
   try {
     const server = createMcpServer({ advanced: true, root, allow: ["read"] })
-    assert.deepEqual((await server.handle(request(1, "resources/list")) as Result).result, { resources: [] })
+    assert.deepEqual(((await server.handle(request(1, "resources/list"))) as Result).result, {
+      resources: [],
+    })
     const site = join(root, "dist/site")
     await mkdir(join(site, "content/components/locale/fr/disclosure"), { recursive: true })
-    await writeFile(join(site, "content/components/locale/fr/disclosure/index.md"), "# Divulgation\n")
+    await writeFile(
+      join(site, "content/components/locale/fr/disclosure/index.md"),
+      "# Divulgation\n",
+    )
     await writeFile(join(site, "secret.txt"), "not a resource")
-    await writeFile(join(site, "manifest.json"), JSON.stringify({ schemaVersion: 1, buildRevision: "b", documents: [{ key: "k",
-      identity: { scope: "components", id: "disclosure", dimensions: { locale: "fr" } }, route: "/components/locale/fr/disclosure/",
-      title: "Divulgation", description: "Afficher du contenu.", mode: "template", provenance: [], sections: [],
-      markdown: "content/components/locale/fr/disclosure/index.md" }] }))
-    const listed = (await server.handle(request(2, "resources/list")) as Result).result.resources
-    assert.deepEqual(listed, [{ uri: "docs://site/content/components/locale/fr/disclosure/index.md",
-      name: "document:components/disclosure@locale=fr", title: "Divulgation (fr)", mimeType: "text/markdown", description: "Afficher du contenu." }])
-    const read = (await server.handle(request(3, "resources/read", { uri: listed[0].uri })) as Result).result
-    assert.deepEqual(read.contents, [{ uri: listed[0].uri, mimeType: "text/markdown", text: "# Divulgation\n" }])
-    for (const uri of ["docs://site/secret.txt", "docs://site/../manifest.json", "file:///etc/hosts"]) {
-      const refused = await server.handle(request(4, "resources/read", { uri })) as Result
+    await writeFile(
+      join(site, "manifest.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        buildRevision: "b",
+        documents: [
+          {
+            key: "k",
+            identity: { scope: "components", id: "disclosure", dimensions: { locale: "fr" } },
+            route: "/components/locale/fr/disclosure/",
+            title: "Divulgation",
+            description: "Afficher du contenu.",
+            mode: "template",
+            provenance: [],
+            sections: [],
+            markdown: "content/components/locale/fr/disclosure/index.md",
+          },
+        ],
+      }),
+    )
+    const listed = ((await server.handle(request(2, "resources/list"))) as Result).result.resources
+    assert.deepEqual(listed, [
+      {
+        uri: "docs://site/content/components/locale/fr/disclosure/index.md",
+        name: "document:components/disclosure@locale=fr",
+        title: "Divulgation (fr)",
+        mimeType: "text/markdown",
+        description: "Afficher du contenu.",
+      },
+    ])
+    const read = (
+      (await server.handle(request(3, "resources/read", { uri: listed[0].uri }))) as Result
+    ).result
+    assert.deepEqual(read.contents, [
+      { uri: listed[0].uri, mimeType: "text/markdown", text: "# Divulgation\n" },
+    ])
+    for (const uri of [
+      "docs://site/secret.txt",
+      "docs://site/../manifest.json",
+      "file:///etc/hosts",
+    ]) {
+      const refused = (await server.handle(request(4, "resources/read", { uri }))) as Result
       assert.equal(refused.error?.code, -32002, uri)
     }
   } finally {
@@ -127,39 +259,79 @@ test("a host can allow published reads while excluding execution of project modu
     const { execute } = await import("../packages/cli/src/operations.ts")
     await mkdir(join(root, "content"))
     await writeFile(join(root, "content/project.ts"), 'throw new Error("project module ran")')
-    const restricted = createMcpServer({ advanced: true, root, allow: ["read", "write"], allowProjectCode: false })
-    const list = restricted.tools().map(tool => tool.name)
-    assert.ok(list.includes("docs_read") && list.includes("template_preview") && list.includes("docs_verify"))
-    for (const name of ["docs_build", "docs_validate", "docs_impact", "template_inspect", "contracts_check", "docs_translations"]) {
+    const restricted = createMcpServer({
+      advanced: true,
+      root,
+      allow: ["read", "write"],
+      allowProjectCode: false,
+    })
+    const list = restricted.tools().map((tool) => tool.name)
+    assert.ok(
+      list.includes("docs_read") &&
+        list.includes("template_preview") &&
+        list.includes("docs_verify"),
+    )
+    for (const name of [
+      "docs_build",
+      "docs_validate",
+      "docs_impact",
+      "template_inspect",
+      "contracts_check",
+      "docs_translations",
+    ]) {
       assert.ok(!list.includes(name))
-      const denied = await restricted.handle(request(1, "tools/call", { name })) as Result
-      assert.equal(JSON.parse(denied.result.content[0].text).diagnostics[0].code, "DOCS_PROJECT_CODE_DENIED")
+      const denied = (await restricted.handle(request(1, "tools/call", { name }))) as Result
+      assert.equal(
+        JSON.parse(denied.result.content[0].text).diagnostics[0].code,
+        "DOCS_PROJECT_CODE_DENIED",
+      )
     }
     const denied = await execute(root, { operation: "docs.validate" }, ["read"], false)
     assert.equal(denied.status, "denied")
     assert.equal(denied.diagnostics[0]?.code, "DOCS_PROJECT_CODE_DENIED")
-    const allowed = await execute(root, { operation: "docs.read", input: { identity: { scope: "guide", id: "a" } } }, ["read"], false)
+    const allowed = await execute(
+      root,
+      { operation: "docs.read", input: { identity: { scope: "guide", id: "a" } } },
+      ["read"],
+      false,
+    )
     assert.equal(allowed.diagnostics[0]?.code, "DOCS_BUILD_MISSING")
-  } finally { await rm(root, { recursive: true, force: true }) }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
-test("MCP resource pages have bounded size and cursors cannot mix published revisions", async t => {
+test("MCP resource pages have bounded size and cursors cannot mix published revisions", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-mcp-pages-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const site = join(root, "dist/site")
   await mkdir(site, { recursive: true })
   const documents = Array.from({ length: 213 }, (_, i) => ({
-    identity: { scope: "guide", id: String(i), dimensions: {} }, title: String(i), markdown: "pages/" + i + ".md",
+    identity: { scope: "guide", id: String(i), dimensions: {} },
+    title: String(i),
+    markdown: "pages/" + i + ".md",
   }))
-  const publish = (buildRevision: string) => writeFile(join(site, "manifest.json"), JSON.stringify({ buildRevision, documents }))
+  const publish = (buildRevision: string) =>
+    writeFile(join(site, "manifest.json"), JSON.stringify({ buildRevision, documents }))
   await publish("first")
   const server = createMcpServer({ advanced: true, root, allow: ["read"] })
-  const list = async (cursor?: string) => await server.handle(request(1, "resources/list", cursor === undefined ? {} : { cursor })) as Result
+  const list = async (cursor?: string) =>
+    (await server.handle(
+      request(1, "resources/list", cursor === undefined ? {} : { cursor }),
+    )) as Result
   const first = (await list()).result
   const second = (await list(first.nextCursor)).result
   const third = (await list(second.nextCursor)).result
-  assert.deepEqual([first, second, third].map(page => page.resources.length), [100, 100, 13])
-  assert.deepEqual([first, second, third].flatMap(page => page.resources.map((item: { title: string }) => item.title)), documents.map(doc => doc.title))
+  assert.deepEqual(
+    [first, second, third].map((page) => page.resources.length),
+    [100, 100, 13],
+  )
+  assert.deepEqual(
+    [first, second, third].flatMap((page) =>
+      page.resources.map((item: { title: string }) => item.title),
+    ),
+    documents.map((doc) => doc.title),
+  )
   assert.equal(third.nextCursor, undefined)
   assert.equal((await list("not-a-cursor")).error?.code, -32602)
   await publish("second")

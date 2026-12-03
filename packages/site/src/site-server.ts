@@ -10,19 +10,31 @@ import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
 export async function openSiteRequestHandler(root: string, directory: string) {
   const inventory = decodeArtifactInventory(await readFile(join(directory, inventoryPath)))
   const manifest: Manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"))
-  if (!/^[a-f0-9]{64}$/.test(manifest.buildRevision) || manifest.buildRevision !== inventory.buildRevision)
+  if (
+    !/^[a-f0-9]{64}$/.test(manifest.buildRevision) ||
+    manifest.buildRevision !== inventory.buildRevision
+  )
     throw new Error("The manifest and artifact inventory must identify the same publication.")
   const privateDirectory = resolve(root, "dist/server", manifest.buildRevision)
   const { openSiteSsr } = await import("./adapter.js")
-  const render = await openSiteSsr(privateDirectory, manifest.buildRevision).catch((cause: unknown) => {
-    throw new Error("Could not open the matching SSR renderer. Run docs build --ssr and deploy its private server files. " + String(cause))
-  })
+  const render = await openSiteSsr(privateDirectory, manifest.buildRevision).catch(
+    (cause: unknown) => {
+      throw new Error(
+        "Could not open the matching SSR renderer. Run docs build --ssr and deploy its private server files. " +
+          String(cause),
+      )
+    },
+  )
   const base = manifest.basePath ?? ""
-  const pages = new Set(manifest.documents.map(page => page.route))
+  const pages = new Set(manifest.documents.map((page) => page.route))
   pages.add("/")
-  const redirects = new Map(manifest.redirects?.map(rule => [rule.from, rule.to]))
+  const redirects = new Map(manifest.redirects?.map((rule) => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
-  const access = render.protected && await (await import("./site-access.js")).openSiteRequestAccess(privateDirectory, manifest, render)
+  const access =
+    render.protected &&
+    (await (
+      await import("./site-access.js")
+    ).openSiteRequestAccess(privateDirectory, manifest, render))
 
   async function respond(request: IncomingMessage, response: ServerResponse) {
     const reading = request.method === "GET" || request.method === "HEAD"
@@ -39,20 +51,30 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     function redirect(status: number, location: string) {
       response.writeHead(status, { location }).end()
     }
-    if (base && (url.pathname === "/" || url.pathname === base) && reading) return redirect(302, base + "/" + url.search)
+    if (base && (url.pathname === "/" || url.pathname === base) && reading)
+      return redirect(302, base + "/" + url.search)
     function html(route: string, status: number) {
       const rendered = render(route)
       if (rendered === undefined) throw new Error("No renderer for the published route " + route)
       const body = base ? mountHtml(rendered, base) : rendered
       const protectedMiss = access && status === 404
-      response.writeHead(status, { "content-type": "text/html; charset=utf-8", "content-length": Buffer.byteLength(body),
-        "cache-control": protectedMiss ? "private, no-store" : "no-cache", ...(protectedMiss && { vary: "Authorization, Cookie" }) })
+      response.writeHead(status, {
+        "content-type": "text/html; charset=utf-8",
+        "content-length": Buffer.byteLength(body),
+        "cache-control": protectedMiss ? "private, no-store" : "no-cache",
+        ...(protectedMiss && { vary: "Authorization, Cookie" }),
+      })
       response.end(request.method === "HEAD" ? undefined : body)
     }
-    if (base && !url.pathname.startsWith(base + "/")) return reading ? html("/404.html", 404) : methodNotAllowed()
+    if (base && !url.pathname.startsWith(base + "/"))
+      return reading ? html("/404.html", 404) : methodNotAllowed()
     let path: string
-    try { path = decodeURIComponent(url.pathname.slice(base.length)) }
-    catch { response.writeHead(400).end(); return }
+    try {
+      path = decodeURIComponent(url.pathname.slice(base.length))
+    } catch {
+      response.writeHead(400).end()
+      return
+    }
     if (/[\\\u0000-\u001f]/.test(path) || /%(?:2f|5c)/i.test(url.pathname)) {
       response.writeHead(400).end()
       return
@@ -60,17 +82,30 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     const route = path.endsWith("/index.html") ? path.slice(0, -"index.html".length) : path
     const directoryRoute = route.endsWith("/") ? route : route + "/"
     const name = path.slice(1) + (path.endsWith("/") ? "index.html" : "")
-    if (access && await access(request, response, url, path, directoryRoute, files.has(name))) return
+    if (access && (await access(request, response, url, path, directoryRoute, files.has(name))))
+      return
     if (!reading) return methodNotAllowed()
     const destination = redirects.get(directoryRoute)
     if (destination !== undefined) {
-      const location = new URL(destination.startsWith("/") ? base + destination : destination, "http://localhost")
+      const location = new URL(
+        destination.startsWith("/") ? base + destination : destination,
+        "http://localhost",
+      )
       if (!location.search) location.search = url.search
-      return redirect(301, destination.startsWith("/") ? location.pathname + location.search + location.hash : location.href)
+      return redirect(
+        301,
+        destination.startsWith("/")
+          ? location.pathname + location.search + location.hash
+          : location.href,
+      )
     }
-    if (route !== directoryRoute && (pages.has(directoryRoute) || files.has(directoryRoute.slice(1) + "index.html")))
+    if (
+      route !== directoryRoute &&
+      (pages.has(directoryRoute) || files.has(directoryRoute.slice(1) + "index.html"))
+    )
       return redirect(308, url.pathname + "/" + url.search)
-    if (route === "/" && !manifest.documents.length) return redirect(302, base + "/manifest.json" + url.search)
+    if (route === "/" && !manifest.documents.length)
+      return redirect(302, base + "/manifest.json" + url.search)
     if (pages.has(route) && !access) return html(route, 200)
     if (path === "/404.html") return html("/404.html", 404)
     if (files.has(name)) {
@@ -78,17 +113,32 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       if (file === join(directory, name)) {
         const info = await stat(file)
         if (info.isFile())
-          return sendAsset(request, response, file, publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream", info.size, "no-cache")
+          return sendAsset(
+            request,
+            response,
+            file,
+            publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream",
+            info.size,
+            "no-cache",
+          )
       }
     }
     return html("/404.html", 404)
   }
 
   return (request: IncomingMessage, response: ServerResponse) => {
-    respond(request, response).catch(error => {
+    respond(request, response).catch((error) => {
       console.error("Docs SDK request failed:", error)
       if (response.headersSent) response.destroy()
-      else response.writeHead(500, access ? { "cache-control": "private, no-store", vary: "Authorization, Cookie" } : undefined).end("Internal server error")
+      else
+        response
+          .writeHead(
+            500,
+            access
+              ? { "cache-control": "private, no-store", vary: "Authorization, Cookie" }
+              : undefined,
+          )
+          .end("Internal server error")
     })
   }
 }
@@ -98,9 +148,15 @@ export async function serveSite(root: string, options: { port?: number; host?: s
   const handler = await openSiteRequestHandler(root, directory)
   const host = options.host ?? "0.0.0.0"
   const server = createServer(handler)
-  await new Promise<void>((done, fail) => { server.once("error", fail); server.listen(options.port ?? 3000, host, done) })
+  await new Promise<void>((done, fail) => {
+    server.once("error", fail)
+    server.listen(options.port ?? 3000, host, done)
+  })
   const address = server.address()
   if (!address || typeof address === "string") throw new Error("Expected a listening TCP server.")
-  return { url: `http://${host.includes(":") ? "[" + host + "]" : host}:${address.port}/`,
-    close: () => new Promise<void>((done, fail) => server.close(error => error ? fail(error) : done())) }
+  return {
+    url: `http://${host.includes(":") ? "[" + host + "]" : host}:${address.port}/`,
+    close: () =>
+      new Promise<void>((done, fail) => server.close((error) => (error ? fail(error) : done()))),
+  }
 }

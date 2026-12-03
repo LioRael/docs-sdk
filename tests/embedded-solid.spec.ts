@@ -13,22 +13,36 @@ import { createCompiledPublication } from "@docs-sdk-dev/solid/publication"
 import { createDocsRuntime } from "@docs-sdk-dev/react/server"
 import { access } from "../examples/next/lib/access.ts"
 
-test("a Solid app owns the help route and reads the selected publication without the Site shell", async ({ page }) => {
-  const server = await createServer({ root: resolve("examples/embedded-solid"), server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+test("a Solid app owns the help route and reads the selected publication without the Site shell", async ({
+  page,
+}) => {
+  const server = await createServer({
+    root: resolve("examples/embedded-solid"),
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
     await server.listen()
     const { renderHelp } = await server.ssrLoadModule("/src/server.tsx")
     const readText = (path: string) => readFile(resolve("apps/playground/dist/site", path), "utf8")
-    const rendered = await renderHelp(JSON.parse(await readText("manifest.json")), readText, { scope: "guide", id: "getting-started" })
+    const rendered = await renderHelp(JSON.parse(await readText("manifest.json")), readText, {
+      scope: "guide",
+      id: "getting-started",
+    })
     expect(rendered).toContain("Start locally")
     expect(rendered).toContain("Product help")
     await page.goto(server.resolvedUrls!.local[0]!)
     const help = page.getByRole("complementary", { name: "Product help" })
     await expect(help.locator("pre")).toContainText("Start locally")
-    await page.getByRole("navigation", { name: "Help topics" }).getByRole("link", { name: "Authoring", exact: true }).click()
+    await page
+      .getByRole("navigation", { name: "Help topics" })
+      .getByRole("link", { name: "Authoring", exact: true })
+      .click()
     await expect(help.getByRole("heading")).toHaveText("Authoring")
     await expect(help.locator("pre")).toContainText("Keep section IDs stable")
-    await expect(help.getByRole("navigation", { name: "Related sections" }).getByRole("link").first()).toBeVisible()
+    await expect(
+      help.getByRole("navigation", { name: "Related sections" }).getByRole("link").first(),
+    ).toBeVisible()
     const search = help.getByRole("combobox", { name: "Search help" })
     await search.fill("callout")
     await expect(help.getByRole("option").first()).toBeVisible()
@@ -40,13 +54,22 @@ test("a Solid app owns the help route and reads the selected publication without
     await expect(page.locator("article pre")).toContainText("帐户令牌")
     await page.goto(server.resolvedUrls!.local[0]! + "#missing")
     await expect(help).toHaveText("Help unavailable for this edition.")
-  } finally { await server.close() }
+  } finally {
+    await server.close()
+  }
 })
 
-test("an HTTP host mounts private Solid help and authorizes each request before reading its publication", async ({ page, request }) => {
+test("an HTTP host mounts private Solid help and authorizes each request before reading its publication", async ({
+  page,
+  request,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/private-solid-help-"))
-  const vite = await createServer({ root: resolve("examples/embedded-solid"), server: { middlewareMode: true }, logLevel: "error" })
+  const vite = await createServer({
+    root: resolve("examples/embedded-solid"),
+    server: { middlewareMode: true },
+    logLevel: "error",
+  })
   let server: ReturnType<typeof createFetchServer> | undefined
   try {
     const reads: string[] = []
@@ -54,30 +77,52 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
       const folder = resolve(root, audience)
       const pages = resolve(folder, "content/pages/help")
       await mkdir(pages, { recursive: true })
-      await writeFile(resolve(pages, "dispatch.md"), `# Dispatch help\n\nThe ${audience} dispatch manual.\n`)
-      await writeFile(resolve(pages, "details.md"), `# Dispatch details\n\nDetails for the ${audience} desk.\n`)
+      await writeFile(
+        resolve(pages, "dispatch.md"),
+        `# Dispatch help\n\nThe ${audience} dispatch manual.\n`,
+      )
+      await writeFile(
+        resolve(pages, "details.md"),
+        `# Dispatch details\n\nDetails for the ${audience} desk.\n`,
+      )
       const { inventoryRevision } = await buildSite(folder)
       return openPinnedReader(inventoryRevision, {
-        readBytes(path) { reads.push(audience); return readFile(resolve(folder, "dist/site", path)) },
-        sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+        readBytes(path) {
+          reads.push(audience)
+          return readFile(resolve(folder, "dist/site", path))
+        },
+        sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
       })
     }
-    const north = await build("north"), south = await build("south")
-    const sessions = new Map([["Bearer north", north], ["session=south", south]])
-    const { createPrivateHelpHandler } = await vite.ssrLoadModule("/src/server.tsx") as typeof import("../examples/embedded-solid/src/server.tsx")
-    server = createFetchServer("https://product.example", createPrivateHelpHandler({
-      identity(pathname) {
-        const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
-        return id ? { scope: "help", id } : undefined
-      },
-      href(route) {
-        const id = /^\/help\/([a-z]+)\//.exec(route)?.[1]
-        return id ? "/workspace/help/" + id : undefined
-      },
-      authorize: async req => sessions.get(req.headers.get("Authorization") ?? req.headers.get("Cookie") ?? "") ?? null,
-      fallback: async req => new URL(req.url).pathname === "/workspace" ? new Response("Workspace home") : new Response(null, { status: 404 }),
-    }))
-    await new Promise<void>(done => server!.listen(0, "127.0.0.1", done))
+    const north = await build("north"),
+      south = await build("south")
+    const sessions = new Map([
+      ["Bearer north", north],
+      ["session=south", south],
+    ])
+    const { createPrivateHelpHandler } = (await vite.ssrLoadModule(
+      "/src/server.tsx",
+    )) as typeof import("../examples/embedded-solid/src/server.tsx")
+    server = createFetchServer(
+      "https://product.example",
+      createPrivateHelpHandler({
+        identity(pathname) {
+          const id = /^\/workspace\/help\/([a-z]+)$/.exec(pathname)?.[1]
+          return id ? { scope: "help", id } : undefined
+        },
+        href(route) {
+          const id = /^\/help\/([a-z]+)\//.exec(route)?.[1]
+          return id ? "/workspace/help/" + id : undefined
+        },
+        authorize: async (req) =>
+          sessions.get(req.headers.get("Authorization") ?? req.headers.get("Cookie") ?? "") ?? null,
+        fallback: async (req) =>
+          new URL(req.url).pathname === "/workspace"
+            ? new Response("Workspace home")
+            : new Response(null, { status: 404 }),
+      }),
+    )
+    await new Promise<void>((done) => server!.listen(0, "127.0.0.1", done))
     const address = server.address()
     if (!address || typeof address === "string") throw new Error("Expected an HTTP listener")
     const host = "http://127.0.0.1:" + address.port
@@ -86,9 +131,18 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
     expect((await request.get(path)).status()).toBe(403)
     expect(await (await request.get(host + "/workspace")).text()).toBe("Workspace home")
     expect((await request.get(host + "/manifest.json")).status()).toBe(404)
-    expect((await request.get(host + "/workspace/help/missing", { headers: { Authorization: "Bearer north" } })).status()).toBe(404)
+    expect(
+      (
+        await request.get(host + "/workspace/help/missing", {
+          headers: { Authorization: "Bearer north" },
+        })
+      ).status(),
+    ).toBe(404)
     expect(reads).toEqual([])
-    for (const [headers, own, other] of [[{ Authorization: "Bearer north" }, "north", "south"], [{ Cookie: "session=south" }, "south", "north"]] as const) {
+    for (const [headers, own, other] of [
+      [{ Authorization: "Bearer north" }, "north", "south"],
+      [{ Cookie: "session=south" }, "south", "north"],
+    ] as const) {
       const response = await request.get(path, { headers })
       expect(response.status()).toBe(200)
       expect(response.headers()["cache-control"]).toBe("private, no-store")
@@ -107,18 +161,25 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
     await page.setExtraHTTPHeaders({ Authorization: "Bearer north" })
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "Dispatch help" })).toBeVisible()
-    await page.getByRole("navigation", { name: "Related sections" }).getByRole("link", { name: "Dispatch details" }).click()
+    await page
+      .getByRole("navigation", { name: "Related sections" })
+      .getByRole("link", { name: "Dispatch details" })
+      .click()
     await expect(page).toHaveURL(host + "/workspace/help/details")
     await expect(page.locator("article pre")).toContainText("Details for the north desk.")
     sessions.set("Bearer north", south)
-    expect(await (await request.get(path, { headers: { Authorization: "Bearer north" } })).text()).toContain("The south dispatch manual.")
+    expect(
+      await (await request.get(path, { headers: { Authorization: "Bearer north" } })).text(),
+    ).toContain("The south dispatch manual.")
     sessions.delete("Bearer north")
     reads.length = 0
-    expect((await request.get(path, { headers: { Authorization: "Bearer north" } })).status()).toBe(403)
+    expect((await request.get(path, { headers: { Authorization: "Bearer north" } })).status()).toBe(
+      403,
+    )
     expect(reads).toEqual([])
   } finally {
     const listening = server
-    if (listening) await new Promise<void>(done => listening.close(() => done()))
+    if (listening) await new Promise<void>((done) => listening.close(() => done()))
     await vite.close()
     await rm(root, { recursive: true, force: true })
   }
@@ -127,33 +188,65 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
 test("embedded Solid and plain React reuse a request-authorized Reader and the host session", async () => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/embedded-access-"))
-  const host = await createServer({ root: resolve("examples/embedded-solid"), server: { middlewareMode: true }, logLevel: "error" })
+  const host = await createServer({
+    root: resolve("examples/embedded-solid"),
+    server: { middlewareMode: true },
+    logLevel: "error",
+  })
   const sessionStore = resolve(root, ".docs-sdk/sessions.json")
   const previousStore = process.env.DOCS_FIXTURE_SESSIONS_FILE
   try {
     await mkdir(resolve(root, "lib"))
     await cp("examples/next/lib/access.ts", resolve(root, "lib/access.ts"))
-    await writeFile(resolve(root, "docs.config.ts"), 'import { access } from "./lib/access.ts"; export default { access };')
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'import { access } from "./lib/access.ts"; export default { access };',
+    )
     await mkdir(resolve(root, "content/pages/private/north"), { recursive: true })
     const page = resolve(root, "content/pages/private/north/handbook.md")
-    await writeFile(page, "---\naccess: { all: [member, organization] }\n---\n\n# North handbook\n\nGlacier readiness briefing.\n")
-    const build = await buildPublication(root, undefined, { privateOutput: ".docs-sdk/handbook.private.json" })
+    await writeFile(
+      page,
+      "---\naccess: { all: [member, organization] }\n---\n\n# North handbook\n\nGlacier readiness briefing.\n",
+    )
+    const build = await buildPublication(root, undefined, {
+      privateOutput: ".docs-sdk/handbook.private.json",
+    })
     const file = resolve(root, ".docs-sdk/handbook.private.json")
     process.env.DOCS_FIXTURE_SESSIONS_FILE = sessionStore
-    await writeFile(sessionStore, JSON.stringify({ help: { organization: "north", tier: "member" } }))
+    await writeFile(
+      sessionStore,
+      JSON.stringify({ help: { organization: "north", tier: "member" } }),
+    )
     async function authorize(request: Request) {
-      return createCompiledPublication(await openWebPublicationView(file, access, request, build.buildRevision))
+      return createCompiledPublication(
+        await openWebPublicationView(file, access, request, build.buildRevision),
+      )
     }
-    const { createPrivateHelpHandler } = await host.ssrLoadModule("/src/server.tsx") as typeof import("../examples/embedded-solid/src/server.tsx")
+    const { createPrivateHelpHandler } = (await host.ssrLoadModule(
+      "/src/server.tsx",
+    )) as typeof import("../examples/embedded-solid/src/server.tsx")
     const identity = { scope: "private/north", id: "handbook" }
-    const route = (token?: string) => new Request("https://workspace.example/help", { headers: token ? { cookie: "docs-session=" + token } : {} })
-    const serve = createPrivateHelpHandler({ identity: () => identity, authorize, href: () => "/help", fallback: async () => new Response(null, { status: 404 }) })
+    const route = (token?: string) =>
+      new Request("https://workspace.example/help", {
+        headers: token ? { cookie: "docs-session=" + token } : {},
+      })
+    const serve = createPrivateHelpHandler({
+      identity: () => identity,
+      authorize,
+      href: () => "/help",
+      fallback: async () => new Response(null, { status: 404 }),
+    })
     const response = await serve(route("help"))
     expect(response.headers.get("cache-control")).toBe("private, no-store")
     expect(await response.text()).toContain("Glacier readiness briefing")
     const publication = await authorize(route("help"))
     const react = createDocsRuntime({ reader: publication })
-    expect(renderNativePage(publication.readDocument(publication.manifest.documents[0]!), publication.manifest)).toContain("Glacier readiness briefing")
+    expect(
+      renderNativePage(
+        publication.readDocument(publication.manifest.documents[0]!),
+        publication.manifest,
+      ),
+    ).toContain("Glacier readiness briefing")
     expect(await react.search("Glacier")).toHaveLength(1)
     expect((await react.facts.resolve("document:private/north/handbook")).status).toBe("exact")
     expect((await serve(route())).status).toBe(404)
@@ -161,7 +254,9 @@ test("embedded Solid and plain React reuse a request-authorized Reader and the h
     expect((await serve(route("help"))).status).toBe(404)
     const revoked = createDocsRuntime({ reader: await authorize(route("help")) })
     expect(await revoked.search("Glacier")).toEqual([])
-    expect((await revoked.facts.resolve("document:private/north/handbook")).status).toBe("not-found")
+    expect((await revoked.facts.resolve("document:private/north/handbook")).status).toBe(
+      "not-found",
+    )
   } finally {
     if (previousStore === undefined) delete process.env.DOCS_FIXTURE_SESSIONS_FILE
     else process.env.DOCS_FIXTURE_SESSIONS_FILE = previousStore

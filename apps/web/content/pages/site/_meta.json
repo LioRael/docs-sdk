@@ -1,12 +1,4 @@
 {
   "title": "Docs Site",
-  "pages": [
-    "authoring",
-    "navigation",
-    "editions",
-    "appearance",
-    "search",
-    "access",
-    "deploy"
-  ]
+  "pages": ["authoring", "navigation", "editions", "appearance", "search", "access", "deploy"]
 }

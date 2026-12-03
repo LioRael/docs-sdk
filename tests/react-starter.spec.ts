@@ -10,15 +10,22 @@ import { createProject } from "create-docs-sdk"
 
 const run = promisify(execFile)
 
-test("the generated React host serves readable SSR and activates native controls", async ({ browser, page }) => {
+test("the generated React host serves readable SSR and activates native controls", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(120_000)
   const directory = await mkdtemp(join(tmpdir(), "docs-react-host-"))
   try {
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
-    await appendFile(join(directory, "content/pages/guide/introduction.md"),
-      '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n\n```sh title="Check"\nbun install\nbun run check\n```\n')
-    await writeFile(join(directory, "content/pages/guide/reading.mdx"), `---
+    await appendFile(
+      join(directory, "content/guide/introduction.md"),
+      '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n\n```sh title="Check"\nbun install\nbun run check\n```\n',
+    )
+    await writeFile(
+      join(directory, "content/guide/reading.mdx"),
+      `---
 dimensionDefinitions:
   inputMethod:
     kind: preference
@@ -31,8 +38,11 @@ dimensionDefinitions:
 <Tab title="Keyboard" value="keyboard">Use the keyboard.</Tab>
 <Tab title="Pointer" value="pointer">Use a pointer.</Tab>
 </Tabs>
-`)
-    await writeFile(join(directory, "content/pages/guide/anchor-tabs.mdx"), `# Links in tabs
+`,
+    )
+    await writeFile(
+      join(directory, "content/pages/guide/anchor-tabs.mdx"),
+      `# Links in tabs
 
 <Tabs>
 <Tab title="Summary">
@@ -45,38 +55,79 @@ The first panel remains readable.
 The second panel can be linked to directly.
 </Tab>
 </Tabs>
-`)
+`,
+    )
     await mkdir(join(directory, "content/api"), { recursive: true })
-    await writeFile(join(directory, "content/api/fixture.json"), JSON.stringify({
-      openapi: "3.1.0", info: { title: "Fixture", version: "1" },
-      servers: [{ url: "https://request-fixture.test" }],
-      paths: { "/orders/{id}": { patch: { operationId: "updateOrder", summary: "Update an order", parameters: [
-        { name: "id", in: "path", required: true, schema: { type: "string" }, example: "o-1" },
-      ], requestBody: { required: true, content: { "application/json": { schema: { type: "object" }, example: { paid: true } } } },
-      responses: { "200": { description: "Updated." } } } } },
-    }))
-    await writeFile(join(directory, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/cli/config"
+    await writeFile(
+      join(directory, "content/api/fixture.json"),
+      JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Fixture", version: "1" },
+        servers: [{ url: "https://request-fixture.test" }],
+        paths: {
+          "/orders/{id}": {
+            patch: {
+              operationId: "updateOrder",
+              summary: "Update an order",
+              parameters: [
+                {
+                  name: "id",
+                  in: "path",
+                  required: true,
+                  schema: { type: "string" },
+                  example: "o-1",
+                },
+              ],
+              requestBody: {
+                required: true,
+                content: {
+                  "application/json": { schema: { type: "object" }, example: { paid: true } },
+                },
+              },
+              responses: { "200": { description: "Updated." } },
+            },
+          },
+        },
+      }),
+    )
+    await writeFile(
+      join(directory, "docs.config.ts"),
+      `import { defineConfig } from "@docs-sdk-dev/cli/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
 export default defineConfig({ site: { title: "Docs" },
   collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" }, read)] })
-`)
+`,
+    )
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
-    await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], { cwd: directory, env })
+    await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], {
+      cwd: directory,
+      env,
+    })
     await run(process.execPath, ["build.mjs"], { cwd: directory, env })
-    const server = spawn(process.execPath, ["server.mjs"], { cwd: directory, env, stdio: ["ignore", "pipe", "inherit"] })
+    const server = spawn(process.execPath, ["server.mjs"], {
+      cwd: directory,
+      env,
+      stdio: ["ignore", "pipe", "inherit"],
+    })
     const closed = once(server, "exit")
     try {
       const lines = createInterface({ input: server.stdout })
       const [line] = await Promise.race([
         once(lines, "line") as Promise<[string]>,
-        closed.then(([code]) => { throw new Error("The React host exited before listening: " + code) }),
+        closed.then(([code]) => {
+          throw new Error("The React host exited before listening: " + code)
+        }),
       ])
       lines.close()
       const origin = /http:\/\/localhost:\d+/.exec(line)?.[0]
       expect(origin).toBeTruthy()
-      const script = await page.request.get(origin! + "/_docs/client.js", { headers: { "accept-encoding": "gzip" } })
+      const script = await page.request.get(origin! + "/_docs/client.js", {
+        headers: { "accept-encoding": "gzip" },
+      })
       expect(script.headers()["content-encoding"]).toBe("gzip")
-      const uncompressed = await page.request.get(origin! + "/_docs/client.js", { headers: { "accept-encoding": "gzip;q=0" } })
+      const uncompressed = await page.request.get(origin! + "/_docs/client.js", {
+        headers: { "accept-encoding": "gzip;q=0" },
+      })
       expect(uncompressed.headers()["content-encoding"]).toBeUndefined()
 
       const staticContext = await browser.newContext({ javaScriptEnabled: false })
@@ -99,32 +150,46 @@ export default defineConfig({ site: { title: "Docs" },
         await staticPage.goto(origin! + "/guide/anchor-tabs/#linked-detail")
         await expect(staticPage.getByText("The first panel remains readable.")).toBeVisible()
         await expect(staticPage.locator("h2#linked-detail")).toBeVisible()
-      } finally { await staticContext.close() }
+      } finally {
+        await staticContext.close()
+      }
 
       await test.step("Site and React use the same theme for the same published guide", async () => {
-        await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "build"], { cwd: directory, env })
+        await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "build"], {
+          cwd: directory,
+          env,
+        })
         const context = await browser.newContext()
         try {
           const site = await context.newPage()
           const react = await context.newPage()
-          await site.route("http://docs-site.test/**", async route => {
+          await site.route("http://docs-site.test/**", async (route) => {
             const path = new URL(route.request().url()).pathname
-            try { await route.fulfill({ path: join(directory, "dist/site", path, path.endsWith("/") ? "index.html" : "") }) }
-            catch { await route.fulfill({ status: 404 }) }
+            try {
+              await route.fulfill({
+                path: join(directory, "dist/site", path, path.endsWith("/") ? "index.html" : ""),
+              })
+            } catch {
+              await route.fulfill({ status: 404 })
+            }
           })
-          const readStyles = (surface: typeof page) => surface.evaluate(() => {
-            const declarations = [
-              ["body", ["backgroundColor", "color"]],
-              ["[data-slot=docs-header]", ["backgroundColor", "height"]],
-              [".brand", ["fontSize", "fontWeight"]],
-              ["main h1", ["fontSize", "fontWeight", "lineHeight"]],
-            ] as const
-            return declarations.map(([selector, properties]) => {
-              const styles = getComputedStyle(document.querySelector(selector)!)
-              return properties.map(property => styles[property])
+          const readStyles = (surface: typeof page) =>
+            surface.evaluate(() => {
+              const declarations = [
+                ["body", ["backgroundColor", "color"]],
+                ["[data-slot=docs-header]", ["backgroundColor", "height"]],
+                [".brand", ["fontSize", "fontWeight"]],
+                ["main h1", ["fontSize", "fontWeight", "lineHeight"]],
+              ] as const
+              return declarations.map(([selector, properties]) => {
+                const styles = getComputedStyle(document.querySelector(selector)!)
+                return properties.map((property) => styles[property])
+              })
             })
-          })
-          for (const [width, colorScheme] of [[1440, "dark"], [390, "light"]] as const) {
+          for (const [width, colorScheme] of [
+            [1440, "dark"],
+            [390, "light"],
+          ] as const) {
             for (const surface of [site, react]) {
               await surface.setViewportSize({ width, height: 800 })
               await surface.emulateMedia({ colorScheme })
@@ -135,13 +200,17 @@ export default defineConfig({ site: { title: "Docs" },
             await expect(site.locator("[data-docs-layout]")).toBeVisible()
             expect(await readStyles(react)).toEqual(await readStyles(site))
           }
-        } finally { await context.close() }
+        } finally {
+          await context.close()
+        }
       })
 
       const errors: Error[] = []
       const scripts: string[] = []
-      page.on("request", request => { if (request.resourceType() === "script") scripts.push(request.url()) })
-      page.on("pageerror", error => errors.push(error))
+      page.on("request", (request) => {
+        if (request.resourceType() === "script") scripts.push(request.url())
+      })
+      page.on("pageerror", (error) => errors.push(error))
       page.setDefaultTimeout(10_000)
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
       await page.goto(origin!)
@@ -155,14 +224,26 @@ export default defineConfig({ site: { title: "Docs" },
       await appearance.getByRole("button", { name: "System" }).press("Enter")
       await expect(page.locator("html")).not.toHaveAttribute("data-docs-theme")
       await expect(page.locator("article p code").last()).toHaveText("</script>")
-      const startupBytes = await page.evaluate(() => performance.getEntriesByType("resource")
-        .reduce((total, entry) => total + (entry instanceof PerformanceResourceTiming && new URL(entry.name).pathname.endsWith(".js")
-          ? entry.encodedBodySize : 0), 0))
+      const startupBytes = await page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .reduce(
+            (total, entry) =>
+              total +
+              (entry instanceof PerformanceResourceTiming &&
+              new URL(entry.name).pathname.endsWith(".js")
+                ? entry.encodedBodySize
+                : 0),
+            0,
+          ),
+      )
       expect(startupBytes, "Hydrated guide JavaScript budget in gzip bytes").toBeGreaterThan(0)
       expect(startupBytes, "Hydrated guide JavaScript budget in gzip bytes").toBeLessThan(250_000)
       await page.getByRole("button", { name: "Copy code" }).first().click()
       await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("npm install example")
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe("npm install example")
       await page.getByRole("button", { name: "Search documentation" }).press("Enter")
       const dialog = page.getByRole("dialog", { name: "Search documentation" })
       const input = dialog.getByRole("combobox")
@@ -170,25 +251,40 @@ export default defineConfig({ site: { title: "Docs" },
       await input.fill("installation")
       await expect(dialog.getByRole("option", { name: /Introduction.*Installation/ })).toBeVisible()
       await page.goto(origin! + "/guide/reading/?ctx.inputMethod=pointer")
-      await expect(page.getByRole("tab", { name: "Pointer" })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("tab", { name: "Pointer" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
       await expect(page.getByRole("tabpanel").filter({ hasText: "Use a pointer." })).toBeVisible()
       await page.getByRole("tab", { name: "Keyboard" }).click()
       await expect(page).toHaveURL(/ctx\.inputMethod=keyboard$/)
       await page.goto(origin! + "/guide/anchor-tabs/#linked-detail")
-      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
-      await expect(page.getByRole("tabpanel", { name: "Details" }).locator("h2#linked-detail")).toBeVisible()
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
+      await expect(
+        page.getByRole("tabpanel", { name: "Details" }).locator("h2#linked-detail"),
+      ).toBeVisible()
       await page.getByRole("tab", { name: "Summary" }).press("ArrowRight")
-      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
-      expect(scripts.some(url => url.includes("api-request-"))).toBe(false)
-      await page.route("https://request-fixture.test/orders/*", request => request.fulfill({
-        status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
-        body: request.request().postData() ?? "{}",
-      }))
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
+      expect(scripts.some((url) => url.includes("api-request-"))).toBe(false)
+      await page.route("https://request-fixture.test/orders/*", (request) =>
+        request.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": "*" },
+          body: request.request().postData() ?? "{}",
+        }),
+      )
       await page.goto(origin! + "/reference/update-order/")
       const trigger = page.getByRole("button", { name: "Try it" })
       await trigger.press("Enter")
       await expect(trigger).toHaveAttribute("aria-expanded", "true")
-      expect(scripts.some(url => url.includes("api-request-"))).toBe(true)
+      expect(scripts.some((url) => url.includes("api-request-"))).toBe(true)
       const body = page.getByLabel("Body application/json")
       const status = page.locator(".api-request").getByRole("status")
       const send = page.getByRole("button", { name: "PATCH Send request" })
@@ -205,5 +301,7 @@ export default defineConfig({ site: { title: "Docs" },
       server.kill()
       await closed
     }
-  } finally { await rm(directory, { recursive: true, force: true }) }
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })

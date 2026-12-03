@@ -11,7 +11,7 @@ import { check } from "../packages/cli/src/check.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 
-test("a validated source snapshot pins CLI and MCP builds and impact reports", async t => {
+test("a validated source snapshot pins CLI and MCP builds and impact reports", async (t) => {
   const { execFileSync, spawnSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
@@ -19,9 +19,13 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   const root = await mkdtemp(resolve(".docs-sdk", "validated-build-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-  await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_SITE_TITLE"] }))
+  await writeFile(
+    resolve(root, "docs.inputs.json"),
+    JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_SITE_TITLE"] }),
+  )
   const config = resolve(root, "docs.config.ts")
-  const configuration = 'export default ({ environment }) => ({ site: { title: environment.DOCS_TEST_SITE_TITLE } })'
+  const configuration =
+    "export default ({ environment }) => ({ site: { title: environment.DOCS_TEST_SITE_TITLE } })"
   await writeFile(config, configuration)
   const source = resolve(root, "content/pages/guide/start.md")
   const topic = resolve(root, "content/pages/guide/topic.md")
@@ -30,7 +34,8 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   const cli = resolve("packages/cli/dist/cli.js")
   const env = { ...process.env, DOCS_TEST_SITE_TITLE: "Reviewed site" }
   const args = (...command: string[]) => [cli, ...command, "--root", root]
-  const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, args(...command), { env, encoding: "utf8" }))
+  const run = (...command: string[]) =>
+    JSON.parse(execFileSync(process.execPath, args(...command), { env, encoding: "utf8" }))
   const validated = run("validate")
   assert.equal(validated.valid, true)
   assert.match(validated.snapshotRevision, /^[0-9a-f]{64}$/)
@@ -41,11 +46,19 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
   const file = resolve(root, "dist/site/manifest.json")
   const published = await readFile(file, "utf8")
   assert.equal(JSON.parse(published).snapshot.revision, expectedSnapshot)
-  assert.equal(run("impact", "--files", "--expected-snapshot", expectedSnapshot).current, expectedSnapshot)
+  assert.equal(
+    run("impact", "--files", "--expected-snapshot", expectedSnapshot).current,
+    expectedSnapshot,
+  )
 
-  const changedEnv = spawnSync(process.execPath, args("build", "--expected-snapshot", expectedSnapshot), {
-    env: { ...env, DOCS_TEST_SITE_TITLE: "Unreviewed title" }, encoding: "utf8",
-  })
+  const changedEnv = spawnSync(
+    process.execPath,
+    args("build", "--expected-snapshot", expectedSnapshot),
+    {
+      env: { ...env, DOCS_TEST_SITE_TITLE: "Unreviewed title" },
+      encoding: "utf8",
+    },
+  )
   assert.equal(changedEnv.status, 1)
   assert.match(changedEnv.stderr, /DOCS_PLAN_STALE/)
   assert.equal(await readFile(file, "utf8"), published)
@@ -54,45 +67,89 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
 
   const currentSnapshot = run("validate").snapshotRevision as string
   const against = "dist/revisions/" + built.buildRevision
-  const impactFlags = ["impact", "--against", against, "--baseline-pin", built.inventoryRevision, "--expected-snapshot", currentSnapshot]
+  const impactFlags = [
+    "impact",
+    "--against",
+    against,
+    "--baseline-pin",
+    built.inventoryRevision,
+    "--expected-snapshot",
+    currentSnapshot,
+  ]
   const compared = run(...impactFlags)
   assert.equal(compared.current, currentSnapshot)
   assert.equal(compared.baseline.snapshot, expectedSnapshot)
   assert.equal(compared.baseline.inventoryRevision, built.inventoryRevision)
-  assert.deepEqual(compared.documents.map((item: { route: string }) => item.route), ["/guide/start/", "/guide/topic/"])
-  const impactArgs = { against, baselinePin: built.inventoryRevision, expectedSnapshot: currentSnapshot }
-  const firstPage = run("impact-page", JSON.stringify({ ...impactArgs, section: "documents", limit: 1 }))
+  assert.deepEqual(
+    compared.documents.map((item: { route: string }) => item.route),
+    ["/guide/start/", "/guide/topic/"],
+  )
+  const impactArgs = {
+    against,
+    baselinePin: built.inventoryRevision,
+    expectedSnapshot: currentSnapshot,
+  }
+  const firstPage = run(
+    "impact-page",
+    JSON.stringify({ ...impactArgs, section: "documents", limit: 1 }),
+  )
   assert.equal(firstPage.current, currentSnapshot)
   assert.deepEqual(firstPage.baseline, compared.baseline)
   assert.equal(firstPage.total, 2)
   assert.deepEqual(firstPage.items, compared.documents.slice(0, 1))
-  const fileMode = run("impact-page", JSON.stringify({ mode: "files", section: "documents", expectedSnapshot: currentSnapshot }))
+  const fileMode = run(
+    "impact-page",
+    JSON.stringify({ mode: "files", section: "documents", expectedSnapshot: currentSnapshot }),
+  )
   assert.equal(fileMode.mode, "files")
   assert.deepEqual(fileMode.items, run("impact", "--files").documents)
-  const rendered = execFileSync(process.execPath, args(...impactFlags, "--format", "markdown"), { env, encoding: "utf8" })
+  const rendered = execFileSync(process.execPath, args(...impactFlags, "--format", "markdown"), {
+    env,
+    encoding: "utf8",
+  })
   assert.ok(rendered.includes(currentSnapshot))
   assert.ok(rendered.includes(built.inventoryRevision))
-  const staleFiles = spawnSync(process.execPath, args("impact", "--files", "--expected-snapshot", expectedSnapshot), { env, encoding: "utf8" })
+  const staleFiles = spawnSync(
+    process.execPath,
+    args("impact", "--files", "--expected-snapshot", expectedSnapshot),
+    { env, encoding: "utf8" },
+  )
   assert.equal(staleFiles.status, 1)
   assert.match(staleFiles.stderr, /DOCS_PLAN_STALE/)
 
   const client = new Client({ name: "snapshot-build-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: args("mcp", "--advanced", "--allow", "read,write"),
-      env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE } }))
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: args("mcp", "--advanced", "--allow", "read,write"),
+        env: { DOCS_TEST_SITE_TITLE: env.DOCS_TEST_SITE_TITLE },
+      }),
+    )
     await client.listTools()
     const nextPage = { ...impactArgs, section: "documents", limit: 1, cursor: firstPage.nextCursor }
-    const page = (options: Record<string, unknown>) => client.callTool({ name: "docs_impact_page", arguments: options })
+    const page = (options: Record<string, unknown>) =>
+      client.callTool({ name: "docs_impact_page", arguments: options })
     const lastPage = await page(nextPage)
     assert.equal(lastPage.isError, false, JSON.stringify(lastPage.content))
-    const last = lastPage.structuredContent as { items: unknown[]; reportRevision: string; nextCursor?: string }
+    const last = lastPage.structuredContent as {
+      items: unknown[]
+      reportRevision: string
+      nextCursor?: string
+    }
     assert.deepEqual(last.items, compared.documents.slice(1))
     assert.equal(last.reportRevision, firstPage.reportRevision)
     assert.equal(last.nextCursor, undefined)
     const wrongSection = await page({ ...nextPage, section: "changes" })
     assert.equal(wrongSection.isError, true)
     assert.match(JSON.stringify(wrongSection.content), /DOCS_IMPACT_CURSOR/)
-    for (const section of ["changes", "relations", "evidence", "externalReferences", "removedRoutes"] as const) {
+    for (const section of [
+      "changes",
+      "relations",
+      "evidence",
+      "externalReferences",
+      "removedRoutes",
+    ] as const) {
       const response = await page({ ...impactArgs, section })
       assert.equal(response.isError, false, JSON.stringify(response.content))
       const result = response.structuredContent as { items: unknown[]; reportRevision: string }
@@ -124,18 +181,45 @@ test("a validated source snapshot pins CLI and MCP builds and impact reports", a
     assert.equal(fresh.isError, false)
     const { snapshotRevision } = fresh.structuredContent as { snapshotRevision: string }
     assert.notEqual(snapshotRevision, expectedSnapshot)
-    const rebuilt = await client.callTool({ name: "docs_build", arguments: { expectedSnapshot: snapshotRevision } })
+    const rebuilt = await client.callTool({
+      name: "docs_build",
+      arguments: { expectedSnapshot: snapshotRevision },
+    })
     assert.equal(rebuilt.isError, false, JSON.stringify(rebuilt.content))
-    const receipt = rebuilt.structuredContent as { snapshotRevision: string; inventoryRevision: string; buildRevision: string }
+    const receipt = rebuilt.structuredContent as {
+      snapshotRevision: string
+      inventoryRevision: string
+      buildRevision: string
+    }
     assert.equal(receipt.snapshotRevision, snapshotRevision)
-    const wrongBaseline = await page({ ...nextPage, against: "dist/revisions/" + receipt.buildRevision, baselinePin: receipt.inventoryRevision })
+    const wrongBaseline = await page({
+      ...nextPage,
+      against: "dist/revisions/" + receipt.buildRevision,
+      baselinePin: receipt.inventoryRevision,
+    })
     assert.equal(wrongBaseline.isError, true)
     assert.match(JSON.stringify(wrongBaseline.content), /DOCS_IMPACT_CURSOR/)
     const manifest = JSON.parse(await readFile(file, "utf8"))
     assert.equal(manifest.snapshot.revision, snapshotRevision)
-    assert.match(await readFile(resolve(root, "dist/site", manifest.documents.find((item: { route: string }) => item.route === "/guide/start/").markdown), "utf8"), /Edited content\./)
-    assert.equal(run("verify", "--revision", receipt.inventoryRevision).inventoryRevision, receipt.inventoryRevision)
-  } finally { await client.close() }
+    assert.match(
+      await readFile(
+        resolve(
+          root,
+          "dist/site",
+          manifest.documents.find((item: { route: string }) => item.route === "/guide/start/")
+            .markdown,
+        ),
+        "utf8",
+      ),
+      /Edited content\./,
+    )
+    assert.equal(
+      run("verify", "--revision", receipt.inventoryRevision).inventoryRevision,
+      receipt.inventoryRevision,
+    )
+  } finally {
+    await client.close()
+  }
 })
 
 test("shared edit validates all outputs, rejects stale plans, writes once and republishes coherent artifacts", async () => {
@@ -148,9 +232,16 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const details = await inspect(fixture, "components")
     const file = resolve(fixture, details.editable!.file)
     const original = await readFile(file, "utf8")
-    const request = { schemaVersion: 1 as const, binding: "components", expectedSnapshot: details.snapshot,
-      operation: { type: "section.move" as const, section: "props", before: "examples" } }
-    const rejected = await plan(fixture, { ...request, operation: { ...request.operation, section: "missing" } })
+    const request = {
+      schemaVersion: 1 as const,
+      binding: "components",
+      expectedSnapshot: details.snapshot,
+      operation: { type: "section.move" as const, section: "props", before: "examples" },
+    }
+    const rejected = await plan(fixture, {
+      ...request,
+      operation: { ...request.operation, section: "missing" },
+    })
     assert.equal(rejected.status, "invalid")
     const proposed = await plan(fixture, request)
     assert.equal(proposed.status, "ready", JSON.stringify(proposed))
@@ -160,145 +251,355 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.equal(proposed.impact!.unchangedByReason["whole-page-replacement"], 1)
     assert.equal(proposed.impact!.unchangedByReason["entry-order-override"], 1)
     assert.equal(await readFile(file, "utf8"), original)
-    const confirmed = await readPlanContent(fixture, { planId: proposed.planId, target: "configuration", side: "after" })
+    const confirmed = await readPlanContent(fixture, {
+      planId: proposed.planId,
+      target: "configuration",
+      side: "after",
+    })
     assert.equal(confirmed.revision, proposed.write.afterRevision)
-    const document = proposed.impact.preview.find(row => row.changed)!
-    const projected = await readPlanContent(fixture, { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 65536 })
+    const document = proposed.impact.preview.find((row) => row.changed)!
+    const projected = await readPlanContent(fixture, {
+      planId: proposed.planId,
+      target: "markdown",
+      side: "after",
+      key: document.key,
+      maxBytes: 65536,
+    })
     assert.equal(projected.nextCursor, undefined)
-    const member = resolve(fixture, "content/notes/new-member.md")
+    const member = resolve(fixture, "content/_notes/new-member.md")
     await writeFile(member, "Added after planning.")
-    await assert.rejects(apply(fixture, proposed.planId), { code: "DOCS_PLAN_STALE", location: { source: "content/notes/new-member.md" } })
+    await assert.rejects(apply(fixture, proposed.planId), {
+      code: "DOCS_PLAN_STALE",
+      location: { source: "content/_notes/new-member.md" },
+    })
     await rm(member)
-    const calls = await Promise.allSettled([apply(fixture, proposed.planId), apply(fixture, proposed.planId)])
-    assert.equal(calls.filter(call => call.status === "fulfilled" && call.value.status === "applied").length, 1)
+    const calls = await Promise.allSettled([
+      apply(fixture, proposed.planId),
+      apply(fixture, proposed.planId),
+    ])
+    assert.equal(
+      calls.filter((call) => call.status === "fulfilled" && call.value.status === "applied").length,
+      1,
+    )
     assert.equal((await apply(fixture, proposed.planId)).status, "already_current")
     assert.equal(await readFile(file, "utf8"), confirmed.text)
     assert.deepEqual(JSON.parse(confirmed.text).sections, JSON.parse(original).sections)
     const snapshot = await capture(fixture)
     await buildSite(fixture)
     const output = resolve(fixture, "dist/site")
-    const manifest = JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")) as import("@docs-sdk-dev/core").Manifest
-    const artifact = resolve(output, manifest.documents.find(doc => doc.key === document.key)!.markdown)
+    const manifest = JSON.parse(
+      await readFile(resolve(output, "manifest.json"), "utf8"),
+    ) as import("@docs-sdk-dev/core").Manifest
+    const artifact = resolve(
+      output,
+      manifest.documents.find((doc) => doc.key === document.key)!.markdown,
+    )
     assert.equal(await readFile(artifact, "utf8"), projected.text)
     for (const doc of manifest.documents) {
       const html = await readFile(resolve(output, "." + doc.route, "index.html"), "utf8")
       const markdown = await readFile(resolve(output, doc.markdown), "utf8")
       assert.ok(html.includes(manifest.buildRevision))
-      const webIds = [...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1])
-      assert.deepEqual(webIds, doc.sections.map(section => section.id))
-      const headings = [...markdown.matchAll(/^## (.*)$/gm)].map(match => match[1])
-      if (doc.mode === "template") assert.deepEqual(headings, doc.sections.flatMap(section => section.title ?? []))
+      const webIds = [...html.matchAll(/<section id="([^"]+)"/g)].map((match) => match[1])
+      assert.deepEqual(
+        webIds,
+        doc.sections.map((section) => section.id),
+      )
+      const headings = [...markdown.matchAll(/^## (.*)$/gm)].map((match) => match[1])
+      if (doc.mode === "template")
+        assert.deepEqual(
+          headings,
+          doc.sections.flatMap((section) => section.title ?? []),
+        )
       if (doc.mode === "replacement") assert.doesNotMatch(html, /data-docs-example/)
     }
     const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
-    const semantic = createSemanticLoader(manifest.semantic!, file => readFile(resolve(output, file), "utf8"))
+    const semantic = createSemanticLoader(manifest.semantic!, (file) =>
+      readFile(resolve(output, file), "utf8"),
+    )
     for (const doc of manifest.documents) {
-      const entity = await semantic.resolve(`document:${doc.identity.scope}/${doc.identity.id}`, doc.identity.dimensions)
+      const entity = await semantic.resolve(
+        `document:${doc.identity.scope}/${doc.identity.id}`,
+        doc.identity.dimensions,
+      )
       assert.equal(entity.status, "exact", doc.key)
-      assert.deepEqual((await semantic.relations(`document:${doc.identity.scope}/${doc.identity.id}`, { type: "contains", context: doc.identity.dimensions }))
-        .map(relation => relation.target.split("#")[1]), doc.sections.map(section => section.id), "contains follows the published order")
+      assert.deepEqual(
+        (
+          await semantic.relations(`document:${doc.identity.scope}/${doc.identity.id}`, {
+            type: "contains",
+            context: doc.identity.dimensions,
+          })
+        ).map((relation) => relation.target.split("#")[1]),
+        doc.sections.map((section) => section.id),
+        "contains follows the published order",
+      )
     }
-    const trace = await semantic.trace("section:components/disclosure#props", { version: "v1", locale: "fr" })
+    const trace = await semantic.trace("section:components/disclosure#props", {
+      version: "v1",
+      locale: "fr",
+    })
     assert.equal(trace.status, "exact")
-    if (trace.status === "exact") assert.ok(trace.value.some(step => step.type === "prop"
-      && step.provenance.some(item => item.source === "site/disclosure.tsx" && item.range)))
+    if (trace.status === "exact")
+      assert.ok(
+        trace.value.some(
+          (step) =>
+            step.type === "prop" &&
+            step.provenance.some((item) => item.source === "site/disclosure.tsx" && item.range),
+        ),
+      )
     const full = await semantic.loadAll()
     assert.equal(full.entities.length, manifest.semantic!.entities)
     assert.equal(full.relations.length, manifest.semantic!.relations)
 
     const manifestBytes = await readFile(resolve(output, "manifest.json"), "utf8")
     const rebuilt = await buildSite(fixture)
-    assert.equal(rebuilt.buildRevision, manifest.buildRevision, "unchanged inputs reproduce the build revision")
+    assert.equal(
+      rebuilt.buildRevision,
+      manifest.buildRevision,
+      "unchanged inputs reproduce the build revision",
+    )
     assert.equal(await readFile(resolve(fixture, "dist/site/manifest.json"), "utf8"), manifestBytes)
     assert.equal(manifest.snapshot!.revision, snapshot.revision)
 
     assert.deepEqual((await impact(fixture)).recommendation, "none")
     const component = resolve(fixture, "site/disclosure.tsx")
-    await writeFile(component, (await readFile(component, "utf8")).replace("defaultOpen?: boolean",
-      "defaultOpen?: boolean\n  /** Called when the disclosure opens or closes. */\n  onToggle?: (open: boolean) => void"))
+    await writeFile(
+      component,
+      (await readFile(component, "utf8")).replace(
+        "defaultOpen?: boolean",
+        "defaultOpen?: boolean\n  /** Called when the disclosure opens or closes. */\n  onToggle?: (open: boolean) => void",
+      ),
+    )
     const report = await impact(fixture)
-    assert.deepEqual([report.mode, report.coverage, report.recommendation], ["semantic", "complete", "rebuild-all"], "the component also feeds the bundled example")
-    assert.deepEqual(report.changes.map(change => [change.path, change.attribution]), [["site/disclosure.tsx", "projection"]])
+    assert.deepEqual(
+      [report.mode, report.coverage, report.recommendation],
+      ["semantic", "complete", "rebuild-all"],
+      "the component also feeds the bundled example",
+    )
+    assert.deepEqual(
+      report.changes.map((change) => [change.path, change.attribution]),
+      [["site/disclosure.tsx", "projection"]],
+    )
     assert.ok(report.mode === "semantic")
-    assert.deepEqual(report.documents.map(document => [document.route, document.sections.map(section => section.id)]), [
-      ["/components/version/v1/locale/en/disclosure/", ["props"]],
-      ["/components/version/v1/locale/fr/disclosure/", ["props"]]], "only the props sections show the new prop")
-    assert.deepEqual(report.mode === "semantic" && report.entities.prop!.map(entity => [entity.variant, entity.change]),
-      [["prop:components/disclosure#onToggle@version=v1", "added"]])
+    assert.deepEqual(
+      report.documents.map((document) => [
+        document.route,
+        document.sections.map((section) => section.id),
+      ]),
+      [
+        ["/components/version/v1/locale/en/disclosure/", ["props"]],
+        ["/components/version/v1/locale/fr/disclosure/", ["props"]],
+      ],
+      "only the props sections show the new prop",
+    )
+    assert.deepEqual(
+      report.mode === "semantic" &&
+        report.entities.prop!.map((entity) => [entity.variant, entity.change]),
+      [["prop:components/disclosure#onToggle@version=v1", "added"]],
+    )
     // A CI job compares a branch with the base branch's published build; no local file map is needed.
-    await cp(resolve(fixture, "dist/site/"), resolve(fixture, "base"), { recursive: true, dereference: true })
+    await cp(resolve(fixture, "dist/site/"), resolve(fixture, "base"), {
+      recursive: true,
+      dereference: true,
+    })
     const againstBase = await impact(fixture, { against: "base" })
     assert.ok(againstBase.mode === "semantic")
-    assert.deepEqual(againstBase.documents.map(document => document.variant), report.documents.map(document => document.variant))
-    assert.deepEqual(againstBase.changes.map(change => change.path), ["site/disclosure.tsx"])
+    assert.deepEqual(
+      againstBase.documents.map((document) => document.variant),
+      report.documents.map((document) => document.variant),
+    )
+    assert.deepEqual(
+      againstBase.changes.map((change) => change.path),
+      ["site/disclosure.tsx"],
+    )
     assert.ok("unchecked" in againstBase && !againstBase.unchecked!.includes("site/style.css"))
-    await assert.rejects(impact(fixture, { against: "base", mode: "files" }), { code: "DOCS_OPERATION_INPUT" })
+    await assert.rejects(impact(fixture, { against: "base", mode: "files" }), {
+      code: "DOCS_OPERATION_INPUT",
+    })
     const baseDirectory = resolve(fixture, "base")
     const baselinePin = digest(await readFile(resolve(baseDirectory, "artifacts.json")))
-    const pinnedImpact = await execute(fixture, { operation: "docs.impact", input: { against: "base", baselinePin } }, ["read"])
+    const pinnedImpact = await execute(
+      fixture,
+      { operation: "docs.impact", input: { against: "base", baselinePin } },
+      ["read"],
+    )
     assert.equal(pinnedImpact.status, "ok")
-    assert.deepEqual(pinnedImpact.result, { ...againstBase, baseline: { ...againstBase.baseline, inventoryRevision: baselinePin } })
-    await assert.rejects(impact(fixture, { against: "base", baselinePin: "0".repeat(64) }), { code: "DOCS_ARTIFACT_INTEGRITY" })
+    assert.deepEqual(pinnedImpact.result, {
+      ...againstBase,
+      baseline: { ...againstBase.baseline, inventoryRevision: baselinePin },
+    })
+    await assert.rejects(impact(fixture, { against: "base", baselinePin: "0".repeat(64) }), {
+      code: "DOCS_ARTIFACT_INTEGRITY",
+    })
     const sourceIndex = resolve(baseDirectory, manifest.dependencies!.path)
     await writeFile(sourceIndex, (await readFile(sourceIndex, "utf8")) + " ")
-    const tampered = await execute(fixture, { operation: "docs.impact", input: { against: "base", baselinePin } }, ["read"])
+    const tampered = await execute(
+      fixture,
+      { operation: "docs.impact", input: { against: "base", baselinePin } },
+      ["read"],
+    )
     assert.equal(tampered.status, "error")
     assert.equal(tampered.diagnostics[0]?.code, "DOCS_ARTIFACT_INTEGRITY")
     assert.equal(tampered.diagnostics[0]?.source, manifest.dependencies!.path)
     await rm(resolve(fixture, "base"), { recursive: true })
     const byFile = await impact(fixture, { mode: "files" })
-    assert.ok(byFile.mode === "files" && byFile.shardsRead <= 3, `file impact read ${byFile.shardsRead} shards`)
-    assert.ok(byFile.documents[0]!.sections.length > 1, "file attribution marks every section built from the file")
+    assert.ok(
+      byFile.mode === "files" && byFile.shardsRead <= 3,
+      `file impact read ${byFile.shardsRead} shards`,
+    )
+    assert.ok(
+      byFile.documents[0]!.sections.length > 1,
+      "file attribution marks every section built from the file",
+    )
 
     const changed = await check(fixture, { changed: true })
     // The added prop changes the component relation and the file revision of the other Disclosure facts.
-    assert.deepEqual([changed.scope.mode, changed.status, changed.checked], ["changed", "pass", 12],
-      "checks include changed facts, relation endpoints, updated evidence and both Disclosure editions")
-    await writeFile(component, (await readFile(component, "utf8")).replace("  /** Called when the disclosure opens or closes. */\n", ""))
+    assert.deepEqual(
+      [changed.scope.mode, changed.status, changed.checked],
+      ["changed", "pass", 12],
+      "checks include changed facts, relation endpoints, updated evidence and both Disclosure editions",
+    )
+    await writeFile(
+      component,
+      (await readFile(component, "utf8")).replace(
+        "  /** Called when the disclosure opens or closes. */\n",
+        "",
+      ),
+    )
     const failing = await check(fixture, { changed: true })
     assert.equal(failing.status, "fail")
-    assert.deepEqual(failing.findings.map(finding => [finding.contract, finding.severity, finding.entity, finding.evidence[0]!.range!.start]),
-      [["prop-has-description", "error", "prop:components/disclosure#onToggle@version=v1", 10]])
+    assert.deepEqual(
+      failing.findings.map((finding) => [
+        finding.contract,
+        finding.severity,
+        finding.entity,
+        finding.evidence[0]!.range!.start,
+      ]),
+      [["prop-has-description", "error", "prop:components/disclosure#onToggle@version=v1", 10]],
+    )
     const broken = await capture(fixture)
     const definition = await loadProject(fixture, broken)
-    await assert.rejects(publish(fixture, broken, await project(broken, definition).compile(), { contracts: definition.contracts }),
-      { code: "DOCS_CONTRACT_FAILED" })
+    await assert.rejects(
+      publish(fixture, broken, await project(broken, definition).compile(), {
+        contracts: definition.contracts,
+      }),
+      { code: "DOCS_CONTRACT_FAILED" },
+    )
     // Editing English prose reaches the French edition through its translation, not through a file it reads.
     const projectFile = resolve(fixture, "content/reference-collections.ts")
-    await writeFile(projectFile, (await readFile(projectFile, "utf8")).replace('summary: "Reveal', 'summary: "Edited. Reveal'))
+    await writeFile(
+      projectFile,
+      (await readFile(projectFile, "utf8")).replace('summary: "Reveal', 'summary: "Edited. Reveal'),
+    )
     const stale = await check(fixture, { changed: true })
-    assert.ok(stale.findings.some(finding => finding.contract === "translation-current"
-      && finding.entity === "document:components/disclosure@locale=fr,version=v1"), JSON.stringify(stale.findings))
+    assert.ok(
+      stale.findings.some(
+        (finding) =>
+          finding.contract === "translation-current" &&
+          finding.entity === "document:components/disclosure@locale=fr,version=v1",
+      ),
+      JSON.stringify(stale.findings),
+    )
 
-    const found = await execute(fixture, { operation: "docs.search",
-      input: { query: "propriétés de la divulgation", context: { version: "v1", locale: "fr" }, limit: 3 } }, ["read"])
-    const results = (found.result as { results: { section: string; context: Record<string, string> }[] }).results
+    const found = await execute(
+      fixture,
+      {
+        operation: "docs.search",
+        input: {
+          query: "propriétés de la divulgation",
+          context: { version: "v1", locale: "fr" },
+          limit: 3,
+        },
+      },
+      ["read"],
+    )
+    const results = (
+      found.result as { results: { section: string; context: Record<string, string> }[] }
+    ).results
     assert.equal(found.status, "ok")
-    assert.ok(results.some(result => result.section === "section:components/disclosure#props@locale=fr,version=v1"))
-    assert.ok(results.every(result => result.context.locale === undefined || result.context.locale === "fr"), "no English edition")
-    const tooMany = await execute(fixture, { operation: "docs.search", input: { query: "x", limit: 50 } }, ["read"])
+    assert.ok(
+      results.some(
+        (result) => result.section === "section:components/disclosure#props@locale=fr,version=v1",
+      ),
+    )
+    assert.ok(
+      results.every(
+        (result) => result.context.locale === undefined || result.context.locale === "fr",
+      ),
+      "no English edition",
+    )
+    const tooMany = await execute(
+      fixture,
+      { operation: "docs.search", input: { query: "x", limit: 50 } },
+      ["read"],
+    )
     assert.equal(tooMany.diagnostics[0]!.code, "DOCS_OPERATION_INPUT")
     const evaluated = await execute(fixture, { operation: "docs.eval" }, ["read"])
-    assert.deepEqual([evaluated.status, (evaluated.result as { status: string }).status], ["ok", "pass"])
-    const readOnly = await execute(fixture, { operation: "semantic.entity",
-      input: { id: "component:components/disclosure", context: { version: "v1" } } }, ["read"])
-    assert.deepEqual([readOnly.status, (readOnly.result as { status: string }).status], ["ok", "found"])
-    const blocked = await execute(fixture, { operation: "template.apply", input: { planId: proposed.planId } }, ["read"])
+    assert.deepEqual(
+      [evaluated.status, (evaluated.result as { status: string }).status],
+      ["ok", "pass"],
+    )
+    const readOnly = await execute(
+      fixture,
+      {
+        operation: "semantic.entity",
+        input: { id: "component:components/disclosure", context: { version: "v1" } },
+      },
+      ["read"],
+    )
+    assert.deepEqual(
+      [readOnly.status, (readOnly.result as { status: string }).status],
+      ["ok", "found"],
+    )
+    const blocked = await execute(
+      fixture,
+      { operation: "template.apply", input: { planId: proposed.planId } },
+      ["read"],
+    )
     assert.equal(blocked.status, "denied")
-    const log = (await readFile(resolve(fixture, ".docs-sdk/audit.jsonl"), "utf8")).trim().split("\n").map(line => JSON.parse(line))
-    assert.deepEqual(log.map(record => [record.operation, record.status]), [["template.apply", "denied"]],
-      "only the state-changing request is recorded; direct function calls bypass the operation layer")
+    const log = (await readFile(resolve(fixture, ".docs-sdk/audit.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+    assert.deepEqual(
+      log.map((record) => [record.operation, record.status]),
+      [["template.apply", "denied"]],
+      "only the state-changing request is recorded; direct function calls bypass the operation layer",
+    )
 
     const agent = createMcpServer({ advanced: true, root: fixture, allow: ["read"] })
-    await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
-    const called = await agent.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "semantic_trace",
-      arguments: { id: "section:components/disclosure#props", context: { version: "v1", locale: "en" } } } }) as { result: any }
+    await agent.handle({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18" },
+    })
+    const called = (await agent.handle({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "semantic_trace",
+        arguments: {
+          id: "section:components/disclosure#props",
+          context: { version: "v1", locale: "en" },
+        },
+      },
+    })) as { result: any }
     assert.equal(called.result.isError, false)
-    assert.ok(called.result.structuredContent.value.some((step: { type: string; provenance: { source: string }[] }) =>
-      step.type === "symbol" && step.provenance[0]!.source === "site/disclosure.tsx"))
-    const title = called.result.structuredContent.value.find((step: { entity: string }) => step.entity === "prop:components/disclosure#title")
-    assert.deepEqual([title.data.type, title.data.required, title.provenance[0].range.start], ["string", true, 5],
-      "a trace answers both the facts and where they come from")
+    assert.ok(
+      called.result.structuredContent.value.some(
+        (step: { type: string; provenance: { source: string }[] }) =>
+          step.type === "symbol" && step.provenance[0]!.source === "site/disclosure.tsx",
+      ),
+    )
+    const title = called.result.structuredContent.value.find(
+      (step: { entity: string }) => step.entity === "prop:components/disclosure#title",
+    )
+    assert.deepEqual(
+      [title.data.type, title.data.required, title.provenance[0].range.start],
+      ["string", true, 5],
+      "a trace answers both the facts and where they come from",
+    )
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }
@@ -312,7 +613,9 @@ test("a saved plan pages every collection sharing its editable config", async ()
     await writeFile(resolve(root, "package.json"), '{"type":"module"}')
     await cp("bun.lock", resolve(root, "bun.lock"))
     await writeFile(resolve(root, "content/order.json"), "{}")
-    await writeFile(resolve(root, "content/project.ts"), `
+    await writeFile(
+      resolve(root, "content/project.ts"),
+      `
       import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
       import { registerCollection } from "@docs-sdk-dev/cli"
       const template = defineTemplate({ id: "shared", source: "content/project.ts",
@@ -321,16 +624,31 @@ test("a saved plan pages every collection sharing its editable config", async ()
       export const collections = read => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
         registerCollection(defineCollection({ id, scope: id, template, ...(id === "guide" && { templateOperations: [] }), ...(id !== "conditional" && { templateConfig: "content/order.json" }),
           load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
-    `)
-    await writeFile(resolve(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: ["DOCS_TEST_PLAN_ENVIRONMENT"] }))
+    `,
+    )
+    await writeFile(
+      resolve(root, "docs.inputs.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        include: [],
+        environment: ["DOCS_TEST_PLAN_ENVIRONMENT"],
+      }),
+    )
     const captured = await capture(root)
     const { execFileSync } = await import("node:child_process")
     const cli = resolve("packages/cli/dist/cli.js")
-    const run = (...command: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }))
+    const run = (...command: string[]) =>
+      JSON.parse(
+        execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }),
+      )
     const inspected = run("inspect", "help", "--expected-snapshot", captured.revision)
     assert.deepEqual(run("inspect", "guide").editable.operations, [])
-    const denied = await plan(root, { schemaVersion: 1, binding: "guide", expectedSnapshot: captured.revision,
-      operation: { type: "section.move", section: "b", before: "a" } })
+    const denied = await plan(root, {
+      schemaVersion: 1,
+      binding: "guide",
+      expectedSnapshot: captured.revision,
+      operation: { type: "section.move", section: "b", before: "a" },
+    })
     assert.equal(denied.status, "invalid")
     assert.equal(denied.diagnostics?.[0]?.code, "DOCS_TEMPLATE_OPERATION_DENIED")
     assert.equal(await readFile(resolve(root, "content/order.json"), "utf8"), "{}")
@@ -340,10 +658,22 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.equal(consumers.total, 15)
     assert.deepEqual(consumers.consumers, inspected.consumers.slice(0, 1))
     const reviewer = createMcpServer({ advanced: true, root, allow: ["read"] })
-    await reviewer.handle({ jsonrpc: "2.0", id: 20, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    await reviewer.handle({
+      jsonrpc: "2.0",
+      id: 20,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18" },
+    })
     const nextConsumers = async (binding = "help") => {
-      const response = await reviewer.handle({ jsonrpc: "2.0", id: 21, method: "tools/call", params: {
-        name: "template_inspect_page", arguments: { ...selection, binding, cursor: consumers.nextCursor, limit: 100 } } }) as { result: any }
+      const response = (await reviewer.handle({
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: {
+          name: "template_inspect_page",
+          arguments: { ...selection, binding, cursor: consumers.nextCursor, limit: 100 },
+        },
+      })) as { result: any }
       return response.result
     }
     const lastConsumers = await nextConsumers()
@@ -354,8 +684,12 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const wrongBinding = await nextConsumers("guide")
     assert.equal(wrongBinding.isError, true)
     assert.match(JSON.stringify(wrongBinding.content), /DOCS_TEMPLATE_CURSOR/)
-    const proposed = await plan(root, { schemaVersion: 1, binding: "help", expectedSnapshot: inspected.snapshot,
-      operation: { type: "section.move", section: "b", before: "a" } })
+    const proposed = await plan(root, {
+      schemaVersion: 1,
+      binding: "help",
+      expectedSnapshot: inspected.snapshot,
+      operation: { type: "section.move", section: "b", before: "a" },
+    })
     assert.ok(proposed.status === "ready" && proposed.planId, JSON.stringify(proposed))
     assert.equal(proposed.impact.changed, 32)
     assert.equal(proposed.impact.omittedFromPreview, 7)
@@ -364,10 +698,22 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.deepEqual(first.rows, proposed.impact.preview)
     assert.equal(first.nextOffset, 25)
     const writer = createMcpServer({ advanced: true, root, allow: ["read", "write"] })
-    await writer.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
+    await writer.handle({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18" },
+    })
     const stale = async () => {
-      const reply = await writer.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: {
-        name: "template_apply", arguments: { planId: proposed.planId } } }) as { result: any }
+      const reply = (await writer.handle({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {
+          name: "template_apply",
+          arguments: { planId: proposed.planId },
+        },
+      })) as { result: any }
       assert.equal(reply.result.isError, true)
       const [diagnostic] = JSON.parse(reply.result.content[0].text).diagnostics
       assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
@@ -391,13 +737,38 @@ test("a saved plan pages every collection sharing its editable config", async ()
     assert.equal(staleConsumers.isError, true)
     assert.match(JSON.stringify(staleConsumers.content), /DOCS_PLAN_STALE/)
     const { planInputs } = await import("../packages/cli/src/templates.ts")
-    const agent = createMcpServer({ advanced: true, root, allow: ["read"], allowProjectCode: false })
-    await agent.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } })
-    const document = first.rows.find(row => row.route === "/guide/page-0/")!
-    const selector = { planId: proposed.planId, target: "markdown", side: "after", key: document.key, maxBytes: 7 }
-    const firstBytes = JSON.parse(execFileSync(process.execPath, [cli, "plan-read", JSON.stringify(selector), "--root", root], { encoding: "utf8" }))
+    const agent = createMcpServer({
+      advanced: true,
+      root,
+      allow: ["read"],
+      allowProjectCode: false,
+    })
+    await agent.handle({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-06-18" },
+    })
+    const document = first.rows.find((row) => row.route === "/guide/page-0/")!
+    const selector = {
+      planId: proposed.planId,
+      target: "markdown",
+      side: "after",
+      key: document.key,
+      maxBytes: 7,
+    }
+    const firstBytes = JSON.parse(
+      execFileSync(process.execPath, [cli, "plan-read", JSON.stringify(selector), "--root", root], {
+        encoding: "utf8",
+      }),
+    )
     const read = async (input: Record<string, unknown>) => {
-      const response = await agent.handle({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "template_read", arguments: input } }) as { result: any }
+      const response = (await agent.handle({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { name: "template_read", arguments: input },
+      })) as { result: any }
       return response.result
     }
     const otherSide = await read({ ...selector, side: "before", cursor: firstBytes.nextCursor })
@@ -424,8 +795,15 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const rows: { path: string; revision: string }[] = []
     let offset: number | null = 0
     do {
-      const response = await agent.handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: {
-        name: "template_inputs", arguments: { planId: proposed.planId, offset, limit: 2 } } }) as { result: any }
+      const response = (await agent.handle({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "template_inputs",
+          arguments: { planId: proposed.planId, offset, limit: 2 },
+        },
+      })) as { result: any }
       assert.equal(response.result.isError, false)
       const page = response.result.structuredContent
       assert.equal(page.snapshot, captured.revision)
@@ -435,16 +813,32 @@ test("a saved plan pages every collection sharing its editable config", async ()
       rows.push(...page.rows)
       offset = page.nextOffset
     } while (offset !== null)
-    assert.deepEqual(rows, Array.from(captured.files, ([path, file]) => ({ path, revision: file.revision })))
-    const reviewedPage = await agent.handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: {
-      name: "template_preview", arguments: { planId: proposed.planId, offset: first.nextOffset } } }) as { result: any }
+    assert.deepEqual(
+      rows,
+      Array.from(captured.files, ([path, file]) => ({ path, revision: file.revision })),
+    )
+    const reviewedPage = (await agent.handle({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "template_preview",
+        arguments: { planId: proposed.planId, offset: first.nextOffset },
+      },
+    })) as { result: any }
     assert.equal(reviewedPage.result.isError, false)
     const last = await preview(root, proposed.planId, first.nextOffset!)
     assert.deepEqual(reviewedPage.result.structuredContent, last)
     assert.equal(last.rows.length, 7)
     assert.equal(last.nextOffset, null)
-    assert.equal(new Set([...first.rows, ...last.rows].map(row => row.key)).size, 32)
-    assert.deepEqual(last.rows.filter(row => row.identity.scope === "conditional").map(row => row.reason).sort(), ["document-added", "document-removed"])
+    assert.equal(new Set([...first.rows, ...last.rows].map((row) => row.key)).size, 32)
+    assert.deepEqual(
+      last.rows
+        .filter((row) => row.identity.scope === "conditional")
+        .map((row) => row.reason)
+        .sort(),
+      ["document-added", "document-removed"],
+    )
     assert.deepEqual((await preview(root, proposed.planId, 33)).rows, [])
     await assert.rejects(preview(root, proposed.planId, 0, 101), { code: "DOCS_OPERATION_INPUT" })
     const saved = resolve(root, ".docs-sdk/plans", proposed.planId + ".json")
@@ -457,8 +851,15 @@ test("a saved plan pages every collection sharing its editable config", async ()
     const oldId = digest(oldBytes)
     await writeFile(resolve(root, ".docs-sdk/plans", oldId + ".json"), oldBytes)
     await assert.rejects(planInputs(root, oldId), { code: "DOCS_PLAN_INCOMPLETE" })
-    await assert.rejects(readPlanContent(root, { planId: oldId, target: "configuration", side: "before" }), { code: "DOCS_PLAN_INCOMPLETE" })
-    assert.equal((await readPlanContent(root, { planId: oldId, target: "configuration", side: "after" })).revision, proposed.write.afterRevision)
+    await assert.rejects(
+      readPlanContent(root, { planId: oldId, target: "configuration", side: "before" }),
+      { code: "DOCS_PLAN_INCOMPLETE" },
+    )
+    assert.equal(
+      (await readPlanContent(root, { planId: oldId, target: "configuration", side: "after" }))
+        .revision,
+      proposed.write.afterRevision,
+    )
     assert.deepEqual((await preview(root, oldId)).rows, first.rows)
     await writeFile(saved, (await readFile(saved, "utf8")) + " ")
     await assert.rejects(preview(root, proposed.planId), { code: "DOCS_PLAN_UNKNOWN" })
@@ -467,17 +868,20 @@ test("a saved plan pages every collection sharing its editable config", async ()
   }
 })
 
-test("inspect locates the patch that omitted a section and describes how to restore it", async t => {
+test("inspect locates the patch that omitted a section and describes how to restore it", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/omit-inspect-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content"))
-  await writeFile(resolve(root, "docs.config.ts"), `export default { collections: [{
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `export default { collections: [{
     id: "guide", scope: "guide", templateConfig: "content/shared.json",
     template: { id: "notes", source: "docs.config.ts", sections: [
       { id: "notes", build: () => ({ markdown: "Restored notes" }) }
     ] }, load: () => [{ id: "example", title: "Example", data: {} }]
-  }] }`)
+  }] }`,
+  )
   const config = resolve(root, "content/shared.json")
   await writeFile(config, JSON.stringify({ sections: { notes: { omit: true } } }))
   const omitted = (await inspect(root, "guide")).consumers[0]!.omitted[0]!
@@ -485,17 +889,22 @@ test("inspect locates the patch that omitted a section and describes how to rest
   assert.deepEqual(omitted.provenance, [{ source: "content/shared.json", layer: "collection" }])
   assert.deepEqual(omitted.restore, { field: "sections.notes.omit", value: false })
   await writeFile(config, JSON.stringify({ sections: { notes: { omit: omitted.restore.value } } }))
-  assert.deepEqual((await inspect(root, "guide")).consumers[0]!.sections.map(section => section.id), ["notes"])
+  assert.deepEqual(
+    (await inspect(root, "guide")).consumers[0]!.sections.map((section) => section.id),
+    ["notes"],
+  )
 })
 
-test("template inspection and candidate validation report the project's actual delivery targets", async t => {
+test("template inspection and candidate validation report the project's actual delivery targets", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/portable-plan-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await cp("bun.lock", resolve(root, "bun.lock"))
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   await writeFile(resolve(root, "order.json"), "{}")
-  await writeFile(resolve(root, "docs.config.ts"), `
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
     export default {
       publication: {targets:[{ id:"outline", version:"1", requires:["search"],
         async deliver(manifest) {
@@ -507,53 +916,105 @@ test("template inspection and candidate validation report the project's actual d
         template:{id:"guide",source:"docs.config.ts",
           sections:["a","b"].map(id => ({id,build:() => ({markdown:id})}))}}]
     }
-  `)
+  `,
+  )
   const { execFileSync } = await import("node:child_process")
-  const cli = (...args:string[]) => JSON.parse(execFileSync(process.execPath,
-    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"], {encoding:"utf8"}))
+  const cli = (...args: string[]) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"],
+        { encoding: "utf8" },
+      ),
+    )
   const descriptor = cli("inspect", "guide")
   const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
   assert.deepEqual(descriptor.template.targets, expected)
-  const candidate = cli("plan", JSON.stringify({schemaVersion:1,binding:"guide",expectedSnapshot:descriptor.snapshot,artifactDiff:true,
-    operation:{type:"section.move",section:"b",before:"a"}}))
+  const candidate = cli(
+    "plan",
+    JSON.stringify({
+      schemaVersion: 1,
+      binding: "guide",
+      expectedSnapshot: descriptor.snapshot,
+      artifactDiff: true,
+      operation: { type: "section.move", section: "b", before: "a" },
+    }),
+  )
   assert.equal(candidate.status, "ready")
   assert.deepEqual(candidate.validation.requiredTargets, expected)
-  assert.equal(await readFile(resolve(root,"order.json"),"utf8"), "{}")
-  const rows: {path:string;change:string;before?:{sha256:string;bytes:number};after?:{sha256:string;bytes:number}}[] = []
+  assert.equal(await readFile(resolve(root, "order.json"), "utf8"), "{}")
+  const rows: {
+    path: string
+    change: string
+    before?: { sha256: string; bytes: number }
+    after?: { sha256: string; bytes: number }
+  }[] = []
   let nextOffset: number | null = 0
   do {
-    const page = cli("plan-artifacts", candidate.planId, String(nextOffset), "2", "--no-project-code")
+    const page = cli(
+      "plan-artifacts",
+      candidate.planId,
+      String(nextOffset),
+      "2",
+      "--no-project-code",
+    )
     assert.equal(page.total, candidate.diff.artifacts)
     rows.push(...page.rows)
     nextOffset = page.nextOffset
   } while (nextOffset !== null)
   assert.equal(rows.length, candidate.diff.artifacts)
-  const delivery = (path:string) => rows.find(row => row.path === "delivery/outline/" + path)
-  assert.deepEqual(delivery("order.txt"), {path:"delivery/outline/order.txt", change:"modified",
-    before:{bytes:3, sha256:digest("a\nb")}, after:{bytes:3, sha256:digest("b\na")}})
+  const delivery = (path: string) => rows.find((row) => row.path === "delivery/outline/" + path)
+  assert.deepEqual(delivery("order.txt"), {
+    path: "delivery/outline/order.txt",
+    change: "modified",
+    before: { bytes: 3, sha256: digest("a\nb") },
+    after: { bytes: 3, sha256: digest("b\na") },
+  })
   assert.equal(delivery("a.txt")?.change, "removed")
   assert.equal(delivery("b.txt")?.change, "added")
-  assert.equal(rows.some(row => row.path.includes("index.html")), false)
-  cli("apply",candidate.planId)
+  assert.equal(
+    rows.some((row) => row.path.includes("index.html")),
+    false,
+  )
+  cli("apply", candidate.planId)
   cli("build")
-  assert.equal(await readFile(resolve(root,"dist/site/delivery/outline/order.txt"),"utf8"), "b\na")
-  await assert.rejects(readFile(resolve(root,"dist/site/guide/page/index.html")), {code:"ENOENT"})
+  assert.equal(
+    await readFile(resolve(root, "dist/site/delivery/outline/order.txt"), "utf8"),
+    "b\na",
+  )
+  await assert.rejects(readFile(resolve(root, "dist/site/guide/page/index.html")), {
+    code: "ENOENT",
+  })
 })
 
-test("a plan predicts the exact applied publication when config and Web import the editable binding", async t => {
+test("a plan predicts the exact applied publication when config and Web import the editable binding", async (t) => {
   const { execFileSync } = await import("node:child_process")
   const { diffArtifacts } = await import("@docs-sdk-dev/reader")
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/exact-plan-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const path of ["site", "public", "content/pages/manual", "helpers/node_modules/format-order"]) await mkdir(resolve(root, path), { recursive: true })
+  for (const path of [
+    "site",
+    "public",
+    "content/pages/manual",
+    "helpers/node_modules/format-order",
+  ])
+    await mkdir(resolve(root, path), { recursive: true })
   await cp("bun.lock", resolve(root, "bun.lock"))
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   await writeFile(resolve(root, "public/order.json"), '{"order":["a","b"]}')
-  await writeFile(resolve(root, "helpers/node_modules/format-order/package.json"), '{"type":"module","exports":"./index.js"}')
-  await writeFile(resolve(root, "helpers/node_modules/format-order/index.js"), 'export const format = order => order.join("-")')
+  await writeFile(
+    resolve(root, "helpers/node_modules/format-order/package.json"),
+    '{"type":"module","exports":"./index.js"}',
+  )
+  await writeFile(
+    resolve(root, "helpers/node_modules/format-order/index.js"),
+    'export const format = order => order.join("-")',
+  )
   await writeFile(resolve(root, "helpers/format.ts"), 'export {format} from "format-order"')
-  await writeFile(resolve(root, "docs.config.ts"), `
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
     import binding from "./public/order.json" with { type: "json" }
     import {format} from "./helpers/format.ts"
     export default { collections: [{ id: "guide", scope: "guide", templateConfig: "public/order.json",
@@ -562,26 +1023,54 @@ test("a plan predicts the exact applied publication when config and Web import t
         id, build: () => ({markdown:id})
       })) }
     }] }
-  `)
-  await writeFile(resolve(root, "content/pages/manual/start.mdx"), '# Start\n\n<Callout>\n\nRead this.\n\n</Callout>\n')
-  await writeFile(resolve(root, "site/theme.tsx"), `
+  `,
+  )
+  await writeFile(
+    resolve(root, "content/pages/manual/start.mdx"),
+    "# Start\n\n<Callout>\n\nRead this.\n\n</Callout>\n",
+  )
+  await writeFile(
+    resolve(root, "site/theme.tsx"),
+    `
     import binding from "../public/order.json"
     export default {renderers:{callout: p => <aside data-section-order={binding.order.join("-")}>{p.renderDefault()}</aside>}}
-  `)
-  const cli = (...args: string[]) => JSON.parse(execFileSync(process.execPath,
-    [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"], { encoding: "utf8" }))
+  `,
+  )
+  const cli = (...args: string[]) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        [resolve("packages/cli/dist/cli.js"), ...args, "--root", root, "--json"],
+        { encoding: "utf8" },
+      ),
+    )
   const output = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
   const capturePublication = async (order: string) => {
     cli("build")
     const manifest = JSON.parse(await output("manifest.json"))
-    assert.equal(manifest.documents.find((doc: { route: string }) => doc.route === "/guide/page/").title, order)
-    assert.ok((await output("manual/start/index.html")).includes('data-section-order="' + order + '"'))
-    return JSON.parse(await output("artifacts.json")) as import("@docs-sdk-dev/reader").ArtifactInventory
+    assert.equal(
+      manifest.documents.find((doc: { route: string }) => doc.route === "/guide/page/").title,
+      order,
+    )
+    assert.ok(
+      (await output("manual/start/index.html")).includes('data-section-order="' + order + '"'),
+    )
+    return JSON.parse(
+      await output("artifacts.json"),
+    ) as import("@docs-sdk-dev/reader").ArtifactInventory
   }
   const original = await capturePublication("a-b")
   const snapshot = cli("inspect", "guide").snapshot
-  const candidate = cli("plan", JSON.stringify({schemaVersion:1, binding:"guide", expectedSnapshot:snapshot,
-    artifactDiff:true, operation:{type:"section.move",section:"b",before:"a"}}))
+  const candidate = cli(
+    "plan",
+    JSON.stringify({
+      schemaVersion: 1,
+      binding: "guide",
+      expectedSnapshot: snapshot,
+      artifactDiff: true,
+      operation: { type: "section.move", section: "b", before: "a" },
+    }),
+  )
   assert.equal(candidate.status, "ready", JSON.stringify(candidate))
   const preview = cli("plan-artifacts", candidate.planId, "0", "100", "--no-project-code")
   assert.equal(preview.nextOffset, null)
@@ -589,9 +1078,14 @@ test("a plan predicts the exact applied publication when config and Web import t
   cli("apply", candidate.planId)
   const applied = await capturePublication("b-a")
   const changes = diffArtifacts(original, applied)
-  const expected = (["added", "modified", "removed"] as const).flatMap(change =>
-    changes[change].map(path => ({path, change, ...(original.files[path] && {before:original.files[path]}),
-      ...(applied.files[path] && {after:applied.files[path]})})))
+  const expected = (["added", "modified", "removed"] as const).flatMap((change) =>
+    changes[change].map((path) => ({
+      path,
+      change,
+      ...(original.files[path] && { before: original.files[path] }),
+      ...(applied.files[path] && { after: applied.files[path] }),
+    })),
+  )
   assert.ok(changes.modified.includes("manual/start/index.html"))
   assert.ok(changes.modified.includes("manifest.json"))
   assert.ok(changes.modified.includes("order.json"))

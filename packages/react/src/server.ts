@@ -7,9 +7,23 @@ import { ScrollSpy } from "./outline-binding.js"
 import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
-import { documentRendererProfile, mergeRenderers, nativePageDocument, nativeViewAnchorContract, nativeViewAnchorContractAttribute, type NativePageDocument } from "@docs-sdk-dev/web/renderers"
+import {
+  documentRendererProfile,
+  mergeRenderers,
+  nativePageDocument,
+  nativeViewAnchorContract,
+  nativeViewAnchorContractAttribute,
+  type NativePageDocument,
+} from "@docs-sdk-dev/web/renderers"
 import { defaultRenderers } from "./content.js"
-import { AdjacentPages, EditionNavigation, MobileTableOfContents, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
+import {
+  AdjacentPages,
+  EditionNavigation,
+  MobileTableOfContents,
+  NavigationTree,
+  TableOfContents,
+  type DocsLink,
+} from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
 import { ContextSurface } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
@@ -20,8 +34,15 @@ export { Document } from "./document.js"
 export * from "./navigation.js"
 export * from "./theme.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
-export { createDocsRuntime, createDocumentPresenter, createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-export { createCompiledPublication, type CompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+export {
+  createDocsRuntime,
+  createDocumentPresenter,
+  createPublishedDocumentPresenter,
+} from "@docs-sdk-dev/web/runtime"
+export {
+  createCompiledPublication,
+  type CompiledPublication,
+} from "@docs-sdk-dev/web/compiled-publication"
 
 export interface PresentedPage {
   document: CompiledDocument
@@ -46,94 +67,252 @@ export interface NativePageModule {
 const empty = () => null
 
 function pageLayout(page: PresentedPage, theme: ReactDocsTheme, surface: "page" | "embedded") {
-  const layout = page.native && page.document.nativeView?.layout
+  const layout = (page.native && page.document.nativeView?.layout) ?? page.document.meta?.layout
   if (layout === "custom") {
     if (!page.native?.Layout) throw new Error(`Missing native Layout for ${page.document.route}.`)
     return page.native.Layout
   }
   const full = layout === "full"
-  return resolveDocsLayout(theme, surface, full) ?? (full ? uiSdkTheme.FullLayout! : uiSdkTheme.Layout!)
+  return (
+    resolveDocsLayout(theme, surface, full) ?? (full ? uiSdkTheme.FullLayout! : uiSdkTheme.Layout!)
+  )
 }
 
 interface PageOptions {
-  page: PresentedPage; theme?: ReactDocsTheme; profile?: string; siteTitle?: string; link?: DocsLink; search?: ReactNode; footer?: ReactNode
+  page: PresentedPage
+  theme?: ReactDocsTheme
+  profile?: string
+  siteTitle?: string
+  link?: DocsLink
+  search?: ReactNode
+  islands?: ReactNode
+  footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
   labels?: Parameters<typeof labelsFor>[1]
   dimensionControls?: NonNullable<import("./theme.js").ThemeRegionProps["dimensionControls"]>
 }
 
-function documentShell({ page, theme, profile, siteTitle, link, search, footer, access, surface, labels: overrides, dimensionControls }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
+function documentShell({
+  page,
+  theme,
+  profile,
+  siteTitle,
+  link,
+  search,
+  islands,
+  footer,
+  access,
+  surface,
+  labels: overrides,
+  dimensionControls,
+}: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
   const { document, navigation } = page
   const { native } = page
-  const nativeLayout = native && document.nativeView?.layout
+  const nativeLayout = (native && document.nativeView?.layout) ?? document.meta?.layout
   const outline = native && !document.nativeView?.semantic ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
-  const windowSize = navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
+  const windowSize =
+    navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(locale, overrides)
   const sidebar = navigation.views?.sidebar
   const header = navigation.views?.header
   const region = { document, navigation, locale, siteTitle, dimensionControls }
   const primaryNavigation = () => {
-    if (header) return createElement(NavigationTree, { view: header, documentKey: document.key, label: labels.primaryNavigation, link, windowSize })
+    if (header)
+      return createElement(NavigationTree, {
+        view: header,
+        documentKey: document.key,
+        label: labels.primaryNavigation,
+        link,
+        windowSize,
+      })
     if (navigation.sections.length === 0) return null
     const Link = link ?? "a"
-    const sections = windowSize === undefined ? navigation.sections : navigationWindow(navigation.sections, section => section.active, windowSize)
-    return createElement("nav", { ...docsChrome.primaryNavigation, "aria-label": labels.primaryNavigation },
+    const sections =
+      windowSize === undefined
+        ? navigation.sections
+        : navigationWindow(navigation.sections, (section) => section.active, windowSize)
+    return createElement(
+      "nav",
+      { ...docsChrome.primaryNavigation, "aria-label": labels.primaryNavigation },
       sections.map((section, index) => {
         if (!section) return createElement("span", { key: index, "aria-hidden": true }, "…")
         const href = firstDirectoryRoute(section)
-        return href && createElement(Link, { key: section.scope, href, "aria-current": section.active ? "page" : undefined, children: section.label })
-      }))
+        return (
+          href &&
+          createElement(Link, {
+            key: section.scope,
+            href,
+            "aria-current": section.active ? "page" : undefined,
+            children: section.label,
+          })
+        )
+      }),
+    )
   }
   const slot = (component: RegionName, children: ReactNode) => {
     const Region = theme[component]
     return Region ? createElement(Region, { ...region, children }) : children
   }
-  const semantic = () => createElement(Document.Content, { document, locale, profile: rendererProfile, surface,
-    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)), resourceBase: page.resourceBase, nativeBody: !!native })
-  const content = native ? () => createElement(native.default,
-    { key: document.key, document: nativePageDocument(document), children: document.nativeView?.semantic ? semantic() : undefined }) : semantic
-  const articleHeader = () => slot("ArticleHeader",
-    createElement("header", docsChrome.articleHeading,
-      createElement("div", docsChrome.articleTitle, createElement(Document.Title, { document })),
-      createElement(Document.Description, { document, className: docsChrome.articleDescription.className })))
-  const pagination = () => slot("Pagination", createElement(AdjacentPages, { navigation, link, label: labels.pagination, previousLabel: labels.previousPage, nextLabel: labels.nextPage }))
+  const semantic = () =>
+    createElement(Document.Content, {
+      document,
+      locale,
+      profile: rendererProfile,
+      surface,
+      renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)),
+      resourceBase: page.resourceBase,
+      nativeBody: !!native,
+    })
+  const content = native
+    ? () =>
+        createElement(native.default, {
+          key: document.key,
+          document: nativePageDocument(document),
+          children: document.nativeView?.semantic ? semantic() : undefined,
+        })
+    : semantic
+  const articleHeader = () =>
+    slot(
+      "ArticleHeader",
+      createElement(
+        "header",
+        docsChrome.articleHeading,
+        createElement("div", docsChrome.articleTitle, createElement(Document.Title, { document })),
+        createElement(Document.Description, {
+          document,
+          className: docsChrome.articleDescription.className,
+        }),
+      ),
+    )
+  const pagination = () =>
+    slot(
+      "Pagination",
+      createElement(AdjacentPages, {
+        navigation,
+        link,
+        label: labels.pagination,
+        previousLabel: labels.previousPage,
+        nextLabel: labels.nextPage,
+      }),
+    )
   const Layout = pageLayout(page, theme, surface)
-  const defaultOutline = surface === "page" && Layout === uiSdkTheme.Layout && !theme.Outline && document.meta?.layout !== "home"
-  const mobileOutline = defaultOutline && createElement(MobileTableOfContents, { items: outline, label: labels.onThisPage })
+  const defaultOutline =
+    surface === "page" &&
+    Layout === uiSdkTheme.Layout &&
+    !theme.Outline &&
+    document.meta?.layout !== "home"
+  const mobileOutline =
+    defaultOutline &&
+    createElement(MobileTableOfContents, { items: outline, label: labels.onThisPage })
   const desktopOutline = () => {
-    const contents = createElement(TableOfContents, { items: outline, rail: defaultOutline, label: labels.onThisPage })
+    const contents = createElement(TableOfContents, {
+      items: outline,
+      rail: defaultOutline,
+      label: labels.onThisPage,
+    })
     return defaultOutline && outline.length
       ? createElement("div", docsChrome.outlineRail, contents)
       : slot("Outline", contents)
   }
-  const body = nativeLayout === false ? content() : createElement(Layout, {
-    ...region, regions: {
-      header: surface === "embedded" ? empty : () => slot("Header", createElement("header",
-        docsChrome.header, createElement("a", docsChrome.brand, siteTitle), primaryNavigation(),
-        search && createElement("div", docsChrome.headerActions, search),
-        access && createElement(DocsAccess, { ...access, theme }), dimensionControls?.("header"))),
-      search: surface === "embedded" ? () => search : empty,
-      footer: () => slot("Footer", footer), pagination, content, articleHeader,
-      article: () => createElement("main", { ...docsChrome.article, id: surface === "page" ? "main" : undefined }, createElement(Document.Root, null, !native && articleHeader(),
-        createElement(EditionNavigation, { editions: navigation.editions, switchers: navigation.switchers, link, text: editionTextFor(labels) }), dimensionControls?.("document-header"), mobileOutline, content(), pagination())),
-      navigation: () => slot("Sidebar", [dimensionControls?.("sidebar"), createElement(NavigationTree, {
-        key: "navigation", label: labels.documentationNavigation, menuLabel: labels.menu,
-        ...(sidebar ? { view: sidebar, documentKey: document.key } : { sections: navigation.sections }), link, windowSize, mobile: surface === "page",
-      })]),
-      outline: nativeLayout === "full" ? empty : desktopOutline,
+  const body =
+    nativeLayout === false
+      ? content()
+      : createElement(Layout, {
+          ...region,
+          regions: {
+            header:
+              surface === "embedded"
+                ? empty
+                : () =>
+                    slot(
+                      "Header",
+                      createElement(
+                        "header",
+                        docsChrome.header,
+                        createElement("a", docsChrome.brand, siteTitle),
+                        primaryNavigation(),
+                        search && createElement("div", docsChrome.headerActions, search),
+                        access && createElement(DocsAccess, { ...access, theme }),
+                        dimensionControls?.("header"),
+                      ),
+                    ),
+            search: surface === "embedded" ? () => search : empty,
+            footer: () => slot("Footer", footer),
+            pagination,
+            content,
+            articleHeader,
+            article: () =>
+              createElement(
+                "main",
+                { ...docsChrome.article, id: surface === "page" ? "main" : undefined },
+                createElement(
+                  Document.Root,
+                  null,
+                  !native && articleHeader(),
+                  createElement(EditionNavigation, {
+                    editions: navigation.editions,
+                    switchers: navigation.switchers,
+                    link,
+                    text: editionTextFor(labels),
+                  }),
+                  dimensionControls?.("document-header"),
+                  mobileOutline,
+                  content(),
+                  pagination(),
+                ),
+              ),
+            navigation: () =>
+              slot("Sidebar", [
+                dimensionControls?.("sidebar"),
+                createElement(NavigationTree, {
+                  key: "navigation",
+                  label: labels.documentationNavigation,
+                  menuLabel: labels.menu,
+                  ...(sidebar
+                    ? { view: sidebar, documentKey: document.key }
+                    : { sections: navigation.sections }),
+                  link,
+                  windowSize,
+                  mobile: surface === "page",
+                }),
+              ]),
+            outline: nativeLayout === "full" ? empty : desktopOutline,
+          },
+        })
+  return createElement(
+    "div",
+    {
+      className: nativeLayout === false ? undefined : "docs-ui-panel",
+      "data-docs-page": "",
+      ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
-  })
-  return createElement("div", { className: nativeLayout === false ? undefined : "docs-ui-panel", "data-docs-page": "",
-    ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }) }, body,
-    nativeLayout !== false && nativeLayout !== "full" && outline.length > 0 && createElement(ScrollSpy))
+    body,
+    islands,
+    nativeLayout !== false &&
+      nativeLayout !== "full" &&
+      outline.length > 0 &&
+      createElement(ScrollSpy),
+  )
 }
 
-export function DocsPage({ page, theme = uiSdkTheme, siteTitle = "Documentation", surface = "page", ...options }: PageOptions): ReactNode {
+export function DocsPage({
+  page,
+  theme = uiSdkTheme,
+  siteTitle = "Documentation",
+  surface = "page",
+  ...options
+}: PageOptions): ReactNode {
   const layout = documentShell({ page, theme, siteTitle, surface, ...options })
-  const view = page.context ? createElement(ContextSurface, { key: page.document.key, contract: page.context,
-    edition: page.document.identity.dimensions, children: layout }) : layout
+  const view = page.context
+    ? createElement(ContextSurface, {
+        key: page.document.key,
+        contract: page.context,
+        edition: page.document.identity.dimensions,
+        children: layout,
+      })
+    : layout
   return page.private ? createElement(ProtectedPage, { children: view }) : view
 }

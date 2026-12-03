@@ -1,0 +1,31 @@
+# Dependencies, generated output and local workspace state
+**/node_modules/
+**/dist/
+**/.docs-sdk/
+**/.next/
+**/.vercel/
+**/.worktrees/
+**/test-results/
+**/playwright-report/
+/.claude/worktrees/
+/apps/playground/packages/
+/examples/next/next-env.d.ts
+/examples/next/app/(docs-sdk-native)/
+*.tsbuildinfo
+
+# Package manager lockfiles and release artifacts
+*.lock
+bun.lockb
+package-lock.json
+pnpm-lock.yaml
+/packages/cli/docs/
+/packages/cli/llms.txt
+/packages/cli/skills/
+
+# Preserve imported fixtures, recorded content, and digest-bearing snapshots
+/tests/fixtures/
+/examples/runtime/content/snapshots/
+# Fumadocs compiles full MDX expressions that Prettier's MDX parser treats as prose.
+/examples/fumadocs/content/support/terms.mdx
+*.fixture
+*.snap

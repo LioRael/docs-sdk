@@ -7,12 +7,20 @@ import test from "node:test"
 import { promisify } from "node:util"
 
 const run = promisify(execFile)
-test("independent help builds reuse assets and relations and invalidate only providers owning a changed input", async t => {
+test("independent help builds reuse assets and relations and invalidate only providers owning a changed input", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-cached-help-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await cp("examples/content/content/sources", join(root, "content/sources"), { recursive: true })
   async function build(id = "release-a", file = "help.sqlite") {
-    const { stdout } = await run(process.execPath, ["--experimental-sqlite", "--import", "tsx", "examples/content/src/cached-help.ts", root, join(root, file), id])
+    const { stdout } = await run(process.execPath, [
+      "--experimental-sqlite",
+      "--import",
+      "tsx",
+      "examples/content/src/cached-help.ts",
+      root,
+      join(root, file),
+      id,
+    ])
     return JSON.parse(stdout)
   }
   const cold = await build()
@@ -27,7 +35,10 @@ test("independent help builds reuse assets and relations and invalidate only pro
   assert.deepEqual(changed.collected, ["support-directory"])
   assert.notEqual(changed.revision, cold.revision)
   assert.deepEqual(changed.assets, cold.assets)
-  assert.deepEqual(await build("release-a", "fresh.sqlite"), { ...changed, collected: cold.collected })
+  assert.deepEqual(await build("release-a", "fresh.sqlite"), {
+    ...changed,
+    collected: cold.collected,
+  })
   assert.deepEqual(await build("release-b"), { ...changed, collected: cold.collected })
   await writeFile(relations, initial)
   assert.deepEqual(await build("release-b"), { ...cold, collected: ["support-directory"] })

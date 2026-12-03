@@ -6,7 +6,9 @@ import { copyPlayground, playground } from "../tests/fixtures/playground.ts"
 
 const root = resolve(".docs-sdk/playground-tests")
 // Keep the active publication available to readers throughout input refresh and atomic publication.
-await Promise.all(["content", "site"].map(path => rm(resolve(root, path), { recursive: true, force: true })))
+await Promise.all(
+  ["content", "site"].map((path) => rm(resolve(root, path), { recursive: true, force: true })),
+)
 await mkdir(root, { recursive: true })
 await copyPlayground(root)
 await cp(resolve(playground, "docs.config.ts"), resolve(root, "docs.config.ts"))

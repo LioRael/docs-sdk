@@ -16,8 +16,15 @@ async function packageRoot(name: string, from: string) {
   const paths = createRequire(join(from, "package.json")).resolve.paths(name) ?? []
   for (const directory of paths) {
     const root = join(directory, name)
-    try { await lstat(join(root, "package.json")); return realpath(root) } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT" && (error as NodeJS.ErrnoException).code !== "ENOTDIR") throw error
+    try {
+      await lstat(join(root, "package.json"))
+      return realpath(root)
+    } catch (error) {
+      if (
+        (error as NodeJS.ErrnoException).code !== "ENOENT" &&
+        (error as NodeJS.ErrnoException).code !== "ENOTDIR"
+      )
+        throw error
     }
   }
   throw new Error(`Cannot fingerprint ${name}.`)
@@ -26,11 +33,12 @@ async function packageRoot(name: string, from: string) {
 async function packageCode(root: string, subdir = ""): Promise<[string, string][]> {
   const entries = await readdir(join(root, subdir), { withFileTypes: true })
   const fingerprints: [string, string][] = []
-  for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     if (entry.name === "node_modules" || entry.name === ".git") continue
     const path = subdir ? `${subdir}/${entry.name}` : entry.name
-    if (entry.isDirectory()) fingerprints.push(...await packageCode(root, path))
-    else if (/\.(?:[cm]?js|json|wasm|node)$/.test(path)) fingerprints.push([path, hash(await readFile(join(root, path)))])
+    if (entry.isDirectory()) fingerprints.push(...(await packageCode(root, path)))
+    else if (/\.(?:[cm]?js|json|wasm|node)$/.test(path))
+      fingerprints.push([path, hash(await readFile(join(root, path)))])
   }
   return fingerprints
 }
@@ -44,11 +52,19 @@ async function compilerRevision() {
     if (packages.has(root)) continue
     const metadata = await readFile(join(root, "package.json"), "utf8")
     const manifest: { dependencies?: Record<string, string> } = JSON.parse(metadata)
-    const dependencies = await Promise.all(Object.keys(manifest.dependencies ?? {}).sort().map(async name => [name, await packageRoot(name, root)] as const))
-    packages.set(root, [hash(metadata), dependencies, await packageCode(root, root === core ? "dist" : "")])
+    const dependencies = await Promise.all(
+      Object.keys(manifest.dependencies ?? {})
+        .sort()
+        .map(async (name) => [name, await packageRoot(name, root)] as const),
+    )
+    packages.set(root, [
+      hash(metadata),
+      dependencies,
+      await packageCode(root, root === core ? "dist" : ""),
+    ])
     for (const [, dependency] of dependencies) queue.push(dependency)
   }
-  const resolver = await readFile(join(cli, "project.js")).catch(error => {
+  const resolver = await readFile(join(cli, "project.js")).catch((error) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
     return readFile(join(cli, "project.ts"))
   })
@@ -57,23 +73,45 @@ async function compilerRevision() {
 
 let fingerprint: Promise<string> | undefined
 
-async function readEntries<Value>(file: string, revision: string, isValue: (value: unknown) => value is Value): Promise<Entry<Value>[]> {
+async function readEntries<Value>(
+  file: string,
+  revision: string,
+  isValue: (value: unknown) => value is Value,
+): Promise<Entry<Value>[]> {
   try {
     const info = await lstat(file)
     if (!info.isFile() || info.size > fileLimit) return []
     const stored = await readFile(file)
     const payload = stored.subarray(65)
-    if (stored.byteLength > fileLimit || stored[64] !== 10 || stored.toString("ascii", 0, 64) !== hash(payload)) return []
-    const saved = JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(payload)) as { revision: string; entries: Entry<Value>[] }
-    return saved.revision === revision && Array.isArray(saved.entries) && saved.entries.length <= capacity
-      && saved.entries.every(entry => Array.isArray(entry) && typeof entry[0] === "string" && isValue(entry[1])) ? saved.entries : []
+    if (
+      stored.byteLength > fileLimit ||
+      stored[64] !== 10 ||
+      stored.toString("ascii", 0, 64) !== hash(payload)
+    )
+      return []
+    const saved = JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(payload)) as {
+      revision: string
+      entries: Entry<Value>[]
+    }
+    return saved.revision === revision &&
+      Array.isArray(saved.entries) &&
+      saved.entries.length <= capacity &&
+      saved.entries.every(
+        (entry) => Array.isArray(entry) && typeof entry[0] === "string" && isValue(entry[1]),
+      )
+      ? saved.entries
+      : []
   } catch {
     return []
   }
 }
 
 /** A disposable, process-local view of one verified cache file. Only hashes of lookup keys are saved. */
-export async function openBuildCache<Value>(root: string, name: string, isValue: (value: unknown) => value is Value) {
+export async function openBuildCache<Value>(
+  root: string,
+  name: string,
+  isValue: (value: unknown) => value is Value,
+) {
   let revision: string
   let directory: string
   try {
@@ -82,7 +120,7 @@ export async function openBuildCache<Value>(root: string, name: string, isValue:
     directory = project
     for (const part of [".docs-sdk", "cache", name]) {
       directory = resolve(directory, part)
-      await mkdir(directory).catch(error => {
+      await mkdir(directory).catch((error) => {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
       })
       if (!(await lstat(directory)).isDirectory()) return
@@ -129,6 +167,10 @@ export async function openBuildCache<Value>(root: string, name: string, isValue:
 export function openProjectionCache(root: string): ReturnType<typeof openBuildCache<Projection>> {
   return openBuildCache(root, "projections", (value): value is Projection => {
     const projection = value as Partial<Projection> | null
-    return typeof projection?.html === "string" && typeof projection.markdown === "string" && Array.isArray(projection.losses)
+    return (
+      typeof projection?.html === "string" &&
+      typeof projection.markdown === "string" &&
+      Array.isArray(projection.losses)
+    )
   })
 }

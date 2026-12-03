@@ -28,7 +28,10 @@ export const englishLabels = {
   pagination: "Pages",
   previousPage: "Previous",
   nextPage: "Next",
-  appearance: "Appearance", systemTheme: "System", lightTheme: "Light", darkTheme: "Dark",
+  appearance: "Appearance",
+  systemTheme: "System",
+  lightTheme: "Light",
+  darkTheme: "Dark",
   search: "Search",
   searchDocs: "Search the docs",
   quickstart: "Quickstart",
@@ -98,7 +101,10 @@ const builtIn: Record<string, Labels> = {
     pagination: "Pages",
     previousPage: "Précédent",
     nextPage: "Suivant",
-    appearance: "Apparence", systemTheme: "Système", lightTheme: "Clair", darkTheme: "Sombre",
+    appearance: "Apparence",
+    systemTheme: "Système",
+    lightTheme: "Clair",
+    darkTheme: "Sombre",
     search: "Rechercher",
     searchDocs: "Rechercher dans la documentation",
     quickstart: "Démarrage",
@@ -147,16 +153,31 @@ const builtIn: Record<string, Labels> = {
  * Labels for a locale: the project's overrides for it, then the built-in labels for its language (English and French
  * ship), then English. Unknown keys and non-text values are configuration errors.
  */
-export function labelsFor(locale: string, overrides: Record<string, Partial<Record<string, unknown>>> = {}): Labels {
-  for (const [key, values] of Object.entries(overrides)) for (const [name, value] of Object.entries(values ?? {})) {
-    if (!(name in englishLabels)) throw new Error(`site.labels.${key}.${name} is not a label. Labels: ${Object.keys(englishLabels).join(", ")}.`)
-    if (typeof value !== "string" || !value.trim()) throw new Error(`site.labels.${key}.${name} must be non-empty text.`)
+export function labelsFor(
+  locale: string,
+  overrides: Record<string, Partial<Record<string, unknown>>> = {},
+): Labels {
+  for (const [key, values] of Object.entries(overrides))
+    for (const [name, value] of Object.entries(values ?? {})) {
+      if (!(name in englishLabels))
+        throw new Error(
+          `site.labels.${key}.${name} is not a label. Labels: ${Object.keys(englishLabels).join(", ")}.`,
+        )
+      if (typeof value !== "string" || !value.trim())
+        throw new Error(`site.labels.${key}.${name} must be non-empty text.`)
   }
   const language = locale.split("-")[0]!
-  return { ...englishLabels, ...builtIn[language], ...builtIn[locale], ...overrides[language], ...overrides[locale] } as Labels
+  return {
+    ...englishLabels,
+    ...builtIn[language],
+    ...builtIn[locale],
+    ...overrides[language],
+    ...overrides[locale],
+  } as Labels
 }
 
-export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+export const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
 
 export const editionTextFor = (labels: Labels): EditionText => ({
   ...englishEditionText,
@@ -167,9 +188,42 @@ export const editionTextFor = (labels: Labels): EditionText => ({
 })
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
-export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchLanguage", "searchPlaceholder", "searchHint", "searchNoResults",
-  "searchLoading", "searchCurrentContext", "searchSection", "searchAllSections", "searchTags", "searchFailed", "runExample", "activateComponent", "runExampleNamed", "exampleLoading", "exampleRequires", "exampleFailed", "retryExample", "diagramSource", "copyCode", "copied", "copyFailed", "props", "resetProps"] as const
-export type ClientLabels = Pick<Labels, typeof clientLabelKeys[number]>
+export const clientLabelKeys = [
+  "appearance",
+  "systemTheme",
+  "darkTheme",
+  "lightTheme",
+  "search",
+  "searchDocs",
+  "closeSearch",
+  "clearSearch",
+  "searchTitle",
+  "searchQuery",
+  "searchLanguage",
+  "searchPlaceholder",
+  "searchHint",
+  "searchNoResults",
+  "searchLoading",
+  "searchCurrentContext",
+  "searchSection",
+  "searchAllSections",
+  "searchTags",
+  "searchFailed",
+  "runExample",
+  "activateComponent",
+  "runExampleNamed",
+  "exampleLoading",
+  "exampleRequires",
+  "exampleFailed",
+  "retryExample",
+  "diagramSource",
+  "copyCode",
+  "copied",
+  "copyFailed",
+  "props",
+  "resetProps",
+] as const
+export type ClientLabels = Pick<Labels, (typeof clientLabelKeys)[number]>
 export function readClientLabels(): ClientLabels {
   try {
     return { ...englishLabels, ...JSON.parse(document.body.dataset.docsLabels ?? "{}") }

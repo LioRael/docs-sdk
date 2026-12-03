@@ -6,11 +6,17 @@ import { contracts, readingDimensions, redirects, site } from "./content/setting
 export default defineConfig({
   dimensions: readingDimensions,
   scopes: {
-    components: { dimensions: defineDimensions({
-      locale: { values: ["en", "fr"], default: "en", fallback: "en" },
-    }) },
+    components: {
+      dimensions: defineDimensions({
+        locale: { values: ["en", "fr"], default: "en", fallback: "en" },
+      }),
+    },
   },
-  site, contracts,
-  redirects: [...redirects, { from: "/components/", to: "/components/version/v1/locale/en/disclosure/" }],
-  collections: read => Object.values(referenceCollections(read)),
+  site,
+  contracts,
+  redirects: [
+    ...redirects,
+    { from: "/components/", to: "/components/version/v1/locale/en/disclosure/" },
+  ],
+  collections: (read) => Object.values(referenceCollections(read)),
 })

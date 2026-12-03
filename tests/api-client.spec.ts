@@ -4,7 +4,9 @@ import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createApiClientServer } from "../examples/api-client/src/server.ts"
 
-test("the SDK console and an external Swagger UI execute the same verified API", async ({ page }) => {
+test("the SDK console and an external Swagger UI execute the same verified API", async ({
+  page,
+}) => {
   // A full, uncached site build runs first; on a busy CI runner it alone can approach the default 30 seconds.
   test.setTimeout(90_000)
   await mkdir(".docs-sdk", { recursive: true })
@@ -16,7 +18,7 @@ test("the SDK console and an external Swagger UI execute the same verified API",
     const { inventoryRevision } = await buildSite(root)
     const directory = resolve(root, "dist/site")
     const server = await createApiClientServer(directory, inventoryRevision)
-    await new Promise<void>(done => server.listen(0, "127.0.0.1", done))
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
     try {
       const address = server.address()
       expect(address && typeof address === "object").toBeTruthy()
@@ -29,14 +31,20 @@ test("the SDK console and an external Swagger UI execute the same verified API",
       await expect(page.getByRole("status")).toHaveText("204 Signed in")
       await page.getByRole("link", { name: "Open in Swagger UI" }).click()
       await expect(page).toHaveTitle("Swagger UI")
-      await page.getByRole("button", { name: /POST.*\/session/i }).first().click()
+      await page
+        .getByRole("button", { name: /POST.*\/session/i })
+        .first()
+        .click()
       await page.getByRole("button", { name: "Try it out" }).click()
-      const received = page.waitForResponse(response => response.url() === origin + "/session" && response.request().method() === "POST")
+      const received = page.waitForResponse(
+        (response) =>
+          response.url() === origin + "/session" && response.request().method() === "POST",
+      )
       await page.getByRole("button", { name: "Execute", exact: true }).click()
       expect((await received).status()).toBe(204)
       await expect(page.locator(".live-responses-table")).toContainText("204")
     } finally {
-      await new Promise<void>(done => {
+      await new Promise<void>((done) => {
         server.close(() => done())
         // Chromium can preconnect without sending a request. Node 22 may keep that socket past test teardown.
         server.closeAllConnections()
@@ -44,5 +52,7 @@ test("the SDK console and an external Swagger UI execute the same verified API",
     }
     await writeFile(resolve(directory, "downloads/sessions.openapi.json"), "{}")
     await expect(createApiClientServer(directory, inventoryRevision)).rejects.toThrow(/differ/)
-  } finally { await rm(root, { recursive: true, force: true }) }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })

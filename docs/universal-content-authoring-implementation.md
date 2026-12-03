@@ -4,16 +4,16 @@ This work builds on the shared multi-framework Web stack merged in [PR #523](htt
 
 ## Authoring contract
 
-| Author exports | Meaning |
-| --- | --- |
-| Default Content API block, array or group | A portable document in either `.ts` or `.tsx` |
-| Default native component | A view compiled by the host's normal JSX toolchain |
-| `body` alongside a native component | The canonical semantic body for publication |
-| `projection.markdown` alongside a native component | An authored Markdown fallback for the view |
-| `meta` | Standard page metadata, dimensions and custom metadata |
-| `layout` or named `Layout` | Theme shell, full width, bare page or custom composition of the host's regions |
-| `interactive` | Explicit route-level activation for Solid and standalone React |
-| `"use client"` | Next.js App Router client boundary |
+| Author exports                                     | Meaning                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Default Content API block, array or group          | A portable document in either `.ts` or `.tsx`                                  |
+| Default native component                           | A view compiled by the host's normal JSX toolchain                             |
+| `body` alongside a native component                | The canonical semantic body for publication                                    |
+| `projection.markdown` alongside a native component | An authored Markdown fallback for the view                                     |
+| `meta`                                             | Standard page metadata, dimensions and custom metadata                         |
+| `layout` or named `Layout`                         | Theme shell, full width, bare page or custom composition of the host's regions |
+| `interactive`                                      | Explicit route-level activation for Solid and standalone React                 |
+| `"use client"`                                     | Next.js App Router client boundary                                             |
 
 Document source selection, identity and editions still belong to the existing filesystem discovery. The default Site discovers `content/pages`. A project without configuration or scoped pages can use the flat `content` layout. `pageDiscovery` supports project-relative include and exclude patterns and a path mapping. Helpers can live in underscore-prefixed directories. Shape errors carry the source and line when available. Files sharing an authored identity and edition produce a collision diagnostic.
 
@@ -42,12 +42,12 @@ The script reports per-run fresh, same-input and one-page rebuild times, assembl
 
 The five 100-page samples compared against `76c559b6` using Node 26.10 on an Apple M2 Pro. The table counts the complete initial static import graph, including declared module preloads. Cold and rebuild times on the shared verification machine varied with concurrent builds, so they do not establish a build-time speedup or regression.
 
-| Site route | Gzip bytes | Initial modules | Native activation |
-| --- | ---: | ---: | --- |
-| Baseline Markdown | 89,793 | 21 | — |
-| Markdown-only project | 89,829 | 21 | — |
-| Markdown, TS or static TSX in a mixed project | 89,910 | 21 | — |
-| Interactive TSX in a mixed project | 114,635 | 23 | Enabled |
+| Site route                                    | Gzip bytes | Initial modules | Native activation |
+| --------------------------------------------- | ---------: | --------------: | ----------------- |
+| Baseline Markdown                             |     89,793 |              21 | —                 |
+| Markdown-only project                         |     89,829 |              21 | —                 |
+| Markdown, TS or static TSX in a mixed project |     89,910 |              21 | —                 |
+| Interactive TSX in a mixed project            |    114,635 |              23 | Enabled           |
 
 Both 100-page projects reused all 100 page assemblies on a warm build. Editing one Markdown file or the imported TypeScript fragment reused 99 assemblies and the existing Web build. The benchmark verifies that the changed imported text appears in the published artifact.
 
@@ -55,16 +55,16 @@ Next.js production HTML references 11 initial scripts for the ordinary guide, to
 
 ## RFC acceptance checks
 
-| RFC criterion | Verification |
-| --- | --- |
-| 1. Discovery and collisions | Package-free and installed Site projects exercise all five formats, inferred titles, folder metadata, helper exclusion, explicit discovery rules and conflicting authored identities. |
-| 2. Type safety and dependency boundaries | The TypeScript Content API and an installed, scoped content registry cover direct blocks, collections, includes, facts and registered projections. A portable publication can be read after its executable source is changed. |
-| 3. Native and hybrid views | The installed starters exercise semantic bodies, the default shell and native TSX. The Solid and Next production fixtures cover native interactivity, layout selection, Context and native children. A separate Site fixture reuses Markdown and a Template through a Document View. |
-| 4. Projection and provenance | Tests compare Markdown, HTML anchors, Reader output, Outline and search. The renderer rejects hidden or reordered canonical headings and marks portable projection losses. |
-| 5. Host isolation and permissions | Packed installs exercise the individual hosts. Next production tests cover RSC and Client Components, public SSG and revalidation, standalone server deployment, a private native server View and denied public Reader/Agent access. Build tests check that protected native sources and their receipts stay out of public inputs. The access graph suppresses a View when its authored content is redacted for the request. |
-| 6. Lifecycle and safety | Chromium exercises Solid hydration without replacing the initial DOM, verifies disposal on soft navigation, and checks imported styles and assets. Live React and Next tests exercise a transitive edit and route rename. Security tests cover module and publication boundaries. |
-| 7. Static cost and incremental reuse | The benchmark compares the complete initial static script graph and page reuse. Reader package tests check the independent install tree. |
-| 8. Author and Agent guidance | The official authoring guide, extension guide, Web host guide, starter guidance and CLI Skill are part of the distribution. Their checked examples and generated copies are tested against the public package exports. |
+| RFC criterion                            | Verification                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Discovery and collisions              | Package-free and installed Site projects exercise all five formats, inferred titles, folder metadata, helper exclusion, explicit discovery rules and conflicting authored identities.                                                                                                                                                                                                                                        |
+| 2. Type safety and dependency boundaries | The TypeScript Content API and an installed, scoped content registry cover direct blocks, collections, includes, facts and registered projections. A portable publication can be read after its executable source is changed.                                                                                                                                                                                                |
+| 3. Native and hybrid views               | The installed starters exercise semantic bodies, the default shell and native TSX. The Solid and Next production fixtures cover native interactivity, layout selection, Context and native children. A separate Site fixture reuses Markdown and a Template through a Document View.                                                                                                                                         |
+| 4. Projection and provenance             | Tests compare Markdown, HTML anchors, Reader output, Outline and search. The renderer rejects hidden or reordered canonical headings and marks portable projection losses.                                                                                                                                                                                                                                                   |
+| 5. Host isolation and permissions        | Packed installs exercise the individual hosts. Next production tests cover RSC and Client Components, public SSG and revalidation, standalone server deployment, a private native server View and denied public Reader/Agent access. Build tests check that protected native sources and their receipts stay out of public inputs. The access graph suppresses a View when its authored content is redacted for the request. |
+| 6. Lifecycle and safety                  | Chromium exercises Solid hydration without replacing the initial DOM, verifies disposal on soft navigation, and checks imported styles and assets. Live React and Next tests exercise a transitive edit and route rename. Security tests cover module and publication boundaries.                                                                                                                                            |
+| 7. Static cost and incremental reuse     | The benchmark compares the complete initial static script graph and page reuse. Reader package tests check the independent install tree.                                                                                                                                                                                                                                                                                     |
+| 8. Author and Agent guidance             | The official authoring guide, extension guide, Web host guide, starter guidance and CLI Skill are part of the distribution. Their checked examples and generated copies are tested against the public package exports.                                                                                                                                                                                                       |
 
 ## Host boundaries
 

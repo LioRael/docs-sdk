@@ -5,7 +5,7 @@ import { defineDocs } from "fumadocs-mdx/macro"
 
 const docs = defineDocs({ dir: "content/pages" })
 const source = loader(docs.toFumadocsSource(), { baseUrl: "/" })
-const pages = source.getPages().map(page => ({
+const pages = source.getPages().map((page) => ({
   route: page.url,
   html: renderToStaticMarkup(createElement(page.data.body)),
 }))

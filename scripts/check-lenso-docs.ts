@@ -19,20 +19,35 @@ export async function checkLensoDocs(binary: string, project: string) {
   const publication = join(project, "docs/dist/site/guide/writing/index.html")
   const html = await readFile(publication, "utf8")
   assert.match(html, /<h1>Writing pages<\/h1>/)
-  const standalone = execFileSync(join(project, "node_modules/.bin/docs"), ["build", "--root", "docs"], options)
+  const standalone = execFileSync(
+    join(project, "node_modules/.bin/docs"),
+    ["build", "--root", "docs"],
+    options,
+  )
   assert.equal(JSON.parse(standalone).documents, 2)
   assert.equal(await readFile(publication, "utf8"), html)
 
   const declaration = join(project, "lenso.toml")
   const grants = await readFile(declaration, "utf8")
-  await writeFile(declaration, grants.split("\n").filter(line => !line.includes('"docs:build"')).join("\n"))
+  await writeFile(
+    declaration,
+    grants
+      .split("\n")
+      .filter((line) => !line.includes('"docs:build"'))
+      .join("\n"),
+  )
   try {
     const denied = spawnSync(binary, [...args, "--locked", "docs", "build"], options)
     assert.notEqual(denied.status, 0)
     assert.match(JSON.parse(denied.stdout).message, /permission denied.*docs:build/)
-  } finally { await writeFile(declaration, grants) }
+  } finally {
+    await writeFile(declaration, grants)
+  }
 
-  const dev = spawn(binary, [...args, "--locked", "docs", "dev"], { cwd: project, stdio: ["ignore", "ignore", "pipe"] })
+  const dev = spawn(binary, [...args, "--locked", "docs", "dev"], {
+    cwd: project,
+    stdio: ["ignore", "ignore", "pipe"],
+  })
   const closed = once(dev, "close")
   const lines = createInterface({ input: dev.stderr })
   const timeout = setTimeout(() => dev.kill("SIGINT"), 30_000)
@@ -40,7 +55,9 @@ export async function checkLensoDocs(binary: string, project: string) {
     for await (const line of lines) {
       const address = /Serving .* at (http:\/\/[^ ]+\/)\. Watching/.exec(line)?.[1]
       if (!address) continue
-      const response = await fetch(new URL("guide/writing/", address), { signal: AbortSignal.timeout(5_000) })
+      const response = await fetch(new URL("guide/writing/", address), {
+        signal: AbortSignal.timeout(5_000),
+      })
       assert.equal(response.status, 200)
       assert.match(await response.text(), /<h1>Writing pages<\/h1>/)
       return

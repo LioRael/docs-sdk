@@ -1,17 +1,56 @@
-import { DocsError, contextKey, resolveContext, isPublicationPath, isSoftwarePackageName } from "@docs-sdk-dev/reader"
+import {
+  DocsError,
+  contextKey,
+  resolveContext,
+  isPublicationPath,
+  isSoftwarePackageName,
+} from "@docs-sdk-dev/reader"
 import { isLiteralProjection, type LiteralBlock } from "./content-schema.js"
 import { projectTargets } from "./content.js"
-import type { Fragment, ExampleControl, ExampleControls, ExampleVariant, ExampleVerification } from "./model.js"
+import type {
+  Fragment,
+  ExampleControl,
+  ExampleControls,
+  ExampleVariant,
+  ExampleVerification,
+} from "./model.js"
 
-export interface FileSource { kind: "file"; path: string }
-export interface ModuleSource { kind: "module"; path: string; export: string }
-export interface PackageSource { kind: "package"; package: string; version: string; export: string }
+export interface FileSource {
+  kind: "file"
+  path: string
+}
+export interface ModuleSource {
+  kind: "module"
+  path: string
+  export: string
+}
+export interface PackageModuleSource {
+  kind: "package-module"
+  specifier: string
+  export: string
+}
+export interface PackageSource {
+  kind: "package"
+  package: string
+  version: string
+  export: string
+}
 export type SourceReference = FileSource | ModuleSource | PackageSource
 
 function localPath(value: string) {
   const path = value.replace(/^\.\//, "")
-  if (!isPublicationPath(path) || /[?#]/.test(path)) throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected a project-relative source path.", { source: value })
+  if (!isPublicationPath(path) || /[?#]/.test(path))
+    throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected a project-relative source path.", {
+      source: value,
+    })
   return path
+}
+export function isPackageModuleSpecifier(specifier: string): boolean {
+  const parts = specifier.split("/")
+  const name = parts.splice(0, specifier.startsWith("@") ? 2 : 1).join("/")
+  return (
+    isSoftwarePackageName(name) && parts.every((part) => /^[a-z0-9_-][a-z0-9._-]*$/i.test(part))
+  )
 }
 function exportName(name: string) {
   if (!name?.trim()) throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected an exported name.")
@@ -19,25 +58,62 @@ function exportName(name: string) {
 }
 
 export const source = {
-  file(path: string): FileSource { return { kind: "file", path: localPath(path) } },
+  file(path: string): FileSource {
+    return { kind: "file", path: localPath(path) }
+  },
   module(path: string, options: { export: string }): ModuleSource {
     return { kind: "module", path: localPath(path), export: exportName(options.export) }
   },
+  packageModule(specifier: string, options: { export?: string } = {}): PackageModuleSource {
+    if (!isPackageModuleSpecifier(specifier))
+      throw new DocsError(
+        "DOCS_SOURCE_REFERENCE",
+        "Expected an installed package or public module subpath.",
+        { source: specifier },
+      )
+    return { kind: "package-module", specifier, export: exportName(options.export ?? "default") }
+  },
   package(name: string, options: { version: string; export: string }): PackageSource {
     if (!isSoftwarePackageName(name) || !options.version?.trim())
-      throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected an installed package name and version.")
-    return { kind: "package", package: name, version: options.version, export: exportName(options.export) }
+      throw new DocsError(
+        "DOCS_SOURCE_REFERENCE",
+        "Expected an installed package name and version.",
+      )
+    return {
+      kind: "package",
+      package: name,
+      version: options.version,
+      export: exportName(options.export),
+    }
   },
 }
 
 /** A loader key identifies the executable, independently of the example's document-local display identity. */
 export function exampleModuleKey(example: NonNullable<Fragment["example"]>) {
-  return "example:" + JSON.stringify([example.framework ?? "solid", example.source, example.export ?? "default", ...(example.controls && example.framework ? [example.controls.source, example.controls.export] : [])])
+  return (
+    "example:" +
+    JSON.stringify([
+      example.framework ?? "solid",
+      example.source,
+      example.export ?? "default",
+      ...(example.controls && example.framework
+        ? [example.controls.source, example.controls.export]
+        : []),
+    ])
+  )
 }
 
-function verification(value: ExampleVerification | undefined, id: string): ExampleVerification | undefined {
+function verification(
+  value: ExampleVerification | undefined,
+  id: string,
+): ExampleVerification | undefined {
   if (value === undefined) return
-  const invalid = () => new DocsError("DOCS_EXAMPLE_INVALID", "Expected a verification object with boolean types, build or render fields.", { source: id, field: "verify" })
+  const invalid = () =>
+    new DocsError(
+      "DOCS_EXAMPLE_INVALID",
+      "Expected a verification object with boolean types, build or render fields.",
+      { source: id, field: "verify" },
+    )
   if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid()
   const prototype = Object.getPrototypeOf(value)
   if (prototype !== null && prototype !== Object.prototype) throw invalid()
@@ -58,7 +134,11 @@ export interface ExampleProjectionInput {
 }
 
 export type ExampleProjection =
-  | { semantic: readonly LiteralBlock[] | ((input: ExampleProjectionInput) => readonly LiteralBlock[]); markdown?: never }
+  | {
+      semantic:
+        readonly LiteralBlock[] | ((input: ExampleProjectionInput) => readonly LiteralBlock[])
+      markdown?: never
+    }
   | { markdown: string | ((input: ExampleProjectionInput) => string); semantic?: never }
 
 interface ExampleFallbackDefinition {
@@ -67,129 +147,291 @@ interface ExampleFallbackDefinition {
   markdown?: string
 }
 
-interface ExampleFallback { markdown: string; fallbackBlocks?: readonly LiteralBlock[] }
+interface ExampleFallback {
+  markdown: string
+  fallbackBlocks?: readonly LiteralBlock[]
+}
 const originalFallback = Symbol("example group fallback")
 
-function resolveFallback(definition: ExampleFallbackDefinition, input: ExampleProjectionInput): ExampleFallback {
+function resolveFallback(
+  definition: ExampleFallbackDefinition,
+  input: ExampleProjectionInput,
+): ExampleFallback {
   const { projection, markdown } = definition
   if (projection === undefined) {
     if (typeof markdown !== "string" || !markdown.trim())
-      throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a portable example projection.", {source: input.id, field:"projection"})
+      throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a portable example projection.", {
+        source: input.id,
+        field: "projection",
+      })
     return { markdown }
   }
   try {
-    if (markdown !== undefined || !projection || typeof projection !== "object"
-      || (projection.semantic !== undefined) === (projection.markdown !== undefined))
+    if (
+      markdown !== undefined ||
+      !projection ||
+      typeof projection !== "object" ||
+      (projection.semantic !== undefined) === (projection.markdown !== undefined)
+    )
       throw new Error("Choose one of projection.semantic, projection.markdown or legacy markdown.")
     if (projection.semantic !== undefined) {
-      const blocks = typeof projection.semantic === "function" ? projection.semantic(input) : projection.semantic
-      if (!isLiteralProjection(blocks)) throw new Error("Expected nonempty portable content blocks.")
-      const text = projectTargets({schemaVersion:1, blocks}, ["markdown"], {source:input.id}).outputs.markdown
+      const blocks =
+        typeof projection.semantic === "function" ? projection.semantic(input) : projection.semantic
+      if (!isLiteralProjection(blocks))
+        throw new Error("Expected nonempty portable content blocks.")
+      const text = projectTargets({ schemaVersion: 1, blocks }, ["markdown"], { source: input.id })
+        .outputs.markdown
       if (!text.trim()) throw new Error("Expected readable fallback content.")
-      return { markdown:text, fallbackBlocks:blocks }
+      return { markdown: text, fallbackBlocks: blocks }
     }
-    const text = typeof projection.markdown === "function" ? projection.markdown(input) : projection.markdown
-    if (typeof text !== "string" || !text.trim()) throw new Error("Expected nonempty Markdown text.")
-    return { markdown:text }
+    const text =
+      typeof projection.markdown === "function" ? projection.markdown(input) : projection.markdown
+    if (typeof text !== "string" || !text.trim())
+      throw new Error("Expected nonempty Markdown text.")
+    return { markdown: text }
   } catch (error) {
-    throw new DocsError("DOCS_EXAMPLE_INVALID", "Invalid projection for " + input.id + ": " + (error instanceof Error ? error.message : String(error)), {source:input.id, field:"projection"})
+    throw new DocsError(
+      "DOCS_EXAMPLE_INVALID",
+      "Invalid projection for " +
+        input.id +
+        ": " +
+        (error instanceof Error ? error.message : String(error)),
+      { source: input.id, field: "projection" },
+    )
   }
 }
 
 /** A versioned example remains ordinary template content with a portable first paint. */
 export interface ExampleDefinition extends ExampleFallbackDefinition {
   verify?: ExampleVerification
-  id: string; source: string | ModuleSource
-  propsSchema?: import("./schema.js").PortableSchema<any, any>; initialProps?: Record<string, string | number | boolean>
-  execution?: { framework: "solid" | "react" | "vue" | "svelte" }; controls?: ExampleControls; context?: Record<string, string>
+  id: string
+  source: string | ModuleSource
+  propsSchema?: import("./schema.js").PortableSchema<any, any>
+  initialProps?: Record<string, string | number | boolean>
+  execution?: { framework: "solid" | "react" | "vue" | "svelte" }
+  controls?: ExampleControls
+  context?: Record<string, string>
 }
-export type DefinedExample = Fragment & ExampleFallback & { [originalFallback]?: ExampleFallback & {source?:string}; example: NonNullable<Fragment["example"]> }
-export interface ExampleVariantDefinition extends Omit<ExampleDefinition, "id" | "context" | "markdown"> { when: Record<string,string>; markdown?: string }
-export interface ExampleGroupDefinition extends ExampleFallbackDefinition { id: string; verify?: ExampleVerification; variants: readonly ExampleVariantDefinition[] }
-export function defineExample(definition: ExampleDefinition | ExampleGroupDefinition): DefinedExample {
-  if (!definition.id?.trim()) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity.")
+export type DefinedExample = Fragment &
+  ExampleFallback & {
+    [originalFallback]?: ExampleFallback & { source?: string }
+    example: NonNullable<Fragment["example"]>
+  }
+export interface ExampleVariantDefinition extends Omit<
+  ExampleDefinition,
+  "id" | "context" | "markdown"
+> {
+  when: Record<string, string>
+  markdown?: string
+}
+export interface ExampleGroupDefinition extends ExampleFallbackDefinition {
+  id: string
+  verify?: ExampleVerification
+  variants: readonly ExampleVariantDefinition[]
+}
+export function defineExample(
+  definition: ExampleDefinition | ExampleGroupDefinition,
+): DefinedExample {
+  if (!definition.id?.trim())
+    throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity.")
   const { id } = definition
   if ("variants" in definition) {
-    const fallback = resolveFallback(definition, {id, context:{}, props:{}})
-    const variants = definition.variants.map(variant => {
-      const inherited = variant.markdown === undefined && variant.projection === undefined
-        ? { markdown:definition.markdown, projection:definition.projection } : {}
-      return defineExample({...variant, ...inherited, id, context:variant.when})
+    const fallback = resolveFallback(definition, { id, context: {}, props: {} })
+    const variants = definition.variants.map((variant) => {
+      const inherited =
+        variant.markdown === undefined && variant.projection === undefined
+          ? { markdown: definition.markdown, projection: definition.projection }
+          : {}
+      return defineExample({ ...variant, ...inherited, id, context: variant.when })
     })
     return groupExamples(id, fallback, variants, definition.verify)
   }
   const { context } = definition
-  const fallback = resolveFallback(definition, {id, context:context ?? {}, props:definition.initialProps ?? {}})
+  const fallback = resolveFallback(definition, {
+    id,
+    context: context ?? {},
+    props: definition.initialProps ?? {},
+  })
   const verify = verification(definition.verify, id)
-  const module = typeof definition.source === "string" ? source.module(definition.source, { export: "default" }) : definition.source
+  const module =
+    typeof definition.source === "string"
+      ? source.module(definition.source, { export: "default" })
+      : definition.source
   const framework = definition.execution?.framework
   let controls = definition.controls
   if (definition.propsSchema) {
     const properties = definition.propsSchema.jsonSchema.properties
-    if (!properties) throw new DocsError("DOCS_EXAMPLE_INVALID", "A playground props schema must describe an object.", {source: module.path})
-    const edits = new Map(controls?.props.map(control => [control.name, control]))
+    if (!properties)
+      throw new DocsError(
+        "DOCS_EXAMPLE_INVALID",
+        "A playground props schema must describe an object.",
+        { source: module.path },
+      )
+    const edits = new Map(controls?.props.map((control) => [control.name, control]))
     const props: ExampleControl[] = []
     for (const [name, schema] of Object.entries(properties)) {
       const override = edits.get(name)
       edits.delete(name)
-      const options = schema.enum?.every(item => typeof item === "string") ? schema.enum as readonly string[] : undefined
+      const options = schema.enum?.every((item) => typeof item === "string")
+        ? (schema.enum as readonly string[])
+        : undefined
       const kind = options?.length ? "select" : schema.type === "integer" ? "number" : schema.type
       if (override) props.push(override)
       else if (kind === "string" || kind === "boolean" || kind === "number" || kind === "select")
-        props.push({name, kind, ...(options && { options }), ...(schema.description && {description: schema.description}),
-          ...(definition.initialProps && Object.hasOwn(definition.initialProps, name) && {value: definition.initialProps[name]})})
+        props.push({
+          name,
+          kind,
+          ...(options && { options }),
+          ...(schema.description && { description: schema.description }),
+          ...(definition.initialProps &&
+            Object.hasOwn(definition.initialProps, name) && {
+              value: definition.initialProps[name],
+            }),
+        })
     }
-    if (edits.size) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown playground control " + [...edits.keys()][0], {source: module.path})
+    if (edits.size)
+      throw new DocsError(
+        "DOCS_EXAMPLE_INVALID",
+        "Unknown playground control " + [...edits.keys()][0],
+        { source: module.path },
+      )
     if (props.length) controls = { source: module.path, export: module.export, ...controls, props }
   }
-  return { ...fallback, source: module.path, example: { id, ...(verify && { verify }), ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
+  return {
+    ...fallback,
+    source: module.path,
+    example: {
+      id,
+      ...(verify && { verify }),
+      ...(framework && framework !== "solid" && { framework }),
+      source: module.path,
+      export: module.export,
+      ...(context && { context }),
+      ...(controls && { controls }),
+    },
+  }
 }
 
-export function groupExamples(id: string, fallback: string | ExampleFallback, assets: readonly DefinedExample[], verify?: ExampleVerification): DefinedExample {
-  const group = typeof fallback === "string" ? {markdown:fallback} : { markdown:fallback.markdown, ...(fallback.fallbackBlocks && {fallbackBlocks:fallback.fallbackBlocks}) }
-  if (!id.trim() || !group.markdown.trim() || !assets.length) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a named example with variants and a portable fallback.")
+export function groupExamples(
+  id: string,
+  fallback: string | ExampleFallback,
+  assets: readonly DefinedExample[],
+  verify?: ExampleVerification,
+): DefinedExample {
+  const group =
+    typeof fallback === "string"
+      ? { markdown: fallback }
+      : {
+          markdown: fallback.markdown,
+          ...(fallback.fallbackBlocks && { fallbackBlocks: fallback.fallbackBlocks }),
+        }
+  if (!id.trim() || !group.markdown.trim() || !assets.length)
+    throw new DocsError(
+      "DOCS_EXAMPLE_INVALID",
+      "Expected a named example with variants and a portable fallback.",
+    )
   const defaults = verification(verify, id)
-  const variants = assets.flatMap(asset => {
-    const inherited = verification(asset.example.verify, id)
-    const members = asset.example.variants ?? [{ ...asset.example, markdown: asset.markdown, ...(asset.fallbackBlocks && {fallbackBlocks:asset.fallbackBlocks}), context: asset.example.context ?? {} }]
-    return members.map(member => {
-      const own = verification(member.verify, id)
-      return defaults || inherited || own ? { ...member, verify: { ...defaults, ...inherited, ...own } } : member
+  const variants = assets
+    .flatMap((asset) => {
+      const inherited = verification(asset.example.verify, id)
+      const members = asset.example.variants ?? [
+        {
+          ...asset.example,
+          markdown: asset.markdown,
+          ...(asset.fallbackBlocks && { fallbackBlocks: asset.fallbackBlocks }),
+          context: asset.example.context ?? {},
+        },
+      ]
+      return members.map((member) => {
+        const own = verification(member.verify, id)
+        return defaults || inherited || own
+          ? { ...member, verify: { ...defaults, ...inherited, ...own } }
+          : member
+      })
     })
-  }).sort((a,b) => contextKey(a.context).localeCompare(contextKey(b.context)))
+    .sort((a, b) => contextKey(a.context).localeCompare(contextKey(b.context)))
   const contexts = new Set<string>()
   for (const variant of variants) {
     const key = contextKey(variant.context)
-    if (contexts.has(key)) throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example variant " + id + " " + key, {source: variant.source})
+    if (contexts.has(key))
+      throw new DocsError("DOCS_EXAMPLE_INVALID", "Duplicate example variant " + id + " " + key, {
+        source: variant.source,
+      })
     contexts.add(key)
   }
-  return {...group, example: {id, source: variants[0]!.source, variants, ...(defaults && { verify: defaults })}}
+  return {
+    ...group,
+    example: { id, source: variants[0]!.source, variants, ...(defaults && { verify: defaults }) },
+  }
 }
 
-export function projectExample(asset: DefinedExample, context: Record<string,string>): DefinedExample {
+export function projectExample(
+  asset: DefinedExample,
+  context: Record<string, string>,
+): DefinedExample {
   if (!asset.example.variants) return asset
-  const effective = {...context, ...asset.example.contextScope?.values}
+  const effective = { ...context, ...asset.example.contextScope?.values }
   const selected = resolveContext(asset.example.variants, effective)
-  const projected = {...asset, example:{...asset.example,projectionContext:effective}}
-  if (selected.status === "ambiguous") throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Ambiguous example " + asset.example.id + ": " + selected.candidates.map(contextKey).join(", "))
-  const group = asset[originalFallback] ?? {markdown:asset.markdown, fallbackBlocks:asset.fallbackBlocks, source:asset.source}
+  const projected = { ...asset, example: { ...asset.example, projectionContext: effective } }
+  if (selected.status === "ambiguous")
+    throw new DocsError(
+      "DOCS_EXAMPLE_AMBIGUOUS",
+      "Ambiguous example " +
+        asset.example.id +
+        ": " +
+        selected.candidates.map(contextKey).join(", "),
+    )
+  const group = asset[originalFallback] ?? {
+    markdown: asset.markdown,
+    fallbackBlocks: asset.fallbackBlocks,
+    source: asset.source,
+  }
   const fallback = selected.status === "exact" ? selected.value : group
-  return {...projected, [originalFallback]:group, source:selected.status === "exact" ? selected.value.source : group.source,
-    markdown:fallback.markdown, fallbackBlocks:fallback.fallbackBlocks}
+  return {
+    ...projected,
+    [originalFallback]: group,
+    source: selected.status === "exact" ? selected.value.source : group.source,
+    markdown: fallback.markdown,
+    fallbackBlocks: fallback.fallbackBlocks,
+  }
 }
 
 export function webExampleVariants(variants?: readonly ExampleVariant[]) {
-  return variants?.map(({verify: _verify, fallbackBlocks: _blocks, ...variant}) => ({...variant, ...(variant.framework && {island: exampleModuleKey(variant)})}))
+  return variants?.map(({ verify: _verify, fallbackBlocks: _blocks, ...variant }) => ({
+    ...variant,
+    ...(variant.framework && { island: exampleModuleKey(variant) }),
+  }))
 }
 
 export function contentScope(values: unknown, locked?: unknown): import("./model.js").ContentScope {
-  if (!values || typeof values !== "object" || Array.isArray(values) || Object.entries(values).some(([k,v]) => !k || typeof v !== "string")
-    || locked !== undefined && (!Array.isArray(locked) || locked.some(key => typeof key !== "string")))
-    throw new DocsError("DOCS_CONTEXT_SCOPE", "A placement scope needs string-valued context and optional locked key names.")
-  return {values: {...values} as Record<string,string>, ...(locked !== undefined && {locked: [...locked as string[]]})}
+  if (
+    !values ||
+    typeof values !== "object" ||
+    Array.isArray(values) ||
+    Object.entries(values).some(([k, v]) => !k || typeof v !== "string") ||
+    (locked !== undefined &&
+      (!Array.isArray(locked) || locked.some((key) => typeof key !== "string")))
+  )
+    throw new DocsError(
+      "DOCS_CONTEXT_SCOPE",
+      "A placement scope needs string-valued context and optional locked key names.",
+    )
+  return {
+    values: { ...values } as Record<string, string>,
+    ...(locked !== undefined && { locked: [...(locked as string[])] }),
+  }
 }
-export function mergeContentScope(parent: import("./model.js").ContentScope | undefined, local: import("./model.js").ContentScope) {
-  for (const id of parent?.locked ?? []) if (Object.hasOwn(local.values, id) && local.values[id] !== parent?.values[id])
-    throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Cannot override locked context key " + id, {field:id})
-  return {values: {...parent?.values, ...local.values}, locked: [...new Set([...parent?.locked ?? [], ...local.locked ?? []])]}
+export function mergeContentScope(
+  parent: import("./model.js").ContentScope | undefined,
+  local: import("./model.js").ContentScope,
+) {
+  for (const id of parent?.locked ?? [])
+    if (Object.hasOwn(local.values, id) && local.values[id] !== parent?.values[id])
+      throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Cannot override locked context key " + id, {
+        field: id,
+      })
+  return {
+    values: { ...parent?.values, ...local.values },
+    locked: [...new Set([...(parent?.locked ?? []), ...(local.locked ?? [])])],
+  }
 }

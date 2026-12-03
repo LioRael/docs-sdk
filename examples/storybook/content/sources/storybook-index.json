@@ -7,12 +7,7 @@
       "name": "Docs",
       "importPath": "./stories/alert-dialog.stories.tsx",
       "type": "docs",
-      "tags": [
-        "dev",
-        "test",
-        "manifest",
-        "autodocs"
-      ],
+      "tags": ["dev", "test", "manifest", "autodocs"],
       "storiesImports": []
     },
     "components-overlays-alertdialog--default": {
@@ -23,12 +18,7 @@
       "title": "Components/Overlays/AlertDialog",
       "importPath": "./stories/alert-dialog.stories.tsx",
       "componentPath": "../ui/dist/index.js",
-      "tags": [
-        "dev",
-        "test",
-        "manifest",
-        "autodocs"
-      ],
+      "tags": ["dev", "test", "manifest", "autodocs"],
       "exportName": "Default"
     },
     "components-overlays-alertdialog--statuses": {
@@ -39,12 +29,7 @@
       "title": "Components/Overlays/AlertDialog",
       "importPath": "./stories/alert-dialog.stories.tsx",
       "componentPath": "../ui/dist/index.js",
-      "tags": [
-        "dev",
-        "test",
-        "manifest",
-        "autodocs"
-      ],
+      "tags": ["dev", "test", "manifest", "autodocs"],
       "exportName": "Statuses"
     }
   }

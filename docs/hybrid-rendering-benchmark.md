@@ -8,14 +8,13 @@ Each corpus contains 30 documents with ten headings, paragraphs, links and code 
 
 One run on December 2, 2026 used Node 26.10.0 and baseline commit `c4883a2c`. Other repository tests ran concurrently. Each time is a single observation. The repeat build sometimes took longer than the cold build; this run cannot rank latency or throughput. The sizes come directly from generated files.
 
-| Mode | Cold build (s) | Repeat (s) | One-page edit (s) | HTML bytes | Entry JS gzip bytes | All JS gzip bytes | FCP (ms) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Baseline static | 8.79 | 4.62 | 3.06 | 13,277 | 16,978 | 216,754 | 76 |
-| Static | 5.48 | 14.51 | 11.37 | 13,562 | 16,928 | 218,734 | 44 |
-| Partial override | 11.01 | 6.41 | 6.06 | 13,752 | 16,928 | 218,734 | 268 |
-| Broad override | 10.02 | 5.11 | 5.41 | 13,752 | 16,928 | 218,734 | 124 |
-| Island | 14.18 | 6.21 | 12.19 | 13,857 | 16,989 | 219,905 | 44 |
-
+| Mode             | Cold build (s) | Repeat (s) | One-page edit (s) | HTML bytes | Entry JS gzip bytes | All JS gzip bytes | FCP (ms) |
+| ---------------- | -------------: | ---------: | ----------------: | ---------: | ------------------: | ----------------: | -------: |
+| Baseline static  |           8.79 |       4.62 |              3.06 |     13,277 |              16,978 |           216,754 |       76 |
+| Static           |           5.48 |      14.51 |             11.37 |     13,562 |              16,928 |           218,734 |       44 |
+| Partial override |          11.01 |       6.41 |              6.06 |     13,752 |              16,928 |           218,734 |      268 |
+| Broad override   |          10.02 |       5.11 |              5.41 |     13,752 |              16,928 |           218,734 |      124 |
+| Island           |          14.18 |       6.21 |             12.19 |     13,857 |              16,989 |           219,905 |       44 |
 
 “All JS” sums all emitted JavaScript including lazy chunks. The static and server override modes had identical JavaScript sizes. The candidate's bootstrap was 50 gzip bytes smaller than the baseline, and its complete set of emitted scripts was 1,980 gzip bytes larger. The optional island added 61 gzip bytes to the candidate bootstrap. The static and component modes retained 4.21–4.22 MB of JavaScript heap after eight navigations, compared with 4.20 MB in the baseline. The island mounted nine times and disposed eight instances. Its listener count was 236 before and after, with one live island on the final page. All five modes retained the ten headings with JavaScript disabled.
 

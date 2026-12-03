@@ -2,7 +2,13 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import test, { type TestContext } from "node:test"
-import { capture, createPageAssemblyCache, loadProject, pageTitles, project } from "@docs-sdk-dev/node/internal/project"
+import {
+  capture,
+  createPageAssemblyCache,
+  loadProject,
+  pageTitles,
+  project,
+} from "@docs-sdk-dev/node/internal/project"
 import { documentMarkdown } from "@docs-sdk-dev/core"
 
 async function fixture(t: TestContext) {
@@ -23,38 +29,70 @@ async function fixture(t: TestContext) {
   return { root, put, compile }
 }
 
-test("zero-config authoring combines Markdown, MDX, JSON, semantic TS and native TSX through one discovery", async t => {
+test("zero-config authoring combines Markdown, MDX, JSON, semantic TS and native TSX through one discovery", async (t) => {
   const { put, compile } = await fixture(t)
   await put("content/index.md", "# Documentation\n\nStart here.")
   await put("content/guide.mdx", "# MDX Guide\n\nLearn more in the [playground](./playground.tsx).")
-  await put("content/configuration.json", JSON.stringify({ kind: "document", title: "Configuration",
-    schemaVersion: 1, blocks: [{ type: "paragraph", children: [{ type: "text", value: "Configure the publication." }] }] }))
+  await put(
+    "content/configuration.json",
+    JSON.stringify({
+      kind: "document",
+      title: "Configuration",
+      schemaVersion: 1,
+      blocks: [
+        { type: "paragraph", children: [{ type: "text", value: "Configure the publication." }] },
+      ],
+    }),
+  )
   await put("content/_components/data.ts", 'export const details = "Authored in TypeScript."')
-  await put("content/installation.ts", `
+  await put(
+    "content/installation.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     import { details } from "./_components/data.js"
     const blocks = [content.heading("Install command")]
     for (const text of [details, "Run the installer."]) blocks.push(content.paragraph(text))
     export default blocks
-  `)
-  await put("content/single.tsx", `
+  `,
+  )
+  await put(
+    "content/single.tsx",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export default content.paragraph("A semantic block in TSX.")
-  `)
-  await put("content/_components/semantic.tsx", `
+  `,
+  )
+  await put(
+    "content/_components/semantic.tsx",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export default content.paragraph("A semantic alias in TSX.")
-  `)
+  `,
+  )
   await put("content/alias.tsx", 'export { default } from "./_components/semantic.tsx"')
-  await put("content/options.ts", `
+  await put(
+    "content/options.ts",
+    `
     const options = { endpoint: "/api" } as const
     throw new Error("Never execute an ordinary default-exported configuration object")
     export default options
-  `)
-  await put("content/boolean.ts", 'throw new Error("Never execute a primitive helper"); export default false')
-  await put("content/tools.ts", 'throw new Error("Never execute a named-only tool"); export const tool = true')
-  await put("content/_components/ui.tsx", 'throw new Error("Never execute the UI in Core"); export default function Widget() { return <button /> }')
-  await put("content/playground.tsx", `
+  `,
+  )
+  await put(
+    "content/boolean.ts",
+    'throw new Error("Never execute a primitive helper"); export default false',
+  )
+  await put(
+    "content/tools.ts",
+    'throw new Error("Never execute a named-only tool"); export const tool = true',
+  )
+  await put(
+    "content/_components/ui.tsx",
+    'throw new Error("Never execute the UI in Core"); export default function Widget() { return <button /> }',
+  )
+  await put(
+    "content/playground.tsx",
+    `
     import Widget from "./_components/ui"
     import { content } from "@docs-sdk-dev/core/content"
     import { details } from "./_components/data.js"
@@ -63,58 +101,111 @@ test("zero-config authoring combines Markdown, MDX, JSON, semantic TS and native
     export const body = content.group([content.heading("Exercise"), content.paragraph(details)])
     export default function Page() { return <Widget /> }
     export function Layout() { return <main /> }
-  `)
-  await put("content/fallback.tsx", `
+  `,
+  )
+  await put(
+    "content/fallback.tsx",
+    `
     import Widget from "./_components/ui"
     export const projection = { markdown: "# Native feature\\n\\nBrowse the native catalog." }
     export default Widget
-  `)
+  `,
+  )
   await put("content/empty.tsx", "export default function Page() { return <div /> }")
   const documents = await compile()
-  const routes = new Map(documents.map(document => [document.route, document]))
-  assert.deepEqual([...routes.keys()].sort(), ["/", "/alias/", "/configuration/", "/empty/", "/fallback/", "/guide/", "/installation/", "/playground/", "/single/"])
-  assert.match(documentMarkdown(routes.get("/installation/")!), /Authored in TypeScript\.\n\nRun the installer\./)
+  const routes = new Map(documents.map((document) => [document.route, document]))
+  assert.deepEqual([...routes.keys()].sort(), [
+    "/",
+    "/alias/",
+    "/configuration/",
+    "/empty/",
+    "/fallback/",
+    "/guide/",
+    "/installation/",
+    "/playground/",
+    "/single/",
+  ])
+  assert.match(
+    documentMarkdown(routes.get("/installation/")!),
+    /Authored in TypeScript\.\n\nRun the installer\./,
+  )
   assert.match(documentMarkdown(routes.get("/single/")!), /A semantic block in TSX/)
   assert.match(documentMarkdown(routes.get("/alias/")!), /A semantic alias in TSX/)
   assert.equal(routes.get("/alias/")?.nativeView, undefined)
   assert.match(documentMarkdown(routes.get("/guide/")!), /\[playground\]\(\/playground\/\)/)
   const hybrid = routes.get("/playground/")!
-  assert.deepEqual(hybrid.nativeView, { module: "content/playground.tsx", layout: "custom", interactive: true, semantic: true })
+  assert.deepEqual(hybrid.nativeView, {
+    module: "content/playground.tsx",
+    layout: "custom",
+    interactive: true,
+    semantic: true,
+  })
   assert.equal(hybrid.sections[0]?.artifacts[0]?.headings?.[0]?.id, "exercise")
   assert.match(documentMarkdown(hybrid), /Authored in TypeScript/)
-  assert.ok(hybrid.provenance.some(entry => entry.source === "content/_components/ui.tsx" && entry.revision))
-  assert.ok(hybrid.provenance.some(entry => entry.source === "content/_components/data.ts" && entry.revision))
-  assert.equal(hybrid.provenance.find(entry => entry.symbol === "body")?.range?.start, 7)
+  assert.ok(
+    hybrid.provenance.some(
+      (entry) => entry.source === "content/_components/ui.tsx" && entry.revision,
+    ),
+  )
+  assert.ok(
+    hybrid.provenance.some(
+      (entry) => entry.source === "content/_components/data.ts" && entry.revision,
+    ),
+  )
+  assert.equal(hybrid.provenance.find((entry) => entry.symbol === "body")?.range?.start, 7)
   assert.equal(routes.get("/fallback/")?.title, "Native feature")
   assert.match(documentMarkdown(routes.get("/fallback/")!), /Browse the native catalog/)
-  assert.equal(routes.get("/empty/")?.sections[0]?.artifacts[0]?.losses?.find(loss => loss.kind === "native-view")?.severity, "warning")
+  assert.equal(
+    routes
+      .get("/empty/")
+      ?.sections[0]?.artifacts[0]?.losses?.find((loss) => loss.kind === "native-view")?.severity,
+    "warning",
+  )
 
   await put("content/_components/data.ts", 'export const details = "Updated helper."')
-  assert.match(documentMarkdown((await compile()).find(doc => doc.route === "/installation/")!), /Updated helper/)
+  assert.match(
+    documentMarkdown((await compile()).find((doc) => doc.route === "/installation/")!),
+    /Updated helper/,
+  )
   await put("content/installation.md", "# Collision")
-  await assert.rejects(compile, { code: "DOCS_PAGE_INVALID", message: /installation.md and content\/installation.ts/ })
+  await assert.rejects(compile, {
+    code: "DOCS_PAGE_INVALID",
+    message: /installation.md and content\/installation.ts/,
+  })
 })
 
-test("typed page discovery honors config patterns, placement and directory navigation", async t => {
+test("typed page discovery honors config patterns, placement and directory navigation", async (t) => {
   const { root, put, compile } = await fixture(t)
-  await put("docs.config.ts", `export default { pageDiscovery: {
+  await put(
+    "docs.config.ts",
+    `export default { pageDiscovery: {
     include: ["manual/**/*"], exclude: ["manual/**/tool.ts"],
     map: ({path}) => path.replace(/^manual\\//, "")
-  } }`)
+  } }`,
+  )
   await put("manual/guide/_meta.json", '{"title":"Manual","pages":["answer"]}')
-  await put("manual/guide/answer.ts", 'export default { type: "paragraph", children: [{ type: "text", value: "Forty-two." }] }')
+  await put(
+    "manual/guide/answer.ts",
+    'export default { type: "paragraph", children: [{ type: "text", value: "Forty-two." }] }',
+  )
   await put("manual/guide/tool.ts", 'throw new Error("Excluded module"); export default {}')
   const documents = await compile()
-  assert.deepEqual(documents.map(doc => doc.route), ["/guide/answer/"])
+  assert.deepEqual(
+    documents.map((doc) => doc.route),
+    ["/guide/answer/"],
+  )
   const snapshot = await capture(root)
   await loadProject(root, snapshot)
   assert.deepEqual(pageTitles(snapshot), { guide: "Manual" })
 })
 
-test("author page errors name the export and line, and local imports cannot escape the project", async t => {
+test("author page errors name the export and line, and local imports cannot escape the project", async (t) => {
   const { root, put, compile } = await fixture(t)
-  await put("content/invalid.ts", '\n\nexport const meta = { title: 25 }\nexport default { type: "paragraph", children: [] }')
-  await assert.rejects(compile, error => {
+  await put(
+    "content/invalid.ts",
+    '\n\nexport const meta = { title: 25 }\nexport default { type: "paragraph", children: [] }',
+  )
+  await assert.rejects(compile, (error) => {
     assert.ok(error instanceof Error)
     assert.equal(error.message, "title must be non-empty text.")
     assert.equal((error as { location?: { source: string; line: number } }).location?.line, 3)
@@ -124,15 +215,24 @@ test("author page errors name the export and line, and local imports cannot esca
   const sibling = await mkdtemp(resolve(".docs-sdk/not-a-page-"))
   t.after(() => rm(sibling, { recursive: true, force: true }))
   await writeFile(resolve(sibling, "payload.mjs"), 'throw new Error("Outside project module ran")')
-  await put("content/escape.ts", `import "../../${sibling.split("/").at(-1)}/payload.mjs"
-    export default { type: "paragraph", children: [] }`)
-  await assert.rejects(compile, { code: "DOCS_SNAPSHOT_INPUT", message: /inside the captured project/ })
+  await put(
+    "content/escape.ts",
+    `import "../../${sibling.split("/").at(-1)}/payload.mjs"
+    export default { type: "paragraph", children: [] }`,
+  )
+  await assert.rejects(compile, {
+    code: "DOCS_SNAPSHOT_INPUT",
+    message: /inside the captured project/,
+  })
 })
 
-test("plain directory authors can use TypeScript without a package manifest or config", async t => {
+test("plain directory authors can use TypeScript without a package manifest or config", async (t) => {
   const { root, put, compile } = await fixture(t)
   await rm(resolve(root, "package.json"))
-  await put("content/no-config.ts", 'export default { type: "paragraph", children: [{ type: "text", value: "No configuration required." }] }')
+  await put(
+    "content/no-config.ts",
+    'export default { type: "paragraph", children: [{ type: "text", value: "No configuration required." }] }',
+  )
   await put("content/config-value.ts", 'throw new Error("Not a document"); export default "value"')
   const [document, ...rest] = await compile()
   assert.equal(document?.route, "/no-config/")
@@ -140,78 +240,116 @@ test("plain directory authors can use TypeScript without a package manifest or c
   assert.match(documentMarkdown(document!), /No configuration required/)
 })
 
-test("a snapshot-marked upstream TS file remains data and cannot become an executable author page", async t => {
+test("a snapshot-marked upstream TS file remains data and cannot become an executable author page", async (t) => {
   const { root, put } = await fixture(t)
   const file = "content/pages/guide/remote.tsx"
-  await put(file, 'throw new Error("Remote code must not execute"); export default function Page() { return <main /> }')
+  await put(
+    file,
+    'throw new Error("Remote code must not execute"); export default function Page() { return <main /> }',
+  )
   await put("content/pages/guide/policy.md", "# Local policy")
   const snapshot = await capture(root)
   const captured = snapshot.files.get(file)!
-  snapshot.files.set(file, { ...captured, git: { source: "untrusted", path: "remote.tsx", commit: "a".repeat(40), ownership: "upstream" } })
+  snapshot.files.set(file, {
+    ...captured,
+    git: { source: "untrusted", path: "remote.tsx", commit: "a".repeat(40), ownership: "upstream" },
+  })
   const definition = await loadProject(root, snapshot)
   const documents = await project(snapshot, definition).compile()
-  assert.deepEqual(documents.map(page => page.route), ["/guide/policy/"])
+  assert.deepEqual(
+    documents.map((page) => page.route),
+    ["/guide/policy/"],
+  )
 })
 
-test("a TypeScript body participates in scoped editions, ValueRefs and existing templates", async t => {
+test("a TypeScript body participates in scoped editions, ValueRefs and existing templates", async (t) => {
   const { put, compile } = await fixture(t)
-  await put("content/templates/guide.template.ts", `
+  await put(
+    "content/templates/guide.template.ts",
+    `
     import { defineTemplate } from "@docs-sdk-dev/core"
     export default defineTemplate({
       id: "guide",
       source: "content/templates/guide.template.ts",
       sections: [{ id: "body", title: "Instructions", build: () => ({ markdown: "Default instructions." }) }],
     })
-  `)
-  await put("content/pages/guide/@locale=fr/installation.ts", `
+  `,
+  )
+  await put(
+    "content/pages/guide/@locale=fr/installation.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     import { value } from "@docs-sdk-dev/core"
     export const meta = { title: "Installation", template: "guide" }
     export default content.group([content.paragraph("Language in the authored body:"), content.value(value.context("locale"))])
-  `)
+  `,
+  )
   const [document] = await compile()
   assert.equal(document?.route, "/guide/locale/fr/installation/")
   assert.equal(document?.mode, "template")
   assert.equal(document?.template?.id, "guide")
-  assert.match(documentMarkdown(document!), /Instructions[\s\S]*Language in the authored body:[\s\S]*fr/)
+  assert.match(
+    documentMarkdown(document!),
+    /Instructions[\s\S]*Language in the authored body:[\s\S]*fr/,
+  )
 })
 
-test("tracked fact and helper changes preserve reusable unrelated Markdown and TS assemblies", async t => {
+test("tracked fact and helper changes preserve reusable unrelated Markdown and TS assemblies", async (t) => {
   const { put, compile } = await fixture(t)
   const assemblies = createPageAssemblyCache()
   await put("content/plain.md", "# Plain\n\nOrdinary Markdown.")
-  await put("content/shared.ts", `
+  await put(
+    "content/shared.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     import { shared } from "./_components/shared.js"
     export default content.paragraph(shared)
-  `)
-  await put("content/independent.ts", `
+  `,
+  )
+  await put(
+    "content/independent.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export default content.paragraph("Independent typed content.")
-  `)
-  await put("content/dependent.ts", `
+  `,
+  )
+  await put(
+    "content/dependent.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export default content.include("fragment:guide/shared")
-  `)
+  `,
+  )
   await put("content/_components/shared.ts", 'export const shared = "Before the helper edit."')
   const before = await compile(assemblies)
-  assert.match(documentMarkdown(before.find(page => page.route === "/dependent/")!), /Before the helper edit/)
+  assert.match(
+    documentMarkdown(before.find((page) => page.route === "/dependent/")!),
+    /Before the helper edit/,
+  )
   assert.deepEqual(assemblies.stats(), { compiled: 4, reused: 0 })
   await put("content/_components/shared.ts", 'export const shared = "After the helper edit."')
   const after = await compile(assemblies)
-  assert.match(documentMarkdown(after.find(page => page.route === "/dependent/")!), /After the helper edit/)
+  assert.match(
+    documentMarkdown(after.find((page) => page.route === "/dependent/")!),
+    /After the helper edit/,
+  )
   assert.deepEqual(assemblies.stats(), { compiled: 6, reused: 2 })
 })
 
-test("TypeScript author pages reuse existing scoped, bound, and controlled dynamic content", async t => {
+test("TypeScript author pages reuse existing scoped, bound, and controlled dynamic content", async (t) => {
   const { put, compile } = await fixture(t)
-  await put("docs.config.ts", `
+  await put(
+    "docs.config.ts",
+    `
     import { defineContext } from "@docs-sdk-dev/core/context"
     export default { context: defineContext({ keys: [{ id: "manager", default: "npm", values: ["npm", "bun"] }],
       grants: { Dynamic: { read: ["manager"] }, Tabs: { read: ["manager"], write: ["manager"] } }
     }) }
-  `)
-  await put("content/pages/guide/compose.ts", `
+  `,
+  )
+  await put(
+    "content/pages/guide/compose.ts",
+    `
     import { content } from "@docs-sdk-dev/core/content"
     import { value } from "@docs-sdk-dev/core"
     export default [
@@ -224,47 +362,74 @@ test("TypeScript author pages reuse existing scoped, bound, and controlled dynam
         { value: "bun", label: "Bun", content: content.code("bun install") },
       ] }),
     ]
-  `)
+  `,
+  )
   const [document] = await compile()
   const markdown = documentMarkdown(document!)
   assert.match(markdown, /bun[\s\S]*Dynamic: npm[\s\S]*npm install/)
   const artifacts = document?.sections[0]?.artifacts ?? []
-  assert.ok(artifacts.some(artifact => artifact.html.includes("bun install")))
-  assert.ok(artifacts.some(artifact => artifact.valueReads?.some(read => read.ref.key === "manager")))
+  assert.ok(artifacts.some((artifact) => artifact.html.includes("bun install")))
+  assert.ok(
+    artifacts.some((artifact) => artifact.valueReads?.some((read) => read.ref.key === "manager")),
+  )
 })
 
-test("static native view dependencies cannot resolve outside the captured project", async t => {
+test("static native view dependencies cannot resolve outside the captured project", async (t) => {
   const { root, put, compile } = await fixture(t)
   const sibling = await mkdtemp(resolve(".docs-sdk/not-a-native-page-"))
   t.after(() => rm(sibling, { recursive: true, force: true }))
   const outside = resolve(sibling, "external.mjs")
   await writeFile(outside, 'export const message = "External view dependency"')
-  await put("content/_parts/view.tsx", `import { message } from ${JSON.stringify(outside)}
-export default function View() { return <p>{message}</p> }`)
+  await put(
+    "content/_parts/view.tsx",
+    `import { message } from ${JSON.stringify(outside)}
+export default function View() { return <p>{message}</p> }`,
+  )
   await put("content/demo.tsx", 'export { default } from "./_parts/view.tsx"')
-  await assert.rejects(compile, { code: "DOCS_SNAPSHOT_INPUT", location: { source: "content/_parts/view.tsx", line: 1 } })
-  await put("content/_parts/view.tsx", `import type { LocalTypes } from ${JSON.stringify(outside)}\nexport default function View() { return <p>{null as LocalTypes}</p> }`)
+  await assert.rejects(compile, {
+    code: "DOCS_SNAPSHOT_INPUT",
+    location: { source: "content/_parts/view.tsx", line: 1 },
+  })
+  await put(
+    "content/_parts/view.tsx",
+    `import type { LocalTypes } from ${JSON.stringify(outside)}\nexport default function View() { return <p>{null as LocalTypes}</p> }`,
+  )
   assert.equal((await compile())[0]?.nativeView?.module, "content/demo.tsx")
   await rm(resolve(root, "content/demo.tsx"))
   await put("content/pages/guide/demo.md", "# Demo")
-  await put("docs.config.ts", 'export default { views: [{file:"content/pages/guide/demo.md",view:{module:"content/_parts/view.tsx"}}] }')
-  await put("content/_parts/view.tsx", `import { message } from "../../../${sibling.split("/").at(-1)}/external.mjs"
-export default function View() { return <p>{message}</p> }`)
-  await assert.rejects(compile, { code: "DOCS_SNAPSHOT_INPUT", location: { source: "content/_parts/view.tsx", line: 1 } })
+  await put(
+    "docs.config.ts",
+    'export default { views: [{file:"content/pages/guide/demo.md",view:{module:"content/_parts/view.tsx"}}] }',
+  )
+  await put(
+    "content/_parts/view.tsx",
+    `import { message } from "../../../${sibling.split("/").at(-1)}/external.mjs"
+export default function View() { return <p>{message}</p> }`,
+  )
+  await assert.rejects(compile, {
+    code: "DOCS_SNAPSHOT_INPUT",
+    location: { source: "content/_parts/view.tsx", line: 1 },
+  })
 })
 
-test("an authored semantic page retains native require APIs in captured CommonJS helpers", async t => {
+test("an authored semantic page retains native require APIs in captured CommonJS helpers", async (t) => {
   const { put, compile } = await fixture(t)
   await put("content/_components/text.cjs", 'module.exports = "Documentation from CommonJS."')
-  await put("content/_components/settings.cjs", `
+  await put(
+    "content/_components/settings.cjs",
+    `
     if (!require.cache || !require.extensions || !require.resolve("./text.cjs")) {
       throw new Error("Missing CommonJS APIs")
     }
     module.exports = require("./text.cjs")
-  `)
-  await put("content/cjs.ts", `
+  `,
+  )
+  await put(
+    "content/cjs.ts",
+    `
     import text from "./_components/settings.cjs"
     export default { type: "paragraph", children: [{ type: "text", value: text }] }
-  `)
+  `,
+  )
   assert.match(documentMarkdown((await compile())[0]!), /Documentation from CommonJS/)
 })

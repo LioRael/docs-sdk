@@ -2,7 +2,14 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
-import { planAccessView, publicAccessView, requestAccessView, semanticOutline, type Document, type EntityInput } from "@docs-sdk-dev/core"
+import {
+  planAccessView,
+  publicAccessView,
+  requestAccessView,
+  semanticOutline,
+  type Document,
+  type EntityInput,
+} from "@docs-sdk-dev/core"
 import { content, projectContent } from "@docs-sdk-dev/core/content"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
@@ -13,11 +20,16 @@ import { publishDocumentation } from "../packages/cli/src/dependency.ts"
 test("named policies infer the host context and fail closed", async () => {
   let contexts = 0
   const access = defineAccess({
-    context: request => { contexts++; return { token: request.headers.get("authorization") } },
+    context: (request) => {
+      contexts++
+      return { token: request.headers.get("authorization") }
+    },
     policies: {
       member: ({ token }) => token === "valid",
       paid: async ({ token }) => token === "valid",
-      unavailable: async () => { throw new Error("Session lookup failed") },
+      unavailable: async () => {
+        throw new Error("Session lookup failed")
+      },
     },
   })
   const rule = access.rule({ all: ["member"], any: ["paid"] })
@@ -26,7 +38,10 @@ test("named policies infer the host context and fail closed", async () => {
     access.rule("unknown")
   }
   const resource = { kind: "site" } as const
-  const session = createAccessSession(access, new Request("https://docs.example", { headers: { authorization: "valid" } }))
+  const session = createAccessSession(
+    access,
+    new Request("https://docs.example", { headers: { authorization: "valid" } }),
+  )
   assert.equal(await session.allows([], resource), true)
   assert.equal(contexts, 0)
   assert.equal(await session.allows([rule], resource), true)
@@ -37,96 +52,225 @@ test("named policies infer the host context and fail closed", async () => {
 })
 
 test("an authorized graph preserves registered relations and hides their denied dependencies", async () => {
-  const access = defineAccess({ context: request => request.headers.has("authorization"), policies: { member: value => value } })
+  const access = defineAccess({
+    context: (request) => request.headers.has("authorization"),
+    policies: { member: (value) => value },
+  })
   const entities: EntityInput[] = [
-    { id: "symbol:inputs", type: "symbol", data: { name: "input fact" }, provenance: [], access: ["member"] },
-    { id: "symbol:generated", type: "symbol", data: { name: "derived fact" }, provenance: [],
-      relations: [{ type: "catalog/uses", target: "symbol:inputs" }] },
+    {
+      id: "symbol:inputs",
+      type: "symbol",
+      data: { name: "input fact" },
+      provenance: [],
+      access: ["member"],
+    },
+    {
+      id: "symbol:generated",
+      type: "symbol",
+      data: { name: "derived fact" },
+      provenance: [],
+      relations: [{ type: "catalog/uses", target: "symbol:inputs" }],
+    },
   ]
-  const plan = planAccessView([], { access, entities,
-    relationTypes: [{ name: "catalog/uses", from: "symbol", to: "symbol", impact: "dependants", context: "compatible" }] })!
+  const plan = planAccessView([], {
+    access,
+    entities,
+    relationTypes: [
+      {
+        name: "catalog/uses",
+        from: "symbol",
+        to: "symbol",
+        impact: "dependants",
+        context: "compatible",
+      },
+    ],
+  })!
   const publicView = createWebPublicationView(publicAccessView(plan, []), "fixture")
   assert.deepEqual(publicView.semantic.entities, [])
   const request = new Request("https://docs.example", { headers: { authorization: "fixture" } })
-  const authorized = createWebPublicationView(await requestAccessView(plan, [], access, request), "fixture")
-  assert.deepEqual(authorized.semantic.entities.map(entity => entity.id), ["symbol:generated", "symbol:inputs"])
-  assert.deepEqual(authorized.semantic.relations.map(relation => relation.type), ["catalog/uses"])
+  const authorized = createWebPublicationView(
+    await requestAccessView(plan, [], access, request),
+    "fixture",
+  )
+  assert.deepEqual(
+    authorized.semantic.entities.map((entity) => entity.id),
+    ["symbol:generated", "symbol:inputs"],
+  )
+  assert.deepEqual(
+    authorized.semantic.relations.map((relation) => relation.type),
+    ["catalog/uses"],
+  )
 })
 
 test("outline links stay readable without disclosing a protected parent anchor or reference", async () => {
-  const access = defineAccess({ context: request => request.headers.has("authorization"), policies: { member: value => value } })
+  const access = defineAccess({
+    context: (request) => request.headers.has("authorization"),
+    policies: { member: (value) => value },
+  })
   const identity = { scope: "guide", id: "outline", dimensions: {} }
   const document: Document = {
-    identity, key: JSON.stringify([identity.scope, identity.id, []]), route: "/guide/outline/", title: "Outline",
+    identity,
+    key: JSON.stringify([identity.scope, identity.id, []]),
+    route: "/guide/outline/",
+    title: "Outline",
     sections: [
-      { id: "restricted-zone", title: "Restricted zone", access: ["member"], artifacts: [{ html: "<p>Hidden</p>", markdown: "Hidden", provenance: [] }] },
-      { id: "public", artifacts: [{ ...projectContent({ schemaVersion: 1, blocks: [{
-        ...content.paragraph("Visible notes"),
-        outline: { kind: "note", text: "Visible notes", level: 3, anchor: "notes", parent: "restricted-zone", reference: "symbol:private" },
-      }] }), provenance: [] }] },
+      {
+        id: "restricted-zone",
+        title: "Restricted zone",
+        access: ["member"],
+        artifacts: [{ html: "<p>Hidden</p>", markdown: "Hidden", provenance: [] }],
+      },
+      {
+        id: "public",
+        artifacts: [
+          {
+            ...projectContent({
+              schemaVersion: 1,
+              blocks: [
+                {
+                  ...content.paragraph("Visible notes"),
+                  outline: {
+                    kind: "note",
+                    text: "Visible notes",
+                    level: 3,
+                    anchor: "notes",
+                    parent: "restricted-zone",
+                    reference: "symbol:private",
+                  },
+                },
+              ],
+            }),
+            provenance: [],
+          },
+        ],
+      },
     ],
-    mode: "template", provenance: [], omitted: [],
+    mode: "template",
+    provenance: [],
+    omitted: [],
   }
-  const entities: EntityInput[] = [{ id: "symbol:private", type: "symbol", data: { name: "private" }, provenance: [], access: ["member"] }]
+  const entities: EntityInput[] = [
+    {
+      id: "symbol:private",
+      type: "symbol",
+      data: { name: "private" },
+      provenance: [],
+      access: ["member"],
+    },
+  ]
   const plan = planAccessView([document], { access, entities })!
   const visible = publicAccessView(plan, [document]).documents
-  assert.deepEqual(semanticOutline(visible[0]!), [{ anchor: "notes", kind: "note", text: "Visible notes", level: 3, section: "public" }])
-  assert.doesNotMatch(JSON.stringify(createWebPublicationView(publicAccessView(plan, [document]), "fixture").manifest), /restricted-zone|symbol:private/)
+  assert.deepEqual(semanticOutline(visible[0]!), [
+    { anchor: "notes", kind: "note", text: "Visible notes", level: 3, section: "public" },
+  ])
+  assert.doesNotMatch(
+    JSON.stringify(
+      createWebPublicationView(publicAccessView(plan, [document]), "fixture").manifest,
+    ),
+    /restricted-zone|symbol:private/,
+  )
   const request = new Request("https://docs.example", { headers: { authorization: "fixture" } })
   const authorized = await requestAccessView(plan, [document], access, request)
-  const note = semanticOutline(authorized.documents[0]!).find(entry => entry.anchor === "notes")
+  const note = semanticOutline(authorized.documents[0]!).find((entry) => entry.anchor === "notes")
   assert.equal(note?.parent, "restricted-zone")
   assert.equal(note?.reference, "symbol:private")
 })
 
-test("the native Site splits public artifacts and reevaluates host sessions at every private surface", async t => {
+test("the native Site splits public artifacts and reevaluates host sessions at every private surface", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/access-site-test-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await cp("examples/access-site", root, { recursive: true, filter: path =>
-    !["/dist", "/.docs-sdk", "/node_modules"].some(segment => path.endsWith(segment)) })
+  await cp("examples/access-site", root, {
+    recursive: true,
+    filter: (path) =>
+      !["/dist", "/.docs-sdk", "/node_modules"].some((segment) => path.endsWith(segment)),
+  })
   const config = join(root, "docs.config.ts")
   const options = await readFile(config, "utf8")
-  await writeFile(join(root, "package.json"), JSON.stringify({ type: "module", name: "access-site-acceptance", version: "1.0.0" }))
+  await writeFile(
+    join(root, "package.json"),
+    JSON.stringify({ type: "module", name: "access-site-acceptance", version: "1.0.0" }),
+  )
   await assert.rejects(buildSite(root), { code: "DOCS_ACCESS_DELIVERY" })
-  await assert.rejects(publishDocumentation({ root, output: join(root, "dist/docs"), exports: {
-    handbook: { scope: "guide", id: "handbook" },
-  } }), { code: "DOCS_ACCESS_DELIVERY" })
-  const publishedModule = await publishDocumentation({ root, output: join(root, "dist/docs"), exports: {
-    welcome: { scope: "guide", id: "welcome" },
-  } })
-  assert.match(await readFile(join(publishedModule.directory, "content/guide/welcome/index.md"), "utf8"), /plan a visit/)
+  await assert.rejects(
+    publishDocumentation({
+      root,
+      output: join(root, "dist/docs"),
+      exports: {
+        handbook: { scope: "guide", id: "handbook" },
+      },
+    }),
+    { code: "DOCS_ACCESS_DELIVERY" },
+  )
+  const publishedModule = await publishDocumentation({
+    root,
+    output: join(root, "dist/docs"),
+    exports: {
+      welcome: { scope: "guide", id: "welcome" },
+    },
+  })
+  assert.match(
+    await readFile(join(publishedModule.directory, "content/guide/welcome/index.md"), "utf8"),
+    /plan a visit/,
+  )
 
   const secret = process.env.DOCS_DEMO_PASSWORD
   process.env.DOCS_DEMO_PASSWORD = "test-session-key"
-  t.after(() => { if (secret === undefined) delete process.env.DOCS_DEMO_PASSWORD; else process.env.DOCS_DEMO_PASSWORD = secret })
-  await writeFile(join(root, "content/pages/guide/composed.mdx"), '# Linked private guide\n\n<Include ref="guide/handbook" />\n')
-  await writeFile(join(root, "content/pages/guide/native-public.tsx"), `
+  t.after(() => {
+    if (secret === undefined) delete process.env.DOCS_DEMO_PASSWORD
+    else process.env.DOCS_DEMO_PASSWORD = secret
+  })
+  await writeFile(
+    join(root, "content/pages/guide/composed.mdx"),
+    '# Linked private guide\n\n<Include ref="guide/handbook" />\n',
+  )
+  await writeFile(
+    join(root, "content/pages/guide/native-public.tsx"),
+    `
     export const meta = { title: "Public native" }
     export const interactive = true
     export const projection = { markdown: "Public portable projection." }
     export default function Page() { return <h1>Public native view.</h1> }
-  `)
-  await writeFile(join(root, "content/pages/guide/native-private.tsx"), `
+  `,
+  )
+  await writeFile(
+    join(root, "content/pages/guide/native-private.tsx"),
+    `
     export const meta = { title: "Private native", access: "pro" }
     export const interactive = true
     export const projection = { markdown: "authorized-native-portable-731" }
     export default function Page() { return <h1>hidden-only-native-source-731</h1> }
-  `)
+  `,
+  )
   const build = await buildSite(root, { ssr: true })
   const publicPath = join(root, "dist/site")
-  const forbidden = /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\/|authorized-native-portable-731|hidden-only-native-source-731|\/guide\/native-private\//
-  for (const file of await readdir(publicPath, { recursive: true, withFileTypes: true })) if (file.isFile())
-    assert.doesNotMatch(await readFile(join(file.parentPath, file.name), "utf8"), forbidden, file.name)
+  const forbidden =
+    /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\/|authorized-native-portable-731|hidden-only-native-source-731|\/guide\/native-private\//
+  for (const file of await readdir(publicPath, { recursive: true, withFileTypes: true }))
+    if (file.isFile())
+      assert.doesNotMatch(
+        await readFile(join(file.parentPath, file.name), "utf8"),
+        forbidden,
+        file.name,
+      )
 
   const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
   t.after(server.close)
-  const get = (path: string, cookie?: string, options: RequestInit = {}) => fetch(new URL(path, server.url),
-    { ...options, redirect: "manual", headers: { ...(cookie && { cookie }), ...options.headers } })
+  const get = (path: string, cookie?: string, options: RequestInit = {}) =>
+    fetch(new URL(path, server.url), {
+      ...options,
+      redirect: "manual",
+      headers: { ...(cookie && { cookie }), ...options.headers },
+    })
   const login = async (account: string) => {
-    const response = await get("/session", undefined, { method: "POST", headers: {
-      "content-type": "application/json", authorization: "Bearer test-session-key",
-    }, body: JSON.stringify({ account }) })
+    const response = await get("/session", undefined, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer test-session-key",
+      },
+      body: JSON.stringify({ account }),
+    })
     assert.equal(response.status, 204)
     return response.headers.get("set-cookie")!.split(";")[0]!
   }
@@ -144,8 +288,16 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const publicNativeHtml = await publicNative.text()
   assert.match(publicNativeHtml, /Public native view\./)
   assert.match(publicNativeHtml, /data-docs-native-module=/)
-  for (const path of ["/guide/pro/", "/guide/pro/index.html", "/content/guide/pro/index.md", "/content/guide/pro/sections/body.md",
-    "/protected-assets/calibration.txt", "/api/docs/markdown?route=/guide/pro/", "/api/docs/agent?route=/guide/pro/", "/guide/native-private/"]) {
+  for (const path of [
+    "/guide/pro/",
+    "/guide/pro/index.html",
+    "/content/guide/pro/index.md",
+    "/content/guide/pro/sections/body.md",
+    "/protected-assets/calibration.txt",
+    "/api/docs/markdown?route=/guide/pro/",
+    "/api/docs/agent?route=/guide/pro/",
+    "/guide/native-private/",
+  ]) {
     const denied = await get(path)
     assert.equal(denied.status, 404, path)
     noStore(denied)
@@ -160,7 +312,10 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   noStore(protectedNative)
   const protectedNativeHtml = await protectedNative.text()
   assert.match(protectedNativeHtml, /authorized-native-portable-731/)
-  assert.doesNotMatch(protectedNativeHtml, /data-docs-native-module=|data-docs-native-client|hidden-only-native-source-731/)
+  assert.doesNotMatch(
+    protectedNativeHtml,
+    /data-docs-native-module=|data-docs-native-client|hidden-only-native-source-731/,
+  )
   for (const [path, allowed, denied, marker] of [
     ["/guide/member/", member, undefined, "eldermap"],
     ["/guide/pro/", pro, member, "moonspanner"],
@@ -185,19 +340,39 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   assert.match(protectedHtml, /revalidateProtectedHistory/)
   assert.doesNotMatch(await (await get("/guide/composed/", member)).text(), forbidden)
   assert.match(await (await get("/guide/composed/", pro)).text(), /silverwhistle/)
-  assert.deepEqual((await (await get("/api/docs/search?q=silverwhistle", member)).json()).results, [])
+  assert.deepEqual(
+    (await (await get("/api/docs/search?q=silverwhistle", member)).json()).results,
+    [],
+  )
   assert.match(await (await get("/api/docs/search?q=silverwhistle", pro)).text(), /silverwhistle/)
-  assert.doesNotMatch(await (await get("/api/docs/semantic?id=document:internal/notes", pro)).text(), /Staff Notes/)
-  assert.match(await (await get("/api/docs/semantic?id=document:internal/notes", staff)).text(), /Staff Notes/)
+  assert.doesNotMatch(
+    await (await get("/api/docs/semantic?id=document:internal/notes", pro)).text(),
+    /Staff Notes/,
+  )
+  assert.match(
+    await (await get("/api/docs/semantic?id=document:internal/notes", staff)).text(),
+    /Staff Notes/,
+  )
 
-  const mcp = (cookie?: string) => get("/api/docs/mcp", cookie, { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/list" }) })
-  assert.doesNotMatch(await (await mcp(member)).text(), /Equipment Ledger|Orchid Survey|Staff Notes/)
+  const mcp = (cookie?: string) =>
+    get("/api/docs/mcp", cookie, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/list" }),
+    })
+  assert.doesNotMatch(
+    await (await mcp(member)).text(),
+    /Equipment Ledger|Orchid Survey|Staff Notes/,
+  )
   assert.match(await (await mcp(pro)).text(), /Equipment Ledger/)
-  const deniedPrefetch = await get("/guide/pro/", member, { headers: { purpose: "prefetch", "if-none-match": "*" } })
+  const deniedPrefetch = await get("/guide/pro/", member, {
+    headers: { purpose: "prefetch", "if-none-match": "*" },
+  })
   assert.equal(deniedPrefetch.status, 404)
   noStore(deniedPrefetch)
-  const authorizedPrefetch = await get("/guide/handbook/", pro, { headers: { "sec-purpose": "prefetch;prerender" } })
+  const authorizedPrefetch = await get("/guide/handbook/", pro, {
+    headers: { "sec-purpose": "prefetch;prerender" },
+  })
   assert.equal(authorizedPrefetch.status, 200)
   noStore(authorizedPrefetch)
   assert.doesNotMatch(await authorizedPrefetch.text(), /silverwhistle/)
