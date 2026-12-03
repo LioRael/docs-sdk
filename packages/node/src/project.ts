@@ -387,8 +387,11 @@ function discoveredProjectPages(
   candidate?: { file: string; text: string },
   allowDirectory = false,
   config?: ProjectDefinition["pageDiscovery"],
+  explicitFiles?: ReadonlySet<string>,
 ) {
-  const standard = snapshotFiles(snapshot)
+  const standard = snapshotFiles(snapshot).filter(
+    ({ source }) => !source || !explicitFiles?.has(source),
+  )
   let files: PageDiscoveryInput[] = standard
   if (
     allowDirectory &&
@@ -776,7 +779,10 @@ async function discoveredCodePages(
   definition: ProjectDefinition,
   moduleDirectory: string,
 ) {
-  const inputs = localPageInputs(snapshot, definition.pageDiscovery)
+  const explicitFiles = new Set(definition.pages?.map(({ file }) => file))
+  const inputs = localPageInputs(snapshot, definition.pageDiscovery).filter(
+    ({ source }) => !source || !explicitFiles.has(source),
+  )
   const paths = localAuthorCandidates(snapshot, inputs)
   const views = [
     ...(definition.pageViews?.map((page) => page.view?.module) ?? []),
@@ -1309,22 +1315,24 @@ export function project(
     const git = snapshot.files.get(page.file)?.git
     return git ? { ...page, git } : page
   }
+  const declaredPages = [...(definition.pages ?? []), ...(definition.federation?.pages ?? [])]
   const discovery = discoveredProjectPages(
     snapshot,
     candidate,
     plainDirectoryProjects.has(definition),
     definition.pageDiscovery,
+    new Set(declaredPages.map(({ file }) => file)),
   )
   const authoredPages = [
     ...discovery.pages.map(pageInput),
-    ...[...(definition.pages ?? []), ...(definition.federation?.pages ?? [])].map((page) =>
+    ...declaredPages.map((page) =>
       applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
     ),
   ]
   const requiredScopeRevision = digest(
     canonicalJson(
       snapshotFiles(snapshot)
-        .filter(({ path }) => /(?:^|\/)_?meta\.json$/.test(path))
+        .filter(({ path }) => /(?:^|\/)(?:_?meta\.json|_meta\.ts)$/.test(path))
         .map(({ source, text }) => [source, text]),
     ),
   )

@@ -20,6 +20,7 @@ const samples: Record<string, string[]> = {
   "content.refactor.revert": ["undo", review],
   "rename:content.refactor.preview": ["resource", "template:start", "end"],
   "rename:content.refactor.apply": ["resource", "template:start", "end", "--apply", review],
+  "add:registry.list": [],
   "add:registry.preview": ["notion"],
   "add:registry.apply": ["notion", "--apply", review],
   "upgrade:registry.preview": ["extension", "notes", "--package", "sample"],

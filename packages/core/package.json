@@ -17,7 +17,8 @@
   },
   "files": [
     "dist/*.js",
-    "dist/*.d.ts"
+    "dist/*.d.ts",
+    "assets"
   ],
   "exports": {
     ".": {
@@ -281,6 +282,16 @@
           "title": "Examples",
           "field": "examples"
         }
+      ]
+    }
+  },
+  "docsSdkRegistry": {
+    "notion": {
+      "kind": "extension",
+      "source": "assets/registry/notion.extension.ts",
+      "target": "content/extensions/notion.extension.ts",
+      "dependencies": [
+        "@docs-sdk-dev/core"
       ]
     }
   }

@@ -58,6 +58,7 @@ export const commands: readonly Command[] = [
       "document|resource|context|dimension <from> <to> [--dimension <axis>] [--redirect] --apply <review>",
     operation: "content.refactor.apply",
   },
+  { name: "add", arguments: "[--package <name> | --registry <file>]", operation: "registry.list" },
   {
     name: "add",
     arguments: "<name> [--package <name> | --registry <file>] [--mode copy|package]",
@@ -534,6 +535,11 @@ export function parseCommand(
         input: { package: args[0] ?? "@docs-sdk-dev/core" },
       }
     case "add": {
+      if (!args.length || args[0] === "--package" || args[0] === "--registry")
+        return parseCommand("registry", [
+          "list",
+          ...(args.length ? args : ["--package", "@docs-sdk-dev/core"]),
+        ])
       if (args[0] === "source" && args.includes("--mode")) {
         const parts = args.slice(1)
         const i = parts.indexOf("--apply")
@@ -548,7 +554,7 @@ export function parseCommand(
         const apply = parts.indexOf("--apply")
         if (apply >= 0) parts[apply] = "--review"
         if (!parts.includes("--package") && !parts.includes("--registry"))
-          parts.push("--package", "@docs-sdk-dev/site")
+          parts.push("--package", "@docs-sdk-dev/core")
         return parseCommand("registry", [apply >= 0 ? "apply" : "preview", ...parts])
       }
       const flag = args.indexOf("--apply")

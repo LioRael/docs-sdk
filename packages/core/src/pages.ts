@@ -750,10 +750,12 @@ export function discoverPages(
     items.sort(
       (left, right) =>
         rank(left) - rank(right) ||
-        (sort === "path"
-          ? ascending(left.name, right.name)
-          : (sort === "title" ? 0 : left.order - right.order) ||
-            ascending(left.title, right.title)),
+        (final && auto === -1
+          ? 0
+          : sort === "path"
+            ? ascending(left.name, right.name)
+            : (sort === "title" ? 0 : left.order - right.order) ||
+              ascending(left.title, right.title)),
     )
   }
   function documentOrder(documents: readonly import("./model.js").Document[]) {

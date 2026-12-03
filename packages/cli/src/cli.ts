@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
-import type { OperationEffect } from "@docs-sdk-dev/core"
+import type { OperationEffect, OperationRequest } from "@docs-sdk-dev/core"
 import { commands, help, parseCommand, usage, utilityCommands } from "./commands.js"
 import {
   formatDiagnostics,
@@ -225,15 +225,80 @@ try {
   } else {
     const allowProjectCode = !args.includes("--no-project-code")
     const gapReport = command === "context" && args.includes("--gap-report")
-    const request = parseCommand(
+    const parsed = parseCommand(
       command,
       args.filter((arg) => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")),
     )
-    if (!request) throw new Error(usage)
+    if (!parsed) throw new Error(usage)
+    let request: OperationRequest = parsed
     const { execute } = await import("./operations.js")
     let response = await runCancellable(request.operation, (signal) =>
       execute(root, request, undefined, allowProjectCode, undefined, signal),
     )
+    if (
+      command === "add" &&
+      !args.includes("--package") &&
+      !args.includes("--registry") &&
+      request.operation.startsWith("registry.") &&
+      request.operation !== "registry.list" &&
+      (request.input as { package?: string }).package === "@docs-sdk-dev/core" &&
+      response.status !== "ok" &&
+      response.diagnostics.some(
+        ({ code, message }) =>
+          code === "DOCS_REGISTRY_RESOURCE" && message === "Unknown registry entry.",
+      )
+    ) {
+      request = {
+        ...request,
+        input: { ...(request.input as object), package: "@docs-sdk-dev/site" },
+      }
+      response = await execute(root, request, undefined, allowProjectCode)
+    }
+    const interactive = format === "text" && process.stdin.isTTY && process.stdout.isTTY
+    if (
+      command === "add" &&
+      request.operation === "registry.list" &&
+      interactive &&
+      response.status === "ok"
+    ) {
+      type Catalog = { package: string; entries: { name: string; kind: string }[] }
+      const primary = response.result as Catalog
+      const choices = primary.entries.map((item) => ({
+        ...item,
+        location: request.input as object,
+      }))
+      if (!args.length) {
+        const site = await execute(root, {
+          operation: "registry.list",
+          input: { package: "@docs-sdk-dev/site" },
+        })
+        if (site.status === "ok")
+          for (const item of (site.result as Catalog).entries)
+            choices.push({ ...item, location: { package: "@docs-sdk-dev/site" } })
+      }
+      if (choices.length) {
+        const handle = (await import("node:readline/promises")).createInterface({
+          input: process.stdin,
+          output: process.stderr,
+        })
+        let choice
+        try {
+          for (const [index, { name, kind }] of choices.entries())
+            console.log(index + 1 + ". " + name + " (" + kind + ")")
+          const answer = (await handle.question("Choose a resource (Enter cancels): ")).trim()
+          if (!answer) process.exit(0)
+          choice = choices[Number(answer) - 1]
+          if (!/^\d+$/.test(answer) || !choice) throw new Error("Choose a listed resource number.")
+        } finally {
+          handle.close()
+        }
+        request = {
+          operation: "registry.preview",
+          input: { ...choice.location, name: choice.name },
+        }
+        response = await execute(root, request, undefined, allowProjectCode)
+      }
+    }
     if (
       response.status !== "ok" &&
       command === "inspect" &&
@@ -264,13 +329,7 @@ try {
     const review =
       reviewable?.review ??
       (reviewable?.repairs?.length === 1 ? reviewable.repairs[0]!.review : undefined)
-    if (
-      review &&
-      !reviewable?.findings?.length &&
-      format === "text" &&
-      process.stdin.isTTY &&
-      process.stdout.isTTY
-    ) {
+    if (review && !reviewable?.findings?.length && interactive) {
       const handle = (await import("node:readline/promises")).createInterface({
         input: process.stdin,
         output: process.stderr,
@@ -301,7 +360,12 @@ try {
     } else {
       if (failed(response.result)) process.exitCode = 1
       if (request.operation === "docs.project-types") {
-        process.stdout.write((response.result as { declarations: string }).declarations)
+        if (
+          rawArgs.includes("--json") ||
+          (rawArgs[rawArgs.indexOf("--format") + 1] === "json" && rawArgs.includes("--format"))
+        )
+          console.log(JSON.stringify(response.result, null, 2))
+        else process.stdout.write((response.result as { declarations: string }).declarations)
       } else if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
