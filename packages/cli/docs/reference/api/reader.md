@@ -48,6 +48,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -106,6 +107,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -158,6 +160,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -184,6 +187,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -210,6 +214,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -274,6 +279,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -300,6 +306,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -326,6 +333,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -372,6 +380,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -463,6 +472,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -521,6 +531,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -573,6 +584,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -599,6 +611,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -625,6 +638,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -684,6 +698,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -742,6 +757,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -794,6 +810,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -820,6 +837,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -846,6 +864,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -909,6 +928,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -935,6 +955,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -961,6 +982,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -1007,6 +1029,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -1094,6 +1117,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -1145,6 +1169,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -1196,6 +1221,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -1247,6 +1273,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -1299,6 +1326,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -1368,6 +1396,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -1422,6 +1451,7 @@ export declare function openDocs({ revision, host, packages, }: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
@@ -1448,6 +1478,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -1474,6 +1505,7 @@ export declare function openDocs({ revision, host, packages, }: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("./model.js").Provenance[];
             outline?: import("./outline.js").OutlineContribution[];
             headings?: {
@@ -1550,6 +1582,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         sections: {
             id: string;
             title?: string;
+            /** UTF-16 offset of this section in the complete published Markdown. */
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1608,6 +1642,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         sections: {
             id: string;
             title?: string;
+            /** UTF-16 offset of this section in the complete published Markdown. */
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1667,6 +1703,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         sections: {
             id: string;
             title?: string;
+            /** UTF-16 offset of this section in the complete published Markdown. */
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1725,6 +1763,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             sections: {
                 id: string;
                 title?: string;
+                /** UTF-16 offset of this section in the complete published Markdown. */
+                documentOffset?: number;
                 markdown: string;
                 provenance: Provenance[];
                 /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1784,6 +1824,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         sections: {
             id: string;
             title?: string;
+            /** UTF-16 offset of this section in the complete published Markdown. */
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1861,6 +1903,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             sections: {
                 id: string;
                 title?: string;
+                /** UTF-16 offset of this section in the complete published Markdown. */
+                documentOffset?: number;
                 markdown: string;
                 provenance: Provenance[];
                 /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1927,6 +1971,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         sections: {
             id: string;
             title?: string;
+            /** UTF-16 offset of this section in the complete published Markdown. */
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
@@ -1959,6 +2005,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         markdown: string;
         id: string;
         title?: string;
+        /** UTF-16 offset of this section in the complete published Markdown. */
+        documentOffset?: number;
         provenance: Provenance[];
         /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
         outline?: OutlineContribution[];
@@ -1990,6 +2038,8 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         markdown: string;
         id: string;
         title?: string;
+        /** UTF-16 offset of this section in the complete published Markdown. */
+        documentOffset?: number;
         provenance: Provenance[];
         /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
         outline?: OutlineContribution[];

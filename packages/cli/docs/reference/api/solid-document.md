@@ -57,6 +57,7 @@ export declare function useCurrentDocument(): Accessor<{
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];

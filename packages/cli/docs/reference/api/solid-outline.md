@@ -41,13 +41,13 @@ Bind behavior to the closest document surface, including an embedded document.
 export declare function createOutlineBehavior(element: HTMLElement, options?: Omit<DocumentOutlineOptions, "signal"> & {
     signal?: AbortSignal;
 }): {
-    destroy: () => void;
+    current: () => string | undefined;
     open: (anchor: string, intent?: {
         smooth?: boolean;
         focus?: boolean;
-    }) => boolean;
+    } | undefined) => boolean;
     refresh: () => void;
-    current: () => string | undefined;
+    destroy: () => void;
 };
 ```
 
@@ -74,10 +74,10 @@ export declare function createScrollSpyBehavior(options: {
 
 ### createAnchorNavigationBehavior
 
-Navigate an exact heading on this surface. Its host owns URL/history and can opt into moving focus.
+Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling.
 
 ```typescript
-/** Navigate an exact heading on this surface. Its host owns URL/history and can opt into moving focus. */
+/** Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling. */
 export declare function createAnchorNavigationBehavior(options: {
     surface: Document | HTMLElement;
     scrollRoot?: HTMLElement;

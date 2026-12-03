@@ -57,6 +57,7 @@ export declare function useCurrentDocument(): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];

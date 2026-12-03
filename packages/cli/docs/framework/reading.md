@@ -34,7 +34,7 @@ Call `reader.outline(identity, "api-topics")` to select the same named policy ex
 
 ## Compose a custom outline
 
-Inside a Reader-bound `Document.Root`, use `<Document.Outline />` for the current page's outline. Pass `view="full"` or another view name to render a second outline using the same anchors. Build a custom layout with the primitives when you want to render groups or use a custom indicator.
+Inside a Reader-bound `Document.Root`, use `<Document.Outline />` for the current page's outline. Pass `view="full"` or another view name to render a second outline using the same anchors. The bound outline renders groups and nested lists when selected by the view. Use the primitives to change the markup or compose a custom indicator.
 
 ```tsx react
 import { Outline } from "@docs-sdk-dev/react/outline"
@@ -54,7 +54,9 @@ export function DocumentOutline({ entries }: { entries: readonly { anchor: strin
 }
 ```
 
-The same parts are available from `@docs-sdk-dev/solid/outline`. `DocsPage` and the Runtime-bound `Document.Root` attach outline tracking to their document surface. In a custom host, mark the container `data-docs-page` and add `<ScrollSpy />` inside it. Mark a nested scrolling pane `data-docs-scroll-root` or pass it explicitly. Use `useOutline` in React or `createOutlineBinding` in Solid when composing a custom active indicator. Each surface tracks its links independently. Use distinct element IDs across documents when relying on native browser fragment navigation.
+The same parts are available from `@docs-sdk-dev/solid/outline`. `DocsPage` and the Runtime-bound `Document.Root` attach outline tracking to their document surface. In a custom host, mark the container `data-docs-page` and add `<ScrollSpy />` inside it. Mark a nested scrolling pane `data-docs-scroll-root` or pass it explicitly. Use `useOutline` in React or `createOutlineBinding` in Solid when composing a custom active indicator. Each surface tracks its links independently. When rendering the same document twice, pass a distinct `anchorPrefix` to each Reader-bound `Document.Root`. The built-in Outline, Content and Section parts use instance-local DOM IDs. The Reader and search continue to use the original anchors. For React and Next.js server parts, pass the same `anchorPrefix` to `Document.Outline` and `Document.Content` along with the resolved `reader` state. Custom renderers can use `documentAnchorId` from `@docs-sdk-dev/web/document` to match the built-in parts.
+
+The default portable Content renders escaped text and uses publication offsets to place targets. For a custom Markdown renderer, mount the published heading and semantic block IDs in the rendered document. Use distinct DOM IDs for every target in a page so direct links work without JavaScript.
 
 ## Add reading controls
 
