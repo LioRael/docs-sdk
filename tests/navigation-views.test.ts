@@ -167,6 +167,7 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
   ])
   assert.deepEqual(outlineTree(reader.outline(document.identity, { mode: "compact", include: ["observation", "verification"] })!)
     .map(({ entry, children }) => [entry.anchor, children.map(branch => branch.entry.anchor)]), [["report", ["verified"]]])
+  assert.equal((await reader.read(document.identity, section.id, section.id))?.markdown, project(sectionMarkdown(section)))
   assert.equal((await reader.read(document.identity, section.id, "report"))?.markdown, "[Inspection](/base/manual/)\n")
   assert.equal((await reader.read(document.identity, section.id, "verified"))?.markdown, "```text\nrecorded\n```\n")
   assert.equal(createSearch(buildSearchIndex([document])).query("verification").results[0]?.route, document.route + "#verified")

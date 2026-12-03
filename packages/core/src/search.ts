@@ -29,7 +29,7 @@ function* searchSections(documents: readonly Document[], code: CodeSearchPolicy,
       const text = extract(body, code, projection && projection.text === body + "\n" ? projection.words[code] : undefined)
       const contributions = section.artifacts.flatMap(artifact => artifact.outline ?? [])
       const subheadings = contributions.length
-        ? outline.filter(entry => entry.section === section.id).map(({ anchor, text }) => ({ anchor, text }))
+        ? outline.filter(entry => entry.section === section.id && entry.anchor !== section.id).map(({ anchor, text }) => ({ anchor, text }))
         : section.artifacts.flatMap(artifact => (artifact.headings ?? []).map(heading => ({ anchor: heading.id, text: heading.text })))
       const labels = contributions.flatMap(item => item.text ? [item.text] : [])
       yield {

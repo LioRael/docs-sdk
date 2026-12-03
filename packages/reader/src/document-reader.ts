@@ -193,6 +193,7 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       if (!target) return null
       if (headingId === undefined) return { ...target, markdown: await readText(target.markdown) }
       if (!("id" in target)) return null
+      if (headingId === target.id) return { ...target, markdown: await readText(target.markdown) }
       const semantic = target.outline?.find(item => item.position && item.anchor === headingId)
       const semanticRange = semantic && Object.hasOwn(target.outlineRanges ?? {}, headingId) ? target.outlineRanges![headingId] : undefined
       const headings = target.headings ?? []

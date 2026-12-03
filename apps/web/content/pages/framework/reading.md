@@ -12,7 +12,7 @@ const entries = reader.outline(identity, view) ?? []
 const branches = outlineTree(entries)
 ```
 
-The full view includes all rendered levels. The compact view keeps the shallowest headings in each section alongside semantic contributions. Use `include` and `depth` to select the nodes for a particular surface. The filters preserve the original anchors, and each node refers to its nearest included parent. `reader.read(identity, entry.section, entry.anchor)` reads the Markdown for a heading or an independent semantic anchor.
+The full view includes all rendered levels. The compact view keeps the shallowest headings in each section alongside semantic contributions. Use `include` and `depth` to select the nodes for a particular surface. The filters preserve the original anchors, and each node refers to its nearest included parent. `reader.read(identity, entry.section, entry.anchor)` reads the Markdown for a section, heading or independent semantic anchor.
 
 ## Compose a custom outline
 
