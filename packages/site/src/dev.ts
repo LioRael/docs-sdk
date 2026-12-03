@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { basename, extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
-import { publishedTypes, sendAsset } from "./published-file.js"
+import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
@@ -76,6 +76,14 @@ async function servePublishedFile(
       return response.end()
     }
     file = join(file, "index.html")
+    // A request preferring text/markdown receives the page's published Markdown, as `docs start` serves it.
+    const markdown = resolve(base, `./content${path}index.md`)
+    if (
+      prefersMarkdown(request.headers.accept) &&
+      markdown.startsWith(base + sep) &&
+      (await stat(markdown).catch(() => null))?.isFile()
+    )
+      file = markdown
   }
   const actual = await realpath(file).catch(() => undefined)
   if (!actual || !actual.startsWith(base + sep)) return send404()

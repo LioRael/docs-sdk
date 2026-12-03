@@ -43,6 +43,8 @@ docs start --host 127.0.0.1 --port 4173
 
 In another terminal, request a real route, such as `curl -fsS http://127.0.0.1:4173/guide/recovery/` for a project with a recovery guide. Its heading and body should be present in the HTML response. Open the route in a browser to verify links, assets and search.
 
+The server also answers agents that ask for Markdown. A request whose `Accept` header names `text/markdown` at least as highly as HTML receives the page's published Markdown at the same route, with `Content-Location` naming the Markdown file. Browsers keep receiving HTML, and every page response varies on `Accept` so caches keep the two apart. Try `curl -fsS -H "Accept: text/markdown" http://127.0.0.1:4173/guide/recovery/`. `docs dev` answers the same way. Static hosts cannot choose by header; agents there read `/content/<route>index.md` or `llms.txt`. Pages behind [Access control](/site/access/) keep their current responses.
+
 For a container, run `docs build --ssr` during the build and `docs start --host 0.0.0.0` from the documentation project as the start command. Supply the port through the host's `PORT` environment variable or pass `--port` explicitly. Run on Node.js 22.12 or later. You can start directly in the build workspace. To deploy elsewhere, include the following from the same build:
 
 - The contents of `dist/site/` at that path, following its symlink when copying.

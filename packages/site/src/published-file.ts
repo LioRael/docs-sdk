@@ -27,6 +27,27 @@ export const publishedTypes: Record<string, string> = {
   ".map": "application/json",
 }
 
+/**
+ * Whether a request asks for Markdown rather than HTML, as agents do with `Accept: text/markdown`. Markdown must be
+ * named and weigh at least as much as HTML; wildcards and browsers' usual headers keep HTML.
+ */
+export function prefersMarkdown(accept: string | undefined) {
+  if (!accept) return false
+  let markdown = 0
+  let html = 0
+  for (const part of accept.toLowerCase().split(",")) {
+    const [type = "", ...parameters] = part.split(";").map((item) => item.trim())
+    const q = parameters.find((item) => item.startsWith("q="))
+    const quality = q === undefined ? 1 : Number(q.slice(2))
+    if (!Number.isFinite(quality)) continue
+    if (type === "text/markdown" || type === "text/x-markdown")
+      markdown = Math.max(markdown, quality)
+    else if (type === "text/html" || type === "application/xhtml+xml")
+      html = Math.max(html, quality)
+  }
+  return markdown > 0 && markdown >= html
+}
+
 /** Stream published bytes, including the single ranges used by browser media players. */
 export async function sendAsset(
   request: IncomingMessage,
