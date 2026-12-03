@@ -420,7 +420,7 @@ test("a language choice is remembered without overriding an explicit edition lin
     .getByRole("navigation", { name: "Language", exact: true })
     .getByRole("link", { name: /中文/ })
     .click()
-  await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
+  await expect(page).toHaveURL(/\/zh-CN\/site\/development\/$/)
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
 
   await page.goto(origin + "/get-started/installation/")
