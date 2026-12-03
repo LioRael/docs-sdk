@@ -170,8 +170,7 @@ function outlineModel(
 ) {
   const entries: OutlineEntry[] = []
   const anchors = validate && new Set<string>()
-  const headingsInOutline = new Set<string>()
-  const topHeadings = new Map<string, number>()
+  const deepHeadings = new Set<OutlineEntry>()
   for (const section of document.sections) {
     const sources = section.artifacts ?? [section]
     const contributions = new Map<string, OutlineContribution>()
@@ -182,6 +181,7 @@ function outlineModel(
       }
     const parents: { anchor: string; level: number }[] = []
     const hasSection = section.title || contributions.has(section.id)
+    const sectionHeadings: OutlineEntry[] = []
     let shallowest = 7
     function add(
       anchor: string,
@@ -200,20 +200,20 @@ function outlineModel(
         parents.at(-1)?.anchor ??
         (hasSection && anchor !== section.id ? section.id : undefined)
       parents.push({ anchor, level })
-      if (compact && !item?.position && kind === "heading") {
-        headingsInOutline.add(anchor)
-        shallowest = Math.min(shallowest, level)
-      }
       anchors?.add(anchor)
-      const entry = {
+      const entry: OutlineEntry = {
         anchor,
         text: item?.text ?? text,
         kind: item?.kind ?? kind,
         level,
         section: section.id,
-        parent,
-        reference: item?.reference,
-        provenance,
+      }
+      if (parent) entry.parent = parent
+      if (item?.reference) entry.reference = item.reference
+      if (provenance?.length) entry.provenance = provenance
+      if (compact && !item?.position && kind === "heading") {
+        sectionHeadings.push(entry)
+        shallowest = Math.min(shallowest, level)
       }
       entries.push(entry)
     }
@@ -240,10 +240,10 @@ function outlineModel(
         if (heading) add(heading.id, heading.text, heading.depth, "heading", source.provenance)
       }
     }
-    if (shallowest < 7) topHeadings.set(section.id, shallowest)
+    for (const heading of sectionHeadings) if (heading.level > shallowest) deepHeadings.add(heading)
     validate?.finish(contributions, section.id)
   }
-  return { entries, headingsInOutline, topHeadings }
+  return { entries, deepHeadings }
 }
 
 /** Validate and select entries from the canonical outline. A hidden parent promotes its children. */
@@ -260,19 +260,14 @@ export function publishedOutline(
   view: OutlineProjection = outlineViews.full,
   validate?: typeof outlineContract,
 ): OutlineEntry[] {
-  const { entries, headingsInOutline, topHeadings } = outlineModel(
-    document,
-    view.mode === "compact",
-    validate,
-  )
+  const { entries, deepHeadings } = outlineModel(document, view.mode === "compact", validate)
   if (view === outlineViews.full) return entries
   const retained = new Map<string | undefined, string | undefined>()
   const visible: OutlineEntry[] = []
   for (const entry of entries) {
-    const heading = headingsInOutline.has(entry.anchor)
     const parent = retained.get(entry.parent)
     if (
-      (heading && entry.level !== topHeadings.get(entry.section)) ||
+      deepHeadings.has(entry) ||
       (view.include && !view.include.includes(entry.kind)) ||
       view.exclude?.includes(entry.kind) ||
       (view.depth && (entry.level < view.depth[0] || entry.level > view.depth[1])) ||
@@ -283,7 +278,11 @@ export function publishedOutline(
     }
     const group = view.group?.(entry) ?? (view.groupBy && entry[view.groupBy])
     retained.set(entry.anchor, entry.anchor)
-    visible.push({ ...entry, parent, group })
+    const selected = { ...entry }
+    if (parent) selected.parent = parent
+    else delete selected.parent
+    if (group) selected.group = group
+    visible.push(selected)
   }
   const compare =
     view.compare ??
