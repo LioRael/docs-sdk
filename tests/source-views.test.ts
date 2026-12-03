@@ -223,11 +223,12 @@ test("configured and discovered views share qualified colocated resources and te
     import catalog from "./content/releases/catalog.view.js"
     import table from "./content/releases/table.collection.js"
     import card from "./content/releases/card.template.js"
-    export default defineConfig({ views: [catalog], collections: [table], templates: [card],
+    export default defineConfig({ views: [catalog, { id: "listed", from: table }], collections: [table], templates: [card],
       templateReplacements: [{ source: "content/releases/card.template.ts", id: "releases/card", use: "releases/custom" }] })
   `,
   )
-  const { documents: changed } = await compile()
+  const { definition: configured, documents: changed } = await compile()
+  assert.ok(configured.views?.some((view) => "id" in view && view.id === "listed"))
   assert.deepEqual(
     changed.map(({ route }) => route).sort(),
     documents.map(({ route }) => route).sort(),

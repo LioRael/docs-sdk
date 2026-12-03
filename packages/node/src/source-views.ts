@@ -26,11 +26,14 @@ export function isSourceView(value: unknown): value is SourceViewDefinition {
     typeof value === "object" &&
     value !== null &&
     (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
-    "resolve" in value &&
-    typeof value.resolve === "function" &&
     "from" in value &&
     (typeof value.from === "function" ||
-      (typeof value.from === "object" && value.from !== null && "from" in value.from))
+      (typeof value.from === "object" &&
+        value.from !== null &&
+        "from" in value.from &&
+        (typeof value.from.from === "function" ||
+          (Array.isArray(value.from.from) &&
+            value.from.from.every((source) => typeof source === "function")))))
   )
 }
 
