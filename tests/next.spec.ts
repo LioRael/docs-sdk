@@ -383,7 +383,7 @@ test("Next emits bounded hints for its fixed public profile before activation", 
 
 test("Next warms bounded public island resources on adjacent link focus", async ({ page }) => {
   await page.goto(origin + "/guide/start")
-  const next = page.getByRole("navigation", { name: "Adjacent pages" }).getByRole("link", { name: "Build profiles" })
+  const next = page.getByRole("navigation", { name: "Pages", exact: true }).getByRole("link", { name: "Next Build profiles", exact: true })
   await expect(next).toHaveAttribute("rel", "next")
   const plan = page.waitForResponse(response => response.url().endsWith("/api/island-preloads/guide/profiles"))
   await next.focus()
