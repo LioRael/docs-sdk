@@ -1,0 +1,364 @@
+packages/react/src/server.ts
+  s_3944ec75547c08::t_4fa3d8fee880fe 55,58,69-70,90
+  s_3944ec75547c08::t_aca31daf0e84d6 38-39,44-48,76
+  s_3944ec75547c08::t_8bb4b7818b507c 40-43
+  s_3944ec75547c08::t_b61a956ca7bd06 49,52-54,89,92-97
+  s_3944ec75547c08::t_52d95697754031 1,9,23-33,56-57,67-68,77,83,86,88,91
+  s_3944ec75547c08::t_fc4174f1949af7 6,63
+packages/cli/docs/framework/extensions.md
+  s_3944ec75547c08::t_0e1d86645074f1 30-63
+apps/web/content/pages/site/authoring.md
+  s_3944ec75547c08::t_16c054a05cb7df 2,7-16,18-19,31-49,54-65,67-75,78-104,135
+  s_3944ec75547c08::t_48d0d74fba2eb7 50,77,105-106,108-116,118,120,122-123,125-130
+  s_3944ec75547c08::t_e222efa11f793f 133
+  s_3944ec75547c08::t_959fb04f2446ff 17,52,107
+  s_3944ec75547c08::t_a4fedb2454795d 51,53,76
+packages/node/src/load-config.ts
+  s_3944ec75547c08::t_185627810d1092 1,44,81,128,133-134
+  s_3944ec75547c08::t_0df4318df6b922 220
+packages/react/README.md
+  s_3944ec75547c08::t_732ce6f44c1206 4-5
+packages/node/config-inputs.mjs
+  s_3944ec75547c08::t_970c11ca223f57 54-62
+  s_3944ec75547c08::t_5402dba808718d 3,27-30,34-36,38-39,41,45-46,84-85
+  s_3944ec75547c08::t_24d480a73e154c 26,31-33,37,40,42-44
+apps/web/content/pages/framework/hosts.mdx
+  s_3944ec75547c08::t_a19e1b0fbbcc8d 30
+  s_3944ec75547c08::t_48d0d74fba2eb7 7,28
+  s_3944ec75547c08::t_95123d6bb84d15 29
+packages/core/src/pages.ts
+  s_3944ec75547c08::t_959fb04f2446ff 10
+  s_3944ec75547c08::t_4ad227e7014d1e 4,44-68,139-140,142-143,156-159,179-180,212-214,220-223,261,263,265,274,290,305
+apps/web/content/pages/framework/extensions.md
+  s_3944ec75547c08::t_0e1d86645074f1 34-67
+packages/web/src/theme.ts
+  s_3944ec75547c08::t_1577b8da0fc771 28
+tests/authored-view.test.ts
+  s_3944ec75547c08::t_bddf1a4b11cfbe 5,68-77
+  s_3944ec75547c08::t_e222efa11f793f 6,34,56-67,78-100
+  s_3944ec75547c08::t_bea49bfc105263 1-4,7-12,14-30,37,39-41,43-55,101
+  s_3944ec75547c08::t_4fab957efb557f 13,31-33,35-36,38,42
+packages/node/src/page-modules.ts
+  s_3944ec75547c08::t_959fb04f2446ff 74-78,81-86,88,107,149,154,160,166-173,176
+  s_3944ec75547c08::t_7aefb9dce8a6de 2-17,20-21,30,36,44,52,68-69,73,87,90,93-100,103-106,108-146,148,150-153,155-159,161-165,174-175,177,193,195,227-253,255-259,262-285,292-336,338-339,355-361,363-364,367-372,375,377
+  s_3944ec75547c08::t_8853a4465e8874 55-63,67
+  s_3944ec75547c08::t_389c6155b59cb5 196-208,226,254,260-261
+  s_3944ec75547c08::t_efa28c9b1f877c 1,18-19,22-29,31-35,37-43,45-51,53-54,64-66,70-72,79-80,89,91-92,101-102,147,178-192,194,209-225,286-291,337,340-354,362,365-366,373-374,376
+packages/site/assets/client.tsx
+  s_3944ec75547c08::t_830f1d578e2994 27-28,32-34
+  s_3944ec75547c08::t_320749d39f8f68 30-31
+  s_3944ec75547c08::t_e172165d4c5c32 29
+  s_3944ec75547c08::t_acf32a6686a178 3,15,35-36,125
+packages/site/assets/render.tsx
+  s_3944ec75547c08::t_f46eee7c97d3d7 2,11-12,404,484,529-534
+  s_3944ec75547c08::t_10fd4a4b8b9a55 3,126-131,374-381,387,403,405-408,436,481-482,510-511,520-522,527
+  s_3944ec75547c08::t_320749d39f8f68 17,21,62,512
+packages/node/src/project.ts
+  s_3944ec75547c08::t_970c11ca223f57 406,428-431
+  s_3944ec75547c08::t_deec665685f169 697
+  s_3944ec75547c08::t_f6aa0a17b0b36c 1,662-663
+  s_3944ec75547c08::t_6ac48afe50eee1 20,27-29,142,144-147,150-158,160-170,172-189,195,206,276-277,281-283,287-289,310,324,371-389,391-394,398-399,405,407-410,412,414-426,432-433,446,451,453,521
+  s_3944ec75547c08::t_4517d344b9f246 745-746
+  s_3944ec75547c08::t_959fb04f2446ff 140
+  s_3944ec75547c08::t_389c6155b59cb5 171
+  s_3944ec75547c08::t_dabd69e099bf47 977
+  s_3944ec75547c08::t_938ac27e986b82 6,143,148-149,159,284-286,390,395-397,400-404,411,413,427,661,739,743-744,839,967,970,989-990,993-998
+packages/next/README.md
+  s_3944ec75547c08::t_732ce6f44c1206 8-9
+  s_3944ec75547c08::t_319a56c9edb12a 5-7
+tests/native-solid.spec.ts
+  s_3944ec75547c08::t_a347195da7d87b 7,38-46,73,87-92,136,146
+  s_3944ec75547c08::t_7d2d4c62c78346 138,144
+  s_3944ec75547c08::t_e172165d4c5c32 30,53,65,99
+  s_3944ec75547c08::t_e910004949c7d2 27
+  s_3944ec75547c08::t_56aa03e1cb0566 1-6,8-23,25-26,28-29,31-37,47-52,54-64,66-72,75-86,94-98,100-105,108-109,113-122,124-135,139,143,145,147-175
+  s_3944ec75547c08::t_a532e0df4e2180 24,74,93,137,140-142
+  s_3944ec75547c08::t_9e3396b5f20e85 106-107,110-112,123
+.gitignore
+  s_3944ec75547c08::t_892929fcdcd295 10
+examples/next/content/pages/guide/native-author.tsx
+  s_3944ec75547c08::t_8f8e11e31d2836 1-20
+examples/next/lib/private-view.tsx
+  s_3944ec75547c08::t_d924adc83c0a1d 1-7
+tests/next.spec.ts
+  s_3944ec75547c08::t_d924adc83c0a1d 25-29,113-115,122-141,143-157
+  s_3944ec75547c08::t_e04bc1e92948da 158
+  s_3944ec75547c08::t_319a56c9edb12a 67,74-80
+  s_3944ec75547c08::t_aca31daf0e84d6 142
+  s_3944ec75547c08::t_6a07e537691130 159-160
+packages/solid/src/content.ts
+  s_3944ec75547c08::t_204c2e50f06683 8
+packages/cli/src/guide-summary.ts
+  s_3944ec75547c08::t_16c054a05cb7df 8
+packages/node/src/config.ts
+  s_3944ec75547c08::t_5402dba808718d 68-73
+  s_3944ec75547c08::t_185627810d1092 24-31,40,43
+  s_3944ec75547c08::t_18c54d57ecf51a 65
+packages/create/hosts/next/prepare.mjs
+  s_3944ec75547c08::t_079d95a33a2772 1,3
+  s_3944ec75547c08::t_892929fcdcd295 2,4
+skills/docs-sdk/SKILL.md
+  s_3944ec75547c08::t_16c054a05cb7df 3,26
+packages/reader/src/model.ts
+  s_3944ec75547c08::t_a632e63773bc8d 28
+packages/create/template/README.md
+  s_3944ec75547c08::t_4614b6c88c704d 12-15
+packages/reader/src/search.ts
+  s_3944ec75547c08::t_e2ace75d600b5f 15-16
+packages/create/hosts/react/server.mjs
+  s_3944ec75547c08::t_8bb4b7818b507c 70-72,80,101,104,107
+  s_3944ec75547c08::t_5046c2dbaf4ac1 20-38,40-69,73-79,81-89,91
+  s_3944ec75547c08::t_9663759e2b3074 15-17,19,94-100,102-103,105-106,108-111,114-121,123,129-139
+  s_3944ec75547c08::t_57530c6ec1097d 3-4,92,112-113,124-127
+packages/node/src/web-publication.ts
+  s_3944ec75547c08::t_6fb470331af001 4-5,8,40-43,45-46,53,56,119
+  s_3944ec75547c08::t_aca31daf0e84d6 29-39,47
+  s_3944ec75547c08::t_4e561889f76f49 27,96-101,116-117,120
+  s_3944ec75547c08::t_b69a4fe2eec8b4 1,21-22,88-95,102-104,108-113
+  s_3944ec75547c08::t_bd958f868d3085 25-26,28,87,105-107
+packages/create/hosts/react/README.md
+  s_3944ec75547c08::t_732ce6f44c1206 3,5
+packages/solid/src/index.ts
+  s_3944ec75547c08::t_204c2e50f06683 4
+examples/next/content/pages/guide/_components/author-counter.tsx
+  s_3944ec75547c08::t_8f8e11e31d2836 1-14
+examples/next/content/pages/guide/native-layout.tsx
+  s_3944ec75547c08::t_8f8e11e31d2836 1-12
+examples/next/content/pages/guide/native-client.tsx
+  s_3944ec75547c08::t_8f8e11e31d2836 1-16
+packages/create/hosts/next/README.md
+  s_3944ec75547c08::t_732ce6f44c1206 3,6-7
+tests/content-registry.test.ts
+  s_3944ec75547c08::t_bea49bfc105263 170-178,185
+apps/web/content/pages/reference/syntax.md
+  s_3944ec75547c08::t_16c054a05cb7df 2,35-38
+packages/site/assets/virtual.d.ts
+  s_3944ec75547c08::t_acf32a6686a178 25-37,39,45-53
+  s_3944ec75547c08::t_320749d39f8f68 38,40-44
+packages/site/assets/native-client.tsx
+  s_3944ec75547c08::t_acf32a6686a178 1-4,6-16,19-28,30-31
+  s_3944ec75547c08::t_c1926e24d748d6 5,17
+  s_3944ec75547c08::t_c7167908e0ea2b 29
+  s_3944ec75547c08::t_204c2e50f06683 18
+packages/site/assets/registry/layout.tsx
+  s_3944ec75547c08::t_10fd4a4b8b9a55 6,21
+packages/web/styles/default-theme.css
+  s_3944ec75547c08::t_830f1d578e2994 85
+  s_3944ec75547c08::t_10fd4a4b8b9a55 82
+packages/core/src/model.ts
+  s_3944ec75547c08::t_a632e63773bc8d 171-179,181
+packages/next/src/publication.ts
+  s_3944ec75547c08::t_1a3823c379a1fa 5,8,14,22,47-48
+packages/web/src/content-anchors.ts
+  s_3944ec75547c08::t_6a0f6cec7ff8e5 25,32-35,45,47,61-62,64
+  s_3944ec75547c08::t_13fbd0b1d4185e 3,20,23-24,27-31,57-60,63,65-66
+  s_3944ec75547c08::t_e2ace75d600b5f 67,102-108,110,112-118,120-130
+  s_3944ec75547c08::t_e222efa11f793f 109
+  s_3944ec75547c08::t_bddf1a4b11cfbe 9-14,26,111,119
+packages/create/hosts/next/build.mjs
+  s_3944ec75547c08::t_892929fcdcd295 2,4
+packages/node/src/watch-inputs.ts
+  s_3944ec75547c08::t_d001a9a7949966 1,4-46,90
+  s_3944ec75547c08::t_e04bc1e92948da 2-3,47-89
+packages/reader/src/content-schema.ts
+  s_3944ec75547c08::t_a632e63773bc8d 280
+packages/create/hosts/next/dev.mjs
+  s_3944ec75547c08::t_892929fcdcd295 2,4
+  s_3944ec75547c08::t_6fb470331af001 1,3
+packages/react/src/theme.ts
+  s_3944ec75547c08::t_4fa3d8fee880fe 19-25
+packages/node/src/snapshot-inputs.ts
+  s_3944ec75547c08::t_69fa640a8f8833 6-7
+scripts/bench-universal-authoring.mjs
+  s_3944ec75547c08::t_104262945583f0 26-30,38,40,88-93,95
+  s_3944ec75547c08::t_9927cdd0da9e45 1-25,31-37,39,41-68,83-87,94,96-101
+  s_3944ec75547c08::t_e2c0851eb80c1b 69-82
+packages/next/src/native-routes.ts
+  s_3944ec75547c08::t_69fa640a8f8833 3-4,6-20,23-25,27,30-50,52-56,59,61-63,65-68,70-72,74-77,88-90
+  s_3944ec75547c08::t_a4b8c3e3964a2d 1-2,21-22,26,28-29,78-87
+  s_3944ec75547c08::t_ced63370588d33 5,51,57-58,60,64,69,73
+scripts/test-pack.ts
+  s_3944ec75547c08::t_3210187beb3009 613,758-795,797-798
+  s_3944ec75547c08::t_d9d4793457c571 569-594
+  s_3944ec75547c08::t_72a15cf6a56f84 604-605,607-612,796
+packages/create/src/index.ts
+  s_3944ec75547c08::t_7be4b52ef3aed3 54
+  s_3944ec75547c08::t_892929fcdcd295 66
+  s_3944ec75547c08::t_079d95a33a2772 49,51-52
+  s_3944ec75547c08::t_9663759e2b3074 55
+.changeset/universal-content-authoring.md
+  s_3944ec75547c08::t_9af95d47d9f8cc 1-14
+AGENTS.md
+  s_3944ec75547c08::t_e82d72dffdf1bd 42,55,62
+packages/solid/package.json
+  s_3944ec75547c08::t_1577b8da0fc771 117-120
+packages/create/template/content/pages/guide/writing.md
+  s_3944ec75547c08::t_959fb04f2446ff 21-22
+packages/core/src/content.ts
+  s_3944ec75547c08::t_4bce98427ce806 5,16,18
+packages/web/src/renderers.ts
+  s_3944ec75547c08::t_9d9f2610505477 16
+  s_3944ec75547c08::t_13fbd0b1d4185e 4-15,17-20
+packages/site/src/dev.ts
+  s_3944ec75547c08::t_d001a9a7949966 10,172,192,275
+examples/next/native-routes.mjs
+  s_3944ec75547c08::t_892929fcdcd295 1
+packages/create/hosts/next/next.config.mjs
+  s_3944ec75547c08::t_53992685d3cc97 5
+examples/next/prepare.ts
+  s_3944ec75547c08::t_892929fcdcd295 3,5-7
+packages/next/src/server.ts
+  s_3944ec75547c08::t_69fa640a8f8833 23,83-84,91,100,102,108-113
+  s_3944ec75547c08::t_1a3823c379a1fa 7,17-21,29,92-93,96
+  s_3944ec75547c08::t_319a56c9edb12a 22,90
+  s_3944ec75547c08::t_4fa3d8fee880fe 94-95
+packages/node/src/source-views.ts
+  s_3944ec75547c08::t_185627810d1092 5,19-44,47
+packages/site/assets/native-view.tsx
+  s_3944ec75547c08::t_f46eee7c97d3d7 33
+  s_3944ec75547c08::t_10fd4a4b8b9a55 1-2,4-8,10-28,31-32,38,40-59
+  s_3944ec75547c08::t_c1926e24d748d6 9,29
+  s_3944ec75547c08::t_204c2e50f06683 3,30,34-37,39
+packages/solid/src/native-page.ts
+  s_3944ec75547c08::t_c1926e24d748d6 2,5,19,29
+  s_3944ec75547c08::t_204c2e50f06683 3,10-14,18,26
+  s_3944ec75547c08::t_1577b8da0fc771 1,4,6-7,9,15-17,20-25,27-28,30-38
+  s_3944ec75547c08::t_f46eee7c97d3d7 8
+tests/web-foundation.test.ts
+  s_3944ec75547c08::t_6a6838c2789929 3,5,10-12,15,39-55,83-106,159-160
+  s_3944ec75547c08::t_a4b8c3e3964a2d 18,56-82
+scripts/test-framework-pack.ts
+  s_3944ec75547c08::t_3210187beb3009 2,4-5,58-67,84-88,97-113,122-130,132
+  s_3944ec75547c08::t_ce44fae0215de7 68-76,81,114-121
+  s_3944ec75547c08::t_7be4b52ef3aed3 79
+packages/react/src/content.ts
+  s_3944ec75547c08::t_fc4174f1949af7 6,181-182,185,192
+  s_3944ec75547c08::t_bed0978174bf2c 151-158,160-172,176-180,190-191
+  s_3944ec75547c08::t_4fa3d8fee880fe 5,159,173-175
+examples/next/next.config.mjs
+  s_3944ec75547c08::t_53992685d3cc97 10
+tests/native-web-dev.spec.ts
+  s_3944ec75547c08::t_53992685d3cc97 16,41-48,51,54,59
+  s_3944ec75547c08::t_f8fd1f033d1d22 1-15,17-31,33-40,49-50,52-53,55-58,60-71,73-74,76-83
+  s_3944ec75547c08::t_319a56c9edb12a 32,72,75
+packages/site/src/config.ts
+  s_3944ec75547c08::t_bea49bfc105263 1
+examples/next/content/pages/guide/_components/author-server.ts
+  s_3944ec75547c08::t_8f8e11e31d2836 1-5
+packages/site/assets/routes.ts
+  s_3944ec75547c08::t_acf32a6686a178 11,122-123
+  s_3944ec75547c08::t_320749d39f8f68 7
+examples/next/lib/docs.ts
+  s_3944ec75547c08::t_d924adc83c0a1d 10-12
+packages/create/hosts/next/tsconfig.json
+  s_3944ec75547c08::t_079d95a33a2772 1-20
+packages/create/hosts/next/native-routes.mjs
+  s_3944ec75547c08::t_892929fcdcd295 1
+packages/node/src/web.ts
+  s_3944ec75547c08::t_e2ace75d600b5f 315,335-336,368,383-387,397,407,416-421,423-430
+  s_3944ec75547c08::t_959fb04f2446ff 316-322,422
+packages/site/assets/native-fragment.ts
+  s_3944ec75547c08::t_c1926e24d748d6 1-14
+packages/node/src/web-adapter.ts
+  s_3944ec75547c08::t_320749d39f8f68 13
+  s_3944ec75547c08::t_e2ace75d600b5f 38
+docs/universal-content-authoring-implementation.md
+  s_3944ec75547c08::t_f158650e391100 40,56-75
+  s_3944ec75547c08::t_2680933064dd51 41-55
+  s_3944ec75547c08::t_a19e1b0fbbcc8d 24
+  s_3944ec75547c08::t_18c54d57ecf51a 18,22
+  s_3944ec75547c08::t_9af95d47d9f8cc 1-17,19-21,23,25-38
+  s_3944ec75547c08::t_3f67ed65b9c923 39
+tests/typed-page-source.test.ts
+  s_3944ec75547c08::t_8853a4465e8874 246-247
+  s_3944ec75547c08::t_959fb04f2446ff 34,39,41,43-48,53,59,66,71,75-79,165,167,171,184,187,189,191,193,195,213,215,227
+  s_3944ec75547c08::t_deec665685f169 29,80-154,177,204,234,237,254
+  s_3944ec75547c08::t_51fd5cbaef90fb 1-28,30-33,35-38,40,42,49-52,54-58,60-65,67-70,72-74,155-164,166,168-170,172-176,178-183,185-186,188,190,192,194,196-203,205-212,214,216-226,228-233,235-236,238-245,248-253
+packages/next/src/build.ts
+  s_3944ec75547c08::t_b69a4fe2eec8b4 2-3,5,13-14,24-25,29-36,41-46,75,98
+  s_3944ec75547c08::t_892929fcdcd295 9,11-12,15-16,19,50,54,92
+  s_3944ec75547c08::t_4e561889f76f49 6,20-23,26-28,93
+  s_3944ec75547c08::t_6fb470331af001 1,17-18,37-40,47-49,51-52,57-73
+  s_3944ec75547c08::t_e04bc1e92948da 7,53,55-56,74
+packages/create/hosts/react/client.mjs
+  s_3944ec75547c08::t_57530c6ec1097d 6-7
+packages/core/src/template.ts
+  s_3944ec75547c08::t_a632e63773bc8d 24-25,210-214,490
+  s_3944ec75547c08::t_dabd69e099bf47 46-48,54-57,61-63,496,507-508
+  s_3944ec75547c08::t_7b949c8eabbb7b 12,49-53,58-60
+packages/site/src/web.ts
+  s_3944ec75547c08::t_acf32a6686a178 45-47,49
+  s_3944ec75547c08::t_e2ace75d600b5f 9,77
+packages/site/src/adapter.ts
+  s_3944ec75547c08::t_320749d39f8f68 23,30-32,45-47,73,80,540,562,566,569-573,575,577-583,642,703
+  s_3944ec75547c08::t_9d9f2610505477 8,22,24-28,33-39,41-44,48-50,52,54-56,59,65-72,74-79,81-82,84-86,335-336,495,516-518,523,676-677,680,682,684-691
+  s_3944ec75547c08::t_7bc43692c5b3b6 576
+  s_3944ec75547c08::t_830f1d578e2994 40,51,53,57,60-64,83
+  s_3944ec75547c08::t_e172165d4c5c32 29,58,574
+packages/create/hosts/react/tsconfig.json
+  s_3944ec75547c08::t_079d95a33a2772 3-6,8-10,12
+packages/create/hosts/react/build.mjs
+  s_3944ec75547c08::t_5046c2dbaf4ac1 8-46
+  s_3944ec75547c08::t_9663759e2b3074 3,7,47-49
+  s_3944ec75547c08::t_57530c6ec1097d 1-2,5
+skills/docs-sdk/references/site.md
+  s_3944ec75547c08::t_16c054a05cb7df 5-8
+bun.lock
+  s_3944ec75547c08::t_11346bc1c82f68 277
+examples/next/app/[...slug]/page.tsx
+  s_3944ec75547c08::t_8e02824930bced 1-17
+examples/next/lib/docs-page.tsx
+  s_3944ec75547c08::t_33cc17b0bdac10 4-7,13
+packages/cli/docs/framework/hosts.md
+  s_3944ec75547c08::t_340385e5f60c42 3,21-23
+packages/cli/docs/reference/api/site-config.md
+  s_3944ec75547c08::t_213833ed264a4e 18,53,56-64
+packages/cli/docs/reference/syntax.md
+  s_3944ec75547c08::t_dcbfec6829da47 31-34
+packages/cli/docs/site/authoring.md
+  s_3944ec75547c08::t_6d3969fd5bc933 3-15,27-61,63-112,114,116,118-119,121-126,129,131
+packages/cli/llms.txt
+  s_3944ec75547c08::t_61901742b728b6 3
+packages/cli/skills/docs-sdk/SKILL.md
+  s_3944ec75547c08::t_9029e0c89c8f9b 3,26
+packages/cli/skills/docs-sdk/references/site.md
+  s_3944ec75547c08::t_f2237613ee5786 5-8
+packages/cli/src/navigation-edit.ts
+  s_3944ec75547c08::t_6a0d6139c9bfaf 3,20-21,44
+packages/core/src/frontmatter.ts
+  s_3944ec75547c08::t_74747b78b1b717 2,33,38
+packages/core/src/resources.ts
+  s_3944ec75547c08::t_974284ee924ec8 7
+packages/create/hosts/next/app/[...slug]/page.js
+  s_3944ec75547c08::t_0322cfd51e8d7b 1-13
+packages/create/hosts/next/lib/docs-page.js
+  s_3944ec75547c08::t_60e283a9cb9921 5,7
+packages/create/template/package.json
+  s_3944ec75547c08::t_f318cee7857d27 11-12,16-23
+packages/create/template/tsconfig.json
+  s_3944ec75547c08::t_99c19162ce1dbe 1-14
+packages/node/config-inputs.d.mts
+  s_3944ec75547c08::t_03b1c3988c51bb 4,7,9
+packages/node/package.json
+  s_3944ec75547c08::t_787ceeb67f62e6 42
+tests/create.test.ts
+  s_3944ec75547c08::t_7b07a5cb309a38 16,19-22
+tests/navigation-edit.test.ts
+  s_3944ec75547c08::t_655e6f239dcb8b 78-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ff6bde06d4673fdf4358c64ffe6a36d453d86f1",
+  "prompts": {},
+  "sessions": {
+    "s_3944ec75547c08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2392c-bbc0-78f0-9c0a-c90a479295bc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
