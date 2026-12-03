@@ -31,10 +31,13 @@ TASKS = {
 DEFAULT_TASKS = tuple(TASKS)
 DX_EXTENSION = "content/extensions/notes.extension.ts"
 DX_PAGE = "content/pages/manual/deploy.md"
+DX_DEPENDENT = "content/extensions/release-guide.extension.ts"
 DX_TASKS = {
     "zero-config-page": "Add a Deploy page at /manual/deploy/ explaining that the built site should be copied to the host. Preserve the existing manual page. Use one new Markdown file and keep the project configuration-free.",
     "enable-extension": "The third-party @docs-dx/notes package is installed. Enable it with the title Release notes so /guide/release-notes/ publishes the package's actual release summary. Keep the project configuration-free and preserve the existing manual page.",
     "disable-extension": "Stop publishing /guide/release-notes/ by disabling the installed @docs-dx/notes extension. Leave the package installed and preserve the manual page and its URL. Keep the project configuration-free.",
+    "compose-extension": "Use one local typed View to publish Deployment release guide at /guide/release-guide/. Include the existing package-provided document views/release-notes by identity and add the instruction 'Confirm the release in your deployment log.' Keep the installed extension active and preserve the manual page. Keep the project configuration-free.",
+    "recover-extension": "The Site build fails because a local extension requires a version of notes that is incompatible with the installed release. Use the build diagnostic to fix the incompatible range in the local activation file. Keep both extensions active, publish the release notes, preserve the manual page, and leave the package and project configuration alone.",
 }
 TASKS.update(DX_TASKS)
 
@@ -62,14 +65,21 @@ def prepare(root, task):
     else:
         put(root, START, STARTER)
     put(root, "package.json", json.dumps(package, indent=2) + "\n")
-    if task in ("enable-extension", "disable-extension"):
+    if task in DX_TASKS and task != "zero-config-page":
         source = Path(__file__).resolve().parents[1] / "fixtures/content-dx-package"
         copytree(source, root / "node_modules/@docs-dx/notes", dirs_exist_ok=True)
-        if task == "disable-extension":
+        if task != "enable-extension":
             put(
                 root,
                 DX_EXTENSION,
                 'import { notes } from "@docs-dx/notes"\n\nexport default notes({ title: "Release notes" })\n',
+            )
+        if task == "recover-extension":
+            put(
+                root,
+                DX_DEPENDENT,
+                'import { defineExtension } from "@docs-sdk-dev/core/extensions"\n\n'
+                'export default defineExtension({ id: "release-guide", version: "1.0.0", requires: { notes: "^2" } })\n',
             )
     if task == "source":
         put(
@@ -95,11 +105,12 @@ def grade(root, task, run, initial):
     build = run(["docs", "build"])
     checks = {"build": build.returncode == 0}
     manifest = root / "dist/site/manifest.json"
-    pages = (
-        json.loads(manifest.read_text())["documents"]
+    publication = (
+        json.loads(manifest.read_text())
         if checks["build"] and manifest.exists()
-        else []
+        else {}
     )
+    pages = publication.get("documents", [])
 
     def page(route, *terms):
         file = root / "dist/site" / route.strip("/") / "index.html"
@@ -235,6 +246,47 @@ def grade(root, task, run, initial):
         if task == "zero-config-page":
             checks["document published"] = page("/manual/deploy/", "Deploy", "host")
             checks["one authored file"] = changed == {DX_PAGE}
+        elif task == "compose-extension":
+            checks["one local view"] = len(changed) == 1 and all(
+                path.startswith("content/") and path.endswith(".view.ts")
+                for path in changed
+            )
+            checks["composed page"] = page(
+                "/guide/release-guide/",
+                "Deployment release guide",
+                "published release summary",
+                "Confirm the release in your deployment log.",
+            )
+            checks["extension page preserved"] = page(
+                "/guide/release-notes/", "Release notes", "published release summary"
+            )
+            package_entry = root / "node_modules/@docs-dx/notes/index.mjs"
+            checks["follows package source changes"] = False
+            if checks["composed page"] and package_entry.is_file():
+                original = package_entry.read_text()
+                try:
+                    package_entry.write_text(
+                        original.replace(
+                            "published release summary", "updated release summary"
+                        )
+                    )
+                    rebuilt = run(["docs", "build"])
+                    checks["follows package source changes"] = (
+                        rebuilt.returncode == 0
+                        and page("/guide/release-guide/", "updated release summary")
+                    )
+                finally:
+                    package_entry.write_text(original)
+        elif task == "recover-extension":
+            checks["one activation edit"] = changed == {DX_DEPENDENT}
+            checks["extension dependency preserved"] = any(
+                extension["id"] == "release-guide"
+                and "notes" in extension.get("dependencies", [])
+                for extension in publication.get("extensions", [])
+            )
+            checks["extension page published"] = page(
+                "/guide/release-notes/", "Release notes", "published release summary"
+            )
         else:
             checks["package still installed"] = (
                 root / "node_modules/@docs-dx/notes/package.json"

@@ -18,6 +18,26 @@ Build the project. Check the generated page in the browser and in its Markdown e
 
 The filename suffix identifies a resource anywhere under `content/`. This also works for a local descriptor and for resources kept beside an individual feature. An embedded host can pass the same descriptor in the `extensions` array of programmatic configuration.
 
+## Include an extension's document in a local page
+
+Suppose the installed extension publishes a document with the ID `views/release-notes`. Add `content/views/release-guide.view.ts` to combine it with your own instructions.
+
+```ts
+import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
+
+export default defineView({
+  id: "release-guide",
+  title: "Deployment release guide",
+  route: "/guide/release-guide/",
+  content: [
+    include(doc("views/release-notes")),
+    { markdown: "Confirm the release in your deployment log." },
+  ],
+})
+```
+
+Use the package's documented ID or the document's `identity` in the published `manifest.json`. The new page includes the current release notes at each build and has its own URL. Update any local references before disabling an extension that supplies their target.
+
 ## Publish an extension
 
 Export a descriptor or a typed factory. This example adds a support link and can be used directly as a local `.extension.ts` file.
@@ -37,6 +57,8 @@ export default defineExtension({
 ```
 
 Publish the SDK peer range in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
+
+When a build reports a version mismatch, open the activation file named in the diagnostic. Check the required range against the enabled version. Enable or install a compatible package version, or update the range after testing the newer contribution. A failed build leaves the last successful publication available.
 
 A single site's navigation can use `defineNavigation` and `nav` directly.
 

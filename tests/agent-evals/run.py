@@ -305,18 +305,37 @@ for arm in args.arms:
         result for result in outcomes if result["arm"] == arm and "dx" in result
     ]
     if measured:
-        observed = [result for result in measured if result["firstBuild"] is not None]
+        recovery = [
+            result for result in measured if result["task"] == "recover-extension"
+        ]
+        authoring = [
+            result for result in measured if result["task"] != "recover-extension"
+        ]
+        observed = [result for result in authoring if result["firstBuild"] is not None]
         first_passes = sum(
             result["dx"]["firstBuildAndGradePassed"] for result in observed
         )
         save(
             args.out / f"content-dx-{arm}.json",
             {
-                "submitted": len(measured),
+                "submitted": len(authoring),
                 "observedFirstBuilds": len(observed),
                 "firstBuildAndGradePasses": first_passes,
                 "firstBuildAndGradeRate": first_passes / len(observed)
                 if observed
                 else None,
+                **(
+                    {
+                        "recovery": {
+                            "submitted": len(recovery),
+                            "passed": sum(result["complete"] for result in recovery),
+                            "buildAttempts": [
+                                len(result["buildAttempts"]) for result in recovery
+                            ],
+                        }
+                    }
+                    if recovery
+                    else {}
+                ),
             },
         )
