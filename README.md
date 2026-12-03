@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). After installation, use the skill and the manual shipped with that version. The [installation guide](apps/web/content/pages/get-started/installation.md) covers new projects and existing workspaces. This branch also documents APIs under development for the next package release.
+For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). After installation, use the skill and the manual shipped with that version. The [installation guide](apps/web/content/get-started/installation.md) covers new projects and existing workspaces. This branch also documents APIs under development for the next package release.
 
 ## Choose a layer
 

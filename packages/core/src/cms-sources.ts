@@ -1,5 +1,6 @@
+import { defineExtension } from "./extensions.js"
+import { defineCollection, type SourceInstance } from "./authoring.js"
 import { DocsError } from "./model.js"
-import type { SourceInstance } from "./authoring.js"
 import type {
   ContentTree,
   Inline,
@@ -328,5 +329,28 @@ export function contentfulEntries(options: Fields) {
         original: doc as JsonValue,
       }
     })
+  })
+}
+
+/** Render a pinned Notion block snapshot from one extension activation. */
+export function notionDocs(options: {
+  scope: string
+  file: string
+  id: string
+  title: string
+  access?: import("./access.js").AccessRule
+}) {
+  return defineExtension({
+    id: "notion/" + options.scope,
+    version: "1",
+    collections: [
+      defineCollection({
+        id: options.scope,
+        scope: options.scope,
+        from: notionBlocks(options),
+        template: cmsTemplate(),
+        access: options.access,
+      }),
+    ],
   })
 }

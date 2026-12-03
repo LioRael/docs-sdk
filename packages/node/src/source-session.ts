@@ -69,6 +69,25 @@ function portableData(
   return valid
 }
 
+function containsSecret(
+  value: unknown,
+  secrets: ReadonlySet<string>,
+  seen = new Set<object>(),
+): boolean {
+  if (typeof value === "string") return [...secrets].some((secret) => value.includes(secret))
+  if (!value || typeof value !== "object" || seen.has(value)) return false
+  if (ArrayBuffer.isView(value)) {
+    const bytes = Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+    return [...secrets].some((secret) => bytes.includes(secret))
+  }
+  seen.add(value)
+  return Object.entries(Object.getOwnPropertyDescriptors(value)).some(
+    ([key, property]) =>
+      containsSecret(key, secrets, seen) ||
+      ("value" in property && containsSecret(property.value, secrets, seen)),
+  )
+}
+
 /** One capture and one project authority. Distinct configured instances have independent results. */
 export function sourceSession(
   read: ReadSource,
@@ -193,6 +212,7 @@ export function sourceSession(
     const track = observe || !!cacheKey
     const declared = new Map<string, string | undefined>()
     let reliable = true
+    const secrets = new Set<string>()
     const metadata = new Map<string, string>()
     const providerInputs = new Map<string, string>()
     const inheritedOrigins: AccessOrigin[] = []
@@ -242,6 +262,20 @@ export function sourceSession(
     const context: SourceContext = {
       scope,
       selection,
+      readSecret(reference) {
+        reliable = false
+        const name = reference?.environment
+        if (typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))
+          throw new DocsError("DOCS_SOURCE_SECRET", "Expected a typed environment reference.")
+        const value = process.env[name]
+        if (!value)
+          throw new DocsError(
+            "DOCS_SOURCE_SECRET_MISSING",
+            "Set the producer environment variable " + name + ".",
+          )
+        secrets.add(value)
+        return value
+      },
       signal: read.signal,
       read: track ? extraction.reader(captureRead) : read,
       readMetadataModule:
@@ -380,7 +414,20 @@ export function sourceSession(
             return cached && structuredClone(cached.records)
           },
           async () => {
-            const records = await source(context)
+            const records = await Promise.resolve()
+              .then(() => source(context))
+              .catch((error: unknown) => {
+                if (!secrets.size) throw error
+                throw new DocsError(
+                  "DOCS_SOURCE_SECRET",
+                  "A credentialed source failed. Check its credentials and provider connection.",
+                )
+              })
+            if (secrets.size && containsSecret(records, secrets))
+              throw new DocsError(
+                "DOCS_SOURCE_SECRET",
+                "A source returned a credential in its content or assets.",
+              )
             if (!inheritedOrigins.length) return records
             const origins = [
               ...new Map(

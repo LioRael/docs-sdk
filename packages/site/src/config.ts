@@ -1,5 +1,7 @@
 export {
   defineMeta,
+  nav,
+  type FolderDefaults,
   type FolderMetadata,
   defineConfig,
   defineTokens,

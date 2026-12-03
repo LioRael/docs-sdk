@@ -20,7 +20,7 @@ import {
 } from "@ui-sdk/react/progress"
 import {
   createReadingPreferences,
-  observeDocumentReadingProgress,
+  createReadingProgressBehavior,
   readingProgressValue,
 } from "@docs-sdk-dev/web/reading"
 
@@ -91,13 +91,11 @@ export function useReadingProgress(
   useEffect(() => {
     const root = marker.current
     if (!root || disabled) return
-    const lifetime = new AbortController()
-    observeDocumentReadingProgress(root, setProgress, {
-      signal: lifetime.signal,
+    const behavior = createReadingProgressBehavior(root, setProgress, {
       article: () => article?.current ?? undefined,
       viewport: () => viewport?.current ?? undefined,
     })
-    return () => lifetime.abort()
+    return behavior.destroy
   }, [marker, article, viewport, disabled])
   return progress
 }

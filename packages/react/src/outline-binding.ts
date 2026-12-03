@@ -9,8 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import { mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
-import { readingScrollRoot } from "@docs-sdk-dev/web/reading"
+import { createOutlineBehavior } from "@docs-sdk-dev/web/scroll-spy"
 
 interface OutlineBindingOptions {
   scrollRoot?: RefObject<HTMLElement | null>
@@ -33,8 +32,8 @@ export function useOutline(
     const surface = surfaceRef.current?.closest<HTMLElement>("[data-docs-page]")
     if (!surface) return
     const lifetime = new AbortController()
-    const binding = mountDocumentOutline(surface, {
-      scrollRoot: scrollRoot?.current ?? readingScrollRoot(surface),
+    const binding = createOutlineBehavior(surface, {
+      scrollRoot: scrollRoot?.current ?? undefined,
       signal: lifetime.signal,
       onChange,
       navigated,

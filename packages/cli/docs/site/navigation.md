@@ -1,15 +1,19 @@
 # Organize pages and navigation
 
-A folder beneath `content/pages` groups related tasks. For a handbook with a backup procedure and a recovery procedure, put the files in the same folder and set the reading order in `content/pages/handbook/_meta.json`.
+A folder under `content/` groups related pages. Pages join their folder's navigation automatically. Add metadata when you want to name the folder or place particular pages ahead of the rest.
 
-```json
-{
-  "title": "Operations handbook",
-  "pages": ["backup", "recovery"]
-}
+```ts title="content/handbook/_meta.ts"
+import { defineMeta, nav } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  title: "Operations handbook",
+  pages: ["backup", nav.auto({ sort: "title" }), "faq"],
+})
 ```
 
-Nested folders create nested navigation groups. A page's title can change independently of its filename. Set frontmatter `id` explicitly when a translated filename must share another edition's identity.
+File names and subfolders can occupy named positions. Generated pages participate using their document IDs. The automatic segment receives everything else. Use `sort: "path"` to sort by name, or `sort: "order"` to use a page's frontmatter order followed by its title. Without an automatic segment, unlisted items follow explicit positions. `_meta.json` accepts the same fields and uses `"..."` for the automatic segment.
+
+Nested folders create nested navigation groups. A page's title can change independently of its filename. Set frontmatter `id` explicitly when a translated filename must share another edition's identity. Set `navigation: { hidden: true }` in a page's frontmatter to omit it from automatic navigation while keeping its route.
 
 ## Move a published page
 

@@ -3,6 +3,8 @@ import type { Document as CompiledDocument, Identity } from "@docs-sdk-dev/core"
 import { resolveDocument, type DocsRuntime, type DocumentState } from "@docs-sdk-dev/web/runtime"
 import { DocumentContent } from "./content.js"
 import * as Parts from "./document-parts.js"
+import { Outline, type OutlineProjection } from "./outline.js"
+import { portableMarkdown, portableOutline } from "./portable-document.js"
 import { ScrollSpy } from "./outline-binding.js"
 
 export type { DocumentDetails, DocumentHeadingLevel } from "./document-parts.js"
@@ -37,6 +39,7 @@ function Root(props: RootProps | ResolvedRootProps): ReactNode {
 type ReaderContentProps = {
   reader: Exact
   section?: string
+  anchorPrefix?: string
   missing?: ReactNode
   onError?(error: unknown): ReactNode
   render?(markdown: string, document: Exact["document"]): ReactNode
@@ -45,6 +48,7 @@ type ReaderContentProps = {
 async function ReaderContent({
   reader,
   section,
+  anchorPrefix,
   missing,
   onError,
   render,
@@ -57,7 +61,9 @@ async function ReaderContent({
     throw error
   }
   if (markdown === undefined) return missing ?? null
-  return render ? render(markdown, reader.document) : createElement("pre", null, markdown)
+  return render
+    ? render(markdown, reader.document)
+    : portableMarkdown(reader.document, markdown, section, anchorPrefix)
 }
 
 function Content(props: ComponentProps<typeof DocumentContent> | ReaderContentProps): ReactElement {
@@ -79,4 +85,17 @@ function Section({
     : createElement(Parts.Section<CompiledDocument>, { document: props.document, id, children })
 }
 
-export const Document = { ...Parts, Root, Content, Section }
+function DocumentOutline({
+  reader,
+  view,
+  anchorPrefix,
+  ...props
+}: ComponentProps<typeof Outline.Root> & {
+  reader: Exact
+  view?: OutlineProjection | string
+  anchorPrefix?: string
+}) {
+  return portableOutline(reader.selectOutline(view), anchorPrefix, props)
+}
+
+export const Document = { ...Parts, Root, Content, Section, Outline: DocumentOutline }

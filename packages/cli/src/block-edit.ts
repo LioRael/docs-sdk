@@ -13,7 +13,7 @@ import {
   type ContentJsonEdit,
   type PositionalContentJsonEdit,
 } from "@docs-sdk-dev/core/content-json"
-import { capture, digest, pagesDirectory, projectPath } from "@docs-sdk-dev/node/internal/project"
+import { capture, digest, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
 import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
 
 export type BlockEdit = { file: string } & (
@@ -35,15 +35,17 @@ async function localSource(
   if (digest(source.text) !== source.revision)
     throw new DocsError("DOCS_EDIT_INVALID", "Source content must be UTF-8.", { source: file })
   const path = await projectPath(root, file, extension)
-  return { path, source, snapshot }
+  const page =
+    file.endsWith(".md") && snapshotFiles(snapshot).some((input) => input.source === file)
+  return { path, source, snapshot, page }
 }
 
-function bodyOffset(source: string, file: string) {
-  return file.startsWith(pagesDirectory + "/") ? pageBodyOffset(source, file) : 0
+function bodyOffset(source: string, file: string, page: boolean) {
+  return page ? pageBodyOffset(source, file) : 0
 }
 
-function markdownBlocks(source: string, file: string) {
-  const offset = bodyOffset(source, file)
+function markdownBlocks(source: string, file: string, page: boolean) {
+  const offset = bodyOffset(source, file, page)
   return inspectMarkdownBlocks(source.slice(offset)).map((block) => ({
     blockIndex: block.path[0]!,
     path: block.path.slice(1),
@@ -77,7 +79,7 @@ export async function readBlock(
   },
 ) {
   const { file, maxBytes = 8192, cursor } = request
-  const { source } = await localSource(root, file)
+  const { source, page } = await localSource(root, file)
   if (
     ("blockIndex" in request || request.expectedSourceRevision !== undefined) &&
     request.expectedSourceRevision !== source.revision
@@ -85,7 +87,7 @@ export async function readBlock(
     throw new DocsError("DOCS_PLAN_STALE", "The inspected source revision changed.", {
       source: file,
     })
-  const offset = file.endsWith(".md") ? bodyOffset(source.text, file) : 0
+  const offset = bodyOffset(source.text, file, page)
   const range = file.endsWith(".md")
     ? locateMarkdownBlock(source.text.slice(offset), markdownPath(request))
     : locateContentJsonValue(source.text, request, file)
@@ -126,7 +128,7 @@ export async function readBlock(
   }
 }
 
-function reviewSource(source: string, request: BlockEdit) {
+function reviewSource(source: string, request: BlockEdit, page: boolean) {
   const { file, replacement } = request
   if (file.endsWith(".md")) {
     const path = markdownPath(request)
@@ -134,10 +136,10 @@ function reviewSource(source: string, request: BlockEdit) {
       throw new DocsError("DOCS_EDIT_INVALID", "The replacement must round-trip through UTF-8.", {
         source: file,
       })
-    const offset = bodyOffset(source, file)
+    const offset = bodyOffset(source, file, page)
     const reviewed = reviewMarkdownBlock(source.slice(offset), { path, replacement })
     const candidate = source.slice(0, offset) + reviewed.candidate
-    if (bodyOffset(candidate, file) !== offset)
+    if (bodyOffset(candidate, file, page) !== offset)
       throw new DocsError("DOCS_EDIT_INVALID", "A block edit must preserve page frontmatter.", {
         source: file,
       })
@@ -167,7 +169,7 @@ export async function inspectBlocks(
     expectedSourceRevision?: string
   },
 ) {
-  const { source } = await localSource(root, file)
+  const { source, page } = await localSource(root, file)
   if (
     (offset > 0 || expectedSourceRevision !== undefined) &&
     expectedSourceRevision !== source.revision
@@ -178,7 +180,7 @@ export async function inspectBlocks(
       { source: file },
     )
   const blocks = file.endsWith(".md")
-    ? markdownBlocks(source.text, file)
+    ? markdownBlocks(source.text, file, page)
     : inspectContentJsonBlocks(source.text, file)
   return {
     file,
@@ -191,7 +193,7 @@ export async function inspectBlocks(
 
 async function review(root: string, request: BlockEdit, retryRevision?: string) {
   const { file, replacement } = request
-  const { path, source, snapshot } = await localSource(root, file)
+  const { path, source, snapshot, page } = await localSource(root, file)
   if (
     ("blockIndex" in request || request.expectedSourceRevision !== undefined) &&
     request.expectedSourceRevision !== source.revision &&
@@ -200,7 +202,7 @@ async function review(root: string, request: BlockEdit, retryRevision?: string) 
     throw new DocsError("DOCS_PLAN_STALE", "The inspected source revision changed.", {
       source: file,
     })
-  const { before, candidate } = reviewSource(source.text, request)
+  const { before, candidate } = reviewSource(source.text, request, page)
   const report = {
     file,
     ...("blockIndex" in request

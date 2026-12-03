@@ -8,7 +8,7 @@ import {
 } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
-import { createRegistry, type Extension } from "@docs-sdk-dev/core/extensions"
+import { createRegistry, extensionIdentity, type Extension } from "@docs-sdk-dev/core/extensions"
 import {
   discoverProjectResources,
   type ProjectResourceDiscovery,
@@ -27,7 +27,15 @@ import type {
   CollectionDefinition,
   SourceCollectionDefinition,
 } from "@docs-sdk-dev/core/authoring"
-import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import {
+  defineContext,
+  defineDimensions,
+  outlineViews,
+  validateOutlineSetting,
+  type OutlineSetting,
+  type OutlineView,
+  type DimensionDefinitions,
+} from "@docs-sdk-dev/reader"
 import type { SourceCollection, SourceContext, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import {
   DocsError,
@@ -74,31 +82,61 @@ export function registerCollection<Data>(
     async discover(compiler: Compilation, options: Options): Promise<DiscoveredEntry[]> {
       const entries = await collection.load()
       if (!entries.length) await compiler.collection(collection, [], options)
-      return entries.map((entry) => ({
-        dimensionDeclarations: documentDimensions(
-          collection.scope,
-          entry,
-          entry.source ?? collection.source ?? collection.template.source,
-        ),
-        identity: { scope: collection.scope, id: entry.id, dimensions: entry.dimensions ?? {} },
-        slug: entry.slug,
-        entities: entry.entities,
-        async compile(compiler, options) {
-          return (await compiler.collection(collection, [entry], options))[0]!
-        },
-      }))
+      return entries.map((entry) => {
+        const resolved = compiler.entryDefaults(collection.scope, entry)
+        return {
+          dimensionDeclarations: documentDimensions(
+            collection.scope,
+            resolved,
+            resolved.source ?? collection.source ?? collection.template.source,
+          ),
+          identity: {
+            scope: collection.scope,
+            id: resolved.id,
+            dimensions: resolved.dimensions ?? {},
+          },
+          slug: resolved.slug,
+          entities: resolved.entities,
+          async compile(compiler, options) {
+            return (await compiler.collection(collection, [entry], options))[0]!
+          },
+        }
+      })
     },
     async compile(compiler: Compilation, options: Options) {
       return compiler.collection(collection, await collection.load(), options)
     },
   }
 }
+export interface ProjectResourceOrigin {
+  kind:
+    | "template"
+    | "source"
+    | "connection"
+    | "collection"
+    | "view"
+    | "component"
+    | "context"
+    | "extension"
+    | "outline"
+  id: string
+  file: string
+  extension?: string
+  restricted?: boolean
+  values?: readonly (string | number | boolean | null)[]
+}
+
 export type ProjectDefinition = Omit<
   DocsConfig,
-  "collections" | "dimensions" | "templates" | "connections"
+  "collections" | "dimensions" | "templates" | "connections" | "outlines" | "site"
 > & {
+  site?: Omit<NonNullable<DocsConfig["site"]>, "outline"> & { outline?: OutlineView }
+  outlineViews?: Readonly<Record<string, OutlineView>>
+  outlineDefault?: string
   metadataLayers?: readonly MetadataLayer[]
   connections?: ReadonlyMap<string, Connection>
+  resourceOrigins?(): readonly ProjectResourceOrigin[]
+  extensionActivations?: ReadonlyMap<string, "activation-file" | "project-declaration">
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
@@ -184,6 +222,26 @@ export function configMigration(files: ReadonlyMap<string, unknown>) {
   }
 }
 
+export function resolveOutlineSetting(
+  setting: OutlineSetting | undefined,
+  views: Readonly<Record<string, OutlineView>> | undefined,
+  source: string,
+) {
+  if (setting === undefined) return undefined
+  if (!validateOutlineSetting(setting))
+    throw new DocsError("DOCS_OUTLINE_INVALID", "Expected an outline name or policy.", {
+      source,
+      field: "outline",
+    })
+  if (typeof setting !== "string") return setting
+  if (views && Object.hasOwn(views, setting)) return views[setting]
+  if (setting === "compact" || setting === "full") return outlineViews[setting]
+  throw new DocsError("DOCS_OUTLINE_UNKNOWN", "Unknown outline view " + setting + ".", {
+    source,
+    field: "outline",
+  })
+}
+
 export async function loadConfig(
   exported: DocsConfig | DocsConfigFactory,
   entry: string | undefined,
@@ -224,6 +282,16 @@ export async function loadConfig(
     ? createRegistry({ extensions: bundles, origins, sdkVersion: await sdkVersion?.() })
     : undefined
   const extensionList = registry?.ordered ?? []
+  const activationFiles = new Set(local.extensions.map(({ value }) => value))
+  const extensionActivations = new Map(
+    bundles.map(
+      (extension) =>
+        [
+          extensionIdentity(extension),
+          activationFiles.has(extension) ? "activation-file" : "project-declaration",
+        ] as const,
+    ),
+  )
   const locate = <T>(values: readonly T[] = [], file = source): Located<T>[] =>
     values.map((value) => ({ value, file }))
   const contributions = <T>(
@@ -232,6 +300,39 @@ export async function loadConfig(
     extensionList.flatMap((extension) =>
       locate(get(extension), registry!.origins.get(extension) ?? source),
     )
+  const outlineEntries = indexResources(
+    "outline view",
+    [
+      ...locate(config.outlines),
+      ...contributions((extension) => extension.outlines),
+      ...local.outlines,
+    ],
+    ({ value, id }) => value.id ?? id,
+  )
+  for (const [id, { value, file }] of outlineEntries) {
+    const { id: _id, ...view } = value
+    if (
+      Object.hasOwn(outlineViews, id) ||
+      !validateOutlineSetting(id) ||
+      !validateOutlineSetting(view)
+    )
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "Use a distinct outline ID and a serializable view policy.",
+        { source: file, field: id },
+      )
+  }
+  const namedOutlines = Object.fromEntries(
+    [...outlineEntries].map(
+      ([
+        id,
+        {
+          value: { id: _id, ...view },
+        },
+      ]) => [id, view],
+    ),
+  )
+  const siteOutline = resolveOutlineSetting(config.site?.outline, namedOutlines, source)
   const metadataDefaults = contributions((extension) => extension.metadata)
   const metadataByDefinition = new Map(
     [...metadataDefaults, ...locate(config.metadata), ...local.metadata].map((item) => [
@@ -433,18 +534,20 @@ export async function loadConfig(
     ],
     ({ value, id }) => id ?? value.sourceId,
   )
-  const connections = new Map(
+  const connectionEntries = indexResources(
+    "connection",
     [
-      ...indexResources(
-        "connection",
-        [
-          ...local.connections,
-          ...contributions((extension) => extension.connections),
-          ...locate(config.connections),
-        ],
-        ({ value, id }) => value.id ?? id,
-      ),
-    ].map(([id, { value }]) => [id, value.id === id ? value : { ...value, id }]),
+      ...local.connections,
+      ...contributions((extension) => extension.connections),
+      ...locate(config.connections),
+    ],
+    ({ value, id }) => value.id ?? id,
+  )
+  const connections = new Map(
+    [...connectionEntries].map(([id, { value }]) => [
+      id,
+      value.id === id ? value : { ...value, id },
+    ]),
   )
   const templateEntries = indexResources(
     "template",
@@ -518,6 +621,7 @@ export async function loadConfig(
   ]
   type LinkedView = SourceViewDefinition & { id: string }
   const views: LinkedView[] = []
+  const viewEntries = new Map<string, Located<ProjectViewDefinition>>()
   const viewSources = new Map<LinkedView, string>()
   const composed: import("@docs-sdk-dev/core").PageInput[] = []
   const pageViews: import("./config.js").PageView[] = []
@@ -538,6 +642,7 @@ export async function loadConfig(
       throw new DocsError("DOCS_RESOURCE_INVALID", "Discover this view or supply its ID.", {
         source: file,
       })
+    viewEntries.set(id, { value, file })
     if (isSourceView(value)) {
       const view = { ...value, id }
       views.push(view)
@@ -767,14 +872,48 @@ export async function loadConfig(
       )
     return {
       groups,
+      owners,
       queryViews,
       queryPaths: new Map(queryViews.map((view, index) => [view, viewSources.get(views[index]!)!])),
     }
   }
+  const extensionOwners = new Map<unknown, string>()
+  for (const extension of extensionList) {
+    const key = extensionIdentity(extension)
+    for (const item of [
+      ...(extension.templates ?? []),
+      ...(extension.sources ?? []),
+      ...(extension.providers ?? []),
+      ...(extension.collections ?? []),
+      ...(extension.components ?? []),
+      ...(extension.connections ?? []),
+      ...(extension.views ?? []),
+      ...(extension.outlines ?? []),
+      ...(extension.contexts ?? []),
+    ])
+      extensionOwners.set(item, key)
+  }
+  const resourceRows = <T>(
+    kind: ProjectResourceOrigin["kind"],
+    entries: ReadonlyMap<string, Located<T>>,
+  ): ProjectResourceOrigin[] =>
+    [...entries].map(([id, { value, file }]) => ({
+      kind,
+      id,
+      file,
+      ...(extensionOwners.has(value) && { extension: extensionOwners.get(value) }),
+      ...(value &&
+        typeof value === "object" &&
+        "access" in value &&
+        value.access !== undefined && { restricted: true }),
+    }))
   let prepared:
     { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return {
     ...config,
+    site: config.site && { ...config.site, outline: siteOutline ?? undefined },
+    ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
+    ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),
@@ -806,9 +945,59 @@ export async function loadConfig(
       : (dimensions as readonly string[] | undefined),
     editions: policy,
     preferences,
-    ...(registry && { registry }),
+    ...(registry && { registry, extensionActivations }),
     components,
     componentSources,
+    resourceOrigins: () => [
+      ...resourceRows("template", templateEntries),
+      ...resourceRows("connection", connectionEntries),
+      ...resourceRows("source", sourceNames),
+      ...resourceRows("source", providers),
+      ...resourceRows("collection", prepared?.groups.owners ?? new Map()),
+      ...resourceRows("view", viewEntries),
+      ...resourceRows("outline", outlineEntries),
+      ...resourceRows("component", registeredComponents),
+      ...extensionList.map((extension): ProjectResourceOrigin => ({
+        kind: "extension",
+        id: extensionIdentity(extension),
+        file: origins.get(extension) ?? source,
+      })),
+      ...[
+        ...new Map([
+          ...contexts.flatMap(({ value, file }) =>
+            value.keys.map(
+              (key) =>
+                [
+                  key.id,
+                  {
+                    kind: "context" as const,
+                    id: key.id,
+                    file,
+                    extension: extensionOwners.get(value),
+                    values: key.values?.filter(
+                      (item): item is string | number | boolean | null =>
+                        item === null ||
+                        typeof item === "string" ||
+                        typeof item === "number" ||
+                        typeof item === "boolean",
+                    ),
+                  },
+                ] as const,
+            ),
+          ),
+          ...(config.site?.context?.keys ?? [])
+            .filter(
+              (key) =>
+                !contexts.some(({ value }) =>
+                  value.keys.some((candidate) => candidate.id === key.id),
+                ),
+            )
+            .map(
+              (key) => [key.id, { kind: "context" as const, id: key.id, file: source }] as const,
+            ),
+        ]).values(),
+      ],
+    ],
     contractRules,
     connections,
     templates: authoredTemplates,

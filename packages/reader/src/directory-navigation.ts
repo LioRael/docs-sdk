@@ -33,6 +33,7 @@ export interface NavigableDocument {
   key: string
   route: string
   title: string
+  navigationHidden?: boolean
   identity: { scope: string; id: string; dimensions: Record<string, string> }
 }
 
@@ -95,6 +96,7 @@ export function createDirectoryNavigation(documents: readonly NavigableDocument[
               editions.reduce((best, document) =>
                 shared(document) > shared(best) ? document : best,
               ))
+        if (target.navigationHidden) continue
         const scope = target.identity.scope
         let group = groups.get(scope)
         if (!group)

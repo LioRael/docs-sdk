@@ -63,7 +63,7 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
   const registry = componentRegistry([], [], "docs.config.ts", [example])
   const { compileMarkdown } = await import("../packages/core/src/markdown.ts")
   const compiled = compileMarkdown(
-    '<Example ref="button-basic" />',
+    '<Example ref="button-basic" outline="Primary button" anchor="primary-example" />',
     "guide.mdx",
     undefined,
     1,
@@ -74,6 +74,24 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
   assert.match(compiled.html, /data-docs-example="examples\/button.tsx"/)
   assert.match(compiled.markdown, /A \*\*primary\*\* button/)
   assert.deepEqual(compiled.embeddedExamples, [{ ...example.example, offset: 0 }])
+  assert.match(compiled.html, /<div id="primary-example">/)
+  assert.deepEqual(
+    compiled.outline?.map(({ anchor, kind }) => [anchor, kind]),
+    [["primary-example", "example"]],
+  )
+  const playground = compileMarkdown(
+    '<Playground ref="button-basic" outline="Try the button" anchor="try-button" />',
+    "guide.mdx",
+    undefined,
+    1,
+    undefined,
+    undefined,
+    registry,
+  )
+  assert.deepEqual(
+    playground.outline?.map(({ anchor, kind }) => [anchor, kind]),
+    [["try-button", "playground"]],
+  )
   assert.throws(
     () =>
       compileMarkdown(

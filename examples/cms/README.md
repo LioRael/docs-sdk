@@ -1,6 +1,6 @@
 # Publishing locked CMS content
 
-This project declares three independent sources. Copy the configuration for the CMS you use and set its endpoint and environment variable. Each source can also read a locally captured JSON response by pointing `file` to a tracked project input. No vendor SDK is required.
+This project declares three independent sources. The Notion extension declares the complete publication in one activation file. On a Site project, preview its recipe with `docs add notion`, then apply the review and set the snapshot path. To sync upstream data, copy the matching entry from `docs.sources.json` and set its endpoint and environment variable. Each source can also read a locally captured JSON response by pointing `file` to a tracked project input. No vendor SDK is required.
 
 | Source     | API contract and request                                                                                                                                                                          | Published record                                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

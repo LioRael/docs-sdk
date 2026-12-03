@@ -55,11 +55,11 @@ try {
     await createProject(root, { framework: host, name: "large-native" })
     await symlink(join(checkout, "node_modules"), join(root, "node_modules"), "dir")
     await writeFile(
-      join(root, "content/pages/guide/introduction.md"),
+      join(root, "content/guide/introduction.md"),
       "# Introduction\n\nInstall the package.\n\n## Install\n\n```sh\nnpm install example\n```\n",
     )
     for (let index = 0; index < pages - 2; index++) {
-      const directory = join(root, "content/pages/guide", "part-" + Math.floor(index / 100))
+      const directory = join(root, "content/guide", "part-" + Math.floor(index / 100))
       if (index % 100 === 0) await mkdir(directory, { recursive: true })
       await writeFile(
         join(directory, "page-" + index + ".md"),

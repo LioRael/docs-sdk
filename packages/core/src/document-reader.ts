@@ -41,10 +41,14 @@ export function sectionMarkdown(section: Section) {
     ].join("\n\n") + "\n"
   )
 }
+export function documentMarkdownTitle(document: Document) {
+  return `# ${heading(document.title)}`
+}
+
 export function documentMarkdown(document: Document) {
   return (
     [
-      `# ${heading(document.title)}`,
+      documentMarkdownTitle(document),
       ...document.sections.map((section) => sectionMarkdown(section).trimEnd()),
     ].join("\n\n") + "\n"
   )

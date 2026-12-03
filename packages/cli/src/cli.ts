@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { text as readText } from "node:stream/consumers"
 import { resolve } from "node:path"
-import type { OperationEffect } from "@docs-sdk-dev/core"
+import type { OperationEffect, OperationRequest } from "@docs-sdk-dev/core"
 import { commands, help, parseCommand, usage, utilityCommands } from "./commands.js"
 import {
   formatDiagnostics,
@@ -75,7 +75,10 @@ try {
       "Usage:\n" +
         variants
           .map((item) => ["  docs " + command, item.arguments].filter(Boolean).join(" "))
-          .join("\n"),
+          .join("\n") +
+        (command === "typegen"
+          ? "\n  docs typegen [publication-dir [--pin <inventory-sha256>]]"
+          : ""),
     )
   } else if (command === "guide") {
     const guide = args.includes("--advanced")
@@ -97,7 +100,7 @@ try {
     )
     console.log(JSON.stringify(result, null, 2))
     if (result.status === "fail") process.exitCode = 1
-  } else if (command === "typegen") {
+  } else if (command === "typegen" && !args.includes("--project")) {
     const [directory, flag, pin] = args
     if (
       args.length > 3 ||
@@ -222,21 +225,148 @@ try {
   } else {
     const allowProjectCode = !args.includes("--no-project-code")
     const gapReport = command === "context" && args.includes("--gap-report")
-    const request = parseCommand(
+    const parsed = parseCommand(
       command,
       args.filter((arg) => arg !== "--no-project-code" && !(gapReport && arg === "--gap-report")),
     )
-    if (!request) throw new Error(usage)
+    if (!parsed) throw new Error(usage)
+    let request: OperationRequest = parsed
     const { execute } = await import("./operations.js")
-    const response = await runCancellable(request.operation, (signal) =>
+    let response = await runCancellable(request.operation, (signal) =>
       execute(root, request, undefined, allowProjectCode, undefined, signal),
     )
+    if (
+      command === "add" &&
+      !args.includes("--package") &&
+      !args.includes("--registry") &&
+      request.operation.startsWith("registry.") &&
+      request.operation !== "registry.list" &&
+      (request.input as { package?: string }).package === "@docs-sdk-dev/core" &&
+      response.status !== "ok" &&
+      response.diagnostics.some(
+        ({ code, message }) =>
+          code === "DOCS_REGISTRY_RESOURCE" && message === "Unknown registry entry.",
+      )
+    ) {
+      request = {
+        ...request,
+        input: { ...(request.input as object), package: "@docs-sdk-dev/site" },
+      }
+      response = await execute(root, request, undefined, allowProjectCode)
+    }
+    const interactive = format === "text" && process.stdin.isTTY && process.stdout.isTTY
+    if (
+      command === "add" &&
+      request.operation === "registry.list" &&
+      interactive &&
+      response.status === "ok"
+    ) {
+      type Catalog = { package: string; entries: { name: string; kind: string }[] }
+      const primary = response.result as Catalog
+      const choices = primary.entries.map((item) => ({
+        ...item,
+        location: request.input as object,
+      }))
+      if (!args.length) {
+        const site = await execute(root, {
+          operation: "registry.list",
+          input: { package: "@docs-sdk-dev/site" },
+        })
+        if (site.status === "ok")
+          for (const item of (site.result as Catalog).entries)
+            choices.push({ ...item, location: { package: "@docs-sdk-dev/site" } })
+      }
+      if (choices.length) {
+        const handle = (await import("node:readline/promises")).createInterface({
+          input: process.stdin,
+          output: process.stderr,
+        })
+        let choice
+        try {
+          for (const [index, { name, kind }] of choices.entries())
+            console.log(index + 1 + ". " + name + " (" + kind + ")")
+          const answer = (await handle.question("Choose a resource (Enter cancels): ")).trim()
+          if (!answer) process.exit(0)
+          choice = choices[Number(answer) - 1]
+          if (!/^\d+$/.test(answer) || !choice) throw new Error("Choose a listed resource number.")
+        } finally {
+          handle.close()
+        }
+        request = {
+          operation: "registry.preview",
+          input: { ...choice.location, name: choice.name },
+        }
+        response = await execute(root, request, undefined, allowProjectCode)
+      }
+    }
+    if (
+      response.status !== "ok" &&
+      command === "inspect" &&
+      args[0] !== "template" &&
+      request.operation === "template.inspect" &&
+      response.diagnostics.some(({ code }) => code === "DOCS_TEMPLATE_UNKNOWN")
+    ) {
+      const { binding, ...query } = request.input as { binding: string; expectedSnapshot?: string }
+      response = await execute(
+        root,
+        { operation: "docs.explain", input: { ...query, target: binding } },
+        undefined,
+        allowProjectCode,
+      )
+    }
+    const reviewable =
+      response.status === "ok" &&
+      request.operation.endsWith(".preview") &&
+      ["new", "move", "rename", "fix", "add", "upgrade"].includes(command ?? "") &&
+      response.result &&
+      typeof response.result === "object"
+        ? (response.result as {
+            review?: string
+            findings?: unknown[]
+            repairs?: Array<{ review: string }>
+          })
+        : undefined
+    const review =
+      reviewable?.review ??
+      (reviewable?.repairs?.length === 1 ? reviewable.repairs[0]!.review : undefined)
+    if (review && !reviewable?.findings?.length && interactive) {
+      const handle = (await import("node:readline/promises")).createInterface({
+        input: process.stdin,
+        output: process.stderr,
+      })
+      try {
+        const preview = response.status === "ok" ? response.result : undefined
+        process.stdout.write(
+          formatResult(command, preview, root, style) ?? JSON.stringify(preview, null, 2) + "\n",
+        )
+        if (/^y(?:es)?$/i.test(await handle.question("Apply this reviewed change? [y/N] "))) {
+          response = await execute(
+            root,
+            {
+              operation: request.operation.replace(/\.preview$/, ".apply"),
+              input: { ...(request.input as object), review },
+            },
+            undefined,
+            allowProjectCode,
+          )
+        } else process.exit(0)
+      } finally {
+        handle.close()
+      }
+    }
     if (response.status !== "ok") {
       printDiagnostics(response.diagnostics)
       process.exitCode = 1
     } else {
       if (failed(response.result)) process.exitCode = 1
-      if (gapReport) {
+      if (request.operation === "docs.project-types") {
+        if (
+          rawArgs.includes("--json") ||
+          (rawArgs[rawArgs.indexOf("--format") + 1] === "json" && rawArgs.includes("--format"))
+        )
+          console.log(JSON.stringify(response.result, null, 2))
+        else process.stdout.write((response.result as { declarations: string }).declarations)
+      } else if (gapReport) {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
       } else if (

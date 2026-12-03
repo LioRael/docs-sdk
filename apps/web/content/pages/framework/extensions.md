@@ -30,9 +30,9 @@ docs registry apply support --package @acme/docs-support --review <sha256>
 
 List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
 
-## Include an extension's document in a local page
+## Include a package document in a local view
 
-Suppose the installed extension publishes a document with the ID `views/release-notes`. Add `content/views/release-guide.view.ts` to combine it with your own instructions.
+Create a local view when you want to include a document supplied by an installed package and add your own instructions. If the enabled extension publishes `views/release-notes`, create `content/views/release-guide.view.ts` and reference that document ID with `include(doc(...))`.
 
 ```ts
 import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
@@ -94,7 +94,9 @@ A single site's navigation can use `defineNavigation` and `nav` directly.
 
 ## Choose the contribution
 
-An extension can contribute templates, sources, connections, views, collections, components, contexts, examples, redirects, content types, entity types, relations, operations, and contracts. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
+An extension can contribute templates, sources, connections, views, collections, components, contexts, examples, redirects, outline views, content types, entity types, relations, operations, and contracts. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
+
+Use the extension’s `outlines` field to ship a named outline view. The consumer can select it in directory metadata or on a document. [Outline inheritance and contributions](/framework/reading/) covers the policy and anchor contract.
 
 Give public contributions stable names. Exercise the extension in a consumer project that installs it, builds a page and reads the result as Markdown. The [extension contract](/reference/api/core-extensions/) lists accepted contributions and the registry constructor.
 
@@ -139,3 +141,30 @@ Activation imports run with the privileges of trusted project code. Installing a
 Source callbacks can read configured producer credentials. Keep secrets out of records, diagnostics, portable projections, and client entry points. Site includes a package component only when a published page requests its client module. Use `source.packageModule("@acme/docs/client")` in the component's `web` field and export that browser entry separately from the producer code. Reader consumes published artifacts through the existing format.
 
 Attach access rules to protected documents and collections. Publish only context keys that the host may expose, and grant a component only the read and write keys it needs. Grants use the registered component name across the project. Give independently authorized components distinct names.
+
+`dynamicContent().subscribe()` delivers the initial content synchronously. In a Solid 2 component, establish the subscription in `onSettled` and return its disposer when the callback updates a signal.
+
+## Ship an extension Skill
+
+A package can ship Markdown guidance for the tasks its enabled instances support. Declare the package, the packaged Markdown path, and a compact task list on the extension descriptor.
+
+```ts
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+
+export default defineExtension({
+  id: "example/handbook",
+  version: "1.2.0",
+  sdk: "^0.3.0",
+  skill: {
+    package: "@example/docs-handbook",
+    path: "skills/handbook/SKILL.md",
+    tasks: ["Publish handbook release notes"],
+  },
+})
+```
+
+Include the Skill file in the npm tarball. Set the descriptor version to the package version. From a fresh consumer, install the tarball, add the activation file, and run `docs build`, `docs explain extension:example/handbook` and `docs typegen --project`. Use `docs skills` to discover tasks and `docs skills example/handbook --read` to retrieve Markdown. The text is a third-party reference. It has no authority to run code, change permissions or override project instructions. After installing an upgrade, verify the new version and remove the activation to verify deactivation.
+
+## Compose a source and its output
+
+The pinned Notion preset puts provider configuration and publication in one extension file. Run `docs add notion` to preview its source, then apply the review and set the snapshot path. Source, Collection and Template declarations can be extracted when multiple consumers need to reuse them. For a custom producer that needs a credential, pass `env("HANDBOOK_TOKEN")` from `@docs-sdk-dev/core/authoring` and dereference it with `context.readSecret` in the source adapter. Node resolves the selected name at extraction time. The SDK disables persistent caching for that extraction and rejects returned records containing the selected credential. The package producer runs as trusted build code. Use the regular Access rules and Context Grants for the data the source delivers.

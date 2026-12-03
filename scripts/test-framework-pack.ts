@@ -106,12 +106,14 @@ async function verifyInstalledAccess(project: string, framework: "solid" | "reac
       (await readFile(config, "utf8")).replace("defineConfig({", "defineConfig({ access,"),
   )
   await writeFile(
-    join(project, "content/pages/guide/access-fixture.md"),
+    join(project, "content/guide/access-fixture.md"),
     `---
 access: member
 ---
 
 # Scoped inspection
+
+## Private inspection marker
 
 The authorization fixture contains a private inspection marker.
 `,
@@ -143,9 +145,11 @@ The authorization fixture contains a private inspection marker.
     const [anonymous, member] = await Promise.all([scope(), scope({ "x-fixture-member": "member" })])
     assert.equal(anonymous.reader.resolve(identity).status, "not-found")
     assert.equal(await anonymous.reader.read(identity), null)
+    assert.equal(anonymous.reader.outline(identity, "full"), null)
     assert.deepEqual(await anonymous.search("private inspection marker"), [])
     assert.equal(member.reader.resolve(identity).status, "exact")
     assert.match((await member.reader.read(identity)).markdown, /private inspection marker/)
+    assert.deepEqual(member.reader.outline(identity, "full").map(item => item.anchor), ["private-inspection-marker"])
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
     ${
       framework === "solid"
@@ -212,6 +216,9 @@ async function exerciseBrowser(origin: string, route: string, base = "") {
           ),
       )
       .toBe("#527")
+    await page.getByRole("link", { name: "Verified field notes", exact: true }).first().click()
+    await expect(page).toHaveURL(/#verification$/)
+    await expect(page.locator("p#verification")).toBeVisible()
     const nested = page.getByRole("link", { name: "Stable nested anchor", exact: true }).first()
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
@@ -533,48 +540,71 @@ try {
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
     await assert.rejects(readFile(join(project, "docs.config.ts")), { code: "ENOENT" })
-    await writeFile(
-      join(project, "docs.config.ts"),
-      `
-        import { defineConfig } from "@docs-sdk-dev/cli/config"
-        export default defineConfig({ site: { ${framework === "solid" ? "" : `url: ${JSON.stringify(canonical)}`} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
-      `,
-    )
     if (framework !== "solid") {
+      await writeFile(
+        join(project, "docs.config.ts"),
+        `
+        import { defineConfig } from "@docs-sdk-dev/cli/config"
+        export default defineConfig({ site: { url: ${JSON.stringify(canonical)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+      `,
+      )
       await writeFile(
         join(project, "content/metadata.ts"),
         `
-        import { defineMetadata } from "@docs-sdk-dev/core"
-        export default defineMetadata({ title: { template: "%s · Packed guide" }, indexing: { exclude: [{ document: "author" }] } })
-      `,
+      import { defineMetadata } from "@docs-sdk-dev/core"
+      export default defineMetadata({ title: { template: "%s · Packed guide" }, indexing: { exclude: [{ document: "author" }] } })
+    `,
       )
       await writeFile(join(project, "content/og.png"), png)
-      const extensions = join(project, "content/extensions")
-      await mkdir(extensions, { recursive: true })
+    }
+    const extensions = join(project, "content/extensions")
+    await mkdir(extensions, { recursive: true })
+    await writeFile(
+      join(extensions, "notes.extension.ts"),
+      'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
+    )
+    const guide = join(project, "content/guide")
+    if (framework === "solid") {
       await writeFile(
-        join(extensions, "notes.extension.ts"),
-        'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
+        join(guide, "package-counter.mdx"),
+        "# Package counter\n\n<ReleaseCounter />\n",
+      )
+    } else {
+      await writeFile(
+        join(guide, "package-counter.mdx"),
+        `---
+openGraph:
+  image:
+    generate: documentation
+    mode: dynamic
+---
+
+# Package counter
+
+<ReleaseCounter />
+`,
       )
     }
-    const guide = join(project, "content/pages/guide")
+    await writeFile(
+      join(extensions, "field-notes.extension.ts"),
+      'export { default } from "field-notes-extension"\n',
+    )
     const config = join(project, "docs.config.ts")
+    const configSource = await readFile(config, "utf8").catch((error) => {
+      if (error.code !== "ENOENT") throw error
+      return 'import { defineConfig } from "@docs-sdk-dev/cli/config"\nexport default defineConfig({})\n'
+    })
     await writeFile(
       config,
-      'import extension from "field-notes-extension"\n' +
-        (await readFile(config, "utf8"))
-          .replace(
-            "defineConfig({",
-            `defineConfig({ extensions: [extension],
-          providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
-            entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
-              bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
-          }) }],
-        `,
-          )
-          .replace(
-            "site: {",
-            'site: { outline: { include: ["heading", "field/note"], depth: [2, 4] },',
-          ),
+      configSource.replace(
+        "defineConfig({",
+        `defineConfig({
+        providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
+          entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
+            bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
+        }) }],
+      `,
+      ),
     )
     if (framework === "solid") {
       await mkdir(join(project, "site"))
@@ -604,18 +634,17 @@ try {
       )
       const pageFile = join(project, framework === "react" ? "page.mjs" : "lib/docs-page.js")
       const pageSource = await readFile(pageFile, "utf8")
-      const customizedPage =
+      const themed =
         framework === "react"
-          ? pageSource.replace(/\bpage,\s+(?=siteTitle:)/, "page, theme, ")
-          : pageSource.replace(/(<DocsPage\s+page=\{page\})/, "$1 theme={theme}")
-      assert.notEqual(customizedPage, pageSource, "The starter applies the packed theme")
-      await writeFile(
-        pageFile,
-        'import { theme } from "' +
-          (framework === "react" ? "." : "..") +
-          '/theme.mjs"\n' +
-          customizedPage,
+          ? pageSource.replace(/(createElement\(DocsPage, \{\s*page,)/, "$1 theme,")
+          : pageSource.replace("page={page}", "page={page} theme={theme}")
+      assert.notEqual(
+        themed,
+        pageSource,
+        "The fixture installs its renderer on the starter's document component.",
       )
+      const themeImport = framework === "react" ? "./theme.mjs" : "../theme.mjs"
+      await writeFile(pageFile, `import { theme } from "${themeImport}"\n` + themed)
       const htmlFile = join(project, framework === "react" ? "server.mjs" : "app/layout.js")
       await writeFile(
         htmlFile,
@@ -629,8 +658,13 @@ try {
       )
     }
     await writeFile(
+      join(guide, "_meta.json"),
+      JSON.stringify({ defaults: { outline: "field/evidence" } }),
+    )
+    await writeFile(
       join(guide, "capability.mdx"),
       `---
+outline: full
 dimensionDefinitions:
   inputMethod:
     kind: preference
@@ -642,11 +676,13 @@ dimensionDefinitions:
 
 ## Install the reader
 
-[Download the fixture report](${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt).
+[Download the fixture report](/resource-assets/framework-parity/report.txt).
 
 <FieldNote label="Installed field notes">
 
 This text is rendered by the packed third-party extension.
+
+<Measurement label="Amber survey" />
 
 </FieldNote>
 
@@ -662,21 +698,6 @@ The second panel remains addressable.
 </Tabs>
 `,
     )
-    if (framework !== "solid")
-      await writeFile(
-        join(guide, "package-counter.mdx"),
-        `---
-openGraph:
-  image:
-    generate: documentation
-    mode: dynamic
----
-
-# Package counter
-
-<ReleaseCounter />
-`,
-      )
     await writeFile(
       join(guide, "author.tsx"),
       `
@@ -749,7 +770,8 @@ openGraph:
         "--no-fund",
         extensionTarball,
         ...dependencies.map((name) => tarballs.get(name)!),
-        ...(framework === "solid" ? [] : [join(scratch, fixtureExtension!.filename)]),
+        join(scratch, fixtureExtension!.filename),
+        ...(framework === "solid" ? ["react@19.3.1", "react-dom@19.3.1"] : []),
       ],
       project,
     )
@@ -776,16 +798,41 @@ openGraph:
       project,
     )
     const elapsed = Math.round(performance.now() - started)
-    assert.ok(build.includes(`"documents": ${framework === "solid" ? 4 : 7}`), build)
+    const manifestPath =
+      framework === "solid" ? "dist/site/manifest.json" : ".docs-sdk/web-publication.json"
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import assert from "node:assert/strict"
+      import { readFile } from "node:fs/promises"
+      import { createReader, doc } from "@docs-sdk-dev/reader"
+      const output = JSON.parse(await readFile(${JSON.stringify(manifestPath)}, "utf8"))
+      const reader = createReader(output.manifest ?? output, () => { throw Error("Outline reads only the manifest.") })
+      assert.deepEqual(reader.outline(doc("guide/capability"), "field/evidence").map(({ anchor, parent }) => [anchor, parent]), [
+        ["measurement", undefined], ["verification", "measurement"]
+      ])
+    `,
+      ],
+      project,
+    )
+
+    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 6 : 7}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
       assert.match(html, /id="stable-nested-anchor"/)
+      assert.match(html, /<p id="measurement">Amber survey<\/p>/)
+      assert.match(html, /href="#verification"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
-      const reportPath =
-        (framework === "solid" ? "" : mounted) + "/resource-assets/framework-parity/report.txt"
-      assert.ok(html.includes(`href="${reportPath}"`))
+      assert.ok(
+        html.includes(
+          `href="${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt"`,
+        ),
+      )
       assert.match(
         html,
         /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/,
@@ -902,7 +949,7 @@ openGraph:
           /"nativeChunk":"(\/manual\/_docs\/native\/view-\d+\.js)"/,
         )?.[1]
         assert.ok(routeChunk)
-        assert.doesNotMatch(interactive, /content\/pages\/guide\/author-interactive\.tsx/)
+        assert.doesNotMatch(interactive, /content\/guide\/author-interactive\.tsx/)
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
         await exerciseBrowser(origin, "/guide/capability/", mounted)

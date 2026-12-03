@@ -185,6 +185,10 @@ test("the host registry is a complete, discoverable contract", () => {
   assert.deepEqual(
     described.filter((operation) => operation.effect === "write").map((operation) => operation.id),
     [
+      "content.refactor.apply",
+      "content.refactor.revert",
+      "content.new.apply",
+      "content.fix.apply",
       "content.scaffold.apply",
       "registry.source.apply",
       "registry.apply",

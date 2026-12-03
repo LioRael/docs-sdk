@@ -1,8 +1,10 @@
 import {
   createAnchorNavigationBehavior,
+  documentAnchorId,
   findSurfaceAnchor,
   fragmentAnchor,
   isPrimaryNavigation,
+  readingScrollRoot,
 } from "./anchor-navigation.js"
 
 /** Observe one host surface, sharing one frame and one listener across all its TOC copies. */
@@ -13,6 +15,7 @@ export function createScrollSpyBehavior(options: {
   target?(anchor: string): Element | null
   signal?: AbortSignal
   observeChanges?: boolean
+  onRefresh?(): void
   onChange?(anchor: string | undefined): void
 }) {
   const { surface, scrollRoot } = options
@@ -31,7 +34,12 @@ export function createScrollSpyBehavior(options: {
       : win.innerHeight / 4
     const current = ordered.findLast((target) => {
       const rect = target.getBoundingClientRect()
-      return rect.top <= cutoff && rect.height > 0 && target.checkVisibility?.() !== false
+      return (
+        rect.top <= cutoff &&
+        rect.height > 0 &&
+        !target.closest("[inert], [aria-hidden='true']") &&
+        target.checkVisibility?.({ visibilityProperty: true }) !== false
+      )
     })
     if (current === active && (current || activeAnchor === undefined)) return
     active = current
@@ -64,7 +72,7 @@ export function createScrollSpyBehavior(options: {
       return [
         {
           link,
-          anchor,
+          anchor: link.dataset.docsOutlineAnchor ?? anchor,
           target: target.matches("section")
             ? (target.querySelector(":scope > h2") ?? target)
             : target,
@@ -79,6 +87,7 @@ export function createScrollSpyBehavior(options: {
       activeAnchor = undefined
       options.onChange?.(undefined)
     }
+    options.onRefresh?.()
     schedule()
   }
   // Switching tabs or opening a disclosure changes heading visibility without moving the scroll root.
@@ -92,12 +101,20 @@ export function createScrollSpyBehavior(options: {
       )
     )
       refresh()
-    else schedule()
+    else {
+      options.onRefresh?.()
+      schedule()
+    }
   })
   const resize = win.ResizeObserver && new win.ResizeObserver(schedule)
   function destroy() {
     if (signal.aborted) return
     controller.abort()
+    for (const { link } of entries) link.removeAttribute("aria-current")
+    entries = []
+    ordered = []
+    active = undefined
+    activeAnchor = undefined
     observer.disconnect()
     resize?.disconnect()
     win.cancelAnimationFrame(frame)
@@ -108,7 +125,7 @@ export function createScrollSpyBehavior(options: {
     observer.observe(surface, {
       attributes: true,
       attributeFilter: options.observeChanges
-        ? ["hidden", "open", "id", "href"]
+        ? ["hidden", "open", "id", "href", "style", "class", "aria-hidden", "inert"]
         : ["hidden", "open"],
       childList: !!options.observeChanges,
       subtree: true,
@@ -134,38 +151,75 @@ type DocumentOutlineOptions = {
   navigated?(anchor: string): void
 }
 
+/** Bind behavior to the closest document surface, including an embedded document. */
+export function createOutlineBehavior(
+  element: HTMLElement,
+  options: Omit<DocumentOutlineOptions, "signal"> & { signal?: AbortSignal } = {},
+) {
+  const signal = options.signal ?? new element.ownerDocument.defaultView!.AbortController().signal
+  const surface = element.closest<HTMLElement>(pageSelector) ?? element
+  return mountDocumentOutline(surface, { ...options, signal })
+}
+
 function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptions) {
   const { scrollRoot, signal } = options
   const root = scrollRoot && surface.contains(scrollRoot) ? scrollRoot : surface
+  const owner = surface.closest(pageSelector)
+  const owns = (element: Element) => element.closest(pageSelector) === owner
   const target = (anchor: string) => {
-    const first = findSurfaceAnchor(root, anchor)
-    if (!first || first.closest(pageSelector) === surface) return first
-    const css = surface.ownerDocument.defaultView?.CSS
-    return css
-      ? (Array.from(root.querySelectorAll<HTMLElement>("#" + css.escape(anchor))).find(
-          (element) => element.closest(pageSelector) === surface,
-        ) ?? null)
-      : null
+    const css = surface.ownerDocument.defaultView!.CSS
+    const selector = "#" + css.escape(anchor)
+    const matches = Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(owns)
+    if (root.matches(selector) && owns(root)) matches.unshift(root)
+    return matches.length === 1 ? matches[0]! : null
   }
   const anchors = createAnchorNavigationBehavior({
     surface,
     scrollRoot,
     target,
-    navigated: options.navigated,
+    navigated(anchor) {
+      const prefix = surface.dataset.docsAnchorPrefix
+      const scopedPrefix = prefix && documentAnchorId("", prefix)
+      options.navigated?.(
+        scopedPrefix && anchor.startsWith(scopedPrefix)
+          ? anchor.slice(scopedPrefix.length)
+          : anchor,
+      )
+    },
   })
+  const win = surface.ownerDocument.defaultView!
+  let handlingClick = false
+  let pending = fragmentAnchor(win.location.hash)
+  if (pending && !scrollRoot && target(pending)) pending = undefined
+  function restoreFragment() {
+    if (!pending) return
+    const element = target(pending)
+    if (!element || surface.ownerDocument.getElementById(pending) !== element) return
+    if (!element.getClientRects().length) return
+    anchors.open(pending)
+    pending = undefined
+  }
+  win.addEventListener(
+    "hashchange",
+    () => {
+      if (handlingClick) return
+      pending = fragmentAnchor(win.location.hash)
+      if (pending && !scrollRoot && target(pending)) pending = undefined
+      restoreFragment()
+    },
+    { signal },
+  )
   const spy = createScrollSpyBehavior({
     surface,
     scrollRoot,
     target,
     signal,
     observeChanges: true,
+    onRefresh: restoreFragment,
     onChange: options.onChange,
     links: () =>
-      Array.from(surface.querySelectorAll<HTMLAnchorElement>(outlineLinkSelector)).filter(
-        (link) => link.closest(pageSelector) === surface,
-      ),
+      Array.from(surface.querySelectorAll<HTMLAnchorElement>(outlineLinkSelector)).filter(owns),
   })
-  const win = surface.ownerDocument.defaultView!
   surface.addEventListener(
     "click",
     (event) => {
@@ -178,16 +232,77 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
       const link = event.target.closest<HTMLAnchorElement>(outlineLinkSelector)
       if (
         !link ||
-        link.closest(pageSelector) !== surface ||
+        !owns(link) ||
         link.hasAttribute("download") ||
         (link.target && link.target !== "_self")
       )
         return
-      if (anchors.openLocalFragment(link.hash)) event.preventDefault()
+      const id = fragmentAnchor(link.hash)
+      if (!id) return
+      const element = target(id)
+      if (!element) {
+        event.preventDefault()
+        return
+      }
+      if (!element.getClientRects().length) pending = id
+      handlingClick = true
+      try {
+        if (anchors.openLocalFragment(link.hash)) event.preventDefault()
+      } finally {
+        handlingClick = false
+      }
     },
     { signal },
   )
-  return { ...spy, open: anchors.open }
+  return {
+    ...spy,
+    open: (anchor: string, intent?: Parameters<typeof anchors.open>[1]) =>
+      anchors.open(documentAnchorId(anchor, surface.dataset.docsAnchorPrefix), intent),
+  }
+}
+
+function observeDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptions) {
+  if (options.scrollRoot) return bindDocumentOutline(surface, options)
+  const win = surface.ownerDocument.defaultView!
+  let root: HTMLElement | undefined
+  let lifetime: AbortController | undefined
+  let binding: ReturnType<typeof bindDocumentOutline>
+  function refresh() {
+    const selected = readingScrollRoot(surface)
+    if (lifetime && selected === root) return
+    const previous = binding?.current()
+    root = selected
+    lifetime?.abort()
+    lifetime = new win.AbortController()
+    binding = bindDocumentOutline(surface, {
+      ...options,
+      scrollRoot: root,
+      signal: lifetime.signal,
+    })
+    if (previous !== undefined) options.onChange?.(undefined)
+  }
+  const observer = new win.MutationObserver(refresh)
+  observer.observe(surface, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-docs-scroll-root"],
+  })
+  const destroy = () => {
+    observer.disconnect()
+    lifetime?.abort()
+  }
+  options.signal.addEventListener("abort", destroy, { once: true })
+  refresh()
+  return {
+    current: () => binding.current(),
+    open: (...args: Parameters<typeof binding.open>) => binding.open(...args),
+    refresh: () => {
+      refresh()
+      binding.refresh()
+    },
+    destroy,
+  }
 }
 
 type SharedOutline = {
@@ -207,7 +322,7 @@ export function mountDocumentOutline(surface: HTMLElement, options: DocumentOutl
   if (!shared) {
     const owner = new surface.ownerDocument.defaultView!.AbortController()
     const listeners = new Set<DocumentOutlineOptions>()
-    const binding = bindDocumentOutline(surface, {
+    const binding = observeDocumentOutline(surface, {
       scrollRoot,
       signal: owner.signal,
       onChange: (anchor) => {
@@ -231,5 +346,13 @@ export function mountDocumentOutline(surface: HTMLElement, options: DocumentOutl
     owner.abort()
   }
   signal.addEventListener("abort", destroy, { once: true })
-  return { ...binding, destroy }
+  return {
+    current: () => (listeners.has(lease) ? binding.current() : undefined),
+    open: (...args: Parameters<typeof binding.open>) =>
+      listeners.has(lease) && binding.open(...args),
+    refresh: () => {
+      if (listeners.has(lease)) binding.refresh()
+    },
+    destroy,
+  }
 }

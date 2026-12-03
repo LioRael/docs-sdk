@@ -266,11 +266,11 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
       maxBytes: 65536,
     })
     assert.equal(projected.nextCursor, undefined)
-    const member = resolve(fixture, "content/notes/new-member.md")
+    const member = resolve(fixture, "content/_notes/new-member.md")
     await writeFile(member, "Added after planning.")
     await assert.rejects(apply(fixture, proposed.planId), {
       code: "DOCS_PLAN_STALE",
-      location: { source: "content/notes/new-member.md" },
+      location: { source: "content/_notes/new-member.md" },
     })
     await rm(member)
     const calls = await Promise.allSettled([

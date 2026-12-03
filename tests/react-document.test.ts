@@ -91,3 +91,56 @@ test("Reader-bound server markup calls the fallback for an unpublished document"
   )
   assert.equal(html, "<p>not-found</p>")
 })
+
+test("server Reader parts emit grouped links and exact targets in the no-JavaScript markup", async () => {
+  const { renderToReadableStream } = await import("react-dom/server")
+  const body = "## Commands\n\n### Install package\n\nnpm install example\n"
+  const markdown = "# Install\n\n" + body
+  const headingStart = body.indexOf("### ")
+  const runtime = createDocsRuntime(
+    {
+      schemaVersion: 1,
+      buildRevision: "fixture",
+      documents: [
+        {
+          ...page,
+          sections: [
+            {
+              ...page.sections[0]!,
+              documentOffset: markdown.indexOf("## "),
+              headings: [{ id: "package", text: "Install package", depth: 3 }],
+              headingRanges: [[headingStart, body.length]],
+            },
+          ],
+        },
+      ],
+    },
+    async () => markdown,
+  )
+  const view = (prefix: string) =>
+    createElement(Document.Root, {
+      key: prefix,
+      identity,
+      runtime,
+      children: (reader) => [
+        createElement(Document.Outline, {
+          key: "outline",
+          reader,
+          anchorPrefix: prefix,
+          view: { group: () => "Setup" },
+        }),
+        createElement(Document.Content, { key: "body", reader, anchorPrefix: prefix }),
+      ],
+    })
+  const stream = await renderToReadableStream(
+    createElement("main", null, view("left"), view("right")),
+  )
+  await stream.allReady
+  const html = await new Response(stream).text()
+  assert.match(html, /<span>Setup<\/span><ol>/)
+  for (const prefix of ["left", "right"]) {
+    assert.match(html, new RegExp(`href="#${prefix}%3Apackage"`))
+    assert.match(html, new RegExp(`id="${prefix}:package"`))
+  }
+  assert.doesNotMatch(html, /<script/)
+})

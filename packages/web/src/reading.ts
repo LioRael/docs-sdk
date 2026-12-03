@@ -1,3 +1,5 @@
+import { readingScrollRoot } from "./anchor-navigation.js"
+export { readingScrollRoot } from "./anchor-navigation.js"
 import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/core/reader"
 import type { Context } from "@docs-sdk-dev/core"
 
@@ -37,15 +39,6 @@ export function readingProgressValue(value?: number | null) {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.max(0, Math.min(100, value))
     : null
-}
-
-export function readingScrollRoot(surface: HTMLElement) {
-  return (
-    surface.closest<HTMLElement>("[data-docs-scroll-root]") ??
-    Array.from(surface.querySelectorAll<HTMLElement>("[data-docs-scroll-root]")).find(
-      (root) => root.closest("[data-docs-page]") === surface,
-    )
-  )
 }
 
 function readingArticle(marker: HTMLElement) {
@@ -123,14 +116,24 @@ export function observeDocumentReadingProgress(
   function refresh() {
     const article = options.article?.() ?? readingArticle(marker)
     const viewport = options.viewport?.() ?? (surface ? readingScrollRoot(surface) : undefined)
-    if (!article || (current?.article === article && current.viewport === viewport)) return
+    if (current && current.article === article && current.viewport === viewport) return
+    if (!article) {
+      current?.lifetime.abort()
+      current = undefined
+      return
+    }
     current?.lifetime.abort()
     const lifetime = new win!.AbortController()
     current = { article, viewport, lifetime }
     observeReadingProgress(article, notify, { signal: lifetime.signal, viewport })
   }
   const observer = new win.MutationObserver(refresh)
-  observer.observe(surface ?? marker, { childList: true, subtree: true })
+  observer.observe(surface ?? marker, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-docs-scroll-root", "data-docs-reading-content"],
+  })
   options.signal.addEventListener(
     "abort",
     () => {
@@ -140,4 +143,20 @@ export function observeDocumentReadingProgress(
     { once: true },
   )
   refresh()
+}
+
+/** Observe reading progress for the document containing this element. */
+export function createReadingProgressBehavior(
+  element: HTMLElement,
+  notify: (percent: number) => void,
+  options: Omit<Parameters<typeof observeDocumentReadingProgress>[2], "signal"> & {
+    signal?: AbortSignal
+  } = {},
+) {
+  const lifetime = new element.ownerDocument.defaultView!.AbortController()
+  observeDocumentReadingProgress(element, notify, {
+    ...options,
+    signal: options.signal ? AbortSignal.any([options.signal, lifetime.signal]) : lifetime.signal,
+  })
+  return { destroy: () => lifetime.abort() }
 }

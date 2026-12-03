@@ -24,7 +24,7 @@
       },
       "expect": {
         "section": "section:components/disclosure#props",
-        "source": "content/notes/disclosure-fr.md"
+        "source": "content/_notes/disclosure-fr.md"
       }
     },
     {

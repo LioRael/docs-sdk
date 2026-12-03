@@ -1,3 +1,4 @@
+import { portableOutlineList } from "./portable-document.js"
 import { createElement, Fragment, type ComponentProps, type ReactNode } from "react"
 import {
   editionParts,
@@ -177,18 +178,25 @@ export function TableOfContents({
   rail?: boolean
 }) {
   if (!items.length) return null
-  const contents = rail
-    ? outlineNav(label, createElement("p", null, label), items.map(outlineLink))
-    : outlineNav(
-        label,
-        createElement(
-          "ul",
-          null,
-          items.map((item) =>
-            createElement("li", { key: item.anchor, "data-level": item.level }, outlineLink(item)),
+  const grouped = items.some((entry) => "group" in entry && entry.group)
+  const contents = grouped
+    ? outlineNav(label, rail && createElement("p", null, label), portableOutlineList(items))
+    : rail
+      ? outlineNav(label, createElement("p", null, label), items.map(outlineLink))
+      : outlineNav(
+          label,
+          createElement(
+            "ul",
+            null,
+            items.map((item) =>
+              createElement(
+                "li",
+                { key: item.anchor, "data-level": item.level },
+                outlineLink(item),
+              ),
+            ),
           ),
-        ),
-      )
+        )
   return createElement("aside", { className: "outline", "data-slot": "docs-outline" }, contents)
 }
 
@@ -204,7 +212,12 @@ export function MobileTableOfContents({
     "details",
     { className: "ui-mobile-outline" },
     createElement("summary", null, label),
-    outlineNav(label, items.map(outlineLink)),
+    outlineNav(
+      label,
+      items.some((entry) => "group" in entry && entry.group)
+        ? portableOutlineList(items)
+        : items.map(outlineLink),
+    ),
   )
 }
 

@@ -20,8 +20,11 @@ export type { DocumentDetails } from "@docs-sdk-dev/web/document"
 export type DocumentHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 export function Root(
-  props: ComponentPropsWithoutRef<"article"> & { "data-docs-page"?: "" },
-): ReactElement {
+  props: ComponentPropsWithoutRef<"article"> & {
+    "data-docs-page"?: ""
+    "data-docs-anchor-prefix"?: string
+  },
+): ReactElement<typeof props> {
   return createElement("article", props)
 }
 
@@ -32,7 +35,7 @@ export function Title({
 }: ComponentPropsWithoutRef<"h1"> & {
   document: Pick<DocumentDetails, "title">
   level?: DocumentHeadingLevel
-}): ReactElement {
+}): ReactElement<ComponentPropsWithoutRef<"h1">> {
   return createElement(`h${level}`, props, props.children ?? document.title)
 }
 
@@ -41,7 +44,7 @@ export function Description({
   ...props
 }: ComponentPropsWithoutRef<"p"> & {
   document: Pick<DocumentDetails, "description">
-}): ReactElement | null {
+}): ReactElement<ComponentPropsWithoutRef<"p">> | null {
   const text = props.children ?? document.description
   return text == null || text === "" ? null : createElement("p", props, text)
 }
@@ -49,19 +52,21 @@ export function Description({
 export function Section<D extends DocumentDetails>({
   document,
   id,
+  anchorId = id,
   children,
   ...props
 }: Omit<ComponentPropsWithoutRef<"section">, "children"> & {
   document: D
   id: string
+  anchorId?: string
   children?: ReactNode | ((section: D["sections"][number]) => ReactNode)
-}): ReactElement | null {
+}): ReactElement<ComponentPropsWithoutRef<"section">> | null {
   const section = documentSection(document, id)
   if (!section) return null
-  const headingId = section.title ? id + "-heading" : undefined
+  const headingId = section.title ? anchorId + "-heading" : undefined
   return createElement(
     "section",
-    { "aria-labelledby": children === undefined ? headingId : undefined, ...props, id },
+    { "aria-labelledby": children === undefined ? headingId : undefined, ...props, id: anchorId },
     typeof children === "function"
       ? children(section)
       : (children ?? (section.title && createElement("h2", { id: headingId }, section.title))),
@@ -75,7 +80,7 @@ export function Metadata({
 }: ComponentPropsWithoutRef<"dl"> & {
   document: Pick<DocumentDetails, "meta">
   render?(key: string, value: unknown): ReactNode
-}): ReactElement {
+}): ReactElement<ComponentPropsWithoutRef<"dl">> {
   return createElement(
     "dl",
     props,
@@ -101,7 +106,7 @@ export function Source<D extends DocumentDetails>({
   section?: string
   href?(source: Provenance, document: D): string | undefined
   label?(source: Provenance): string
-}): ReactElement {
+}): ReactElement<ComponentPropsWithoutRef<"ul">> {
   return createElement(
     "ul",
     props,
@@ -125,7 +130,7 @@ export function LastUpdated<D extends DocumentDetails>({
   document: D
   when?(document: D): Date | string | undefined
   format?(date: Date): string
-}): ReactElement | null {
+}): ReactElement<ComponentPropsWithoutRef<"time">> | null {
   const date = documentUpdated(document, when)
   return date
     ? createElement(
@@ -143,7 +148,7 @@ export function EditLink<D extends DocumentDetails>({
 }: Omit<ComponentPropsWithoutRef<"a">, "href"> & {
   document: D
   href(source: string, document: D): string | undefined
-}): ReactElement | null {
+}): ReactElement<ComponentPropsWithoutRef<"a">> | null {
   const url = documentEditHref(document, href)
   return url ? createElement("a", { ...props, href: url }) : null
 }

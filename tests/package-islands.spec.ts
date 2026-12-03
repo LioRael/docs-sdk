@@ -43,10 +43,7 @@ for (const framework of ["react", "next"] as const) {
         join(content, "extensions", "notes.extension.ts"),
         'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
       )
-      await writeFile(
-        join(content, "pages", "guide", "counter.mdx"),
-        "# Counter\n\n<ReleaseCounter />\n",
-      )
+      await writeFile(join(content, "guide", "counter.mdx"), "# Counter\n\n<ReleaseCounter />\n")
       const env: NodeJS.ProcessEnv = {
         ...process.env,
         NODE_ENV: framework === "react" ? "production" : "development",

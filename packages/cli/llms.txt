@@ -1,13 +1,12 @@
 # Docs SDK agent guide (@docs-sdk-dev/cli 0.3.0)
 
-Open skills/docs-sdk/SKILL.md and docs/index.md in the installed CLI package. Add pages to content/pages, activate packages with .extension.ts files, and trace generated sections to their source.
+Use the matching installed guides in docs/index.md and skills/docs-sdk/SKILL.md. Add Markdown under content/ and use a heading for the title. Run `docs explain TARGET` for inheritance, navigation and provenance.
 
-Use `docs context QUERY [context-json]` to find applicable published sections and source evidence.
-Use `docs context --document <identity-json> [context-json]` to inspect inherited dimensions, real editions and the reason for a fallback.
-Use `docs check --changed` after an edit to check references, links and documentation contracts against the local publication. Run `docs build` to publish local output, or `docs dev` for live preview. While preview is active, use `docs build --isolated` and `docs eval --run <run>` to verify a private build.
+Use `docs context QUERY [context-json]` to find published sections with source evidence. Use `docs context --document <identity-json> [context-json]` to inspect editions and inherited dimensions.
+Run `docs check --changed` after edits, `docs build` to publish, or `docs dev` to preview. For a private preview build, use `docs build --isolated` and `docs eval --run <run>`.
 
-For installed software, use `docs context --package <name> --export <name> --from <directory>` from the consumer project. Supply the directory of the actual consumer in a workspace. To compare installations, pass `--batch <json>` with a `from` array of directories and a `queries` array of package/export or intent/providers selectors.
+Preview reviewed changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Pass the review with `--apply` when authorized. Use `docs typegen --project` for editor types and `docs skills` for enabled extension guidance.
 
-Run `docs mcp --root <project>` for Context and Check over stdio. Check runs trusted local project code. For data-only reads, launch with `--no-project-code`.
+Read installed package docs with `docs context --package <name> --export <name> --from <consumer>`. Use `--batch <json>` with `from` directories and `queries` to compare installations.
 
-For transactional edits, publication history and pinned reads, consult `docs guide --advanced`. Expose those operations with `docs mcp --advanced`. Write operations also require `--allow read,write`.
+Start MCP with `docs mcp --root <project>`. Check runs trusted project code. For data-only reads use `--no-project-code`. Use `docs guide --advanced` for the complete registry. In MCP, use `--advanced` to expose these operations and `--allow read,write` to enable writes.

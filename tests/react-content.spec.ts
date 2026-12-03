@@ -21,7 +21,7 @@ test("a React consumer composes static content and controls interactive content 
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await writeFile(
-      join(directory, "content/pages/guide/custom-content.tsx"),
+      join(directory, "content/guide/custom-content.tsx"),
       `
       import { Callout, FileList, Heading, Table } from "@docs-sdk-dev/react/content"
       import type { NativePageProps } from "@docs-sdk-dev/react"
@@ -48,7 +48,7 @@ test("a React consumer composes static content and controls interactive content 
     `,
     )
     await writeFile(
-      join(directory, "content/pages/guide/authored-accordion.mdx"),
+      join(directory, "content/guide/authored-accordion.mdx"),
       `# Authored accordion
 
 <Accordions>
@@ -65,7 +65,7 @@ Commands stay reachable from a fragment inside the group.
 `,
     )
     await writeFile(
-      join(directory, "content/pages/guide/custom-controls.tsx"),
+      join(directory, "content/guide/custom-controls.tsx"),
       `
       import { useEffect, useMemo, useState } from "react"
       import { createAgent } from "@ui-sdk/react/agent"

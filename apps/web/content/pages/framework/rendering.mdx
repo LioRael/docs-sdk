@@ -98,13 +98,13 @@ export default defineComponent({
   name: "StorageEstimate",
   props: { dailyGB: { type: "number", required: true } },
   markdown: ({ props }) => `For seven daily backups, allocate ${7 * props.dailyGB} GB.`,
-  web: "content/examples/storage-estimate.tsx",
+  web: "content/examples/_components/storage-estimate.tsx",
   preload: "intent",
   activation: "interaction",
 })
 ```
 
-Place the interactive control in `content/examples/storage-estimate.tsx`.
+Place the interactive control in `content/examples/_components/storage-estimate.tsx`.
 
 ```tsx
 import { createSignal } from "solid-js"

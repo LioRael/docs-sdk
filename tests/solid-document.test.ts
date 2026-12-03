@@ -19,7 +19,16 @@ const page = {
   provenance: [
     { source: "content/intro.md", layer: "entry" as const, range: { start: 2, end: 8 } },
   ],
-  sections: [{ id: "setup", title: "Setup", markdown: "setup.md", provenance: [] }],
+  sections: [
+    {
+      id: "setup",
+      title: "Setup",
+      markdown: "setup.md",
+      provenance: [],
+      headings: [{ id: "setup-note", text: "Setup note", depth: 3 }],
+      headingRanges: [[0, 27]] as const,
+    },
+  ],
   omitted: [],
   markdown: "intro.md",
 }
@@ -29,7 +38,7 @@ test("an independent Solid SSR host composes a Reader document, source links and
     { schemaVersion: 1, buildRevision: "host", documents: [page] } as Manifest,
     async (path) => {
       reads.push(path)
-      return "Set up <host>."
+      return "### Setup note\n\nSet up <host>."
     },
   )
   const mode = createReadingPreferences(
@@ -48,9 +57,11 @@ test("an independent Solid SSR host composes a Reader document, source links and
         get children() {
           return Document.Root({
             identity: page.identity,
+            anchorPrefix: "handbook",
             get children() {
               return [
                 Document.Title(),
+                Document.Outline({ view: "full" }),
                 Document.Description(),
                 Document.Metadata(),
                 Document.Source({ href: (source) => "/source/" + source.source }),
@@ -86,6 +97,8 @@ test("an independent Solid SSR host composes a Reader document, source links and
     "Set up &lt;host>",
     "2026-12-01T00:00:00.000Z",
     'href="/host-edit"',
+    'href="#handbook%3Asetup-note"',
+    'id="handbook:setup-note"',
     "content/intro.md:2–8",
     'href="/source/content/intro.md"',
     'role="progressbar"',

@@ -97,7 +97,10 @@ export function workbenchHandler(root: string) {
             template: doc.template,
             file:
               doc.origin?.authored ??
-              doc.provenance.find((item) => item.source.startsWith("content/pages/"))?.source,
+              doc.provenance.find(
+                ({ source, layer }) =>
+                  layer === "entry" && /^content\/.+\.(?:mdx?|doc\.json)$/.test(source),
+              )?.source,
           }))
           break
         }

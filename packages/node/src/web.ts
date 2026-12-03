@@ -9,6 +9,7 @@ import { publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import {
   dimensionContext,
+  scopedContext,
   documentKey,
   compileNavigationViews,
   defineOutline,
@@ -319,6 +320,7 @@ interface AccessDelivery {
 export interface OutputOptions {
   ssr?: boolean
   projectDefinition?: ProjectDefinition
+  outlineViews?: import("@docs-sdk-dev/reader").Manifest["outlineViews"]
   metadataRoot?: string
   metadata?: MetadataPublication
   onOgCache?: Parameters<typeof prepareMetadata>[0]["onOgCache"]
@@ -334,7 +336,7 @@ export interface OutputOptions {
   snapshot?: Snapshot
   contracts?: ContractConfig
   contractRules?: readonly Contract[]
-  site?: import("./config.js").DocsConfig["site"]
+  site?: import("./load-config.js").ProjectDefinition["site"]
   redirects?: readonly Redirect[]
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[]
@@ -613,6 +615,7 @@ export async function writeOutputs(
     providerReceipts,
     providerAssets,
     accessDelivery,
+    outlineViews,
     metadata,
     site,
     redirects: declared = [],
@@ -668,6 +671,7 @@ export async function writeOutputs(
     preferences,
   })
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
+  if (outlineViews) manifest.outlineViews = outlineViews
   if (registry) manifest.extensions = registry.descriptor
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
@@ -724,9 +728,11 @@ export async function writeOutputs(
           login: accessDelivery.auth.login,
           logout: accessDelivery.auth.logout,
         },
-        context: scoped
-          ? dimensionContext(scoped.definitions(document.identity), site?.context)
-          : site?.context,
+        context: scopedContext(
+          dimensionContext(scoped?.definitions(document.identity) ?? [], site?.context),
+          document.contextScope,
+          document.provenance[0]?.source,
+        ),
         ...(scoped && document.key !== "404" && { dimensionManifest: manifest }),
         navigationViews: manifest.navigationViews,
         outlineView: manifest.outlineView,
@@ -1199,6 +1205,7 @@ export function publicationOptions(
     dimensions,
     editions,
     urls,
+    outlineViews: definition.outlineViews,
     projectDefinition: definition,
   }
 }
@@ -1245,6 +1252,7 @@ async function storeSiteAccess(
     presentation: {
       context: definition.site?.context,
       outline: definition.site?.outline,
+      outlineViews: definition.outlineViews,
       searchCode: definition.site?.searchCode,
       preferences: definition.preferences,
       dimensions: definition.dimensions,

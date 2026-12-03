@@ -8,6 +8,7 @@ Import from `@docs-sdk-dev/solid/document`.
 
 ```typescript
 export declare const Document: {
+    Outline: typeof DocumentOutline;
     Root: typeof Root;
     Title: typeof Title;
     Description: typeof Description;
@@ -35,6 +36,8 @@ export declare function useCurrentDocument(): Accessor<{
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -54,6 +57,7 @@ export declare function useCurrentDocument(): Accessor<{
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -77,6 +81,7 @@ export declare function useCurrentDocument(): Accessor<{
             section: string;
         })[];
     };
+    selectOutline(view?: OutlineProjection | string): NonNullable<ReturnType<import("@docs-sdk-dev/web/runtime").DocsRuntime["reader"]["outline"]>> | ReturnType<typeof import("@docs-sdk-dev/core").documentParts>["outline"];
     read(section?: string): ReturnType<import("@docs-sdk-dev/web/runtime").DocsRuntime["reader"]["read"]>;
 }>;
 ```

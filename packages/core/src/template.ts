@@ -1,5 +1,5 @@
 import { projectCallbackContent } from "./bound-tabs.js"
-import { dimensionContext, documentDimensions } from "./dimension-context.js"
+import { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
 import { createDimensionRegistry, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
@@ -28,8 +28,10 @@ import {
   type Artifact,
   type Collection,
   type Content,
+  type ContentScope,
   type Contents,
   type Document,
+  type Entry,
   type Identity,
   type ProjectionLoss,
   type Provenance,
@@ -41,6 +43,7 @@ import {
 } from "./model.js"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments, sectionAccess } from "./access-content.js"
+import type { ScopedDefaultOrigin } from "./folder-defaults.js"
 import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import { isEntityId, type Context } from "./semantic.js"
@@ -51,6 +54,12 @@ export interface PageInput {
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
+  contextScope?: ContentScope
+  defaultOrigins?: readonly ScopedDefaultOrigin[]
+  navigationHidden?: boolean
+  outline?: import("@docs-sdk-dev/reader").OutlineSetting
+  scopedComponents?: readonly string[]
+  metadataSchema?: string
   accessOrigins?: readonly AccessOrigin[]
   sectionAccess?: Readonly<Record<string, AccessRule>>
   id: string
@@ -658,8 +667,12 @@ export function createCompiler(
     recordAccessContexts?: boolean
     renderPlan?: boolean
     componentsRevision?: string
+    entryDefaults?<Data>(scope: string, entry: Entry<Data>): Entry<Data>
+    validateEntryMetadata?<Data>(scope: string, entry: Entry<Data>): Promise<Entry<Data>>
   } = {},
 ) {
+  const entryDefaults = options.entryDefaults
+  const validateEntryMetadata = options.validateEntryMetadata
   const configuredDimensions = options.dimensionDefinitions
   function validateAccess(rules: AccessRules, source: string) {
     if (rules.length) options.validateAccess?.(rules, source)
@@ -737,7 +750,12 @@ export function createCompiler(
     return projectExample(prepared, effective)
   }
   const style: RouteStyle = { order: options.dimensions ?? defaultDimensions, ...options.routes }
-  function projection(identity: Identity, definitions = options.dimensionDefinitions?.(identity)) {
+  function projection(
+    identity: Identity,
+    definitions = options.dimensionDefinitions?.(identity),
+    scope?: ContentScope,
+    source?: string,
+  ) {
     const dimensions = definitions ?? []
     return {
       context: {
@@ -746,9 +764,10 @@ export function createCompiler(
             .filter((axis) => axis.default !== undefined)
             .map((axis) => [axis.name, axis.default!]),
         ),
+        ...scope?.values,
         ...identity.dimensions,
       },
-      bridge: dimensionContext(dimensions, options.contextBridge),
+      bridge: scopedContext(dimensionContext(dimensions, options.contextBridge), scope, source),
     }
   }
   function valueProjection(context: Record<string, string>, source: string) {
@@ -855,6 +874,7 @@ export function createCompiler(
     context: Record<string, string> = {},
     bridge = options.contextBridge,
     captured?: Awaited<ReturnType<ReadSource>>,
+    settings?: { scopedComponents?: readonly string[]; contextScope?: ContentScope },
   ): Promise<Artifact[]> {
     const source = "file" in content ? content.file : (content.source ?? assembly.source)
     const rules = declaration(content.access, source)
@@ -899,6 +919,7 @@ export function createCompiler(
               context,
               bridge,
               file,
+              settings,
             ),
             access,
           ),
@@ -917,6 +938,8 @@ export function createCompiler(
               `${footnoteScope ?? section ?? "body"}-${index}`,
               context,
               bridge,
+              undefined,
+              settings,
             ),
             access,
             blockId,
@@ -935,6 +958,7 @@ export function createCompiler(
           context,
           bridge,
           file,
+          settings,
         ),
       ),
     ]
@@ -951,8 +975,16 @@ export function createCompiler(
     context: Record<string, string> = {},
     bridge = options.contextBridge,
     file?: Awaited<ReturnType<ReadSource>>,
+    settings?: { scopedComponents?: readonly string[]; contextScope?: ContentScope },
   ): Promise<Artifact> {
-    const placement = content.contextScope
+    const locked = settings?.contextScope?.locked
+    const localPlacement = content.contextScope
+    const placement = localPlacement && {
+      values: Object.fromEntries(
+        Object.entries(localPlacement.values).filter(([key]) => !locked?.includes(key)),
+      ),
+      locked: localPlacement.locked,
+    }
     if (placement) context = { ...context, ...placement.values }
     const effective = {
       ...Object.fromEntries(
@@ -976,6 +1008,23 @@ export function createCompiler(
         })
         scopedRegistries.set(key, localComponents)
       }
+    }
+    if (settings?.scopedComponents) {
+      for (const name of settings.scopedComponents)
+        if (!components?.has(name))
+          invalid(
+            "Unknown component " + name + " in scoped defaults.",
+            assembly.source,
+            "components",
+          )
+      const allowed = new Set(settings.scopedComponents)
+      localComponents =
+        localComponents &&
+        new Map(
+          [...localComponents].filter(
+            ([name, component]) => allowed.has(name) || component.exampleAssets,
+          ),
+        )
     }
     if ("exampleRef" in content && content.exampleRef) {
       const asset = localComponents?.get("Example")?.exampleAssets?.get(content.exampleRef)
@@ -1256,6 +1305,12 @@ export function createCompiler(
       access?: AccessRule
       editionAccess?: AccessRule
       inheritedAccess?: AccessRules
+      defaultOrigins?: readonly ScopedDefaultOrigin[]
+      contextScope?: ContentScope
+      navigationHidden?: boolean
+      outline?: import("@docs-sdk-dev/reader").OutlineSetting
+      meta?: Document["meta"]
+      references?: Document["references"]
       accessOrigins?: readonly AccessOrigin[]
       dimensionDeclarations?: Document["dimensionDeclarations"]
       dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
@@ -1291,6 +1346,29 @@ export function createCompiler(
         "translation",
       )
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
+    const contextScope = entry.contextScope && {
+      ...entry.contextScope,
+      values: Object.fromEntries(
+        Object.entries(entry.contextScope.values).map(([name, value]) => {
+          const explicit = identity.dimensions[name]
+          if (
+            explicit !== undefined &&
+            explicit !== value &&
+            entry.contextScope!.locked?.includes(name)
+          )
+            throw new DocsError(
+              "DOCS_CONTEXT_INVALID",
+              "An edition cannot override the locked context key " + name + ".",
+              {
+                source,
+                field: "context." + name,
+              },
+            )
+          return [name, explicit ?? value]
+        }),
+      ),
+    }
+
     const declarations = documentDimensions(scope, entry, source)
     const route = routeFor(identity, entry.slug ?? entry.id, source, style, entry.placementRoute)
     const accessOrigins = [...validateOrigins(entry.accessOrigins, source)]
@@ -1305,6 +1383,12 @@ export function createCompiler(
       route,
       ...(accessOrigins.length && { accessOrigins }),
       ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
+      ...(entry.defaultOrigins?.length && { defaultOrigins: entry.defaultOrigins }),
+      ...(contextScope && { contextScope }),
+      ...(entry.outline !== undefined && { outline: entry.outline }),
+      ...(entry.navigationHidden && { navigationHidden: true }),
+      ...(entry.meta && Object.keys(entry.meta).length ? { meta: entry.meta } : {}),
+      ...(entry.references?.length ? { references: entry.references } : {}),
       ...(entry.placementRoute && { placementRoute: entry.placementRoute }),
       ...(declarations.length && { dimensionDeclarations: declarations }),
       title: entry.title,
@@ -1314,7 +1398,16 @@ export function createCompiler(
         metadataSource: source,
       }),
       ...(translation ? { translation } : {}),
-      provenance: [{ source, layer: "entry" as const }, ...(entry.provenance ?? [])],
+      provenance: [
+        { source, layer: "entry" as const },
+        ...(entry.provenance ?? []),
+        ...Array.from(
+          new Set(
+            entry.defaultOrigins?.map((origin) => origin.source).filter((file) => file !== source),
+          ),
+          (file) => ({ source: file, layer: "entry" as const }),
+        ),
+      ],
       ...(entry.entities?.length ? { entities: entry.entities } : {}),
     }
   }
@@ -1406,6 +1499,7 @@ export function createCompiler(
 
   return {
     withNativeView,
+    entryDefaults: entryDefaults ?? (<Data>(_scope: string, entry: Entry<Data>) => entry),
     async page(
       page: PageInput,
       facts?: ReturnType<typeof createSemanticReader>,
@@ -1426,7 +1520,12 @@ export function createCompiler(
         !options.dimensionDefinitions && base.dimensionDeclarations
           ? createDimensionRegistry([base], base.dimensionDeclarations)
           : undefined
-      const { context, bridge } = projection(base.identity, local?.definitions(base.identity))
+      const { context, bridge } = projection(
+        base.identity,
+        local?.definitions(base.identity),
+        base.contextScope,
+        page.file,
+      )
       const body = sectionAccess(page.sectionAccess, ["body"], page.file).get("body") ?? []
       validateAccess(body, page.file)
       const file = !page.parts && !page.content ? await read(page.file) : undefined
@@ -1445,7 +1544,18 @@ export function createCompiler(
         ? (
             await Promise.all(
               page.parts.map((part) =>
-                fragments(part, origin, "body", 1, undefined, undefined, context, bridge),
+                fragments(
+                  part,
+                  origin,
+                  "body",
+                  1,
+                  undefined,
+                  undefined,
+                  context,
+                  bridge,
+                  undefined,
+                  page,
+                ),
               ),
             )
           ).flat()
@@ -1472,6 +1582,7 @@ export function createCompiler(
                 context,
                 bridge,
                 file,
+                page,
               )
       if (page.git)
         for (const artifact of artifacts)
@@ -1483,8 +1594,6 @@ export function createCompiler(
           ...(page.git && {
             provenance: base.provenance.map((item) => ({ ...item, git: page.git })),
           }),
-          ...(page.meta && Object.keys(page.meta).length ? { meta: page.meta } : {}),
-          ...(page.references?.length ? { references: page.references } : {}),
           mode: "markdown",
           sections: [
             {
@@ -1502,7 +1611,7 @@ export function createCompiler(
     },
     async collection<Data>(
       collection: Collection<Data>,
-      entries: Awaited<ReturnType<Collection<Data>["load"]>>,
+      suppliedEntries: Awaited<ReturnType<Collection<Data>["load"]>>,
       options: {
         config?: unknown
         definitionRevision: string
@@ -1510,6 +1619,15 @@ export function createCompiler(
       },
     ): Promise<Document[]> {
       const { template } = collection
+      const defaultsApplied = entryDefaults
+        ? suppliedEntries.map((entry) => entryDefaults(collection.scope, entry))
+        : suppliedEntries
+      const entries =
+        validateEntryMetadata && defaultsApplied.some((entry) => entry.metadataSchema)
+          ? await Promise.all(
+              defaultsApplied.map((entry) => validateEntryMetadata(collection.scope, entry)),
+            )
+          : defaultsApplied
       const collectionAccess = declaration(collection.access, collection.source ?? collection.id)
       validateTemplateContract(template.contract, template.source)
       const contract = template.contract
@@ -1556,6 +1674,8 @@ export function createCompiler(
           const { context, bridge } = projection(
             base.identity,
             localDimensions?.definitions(base.identity),
+            base.contextScope,
+            source,
           )
           const accessOrigins: AccessOrigin[] = [...(base.accessOrigins ?? [])]
           if (collectionAccess.length)
@@ -1597,6 +1717,8 @@ export function createCompiler(
               undefined,
               context,
               bridge,
+              undefined,
+              entry,
             )
             const declared = sectionAccess(entry.sectionAccess, ["body"], source).get("body") ?? []
             validateAccess(declared, source)
@@ -1739,6 +1861,8 @@ export function createCompiler(
                     id + "--" + artifacts.length,
                     context,
                     bridge,
+                    undefined,
+                    entry,
                   )
                   for (const result of results) {
                     const loss = result.losses?.find(

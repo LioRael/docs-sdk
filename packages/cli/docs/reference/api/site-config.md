@@ -32,6 +32,9 @@ export interface DocsConfig {
     /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */
     presets?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
     extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
+    outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
+        id: string;
+    })[];
     examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[];
     preferences?: import("@docs-sdk-dev/reader").ReadingPreferences;
     /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
@@ -59,7 +62,7 @@ export interface DocsConfig {
     relations?: readonly RelationContribution[];
     providers?: readonly ContentProvider[];
     /**
-     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/pages`.
+     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/`.
      */
     pages?: readonly PageInput[];
     /** Match local project-relative paths; map changes their logical placement under the content root. */
@@ -81,6 +84,8 @@ export interface DocsConfig {
      * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
      */
     frontmatter?: FrontmatterSchema;
+    /** Standard schemas selected explicitly by directory or page metadata. */
+    metadataSchemas?: Readonly<Record<string, FrontmatterSchema>>;
     /** Severity overrides and reasoned exceptions for documentation contracts. */
     contracts?: ContractConfig;
     /** Additional deterministic checks over the compiled graph. */
@@ -113,7 +118,7 @@ export interface DocsConfig {
          * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `"auto"` switches from all to window above 100 navigation items. `titles` names
          * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
          */
-        outline?: import("@docs-sdk-dev/reader").OutlineView;
+        outline?: import("@docs-sdk-dev/reader").OutlineSetting;
         navigation?: {
             views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>;
             sidebar?: "all" | "section" | "window" | "auto";

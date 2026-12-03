@@ -78,6 +78,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -97,6 +99,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -131,6 +134,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -150,6 +155,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -184,6 +190,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -203,6 +211,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -237,6 +246,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -256,6 +267,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -293,6 +305,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -312,6 +326,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -415,6 +430,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -440,6 +456,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -458,6 +476,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -489,6 +508,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -514,6 +534,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -533,6 +555,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -680,6 +703,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -699,6 +724,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -733,6 +759,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -752,6 +780,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -786,6 +815,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -805,6 +836,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -839,6 +871,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -858,6 +892,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -895,6 +930,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -914,6 +951,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -1017,6 +1055,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -1042,6 +1081,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1060,6 +1101,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];
@@ -1091,6 +1133,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("./model.js").Provenance[];
                 outline?: import("./outline.js").OutlineContribution[];
                 headings?: {
@@ -1116,6 +1159,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1135,6 +1180,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("./model.js").Provenance[];
                     outline?: import("./outline.js").OutlineContribution[];

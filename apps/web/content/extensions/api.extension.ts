@@ -65,6 +65,10 @@ export default sdkReference({
         "packageDoc",
         "semanticOutline",
         "defineOutline",
+        "OutlineView",
+        "OutlineProjection",
+        "outlineViews",
+        "outlineTree",
       ],
     },
     "@docs-sdk-dev/reader/node": {
@@ -110,12 +114,19 @@ export default sdkReference({
     "@docs-sdk-dev/react/outline": {
       id: "react-outline",
       title: "React outline",
-      exports: ["Outline", "ScrollSpy", "useOutline"],
+      exports: [
+        "Outline",
+        "ScrollSpy",
+        "useOutline",
+        "createOutlineBehavior",
+        "createScrollSpyBehavior",
+        "createAnchorNavigationBehavior",
+      ],
     },
     "@docs-sdk-dev/react/reading": {
       id: "react-reading",
       title: "React reading",
-      exports: ["Reading", "useReadingProgress"],
+      exports: ["Reading", "useReadingProgress", "createReadingProgressBehavior"],
     },
     "@docs-sdk-dev/react/feedback": {
       id: "react-feedback",
@@ -146,6 +157,18 @@ export default sdkReference({
       id: "next-server",
       title: "Next.js App Router",
       exports: ["createDocs", "publicPublication", "openAccessPublication"],
+    },
+    "@docs-sdk-dev/solid/outline": {
+      id: "solid-outline",
+      title: "Solid outline",
+      exports: [
+        "Outline",
+        "ScrollSpy",
+        "createOutlineBinding",
+        "createOutlineBehavior",
+        "createScrollSpyBehavior",
+        "createAnchorNavigationBehavior",
+      ],
     },
     "@docs-sdk-dev/typescript": {
       id: "typescript",

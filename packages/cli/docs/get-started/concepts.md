@@ -1,6 +1,6 @@
 # Core concepts
 
-A Markdown file in `content/pages/guide/install.md` becomes a document with scope `guide` and ID `install`. Its default address is `/guide/install/`. Change its heading to edit the displayed title while keeping its identity.
+A Markdown file in `content/guide/install.md` becomes a document with scope `guide` and ID `install`. Its default address is `/guide/install/`. Change its heading to edit the displayed title while keeping its identity.
 
 A heading divides a page into material a reader can link to. The build publishes HTML for the browser, Markdown for tools and a manifest that tells a host where to find the artifacts. Read a particular edition when the answer depends on a language or software version.
 

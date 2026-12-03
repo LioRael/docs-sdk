@@ -51,6 +51,31 @@ export type IslandTrigger = (
   activate: (trigger: HTMLElement) => void,
 ) => () => void
 
+function portableAnchorIds(wrapper: HTMLElement) {
+  const ids = new Set<string>()
+  for (const element of wrapper.querySelectorAll("[id]")) {
+    const slot = element.closest("[data-docs-children]")
+    if (element.id && (!slot || !wrapper.contains(slot))) ids.add(element.id)
+  }
+  return ids
+}
+
+function protectPortableAnchors(container: HTMLElement, ids: ReadonlySet<string>) {
+  function removeDuplicates() {
+    for (const element of [container, ...container.querySelectorAll("[id]")])
+      if (ids.has(element.id)) element.removeAttribute("id")
+  }
+  removeDuplicates()
+  const observer = new MutationObserver(removeDuplicates)
+  observer.observe(container, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["id"],
+  })
+  return () => observer.disconnect()
+}
+
 export function mountContentIslands(
   root: ParentNode,
   registry: Readonly<Record<string, IslandLoader>>,
@@ -114,6 +139,7 @@ export function mountContentIslands(
     signal.addEventListener("abort", () => claimed.delete(wrapper), { once: true })
     const fallback = Array.from(wrapper.childNodes)
     let pending: Promise<void> | undefined
+    let interactionControl: HTMLElement | undefined
     const entry = registry[name]!
     function hydrationTarget() {
       if (!entry.hydration || (!options.hydration && options.shadow?.(name))) return
@@ -175,6 +201,7 @@ export function mountContentIslands(
       if (signal.aborted || !root.contains(wrapper)) return
       const inline = wrapper.tagName === "SPAN"
       let restoreServer: (() => void) | undefined
+      let releaseAnchors: (() => void) | undefined
       let candidate: HTMLElement | undefined
       try {
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
@@ -214,6 +241,9 @@ export function mountContentIslands(
         if (options.agentConfirmation) host.dataset.agentConfirm = options.agentConfirmation(name)
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
+        const anchors = hydration ? undefined : portableAnchorIds(wrapper)
+        const retainPortable = !!anchors?.size
+        if (anchors?.size && !shadow) releaseAnchors = protectPortableAnchors(container, anchors)
         reportState("activating")
         const mounted = await mount({
           host,
@@ -227,6 +257,7 @@ export function mountContentIslands(
         })
         const instance = typeof mounted === "function" ? { dispose: mounted } : mounted
         if (signal.aborted || !root.contains(wrapper)) {
+          releaseAnchors?.()
           instance.dispose()
           candidate?.remove()
           restoreServer?.()
@@ -237,12 +268,12 @@ export function mountContentIslands(
         signal.addEventListener(
           "abort",
           () => {
+            releaseAnchors?.()
             instance.dispose()
             slot?.replaceChildren(...children)
             if (restoreServer) restoreServer()
             else wrapper.replaceChildren(...fallback)
-            if (trigger?.parentElement?.parentElement === wrapper)
-              trigger.parentElement.hidden = false
+            if (interactionControl) interactionControl.hidden = false
             delete wrapper.dataset.docsMounted
             reportState("disposed")
           },
@@ -250,9 +281,13 @@ export function mountContentIslands(
         )
         if (!hydration) {
           if (candidate) candidate.hidden = false
-          wrapper.replaceChildren(container)
-        } else if (trigger?.parentElement?.parentElement === wrapper)
-          trigger.parentElement.hidden = true
+          if (retainPortable) {
+            // Canonical fragments still point into the portable content after the island mounts.
+            slot?.remove()
+            wrapper.append(container)
+          } else wrapper.replaceChildren(container)
+        }
+        if ((hydration || retainPortable) && interactionControl) interactionControl.hidden = true
         wrapper.dataset.docsMounted = ""
         reportState(hydration ? "hydrated" : "mounted")
         if (returnFocus) {
@@ -266,6 +301,7 @@ export function mountContentIslands(
           }
         }
       } catch (error) {
+        releaseAnchors?.()
         candidate?.remove()
         restoreServer?.()
         reportError(error)
@@ -306,6 +342,7 @@ export function mountContentIslands(
     }
     if (policy === "interaction") {
       const control = wrapper.ownerDocument.createElement("span")
+      interactionControl = control
       wrapper.append(control)
       const dispose = renderTrigger(
         control,

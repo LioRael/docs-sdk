@@ -5,6 +5,7 @@ import {
   buildSemanticIndex,
   createManifest,
   dimensionContext,
+  scopedContext,
   DocsError,
   indexSearchRecords,
   requestAccessView,
@@ -99,6 +100,7 @@ export interface PrivateWebPublication {
 export type AccessPresentation = {
   searchCode?: "include" | "exclude"
   outline?: Manifest["outlineView"]
+  outlineViews?: Manifest["outlineViews"]
   context?: PublishedContext
   preferences?: Manifest["preferences"]
   dimensions?: readonly string[]
@@ -115,7 +117,11 @@ export function publicationContexts(
   const contexts: Record<string, PublishedContext> = Object.create(null)
   for (const document of documents) {
     const axes = dimensions?.definitions(document.identity) ?? []
-    const contract = dimensionContext(axes, context)
+    const contract = scopedContext(
+      dimensionContext(axes, context),
+      document.contextScope,
+      document.provenance[0]?.source,
+    )
     const registered = new Set(contract?.keys.map((key) => key.id))
     const preferences = { ...manifest.preferences }
     if (
@@ -136,6 +142,7 @@ export function publicationContexts(
       const names = additions.map((key) => key.id)
       const tabs = contract?.grants.Tabs
       contexts[document.key] = {
+        ...contract,
         keys: [...(contract?.keys ?? []), ...additions],
         grants: {
           ...contract?.grants,
@@ -154,7 +161,9 @@ export function publicationContexts(
     )
     contexts[document.key] = {
       ...page,
-      keys: page.keys.map((key) => (preferenceIDs.has(key.id) ? { ...key, url: true } : key)),
+      keys: page.keys.map((key) =>
+        preferenceIDs.has(key.id) && !page.locked?.includes(key.id) ? { ...key, url: true } : key,
+      ),
     }
   }
   return contexts
@@ -183,6 +192,7 @@ export function createWebPublicationView(
   if (view.navigationTitles) manifest.navigationTitles = view.navigationTitles
   if (redirects.length) manifest.redirects = redirects
   if (presentation.outline) manifest.outlineView = presentation.outline
+  if (presentation.outlineViews) manifest.outlineViews = presentation.outlineViews
   if (presentation.basePath) manifest.basePath = presentation.basePath
   const search = indexSearchRecords(searchRecords(documents, presentation.searchCode))
   const registry = view.relationTypes && {

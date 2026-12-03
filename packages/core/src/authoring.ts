@@ -69,7 +69,19 @@ export function sourceDocumentAccess(page: PageInput) {
 
 export { enrichSource } from "./enrich-source.js"
 
+export interface SecretReference {
+  readonly environment: string
+}
+
+/** Describe a producer input without reading the host environment during discovery. */
+export function env(environment: string): SecretReference {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(environment))
+    throw new DocsError("DOCS_SOURCE_SECRET", "Expected an environment variable name.")
+  return { environment }
+}
+
 export interface SourceContext {
+  readSecret?(reference: SecretReference): string
   readonly signal?: AbortSignal
   /** Read verified output of a provider registered in this same project capture. */
   readProvider?(id: string): readonly import("./semantic.js").EntityInput[]
@@ -121,6 +133,7 @@ export interface SourceCollection<Data> {
 }
 
 export interface SourceAdapterContext extends SourceContext {
+  readSecret(reference: SecretReference): string
   external(name: string): ReturnType<ReadSource>
   readProvider(id: string): readonly import("./semantic.js").EntityInput[]
   read: ReadSource & { json(path: string): Promise<unknown> }
@@ -139,6 +152,11 @@ function adapterContext(context: SourceContext): SourceAdapterContext {
   return {
     scope: context.scope,
     read,
+    readSecret(reference) {
+      if (!context.readSecret)
+        throw new DocsError("DOCS_SOURCE_SECRET", "This source host does not provide secrets.")
+      return context.readSecret(reference)
+    },
     signal: context.signal,
     external(name) {
       if (!context.read.external)

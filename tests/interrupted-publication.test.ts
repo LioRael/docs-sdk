@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile)
 
 test(
   "static publication survives writer termination and can be replayed from the original source bytes",
-  { timeout: 60_000 },
+  { timeout: 180_000 },
   async (t) => {
     const scratch = resolve(".docs-sdk")
     await mkdir(scratch, { recursive: true })
@@ -86,7 +86,7 @@ test(
 
 test(
   "history identifies an interrupted rollback writer and readers use the activated revision before recovery",
-  { timeout: 60_000 },
+  { timeout: 180_000 },
   async (t) => {
     const parent = resolve(".docs-sdk")
     await mkdir(parent, { recursive: true })

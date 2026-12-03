@@ -7,7 +7,7 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createPublishedDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
-import { hasPackageIslands, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -93,34 +93,27 @@ async function openRuntime() {
       response.on("close", () => clients.delete(response))
       return
     }
-    let resourcePath = pathname.slice(1)
-    if (resourcePath.startsWith("resource-assets/")) {
-      let parts
-      try {
-        parts = resourcePath.split("/").map(decodeURIComponent)
-      } catch {
-        return response.writeHead(404).end()
-      }
-      resourcePath = parts.join("/")
-      if (parts.some((part) => part.includes("/")) || !isProviderAssetPath(resourcePath))
-        return response.writeHead(404).end()
+    let resourcePath
+    try {
+      const parts = pathname.slice(1).split("/").map(decodeURIComponent)
+      const name = parts.join("/")
+      const valid = name.startsWith("resource-assets/")
+        ? isProviderAssetPath(name)
+        : isPublicationPath(name)
+      if (parts.every((part) => !part.includes("/")) && valid) resourcePath = name
+    } catch {
+      return response.writeHead(404).end()
     }
-    if (resources && Object.hasOwn(resources, resourcePath)) {
-      const headers = new Headers()
-      const validator = request.headers["if-none-match"]
-      if (validator) headers.set("if-none-match", validator)
-      const asset = publicResourceAssetResponse(
+    if (resourcePath && resources && Object.hasOwn(resources, resourcePath)) {
+      const resource = publicResourceAssetResponse(
         resourcePath,
         resources[resourcePath],
-        new Request(url, { method: request.method, headers }),
+        new Request(url, { method: request.method, headers: new Headers(request.headers) }),
       )
-      const type = contentTypes.get(extname(resourcePath))
-      if (type) asset.headers.set("content-type", type)
-      return response
-        .writeHead(asset.status, Object.fromEntries(asset.headers))
-        .end(asset.body ? Buffer.from(await asset.arrayBuffer()) : undefined)
+      response.writeHead(resource.status, Object.fromEntries(resource.headers))
+      return response.end(resource.body ? Buffer.from(await resource.arrayBuffer()) : undefined)
     }
-    if (readOg && resourcePath.startsWith("resource-assets/metadata/og/")) {
+    if (readOg && resourcePath?.startsWith("resource-assets/metadata/og/")) {
       const abort = new AbortController()
       const stop = () => abort.abort()
       response.once("close", stop)
@@ -147,6 +140,7 @@ async function openRuntime() {
         .writeHead(200, { "content-type": "application/json; charset=utf-8" })
         .end(JSON.stringify(hits))
     }
+    if (pathname.startsWith("/resource-assets/")) return response.writeHead(404).end()
     const asset = assets.get(pathname)
     if (asset) {
       const gzip =

@@ -4,6 +4,7 @@ import {
   type DimensionDeclaration,
   type DimensionDefinitions,
 } from "@docs-sdk-dev/reader"
+import type { ContentScope } from "./model.js"
 import type { PublishedContext } from "./context.js"
 
 /** A page exposes only the finite keys visible at its semantic identity. Existing host grants retain their authority. */
@@ -22,6 +23,7 @@ export function dimensionContext(
   }))
   const tabs = host?.grants.Tabs
   return {
+    ...host,
     keys: [...(host?.keys ?? []), ...keys],
     grants: {
       ...host?.grants,
@@ -31,6 +33,67 @@ export function dimensionContext(
         write: [...(tabs?.write ?? []), ...keys.map((key) => key.id)],
       },
     },
+  }
+}
+
+/** Apply a placement's preferences without granting any component a new read or write capability. */
+export function scopedContext(
+  contract: PublishedContext | undefined,
+  scope?: ContentScope,
+  source?: string,
+): PublishedContext | undefined {
+  if (!scope || !Object.keys(scope.values).length) return contract
+  const definitions = new Map(contract?.keys.map((key) => [key.id, key]))
+  const inheritedLocks = new Set(contract?.locked)
+  const locked = new Set([...inheritedLocks, ...(scope.locked ?? [])])
+  for (const [id, value] of Object.entries(scope.values)) {
+    const key = definitions.get(id)
+    if (inheritedLocks.has(id) && key?.default !== value)
+      throw new DocsError("DOCS_CONTEXT_INVALID", "Cannot override the host lock for " + id + ".", {
+        source,
+        field: "context." + id,
+      })
+    if (!key || (key.values ? !key.values.includes(value) : typeof key.default !== "string"))
+      throw new DocsError(
+        "DOCS_CONTEXT_INVALID",
+        "Unknown context value " + id + " = " + value + ".",
+        {
+          source,
+          field: "context." + id,
+        },
+      )
+  }
+  if (!contract) return contract
+  return {
+    ...(locked.size && { locked: [...locked] }),
+    keys: contract.keys.map((key) =>
+      Object.hasOwn(scope.values, key.id)
+        ? {
+            ...key,
+            default: scope.values[key.id]!,
+            ...(locked.has(key.id) && { url: false, writable: false, persistence: undefined }),
+          }
+        : key,
+    ),
+    grants: Object.fromEntries(
+      Object.entries(contract.grants).map(([id, grant]) => {
+        const locks = grant.read.filter(
+          (key) => locked.has(key) && !grant.scope?.locked?.includes(key),
+        )
+        const write = grant.write?.filter((key) => !locked.has(key))
+        if (!locks.length) return [id, { ...grant, write }]
+        const values = { ...grant.scope?.values }
+        for (const key of locks) values[key] = scope.values[key] ?? definitions.get(key)!.default
+        return [
+          id,
+          {
+            ...grant,
+            write,
+            scope: { values, locked: [...new Set([...(grant.scope?.locked ?? []), ...locks])] },
+          },
+        ]
+      }),
+    ),
   }
 }
 

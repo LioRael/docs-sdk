@@ -319,7 +319,8 @@ test("search opens from the header, ranks sections and navigates to the chosen o
   const first = page.getByRole("option").first()
   await expect(first).toContainText("List components › Parameters")
   await input.press("Enter")
-  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
+  await expect(page).toHaveURL(/\/reference\/list-components\/#parameter-query-framework$/)
+  await expect(page.locator("tr#parameter-query-framework")).toBeVisible()
 })
 
 test("what a reader types while search is still loading reaches the search input", async ({
@@ -380,8 +381,9 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await page.keyboard.press("ControlOrMeta+k")
   const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()
-  await input.fill("xqzjkwvplmzt")
-  await expect(page.getByText("No sections match “xqzjkwvplmzt”.")).toBeVisible()
+  const unmatched = "qzvxjkp wxqjvtz"
+  await input.fill(unmatched)
+  await expect(page.getByText(`No sections match “${unmatched}”.`)).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(input).toBeHidden()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
@@ -461,7 +463,9 @@ test("search marks matched words and narrows results by section and tag from the
   const marks = (await first.locator("mark").allTextContents()).map((text) => text.toLowerCase())
   expect(marks).toContain("components")
   expect(marks.some((text) => ["how", "do", "by"].includes(text))).toBe(false)
-  await expect(first.locator("[data-search=title]")).toHaveText("List components › Parameters")
+  await expect(first.locator("[data-search=title]")).toHaveText(
+    "List components › Parameters › framework",
+  )
   // Filters ride in the manifest the query read: no request of their own.
   expect(
     requests.filter(
@@ -575,14 +579,14 @@ test("an agent can open search, query it and run a result through the Agent Brid
             .find((entry) => entry.component === "command")?.value,
       ),
     )
-    .toBe("/reference/list-components/#parameters")
+    .toBe("/reference/list-components/#parameter-query-framework")
   // Running the result navigates away at once, so the step's own result never returns to this page.
   await page.evaluate(() => {
     void (window as unknown as { docsAgent: Bridge }).docsAgent.act({
       steps: [{ ref: "Search query", action: "run" }],
     })
   })
-  await expect(page).toHaveURL(/\/reference\/list-components\/#parameters$/)
+  await expect(page).toHaveURL(/\/reference\/list-components\/#parameter-query-framework$/)
 })
 
 test("the 404 page offers navigation and search, and names no canonical URL", async ({ page }) => {

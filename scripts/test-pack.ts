@@ -1420,7 +1420,7 @@ try {
   const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created))
   assert.ok(
     fresh.files.includes("content/pages/guide/welcome.md") ||
-      fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/pages/")),
+      fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/")),
   )
   assert.equal(
     JSON.parse(await readFile(join(initialized, "package.json"), "utf8")).scripts.dev,
@@ -1439,7 +1439,7 @@ try {
     "AGENTS.md's paths exist",
   )
 
-  const authored = join(created, "content/pages/guide")
+  const authored = join(created, "content/guide")
   await mkdir(join(authored, "_components"))
   await writeFile(
     join(authored, "_components/unused.ts"),

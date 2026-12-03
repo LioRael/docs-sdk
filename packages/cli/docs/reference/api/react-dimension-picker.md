@@ -44,6 +44,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -63,6 +65,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -95,6 +98,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
+            outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -114,6 +119,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -156,6 +162,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -175,6 +183,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -215,6 +224,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -234,6 +245,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -263,6 +275,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -282,6 +296,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -312,6 +327,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -331,6 +348,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -373,6 +391,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -392,6 +412,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -422,6 +443,8 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -441,6 +464,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];

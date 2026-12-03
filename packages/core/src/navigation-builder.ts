@@ -70,6 +70,11 @@ export type NavigationTransform = (
 type NavigationHook = { id: string; navigation?: { transform: NavigationTransform } }
 
 export const nav = {
+  auto(
+    options: Pick<import("./folder-defaults.js").AutomaticPages, "sort"> = {},
+  ): import("./folder-defaults.js").AutomaticPages {
+    return { kind: "auto", ...options }
+  },
   group(
     label: LocalizedText,
     children: readonly NavigationDefinition[],

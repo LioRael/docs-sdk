@@ -15,11 +15,13 @@ export type ContractSeverity = "error" | "warning"
 
 /** Frontmatter fields Docs SDK reads on pages (kept in step with `pageFields`). */
 const pageFieldNames = [
+  "outline",
   "title",
   "description",
   "order",
   "id",
   "slug",
+  "route",
   "dimensions",
   "dimensionDefinitions",
   "scope",
@@ -28,6 +30,10 @@ const pageFieldNames = [
   "access",
   "editionAccess",
   "sectionAccess",
+  "context",
+  "navigation",
+  "components",
+  "metadataSchema",
   "metadata",
   "openGraph",
   "twitter",

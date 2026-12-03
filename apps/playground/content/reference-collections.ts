@@ -110,8 +110,8 @@ export function referenceCollections(read: ReadSource) {
             accessibility: { title: "Accessibilité" },
             props: {
               title: "Propriétés",
-              before: { file: "content/notes/disclosure-fr.md" },
-              after: { file: "content/notes/disclosure-after.md" },
+              before: { file: "content/_notes/disclosure-fr.md" },
+              after: { file: "content/_notes/disclosure-after.md" },
             },
           },
         },
@@ -132,7 +132,7 @@ export function referenceCollections(read: ReadSource) {
         {
           id: "embedded-help",
           title: "Embedded help",
-          replace: { file: "content/notes/embedded-help.md" },
+          replace: { file: "content/_notes/embedded-help.md" },
         },
       ],
     },

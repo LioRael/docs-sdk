@@ -20,11 +20,11 @@ test("the generated React host serves readable SSR and activates native controls
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await appendFile(
-      join(directory, "content/pages/guide/introduction.md"),
+      join(directory, "content/guide/introduction.md"),
       '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n\n```sh title="Check"\nbun install\nbun run check\n```\n',
     )
     await writeFile(
-      join(directory, "content/pages/guide/reading.mdx"),
+      join(directory, "content/guide/reading.mdx"),
       `---
 dimensionDefinitions:
   inputMethod:
@@ -41,7 +41,7 @@ dimensionDefinitions:
 `,
     )
     await writeFile(
-      join(directory, "content/pages/guide/anchor-tabs.mdx"),
+      join(directory, "content/guide/anchor-tabs.mdx"),
       `# Links in tabs
 
 <Tabs>

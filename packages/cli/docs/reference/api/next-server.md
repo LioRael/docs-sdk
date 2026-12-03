@@ -27,6 +27,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -46,6 +48,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -76,6 +79,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -95,6 +100,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -125,6 +131,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -144,6 +152,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -174,6 +183,8 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    navigationHidden?: boolean;
+                    outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                     description?: string;
                     meta?: Record<string, unknown>;
                     origin?: {
@@ -193,6 +204,7 @@ export declare function createDocs(settings: {
                     sections: {
                         id: string;
                         title?: string;
+                        documentOffset?: number;
                         markdown: string;
                         provenance: import("@docs-sdk-dev/core").Provenance[];
                         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -224,6 +236,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -243,6 +257,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -273,7 +288,7 @@ export declare function createDocs(settings: {
                 next: import("@docs-sdk-dev/core").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/core").PublishedNavigation;
             } | null | undefined;
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/core").OutlineView): import("@docs-sdk-dev/core").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/core").OutlineProjection | string): import("@docs-sdk-dev/core").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -291,6 +306,8 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    navigationHidden?: boolean;
+                    outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                     description?: string;
                     meta?: Record<string, unknown>;
                     origin?: {
@@ -310,6 +327,7 @@ export declare function createDocs(settings: {
                     sections: {
                         id: string;
                         title?: string;
+                        documentOffset?: number;
                         markdown: string;
                         provenance: import("@docs-sdk-dev/core").Provenance[];
                         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -340,6 +358,7 @@ export declare function createDocs(settings: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
                 headings?: {
@@ -365,6 +384,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -383,6 +404,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -414,6 +436,7 @@ export declare function createDocs(settings: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
                 headings?: {
@@ -441,6 +464,7 @@ export declare function createDocs(settings: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
             headings?: {
@@ -467,6 +491,8 @@ export declare function createDocs(settings: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
+            outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -485,6 +511,7 @@ export declare function createDocs(settings: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -517,6 +544,7 @@ export declare function createDocs(settings: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
             headings?: {
@@ -556,6 +584,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -575,6 +605,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -605,6 +636,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -624,6 +657,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -654,6 +688,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -673,6 +709,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -703,6 +740,8 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    navigationHidden?: boolean;
+                    outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                     description?: string;
                     meta?: Record<string, unknown>;
                     origin?: {
@@ -722,6 +761,7 @@ export declare function createDocs(settings: {
                     sections: {
                         id: string;
                         title?: string;
+                        documentOffset?: number;
                         markdown: string;
                         provenance: import("@docs-sdk-dev/core").Provenance[];
                         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -753,6 +793,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -772,6 +814,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -802,7 +845,7 @@ export declare function createDocs(settings: {
                 next: import("@docs-sdk-dev/core").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/core").PublishedNavigation;
             } | null | undefined;
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/core").OutlineView): import("@docs-sdk-dev/core").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/core").OutlineProjection | string): import("@docs-sdk-dev/core").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -820,6 +863,8 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    navigationHidden?: boolean;
+                    outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                     description?: string;
                     meta?: Record<string, unknown>;
                     origin?: {
@@ -839,6 +884,7 @@ export declare function createDocs(settings: {
                     sections: {
                         id: string;
                         title?: string;
+                        documentOffset?: number;
                         markdown: string;
                         provenance: import("@docs-sdk-dev/core").Provenance[];
                         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -869,6 +915,7 @@ export declare function createDocs(settings: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
                 headings?: {
@@ -894,6 +941,8 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -912,6 +961,7 @@ export declare function createDocs(settings: {
                 sections: {
                     id: string;
                     title?: string;
+                    documentOffset?: number;
                     markdown: string;
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -943,6 +993,7 @@ export declare function createDocs(settings: {
                 markdown: string;
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
                 headings?: {
@@ -970,6 +1021,7 @@ export declare function createDocs(settings: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
             headings?: {
@@ -996,6 +1048,8 @@ export declare function createDocs(settings: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
+            outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1014,6 +1068,7 @@ export declare function createDocs(settings: {
             sections: {
                 id: string;
                 title?: string;
+                documentOffset?: number;
                 markdown: string;
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -1046,6 +1101,7 @@ export declare function createDocs(settings: {
             markdown: string;
             id: string;
             title?: string;
+            documentOffset?: number;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
             headings?: {
@@ -1090,6 +1146,7 @@ export declare function createDocs(settings: {
         markdown: string;
         id: string;
         title?: string;
+        documentOffset?: number;
         provenance: import("@docs-sdk-dev/core").Provenance[];
         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
         headings?: {
@@ -1116,6 +1173,8 @@ export declare function createDocs(settings: {
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
+        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
         description?: string;
         meta?: Record<string, unknown>;
         origin?: {
@@ -1134,6 +1193,7 @@ export declare function createDocs(settings: {
         sections: {
             id: string;
             title?: string;
+            documentOffset?: number;
             markdown: string;
             provenance: import("@docs-sdk-dev/core").Provenance[];
             outline?: import("@docs-sdk-dev/core").OutlineContribution[];
@@ -1166,6 +1226,7 @@ export declare function createDocs(settings: {
         markdown: string;
         id: string;
         title?: string;
+        documentOffset?: number;
         provenance: import("@docs-sdk-dev/core").Provenance[];
         outline?: import("@docs-sdk-dev/core").OutlineContribution[];
         headings?: {
