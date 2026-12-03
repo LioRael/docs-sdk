@@ -6,6 +6,7 @@ import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
 import { createSignal, flush, Show } from "solid-js"
 import { fill, readClientLabels } from "./labels.ts"
+import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 const loadCommand = () => import("./search-command.tsx")
 type SearchCommand = { SectionSearch: typeof SectionSearch; SearchLanguage: typeof SearchLanguage; SearchFilterControls: typeof SearchFilterControls; Marked: typeof Marked }
@@ -73,11 +74,13 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
     stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
   return (
     <Dialog open={open()} onOpenChange={changeOpen}>
-      <DialogTrigger shortcut="mod+k" class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk ? labels.search : undefined}>
+      <DialogTrigger shortcut={searchShortcut} class={fumadocs ? "search-trigger" : undefined} aria-label={fumadocs || uiSdk ? labels.search : undefined}>
         {(fumadocs || preset === "default") && icon(fumadocs ? "fumadocs-search-icon" : "search-icon")}
         <span class={fumadocs ? "search-trigger-label" : "search-label"}>{labels.search}</span>
         {uiSdk && <span class="search-label-wide">{labels.searchDocs}</span>}
-        {fumadocs ? <span class="shortcut" aria-hidden="true"><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd><kbd>K</kbd></span> : <DialogShortcut />}
+        {fumadocs ? <DialogShortcut class="shortcut" aria-hidden="true">
+          {({ text }) => text && <><kbd>{text.slice(0, -1).replace(/\+$/, "")}</kbd><kbd>{text.at(-1)}</kbd></>}
+        </DialogShortcut> : <DialogShortcut />}
       </DialogTrigger>
       <DialogBackdrop class={fumadocs ? "search-backdrop" : uiSdk ? "ui-search-backdrop" : undefined} />
       <DialogContent class={fumadocs ? "search-dialog" : uiSdk ? "ui-search-dialog" : undefined} initialFocus="[data-slot='command-input']">
@@ -111,7 +114,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
               element.setSelectionRange(saved[0], saved[1], saved[2] ?? undefined)
             })
           }}
-          loading={fumadocs ? labels.searchLoading : undefined}
+          loading={labels.searchLoading}
           renderInput={fumadocs ? (input, text, clear) => <div class="search-heading" ref={element => {
             element.addEventListener("keydown", event => {
               if (event.key !== "Escape" || event.isComposing) return
@@ -160,7 +163,7 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
           listClass={fumadocs ? "search-results" : undefined} emptyClass={fumadocs ? "search-status" : undefined}
           empty={query => query.trim() ? fill(labels.searchNoResults, { query }) : fumadocs ? "" : labels.searchHint}
           failure={labels.searchFailed}
-          search={async text => {
+          search={async (text, signal) => {
             const language = locale()
             setQuery(text)
             setQueryLocale(language)
@@ -168,10 +171,13 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             const baseUrl = scoped && !selectedLocale() ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname : language && !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") && props.locales.includes(language)
               ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI)).pathname : props.baseUrl
             const index = await import("./search-index.ts")
+            signal.throwIfAborted()
             const results = await index.search(text, context, baseUrl,
-              { acceptRoute: scoped?.searchFilter(context), ...(contextOnly() && props.scope ? { scope: props.scope } : {}), section: section(), tags: tags() })
+              { acceptRoute: scoped?.searchFilter(context), ...(contextOnly() && props.scope ? { scope: props.scope } : {}), section: section(), tags: tags() }, signal)
             // The index's filters arrive with its manifest, which the query has just read.
-            setFilters(await index.searchFilters(baseUrl))
+            const filters = await index.searchFilters(baseUrl)
+            signal.throwIfAborted()
+            setFilters(filters)
             return results
           }}
           navigate={route => {
@@ -181,23 +187,23 @@ function Search(props: { context: Record<string, string>; baseUrl: string; local
             setOpen(false)
             props.navigate(route, context)
           }}
-          renderResult={result => {
+          renderResult={(result, model) => {
             const marked = (text: string) => <module.Marked text={text} query={query()} locale={queryLocale()} />
             return fumadocs ? <>
               <strong data-search="title">{marked(result.title)}</strong>
-              {result.heading && <span data-search="heading">{marked([result.heading, result.subheading].filter(Boolean).join(" › "))}</span>}
+              {result.heading && <span data-search="heading">{marked(model.section)}</span>}
               <span data-search="snippet">{marked(result.snippet)}</span>
             </> : uiSdk ? <span data-search="result">
               <span data-search="title">
                 {marked(result.title)}{result.heading && <span data-search="section">
-                  {" › "}{marked([result.heading, result.subheading].filter(Boolean).join(" › "))}
+                  {" › "}{marked(model.section)}
                 </span>}
               </span>
               {result.snippet && <span data-search="snippet">
                 {" — "}{marked(result.snippet)}
               </span>}
             </span> : <>
-              <span data-search="title">{marked([result.title, result.heading, result.subheading].filter(Boolean).join(" › "))}</span>
+              <span data-search="title">{marked(model.label)}</span>
               <span data-search="snippet">{marked(result.snippet)}</span>
             </>
           }} />}</Show>

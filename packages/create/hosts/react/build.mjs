@@ -7,6 +7,7 @@ await build({
   entryPoints: ["client.mjs"],
   outdir,
   bundle: true,
+  splitting: true,
   minify: true,
   format: "esm",
   loader: { ".woff2": "file" },

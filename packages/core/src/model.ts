@@ -27,11 +27,11 @@ export interface ExampleControls {
 }
 /**
  * An interactive part of a page that only the web shows, such as an API request panel. The web projection ends with an
- * empty `<div data-docs-widget="name" data-docs-props="…">` that the Site mounts; Markdown keeps only the fragment's
+ * empty `<div data-docs-widget="name" data-docs-props="…">` that a Web host can mount; Markdown keeps the fragment's
  * text and records an `info` projection loss.
  */
 export interface Widget {
-  /** Lowercase letters, digits and hyphens, such as `api-request`. The Site mounts the widgets it knows by name. */
+  /** Lowercase letters, digits and hyphens, such as `api-request`. Web hosts recognize widgets by name. */
   name: string
   /** JSON values only: the web reads them back with `JSON.parse`. */
   props: { readonly [key: string]: unknown }

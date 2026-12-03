@@ -38,6 +38,13 @@ try {
       const { renderToStaticMarkup } = await import("react-dom/server")
       const { CopyCode } = await import("@docs-sdk-dev/react/copy")
       assert.match(renderToStaticMarkup(createElement(CopyCode, { text: "npm install example" })), /Copy code/)
+      const { CodeBlock, createCodeBlockBehavior, Search, ThemeSwitcher } = await import("@docs-sdk-dev/react/client")
+      const code = createCodeBlockBehavior(() => ({ value: "bun install" }))
+      const markup = renderToStaticMarkup(createElement(CodeBlock.Root, { behavior: code }, createElement(CodeBlock.Content)))
+      assert.ok(markup.includes("<code>bun install</code>"))
+      assert.match(renderToStaticMarkup(createElement(ThemeSwitcher)), /aria-label="System"/)
+      assert.equal(typeof Search.Item, "function")
+      assert.match((await import("@docs-sdk-dev/react/theme")).appearanceScript, /docs-sdk:appearance/)
       const { DocsPage } = await import("@docs-sdk-dev/react/server")
       assert.equal(typeof DocsPage, "function")
       ${framework === "next" ? 'assert.equal(typeof (await import("@docs-sdk-dev/next/build")).buildPublication, "function")' : ""}

@@ -34,6 +34,10 @@
       "default": "./dist/workbench.js"
     },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
+    "./appearance": {
+      "types": "./dist/appearance.d.ts",
+      "default": "./dist/appearance.js"
+    },
     "./theme": {
       "types": "./dist/theme.d.ts",
       "default": "./dist/theme.js"

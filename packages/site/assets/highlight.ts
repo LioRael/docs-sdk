@@ -1,4 +1,5 @@
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
+import { codeFrameAttribute, defaultCodeLineNumbers, isPlainCode } from "@docs-sdk-dev/web/code-block"
 import type { CodePresentation } from "@docs-sdk-dev/solid"
 import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
 import ayuLight from "@pierre/highlights/themes/ayu-light"
@@ -77,7 +78,7 @@ export function highlightHtml(html: string, renderMath?: (tex: string) => string
     const trailing = code.endsWith("\n") ? "\n" : ""
     const source = trailing ? code.slice(0, -1) : code
     const highlighted = language ? highlight(source, language, options) : null
-    const numbered = options.lineNumbers && (!uiSdk || (!plainCode(language) && source.includes("\n")))
+    const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, source))
     if (highlighted === null && !numbered) return block
     const rendered = highlighted === null ? body : highlighted + trailing
     if (!numbered) return `<pre data-highlighted><code class="language-${language}">${rendered}</code></pre>`
@@ -90,13 +91,11 @@ export function highlightHtml(html: string, renderMath?: (tex: string) => string
   })
 }
 
-const plainCode = (language?: string) => !language || /^(?:ansi|text|txt|plaintext)$/i.test(language)
-
 export function frameCodeHtml(html: string) {
   return html.replace(/(<figure><figcaption>[^<]*<\/figcaption>)?(<pre\b[^>]*><code(?: class="language-([\w#+.-]+)")?>[^]*?<\/code><\/pre>)/g,
     (_, caption: string | undefined, block: string, language: string | undefined) => {
-      const pre = block.replace("<pre", `<pre tabindex="0"${plainCode(language) ? " data-docs-code-text" : ""}`)
-      return caption ? caption.replace("<figure>", "<figure data-docs-code-frame>") + pre
-        : `<div data-docs-code-frame>${pre}</div>`
+      const pre = block.replace("<pre", `<pre tabindex="0"${isPlainCode(language) ? " data-docs-code-text" : ""}`)
+      return caption ? caption.replace("<figure>", `<figure ${codeFrameAttribute}>`) + pre
+        : `<div ${codeFrameAttribute}>${pre}</div>`
     })
 }

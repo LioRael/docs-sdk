@@ -1,6 +1,6 @@
 import { dynamic, type JSX } from "@solidjs/web"
 import type { NavigationPlacement } from "@docs-sdk-dev/core/reader"
-import { createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/web/navigation"
+import { createNavigationBehavior, visibleNavigationSiblings } from "@docs-sdk-dev/web/navigation"
 export { createNavigationBehavior, navigationWindow } from "@docs-sdk-dev/web/navigation"
 
 const List = dynamic(() => "ul" as const)
@@ -16,7 +16,7 @@ type State = ReturnType<typeof createNavigationBehavior>
 /** A native disclosure keeps navigation working without client JavaScript. */
 export function NavigationTree(props: { state: State; windowSize?: number }) {
   function list(nodes: NavigationPlacement[]): ReturnType<typeof List> {
-    const visible = props.windowSize && nodes.length > props.windowSize && props.state.canWindow(nodes) ? navigationWindow(nodes, props.state.isActive, props.windowSize) : nodes
+    const visible = visibleNavigationSiblings(props.state, nodes, props.windowSize)
     return List({ "data-docs-navigation-list": "", get children() { return visible.map(node => {
       if (!node) return Item({ "aria-hidden": "true", children: "…" })
       return Item({ "data-docs-nav-key": node.id, get children() {

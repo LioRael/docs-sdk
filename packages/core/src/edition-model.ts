@@ -202,6 +202,14 @@ export const englishEditionText: EditionText = {
 /** One rendered element: what to render, its attributes and its text. Adapters spread `attrs` as they are. */
 export interface EditionPart { element: "a" | "span"; attrs: Record<string, string | undefined>; text: string }
 
+export function editionChoiceText(dimension: string, choice: EditionChoice, text: EditionText = englishEditionText) {
+  const name = text.value(dimension, choice.value)
+  if (!choice.route) return text.unavailable(name)
+  return choice.via === "fallback" && choice.fallback !== undefined
+    ? text.fallback(name, text.value(dimension, choice.fallback))
+    : name
+}
+
 /**
  * The parts of edition switching, without a framework, as UI SDK's primitives give their parts: each part says which
  * element it is, its attributes (ARIA, `data-slot` names and state attributes to style with) and its text. A Solid,
@@ -213,7 +221,9 @@ export interface EditionPart { element: "a" | "span"; attrs: Record<string, stri
  *   page) or, without an edition, plain text marked `data-unavailable`.
  * - `list`: every combination (`data-slot="edition-list"`), when the document has more than one edition.
  */
-export function editionParts(state: EditionsState, text: EditionText = englishEditionText, order: readonly string[] = ["version", "locale"]) {
+export function editionParts(state: Pick<EditionsState, "dimensions"> & Partial<Pick<EditionsState, "current">> & {
+  editions: readonly (Omit<EditionsState["editions"][number], "document"> & { document: { route: string } })[]
+}, text: EditionText = englishEditionText, order: readonly string[] = ["version", "locale"]) {
   const rank = (key: string) => { const index = order.indexOf(key); return index === -1 ? order.length : index }
   const ordered = (dimensions: Record<string, string>) => Object.entries(dimensions).sort(([left], [right]) => rank(left) - rank(right) || (left < right ? -1 : 1))
   return {
@@ -222,9 +232,9 @@ export function editionParts(state: EditionsState, text: EditionText = englishEd
       label: switcher.label ?? text.dimension(switcher.dimension),
       attrs: { "data-slot": "edition-dimension", "data-dimension": switcher.dimension, "aria-label": switcher.label ?? text.dimension(switcher.dimension) } as Record<string, string>,
       choices: switcher.choices.map((choice): EditionPart => {
-        const name = text.value(switcher.dimension, choice.value)
-        if (!choice.route) return { element: "span", attrs: { "data-slot": "edition-choice", "data-unavailable": "" }, text: text.unavailable(name) }
-        return { element: "a", text: choice.via === "fallback" ? text.fallback(name, text.value(switcher.dimension, choice.fallback!)) : name,
+        const label = editionChoiceText(switcher.dimension, choice, text)
+        if (!choice.route) return { element: "span", attrs: { "data-slot": "edition-choice", "data-unavailable": "" }, text: label }
+        return { element: "a", text: label,
           attrs: { "data-slot": "edition-choice", href: choice.route, "aria-current": choice.current ? "page" : undefined,
             // A fallback opens the original, so it names the original's language.
             hreflang: switcher.dimension === "locale" ? choice.fallback ?? choice.value : undefined, "data-via": choice.via } }

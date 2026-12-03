@@ -1,3 +1,4 @@
+import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { createSignal } from "solid-js"
 import { render } from "@solidjs/web"
 import { DimensionSelect } from "@docs-sdk-dev/solid/dimension-picker"
@@ -20,7 +21,7 @@ export function mount(context: Awaited<ReturnType<typeof loadScopedContext>>, si
     signal.addEventListener("abort", () => status.remove(), { once: true })
     if (host.dataset.docsKind === "edition") {
       host.addEventListener("click", event => {
-        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        if (event.defaultPrevented || !isPrimaryNavigation(event)) return
         const link = event.target instanceof Element && event.target.closest<HTMLElement>("[data-docs-choice]")
         if (!link || !link.dataset.docsChoice || link.dataset.via === "entry") return
         event.preventDefault()

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test"
 import { execFile, spawn } from "node:child_process"
 import { once } from "node:events"
-import { appendFile, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
+import { appendFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
@@ -11,13 +11,13 @@ import { createProject } from "create-docs-sdk"
 const run = promisify(execFile)
 
 test("the generated React host serves readable SSR and activates native controls", async ({ browser, page }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   const directory = await mkdtemp(join(tmpdir(), "docs-react-host-"))
   try {
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
     await appendFile(join(directory, "content/pages/guide/introduction.md"),
-      '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n')
+      '\n## Installation\n\n```sh\nnpm install example\n```\n\nThe literal `</script>` remains readable after hydration.\n\n```sh title="Check"\nbun install\nbun run check\n```\n')
     await writeFile(join(directory, "content/pages/guide/reading.mdx"), `---
 dimensionDefinitions:
   inputMethod:
@@ -31,6 +31,34 @@ dimensionDefinitions:
 <Tab title="Keyboard" value="keyboard">Use the keyboard.</Tab>
 <Tab title="Pointer" value="pointer">Use a pointer.</Tab>
 </Tabs>
+`)
+    await writeFile(join(directory, "content/pages/guide/anchor-tabs.mdx"), `# Links in tabs
+
+<Tabs>
+<Tab title="Summary">
+The first panel remains readable.
+</Tab>
+<Tab title="Details">
+
+## Linked detail
+
+The second panel can be linked to directly.
+</Tab>
+</Tabs>
+`)
+    await mkdir(join(directory, "content/api"), { recursive: true })
+    await writeFile(join(directory, "content/api/fixture.json"), JSON.stringify({
+      openapi: "3.1.0", info: { title: "Fixture", version: "1" },
+      servers: [{ url: "https://request-fixture.test" }],
+      paths: { "/orders/{id}": { patch: { operationId: "updateOrder", summary: "Update an order", parameters: [
+        { name: "id", in: "path", required: true, schema: { type: "string" }, example: "o-1" },
+      ], requestBody: { required: true, content: { "application/json": { schema: { type: "object" }, example: { paid: true } } } },
+      responses: { "200": { description: "Updated." } } } } },
+    }))
+    await writeFile(join(directory, "docs.config.ts"), `import { defineConfig } from "@docs-sdk-dev/cli/config"
+import { apiReference } from "@docs-sdk-dev/openapi"
+export default defineConfig({ site: { title: "Docs" },
+  collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" }, read)] })
 `)
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
     await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], { cwd: directory, env })
@@ -57,17 +85,77 @@ dimensionDefinitions:
         await staticPage.goto(origin!)
         await expect(staticPage.getByRole("heading", { name: "Introduction" })).toBeVisible()
         await expect(staticPage.locator("h2#installation")).toBeVisible()
+        const numbered = staticPage.locator("figure[data-docs-code-frame]")
+        await expect(numbered.locator("pre")).toHaveAttribute("tabindex", "0")
+        await expect(numbered.locator("[data-docs-line]")).toHaveCount(2)
+        await staticPage.setViewportSize({ width: 620, height: 720 })
+        const mobileOutline = staticPage.locator(".ui-mobile-outline")
+        await mobileOutline.getByText("On this page", { exact: true }).click()
+        await mobileOutline.getByRole("link", { name: "Installation" }).click()
+        await expect(staticPage).toHaveURL(/#installation$/)
+        await staticPage.setViewportSize({ width: 1280, height: 720 })
         await staticPage.getByRole("link", { name: "Writing pages", exact: true }).last().click()
         await expect(staticPage).toHaveTitle("Writing pages")
+        await staticPage.goto(origin! + "/guide/anchor-tabs/#linked-detail")
+        await expect(staticPage.getByText("The first panel remains readable.")).toBeVisible()
+        await expect(staticPage.locator("h2#linked-detail")).toBeVisible()
       } finally { await staticContext.close() }
 
+      await test.step("Site and React use the same theme for the same published guide", async () => {
+        await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "build"], { cwd: directory, env })
+        const context = await browser.newContext()
+        try {
+          const site = await context.newPage()
+          const react = await context.newPage()
+          await site.route("http://docs-site.test/**", async route => {
+            const path = new URL(route.request().url()).pathname
+            try { await route.fulfill({ path: join(directory, "dist/site", path, path.endsWith("/") ? "index.html" : "") }) }
+            catch { await route.fulfill({ status: 404 }) }
+          })
+          const readStyles = (surface: typeof page) => surface.evaluate(() => {
+            const declarations = [
+              ["body", ["backgroundColor", "color"]],
+              ["[data-slot=docs-header]", ["backgroundColor", "height"]],
+              [".brand", ["fontSize", "fontWeight"]],
+              ["main h1", ["fontSize", "fontWeight", "lineHeight"]],
+            ] as const
+            return declarations.map(([selector, properties]) => {
+              const styles = getComputedStyle(document.querySelector(selector)!)
+              return properties.map(property => styles[property])
+            })
+          })
+          for (const [width, colorScheme] of [[1440, "dark"], [390, "light"]] as const) {
+            for (const surface of [site, react]) {
+              await surface.setViewportSize({ width, height: 800 })
+              await surface.emulateMedia({ colorScheme })
+            }
+            await site.goto("http://docs-site.test/guide/introduction/")
+            await react.goto(origin! + "/guide/introduction/")
+            await expect(react.locator("[data-docs-layout]")).toBeVisible()
+            await expect(site.locator("[data-docs-layout]")).toBeVisible()
+            expect(await readStyles(react)).toEqual(await readStyles(site))
+          }
+        } finally { await context.close() }
+      })
+
       const errors: Error[] = []
+      const scripts: string[] = []
+      page.on("request", request => { if (request.resourceType() === "script") scripts.push(request.url()) })
       page.on("pageerror", error => errors.push(error))
       page.setDefaultTimeout(10_000)
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
       await page.goto(origin!)
+      const appearance = page.getByRole("group", { name: "Appearance" })
+      const dark = appearance.getByRole("button", { name: "Dark" })
+      await dark.press("Space")
+      await expect(dark).toHaveAttribute("aria-pressed", "true")
+      await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "dark")
+      await page.reload()
+      await expect(dark).toHaveAttribute("aria-pressed", "true")
+      await appearance.getByRole("button", { name: "System" }).press("Enter")
+      await expect(page.locator("html")).not.toHaveAttribute("data-docs-theme")
       await expect(page.locator("article p code").last()).toHaveText("</script>")
-      await page.getByRole("button", { name: "Copy code" }).click()
+      await page.getByRole("button", { name: "Copy code" }).first().click()
       await expect(page.getByRole("button", { name: "Copied" })).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("npm install example")
       await page.getByRole("button", { name: "Search documentation" }).press("Enter")
@@ -81,6 +169,32 @@ dimensionDefinitions:
       await expect(page.getByRole("tabpanel").filter({ hasText: "Use a pointer." })).toBeVisible()
       await page.getByRole("tab", { name: "Keyboard" }).click()
       await expect(page).toHaveURL(/ctx\.inputMethod=keyboard$/)
+      await page.goto(origin! + "/guide/anchor-tabs/#linked-detail")
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("tabpanel", { name: "Details" }).locator("h2#linked-detail")).toBeVisible()
+      await page.getByRole("tab", { name: "Summary" }).press("ArrowRight")
+      await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
+      expect(scripts.some(url => url.includes("api-request-"))).toBe(false)
+      await page.route("https://request-fixture.test/orders/*", request => request.fulfill({
+        status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+        body: request.request().postData() ?? "{}",
+      }))
+      await page.goto(origin! + "/reference/update-order/")
+      const trigger = page.getByRole("button", { name: "Try it" })
+      await trigger.press("Enter")
+      await expect(trigger).toHaveAttribute("aria-expanded", "true")
+      expect(scripts.some(url => url.includes("api-request-"))).toBe(true)
+      const body = page.getByLabel("Body application/json")
+      const status = page.locator(".api-request").getByRole("status")
+      const send = page.getByRole("button", { name: "PATCH Send request" })
+      await body.fill("{")
+      await send.click()
+      await expect(status).toHaveText("The body is not valid JSON.")
+      await expect(body).toBeFocused()
+      await body.fill('{"paid": false}')
+      await send.click()
+      await expect(status).toHaveText(/^200.* · \d+ ms$/)
+      await expect(page.getByLabel("Response body")).toContainText('"paid": false')
       expect(errors).toEqual([])
     } finally {
       server.kill()

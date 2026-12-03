@@ -9,6 +9,7 @@ import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+import { appearanceScript } from "@docs-sdk-dev/react/theme"
 import { Page } from "./page.mjs"
 
 const { manifest, documents, search, contexts } = JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
@@ -57,7 +58,8 @@ const server = createServer((request, response) => {
   const markup = renderToString(createElement("html", { lang: document.identity.dimensions.locale ?? "en", "data-docs-preset": "default" },
     createElement("head", null, createElement("meta", { charSet: "utf-8" }),
       createElement("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }),
-      createElement("title", null, document.title), createElement("style", null, styles),
+      createElement("title", null, document.title), createElement("script", { dangerouslySetInnerHTML: { __html: appearanceScript } }),
+      createElement("style", null, styles),
       createElement("link", { rel: "stylesheet", href: "/_docs/client.css" })),
     createElement("body", null, createElement("div", { id: "docs-root" }, createElement(Page, { page })),
       createElement("script", { id: "docs-page-data", type: "application/json", dangerouslySetInnerHTML: { __html: pageData } }),

@@ -5,3 +5,15 @@ Use `@docs-sdk-dev/react/server` for React Server Components and `@docs-sdk-dev/
 In a Node host, pass the incoming request to `openWebPublicationView` from `@docs-sdk-dev/node/publication` using the same `defineAccess` installed in the content project. Adapt the result with `createCompiledPublication` and pass it to `createDocsRuntime({ reader: publication })`. Use that request view for navigation, outlines, search, facts, and the document sent to `DocsPage`. Set `page.private: true` for a protected page to revalidate upon restoration from browser history, and send the response with `Cache-Control: private, no-store` and `Vary: Authorization, Cookie`.
 
 Pass safe account and status data through the `DocsPage` access prop or render `DocsAccess` separately. Use `defineTheme` to replace the sign-in, account, denial, locked, or upgrade presentation.
+
+## Search
+
+Render `SearchDialog` from `@docs-sdk-dev/react/client` with your search endpoint for a keyboard-accessible dialog. For an inline surface, pass a `search(text, signal)` backend and `navigate(route)` to `SectionSearch`. Both accept `renderInput`, `renderResult`, `renderFooter`, and `groupLabel` from a client component. Set a label and message props when localizing the surface. Compose the headless `Search` parts to supply your own trigger, dialog, or filters.
+
+## Navigation and outline
+
+`DocsPage` renders a published `sidebar` view when one is available. To compose your own server-rendered tree, pass `view` and `documentKey` to `NavigationTree` from `@docs-sdk-dev/react/server`. Pass `placement` when the host retains which occurrence of a document the reader selected. For an interactive tree, use `InteractiveNavigationTree` from `@docs-sdk-dev/react/client` with the same inputs. Supply a `navigate(route, placement)` callback to integrate your router. Standard links remain available for modified clicks.
+
+`DocsPage` displays per-dimension edition links using the published options and their fallback labels. Use `DimensionPicker` from the client entry for a UI SDK Select backed by one of `page.navigation.switchers`. Pass the switcher as `dimension`, a descriptive `label`, and your own `navigate(route)`. To change a reading preference, use `DimensionSelect` with your own observable choices and `select(value)` callback.
+
+The default page includes a small-screen outline disclosure. For custom reading surfaces, render `TableOfContents` with the published `outline` and place the client `ScrollSpy` inside the same `data-docs-page` container. Pass a `scrollRoot` ref when the article scrolls in its own pane.
