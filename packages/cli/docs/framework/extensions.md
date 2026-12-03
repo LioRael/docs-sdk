@@ -26,9 +26,9 @@ docs registry apply support --package @acme/docs-support --review <sha256>
 
 List, preview, and apply only read or write resource files. The extension runs during the next build, using the same discovery path as a handwritten activation. After upgrading the npm dependency, review and apply its new pin before building. Delete the generated `.extension.ts` file to disable it. For a checked-out registry, `--registry vendor/registry.json --mode copy` installs the reviewed local source. Give that source an `.extension.ts` target for automatic discovery.
 
-## Include an extension's document in a local page
+## Include a package document in a local view
 
-Suppose the installed extension publishes a document with the ID `views/release-notes`. Add `content/views/release-guide.view.ts` to combine it with your own instructions.
+Create a local view when you want to include a document supplied by an installed package and add your own instructions. If the enabled extension publishes `views/release-notes`, create `content/views/release-guide.view.ts` and reference that document ID with `include(doc(...))`.
 
 ```ts
 import { defineView, doc, include } from "@docs-sdk-dev/core/authoring"
@@ -90,7 +90,9 @@ A single site's navigation can use `defineNavigation` and `nav` directly.
 
 ## Choose the contribution
 
-An extension can contribute templates, sources, connections, views, collections, components, contexts, examples, redirects, content types, entity types, relations, operations, and contracts. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
+An extension can contribute templates, sources, connections, views, collections, components, contexts, examples, redirects, outline views, content types, entity types, relations, operations, and contracts. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
+
+Use the extension’s `outlines` field to ship a named outline view. The consumer can select it in directory metadata or on a document. [Outline inheritance and contributions](reading.md) covers the policy and anchor contract.
 
 Give public contributions stable names. Exercise the extension in a consumer project that installs it, builds a page and reads the result as Markdown. The [extension contract](../reference/api/core-extensions.md) lists accepted contributions and the registry constructor.
 
