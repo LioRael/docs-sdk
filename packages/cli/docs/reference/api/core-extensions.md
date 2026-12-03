@@ -25,6 +25,9 @@ export interface Extension {
     requires?: Readonly<Record<string, string>>;
     optionalRequires?: Readonly<Record<string, string>>;
     views?: readonly ProjectViewDefinition[];
+    outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
+        id: string;
+    })[];
     contexts?: readonly ProjectContext[];
     connections?: readonly Connection[];
     examples?: readonly import("./source-reference.js").DefinedExample[];
@@ -85,6 +88,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         contexts?: string[] | undefined;
         connections?: string[] | undefined;
         views?: string[] | undefined;
+        outlines?: string[] | undefined;
         components: string[];
         contentTypes: {
             outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
@@ -173,8 +177,8 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         target: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
             name: Name;
         }>["to"]}:${string}`;
-        provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
         order?: number | undefined;
+        provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
         sourceContext?: Context | undefined;
         targetContext?: Context | undefined;
     };

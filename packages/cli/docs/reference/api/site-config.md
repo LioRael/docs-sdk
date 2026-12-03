@@ -28,6 +28,9 @@ export interface DocsConfig {
     /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */
     presets?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
     extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[];
+    outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
+        id: string;
+    })[];
     examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[];
     preferences?: import("@docs-sdk-dev/reader").ReadingPreferences;
     /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
@@ -111,7 +114,7 @@ export interface DocsConfig {
          * current path as one link each. `"window"` also limits siblings in large folders; `"all"` (the default) lists every section. `"auto"` switches from all to window above 100 navigation items. `titles` names
          * sections and folders by scope, such as `{ reference: "API" }`, in the navigation and llms.txt.
          */
-        outline?: import("@docs-sdk-dev/reader").OutlineView;
+        outline?: import("@docs-sdk-dev/reader").OutlineSetting;
         navigation?: {
             views?: Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>;
             sidebar?: "all" | "section" | "window" | "auto";

@@ -79,6 +79,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -110,6 +111,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -129,6 +134,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -160,6 +166,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -179,6 +189,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -210,6 +221,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -229,6 +244,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -260,6 +276,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -282,6 +302,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -313,6 +334,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -405,6 +430,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -435,6 +461,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -456,6 +486,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
@@ -478,6 +512,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             };
@@ -489,6 +527,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -520,6 +559,10 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -652,6 +695,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -683,6 +727,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -702,6 +750,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -733,6 +782,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -752,6 +805,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -783,6 +837,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -802,6 +860,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -833,6 +892,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -855,6 +918,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -886,6 +950,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -978,6 +1046,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1008,6 +1077,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];
@@ -1029,6 +1102,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             } | {
@@ -1051,6 +1128,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     number,
                     number
                 ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
                 headingFiles?: Record<number, string>;
                 headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
             };
@@ -1062,6 +1143,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 route: string;
                 title: string;
                 navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1093,6 +1175,10 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         number,
                         number
                     ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
                     headingFiles?: Record<number, string>;
                     headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
                 }[];

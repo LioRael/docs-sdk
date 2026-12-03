@@ -72,6 +72,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [React dimensions](./reference/api/react-dimension-picker.md)
 - [React themes](./reference/api/react-theme.md)
 - [Next.js App Router](./reference/api/next-server.md)
+- [Solid outline](./reference/api/solid-outline.md)
 - [TypeScript references](./reference/api/typescript.md)
 - [OpenAPI references](./reference/api/openapi.md)
 - [Configuration](./reference/configuration.md)

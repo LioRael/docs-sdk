@@ -10,6 +10,8 @@ After changing a hybrid page, compare the order and anchors of its visible secti
 
 For organization, read the installed navigation guide. Use a folder's existing metadata to place the page. A locale or version that changes _which edition is published_ belongs in its dimensions. A runtime choice such as a preferred package manager belongs in reading context. Build and inspect the identity, dimensions and actual route of each requested edition.
 
+A page inherits its outline policy from directory metadata or the project. Use a named `*.outline.ts` definition for reuse and `outline: null` to restore the host default. Inspect the effective policy and source with `docs explain /page`. When changing a semantic anchor, verify a direct fragment link, Reader output, and search citations after building. Keep extension renderers anchored to their portable projection.
+
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 
 For generated pages, trace the source. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.

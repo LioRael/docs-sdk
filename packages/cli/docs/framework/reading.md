@@ -13,9 +13,28 @@ export function documentationOutline(reader: ReturnType<typeof createReader>, id
 }
 ```
 
-The full view includes all rendered levels. The compact view keeps the shallowest headings in each section alongside semantic contributions. Use `include` and `depth` to select the nodes for a particular surface. The filters preserve the original anchors, and each node refers to its nearest included parent. `reader.read(identity, entry.section, entry.anchor)` reads the Markdown for a section, heading or independent semantic anchor.
+The full view includes every semantic entry. The compact view keeps each section's shallowest headings and the main semantic entries. Use `include`, `exclude` and the inclusive `depth` range to choose entries. Each retained entry keeps its anchor and moves under its nearest retained ancestor. Use `groupBy: "kind"` or `groupBy: "section"` to label groups, and `sort: "title"` to sort siblings. With an in-memory view, supply `filter`, `group` and `compare` callbacks to apply custom rules. `reader.read(identity, entry.section, entry.anchor)` reads the associated Markdown.
+
+## Set an outline for a page or folder
+
+To reuse a policy, save it as `content/outlines/api-topics.outline.ts`. The filename provides the name.
+
+```ts
+import { defineOutline } from "@docs-sdk-dev/reader"
+
+export default defineOutline({
+  include: ["api-endpoint", "api-parameter", "api-response"],
+  groupBy: "kind",
+})
+```
+
+Set `outline: api-topics` in a page's frontmatter or `defaults.outline` in its directory metadata. A page or nearer directory can replace the policy with a named view or inline options. Set `outline: null` to restore the host default. A project can set a fallback in `site.outline`. `compact` and `full` work anywhere a name is accepted. Published named views use serializable options, so Reader consumers can select them by name without loading the project's executable modules.
+
+Call `reader.outline(identity, "api-topics")` to select the same named policy explicitly. Run `docs explain /framework/reading` to see which definition this page selected and where the selection came from.
 
 ## Compose a custom outline
+
+Inside a Reader-bound `Document.Root`, use `<Document.Outline />` for the current page's outline. Pass `view="full"` or another view name to render a second outline using the same anchors. Build a custom layout with the primitives when you want to render groups or use a custom indicator.
 
 ```tsx react
 import { Outline } from "@docs-sdk-dev/react/outline"
@@ -60,7 +79,7 @@ Create feedback state per document view with `createFeedbackBehavior({ allowed, 
 
 ## Contribute semantic anchors from an extension
 
-An extension content type may return one entry or several from its `outline(data)` callback. Set `block` to the zero-based index of a structured block in its portable projection. A heading retains the compiler's heading anchor. A non-heading block may declare an explicit anchor and outline level and defaults to level 3. Use `kind` to make different contributions filterable.
+An extension content type may return one entry or several from its `outline(data)` callback. Set `block` to the zero-based index of a structured block in its portable projection. A heading retains the compiler's heading anchor. A non-heading block may declare an explicit anchor and outline level and defaults to level 3. Use a namespaced `kind` to make different contributions filterable. A parent can name an earlier anchor. Package authors can export reusable policies through `defineExtension({ ..., outlines: [{ id: "field/evidence", include: ["field/measurement"] }] })`. Enabling the package's extension makes those views available in local metadata.
 
 ```ts
 import { schema } from "@docs-sdk-dev/core"
@@ -82,3 +101,5 @@ export const measurement = defineContentType({
 ```
 
 Choose IDs that are unique within the document when the same type can be used more than once. The compiler assigns anchors to the rendered fallback. Include `renderDefault()` when wrapping the projection in a custom renderer so that links, Reader excerpts and search keep resolving the same content.
+
+Generated OpenAPI references give parameter and response rows their own semantic anchors. A registered `Example` or `Playground` can opt in with an `outline` label and an optional stable `anchor`. For example, `<Playground ref="button-basic" outline="Try the button" anchor="try-button" />` links to the example region and reads its portable body.
