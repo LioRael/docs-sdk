@@ -20,6 +20,7 @@ interface ServerPublication {
   format: 1
   buildRevision: string
   protected?: boolean
+  og?: SiteSsrInput["og"]
   assets: Assets
   documents: Document[]
   documentCount: number
@@ -72,6 +73,7 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
     settings,
     pages,
     ...(input.protected && { protected: true }),
+    ...(input.og && { og: input.og }),
   }
 }
 
@@ -219,6 +221,7 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
   }
   return Object.assign(render, {
     protected: stored.protected === true,
+    og: stored.og,
     request(document: Document, visible: Document[], site: Site) {
       return htmlPage(
         document,

@@ -1,3 +1,6 @@
+import { parseFragment, serialize } from "parse5"
+import { metadataHtml } from "@docs-sdk-dev/web/metadata"
+import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
@@ -37,7 +40,6 @@ import {
   createEditions,
   editionParts,
   editSource,
-  localeAlternates,
   localizedTitles,
   scopeBreadcrumbs,
   type Editions,
@@ -68,8 +70,6 @@ const navigations = new WeakMap<
   Map<string, ReturnType<typeof createDocumentPresenter>>
 >()
 
-const alternatesOf = new WeakMap<readonly Document[], ReturnType<typeof localeAlternates>>()
-
 /**
  * Render one page under the site's title. With `site.root` (the validated site URL without a trailing slash), the head
  * names the page's canonical URL and its locale editions as hreflang alternates; both must be absolute, so they are
@@ -96,6 +96,27 @@ export function scrollableTables(html: string, label: string, typeRows = false) 
 const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
+function nativeHeadAdditions(html: string) {
+  const fragment = parseFragment(html)
+  fragment.childNodes = fragment.childNodes.filter((node) => {
+    if (!("tagName" in node)) return true
+    if (node.tagName === "title") return false
+    const attributes = Object.fromEntries(
+      node.attrs.map(({ name, value }) => [name, value.toLowerCase()]),
+    )
+    if (node.tagName === "link")
+      return attributes.rel !== "canonical" && !Object.hasOwn(attributes, "hreflang")
+    if (node.tagName !== "meta") return true
+    const name = attributes.name ?? ""
+    return (
+      !["description", "robots"].includes(name) &&
+      !name.startsWith("twitter:") &&
+      !attributes.property?.startsWith("og:")
+    )
+  })
+  return serialize(fragment)
+}
+
 export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
   if (!localPage) return defaultHtmlPage(...args)
   const [document, documents, revision, assets, site] = args
@@ -119,7 +140,6 @@ function defaultHtmlPage(
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const siteRoot = site.root
   const lang = document.identity.dimensions.locale ?? "en"
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(
@@ -148,9 +168,6 @@ function defaultHtmlPage(
         site.outlineView,
       )),
     )
-  let alternates = alternatesOf.get(documents)
-  if (!alternates && siteRoot)
-    alternatesOf.set(documents, (alternates = localeAlternates(documents)))
   const { navigation, outline } = navigator(document)
   const viewState = (name: string) => {
     const model = navigation.views?.[name]
@@ -1428,7 +1445,6 @@ function defaultHtmlPage(
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="docs-build" content={revision} />
-          {auth?.dynamic && <meta name="robots" content="noindex, noarchive" />}
           {auth && (
             <style
               innerHTML={
@@ -1466,25 +1482,19 @@ function defaultHtmlPage(
               title={labels.manifest}
             />
           )}
-          <title>
-            {document.title} · {site.title}
-          </title>
-          {document.description && <meta name="description" content={document.description} />}
-          {siteRoot && <link rel="canonical" href={siteRoot + document.route} />}
-          {/* Link previews in chat apps and social networks read Open Graph; the URL needs site.url, as canonical does. */}
-          <meta property="og:type" content="article" />
-          <meta property="og:site_name" content={site.title} />
-          <meta property="og:title" content={document.title} />
-          {document.description && (
-            <meta property="og:description" content={document.description} />
+          {ssr(
+            metadataHtml(
+              site.metadata ??
+                (auth?.dynamic
+                  ? nonPublicMetadata(document.title)
+                  : resolveMetadata({
+                      site: { name: site.title, root: site.root, image: site.image },
+                      documents: documents.some((item) => item.key === document.key)
+                        ? documents
+                        : [document],
+                    }).byDocument.get(document.key)!.metadata),
+            ),
           )}
-          {siteRoot && <meta property="og:url" content={siteRoot + document.route} />}
-          {site.image && <meta property="og:image" content={site.image} />}
-          <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
-          {siteRoot &&
-            (alternates?.get(document.key) ?? []).map((link) => (
-              <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />
-            ))}
           <script innerHTML={appearanceScript}></script>
           {assets.styles.map((style) => (
             <link rel="stylesheet" href={style} />
@@ -1512,7 +1522,7 @@ function defaultHtmlPage(
             assets.nativeStyles?.[native.view.module]?.map((style) => (
               <link rel="stylesheet" data-docs-native-style href={style} />
             ))}
-          {nativeView && ssr(nativeView.head)}
+          {nativeView?.head && ssr(nativeHeadAdditions(nativeView.head))}
           {native?.view.interactive && assets.nativeScript && (
             <link rel="modulepreload" data-docs-native-client href={assets.nativeScript} />
           )}

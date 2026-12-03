@@ -9,6 +9,7 @@ import {
 } from "@docs-sdk-dev/react/server"
 import Link from "next/link"
 import { IslandNavigationLink } from "@docs-sdk-dev/next/client"
+import { DocsMetadata } from "@docs-sdk-dev/next/server"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
 import { vuePreview } from "../site/vue-preview"
@@ -53,46 +54,49 @@ export function renderDocsPage(page: PresentedPage | null) {
   const reference = page.document.identity.id === "reference"
   const runtime = page.document.identity.id === "runtime"
   return (
-    <DocsPage
-      page={page}
-      islandPreviews={islandPreviews}
-      theme={reference ? referenceTheme : undefined}
-      search={
-        <>
-          <SearchDialog endpoint="/api/search" />
-          {islands && <PreviewBindings key={page.document.key} />}
-        </>
-      }
-      footer={
-        <>
-          {runtime ? (
-            <RuntimePlayground />
-          ) : (
-            reference && (
-              <div className="prose">
-                <ReferencePreview
-                  title="Installation guide"
-                  href="/guide/start#install"
-                  endpoint="/api/agent/guide/start?section=body"
-                />
-                <BadgePlayground />
+    <>
+      <DocsMetadata metadata={page.metadata} />
+      <DocsPage
+        page={page}
+        islandPreviews={islandPreviews}
+        theme={reference ? referenceTheme : undefined}
+        search={
+          <>
+            <SearchDialog endpoint="/api/search" />
+            {islands && <PreviewBindings key={page.document.key} />}
+          </>
+        }
+        footer={
+          <>
+            {runtime ? (
+              <RuntimePlayground />
+            ) : (
+              reference && (
+                <div className="prose">
+                  <ReferencePreview
+                    title="Installation guide"
+                    href="/guide/start#install"
+                    endpoint="/api/agent/guide/start?section=body"
+                  />
+                  <BadgePlayground />
+                </div>
+              )
+            )}
+            <footer className="site-footer" data-slot="docs-footer">
+              <div className="appearance footer-appearance">
+                <ThemeSwitcher defaultAppearance="light" />
               </div>
-            )
-          )}
-          <footer className="site-footer" data-slot="docs-footer">
-            <div className="appearance footer-appearance">
-              <ThemeSwitcher defaultAppearance="light" />
-            </div>
-          </footer>
-        </>
-      }
-      link={(props) =>
-        props.rel === "next" ? (
-          <IslandNavigationLink {...props} endpoint="/api/island-preloads" />
-        ) : (
-          <Link {...props} />
-        )
-      }
-    />
+            </footer>
+          </>
+        }
+        link={(props) =>
+          props.rel === "next" ? (
+            <IslandNavigationLink {...props} endpoint="/api/island-preloads" />
+          ) : (
+            <Link {...props} />
+          )
+        }
+      />
+    </>
   )
 }

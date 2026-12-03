@@ -110,7 +110,8 @@ export const discover = {
 }
 
 const projectResourcePattern =
-  /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension|outline)\.(ts|mts|js|mjs|json)$/
+  /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
+const scopedMetadataPattern = /^(?:(.*)\/)?metadata\.(?:ts|mts|js|mjs)$/
 type ProjectResourceKind =
   | "template"
   | "source"
@@ -122,6 +123,9 @@ type ProjectResourceKind =
   | "context"
   | "extension"
   | "outline"
+  | "metadata"
+  | "og-template"
+  | "og-renderer"
 
 export interface ProjectResourceDiscovery {
   /** Project-relative directories to scan. Defaults to content. */
@@ -141,6 +145,11 @@ const privateDirectories = new Set([
 
 export function projectResourceFile(file: string, root = "content") {
   const path = file.startsWith(root + "/") ? file.slice(root.length + 1) : file
+  const metadata = scopedMetadataPattern.exec(path)
+  if (metadata) {
+    const id = metadata[1]?.replace(/^pages(?:\/|$)/, "") ?? ""
+    return { file, kind: "metadata" as const, id, directory: true }
+  }
   const match = projectResourcePattern.exec(path)
   if (!match || (match[3] === "json" && !["template", "outline"].includes(match[2]!))) return
   const kind = match[2] as ProjectResourceKind

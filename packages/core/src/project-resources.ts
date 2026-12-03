@@ -43,6 +43,7 @@ export interface ComposedView {
   dimensionDefinitions?: DimensionDefinitions
   id: string
   title?: string
+  metadata?: import("./metadata.js").MetadataInput
   route?: string
   dimensions?: Record<string, string>
   content: readonly Content[]

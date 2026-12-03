@@ -7,7 +7,7 @@ const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
   Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
 const metadata =
-  'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources]'
+  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources]'
 const identity = (page: Document) =>
   JSON.stringify([
     page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,

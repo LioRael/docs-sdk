@@ -141,6 +141,24 @@ export async function publicationRedirects(file: string) {
   }))
 }
 
+/** Mount the App Router at the public documentation URL declared by the compiled project. */
+export async function publicationBasePath(file: string) {
+  const { manifest }: WebPublication = JSON.parse(await readFile(file, "utf8"))
+  return manifest.basePath ?? ""
+}
+
+/** Give App Router discovery assets their public URLs after any host-owned files. */
+export function publicationDiscoveryRewrites() {
+  return {
+    afterFiles: [
+      {
+        source: "/:asset(robots\\.txt|sitemap(?:-[1-9][0-9]*)?\\.xml)",
+        destination: "/api/docs-discovery/:asset",
+      },
+    ],
+  }
+}
+
 export async function checkNextRenderedAnchors(directory = ".next") {
   for (const entry of await readdir(join(directory, "server/app"), {
     recursive: true,

@@ -1,4 +1,13 @@
 {
   "title": "Reference",
-  "pages": ["api", "configuration", "cli", "syntax", "compatibility", "diagnostics", "migration"]
+  "pages": [
+    "api",
+    "metadata-api",
+    "configuration",
+    "cli",
+    "syntax",
+    "compatibility",
+    "diagnostics",
+    "migration"
+  ]
 }

@@ -927,6 +927,28 @@ export async function loadProject(
       )
       if (moduleFile && !definition.module)
         definition.module = (await importFile(moduleFile)).default
+      if (definition.ogTemplates?.length || definition.ogRenderers?.length) {
+        const resources = [...(definition.ogTemplates ?? []), ...(definition.ogRenderers ?? [])]
+        const receipts = new Map<string, readonly Provenance[]>()
+        await inspectPageModules(snapshot.files, [], true, {
+          root: moduleRoot,
+          modules: resources.flatMap(({ source }) => (source ? [source] : [])),
+          receipts,
+        })
+        const { toolchain } = toolchainState(snapshot.files)
+        for (const resource of resources) {
+          const inputs = resource.source ? receipts.get(resource.source) : undefined
+          resource.revision = digest(
+            canonicalJson([
+              resource.id,
+              resource.revision ?? null,
+              inputs ?? [],
+              toolchain ?? null,
+              snapshot.environment?.revision ?? null,
+            ]),
+          )
+        }
+      }
       return definition
     }
     if (snapshot.environment && module.configureProject !== undefined) {

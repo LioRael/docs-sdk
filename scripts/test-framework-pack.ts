@@ -13,6 +13,13 @@ const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
 const sdk = ["reader", "core", "web", "react", "next", "node", "cli"]
 const packedSdk = [...sdk, "solid", "site", "typescript"]
+const mounted = "/manual"
+const canonical = "https://docs.example.test" + mounted
+const crawler = { "user-agent": "Twitterbot/1.0" }
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVQImWNgAAAAAgABIZgxMwAAAABJRU5ErkJggg==",
+  "base64",
+)
 function run(executable: string, args: string[], cwd: string) {
   return execFileSync(executable, args, {
     cwd,
@@ -216,7 +223,11 @@ async function exerciseBrowser(origin: string, route: string) {
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
     await expect(page.locator("#stable-nested-anchor")).toBeVisible()
-    const download = await page.request.get(origin + "/resource-assets/framework-parity/report.txt")
+    const download = await page.request.get(
+      origin +
+        (route.startsWith(mounted + "/") ? mounted : "") +
+        "/resource-assets/framework-parity/report.txt",
+    )
     assert.equal(download.status(), 200)
     assert.equal(await download.text(), "The same published asset for each host.\n")
   } finally {
@@ -249,6 +260,80 @@ async function exerciseBrowser(origin: string, route: string) {
   } finally {
     await context.close()
   }
+}
+
+async function verifyMetadata(origin: string) {
+  const page = await fetch(origin + mounted + "/guide/author/", {
+    headers: crawler,
+    redirect: "manual",
+  })
+  assert.equal(page.status, 200)
+  const html = await page.text()
+  const head = html.split("</head>")[0]!
+  assert.equal(head.match(/<title>/g)?.length, 1)
+  assert.match(head, /<title>Independent native authoring · Packed guide<\/title>/)
+  assert.ok(head.includes(`rel="canonical" href="${canonical}/guide/author/"`))
+  assert.match(head, /name="description" content="A packed web host\."/)
+  assert.match(head, /name="robots" content="noindex"/)
+  assert.match(head, /property="og:title" content="Independent native authoring"/)
+  assert.match(head, /name="twitter:card" content="summary_large_image"/)
+  assert.match(html, /type="application\/ld\+json"/)
+  const imageUrl = head.match(/property="og:image" content="([^"]+)"/)?.[1]
+  assert.ok(imageUrl?.startsWith(canonical + "/resource-assets/metadata/"))
+  const imagePath = new URL(imageUrl!).pathname
+  const image = await fetch(origin + imagePath)
+  assert.equal(image.status, 200)
+  assert.equal(image.headers.get("content-type"), "image/png")
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png)
+  assert.equal((await fetch(origin + imagePath, { method: "HEAD" })).status, 200)
+  assert.equal((await fetch(origin + imagePath.replace(/[^/]+$/, "unknown.png"))).status, 404)
+  const sitemap = await fetch(origin + mounted + "/sitemap.xml")
+  assert.equal(sitemap.status, 200)
+  assert.match(sitemap.headers.get("content-type") ?? "", /^application\/xml/)
+  const xml = await sitemap.text()
+  assert.ok(xml.includes(`<loc>${canonical}/guide/introduction/</loc>`))
+  assert.ok(!xml.includes(`${canonical}/guide/author/`))
+  const robots = await fetch(origin + mounted + "/robots.txt")
+  assert.equal(robots.status, 200)
+  assert.ok((await robots.text()).includes(`Sitemap: ${canonical}/sitemap.xml`))
+  assert.equal((await fetch(origin + mounted + "/guide/no-such-document/")).status, 404)
+  return html
+}
+
+async function verifyGeneratedImage(origin: string, project: string) {
+  const page = await fetch(origin + mounted + "/guide/package-counter/", { headers: crawler })
+  assert.equal(page.status, 200)
+  const head = (await page.text()).split("</head>")[0]!
+  const url = head.match(/property="og:image" content="([^"]+)"/)?.[1]
+  assert.ok(url?.startsWith(canonical + "/resource-assets/metadata/og/"))
+  const path = new URL(url!).pathname
+  const publication = JSON.parse(
+    await readFile(join(project, ".docs-sdk/web-publication.json"), "utf8"),
+  )
+  const relative = path.slice(mounted.length + 1)
+  assert.ok(publication.og.entries.some((entry: { path: string }) => entry.path === relative))
+  assert.ok(!Object.hasOwn(publication.resources, relative))
+  const images = await Promise.all([
+    fetch(origin + path, { redirect: "manual" }),
+    fetch(origin + path, { redirect: "manual" }),
+  ])
+  const results = await Promise.all(
+    images.map(async (image) => {
+      assert.equal(image.status, 200)
+      assert.equal(image.headers.get("content-type"), "image/png")
+      return Buffer.from(await image.arrayBuffer())
+    }),
+  )
+  assert.deepEqual(results[0], results[1])
+  assert.equal(results[0]!.toString("ascii", 12, 16), "IHDR")
+  assert.equal(results[0]!.readUInt32BE(16), 1200)
+  assert.equal(results[0]!.readUInt32BE(20), 630)
+  const etag = images[0]!.headers.get("etag")
+  assert.ok(etag)
+  assert.equal(
+    (await fetch(origin + path, { method: "HEAD", headers: { "if-none-match": etag } })).status,
+    304,
+  )
 }
 
 try {
@@ -317,8 +402,8 @@ try {
     export const install = (load, resources) => createIslandLoader(adapter, load, { resources })
   `,
   )
-  const [packedExtension] = JSON.parse(
-    run("npm", ["pack", "--json", "--pack-destination", scratch], extension),
+  const [packedExtension] = Object.values<{ filename: string }>(
+    JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], extension)),
   )
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
@@ -363,7 +448,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...packages.map((name) => tarballs.get(name)!),
-        join(scratch, packedExtension.filename),
+        join(scratch, packedExtension!.filename),
         "react@19.3.1",
         "react-dom@19.3.1",
         "@types/react@19.3.3",
@@ -396,6 +481,7 @@ try {
       "@docs-sdk-dev/solid",
       "@docs-sdk-dev/site",
       "@docs-sdk-dev/cli",
+      "@takumi-rs/core",
       "vite",
     ]
     if (framework === "react") forbidden.push("next", "@docs-sdk-dev/node", "@docs-sdk-dev/next")
@@ -455,14 +541,22 @@ try {
     const project = join(scratch, "starter-" + framework)
     await createProject(project, { framework })
     await assert.rejects(readFile(join(project, "docs.config.ts")), { code: "ENOENT" })
-    if (framework === "next") {
+    if (framework !== "solid") {
       await writeFile(
         join(project, "docs.config.ts"),
         `
         import { defineConfig } from "@docs-sdk-dev/cli/config"
-        export default defineConfig({ redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+        export default defineConfig({ site: { url: ${JSON.stringify(canonical)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
       `,
       )
+      await writeFile(
+        join(project, "content/metadata.ts"),
+        `
+      import { defineMetadata } from "@docs-sdk-dev/core"
+      export default defineMetadata({ title: { template: "%s · Packed guide" }, indexing: { exclude: [{ document: "author" }] } })
+    `,
+      )
+      await writeFile(join(project, "content/og.png"), png)
     }
     const extensions = join(project, "content/extensions")
     await mkdir(extensions, { recursive: true })
@@ -471,7 +565,27 @@ try {
       'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
     )
     const guide = join(project, "content/guide")
-    await writeFile(join(guide, "package-counter.mdx"), "# Package counter\n\n<ReleaseCounter />\n")
+    if (framework === "solid") {
+      await writeFile(
+        join(guide, "package-counter.mdx"),
+        "# Package counter\n\n<ReleaseCounter />\n",
+      )
+    } else {
+      await writeFile(
+        join(guide, "package-counter.mdx"),
+        `---
+openGraph:
+  image:
+    generate: documentation
+    mode: dynamic
+---
+
+# Package counter
+
+<ReleaseCounter />
+`,
+      )
+    }
     await writeFile(
       join(extensions, "field-notes.extension.ts"),
       'export { default } from "field-notes-extension"\n',
@@ -613,6 +727,35 @@ The second panel remains addressable.
       }
     `,
       )
+    if (framework === "next") {
+      await writeFile(
+        join(guide, "ssr.md"),
+        "---\ntwitter: null\n---\n\n# Request-time page\n\nDelivered at request time.\n",
+      )
+      const app = join(project, "app")
+      const route = join(app, "guide/ssr")
+      await mkdir(route, { recursive: true })
+      await writeFile(
+        join(route, "page.js"),
+        `
+        import { docs, renderDocsPage } from "../../../lib/docs-page.js"
+        const slug = ["guide", "ssr"]
+        export const dynamic = "force-dynamic"
+        export function generateMetadata() { return docs.getMetadata(slug) }
+        export default async function Page() { return renderDocsPage(await docs.getPage(slug)) }
+      `,
+      )
+      const catchAll = join(app, "[...slug]/page.js")
+      const source = await readFile(catchAll, "utf8")
+      await writeFile(
+        catchAll,
+        "export const revalidate = 1\n" +
+          source.replace(
+            "return docs.generateStaticParams({ excludeNative: true })",
+            "return docs.generateStaticParams({ excludeNative: true }).then(paths => paths.filter(({ slug }) => slug.join('/') !== 'guide/ssr'))",
+          ),
+      )
+    }
     const dependencies = [
       ...(framework === "solid"
         ? packedSdk.filter((name) => name !== "react" && name !== "next")
@@ -633,6 +776,19 @@ The second panel remains addressable.
       ],
       project,
     )
+    run(
+      "npm",
+      [
+        "install",
+        "--prefer-offline",
+        "--no-audit",
+        "--no-fund",
+        "--include=optional",
+        "@takumi-rs/core@2.22.1",
+      ],
+      project,
+    )
+    run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
     run("npm", ["run", "typecheck"], project)
     const started = performance.now()
     const build = run(
@@ -662,7 +818,7 @@ The second panel remains addressable.
       project,
     )
 
-    assert.match(build, new RegExp(`"documents": ${framework === "react" ? 7 : 6}`))
+    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 6 : 7}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -671,7 +827,11 @@ The second panel remains addressable.
       assert.match(html, /href="#verification"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
-      assert.match(html, /href="\/resource-assets\/framework-parity\/report.txt"/)
+      assert.ok(
+        html.includes(
+          `href="${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt"`,
+        ),
+      )
       assert.match(
         html,
         /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/,
@@ -702,42 +862,64 @@ The second panel remains addressable.
       assert.match(native, /data-packed-native="author"/)
       assert.match(native, /id="portable-body"/)
       assert.match(native, /Published without a JSX reader/)
-      assert.match(native, /<title>Independent native authoring<\/title>/)
+      assert.match(native, /<title>Independent native authoring · Packed guide<\/title>/)
       verifyDocument(
         await readFile(join(project, ".next/server/app/guide/capability.html"), "utf8"),
       )
       assert.match(build, /ƒ \/api\/search/)
       const home = await readFile(join(project, ".next/server/app/index.html"), "utf8")
-      assert.match(home, /<title>Introduction<\/title>/)
+      assert.match(home, /<title>Introduction · Packed guide<\/title>/)
       assert.match(home, /<h1>Introduction<\/h1>/)
       const { redirects } = JSON.parse(
         await readFile(join(project, ".next/routes-manifest.json"), "utf8"),
       )
-      const redirect = redirects.find((entry: { source: string }) => entry.source === "/old-guide")
+      const redirect = redirects.find(
+        (entry: { source: string }) => entry.source === mounted + "/old-guide",
+      )
       assert.equal(redirect?.statusCode, 308)
-      assert.equal(redirect?.destination, "/guide/introduction/")
-      if (browser)
-        await withHost(
-          project,
-          ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
-          (origin) => exerciseBrowser(origin, "/guide/capability"),
-        )
+      assert.equal(redirect?.destination, mounted + "/guide/introduction/")
+      await withHost(
+        project,
+        ["node_modules/next/dist/bin/next", "start", "--port", "0"],
+        async (origin) => {
+          await exerciseBrowser(origin, mounted + "/guide/capability")
+          await verifyMetadata(origin)
+          await verifyGeneratedImage(origin, project)
+          const ssr = await fetch(origin + mounted + "/guide/ssr/", {
+            headers: crawler,
+            redirect: "manual",
+          })
+          assert.equal(ssr.status, 200)
+          assert.match(ssr.headers.get("cache-control") ?? "", /no-store/)
+          const head = (await ssr.text()).split("</head>")[0]!
+          assert.match(head, /<title>Request-time page · Packed guide<\/title>/)
+          assert.doesNotMatch(head, /noindex/)
+          assert.match(head, /property="og:title" content="Request-time page"/)
+          assert.doesNotMatch(head, /name="twitter:/)
+          const isr = await fetch(origin + mounted + "/guide/introduction/", { headers: crawler })
+          assert.equal(isr.status, 200)
+          assert.match(isr.headers.get("cache-control") ?? "", /s-maxage=1(?:,|$)/)
+          assert.match(
+            (await isr.text()).split("</head>")[0]!,
+            /<title>Introduction · Packed guide<\/title>/,
+          )
+        },
+      )
     } else {
       await withHost(project, ["server.mjs"], async (origin) => {
-        const generated = await fetch(origin + "/guide/release-notes/")
+        await verifyGeneratedImage(origin, project)
+        const generated = await fetch(origin + mounted + "/guide/release-notes/")
         assert.equal(generated.status, 200)
         assert.match(await generated.text(), /Includes the extension.s published release summary/)
-        const packaged = await fetch(origin + "/guide/package-counter/")
+        const packaged = await fetch(origin + mounted + "/guide/package-counter/")
         assert.equal(packaged.status, 200)
         assert.match(await packaged.text(), /data-docs-island/)
-        const page = await fetch(origin + "/guide/author/")
-        assert.equal(page.status, 200)
-        const native = await page.text()
+        const native = await verifyMetadata(origin)
         assert.match(native, /data-packed-native="author"/)
         assert.match(native, /id="portable-body"/)
         assert.match(native, /Published without a JSX reader/)
         assert.doesNotMatch(native, /docs-page-data|\/_docs\/client\.js/)
-        const assetUrl = origin + "/resource-assets/framework-parity/report.txt"
+        const assetUrl = origin + mounted + "/resource-assets/framework-parity/report.txt"
         const report = await fetch(assetUrl)
         assert.equal(report.status, 200)
         assert.equal(await report.text(), "The same published asset for each host.\n")
@@ -748,7 +930,7 @@ The second panel remains addressable.
         const etag = report.headers.get("etag")
         assert.ok(etag)
         assert.equal((await fetch(assetUrl, { headers: { "if-none-match": etag } })).status, 304)
-        const markup = await (await fetch(origin + "/guide/capability/")).text()
+        const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
         verifyDocument(markup)
         const sources = [...markup.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g)].map(
           (match) => match[1]!,
@@ -758,14 +940,18 @@ The second panel remains addressable.
           assert.equal(asset.status, 200)
           reactScriptBytes += gzipSync(Buffer.from(await asset.arrayBuffer())).length
         }
-        const interactive = await (await fetch(origin + "/guide/author-interactive/")).text()
+        const interactive = await (
+          await fetch(origin + mounted + "/guide/author-interactive/")
+        ).text()
         assert.match(interactive, /Packed counter /)
-        const routeChunk = interactive.match(/"nativeChunk":"(\/_docs\/native\/view-\d+\.js)"/)?.[1]
+        const routeChunk = interactive.match(
+          /"nativeChunk":"(\/manual\/_docs\/native\/view-\d+\.js)"/,
+        )?.[1]
         assert.ok(routeChunk)
         assert.doesNotMatch(interactive, /content\/pages\/guide\/author-interactive\.tsx/)
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
-        await exerciseBrowser(origin, "/guide/capability/")
+        await exerciseBrowser(origin, mounted + "/guide/capability/")
       })
     }
     const staticHtml =
@@ -784,7 +970,7 @@ The second panel remains addressable.
       const base = framework === "solid" ? "dist/site" : ".next"
       startupBytes += gzipSync(
         await readFile(
-          join(project, base, decodeURIComponent(path.replace(/^\/(?:_next\/)?/, ""))),
+          join(project, base, decodeURIComponent(path.replace(/^\/(?:manual\/)?(?:_next\/)?/, ""))),
         ),
       ).length
     }

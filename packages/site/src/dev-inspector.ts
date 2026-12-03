@@ -1,3 +1,10 @@
+import { createComponent } from "solid-js"
+import { renderToString, ssrElement } from "@solidjs/web"
+import { Button } from "@ui-sdk/solid/button"
+import type {
+  OgCacheObservation,
+  PublishedMetadata,
+} from "@docs-sdk-dev/node/internal/metadata-publication"
 import {
   documentationDiagnostics,
   projectionDiagnostic,
@@ -150,7 +157,21 @@ async function inspectIslands(directory: string, route: string) {
 }
 
 /** Dev requests only. All observations come from the directory captured when the request arrived. */
-export async function inspectPage(root: string, directory: string, route: string) {
+const ogStatus: Record<OgCacheObservation, string> = {
+  disk: "Cache hit from disk",
+  memory: "Cache hit from memory",
+  generated: "Cache miss, image rendered",
+  deferred: "Rendered on request",
+  fallback: "Fallback image used",
+  failed: "Image could not be rendered",
+}
+
+export async function inspectPage(
+  root: string,
+  directory: string,
+  route: string,
+  ogCache?: Readonly<Record<string, OgCacheObservation>>,
+) {
   const record = await publicationRecord(root, basename(directory))
   if (!record) return
   const published = await openPinnedReader(record.inventoryRevision, {
@@ -243,6 +264,38 @@ export async function inspectPage(root: string, directory: string, route: string
       ),
     ),
   ])
+  const publicationMetadata = await published
+    .readText("metadata.json")
+    .then((text) => (JSON.parse(text) as Record<string, PublishedMetadata>)[doc.key])
+    .catch(() => undefined)
+  const metadata = publicationMetadata?.metadata
+  const previewImage = metadata?.openGraph?.image
+  const observation = ogCache?.[doc.key]
+  const image = publicationMetadata?.image
+  const fallback = publicationMetadata?.imageFallback
+  const imageDetails = [
+    ...(image
+      ? ["Template · " + image.template, "Renderer · " + image.renderer, "Image · " + image.path]
+      : []),
+    ...(observation ? [ogStatus[observation]] : []),
+    ...(fallback ? ["Fallback · " + fallback] : []),
+  ]
+  const previewUrl = publicationMetadata?.image
+    ? (manifest.basePath ?? "") + "/" + publicationMetadata.image.path
+    : previewImage?.url
+  const openImage =
+    previewUrl &&
+    renderToString(
+      () =>
+        createComponent(Button, {
+          render: (props) =>
+            ssrElement("a", { ...props, href: previewUrl }, "Open image", false) as never,
+        }),
+      { noScripts: true },
+    )
+  const preview = previewUrl
+    ? `<figure><img src="${escape(previewUrl)}" alt="${escape(previewImage?.alt ?? "")}" referrerpolicy="no-referrer"><figcaption>${escape(metadata?.openGraph?.title ?? doc.title)}</figcaption>${openImage ?? ""}</figure>`
+    : "<p>No Open Graph image for this document.</p>"
   const impact =
     index &&
     (await analyzeImpact({
@@ -254,7 +307,7 @@ export async function inspectPage(root: string, directory: string, route: string
   const islands = await inspectIslands(directory, doc.route)
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inspect · ${escape(doc.title)}</title><style>
-:root{color-scheme:light dark;font:1rem/1.55 system-ui}body{max-width:55rem;margin:auto;padding:2rem 1rem 4rem}h1{line-height:1.15}h2{margin-top:2rem;font-size:1.2rem}code,li{overflow-wrap:anywhere}li{margin:.35rem 0}small{display:block}a{color:LinkText}
+:root{color-scheme:light dark;font:1rem/1.55 system-ui}body{max-width:55rem;margin:auto;padding:2rem 1rem 4rem}h1{line-height:1.15}h2{margin-top:2rem;font-size:1.2rem}code,li{overflow-wrap:anywhere}li{margin:.35rem 0}small{display:block}figure{margin:0;max-width:37rem}figure img{display:block;width:100%;height:auto}figcaption{font-weight:650;margin-block:.5rem}pre{overflow:auto}a{color:LinkText}
 </style></head><body><main><a href="${escape((manifest.basePath ?? "") + doc.route + current.search)}">Return to document</a>
 <h1>${escape(doc.title)}</h1><code>${escape(variantId(entity, edition))}</code><small>Publication ${record.inventoryRevision}</small>
 ${
@@ -283,6 +336,27 @@ ${
         ),
         "",
       )
+    : ""
+}
+${
+  metadata && publicationMetadata
+    ? `<h2>Metadata</h2>
+<p>${escape(metadata.title)}</p>
+${list(
+  [
+    ...(metadata.canonical ? ["Canonical · " + metadata.canonical] : []),
+    metadata.robots.index ? "Indexable" : "Noindex",
+    ...metadata.alternates.map(({ language, url }) => language + " · " + url),
+    ...Object.entries(publicationMetadata.sources ?? {}).map(
+      ([field, path]) => field + " · " + path,
+    ),
+  ],
+  "Defaults from the published document.",
+)}
+<h3>Open Graph preview</h3>${preview}
+${imageDetails.length ? list(imageDetails, "") : ""}
+${list(publicationMetadata.diagnostics?.map(({ code, message }) => code + " · " + message) ?? [], "No metadata diagnostics.")}
+<details><summary>Resolved metadata</summary><pre>${escape(JSON.stringify(metadata, undefined, 2))}</pre></details>`
     : ""
 }
 <h2>Source locations</h2>${list([...new Set(provenance.map((p) => p.source + (p.range ? ":" + p.range.start + "–" + p.range.end : "") + (p.evidence ? " · " + p.evidence : "")))].sort(), "No source recorded.")}

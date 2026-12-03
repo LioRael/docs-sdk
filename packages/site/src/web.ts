@@ -33,7 +33,11 @@ export const withWeb: WithWeb = async (
   try {
     const protectedInputs =
       access &&
-      new Set([...access.privateSources, ...access.privateAssets.map((path) => "public" + path)])
+      new Set([
+        ...access.privateSources,
+        ...access.privateAssets.map((path) => "public" + path),
+        ...(access.privateMetadataAssets ?? []).map((path) => path.slice(1)),
+      ])
     let accessBundleRevision: string | undefined
     if (protectedInputs) {
       if (!snapshot.files.has("docs.config.ts"))
@@ -93,9 +97,16 @@ export const withWeb: WithWeb = async (
     for (const document of documents)
       for (const section of document.sections)
         for (const artifact of section.artifacts)
-          for (const { name, module, export: exported, framework } of artifact.islands ?? [])
+          for (const {
+            name,
+            module,
+            packageModule,
+            export: exported,
+            framework,
+          } of artifact.islands ?? [])
             components[name] = {
               module,
+              ...(packageModule && { packageModule }),
               ...(exported && { export: exported }),
               ...(framework && { framework }),
             }

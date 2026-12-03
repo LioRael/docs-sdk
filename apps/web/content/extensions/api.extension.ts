@@ -28,7 +28,15 @@ export default sdkReference({
         "defineTemplate",
         "extendTemplate",
         "defineModule",
+        "defineMetadata",
+        "defineOgTemplate",
+        "defineOgRenderer",
       ],
+    },
+    "@docs-sdk-dev/core/metadata": {
+      id: "metadata",
+      title: "Metadata resolution",
+      exports: ["MetadataInput", "ResolvedMetadata", "resolveMetadata"],
     },
     "@docs-sdk-dev/core/context": {
       id: "core-context",

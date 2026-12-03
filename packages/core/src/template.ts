@@ -48,6 +48,7 @@ import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import { isEntityId, type Context } from "./semantic.js"
 import { createSemanticReader, documentKey } from "./reader.js"
+import { validateMetadataInput } from "./metadata-authoring.js"
 
 export interface PageInput {
   access?: AccessRule
@@ -70,6 +71,7 @@ export interface PageInput {
   provenance?: readonly Provenance[]
   nativeView?: Document["nativeView"]
   description?: string
+  metadata?: Document["metadata"]
   dimensions?: Record<string, string>
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
@@ -1297,6 +1299,7 @@ export function createCompiler(
       id: string
       title: string
       description?: string
+      metadata?: Document["metadata"]
       slug?: string
       placementRoute?: string
       access?: AccessRule
@@ -1390,6 +1393,10 @@ export function createCompiler(
       ...(declarations.length && { dimensionDeclarations: declarations }),
       title: entry.title,
       ...(entry.description ? { description: entry.description.trim() } : {}),
+      ...(entry.metadata !== undefined && {
+        metadata: validateMetadataInput(entry.metadata, source),
+        metadataSource: source,
+      }),
       ...(translation ? { translation } : {}),
       provenance: [
         { source, layer: "entry" as const },

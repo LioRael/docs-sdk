@@ -34,6 +34,9 @@ const pageFieldNames = [
   "navigation",
   "components",
   "metadataSchema",
+  "metadata",
+  "openGraph",
+  "twitter",
 ]
 /** Edit distance between two short words. */
 function distance(left: string, right: string) {

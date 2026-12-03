@@ -1129,6 +1129,8 @@ export declare function createDocs(settings: {
         response: typeof privateResponse;
     }>;
     getPage(slug: readonly string[], routeView?: RouteView): Promise<PresentedPage | null>;
+    /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
+    getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null>;
     getMetadata(slug: readonly string[]): Promise<Metadata>;
     generateStaticParams({ excludeNative }?: {
         excludeNative?: boolean;
@@ -1137,6 +1139,7 @@ export declare function createDocs(settings: {
     }[]>;
     getPrivatePage(slug: readonly string[]): Promise<PresentedPage | null>;
     getResourceAsset(path: readonly string[], request?: Request): Promise<Response>;
+    getDiscoveryAsset(path: string, request?: Request): Promise<Response>;
     getRedirect(slug: readonly string[]): Promise<string | undefined>;
     getAgentContext(slug: readonly string[], section?: string): Promise<{
         buildRevision: string;

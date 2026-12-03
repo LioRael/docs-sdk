@@ -7,6 +7,12 @@ import { editSource } from "@docs-sdk-dev/core/reader"
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
   ({ route, key: route, identity: { scope: "s", id, dimensions } }) as Document
 
+test("credential-bearing URLs are rejected before crawler metadata is published", () => {
+  assert.throws(() => sitemap("https://token:secret@docs.example.com/", [doc("/")]), {
+    code: "DOCS_SITE_INVALID",
+  })
+})
+
 test("the sitemap lists each route once under the site URL, with no timestamps", () => {
   const xml = sitemap("https://docs.example.com/", [
     doc("/guide/a/"),
@@ -191,6 +197,7 @@ test("site.image is a public file made absolute with site.url, or an absolute ht
     "images/social.png",
     "//cdn.example.com/x.png",
     "ftp://x/y.png",
+    "https://token:secret@cdn.example.com/card.png",
     "",
     3,
   ])

@@ -5,6 +5,7 @@ import {
   type WebPublication,
 } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
 import type { DocsPublication, NativeViews } from "./server.js"
 
 /** Reuse only an application-designated public release. Request-authorized loaders can open an independent publication. */
@@ -29,7 +30,10 @@ export async function openPublication(
   nativeViews?: NativeViews,
 ): Promise<DocsPublication> {
   const publication: WebPublication = JSON.parse(await readFile(file, "utf8"))
-  return docsPublication(publication, nativeViews)
+  return {
+    ...docsPublication(publication, nativeViews),
+    ...(publication.og && { readOgResource: createOgResourceHandler(publication.og) }),
+  }
 }
 
 export function openAccessPublication(
@@ -48,6 +52,7 @@ function docsPublication(publication: WebPublication, nativeViews?: NativeViews)
   return {
     ...createCompiledPublication(publication),
     accessRequired: publication.accessRequired === true,
+    metadata: publication.metadata,
     ...(nativeViews?.revision === publication.manifest.buildRevision && {
       readNativeView: (path: string) =>
         Object.hasOwn(nativeViews.modules, path) ? nativeViews.modules[path]!() : undefined,

@@ -20,6 +20,8 @@ export type {
   ScopedDefaultOrigin,
 } from "./folder-defaults.js"
 export { applyFolderDefaults } from "./folder-defaults.js"
+import type { MetadataInput } from "./metadata.js"
+import { validateMetadataInput } from "./metadata-authoring.js"
 
 /**
  * Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
@@ -52,6 +54,7 @@ export interface DiscoveredPage {
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   title: string
   description?: string
+  metadata?: MetadataInput
   /**
    * For a translation: the authored revision of the original it was made from, as `docs translations` reports it.
    * The original is the same page in the project's default locale.
@@ -130,6 +133,9 @@ export const pageFields = [
   "navigation",
   "components",
   "metadataSchema",
+  "metadata",
+  "openGraph",
+  "twitter",
 ] as const
 const fail = (
   message: string,
@@ -325,6 +331,26 @@ export function readPage(
   }
   const access = accessRules(values.access, source)[0]
   const editionAccess = accessRules(values.editionAccess, source)[0]
+  for (const field of ["metadata", "openGraph", "twitter"] as const) {
+    const value = values[field]
+    if (
+      value !== undefined &&
+      (value === null ? field === "metadata" : typeof value !== "object" || Array.isArray(value))
+    )
+      invalid(field, `${field} must be a metadata object.`)
+  }
+  const metadata =
+    values.metadata !== undefined || values.openGraph !== undefined || values.twitter !== undefined
+      ? validateMetadataInput(
+          {
+            ...(values.openGraph !== undefined && { openGraph: values.openGraph }),
+            ...(values.twitter !== undefined && { twitter: values.twitter }),
+            ...(values.metadata as MetadataInput | undefined),
+          },
+          source,
+          line("metadata") ?? line("openGraph") ?? line("twitter"),
+        )
+      : undefined
   let sectionAccess: Record<string, AccessRule> | undefined
   if (values.sectionAccess !== undefined) {
     if (
@@ -488,6 +514,7 @@ export function readPage(
     title: title!.trim(),
     ...(translatedFrom ? { translatedFrom } : {}),
     ...(values.description ? { description: (values.description as string).trim() } : {}),
+    ...(metadata && { metadata }),
     ...(references ? { references } : {}),
     ...(Object.keys(meta).length ? { meta } : {}),
     file: source,

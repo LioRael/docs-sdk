@@ -1,5 +1,5 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
-import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
@@ -35,6 +35,7 @@ export { Document } from "./document.js"
 export { IslandResourceHints } from "./island-resources.js"
 export * from "./navigation.js"
 export * from "./theme.js"
+export { DocsMetadata, renderMetadataHead } from "./metadata.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
 export {
   createDocsRuntime,
@@ -52,6 +53,7 @@ export interface PresentedPage {
   outline: readonly OutlineItem[]
   context?: PublishedContext
   resourceBase?: string
+  metadata?: ResolvedMetadata
   private?: true
   native?: NativePageModule
 }
@@ -238,7 +240,7 @@ function documentShell({
                       createElement(
                         "header",
                         docsChrome.header,
-                        createElement("a", docsChrome.brand, siteTitle),
+                        createElement(link ?? "a", { ...docsChrome.brand, children: siteTitle }),
                         primaryNavigation(),
                         search && createElement("div", docsChrome.headerActions, search),
                         access && createElement(DocsAccess, { ...access, theme }),

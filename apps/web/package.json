@@ -16,6 +16,8 @@
     "@docs-sdk-dev/reader": "workspace:*",
     "@docs-sdk-dev/site": "workspace:*",
     "@docs-sdk-dev/solid": "workspace:*",
-    "@docs-sdk-dev/typescript": "workspace:*"
+    "@docs-sdk-dev/typescript": "workspace:*",
+    "@fontsource-variable/noto-sans-sc": "5.3.1",
+    "@takumi-rs/core": "2.22.1"
   }
 }

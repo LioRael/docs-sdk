@@ -11,6 +11,9 @@ export {
   type ComposedViewDefinition,
 } from "./project-resources.js"
 export { defineDerivedSection } from "./generation.js"
+export { defineMetadata, type MetadataDefinition } from "./metadata-authoring.js"
+export type { MetadataInput } from "./metadata.js"
+export { defineOgTemplate, defineOgRenderer } from "./og.js"
 import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"
 import type { PageInput, TemplateDefinition } from "./template.js"

@@ -1,6 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import { extname, join, relative, resolve, sep } from "node:path"
+import { basename, extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { publishedTypes, sendAsset } from "./published-file.js"
@@ -9,7 +9,12 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
 import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
-import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
+import {
+  createDevBuilder,
+  devBuildFailure,
+  type DevBuildReply,
+  type DevOgCache,
+} from "./dev-builder.js"
 import type { openSiteRequestHandler } from "./site-server.js"
 
 /**
@@ -211,6 +216,7 @@ export async function serveDev(
   const log = options.log ?? ((line) => process.stderr.write(line + "\n"))
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
+  let ogCache: DevOgCache | undefined
   let waiting: ((message: DevMessage) => void)[] = []
   const send = (message: DevMessage) => {
     last = message
@@ -256,6 +262,7 @@ export async function serveDev(
       }
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
+      ogCache = reply.ogCache
       const ms = Math.round(performance.now() - start)
       log(
         `Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
@@ -370,12 +377,19 @@ export async function serveDev(
       return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
-      const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
+      const page = await inspectPage(
+        root,
+        base,
+        url.searchParams.get("route") ?? "/",
+        ogCache?.revision === basename(base) ? ogCache.documents : undefined,
+      )
       response.writeHead(page ? 200 : 404, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
       })
-      return response.end(page ?? "No published document for this route.")
+      return response.end(
+        page?.replace("</body>", client + "</body>") ?? "No published document for this route.",
+      )
     }
     return servePublishedFile(request, response, url, base, basePath, (html, status) => {
       const inspect =

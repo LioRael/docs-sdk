@@ -2,6 +2,8 @@ import { accessRules, type AccessDefinition, type AccessRules } from "@docs-sdk-
 import {
   compileNavigationViews,
   DocsError,
+  matchesMetadataSelector,
+  metadataImageReferences,
   planAccessView,
   publicAccessView,
   requestAccessView,
@@ -15,6 +17,11 @@ import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 import { pageTitles, projectRedirects } from "./project.js"
 import { digest } from "./digest.js"
+import {
+  metadataDocumentSidecars,
+  metadataSourceAsset,
+  readMetadataAsset,
+} from "./metadata-inputs.js"
 
 export type PublicationAccessPlan = AccessViewPlan
 export type PublicationAccessView = AccessView
@@ -35,6 +42,7 @@ type AccessProject = Pick<
   | "dimensions"
   | "urls"
   | "inheritedAssetAccess"
+  | "metadataLayers"
 >
 
 export function publicationAssetBytes(
@@ -71,6 +79,7 @@ export function planPublicationAccess(
     entities,
     privateFacts,
     relations,
+    metadataLayers,
   } = definition
   if (
     access !== undefined &&
@@ -118,6 +127,36 @@ export function planPublicationAccess(
     return
 
   const bytes = publicationAssetBytes(definition, snapshot)
+  const metadataAssets = new Map<string, readonly string[]>()
+  const metadataOnlyAssets = new Set<string>()
+  for (const document of documents) {
+    const source = document.metadataSource ?? document.provenance[0]?.source ?? ""
+    const atSource = [
+      [document.metadata, source] as const,
+      ...(metadataLayers ?? []).flatMap((layer) =>
+        layer.document && matchesMetadataSelector(layer, document)
+          ? [[layer.value, layer.source] as const]
+          : [],
+      ),
+    ]
+    const authored = atSource
+      .flatMap(([value, origin]) =>
+        metadataImageReferences(value).map((href) => metadataSourceAsset(href, origin, site?.url)),
+      )
+      .filter((path): path is string => path !== undefined)
+    const uses = [...new Set([...authored, ...metadataDocumentSidecars(document)])].flatMap(
+      (path) => {
+        const route = "/" + (path.startsWith("public/") ? path.slice("public/".length) : path)
+        if (bytes.has(route)) return [route]
+        const input = path.startsWith("content/") && readMetadataAsset(snapshot, path)
+        if (!input) return []
+        bytes.set(route, input.bytes)
+        metadataOnlyAssets.add(route)
+        return [route]
+      },
+    )
+    if (uses.length) metadataAssets.set(document.key, uses)
+  }
   const assets = new Map<string, AccessRules>([...bytes.keys()].map((path) => [path, []]))
   const aliases = new Map<string, string[]>()
   for (const [path, content] of bytes) {
@@ -159,6 +198,8 @@ export function planPublicationAccess(
     site: siteRules,
     publication: publicationRules,
     assets,
+    metadataAssets,
+    metadataOnlyAssets,
     assetAliases: [...aliases.values()].filter((paths) => paths.length > 1),
     url: site?.url,
     entities,

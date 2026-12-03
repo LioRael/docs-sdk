@@ -1,3 +1,5 @@
+import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
+import type { OgImagesManifest } from "./og-images.js"
 import { readFile } from "node:fs/promises"
 import {
   buildSemanticIndex,
@@ -31,9 +33,11 @@ const resourceTypes = new Map([
   ["css", "text/css"],
   ["txt", "text/plain"],
   ["json", "application/json"],
+  ["xml", "application/xml; charset=utf-8"],
   ["svg", "image/svg+xml"],
   ["png", "image/png"],
   ["jpg", "image/jpeg"],
+  ["jpeg", "image/jpeg"],
   ["webp", "image/webp"],
   ["gif", "image/gif"],
   ["avif", "image/avif"],
@@ -78,6 +82,8 @@ export interface WebPublication {
   search: ReturnType<typeof indexSearchRecords>
   semantic: SemanticIndex
   contexts?: Record<string, PublishedContext>
+  metadata?: Record<string, ResolvedMetadata>
+  og?: OgImagesManifest
   resources?: Record<string, WebResourceAsset>
 }
 

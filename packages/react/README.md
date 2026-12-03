@@ -8,6 +8,8 @@ Pass safe account and status data through the `DocsPage` access prop or render `
 
 A native View receives `NativePageProps` with its public `document` metadata and compiled semantic `children`. Place the children where the canonical body should appear. Use `Content` for other semantic fragments inside the View. Pass `projections={registry.projections}`, `facts` and `context` to resolve fragments that need them. Start with `docs init guide --framework react` for a complete host with route-scoped publishing and activation.
 
+Render `<DocsMetadata metadata={resolved} />` from `@docs-sdk-dev/react/server` in the server-rendered document head. Use the resolved metadata for the current public document from the Web publication. The scaffold serves discovery files and social images from that publication and mounts them at the configured documentation URL. For request-time images using the default renderer, install `@takumi-rs/core` with its platform binding in the Node.js server project. Build-time images and their metadata are deployable as publication artifacts.
+
 ## Search
 
 Use `@docs-sdk-dev/react/search` for an inline surface, a dialog, or your own composition. `SearchDialog` accepts an `endpoint` or a client-side `search(text, signal)` function, plus an optional router callback. `SectionSearch` accepts the same backend and requires `navigate(route)`. Both accept `renderInput`, `renderResult`, `renderFooter`, and `groupLabel` in client components.
