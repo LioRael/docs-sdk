@@ -16,13 +16,13 @@ Select a smaller experiment with `--tasks new-site existing-host --arms A B C`. 
 
 ## Content-centric authoring
 
-Run `bun run eval:authoring dx` for the scripted workflow budgets. The check publishes plain Markdown, installs and enables a packed extension offline, composes the package's document into a typed local view, recovers from an incompatible dependency, and disables the extension. It counts author files, workflow steps and imported APIs. The dependency diagnostic must point to the activation file and preserve the previous publication. The browser script inventory must retain the same paths, bytes and digests for each static variant.
+Run `bun run eval:authoring dx` for the scripted workflow budgets. The check publishes plain Markdown, installs and enables a packed extension offline, composes the package's document into a typed local view, recovers from an incompatible dependency, and disables the extension. It counts author files, workflow steps and imported APIs. The dependency diagnostic must point to the activation file and preserve the previous publication. It also previews and applies a page creation, then moves a page and checks its stable identity and explanation. The browser script inventory must retain the same paths, bytes and digests for each static variant.
 
 Use the same candidate toolchain to measure real agent attempts separately.
 
 ```sh
 python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/content-dx" \
-  --tasks zero-config-page enable-extension disable-extension compose-extension recover-extension --arms C
+  --tasks zero-config-page move-with-identity fix-canonical-link recover-extension --arms C
 ```
 
 Each result records the number of files changed and site-wide configuration files. The first-build and grade rate requires the observed first build to succeed and the completed submission to pass the independent grader. The report includes the number of submissions and observed builds so missing build attempts are visible.

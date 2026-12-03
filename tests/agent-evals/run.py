@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from tasks import DEFAULT_TASKS, DX_TASKS, TASKS, grade, prepare, snapshots
+from tasks import DEFAULT_TASKS, DX_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -261,7 +261,7 @@ def run_case(case):
         "changedFiles": sorted(changed),
         "removed": removed,
     }
-    if task in DX_TASKS:
+    if task in DX_TASKS or task in WORKFLOW_TASKS:
         outcome["dx"] = {
             "changedFiles": len(changed) + len(removed),
             "globalConfigurationFiles": len(
