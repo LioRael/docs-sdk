@@ -169,7 +169,9 @@ export function createIslandPreloader(document: Document, { signal, budget, onEv
     const network = connectionState(win.navigator)
     if (network === "constrained") { onEvent?.({ reason, status: "network", files: 0, bytes: 0 }); return }
     const lowPriority = network === "slow" && reason !== "intent"
-    const byteLimit = lowPriority ? Math.min(64 * 1024, limits.bytes) : limits.bytes
+    // A direct gesture can justify warming a larger framework already chosen by the reader.
+    const byteLimit = reason === "intent" ? budget?.bytes ?? 320 * 1024
+      : lowPriority ? Math.min(64 * 1024, limits.bytes) : limits.bytes
     const concurrency = Math.min(limits.concurrency, lowPriority ? 2 : defaults.concurrency)
     const spent = queue.pageBudget(win.location.pathname)
     const jobs = new Map<string, Job>()
