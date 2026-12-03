@@ -1,0 +1,52 @@
+packages/create/template/README.md
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 12-13,20-34
+starter/AGENTS.md
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 3
+scripts/eval-content-dx.ts
+  s_3431c88dbb6dee::t_2f3c34e277178f 1-76,78-107
+  s_3431c88dbb6dee::t_a8d4844a63d54d 77
+.github/workflows/ci.yml
+  s_3431c88dbb6dee::t_2f3c34e277178f 35-36
+tests/fixtures/content-dx-package/index.mjs
+  s_3431c88dbb6dee::t_a8d4844a63d54d 1-12
+packages/create/template/tsconfig.json
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 6,14
+scripts/eval-authoring.ts
+  s_3431c88dbb6dee::t_2f3c34e277178f 275-278
+tests/fixtures/content-dx-package/package.json
+  s_3431c88dbb6dee::t_a8d4844a63d54d 1-6
+packages/create/hosts/react/tsconfig.json
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 7,13
+scripts/test-framework-pack.ts
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 53,55-58
+tests/agent-evals/tasks.py
+  s_3431c88dbb6dee::t_a8d4844a63d54d 4-5,31-39,65-73,93,225-247
+tests/fixtures/content-dx-package/README.md
+  s_3431c88dbb6dee::t_a8d4844a63d54d 1-9
+starter/README.md
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 3
+tests/create.test.ts
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 16,27-28,40
+packages/create/template/AGENTS.md
+  s_3431c88dbb6dee::t_6d03cd7f1a9d1a 3
+tests/agent-evals/run.py
+  s_3431c88dbb6dee::t_a8d4844a63d54d 15,22,186,264-274,278,298,301-311
+tests/agent-evals/README.md
+  s_3431c88dbb6dee::t_370edbc66d5ae6 17-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2cdbcfcfcb2595099c014c1e5d665beeba5006b",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
