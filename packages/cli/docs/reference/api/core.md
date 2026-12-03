@@ -226,6 +226,11 @@ A versioned example remains ordinary template content with a portable first pain
 
 Requested producer checks. A declaration carries no verifier result.
 
+### ExampleVerificationSummary
+
+What a verifier recorded for one context variant of an example: its overall status, each check's outcome and the
+exact software versions it ran with. A Site passes these to a theme that shows them.
+
 ### ExternalReference
 
 A reference to one independently verified publication, with an explicit target edition request.

@@ -239,6 +239,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [@docs-sdk-dev/solid/search-ui](./reference/api/solid-search-ui.md)
 - [@docs-sdk-dev/solid/theme](./reference/api/solid-theme.md)
 - [@docs-sdk-dev/solid/theme-definition](./reference/api/solid-theme-definition.md)
+- [Verified examples theme plugin](./reference/api/solid-verified-examples.md)
 - [@docs-sdk-dev/solid/workbench](./reference/api/solid-workbench.md)
 - [TypeScript references](./reference/api/typescript.md)
 - [@docs-sdk-dev/typescript/upgrade](./reference/api/typescript-upgrade.md)
