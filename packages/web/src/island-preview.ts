@@ -11,7 +11,9 @@ export interface IslandPreview {
 function passiveMarkup(node: DefaultTreeAdapterTypes.Node): boolean {
   if ("tagName" in node) {
     if (["script", "iframe", "object", "embed", "base", "meta", "link", "style", "template"].includes(node.tagName)) return false
-    if (node.attrs.some(({name, value}) => /^on/i.test(name) || /^(?:javascript|vbscript):/i.test(value.replace(/[\t\n\r]/g, "").trim()))) return false
+    if (node.attrs.some(({name, value}) => /^on/i.test(name) ||
+      /^data-docs-(?:island$|component$|mounted$|example(?:-|$)|ssr(?:-|$))/.test(name) ||
+      /^(?:javascript|vbscript):/i.test(value.replace(/[\t\n\r]/g, "").trim()))) return false
   }
   return !("childNodes" in node) || node.childNodes.every(passiveMarkup)
 }

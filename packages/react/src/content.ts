@@ -82,6 +82,11 @@ function properties(node: Html.Element) {
   return props
 }
 
+function ownsIslandBoundary(node: Html.ChildNode): boolean {
+  return "tagName" in node && (node.attrs.some(({ name }) => name === "id" || name === "data-docs-island" || name === "data-docs-example")
+    || node.childNodes.some(ownsIslandBoundary))
+}
+
 function contentText(node: Html.ChildNode): string {
   if ("value" in node) return node.value
   return "childNodes" in node ? node.childNodes.map(contentText).join("") : ""
@@ -168,10 +173,12 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     }
     if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
       return element([createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] })])
+    const slotIndex = childNodes.findIndex(child => "attrs" in child && child.attrs.some(attr => attr.name === "data-docs-children"))
+    const fallbackNodes = slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex)
     function withPreview(portable: ReactNode[], retained: ReactNode[]) {
       const name = attrs["data-docs-component"]
       const definition = typeof name === "string" && serverPreviews && Object.hasOwn(serverPreviews, name) ? serverPreviews[name] : undefined
-      if (!definition || !Object.hasOwn(attrs, "data-docs-island") || Object.hasOwn(attrs, "data-docs-bindings"))
+      if (!definition || !Object.hasOwn(attrs, "data-docs-island") || Object.hasOwn(attrs, "data-docs-bindings") || fallbackNodes.some(ownsIslandBoundary))
         return [...portable, ...retained]
       const preview = renderIslandPreview(definition, typeof attrs["data-docs-props"] === "string" ? attrs["data-docs-props"] : undefined)
       const fallback = createElement(Fragment, { key: "preview" }, ...portable)
@@ -180,8 +187,7 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
         : previewContent(preview, inline, fallback)
       return [view, ...retained]
     }
-    const slotIndex = childNodes.findIndex(child => "attrs" in child && child.attrs.some(attr => attr.name === "data-docs-children"))
-    const portable = renderChildren(slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex))
+    const portable = renderChildren(fallbackNodes)
     const retained = slotIndex < 0 ? [] : childNodes.slice(slotIndex).map((child, index) => render(child, slotIndex + index))
     if (!segment || !renderer) {
       const body = element(withPreview(portable, retained))
