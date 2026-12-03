@@ -1,3 +1,5 @@
+import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
+import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
 import { sep } from "node:path"
 import { relative } from "node:path"
@@ -5,44 +7,138 @@ import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { dimensionContext, documentKey, compileNavigationViews, defineOutline } from "@docs-sdk-dev/core"
+import {
+  dimensionContext,
+  documentKey,
+  compileNavigationViews,
+  defineOutline,
+} from "@docs-sdk-dev/core"
 import { type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
 import { writeSectionMarkdown } from "./section-markdown.js"
-import { isProviderAssetPath, indexSearchRecords, buildSemanticIndex, searchRecords, localeAlternates, buildSourceIndex, canonicalJson, checkContracts, createManifest, createPublicationProjectionCatalog, createSemanticReader, encodeSemanticShards,
-  brokenLinks, duplicateAnchors, type BrokenLink, type SemanticIndex, type EntityInput, type RelationContribution, type ProviderReceipt, type Contract, type ContractConfig, DocsError, documentMarkdown, hostRedirects, llmsFullText, llmsText, redirectHtml, sectionMarkdown, type Document,
-  type Redirect, localized, localizedTitles, type LocalizedText, editionPolicy, type EditionPolicy, type UrlPolicy } from "@docs-sdk-dev/core"
+import {
+  isProviderAssetPath,
+  indexSearchRecords,
+  buildSemanticIndex,
+  searchRecords,
+  localeAlternates,
+  buildSourceIndex,
+  canonicalJson,
+  checkContracts,
+  createManifest,
+  createPublicationProjectionCatalog,
+  createSemanticReader,
+  encodeSemanticShards,
+  brokenLinks,
+  duplicateAnchors,
+  type BrokenLink,
+  type SemanticIndex,
+  type EntityInput,
+  type RelationContribution,
+  type ProviderReceipt,
+  type Contract,
+  type ContractConfig,
+  DocsError,
+  documentMarkdown,
+  hostRedirects,
+  llmsFullText,
+  llmsText,
+  redirectHtml,
+  sectionMarkdown,
+  type Document,
+  type Redirect,
+  localized,
+  localizedTitles,
+  type LocalizedText,
+  editionPolicy,
+  type EditionPolicy,
+  type UrlPolicy,
+} from "@docs-sdk-dev/core"
 import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
-import { planPublicationAccess, populateAccessPresentation, publicationAssetBytes, publicPublicationAccess, type PublicationAccessPlan, type PublicationAccessView } from "./access-publication.js"
+import {
+  planPublicationAccess,
+  populateAccessPresentation,
+  publicationAssetBytes,
+  publicPublicationAccess,
+  type PublicationAccessPlan,
+  type PublicationAccessView,
+} from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
-import { capture, digest, generatedDirectories, pageTitles, presentationRevision, projectDimensions, projectRedirects, snapshotSourceMap, toolchainState, type Snapshot } from "./project.js"
+import {
+  capture,
+  digest,
+  generatedDirectories,
+  pageTitles,
+  presentationRevision,
+  projectDimensions,
+  projectRedirects,
+  snapshotSourceMap,
+  toolchainState,
+  type Snapshot,
+} from "./project.js"
 
 import { captureThemePackage, themePackagePrefix } from "./theme-packages.js"
 
 const serverStage = (output: string) => join(dirname(output), "site-server")
 
 export const sourceRoles = {
-  "package.json": "toolchain", "bun.lock": "toolchain", "bun.lockb": "toolchain", "package-lock.json": "toolchain", "pnpm-lock.yaml": "toolchain", "yarn.lock": "toolchain",
-  "docs.config.ts": "project", "content/project.ts": "project", "docs.inputs.json": "project", "site/style.css": "projection", "site/theme.tsx": "projection",
+  "package.json": "toolchain",
+  "bun.lock": "toolchain",
+  "bun.lockb": "toolchain",
+  "package-lock.json": "toolchain",
+  "pnpm-lock.yaml": "toolchain",
+  "yarn.lock": "toolchain",
+  "docs.config.ts": "project",
+  "content/project.ts": "project",
+  "docs.inputs.json": "project",
+  "site/style.css": "projection",
+  "site/theme.tsx": "projection",
 } as const
 
 /** Validate site.url and return it without a trailing slash, ready to prefix routes. */
 export function siteRoot(url: string) {
   let base: URL
-  try { base = new URL(url) } catch { throw new DocsError("DOCS_SITE_INVALID", `site.url ${JSON.stringify(url)} is not an absolute URL.`, { field: "site.url" }) }
-  if (base.protocol !== "https:" && base.protocol !== "http:" || base.search || base.hash)
-    throw new DocsError("DOCS_SITE_INVALID", "site.url must be an http or https URL without a query or fragment.", { field: "site.url" })
-  if (!/^\/(?:[a-z0-9._~%/-]*)$/i.test(base.pathname) || base.pathname.includes("//") || /%(?:2f|5c)|%(?![0-9a-f]{2})/i.test(base.pathname))
-    throw new DocsError("DOCS_SITE_INVALID", "Use URL path segments with percent-encoded special characters in site.url.", { field: "site.url" })
+  try {
+    base = new URL(url)
+  } catch {
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      `site.url ${JSON.stringify(url)} is not an absolute URL.`,
+      { field: "site.url" },
+    )
+  }
+  if (
+    (base.protocol !== "https:" && base.protocol !== "http:") ||
+    base.search ||
+    base.hash ||
+    base.username ||
+    base.password
+  )
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "site.url must be an http or https URL without credentials, a query, or a fragment.",
+      { field: "site.url" },
+    )
+  if (
+    !/^\/(?:[a-z0-9._~%/-]*)$/i.test(base.pathname) ||
+    base.pathname.includes("//") ||
+    /%(?:2f|5c)|%(?![0-9a-f]{2})/i.test(base.pathname)
+  )
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Use URL path segments with percent-encoded special characters in site.url.",
+      { field: "site.url" },
+    )
   return base.href.replace(/\/$/, "")
 }
 
-export const siteBasePath = (root?: string) => root ? new URL(root).pathname.replace(/\/$/, "") : ""
+export const siteBasePath = (root?: string) =>
+  root ? new URL(root).pathname.replace(/\/$/, "") : ""
 
 /**
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
@@ -52,78 +148,159 @@ export function sitemap(url: string, documents: readonly Document[]) {
   const root = siteRoot(url)
   const alternates = localeAlternates(documents)
   const seen = new Set<string>()
-  return sitemapXml(documents.filter(document => !seen.has(document.route) && seen.add(document.route)).map(document => ({
-    url: root + document.route,
-    alternates: alternates.get(document.key)?.map(link => ({ locale: link.locale, url: root + link.route })),
-  })))
+  return sitemapXml(
+    documents
+      .filter((document) => !seen.has(document.route) && seen.add(document.route))
+      .map((document) => ({
+        url: root + document.route,
+        alternates: alternates
+          .get(document.key)
+          ?.map((link) => ({ locale: link.locale, url: root + link.route })),
+      })),
+  )
 }
 
 /** What is wrong with a broken link, as builds and editors report it with DOCS_LINK_BROKEN. */
 export function brokenLinkMessage(link: Pick<BrokenLink, "url" | "reason">) {
-  return link.reason === "fragment" ? `${link.url} names a section or heading that page does not have.`
-    : link.reason === "file" ? link.url.startsWith("/content/") ? `${link.url} is not a published Markdown file.`
-      : `${link.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
-    : `${link.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
+  return link.reason === "fragment"
+    ? `${link.url} names a section or heading that page does not have.`
+    : link.reason === "file"
+      ? link.url.startsWith("/content/")
+        ? `${link.url} is not a published Markdown file.`
+        : `${link.url} is not a file in public/, a provider asset or an emitted Web asset at every published placement.`
+      : `${link.url} is not a page or redirect of this site. Link to the page's current route, or add a redirect for the old URL.`
 }
 
 /**
  * Checks that depend on the whole site rather than one document: redirects against the published routes, and every
  * site-absolute link against the pages, redirects and Markdown the build publishes. Returns the normalized redirects.
  */
-export function checkSite(documents: readonly Document[], declared: readonly Redirect[] = [], files?: readonly string[],
-  options: Pick<OutputOptions, "editions" | "dimensions" | "urls"> & { generatedAssets?: ReadonlySet<string> } = {}) {
-  const redirects = projectRedirects(documents, declared, options.editions, options.dimensions, options.urls)
+export function checkSite(
+  documents: readonly Document[],
+  declared: readonly Redirect[] = [],
+  files?: readonly string[],
+  options: Pick<OutputOptions, "editions" | "dimensions" | "urls"> & {
+    generatedAssets?: ReadonlySet<string>
+  } = {},
+) {
+  const redirects = projectRedirects(
+    documents,
+    declared,
+    options.editions,
+    options.dimensions,
+    options.urls,
+  )
   if (files) checkPublic(files, documents, redirects)
   const [duplicate] = duplicateAnchors(documents)
-  if (duplicate) throw new DocsError("DOCS_ANCHOR_DUPLICATE", `The anchor #${duplicate.anchor} appears twice on one page, so links to it `
-    + "are ambiguous. Rename the heading.", { source: duplicate.source, document: duplicate.document })
-  const broken = brokenLinks(documents, redirects, files && new Set(files.map(file => file.slice("public".length))), options.generatedAssets)
+  if (duplicate)
+    throw new DocsError(
+      "DOCS_ANCHOR_DUPLICATE",
+      `The anchor #${duplicate.anchor} appears twice on one page, so links to it ` +
+        "are ambiguous. Rename the heading.",
+      { source: duplicate.source, document: duplicate.document },
+    )
+  const broken = brokenLinks(
+    documents,
+    redirects,
+    files && new Set(files.map((file) => file.slice("public".length))),
+    options.generatedAssets,
+  )
   if (broken.length) {
     const [first] = broken
-    const more = broken.length > 1 ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.` : ""
-    throw new DocsError("DOCS_LINK_BROKEN", brokenLinkMessage(first!) + more, { source: first!.source, line: first!.line, document: first!.document })
+    const more =
+      broken.length > 1
+        ? ` ${broken.length - 1} more link${broken.length > 2 ? "s are" : " is"} broken.`
+        : ""
+    throw new DocsError("DOCS_LINK_BROKEN", brokenLinkMessage(first!) + more, {
+      source: first!.source,
+      line: first!.line,
+      document: first!.document,
+    })
   }
   return redirects
 }
 
 /** Top-level outputs the build writes; a public file may not replace them or sit inside a generated directory. */
-const generated = new Set([inventoryPath, "index.html", "404.html", "manifest.json", "search.json", "sitemap.xml", "contracts.json", "dependencies.json",
-  "llms.txt", "llms-full.txt", "_redirects"])
+const generated = new Set([
+  inventoryPath,
+  "index.html",
+  "404.html",
+  "manifest.json",
+  "search.json",
+  "sitemap.xml",
+  "metadata.json",
+  "contracts.json",
+  "dependencies.json",
+  "llms.txt",
+  "llms-full.txt",
+  "_redirects",
+])
 
 /** Files under `public/` are copied to the site root; refuse any that would replace or mix with generated output. */
-function checkPublic(files: readonly string[], documents: readonly Document[], redirects: readonly Redirect[]) {
-  const routes = documents.map(document => document.route)
+function checkPublic(
+  files: readonly string[],
+  documents: readonly Document[],
+  redirects: readonly Redirect[],
+) {
+  const routes = documents.map((document) => document.route)
   // A directory shared with child pages owns its redirect index, not every sibling asset.
   const ancestors = new Set<string>()
-  for (const route of routes) for (let slash = route.indexOf("/", 1); slash < route.length - 1 && slash !== -1; slash = route.indexOf("/", slash + 1))
-    ancestors.add(route.slice(0, slash + 1))
+  for (const route of routes)
+    for (
+      let slash = route.indexOf("/", 1);
+      slash < route.length - 1 && slash !== -1;
+      slash = route.indexOf("/", slash + 1)
+    )
+      ancestors.add(route.slice(0, slash + 1))
   const shared = redirects.filter(({ from }) => ancestors.has(from))
   const sharedRoutes = new Set(shared.map(({ from }) => from))
   const reservedFiles = [...generated, ...shared.map(({ from }) => from.slice(1) + "index.html")]
-  const pages = [...routes, ...redirects.filter(({ from }) => !sharedRoutes.has(from)).map(({ from }) => from)].map(route => route.slice(1))
+  const pages = [
+    ...routes,
+    ...redirects.filter(({ from }) => !sharedRoutes.has(from)).map(({ from }) => from),
+  ].map((route) => route.slice(1))
   const directories = [...generatedDirectories, ...pages.filter(Boolean)]
   for (const file of files) {
     const path = file.slice("public/".length)
     // A file inside a generated directory, or named like one (public/guide while /guide/... pages exist), cannot coexist.
-    const inside = directories.find(directory => path.startsWith(directory) || directory.startsWith(`${path}/`))
-    const conflict = reservedFiles.some(name => path === name || path.startsWith(name + "/")) ? "a file the build writes"
-      : inside ? generatedDirectories.includes(inside) ? "a directory the build writes" : `the page or redirect at /${inside}` : undefined
-    if (conflict) throw new DocsError("DOCS_PUBLIC_CONFLICT", `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`, { source: file })
+    const inside = directories.find(
+      (directory) => path.startsWith(directory) || directory.startsWith(`${path}/`),
+    )
+    const conflict = reservedFiles.some((name) => path === name || path.startsWith(name + "/"))
+      ? "a file the build writes"
+      : inside
+        ? generatedDirectories.includes(inside)
+          ? "a directory the build writes"
+          : `the page or redirect at /${inside}`
+        : undefined
+    if (conflict)
+      throw new DocsError(
+        "DOCS_PUBLIC_CONFLICT",
+        `${file} would be published at /${path}, inside ${conflict}. Move or rename it.`,
+        { source: file },
+      )
   }
 }
 
 export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, Uint8Array>) {
   if (!snapshot && !providers?.size) return undefined
-  const files = [...snapshot?.publicAssets.keys() ?? []]
+  const files = [...(snapshot?.publicAssets.keys() ?? [])]
   for (const path of providers?.keys() ?? []) {
-    if (!isProviderAssetPath(path)) throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative provider asset path.", { source: path })
+    if (!isProviderAssetPath(path))
+      throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative provider asset path.", {
+        source: path,
+      })
     files.push("public/" + path)
   }
   const paths = new Set(files)
-  if (paths.size !== files.length) throw new DocsError("DOCS_PUBLIC_CONFLICT", "A provider and public/ publish the same asset.")
+  if (paths.size !== files.length)
+    throw new DocsError("DOCS_PUBLIC_CONFLICT", "A provider and public/ publish the same asset.")
   for (const file of files) {
     for (let parent = posix.dirname(file); parent !== "."; parent = posix.dirname(parent)) {
-      if (paths.has(parent)) throw new DocsError("DOCS_PUBLIC_CONFLICT", `Asset ${parent} conflicts with ${file}.`, { source: parent })
+      if (paths.has(parent))
+        throw new DocsError("DOCS_PUBLIC_CONFLICT", `Asset ${parent} conflicts with ${file}.`, {
+          source: parent,
+        })
     }
   }
   return files
@@ -139,30 +316,79 @@ interface AccessDelivery {
   auth?: SiteAuth
 }
 
-export interface OutputOptions { ssr?: boolean; projectDefinition?: ProjectDefinition; accessDelivery?: AccessDelivery; dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]; publication?: PublicationConfig; registry?: ProjectDefinition["registry"]; preferences?: import("@docs-sdk-dev/reader").ReadingPreferences; relations?: readonly RelationContribution[]; providerAssets?: ReadonlyMap<string, Uint8Array>; providerReceipts?: readonly ProviderReceipt[]; entities?: readonly EntityInput[]; snapshot?: Snapshot; contracts?: ContractConfig; contractRules?: readonly Contract[];
-  site?: import("./config.js").DocsConfig["site"];
-  redirects?: readonly Redirect[];
+export interface OutputOptions {
+  ssr?: boolean
+  projectDefinition?: ProjectDefinition
+  metadataRoot?: string
+  metadata?: MetadataPublication
+  onOgCache?: Parameters<typeof prepareMetadata>[0]["onOgCache"]
+  accessDelivery?: AccessDelivery
+  dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
+  publication?: PublicationConfig
+  registry?: ProjectDefinition["registry"]
+  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
+  relations?: readonly RelationContribution[]
+  providerAssets?: ReadonlyMap<string, Uint8Array>
+  providerReceipts?: readonly ProviderReceipt[]
+  entities?: readonly EntityInput[]
+  snapshot?: Snapshot
+  contracts?: ContractConfig
+  contractRules?: readonly Contract[]
+  site?: import("./config.js").DocsConfig["site"]
+  redirects?: readonly Redirect[]
   /** The project's dimension order, for edition switchers. */
-  dimensions?: readonly string[];
+  dimensions?: readonly string[]
   /** The project's edition policy: default editions answer at shorter URLs; switchers offer locales and fall back. */
   editions?: EditionPolicy
   /** How edition URLs read (pairs or values, omitted defaults); redirects and scope roots follow it. */
-  urls?: UrlPolicy }
+  urls?: UrlPolicy
+}
 
-function siteAuth(auth: ProjectDefinition["site"], documents: readonly Document[], redirects: readonly Redirect[], files: readonly string[] = []): SiteAuth | undefined {
+function siteAuth(
+  auth: ProjectDefinition["site"],
+  documents: readonly Document[],
+  redirects: readonly Redirect[],
+  files: readonly string[] = [],
+): SiteAuth | undefined {
   const settings = auth?.auth
   if (settings === undefined) return undefined
-  const invalid = (message: string) => new DocsError("DOCS_ACCESS_INVALID", message, { field: "site.auth" })
-  if (!settings || typeof settings !== "object" || Array.isArray(settings) || Object.keys(settings).some(key => !["login", "logout", "denied", "upgrade", "routes"].includes(key))
-    || settings.routes !== undefined && !Array.isArray(settings.routes)) throw invalid("Configure site.auth with local login, logout, denied, upgrade or routes paths.")
-  const targets = [settings.login, settings.logout, settings.denied, settings.upgrade].filter(path => path !== undefined).concat(settings.routes ?? [])
-  const used = new Set([...documents.map(document => document.route), ...redirects.map(rule => rule.from), ...files.map(file => file.slice(6))].map(path => path.replace(/\/$/, "")))
+  const invalid = (message: string) =>
+    new DocsError("DOCS_ACCESS_INVALID", message, { field: "site.auth" })
+  if (
+    !settings ||
+    typeof settings !== "object" ||
+    Array.isArray(settings) ||
+    Object.keys(settings).some(
+      (key) => !["login", "logout", "denied", "upgrade", "routes"].includes(key),
+    ) ||
+    (settings.routes !== undefined && !Array.isArray(settings.routes))
+  )
+    throw invalid("Configure site.auth with local login, logout, denied, upgrade or routes paths.")
+  const targets = [settings.login, settings.logout, settings.denied, settings.upgrade]
+    .filter((path) => path !== undefined)
+    .concat(settings.routes ?? [])
+  const used = new Set(
+    [
+      ...documents.map((document) => document.route),
+      ...redirects.map((rule) => rule.from),
+      ...files.map((file) => file.slice(6)),
+    ].map((path) => path.replace(/\/$/, "")),
+  )
   for (const path of targets) {
-    if (typeof path !== "string" || !/^\/(?:[a-zA-Z0-9_.~-]+\/)*[a-zA-Z0-9_.~-]+\/?$/.test(path) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path))
+    if (
+      typeof path !== "string" ||
+      !/^\/(?:[a-zA-Z0-9_.~-]+\/)*[a-zA-Z0-9_.~-]+\/?$/.test(path) ||
+      /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)
+    )
       throw invalid("Auth endpoints require a same-origin path, such as /auth/callback.")
     const normalized = path.replace(/\/$/, "")
-    if (used.has(normalized) || normalized === "/api/docs" || normalized.startsWith("/api/docs/") || generated.has(normalized.slice(1))
-      || generatedDirectories.some(prefix => (normalized.slice(1) + "/").startsWith(prefix)))
+    if (
+      used.has(normalized) ||
+      normalized === "/api/docs" ||
+      normalized.startsWith("/api/docs/") ||
+      generated.has(normalized.slice(1)) ||
+      generatedDirectories.some((prefix) => (normalized.slice(1) + "/").startsWith(prefix))
+    )
       throw invalid(`Auth endpoint ${path} conflicts with documentation output.`)
   }
   return settings
@@ -173,9 +399,19 @@ export function siteEditUrl(site?: { editUrl?: unknown }) {
   const pattern = site?.editUrl
   if (pattern === undefined) return undefined
   let valid = typeof pattern === "string" && pattern.includes("{path}")
-  if (valid) try { valid = /^https?:$/.test(new URL((pattern as string).replaceAll("{path}", "x")).protocol) } catch { valid = false }
-  if (!valid) throw new DocsError("DOCS_SITE_INVALID", "site.editUrl must be an http or https URL containing {path}, "
-    + "such as https://github.com/acme/docs/edit/main/{path}.", { field: "site.editUrl" })
+  if (valid)
+    try {
+      valid = /^https?:$/.test(new URL((pattern as string).replaceAll("{path}", "x")).protocol)
+    } catch {
+      valid = false
+    }
+  if (!valid)
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "site.editUrl must be an http or https URL containing {path}, " +
+        "such as https://github.com/acme/docs/edit/main/{path}.",
+      { field: "site.editUrl" },
+    )
   return pattern as string
 }
 
@@ -183,35 +419,57 @@ export function siteEditUrl(site?: { editUrl?: unknown }) {
  * The absolute URL of site.image for link previews. A site path must name a file in public/ (when the build knows
  * them) and becomes absolute with site.url; without one there is no absolute URL to give, so previews get none.
  */
-export function siteImage(site: { image?: unknown } | undefined, root: string | undefined, publicFiles?: readonly string[]) {
+export function siteImage(
+  site: { image?: unknown } | undefined,
+  root: string | undefined,
+  publicFiles?: readonly string[],
+) {
   const image = site?.image
   if (image === undefined) return undefined
-  const fail = (message: string): never => { throw new DocsError("DOCS_SITE_INVALID", message, { field: "site.image" }) }
-  if (typeof image !== "string" || !image) return fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
+  const fail = (message: string): never => {
+    throw new DocsError("DOCS_SITE_INVALID", message, { field: "site.image" })
+  }
+  if (typeof image !== "string" || !image)
+    return fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
   if (image.startsWith("/") && !image.startsWith("//")) {
-    if (publicFiles && !publicFiles.includes(`public${image}`)) fail(`site.image ${image} is not a file in public/.`)
+    if (publicFiles && !publicFiles.includes(`public${image}`))
+      fail(`site.image ${image} is not a file in public/.`)
     return root ? root + image : undefined
   }
   let url: URL | undefined
-  try { url = new URL(image) } catch { url = undefined }
-  if (!url || !/^https?:$/.test(url.protocol)) fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
+  try {
+    url = new URL(image)
+  } catch {
+    url = undefined
+  }
+  if (!url || !/^https?:$/.test(url.protocol) || url.username || url.password)
+    fail("site.image must be a site path such as /images/social.png or an http(s) URL.")
   return image
 }
 
-const navigationError = 'site.navigation takes sidebar: "all", "section", "window" or "auto", and titles: an object from scope to its name, or to its name per locale.'
+const navigationError =
+  'site.navigation takes sidebar: "all", "section", "window" or "auto", and titles: an object from scope to its name, or to its name per locale.'
 function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some(key => key !== "sidebar" && key !== "titles" && key !== "views"))
+  if (!keys || keys.some((key) => key !== "sidebar" && key !== "titles" && key !== "views"))
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
 
 /** How much navigation each page lists, from site.navigation.sidebar. The default is "all". */
-export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" | "window" | "auto" {
+export function siteSidebar(site?: {
+  navigation?: unknown
+}): "all" | "section" | "window" | "auto" {
   const { sidebar } = siteNavigation(site)
-  if (sidebar !== undefined && sidebar !== "all" && sidebar !== "section" && sidebar !== "window" && sidebar !== "auto")
+  if (
+    sidebar !== undefined &&
+    sidebar !== "all" &&
+    sidebar !== "section" &&
+    sidebar !== "window" &&
+    sidebar !== "auto"
+  )
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.sidebar" })
   return (sidebar as "all" | "section" | "window" | "auto" | undefined) ?? "all"
 }
@@ -220,21 +478,35 @@ export function siteSidebar(site?: { navigation?: unknown }): "all" | "section" 
  * Names for navigation sections and folders, from site.navigation.titles, by scope (`reference/api` for a nested
  * one). A scope without one is named from its last path segment.
  */
-export function siteNavigationTitles(site?: { navigation?: unknown }): Record<string, LocalizedText> | undefined {
+export function siteNavigationTitles(site?: {
+  navigation?: unknown
+}): Record<string, LocalizedText> | undefined {
   const { titles } = siteNavigation(site)
   if (titles === undefined) return undefined
-  if (!titles || typeof titles !== "object" || Array.isArray(titles)
-    || Object.values(titles).some(title => !localized(title)))
+  if (
+    !titles ||
+    typeof titles !== "object" ||
+    Array.isArray(titles) ||
+    Object.values(titles).some((title) => !localized(title))
+  )
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation.titles" })
-  return Object.fromEntries(Object.entries(titles as Record<string, LocalizedText>).map(([scope, title]) =>
-    [scope, typeof title === "string" ? title.trim() : Object.fromEntries(Object.entries(title).map(([locale, text]) => [locale, text.trim()]))]))
+  return Object.fromEntries(
+    Object.entries(titles as Record<string, LocalizedText>).map(([scope, title]) => [
+      scope,
+      typeof title === "string"
+        ? title.trim()
+        : Object.fromEntries(Object.entries(title).map(([locale, text]) => [locale, text.trim()])),
+    ]),
+  )
 }
 
 /** The site's name, from site.title; projects that set none are called "Documentation". */
 export function siteTitle(site?: { title?: unknown }) {
   if (site?.title === undefined) return "Documentation"
   if (typeof site.title !== "string" || !site.title.trim())
-    throw new DocsError("DOCS_SITE_INVALID", "site.title must be non-empty text.", { field: "site.title" })
+    throw new DocsError("DOCS_SITE_INVALID", "site.title must be non-empty text.", {
+      field: "site.title",
+    })
   return site.title.trim()
 }
 
@@ -243,33 +515,74 @@ export function siteTitle(site?: { title?: unknown }) {
  * edit URL pattern and the preview image. `docs validate` and builds share it. Labels belong to the adapter, which
  * checks them when it renders.
  */
-export function siteSettings(site: OutputOptions["site"], publicFiles?: readonly string[], hasStylesheet?: boolean) {
+export function siteSettings(
+  site: OutputOptions["site"],
+  publicFiles?: readonly string[],
+  hasStylesheet?: boolean,
+) {
   const theme = resolveTheme(site?.theme)
   if (theme.cssMode === "replace" && hasStylesheet === false)
-    throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.", { field: "site.theme.cssMode" })
-  if (site?.searchCode !== undefined && site.searchCode !== "include" && site.searchCode !== "exclude")
-    throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", { field: "site.searchCode" })
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "site.theme.cssMode replace requires site/style.css.",
+      { field: "site.theme.cssMode" },
+    )
+  if (
+    site?.searchCode !== undefined &&
+    site.searchCode !== "include" &&
+    site.searchCode !== "exclude"
+  )
+    throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", {
+      field: "site.searchCode",
+    })
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const sidebar = siteSidebar(site)
-  const scopedByDefault = (theme.preset === "default" || theme.preset === "fumadocs") && siteNavigation(site).sidebar === undefined
-  return { root, title: siteTitle(site), editUrl: siteEditUrl(site), image: siteImage(site, root, publicFiles),
+  const scopedByDefault =
+    (theme.preset === "default" || theme.preset === "fumadocs") &&
+    siteNavigation(site).sidebar === undefined
+  return {
+    root,
+    title: siteTitle(site),
+    editUrl: siteEditUrl(site),
+    image: siteImage(site, root, publicFiles),
     sidebar: scopedByDefault ? undefined : sidebar,
-    titles: siteNavigationTitles(site) }
+    titles: siteNavigationTitles(site),
+  }
 }
 
-export function validateSemantics(documents: readonly Document[],
-  { entities, relations, contracts, contractRules, registry }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">, build = buildSemanticIndex) {
+export function validateSemantics(
+  documents: readonly Document[],
+  {
+    entities,
+    relations,
+    contracts,
+    contractRules,
+    registry,
+  }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">,
+  build = buildSemanticIndex,
+) {
   const { index, diagnostics } = build(documents, { digest, entities, relations, registry })
   if (diagnostics.length) {
     const [first] = diagnostics
-    throw new DocsError(first!.code, first!.message, { source: first!.source, document: first!.entity })
+    throw new DocsError(first!.code, first!.message, {
+      source: first!.source,
+      document: first!.entity,
+    })
   }
-  const report = checkContracts(index, createSemanticReader(index), { config: contracts, additionalContracts: contractRules })
-  const failed = report.findings.find(finding => finding.severity === "error" && finding.waived === undefined)
+  const report = checkContracts(index, createSemanticReader(index), {
+    config: contracts,
+    additionalContracts: contractRules,
+  })
+  const failed = report.findings.find(
+    (finding) => finding.severity === "error" && finding.waived === undefined,
+  )
   if (failed) {
     const [evidence] = failed.evidence
-    throw new DocsError("DOCS_CONTRACT_FAILED", `${failed.contract}: ${failed.message}`,
-      { document: failed.entity, source: evidence?.source, line: evidence?.range?.start })
+    throw new DocsError("DOCS_CONTRACT_FAILED", `${failed.contract}: ${failed.message}`, {
+      document: failed.entity,
+      source: evidence?.source,
+      line: evidence?.range?.start,
+    })
   }
   return { index, report }
 }
@@ -281,61 +594,155 @@ export interface OutputBuilders {
   semantic?: (index: SemanticIndex) => ReturnType<typeof encodeSemanticShards>
 }
 
-export async function writeOutputs(output: string, documents: Document[], revision: string, web: WebBuild | undefined,
-  { ssr, snapshot, publication, registry, dimensionDeclarations, preferences, contracts, contractRules, entities, relations, providerReceipts, providerAssets, accessDelivery, site, redirects: declared = [], dimensions, editions, urls }: OutputOptions = {}, builders: OutputBuilders = {},
-  semantics = validateSemantics(documents, { entities, relations, contracts, contractRules, registry })) {
+export async function writeOutputs(
+  output: string,
+  documents: Document[],
+  revision: string,
+  web: WebBuild | undefined,
+  {
+    ssr,
+    snapshot,
+    publication,
+    registry,
+    dimensionDeclarations,
+    preferences,
+    contracts,
+    contractRules,
+    entities,
+    relations,
+    providerReceipts,
+    providerAssets,
+    accessDelivery,
+    metadata,
+    site,
+    redirects: declared = [],
+    dimensions,
+    editions,
+    urls,
+  }: OutputOptions = {},
+  builders: OutputBuilders = {},
+  semantics = validateSemantics(documents, {
+    entities,
+    relations,
+    contracts,
+    contractRules,
+    registry,
+  }),
+) {
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const selected = publicationTargets(publication)
-  const assets = web ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true }) : []
-  const generatedAssets = new Set(assets.filter(entry => entry.isFile())
-    .map(entry => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/")))
-  const redirects = accessDelivery ? accessDelivery.view.redirects : checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
+  const assets = web
+    ? await readdir(join(output, "assets"), { recursive: true, withFileTypes: true })
+    : []
+  const generatedAssets = new Set(
+    assets
+      .filter((entry) => entry.isFile())
+      .map(
+        (entry) => "/" + relative(output, join(entry.parentPath, entry.name)).split(sep).join("/"),
+      ),
+  )
+  const redirects = accessDelivery
+    ? accessDelivery.view.redirects
+    : checkSite(documents, declared, publicFiles, { editions, dimensions, urls, generatedAssets })
   if (accessDelivery) {
     const { definition } = accessDelivery
     checkSite(accessDelivery.documents, definition.redirects, accessDelivery.files, {
-      editions: definition.editions, dimensions: definition.dimensions, urls: definition.urls, generatedAssets,
+      editions: definition.editions,
+      dimensions: definition.dimensions,
+      urls: definition.urls,
+      generatedAssets,
     })
     if (publicFiles) checkPublic(publicFiles, documents, redirects)
   }
   const settings = siteSettings(site, publicFiles)
-  const { root, title, editUrl, image, sidebar } = settings
+  const { root, title, editUrl, sidebar } = settings
   const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
-  const markdown = (text: string) => mount ? mount.mountMarkdown(text, prefix) : text
+  const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
-  const scoped = publishDimensions(manifest, {dimensionDeclarations, dimensions, editions, preferences})
+  const scoped = publishDimensions(manifest, {
+    dimensionDeclarations,
+    dimensions,
+    editions,
+    preferences,
+  })
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (registry) manifest.extensions = registry.descriptor
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
-  manifest.projections.targets = manifest.projections.targets.filter(item => selected.targets.has(item.target))
+  manifest.projections.targets = manifest.projections.targets.filter((item) =>
+    selected.targets.has(item.target),
+  )
   if (providerReceipts?.length) manifest.providers = providerReceipts
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folders = snapshot ? pageTitles(snapshot) : {}
-  const folderTitles = accessDelivery ? Object.fromEntries(Object.entries(folders).filter(([scope]) => documents.some(({ identity }) =>
-    identity.scope === scope || identity.scope.startsWith(scope + "/")))) : folders
-  const titles = Object.keys(folderTitles).length || settings.titles ? { ...folderTitles, ...settings.titles } : undefined
+  const folderTitles = accessDelivery
+    ? Object.fromEntries(
+        Object.entries(folders).filter(([scope]) =>
+          documents.some(
+            ({ identity }) => identity.scope === scope || identity.scope.startsWith(scope + "/"),
+          ),
+        ),
+      )
+    : folders
+  const titles =
+    Object.keys(folderTitles).length || settings.titles
+      ? { ...folderTitles, ...settings.titles }
+      : undefined
   if (titles) manifest.navigationTitles = titles
-  if (site?.navigation?.views || registry?.ordered.some(extension => extension.navigation))
-    manifest.navigationViews = compileNavigationViews(site?.navigation?.views, documents, semantics.index, registry?.ordered, titles)
-  if (accessDelivery?.view.navigationViews) manifest.navigationViews = accessDelivery.view.navigationViews
+  if (site?.navigation?.views || registry?.ordered.some((extension) => extension.navigation))
+    manifest.navigationViews = compileNavigationViews(
+      site?.navigation?.views,
+      documents,
+      semantics.index,
+      registry?.ordered,
+      titles,
+    )
+  if (accessDelivery?.view.navigationViews)
+    manifest.navigationViews = accessDelivery.view.navigationViews
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const serverPages: SiteSsrInput["pages"][number][] = []
-  const render = (web: WebBuild, document: Document, { root, preview = false }: { root?: string; preview?: boolean }) => {
+  const render = (
+    web: WebBuild,
+    document: Document,
+    { root, preview = false }: { root?: string; preview?: boolean },
+  ) => {
     try {
       const settings = {
-        root, title, labels, preferences, editUrl, sidebar, titles,
-        auth: accessDelivery?.auth && { login: accessDelivery.auth.login, logout: accessDelivery.auth.logout },
-        context: scoped ? dimensionContext(scoped.definitions(document.identity), site?.context) : site?.context,
+        root,
+        title,
+        labels,
+        preferences,
+        editUrl,
+        sidebar,
+        titles,
+        auth: accessDelivery?.auth && {
+          login: accessDelivery.auth.login,
+          logout: accessDelivery.auth.logout,
+        },
+        context: scoped
+          ? dimensionContext(scoped.definitions(document.identity), site?.context)
+          : site?.context,
         ...(scoped && document.key !== "404" && { dimensionManifest: manifest }),
-        navigationViews: manifest.navigationViews, outlineView: manifest.outlineView, search: searchPaths,
-        dimensions: projectDimensions(dimensions), editions: policy, ...(preview && image && { image }),
+        navigationViews: manifest.navigationViews,
+        outlineView: manifest.outlineView,
+        search: searchPaths,
+        dimensions: projectDimensions(dimensions),
+        editions: policy,
+        metadata: preview
+          ? metadata?.pages[document.key]?.metadata
+          : nonPublicMetadata(document.title),
       }
-      if (ssr) serverPages.push({ route: preview ? document.route : "/404.html", document, site: settings })
+      if (ssr)
+        serverPages.push({
+          route: preview ? document.route : "/404.html",
+          document,
+          site: settings,
+        })
       const html = web.render(document, documents, revision, web.assets, settings)
       return mount ? mount.mountHtml(html, prefix) : html
     } catch (error) {
@@ -346,43 +753,103 @@ export async function writeOutputs(output: string, documents: Document[], revisi
   }
   if (redirects.length) manifest.redirects = redirects
   const { index, report } = semantics
-  const semantic = builders.semantic ? builders.semantic(index) : encodeSemanticShards(index, { digest })
+  const semantic = builders.semantic
+    ? builders.semantic(index)
+    : encodeSemanticShards(index, { digest })
   manifest.semantic = semantic.pointer
-  const dependencies = canonicalJson({ ...buildSourceIndex(index),
-    ...(snapshot?.publicAssets.size && { publicAssets: assetReaders(documents, new Set(snapshot.publicAssets.keys()), "public") }),
-    ...(providerAssets?.size && { providerAssets: assetReaders(documents, new Set([...providerAssets.keys()].map(path => "/" + path)), "") }) })
+  const dependencies = canonicalJson({
+    ...buildSourceIndex(index),
+    ...(snapshot?.publicAssets.size && {
+      publicAssets: assetReaders(documents, new Set(snapshot.publicAssets.keys()), "public"),
+    }),
+    ...(providerAssets?.size && {
+      providerAssets: assetReaders(
+        documents,
+        new Set([...providerAssets.keys()].map((path) => "/" + path)),
+        "",
+      ),
+    }),
+  })
   manifest.dependencies = { path: "dependencies.json", revision: digest(dependencies) }
-  manifest.contracts = { path: "contracts.json", configRevision: digest(canonicalJson(contracts ?? {})), status: report.status, ...report.summary }
-  const records = selected.targets.has("search") ? (builders.search ?? searchRecords)(documents, searchCode) : []
+  manifest.contracts = {
+    path: "contracts.json",
+    configRevision: digest(canonicalJson(contracts ?? {})),
+    status: report.status,
+    ...report.summary,
+  }
+  const records = selected.targets.has("search")
+    ? (builders.search ?? searchRecords)(documents, searchCode)
+    : []
   const nativeHeadings = new Map<string, NonNullable<(typeof records)[number]["subheadings"]>>()
   function searchOutput(entries: Readonly<typeof records>) {
     const search = indexSearchRecords(entries)
     const text = canonicalJson(search)
-    manifest.search = { path: "search.json", revision: digest(text), entries: search.entries.length }
+    manifest.search = {
+      path: "search.json",
+      revision: digest(text),
+      entries: search.entries.length,
+    }
     return text
   }
   const searchText = selected.targets.has("search") ? searchOutput(records) : undefined
   // The site's search box loads only its page's locale; agents and other readers use the full index.
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
-  const languages = [...new Set(records.flatMap(record => record.context.locale ? [record.context.locale] : []))].sort()
+  const languages = [
+    ...new Set(records.flatMap((record) => (record.context.locale ? [record.context.locale] : []))),
+  ].sort()
   const locales = languages.length > 1 ? languages : []
   // Pages narrow site search by their `tags` frontmatter. Only the site's index carries them, so search.json, agent
   // search and the evaluation stay as they are.
-  const pageTags = new Map(documents.flatMap(document => {
-    const tags = document.meta?.tags
-    const valid = Array.isArray(tags) ? [...new Set(tags.filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "").map(tag => tag.trim()))] : []
-    return valid.length ? [[document.route, valid] as const] : []
-  }))
-  const searchPaths = Object.fromEntries((locales.length
-    ? [...locales, ...(scoped ? ["all"] : [])] : ["all"]).map(key => [key, `/search/${key}/`]))
-  if (snapshot && !accessDelivery) manifest.snapshot = { schemaVersion: 1, revision: snapshot.revision, sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
-    ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
-    presentationRevision: presentationRevision(site, redirects, dimensions, editions, folderTitles, urls, dimensionDeclarations),
-    projectionInputs: web?.projectionInputs ?? {},
-    roles: { ...Object.fromEntries([...Object.keys(web?.projectionInputs ?? {}), ...snapshot.publicAssets.keys(), ...[...snapshot.files.keys()].filter(webEnvironmentInput)]
-      .map(path => [path, "projection" as const])), ...sourceRoles },
-    ...toolchainState(snapshot.files) }
+  const pageTags = new Map(
+    documents.flatMap((document) => {
+      const tags = document.meta?.tags
+      const valid = Array.isArray(tags)
+        ? [
+            ...new Set(
+              tags
+                .filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "")
+                .map((tag) => tag.trim()),
+            ),
+          ]
+        : []
+      return valid.length ? [[document.route, valid] as const] : []
+    }),
+  )
+  const searchPaths = Object.fromEntries(
+    (locales.length ? [...locales, ...(scoped ? ["all"] : [])] : ["all"]).map((key) => [
+      key,
+      `/search/${key}/`,
+    ]),
+  )
+  if (snapshot && !accessDelivery)
+    manifest.snapshot = {
+      schemaVersion: 1,
+      revision: snapshot.revision,
+      sourceMapRevision: digest(canonicalJson(snapshotSourceMap(snapshot))),
+      ...(snapshot.environment && { environmentRevision: snapshot.environment.revision }),
+      presentationRevision: presentationRevision(
+        site,
+        redirects,
+        dimensions,
+        editions,
+        folderTitles,
+        urls,
+        dimensionDeclarations,
+      ),
+      projectionInputs: web?.projectionInputs ?? {},
+      roles: {
+        ...Object.fromEntries(
+          [
+            ...Object.keys(web?.projectionInputs ?? {}),
+            ...snapshot.publicAssets.keys(),
+            ...[...snapshot.files.keys()].filter(webEnvironmentInput),
+          ].map((path) => [path, "projection" as const]),
+        ),
+        ...sourceRoles,
+      },
+      ...toolchainState(snapshot.files),
+    }
   // Write as outputs are produced, with up to 32 writes in flight and each directory created once. Writing one file
   // at a time with a mkdir before each dominated build time at a thousand pages; holding every output until the end
   // would make memory grow with the site.
@@ -393,8 +860,14 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     const target = join(output, file)
     const directory = dirname(target)
     let ready = directories.get(directory)
-    if (!ready) directories.set(directory, ready = mkdir(directory, { recursive: true }))
-    inFlight.push(ready.then(() => writeFile(target, contents)).catch(error => { writeError ??= error }))
+    if (!ready) directories.set(directory, (ready = mkdir(directory, { recursive: true })))
+    inFlight.push(
+      ready
+        .then(() => writeFile(target, contents))
+        .catch((error) => {
+          writeError ??= error
+        }),
+    )
     if (inFlight.length >= 32) await flush()
   }
   async function flush() {
@@ -402,52 +875,120 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     if (writeError !== undefined) throw writeError
   }
   try {
-    if (web && scoped && publicFiles?.some(file => file === "public/dimensions.json" || file.startsWith("public/dimensions.json/")))
-      throw new DocsError("DOCS_PUBLIC_CONFLICT", "The scoped dimension registry publishes /dimensions.json.", {source: "public/dimensions.json"})
-    if (web && scoped) await write("dimensions.json", canonicalJson({dimensionDeclarations:manifest.dimensionDeclarations, dimensionPolicy:manifest.dimensionPolicy,
-      preferences, redirects: manifest.redirects, documents:manifest.documents.map(({identity, route}) => ({identity, route}))}))
+    if (
+      web &&
+      scoped &&
+      publicFiles?.some(
+        (file) => file === "public/dimensions.json" || file.startsWith("public/dimensions.json/"),
+      )
+    )
+      throw new DocsError(
+        "DOCS_PUBLIC_CONFLICT",
+        "The scoped dimension registry publishes /dimensions.json.",
+        { source: "public/dimensions.json" },
+      )
+    if (web && scoped)
+      await write(
+        "dimensions.json",
+        canonicalJson({
+          dimensionDeclarations: manifest.dimensionDeclarations,
+          dimensionPolicy: manifest.dimensionPolicy,
+          preferences,
+          redirects: manifest.redirects,
+          documents: manifest.documents.map(({ identity, route }) => ({ identity, route })),
+        }),
+      )
     let home: string | undefined
-    const hasHome = documents.some(document => document.route === "/")
+    const hasHome = documents.some((document) => document.route === "/")
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
     for (const [index, document] of documents.entries()) {
-      if (web) for (const section of document.sections) {
-        for (const { example } of section.artifacts) {
-          if (example && !example.variants && !example.framework && !web.examples.has(example.source)) throw new DocsError(
-            "DOCS_PROJECTION_MISSING", "No build target for the interactive Solid example.",
-            { source: example.source, section: section.id, document: document.key },
-          )
+      if (web)
+        for (const section of document.sections) {
+          for (const { example } of section.artifacts) {
+            if (
+              example &&
+              !example.variants &&
+              !example.framework &&
+              !web.examples.has(example.source)
+            )
+              throw new DocsError(
+                "DOCS_PROJECTION_MISSING",
+                "No build target for the interactive Solid example.",
+                { source: example.source, section: section.id, document: document.key },
+              )
+          }
         }
-      }
       const listed = manifest.documents[index]!
       if (web) {
         const rendered = render(web, document, { root, preview: true })
         home ??= rendered
-        if (records.length && web.staticNativeHeadings && document.nativeView && !document.nativeView.interactive
-          && !document.nativeView.semantic && document.sections.every(section => section.artifacts.every(artifact => !artifact.markdown.trim()))) {
+        if (
+          records.length &&
+          web.staticNativeHeadings &&
+          document.nativeView &&
+          !document.nativeView.interactive &&
+          !document.nativeView.semantic &&
+          document.sections.every((section) =>
+            section.artifacts.every((artifact) => !artifact.markdown.trim()),
+          )
+        ) {
           const headings = web.staticNativeHeadings(rendered)
           if (headings.length) nativeHeadings.set(document.route, headings)
         }
         await write(`${document.route}index.html`, rendered)
       }
       const pageMarkdown = markdown(documentMarkdown(document))
-      fullText.push({ route: prefix + document.route, dimensions: document.identity.dimensions, markdown: pageMarkdown })
+      fullText.push({
+        route: prefix + document.route,
+        dimensions: document.identity.dimensions,
+        markdown: pageMarkdown,
+      })
       await write(listed.markdown, pageMarkdown)
       for (const [position, section] of document.sections.entries())
-        await writeSectionMarkdown(listed.sections[position]!, markdown(sectionMarkdown(section)), write)
+        await writeSectionMarkdown(
+          listed.sections[position]!,
+          markdown(sectionMarkdown(section)),
+          write,
+        )
     }
     if (web) {
       if (!hasHome) await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
       // Static hosts (Netlify, Cloudflare Pages, GitHub Pages) serve 404.html for unknown URLs; give it the site's navigation
       // and search so a reader who follows a dead link can find the page. It has no canonical URL and is not in the manifest.
-      const notFound: Document = { identity: { scope: "site", id: "404", dimensions: {} }, key: "404", route: "/404/", title: "Page not found",
-        mode: "markdown", omitted: [], provenance: [], sections: [{ id: "body", artifacts: [{ provenance: [],
-          markdown: "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
-          html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>' }] }] }
+      const notFound: Document = {
+        identity: { scope: "site", id: "404", dimensions: {} },
+        key: "404",
+        route: "/404/",
+        title: "Page not found",
+        mode: "markdown",
+        omitted: [],
+        provenance: [],
+        sections: [
+          {
+            id: "body",
+            artifacts: [
+              {
+                provenance: [],
+                markdown:
+                  "No page lives at this address. It may have moved: search the documentation, or start from [the home page](/).",
+                html: '<p>No page lives at this address. It may have moved: search the documentation, or start from <a href="/">the home page</a>.</p>',
+              },
+            ],
+          },
+        ],
+      }
       await write("404.html", render(web, notFound, {}))
       if (ssr) {
         const first = serverPages[0]
-        if (documents.length && !hasHome && first && first.route !== "/") serverPages.push({ ...first, route: "/" })
-        await web.prepareSsr(serverStage(output), { documents, revision, pages: serverPages, ...(accessDelivery && { protected: true }) })
+        if (documents.length && !hasHome && first && first.route !== "/")
+          serverPages.push({ ...first, route: "/" })
+        await web.prepareSsr(serverStage(output), {
+          documents,
+          revision,
+          pages: serverPages,
+          ...(accessDelivery && { protected: true }),
+          ...(metadata?.deferred && { og: metadata.deferred }),
+        })
       }
       await write("content/404/index.md", markdown(documentMarkdown(notFound)))
     }
@@ -455,92 +996,218 @@ export async function writeOutputs(output: string, documents: Document[], revisi
     await write("dependencies.json", dependencies + "\n")
     const contractText = canonicalJson(report)
     await write("contracts.json", contractText + "\n")
-    const indexed = nativeHeadings.size ? records.map(record => {
-      const headings = nativeHeadings.get(record.route.split("#")[0]!)
-      if (!headings) return record
-      const text = headings.map(heading => heading.text).join(" ")
-      return { ...record, text, subheadings: headings, origin: "native-ssr-headings" as const, snippet: text.slice(0, 180) }
-    }) : records
-    if (searchText !== undefined) await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
-    const siteRecords = prefix || pageTags.size ? indexed.map(record => {
-      const tags = pageTags.get(record.route.split("#")[0]!)
-      return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
-    }) : indexed
+    const indexed = nativeHeadings.size
+      ? records.map((record) => {
+          const headings = nativeHeadings.get(record.route.split("#")[0]!)
+          if (!headings) return record
+          const text = headings.map((heading) => heading.text).join(" ")
+          return {
+            ...record,
+            text,
+            subheadings: headings,
+            origin: "native-ssr-headings" as const,
+            snippet: text.slice(0, 180),
+          }
+        })
+      : records
+    if (searchText !== undefined)
+      await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
+    const siteRecords =
+      prefix || pageTags.size
+        ? indexed.map((record) => {
+            const tags = pageTags.get(record.route.split("#")[0]!)
+            return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
+          })
+        : indexed
     const searchSets: [string, typeof records][] = locales.length
-      ? locales.map(locale => [locale, siteRecords.filter(record => record.context.locale === undefined || record.context.locale === locale)])
+      ? locales.map((locale) => [
+          locale,
+          siteRecords.filter(
+            (record) => record.context.locale === undefined || record.context.locale === locale,
+          ),
+        ])
       : [["all", siteRecords]]
     if (scoped && locales.length) searchSets.push(["all", siteRecords])
     // Section filters use the navigation's labels, in the index's language.
-    if (web) for (const [key, set] of searchSets) for (const [path, bytes] of await web.search(set, { labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale) }))
-      await write(`search/${key}/${path}`, bytes)
-    if (web && site?.url !== undefined) await write("sitemap.xml", sitemap(site.url, documents))
-    const deliveryRedirects = redirects.map(({ from, to }) => ({ from, to: to.startsWith("/") ? prefix + to : to }))
-    if (web) for (const { from, to } of deliveryRedirects) await write(`${from.slice(1)}index.html`, redirectHtml(to))
-    if (web && deliveryRedirects.length) await write("_redirects", hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))))
+    if (web)
+      for (const [key, set] of searchSets)
+        for (const [path, bytes] of await web.search(set, {
+          labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale),
+        }))
+          await write(`search/${key}/${path}`, bytes)
+    if (web && metadata) {
+      for (const [path, bytes] of metadata.files) {
+        if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+          throw new DocsError(
+            "DOCS_PUBLIC_CONFLICT",
+            "A project asset collides with a generated metadata artifact.",
+            { source: path },
+          )
+        await write(path, bytes)
+      }
+      await write("metadata.json", canonicalJson(metadata.pages) + "\n")
+    } else if (web && site?.url !== undefined)
+      await write("sitemap.xml", sitemap(site.url, documents))
+    const deliveryRedirects = redirects.map(({ from, to }) => ({
+      from,
+      to: to.startsWith("/") ? prefix + to : to,
+    }))
+    if (web)
+      for (const { from, to } of deliveryRedirects)
+        await write(`${from.slice(1)}index.html`, redirectHtml(to))
+    if (web && deliveryRedirects.length)
+      await write(
+        "_redirects",
+        hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))),
+      )
     for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
-    for (const [path, bytes] of snapshot?.publicAssets ?? []) await write(path.slice("public/".length), bytes)
+    for (const [path, bytes] of snapshot?.publicAssets ?? [])
+      await write(path.slice("public/".length), bytes)
     if (selected.custom.size) {
       const deliveries = []
-      const byKey = new Map(documents.map(doc => [doc.key, doc]))
+      const byKey = new Map(documents.map((doc) => [doc.key, doc]))
       const pkg = JSON.parse(snapshot?.files.get("package.json")?.text ?? "{}")
       const host = {
-        ...(typeof pkg.name === "string" && typeof pkg.version === "string" && { package: { name: pkg.name, version: pkg.version } }),
+        ...(typeof pkg.name === "string" &&
+          typeof pkg.version === "string" && { package: { name: pkg.name, version: pkg.version } }),
         markdown(identity: import("@docs-sdk-dev/reader").Identity, sectionId?: string) {
           const doc = byKey.get(documentKey(identity))
           if (!doc) return
           if (sectionId === undefined) return markdown(documentMarkdown(doc))
-          const section = doc.sections.find(item => item.id === sectionId)
+          const section = doc.sections.find((item) => item.id === sectionId)
           if (section) return markdown(sectionMarkdown(section))
         },
       }
       for (const adapter of selected.custom.values()) {
         const files = []
-        for (const [name, bytes] of Object.entries(await adapter.deliver(structuredClone(manifest), host))) {
-          if (!isPublicationPath(name)) throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", { source: name })
+        for (const [name, bytes] of Object.entries(
+          await adapter.deliver(structuredClone(manifest), host),
+        )) {
+          if (!isPublicationPath(name))
+            throw new DocsError("DOCS_PUBLICATION_INVALID", "Invalid delivery path.", {
+              source: name,
+            })
           const path = `delivery/${adapter.id}/${name}`
           if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
-            throw new DocsError("DOCS_PUBLICATION_INVALID", "Delivery path conflicts with an asset.", { source: path })
+            throw new DocsError(
+              "DOCS_PUBLICATION_INVALID",
+              "Delivery path conflicts with an asset.",
+              { source: path },
+            )
           files.push(path)
           await write(path, bytes)
         }
-        deliveries.push({ id: adapter.id, version: adapter.version, requires: [...new Set(adapter.requires)].sort(), files: files.sort() })
+        deliveries.push({
+          id: adapter.id,
+          version: adapter.version,
+          requires: [...new Set(adapter.requires)].sort(),
+          files: files.sort(),
+        })
       }
       manifest.projections.deliveries = deliveries
     }
     await write("manifest.json", JSON.stringify(manifest, null, 2) + "\n")
-    await write("llms.txt", markdown(llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt")))
+    await write(
+      "llms.txt",
+      markdown(
+        llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt"),
+      ),
+    )
     await write("llms-full.txt", llmsFullText(fullText, title))
   } finally {
     await flush()
   }
 }
 
-export async function withDelivery(root: string, snapshot: Snapshot, documents: Document[], options: Pick<OutputOptions, "accessDelivery" | "projectDefinition" | "publication" | "site">,
-  run: (output: string, web?: WebBuild) => Promise<void>, stateRoot = root, withWeb?: WithWeb) {
-  if (!options.accessDelivery && options.projectDefinition && planPublicationAccess(options.projectDefinition, documents, snapshot))
+export async function withDelivery(
+  root: string,
+  snapshot: Snapshot,
+  documents: Document[],
+  options: Pick<OutputOptions, "accessDelivery" | "projectDefinition" | "publication" | "site">,
+  run: (output: string, web?: WebBuild) => Promise<void>,
+  stateRoot = root,
+  withWeb?: WithWeb,
+) {
+  if (
+    !options.accessDelivery &&
+    options.projectDefinition &&
+    planPublicationAccess(options.projectDefinition, documents, snapshot)
+  )
     throw staticAccessError()
   if (publicationTargets(options.publication).targets.has("web")) {
-    if (!withWeb) throw new DocsError("DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output.")
-    return withWeb(root, snapshot, documents, async web => {
-      await rm(join(web.output, ".vite/manifest.json"), { force: true })
-      await run(web.output, web)
-    }, options.site?.theme, stateRoot, options.accessDelivery?.plan)
+    if (!withWeb)
+      throw new DocsError(
+        "DOCS_WEB_ADAPTER_MISSING",
+        "Install @docs-sdk-dev/site to build or validate Web output.",
+      )
+    return withWeb(
+      root,
+      snapshot,
+      documents,
+      async (web) => {
+        await rm(join(web.output, ".vite/manifest.json"), { force: true })
+        await run(web.output, web)
+      },
+      options.site?.theme,
+      stateRoot,
+      options.accessDelivery?.plan,
+    )
   }
   const directory = resolve(stateRoot, ".docs-sdk")
   await mkdir(directory, { recursive: true })
   const stage = await mkdtemp(join(directory, "portable-"))
-  try { await run(stage) } finally { await rm(stage, { recursive: true, force: true }) }
+  try {
+    await run(stage)
+  } finally {
+    await rm(stage, { recursive: true, force: true })
+  }
 }
 
-export function publicationOptions(definition: import("./load-config.js").ProjectDefinition): Omit<OutputOptions, "snapshot"> {
-  const { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
-    dimensionDeclarations, preferences, redirects, dimensions, editions, urls } = definition
-  return { relations, entities, providerReceipts, providerAssets, contracts, contractRules, site, registry, publication,
-    dimensionDeclarations, preferences, redirects, dimensions, editions, urls, projectDefinition: definition }
+export function publicationOptions(
+  definition: import("./load-config.js").ProjectDefinition,
+): Omit<OutputOptions, "snapshot"> {
+  const {
+    relations,
+    entities,
+    providerReceipts,
+    providerAssets,
+    contracts,
+    contractRules,
+    site,
+    registry,
+    publication,
+    dimensionDeclarations,
+    preferences,
+    redirects,
+    dimensions,
+    editions,
+    urls,
+  } = definition
+  return {
+    relations,
+    entities,
+    providerReceipts,
+    providerAssets,
+    contracts,
+    contractRules,
+    site,
+    registry,
+    publication,
+    dimensionDeclarations,
+    preferences,
+    redirects,
+    dimensions,
+    editions,
+    urls,
+    projectDefinition: definition,
+  }
 }
 
 function staticAccessError() {
-  return new DocsError("DOCS_ACCESS_DELIVERY", "This publication requires request-time authorization. Build with docs build --ssr and deploy the matching server directory.")
+  return new DocsError(
+    "DOCS_ACCESS_DELIVERY",
+    "This publication requires request-time authorization. Build with docs build --ssr and deploy the matching server directory.",
+  )
 }
 
 export const siteAccessFile = "access.json"
@@ -558,146 +1225,385 @@ export interface StoredSiteAccess {
   origin?: string
 }
 
-async function storeSiteAccess(output: string, revision: string, snapshot: Snapshot, delivery: AccessDelivery) {
+async function storeSiteAccess(
+  output: string,
+  revision: string,
+  snapshot: Snapshot,
+  delivery: AccessDelivery,
+) {
   const directory = serverStage(output)
   const { definition, plan } = delivery
   const { root, title, sidebar } = siteSettings(definition.site)
-  const stored: StoredSiteAccess = { format: 1, revision, plan, documents: delivery.documents, auth: delivery.auth,
-    environment: Object.keys(snapshot.environment?.values ?? {}), site: { title, sidebar, labels: definition.site?.labels },
-    presentation: { context: definition.site?.context, outline: definition.site?.outline, searchCode: definition.site?.searchCode,
-      preferences: definition.preferences, dimensions: definition.dimensions },
-    ...(root && { origin: new URL(root).origin }) }
+  const stored: StoredSiteAccess = {
+    format: 1,
+    revision,
+    plan,
+    documents: delivery.documents,
+    auth: delivery.auth,
+    environment: Object.keys(snapshot.environment?.values ?? {}),
+    site: { title, sidebar, labels: definition.site?.labels },
+    presentation: {
+      context: definition.site?.context,
+      outline: definition.site?.outline,
+      searchCode: definition.site?.searchCode,
+      preferences: definition.preferences,
+      dimensions: definition.dimensions,
+    },
+    ...(root && { origin: new URL(root).origin }),
+  }
   await writeFile(join(directory, siteAccessFile), JSON.stringify(stored), { mode: 0o600 })
   const assets = publicationAssetBytes(definition, snapshot)
   for (const path of plan.privateAssets) {
     const name = path.slice(1)
     if (!path.startsWith("/") || !isPublicationPath(name))
-      throw new DocsError("DOCS_ACCESS_INVALID", "Protected asset needs a safe publication path.", { source: path })
+      throw new DocsError("DOCS_ACCESS_INVALID", "Protected asset needs a safe publication path.", {
+        source: path,
+      })
     const bytes = assets.get(path)
-    if (bytes === undefined) throw new DocsError("DOCS_ACCESS_INVALID", "Protected asset is missing from the build inputs.", { source: path })
+    if (bytes === undefined)
+      throw new DocsError(
+        "DOCS_ACCESS_INVALID",
+        "Protected asset is missing from the build inputs.",
+        { source: path },
+      )
     const target = join(directory, siteAccessAssets, name)
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, bytes, { mode: 0o600 })
   }
 }
 
-export async function preparePublication(output: string, web: WebBuild | undefined, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot">, builders: OutputBuilders = {}) {
+export async function preparePublication(
+  output: string,
+  web: WebBuild | undefined,
+  snapshot: Snapshot,
+  documents: Document[],
+  options: Omit<OutputOptions, "snapshot">,
+  builders: OutputBuilders = {},
+) {
   const { accessDelivery, projectDefinition } = options
-  if (!accessDelivery && projectDefinition && planPublicationAccess(projectDefinition, documents, snapshot)) throw staticAccessError()
+  if (
+    !accessDelivery &&
+    projectDefinition &&
+    planPublicationAccess(projectDefinition, documents, snapshot)
+  )
+    throw staticAccessError()
   if (accessDelivery && (!options.ssr || !web?.accessBundleRevision)) throw staticAccessError()
   // The revision names the published directory, so it covers the renderer, scripts and styles as well as the
   // content: otherwise a changed web adapter with unchanged content would find its revision already published and
   // keep serving the old pages.
-  const { providerAssets, publication, registry, accessDelivery: _delivery, projectDefinition: _project, ...settings } = options
-  const assetDigests = Object.fromEntries([...providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)]))
-  const semantics = validateSemantics(documents, accessDelivery ? { ...options, registry: accessDelivery.definition.registry } : options, builders.entities?.build)
-  const serverRevision = options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
-  const defaultSidebar = siteSettings(options.site).sidebar === undefined ? "scoped" : undefined
-  const revision = digest(canonicalJson(["artifact-inventory-v11", snapshot.revision, documents, web?.identity ?? "portable", web?.projectionInputs ?? {}, semantics.report,
-    { ...settings, ...(serverRevision && { serverRevision }), ...(accessDelivery && { accessRevision: digest(canonicalJson([accessDelivery.plan, accessDelivery.documents,
-      web!.accessBundleRevision, [...accessDelivery.definition.providerAssets ?? []].map(([path, bytes]) => [path, digest(bytes)])])) }),
-      ...(registry && { registry: registry.descriptor }), ...(publication && { publication: publication.targets.map(item => typeof item === "string" ? item : [item.id, item.version, item.requires]) }), ...(defaultSidebar && { defaultSidebar }), ...(providerAssets?.size && { assetDigests }) }]))
-  const publicFiles = accessDelivery && new Map([...snapshot.publicAssets].filter(([path]) => accessDelivery.view.allowsAsset(path.slice(6))))
-  const publicSnapshot = publicFiles ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !path.startsWith("public/") || publicFiles.has(path))),
-    publicAssets: publicFiles } : snapshot
-  await writeOutputs(output, documents, revision, web, { ...options, snapshot: publicSnapshot }, builders, semantics)
+  const {
+    providerAssets,
+    publication,
+    registry,
+    accessDelivery: _delivery,
+    projectDefinition: _project,
+    metadataRoot,
+    metadata: _metadata,
+    onOgCache,
+    ...settings
+  } = options
+  const assetDigests = Object.fromEntries(
+    [...(providerAssets ?? [])].map(([path, bytes]) => [path, digest(bytes)]),
+  )
+  const semantics = validateSemantics(
+    documents,
+    accessDelivery ? { ...options, registry: accessDelivery.definition.registry } : options,
+    builders.entities?.build,
+  )
+  const serverRevision =
+    options.ssr && web ? await web.prepareSsrBundle(serverStage(output)) : undefined
+  const site = siteSettings(options.site)
+  const metadata =
+    web &&
+    (await prepareMetadata({
+      documents,
+      root: metadataRoot,
+      snapshot,
+      site: { name: site.title, root: site.root, image: site.image },
+      definition: accessDelivery?.definition ?? projectDefinition,
+      access: accessDelivery,
+      runtime: options.ssr,
+      onOgCache,
+    }))
+  const metadataRevision =
+    metadata &&
+    digest(
+      canonicalJson([
+        metadata.pages,
+        [...metadata.files].map(([path, bytes]) => [path, digest(bytes)]),
+        metadata.deferred,
+      ]),
+    )
+  const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
+  const revision = digest(
+    canonicalJson([
+      "artifact-inventory-v11",
+      snapshot.revision,
+      documents,
+      web?.identity ?? "portable",
+      web?.projectionInputs ?? {},
+      semantics.report,
+      {
+        ...settings,
+        ...(serverRevision && { serverRevision }),
+        ...(metadataRevision && { metadataRevision }),
+        ...(accessDelivery && {
+          accessRevision: digest(
+            canonicalJson([
+              accessDelivery.plan,
+              accessDelivery.documents,
+              web!.accessBundleRevision,
+              [...(accessDelivery.definition.providerAssets ?? [])].map(([path, bytes]) => [
+                path,
+                digest(bytes),
+              ]),
+            ]),
+          ),
+        }),
+        ...(registry && { registry: registry.descriptor }),
+        ...(publication && {
+          publication: publication.targets.map((item) =>
+            typeof item === "string" ? item : [item.id, item.version, item.requires],
+          ),
+        }),
+        ...(defaultSidebar && { defaultSidebar }),
+        ...(providerAssets?.size && { assetDigests }),
+      },
+    ]),
+  )
+  const publicFiles =
+    accessDelivery &&
+    new Map(
+      [...snapshot.publicAssets].filter(([path]) => accessDelivery.view.allowsAsset(path.slice(6))),
+    )
+  const publicSnapshot = publicFiles
+    ? {
+        ...snapshot,
+        files: new Map(
+          [...snapshot.files].filter(
+            ([path]) => !path.startsWith("public/") || publicFiles.has(path),
+          ),
+        ),
+        publicAssets: publicFiles,
+      }
+    : snapshot
+  await writeOutputs(
+    output,
+    documents,
+    revision,
+    web,
+    { ...options, snapshot: publicSnapshot, metadata: metadata || undefined },
+    builders,
+    semantics,
+  )
   if (accessDelivery) await storeSiteAccess(output, revision, snapshot, accessDelivery)
   const sealed = await sealArtifacts(output, revision)
-  for (const [path, file] of publicSnapshot.files) if (path.startsWith("public/") && sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision)
-    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Copied public asset differs from the captured input.", { source: path })
+  for (const [path, file] of publicSnapshot.files)
+    if (
+      path.startsWith("public/") &&
+      sealed.inventory.files[path.slice(7)]?.sha256 !== file.revision
+    )
+      throw new DocsError(
+        "DOCS_ARTIFACT_INTEGRITY",
+        "Copied public asset differs from the captured input.",
+        { source: path },
+      )
   for (const provider of options.providerReceipts ?? []) {
     for (const asset of provider.assets ?? []) {
       const file = sealed.inventory.files[asset.path]
-      if (!file || file.bytes !== asset.bytes || (asset.revision !== undefined && file.sha256 !== asset.revision))
-        throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Asset differs from provider ${provider.id}'s receipt.`, { source: asset.path })
+      if (
+        !file ||
+        file.bytes !== asset.bytes ||
+        (asset.revision !== undefined && file.sha256 !== asset.revision)
+      )
+        throw new DocsError(
+          "DOCS_ARTIFACT_INTEGRITY",
+          `Asset differs from provider ${provider.id}'s receipt.`,
+          { source: asset.path },
+        )
     }
   }
   return sealed
 }
 
-export async function publish(root: string, snapshot: Snapshot, documents: Document[],
-  options: Omit<OutputOptions, "snapshot"> = {}, builders: OutputBuilders = {}, stateRoot = root, withWeb?: WithWeb, accessSsr = false) {
+export async function publish(
+  root: string,
+  snapshot: Snapshot,
+  documents: Document[],
+  options: Omit<OutputOptions, "snapshot"> = {},
+  builders: OutputBuilders = {},
+  stateRoot = root,
+  withWeb?: WithWeb,
+  accessSsr = false,
+) {
   const targets = publicationTargets(options.publication)
   const definition = options.projectDefinition
   const plan = definition && planPublicationAccess(definition, documents, snapshot)
   if (accessSsr && plan) options = { ...options, ssr: true }
   if (options.ssr && !targets.targets.has("web"))
-    throw new DocsError("DOCS_PUBLICATION_INVALID", "Request-time Site rendering requires the web publication target.")
+    throw new DocsError(
+      "DOCS_PUBLICATION_INVALID",
+      "Request-time Site rendering requires the web publication target.",
+    )
   const total = documents.length
   if (definition && plan) {
     if (!options.ssr || !withWeb) throw staticAccessError()
-    if (targets.custom.size) throw new DocsError("DOCS_ACCESS_DELIVERY", "Custom publication targets require an access-aware delivery host.")
+    if (targets.custom.size)
+      throw new DocsError(
+        "DOCS_ACCESS_DELIVERY",
+        "Custom publication targets require an access-aware delivery host.",
+      )
     const { index } = validateSemantics(documents, options, builders.entities?.build)
     populateAccessPresentation(plan, definition, documents, index, snapshot)
-    const files = [...assetFiles(snapshot, definition.providerAssets) ?? [], ...plan.privateAssets.filter(path => path.startsWith("/protected-assets/"))
-      .map(path => "public" + path)]
+    const files = [
+      ...(assetFiles(snapshot, definition.providerAssets) ?? []),
+      ...plan.privateAssets
+        .filter((path) => path.startsWith("/protected-assets/"))
+        .map((path) => "public" + path),
+    ]
     const reserved = (path: string) => path === "/api/docs" || path.startsWith("/api/docs/")
-    if (files.some(file => reserved(file.slice(6))) || documents.some(document => reserved(document.route)) || definition.redirects?.some(rule => reserved(rule.from)))
-      throw new DocsError("DOCS_ACCESS_INVALID", "The /api/docs path is reserved by the access-aware Site.")
+    if (
+      files.some((file) => reserved(file.slice(6))) ||
+      documents.some((document) => reserved(document.route)) ||
+      definition.redirects?.some((rule) => reserved(rule.from))
+    )
+      throw new DocsError(
+        "DOCS_ACCESS_INVALID",
+        "The /api/docs path is reserved by the access-aware Site.",
+      )
     const auth = siteAuth(definition.site, documents, definition.redirects ?? [], files)
     const view = publicPublicationAccess(plan, documents)
     const accessDelivery = { plan, view, definition, documents, auth, files }
-    const publicAssets = new Map([...definition.providerAssets ?? []].filter(([path]) => view.allowsAsset("/" + path)))
-    const publicScopes = new Set(view.documents.flatMap(({ identity }) => identity.scope.split("/").map((_, index, parts) => parts.slice(0, index + 1).join("/"))))
+    const publicAssets = new Map(
+      [...(definition.providerAssets ?? [])].filter(([path]) => view.allowsAsset("/" + path)),
+    )
+    const publicScopes = new Set(
+      view.documents.flatMap(({ identity }) =>
+        identity.scope.split("/").map((_, index, parts) => parts.slice(0, index + 1).join("/")),
+      ),
+    )
     const site = definition.site
     const navigation = site?.navigation
-    options = { ...options, accessDelivery, entities: view.entities, relations: view.relations, providerAssets: publicAssets, providerReceipts: undefined,
-      contracts: undefined, contractRules: undefined, registry: undefined,
-      dimensionDeclarations: view.dimensionDeclarations, editions: view.editions,
-      site: site && { url: site.url, theme: site.theme, ...(!plan.siteRestricted && { title: site.title,
-        searchCode: site.searchCode, labels: site.labels, context: site.context,
-        image: site.image?.startsWith("/") && !view.allowsAsset(site.image) ? undefined : site.image,
-        editUrl: site.editUrl, navigation: navigation && { sidebar: navigation.sidebar,
-          titles: navigation.titles && Object.fromEntries(Object.entries(navigation.titles).filter(([scope]) => publicScopes.has(scope))) } }) },
+    options = {
+      ...options,
+      accessDelivery,
+      entities: view.entities,
+      relations: view.relations,
+      providerAssets: publicAssets,
+      providerReceipts: undefined,
+      contracts: undefined,
+      contractRules: undefined,
+      registry: undefined,
+      dimensionDeclarations: view.dimensionDeclarations,
+      editions: view.editions,
+      site: site && {
+        url: site.url,
+        theme: site.theme,
+        ...(!plan.siteRestricted && {
+          title: site.title,
+          searchCode: site.searchCode,
+          labels: site.labels,
+          context: site.context,
+          image:
+            site.image?.startsWith("/") && !view.allowsAsset(site.image) ? undefined : site.image,
+          editUrl: site.editUrl,
+          navigation: navigation && {
+            sidebar: navigation.sidebar,
+            titles:
+              navigation.titles &&
+              Object.fromEntries(
+                Object.entries(navigation.titles).filter(([scope]) => publicScopes.has(scope)),
+              ),
+          },
+        }),
+      },
     }
     documents = view.documents
   } else if (definition?.site?.auth !== undefined) {
-    siteAuth(definition.site, documents, definition.redirects ?? [], assetFiles(snapshot, definition.providerAssets))
-    throw new DocsError("DOCS_ACCESS_INVALID", "Configure Site authentication endpoints with a request-authorized publication.", { field: "site.auth" })
+    siteAuth(
+      definition.site,
+      documents,
+      definition.redirects ?? [],
+      assetFiles(snapshot, definition.providerAssets),
+    )
+    throw new DocsError(
+      "DOCS_ACCESS_INVALID",
+      "Configure Site authentication endpoints with a request-authorized publication.",
+      { field: "site.auth" },
+    )
   }
-  options = { ...options, projectDefinition: undefined }
+  options = { ...options, metadataRoot: root }
   let revision = ""
   let inventoryRevision = ""
   let compiledExamples = 0
   let webCache: "hit" | "miss" | "off" = "off"
-  await withDelivery(root, snapshot, documents, options, async (output, web) => {
-    webCache = web?.cache ?? "off"
-    compiledExamples = web?.compiledExamples ?? 0
-    const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
-    revision = sealed.inventory.buildRevision
-    inventoryRevision = sealed.revision
-    const server = options.ssr ? await sealArtifacts(serverStage(output), revision) : undefined
-    await withPublicationLock(stateRoot, async () => {
-      if ((await capture(root)).revision !== snapshot.revision) throw new Error("Sources changed during build. Retry.")
-      for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {
-        if (key.startsWith(themePackagePrefix) && (await captureThemePackage(root, key.slice(themePackagePrefix.length)))?.revision !== revision)
-          throw new Error("Theme package changed during build. Retry.")
-      }
-      const dist = resolve(stateRoot, "dist")
-      const versions = join(dist, "revisions")
-      await mkdir(versions, { recursive: true })
-      const target = join(versions, revision)
-      try {
-        await rename(output, target)
-      } catch (error) {
-        if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
-        await verifyLocalPublication(target, inventoryRevision)
-      }
-      if (server) {
-        const servers = join(dist, "server")
-        await mkdir(servers, { recursive: true })
-        try { await rename(serverStage(output), join(servers, revision)) }
-        catch (error) {
-          if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
-          await verifyLocalPublication(join(servers, revision), server.revision)
+  await withDelivery(
+    root,
+    snapshot,
+    documents,
+    options,
+    async (output, web) => {
+      webCache = web?.cache ?? "off"
+      compiledExamples = web?.compiledExamples ?? 0
+      const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
+      revision = sealed.inventory.buildRevision
+      inventoryRevision = sealed.revision
+      const server = options.ssr ? await sealArtifacts(serverStage(output), revision) : undefined
+      await withPublicationLock(stateRoot, async () => {
+        if ((await capture(root)).revision !== snapshot.revision)
+          throw new Error("Sources changed during build. Retry.")
+        for (const [key, revision] of Object.entries(web?.projectionInputs ?? {})) {
+          if (
+            key.startsWith(themePackagePrefix) &&
+            (await captureThemePackage(root, key.slice(themePackagePrefix.length)))?.revision !==
+              revision
+          )
+            throw new Error("Theme package changed during build. Retry.")
         }
-      }
-      await activatePublication(stateRoot, { schemaVersion: 1, revision: snapshot.revision, buildRevision: revision,
-        inventoryRevision, files: snapshotSourceMap(snapshot) })
-    })
-  }, stateRoot, withWeb)
+        const dist = resolve(stateRoot, "dist")
+        const versions = join(dist, "revisions")
+        await mkdir(versions, { recursive: true })
+        const target = join(versions, revision)
+        try {
+          await rename(output, target)
+        } catch (error) {
+          if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? ""))
+            throw error
+          await verifyLocalPublication(target, inventoryRevision)
+        }
+        if (server) {
+          const servers = join(dist, "server")
+          await mkdir(servers, { recursive: true })
+          try {
+            await rename(serverStage(output), join(servers, revision))
+          } catch (error) {
+            if (!["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? ""))
+              throw error
+            await verifyLocalPublication(join(servers, revision), server.revision)
+          }
+        }
+        await activatePublication(stateRoot, {
+          schemaVersion: 1,
+          revision: snapshot.revision,
+          buildRevision: revision,
+          inventoryRevision,
+          files: snapshotSourceMap(snapshot),
+        })
+      })
+    },
+    stateRoot,
+    withWeb,
+  )
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
-  return { ...(basePath && { basePath }), ...(options.ssr && { serverDirectory: "dist/server/" + revision }), buildRevision: revision, inventoryRevision, documents: total, directory: "dist/site", compiledExamples, webCache: webCache as "hit" | "miss" | "off" }
+  return {
+    ...(basePath && { basePath }),
+    ...(options.ssr && { serverDirectory: "dist/server/" + revision }),
+    buildRevision: revision,
+    inventoryRevision,
+    documents: total,
+    directory: "dist/site",
+    compiledExamples,
+    webCache: webCache as "hit" | "miss" | "off",
+  }
 }

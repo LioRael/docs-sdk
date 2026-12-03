@@ -4,14 +4,14 @@ The December 3 RFC defines the scope for native Solid, React and Next.js support
 
 ## Package boundaries
 
-| Package | Responsibility |
-| --- | --- |
-| Core and Reader | Core compiles content and resolves semantic facts. The standalone Reader reads publications with zero runtime dependencies. |
-| Web | Common presentation and navigation, search state, UI SDK Copy primitive, theme contracts and CSS, Context bridge and island lifecycle. |
-| Solid and React | Native bindings, components and themes. Solid uses signals and React uses Hooks and external-store subscriptions. Each adapter installs independently. |
-| Next | App Router routing, metadata, server publication, public Markdown/search/Agent delivery and request-scoped private resolution. |
-| Node and Site | Node implements capture, config evaluation, compilation and atomic publication. Site supplies the Vite adapter, assets, preview, dev server and production SSR. |
-| CLI | The `docs` executable and command, operation and Agent contracts. Web delivery loads Site as needed. |
+| Package         | Responsibility                                                                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core and Reader | Core compiles content and resolves semantic facts. The standalone Reader reads publications with zero runtime dependencies.                                     |
+| Web             | Common presentation and navigation, search state, UI SDK Copy primitive, theme contracts and CSS, Context bridge and island lifecycle.                          |
+| Solid and React | Native bindings, components and themes. Solid uses signals and React uses Hooks and external-store subscriptions. Each adapter installs independently.          |
+| Next            | App Router routing, metadata, server publication, public Markdown/search/Agent delivery and request-scoped private resolution.                                  |
+| Node and Site   | Node implements capture, config evaluation, compilation and atomic publication. Site supplies the Vite adapter, assets, preview, dev server and production SSR. |
+| CLI             | The `docs` executable and command, operation and Agent contracts. Web delivery loads Site as needed.                                                            |
 
 UI SDK Core, Solid and React were tested at `0.1.0-beta.16`. Its public `definePrimitive` and both native `createParts` adapters share Copy. Native Command, Dialog, Tree, Tabs and Accordion parts supply the generic interaction and accessibility behavior. Clipboard writes still use the browser API. With the installed React Tabs adapter, switching a persisted panel with `hiddenUntilFound` could leave its body hidden after the selected trigger changed. Progressive tabs use `keepMounted` and link-driven selection. Core retains the no-JavaScript list fallback. [UI SDK React server rendering](https://ui-sdk.dev/docs/react/server-rendering), [UI SDK React primitive rendering](https://ui-sdk.dev/docs/react/rendering).
 
@@ -47,14 +47,14 @@ The Fumadocs fixture also passed the migration workflow in a generated Next star
 
 The one-thousand-page corpus uses windowed navigation and identical inputs. Both checkouts were compiled before the run. The harness created sibling scratch projects in the same temporary directory and alternated execution order. Cold is one run. Warm and one-page-edit numbers are medians of three runs. The first worktree-local measurements showed slower warm builds. The same-directory rerun did not reproduce that difference.
 
-| Measurement | Baseline | Candidate |
-| --- | ---: | ---: |
-| Cold Site build | 2,432 ms | 2,135 ms |
-| Warm Site build | 2,053 ms | 1,930 ms |
-| Rebuild after one page edit | 1,432 ms | 1,424 ms |
-| HTML for the measured page | 11,029 B | 11,029 B |
-| Initial script and preload gzip bytes | 17,380 B | 17,438 B |
-| All emitted JS gzip bytes | 231,134 B | 232,413 B |
+| Measurement                           |  Baseline | Candidate |
+| ------------------------------------- | --------: | --------: |
+| Cold Site build                       |  2,432 ms |  2,135 ms |
+| Warm Site build                       |  2,053 ms |  1,930 ms |
+| Rebuild after one page edit           |  1,432 ms |  1,424 ms |
+| HTML for the measured page            |  11,029 B |  11,029 B |
+| Initial script and preload gzip bytes |  17,380 B |  17,438 B |
+| All emitted JS gzip bytes             | 231,134 B | 232,413 B |
 
 All warm and edit samples hit the Web adapter cache. These measurements cover the Site build and emitted assets on one development machine.
 
@@ -66,12 +66,12 @@ node scripts/bench-web-hosts.mjs <compiled-baseline-checkout> <compiled-candidat
 
 The three generated starters at `fa6f52fd` used the same two pages and one code block. Each trial started in a fresh Chromium context with caches disabled, 4× CPU throttling, 25 ms latency and 1 MB/s downstream. The table shows medians of five rotated trials per host. Copy measures from opening the page to confirmed copy feedback, including Playwright input. Page switch measures from clicking the sidebar link to the destination heading. JavaScript includes same-origin scripts observed through first copy, recompressed with the same gzip settings. These are loopback, small-site results. The Next build used webpack.
 
-| Measurement | Solid Site | React starter | Next starter |
-| --- | ---: | ---: | ---: |
-| DOMContentLoaded | 331 ms | 448 ms | 135 ms |
-| First confirmed copy | 613 ms | 591 ms | 550 ms |
-| Sidebar page switch | 132 ms | 133 ms | 102 ms |
-| JavaScript through first copy (gzip) | 99,776 B | 192,914 B | 240,857 B |
+| Measurement                          | Solid Site | React starter | Next starter |
+| ------------------------------------ | ---------: | ------------: | -----------: |
+| DOMContentLoaded                     |     331 ms |        448 ms |       135 ms |
+| First confirmed copy                 |     613 ms |        591 ms |       550 ms |
+| Sidebar page switch                  |     132 ms |        133 ms |       102 ms |
+| JavaScript through first copy (gzip) |   99,776 B |     192,914 B |    240,857 B |
 
 In consecutive five-trial runs before the shared profile update, serving precompressed JavaScript and CSS reduced the React starter's median first copy from 1,027 ms to 579 ms.
 
@@ -85,13 +85,13 @@ node scripts/bench-native-interaction.mjs <solid-site-output> <react-origin> <ne
 
 Baseline `7ddfccf9` and the final acceptance changes built the same generated corpus for each host. Next confirmed all 1,000 guide pages in its prerender manifest. The harness ran candidate, baseline, baseline, candidate with five rotated Chromium trials per run and the same throttling as above. The table gives browser medians across ten trials per host and revision. Build times are medians of two runs.
 
-| Measurement | Solid baseline → candidate | React baseline → candidate | Next baseline → candidate |
-| --- | ---: | ---: | ---: |
-| DOMContentLoaded | 345 → 343 ms | 743 → 687 ms | 183 → 138 ms |
-| First confirmed copy | 694 → 657 ms | 940 → 810 ms | 658 → 555 ms |
-| Sidebar page switch | 158 → 155 ms | 241 → 118 ms | 293 → 113 ms |
-| Page HTML + scripts through first copy (gzip) | 113,188 → 113,184 B | 221,550 → 219,243 B | 269,534 → 251,882 B |
-| Sidebar links in the measured initial DOM | 2,000 → 2,000 | 1,000 → 12 | 1,000 → 12 |
+| Measurement                                   | Solid baseline → candidate | React baseline → candidate | Next baseline → candidate |
+| --------------------------------------------- | -------------------------: | -------------------------: | ------------------------: |
+| DOMContentLoaded                              |               345 → 343 ms |               743 → 687 ms |              183 → 138 ms |
+| First confirmed copy                          |               694 → 657 ms |               940 → 810 ms |              658 → 555 ms |
+| Sidebar page switch                           |               158 → 155 ms |               241 → 118 ms |              293 → 113 ms |
+| Page HTML + scripts through first copy (gzip) |        113,188 → 113,184 B |        221,550 → 219,243 B |       269,534 → 251,882 B |
+| Sidebar links in the measured initial DOM     |              2,000 → 2,000 |                 1,000 → 12 |                1,000 → 12 |
 
 The Next production build took 25.26 → 12.37 s. The generated host reuses its public publication across page reads and refreshes it after an atomic replacement. Request-authorized publications still use independent reads. Shared navigation windowing keeps the current branch and entry links for the other branches. The new preview code added 4,566 B of compressed React scripts and 3,887 B of compressed Next scripts. Smaller page HTML reduced the combined transfer on both hosts.
 

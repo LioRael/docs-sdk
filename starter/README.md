@@ -1,6 +1,6 @@
 # Docs SDK Starter
 
-Requires Node 22.12+ and Bun. This workspace includes the SDK source and a locked dependency graph.
+Requires Node 22.12+ and Bun. This SDK source workspace includes a locked dependency graph and a shared component reference example. To start a Markdown site with the published packages, run `npm create docs-sdk@latest my-docs`. The published starter discovers pages under `content/pages` and uses the default site settings.
 
 ```sh
 bun install --frozen-lockfile

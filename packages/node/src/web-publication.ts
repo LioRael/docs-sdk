@@ -1,19 +1,64 @@
 import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { randomUUID } from "node:crypto"
-import { canonicalJson, compileNavigationViews, createManifest, createManifestBuilder, createProjectionCache, createSearchRecordBuilder,
-  createSemanticIndexBuilder, isProviderAssetPath, searchRecords, indexSearchRecords, DocsError, type Document, type ProviderCache,
-  type SemanticIndex } from "@docs-sdk-dev/core"
+import {
+  canonicalJson,
+  compileNavigationViews,
+  createManifest,
+  createManifestBuilder,
+  createProjectionCache,
+  createSearchRecordBuilder,
+  createSemanticIndexBuilder,
+  isProviderAssetPath,
+  hasPackageIslands,
+  searchRecords,
+  indexSearchRecords,
+  DocsError,
+  type Document,
+  type ProviderCache,
+  type SemanticIndex,
+} from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { captureExpected, createPageAssemblyCache, digest, loadProject, pageTitles, project } from "./project.js"
-import { assetFiles, checkSite, publicationOptions, validateSemantics } from "./web.js"
-import { planPublicationAccess, populateAccessPresentation, publicationAssetBytes, publicPublicationAccess } from "./access-publication.js"
+import {
+  captureExpected,
+  createPageAssemblyCache,
+  digest,
+  loadProject,
+  pageTitles,
+  project,
+} from "./project.js"
+import {
+  assetFiles,
+  checkSite,
+  publicationOptions,
+  siteBasePath,
+  siteSettings,
+  validateSemantics,
+} from "./web.js"
+import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
+import {
+  planPublicationAccess,
+  populateAccessPresentation,
+  publicationAssetBytes,
+  publicPublicationAccess,
+} from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 
-import { createWebPublicationView, publicationContexts, type AccessPresentation, type PrivateWebPublication,
-  type WebResourceAsset, type WebPublication } from "./web-publication-reader.js"
-export { createWebPublicationView, openWebPublicationView, type WebResourceAsset, type WebPublication } from "./web-publication-reader.js"
+import {
+  createWebPublicationView,
+  publicationContexts,
+  type AccessPresentation,
+  type PrivateWebPublication,
+  type WebResourceAsset,
+  type WebPublication,
+} from "./web-publication-reader.js"
+export {
+  createWebPublicationView,
+  openWebPublicationView,
+  type WebResourceAsset,
+  type WebPublication,
+} from "./web-publication-reader.js"
 
 export interface NativeWebPublication extends WebPublication {
   nativeInputs?: Record<string, string>
@@ -30,101 +75,290 @@ interface WebPublicationCache {
 }
 
 export function createWebPublicationCache(): WebPublicationCache {
-  return { providers: new Map(), projections: createProjectionCache(), assemblies: createPageAssemblyCache(),
-    entities: createSemanticIndexBuilder(), manifest: createManifestBuilder(), search: createSearchRecordBuilder().records }
+  return {
+    providers: new Map(),
+    projections: createProjectionCache(),
+    assemblies: createPageAssemblyCache(),
+    entities: createSemanticIndexBuilder(),
+    manifest: createManifestBuilder(),
+    search: createSearchRecordBuilder().records,
+  }
 }
 
 function nativeLocalInputs(snapshot: Snapshot) {
-  return [...snapshot.files].filter(([path, file]) => !file.git && !path.endsWith(".tsbuildinfo") && path !== "next-env.d.ts")
+  return [...snapshot.files].filter(
+    ([path, file]) => !file.git && !path.endsWith(".tsbuildinfo") && path !== "next-env.d.ts",
+  )
 }
 
 function nativeInputRevisions(snapshot: Snapshot, documents: readonly Document[]) {
-  if (documents.some(document => document.nativeView))
-    return Object.fromEntries(nativeLocalInputs(snapshot).map(([path, file]) => [path, file.revision]))
+  if (documents.some((document) => document.nativeView || hasPackageIslands(document)))
+    return Object.fromEntries(
+      nativeLocalInputs(snapshot).map(([path, file]) => [path, file.revision]),
+    )
 }
 
 function protectedPublication() {
-  return new DocsError("DOCS_ACCESS_DELIVERY", "This publication requires runtime access control. Configure a private server publication and authorize every request.")
+  return new DocsError(
+    "DOCS_ACCESS_DELIVERY",
+    "This publication requires runtime access control. Configure a private server publication and authorize every request.",
+  )
 }
 
-async function compilePublication(root: string, expectedSnapshot: string | undefined, isRuntime: boolean, cache?: WebPublicationCache) {
+async function compilePublication(
+  root: string,
+  expectedSnapshot: string | undefined,
+  isRuntime: boolean,
+  cache?: WebPublicationCache,
+  runtimeMetadata = false,
+) {
   const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot, undefined, cache?.providers)
-  const documents = await project(snapshot, definition, undefined, cache?.projections, cache?.assemblies, { renderPlan: true }).compile()
+  const documents = await project(
+    snapshot,
+    definition,
+    undefined,
+    cache?.projections,
+    cache?.assemblies,
+    { renderPlan: true },
+  ).compile()
   const plan = planPublicationAccess(definition, documents, snapshot)
   if (plan && !isRuntime) throw protectedPublication()
-  const { index } = validateSemantics(documents, publicationOptions(definition), cache?.entities.build)
-  if (plan?.privateAssets.some(path => snapshot.publicAssets.has("public" + path)))
-    throw new DocsError("DOCS_ACCESS_DELIVERY", "The host may serve public/ directly. Move protected files to protected-assets/ and update their URLs.")
+  const { index } = validateSemantics(
+    documents,
+    publicationOptions(definition),
+    cache?.entities.build,
+  )
+  if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
+    throw new DocsError(
+      "DOCS_ACCESS_DELIVERY",
+      "The host may serve public/ directly. Move protected files to protected-assets/ and update their URLs.",
+    )
   const allAssets = plan && publicationAssetBytes(definition, snapshot)
-  const files = allAssets ? [...allAssets.keys()].map(path => "public" + path)
-    : [...definition.providerAssets?.keys() ?? []].some(path => path.startsWith("resource-assets/")) ? assetFiles(snapshot, definition.providerAssets) : undefined
+  const files = allAssets
+    ? [...allAssets.keys()].map((path) => "public" + path)
+    : [...(definition.providerAssets?.keys() ?? [])].some((path) =>
+          path.startsWith("resource-assets/"),
+        )
+      ? assetFiles(snapshot, definition.providerAssets)
+      : undefined
   const redirects = checkSite(documents, definition.redirects, files, definition)
   const nativeInputs = nativeInputRevisions(snapshot, documents)
-  if (!plan) return { publication: ordinaryWebPublication(documents, definition, snapshot, index, redirects, nativeInputs, cache) }
+  const settings = siteSettings(definition.site, assetFiles(snapshot, definition.providerAssets))
+  const basePath = siteBasePath(settings.root)
+  async function withMetadata(
+    publication: NativeWebPublication,
+    view?: ReturnType<typeof publicPublicationAccess>,
+  ) {
+    const value = await prepareMetadata({
+      root,
+      snapshot,
+      definition,
+      documents: publication.documents,
+      site: { name: settings.title, root: settings.root, image: settings.image },
+      access: plan && view ? { plan, view } : undefined,
+      runtime: runtimeMetadata,
+      includeReferencedPublicFiles: true,
+    })
+    publication.metadata = Object.fromEntries(
+      Object.entries(value.pages).map(([key, page]) => [key, page.metadata]),
+    )
+    const robots = snapshot.publicAssets.get("public/robots.txt")
+    if (robots && (!view || view.allowsAsset("/robots.txt"))) value.files.set("robots.txt", robots)
+    publication.resources = { ...publication.resources, ...webMetadataResources(value.files) }
+    if (value.deferred) publication.og = value.deferred
+    if (basePath) publication.manifest.basePath = basePath
+    publication.manifest.buildRevision = digest(
+      canonicalJson([
+        publication.manifest.buildRevision,
+        publication.metadata,
+        Object.entries(publication.resources).map(([path, resource]) => [path, resource.sha256]),
+        publication.og,
+      ]),
+    )
+    // Metadata author fields describe resource origins and are consumed during compilation.
+    publication.documents = publication.documents.map(
+      ({ metadata, metadataSource, ...document }) => document,
+    )
+    return publication
+  }
+  if (!plan)
+    return {
+      publication: await withMetadata(
+        ordinaryWebPublication(
+          documents,
+          definition,
+          snapshot,
+          index,
+          redirects,
+          nativeInputs,
+          cache,
+        ),
+      ),
+    }
 
   populateAccessPresentation(plan, definition, documents, index, snapshot)
 
-  const resources = Object.fromEntries([...allAssets!].map(([path, bytes]) =>
-    [path, { sha256: digest(bytes), base64: Buffer.from(bytes).toString("base64") }]))
+  const resources = Object.fromEntries(
+    [...allAssets!].map(([path, bytes]) => [
+      path,
+      { sha256: digest(bytes), base64: Buffer.from(bytes).toString("base64") },
+    ]),
+  )
   const presentation: AccessPresentation = {
-    searchCode: definition.site?.searchCode, outline: definition.site?.outline, context: definition.site?.context,
-    preferences: definition.preferences, dimensions: definition.dimensions,
+    searchCode: definition.site?.searchCode,
+    outline: definition.site?.outline,
+    context: definition.site?.context,
+    preferences: definition.preferences,
+    dimensions: definition.dimensions,
+    ...(basePath && { basePath }),
   }
-  const buildRevision = digest(canonicalJson(["native-web-access-v1", snapshot.revision, documents, plan, index,
-    Object.entries(resources).map(([path, asset]) => [path, asset.sha256]), presentation]))
+  const buildRevision = digest(
+    canonicalJson([
+      "native-web-access-v1",
+      snapshot.revision,
+      documents,
+      plan,
+      index,
+      Object.entries(resources).map(([path, asset]) => [path, asset.sha256]),
+      presentation,
+    ]),
+  )
   const view = publicPublicationAccess(plan, documents)
-  const publication = createWebPublicationView(view, buildRevision, presentation, Object.fromEntries(Object.entries(resources)
-    .filter(([path]) => path.startsWith("/resource-assets/") && view.allowsAsset(path)).map(([path, asset]) => [path.slice(1), asset])))
+  const publication = createWebPublicationView(
+    view,
+    buildRevision,
+    presentation,
+    Object.fromEntries(
+      Object.entries(resources)
+        .filter(([path]) => path.startsWith("/resource-assets/") && view.allowsAsset(path))
+        .map(([path, asset]) => [path.slice(1), asset]),
+    ),
+  )
   publication.accessRequired = true
-  const server: PrivateWebPublication = { format: 1, buildRevision, access: plan, documents, resources, presentation,
-    ...(nativeInputs && { nativeInputs }) }
-  return { publication, server }
+  const server: PrivateWebPublication = {
+    format: 1,
+    buildRevision,
+    access: plan,
+    documents,
+    resources,
+    presentation,
+    ...(nativeInputs && { nativeInputs }),
+  }
+  const published = await withMetadata(publication, view)
+  server.buildRevision = published.manifest.buildRevision
+  return { publication: published, server }
 }
 
 /** Compile a public artifact. Request-time policy content requires an explicit private destination. */
-export async function compileWebPublication(root: string, expectedSnapshot?: string, cache?: WebPublicationCache): Promise<NativeWebPublication> {
+export async function compileWebPublication(
+  root: string,
+  expectedSnapshot?: string,
+  cache?: WebPublicationCache,
+): Promise<NativeWebPublication> {
   return (await compilePublication(root, expectedSnapshot, false, cache)).publication
 }
 
-function ordinaryWebPublication(documents: Document[], definition: ProjectDefinition, snapshot: Snapshot, index: SemanticIndex,
-  redirects: NonNullable<Manifest["redirects"]>, nativeInputs: NativeWebPublication["nativeInputs"], cache?: WebPublicationCache): NativeWebPublication {
-  const resources = Object.fromEntries([...definition.providerAssets ?? []]
-    .filter(([path]) => path.startsWith("resource-assets/"))
-    .map(([path, bytes]) => [path, { sha256: digest(bytes), base64: Buffer.from(bytes).toString("base64") }]))
+function ordinaryWebPublication(
+  documents: Document[],
+  definition: ProjectDefinition,
+  snapshot: Snapshot,
+  index: SemanticIndex,
+  redirects: NonNullable<Manifest["redirects"]>,
+  nativeInputs: NativeWebPublication["nativeInputs"],
+  cache?: WebPublicationCache,
+): NativeWebPublication {
+  const resources = Object.fromEntries(
+    [...(definition.providerAssets ?? [])]
+      .filter(([path]) => path.startsWith("resource-assets/"))
+      .map(([path, bytes]) => [
+        path,
+        { sha256: digest(bytes), base64: Buffer.from(bytes).toString("base64") },
+      ]),
+  )
   const hasResources = Object.keys(resources).length > 0
-  const search = indexSearchRecords((cache?.search ?? searchRecords)(documents, definition.site?.searchCode))
-  const buildRevision = digest(canonicalJson(["native-web-v1", snapshot.revision, documents, index, search,
-    ...(hasResources ? [Object.entries(resources).map(([path, asset]) => [path, asset.sha256])] : [])]))
+  const search = indexSearchRecords(
+    (cache?.search ?? searchRecords)(documents, definition.site?.searchCode),
+  )
+  const buildRevision = digest(
+    canonicalJson([
+      "native-web-v1",
+      snapshot.revision,
+      documents,
+      index,
+      search,
+      ...(hasResources
+        ? [Object.entries(resources).map(([path, asset]) => [path, asset.sha256])]
+        : []),
+    ]),
+  )
   const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
   const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) manifest.navigationTitles = titles
-  if (definition.site?.navigation?.views || definition.registry?.ordered.some(extension => extension.navigation))
-    manifest.navigationViews = compileNavigationViews(definition.site?.navigation?.views, documents, index, definition.registry?.ordered, titles)
+  if (
+    definition.site?.navigation?.views ||
+    definition.registry?.ordered.some((extension) => extension.navigation)
+  )
+    manifest.navigationViews = compileNavigationViews(
+      definition.site?.navigation?.views,
+      documents,
+      index,
+      definition.registry?.ordered,
+      titles,
+    )
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
-  return { manifest, documents, search, semantic: index, ...(Object.keys(contexts).length && { contexts }),
-    ...(hasResources && { resources }), ...(nativeInputs && { nativeInputs }) }
+  if (definition.registry) manifest.extensions = definition.registry.descriptor
+  return {
+    manifest,
+    documents,
+    search,
+    semantic: index,
+    ...(Object.keys(contexts).length && { contexts }),
+    ...(hasResources && { resources }),
+    ...(nativeInputs && { nativeInputs }),
+  }
 }
 
-function nativeBuildInput(publication: NativeWebPublication, server?: PrivateWebPublication): NativeWebPublication {
+function nativeBuildInput(
+  publication: NativeWebPublication,
+  server?: PrivateWebPublication,
+): NativeWebPublication {
   if (!server) return publication
   const protectedNativeModules = server.access.protectedNativeModules
-  return { ...publication, ...(server.nativeInputs && { nativeInputs: server.nativeInputs }),
-    ...(protectedNativeModules?.length && { protectedNativeModules }) }
+  return {
+    ...publication,
+    ...(server.nativeInputs && { nativeInputs: server.nativeInputs }),
+    ...(protectedNativeModules?.length && { protectedNativeModules }),
+  }
 }
 
 /** Host build inputs are validated before bundling. Access-policy receipts stay in the private build file. */
-export async function readNativeWebPublication(root: string, output: string, privateOutput?: string): Promise<NativeWebPublication> {
-  const publication: NativeWebPublication = JSON.parse(await readFile(resolve(root, output), "utf8"))
+export async function readNativeWebPublication(
+  root: string,
+  output: string,
+  privateOutput?: string,
+): Promise<NativeWebPublication> {
+  const publication: NativeWebPublication = JSON.parse(
+    await readFile(resolve(root, output), "utf8"),
+  )
   let server: PrivateWebPublication | undefined
   if (publication.accessRequired) {
     if (!privateOutput) throw protectedPublication()
-    server = JSON.parse(await readFile(resolve(root, privateOutput), "utf8")) as PrivateWebPublication
-    if (server.format !== 1 || server.buildRevision !== publication.manifest.buildRevision || !server.access)
-      throw new DocsError("DOCS_ACCESS_DELIVERY", "The private server publication does not match the public build revision.")
+    server = JSON.parse(
+      await readFile(resolve(root, privateOutput), "utf8"),
+    ) as PrivateWebPublication
+    if (
+      server.format !== 1 ||
+      server.buildRevision !== publication.manifest.buildRevision ||
+      !server.access
+    )
+      throw new DocsError(
+        "DOCS_ACCESS_DELIVERY",
+        "The private server publication does not match the public build revision.",
+      )
   }
   const input = nativeBuildInput(publication, server)
   await verifyNativeWebInputs(root, input)
@@ -132,18 +366,34 @@ export async function readNativeWebPublication(root: string, output: string, pri
 }
 
 export async function verifyNativeWebInputs(root: string, publication: NativeWebPublication) {
-  const modules = new Set([...publication.documents.flatMap(document => document.nativeView ? [document.nativeView.module] : []),
-    ...publication.protectedNativeModules ?? []])
-  if (!modules.size) return
+  const modules = new Set([
+    ...publication.documents.flatMap((document) =>
+      document.nativeView ? [document.nativeView.module] : [],
+    ),
+    ...(publication.protectedNativeModules ?? []),
+  ])
+  if (!modules.size && !publication.nativeInputs) return
   const current = await captureExpected(root)
   const rootPath = await realpath(root)
-  const stale = (source: string) => new DocsError("DOCS_NATIVE_VIEW_STALE", "A native page input differs from the prepared publication. Prepare the publication again.", { source })
+  const stale = (source: string) =>
+    new DocsError(
+      "DOCS_NATIVE_VIEW_STALE",
+      "A native page input differs from the prepared publication. Prepare the publication again.",
+      { source },
+    )
   const inputs = new Map(nativeLocalInputs(current))
-  for (const [path, revision] of Object.entries(publication.nativeInputs ?? {})) if (inputs.get(path)?.revision !== revision) throw stale(path)
-  for (const path of inputs.keys()) if (!Object.hasOwn(publication.nativeInputs ?? {}, path)) throw stale(path)
+  for (const [path, revision] of Object.entries(publication.nativeInputs ?? {}))
+    if (inputs.get(path)?.revision !== revision) throw stale(path)
+  for (const path of inputs.keys())
+    if (!Object.hasOwn(publication.nativeInputs ?? {}, path)) throw stale(path)
   for (const path of modules)
-    if (!isProviderAssetPath(path) || !/\.(?:ts|tsx)$/.test(path) || !Object.hasOwn(publication.nativeInputs ?? {}, path)
-      || await realpath(resolve(rootPath, path)).catch(() => undefined) !== resolve(rootPath, path)) throw stale(path)
+    if (
+      !isProviderAssetPath(path) ||
+      !/\.(?:ts|tsx)$/.test(path) ||
+      !Object.hasOwn(publication.nativeInputs ?? {}, path) ||
+      (await realpath(resolve(rootPath, path)).catch(() => undefined)) !== resolve(rootPath, path)
+    )
+      throw stale(path)
 }
 
 async function writeAtomically(file: string, value: WebPublication | PrivateWebPublication) {
@@ -156,10 +406,24 @@ async function writeAtomically(file: string, value: WebPublication | PrivateWebP
   }
 }
 
-export async function writeWebPublication(root: string, output = ".docs-sdk/web-publication.json", expectedSnapshot?: string,
-  options: { privateOutput?: string; cache?: WebPublicationCache; beforePublish?: (input: NativeWebPublication) => Promise<void> } = {}) {
+export async function writeWebPublication(
+  root: string,
+  output = ".docs-sdk/web-publication.json",
+  expectedSnapshot?: string,
+  options: {
+    privateOutput?: string
+    cache?: WebPublicationCache
+    beforePublish?: (input: NativeWebPublication) => Promise<void>
+  } = {},
+) {
   const file = resolve(root, output)
-  const { publication, server } = await compilePublication(root, expectedSnapshot, !!options.privateOutput, options.cache)
+  const { publication, server } = await compilePublication(
+    root,
+    expectedSnapshot,
+    !!options.privateOutput,
+    options.cache,
+    true,
+  )
   let privateOutput: string | undefined
   await mkdir(dirname(file), { recursive: true })
   if (server) {
@@ -171,8 +435,14 @@ export async function writeWebPublication(root: string, output = ".docs-sdk/web-
       const child = relative(folder, path)
       return child !== ".." && !child.startsWith(".." + sep) && !isAbsolute(child)
     }
-    if (!inside(directory) || resolve(await realpath(dirname(file)), basename(file)) === privateOutput)
-      throw new DocsError("DOCS_ACCESS_DELIVERY", "Set privateOutput to a distinct file within the project's .docs-sdk directory.")
+    if (
+      !inside(directory) ||
+      resolve(await realpath(dirname(file)), basename(file)) === privateOutput
+    )
+      throw new DocsError(
+        "DOCS_ACCESS_DELIVERY",
+        "Set privateOutput to a distinct file within the project's .docs-sdk directory.",
+      )
     // Check the existing ancestors before creating directories so a symlink cannot direct this write elsewhere.
     for (let ancestor = directory; inside(ancestor); ancestor = dirname(ancestor)) {
       const current = await realpath(ancestor).catch((error: NodeJS.ErrnoException) => {
@@ -180,7 +450,10 @@ export async function writeWebPublication(root: string, output = ".docs-sdk/web-
         return undefined
       })
       if (current !== undefined && current !== ancestor)
-        throw new DocsError("DOCS_ACCESS_DELIVERY", "Private output cannot be written through a symlink.")
+        throw new DocsError(
+          "DOCS_ACCESS_DELIVERY",
+          "Private output cannot be written through a symlink.",
+        )
       if (ancestor === folder) break
     }
     await mkdir(directory, { recursive: true, mode: 0o700 })
@@ -188,5 +461,9 @@ export async function writeWebPublication(root: string, output = ".docs-sdk/web-
   await options.beforePublish?.(nativeBuildInput(publication, server))
   if (server && privateOutput) await writeAtomically(privateOutput, server)
   await writeAtomically(file, publication)
-  return { file, documents: publication.documents.length, buildRevision: publication.manifest.buildRevision }
+  return {
+    file,
+    documents: publication.documents.length,
+    buildRevision: publication.manifest.buildRevision,
+  }
 }

@@ -1,6 +1,14 @@
 "use client"
 
-import { createElement, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react"
+import {
+  createElement,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import { mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
 import { readingScrollRoot } from "@docs-sdk-dev/web/reading"
 
@@ -10,10 +18,16 @@ interface OutlineBindingOptions {
   navigated?(anchor: string): void
 }
 
-export function useOutline(surfaceRef: RefObject<HTMLElement | null>, options: OutlineBindingOptions = {}) {
+export function useOutline(
+  surfaceRef: RefObject<HTMLElement | null>,
+  options: OutlineBindingOptions = {},
+) {
   const [active, setActive] = useState<string>()
   const { scrollRoot } = options
-  const onChange = useEffectEvent((anchor: string | undefined) => { setActive(anchor); options.onChange?.(anchor) })
+  const onChange = useEffectEvent((anchor: string | undefined) => {
+    setActive(anchor)
+    options.onChange?.(anchor)
+  })
   const navigated = useEffectEvent((anchor: string) => options.navigated?.(anchor))
   useEffect(() => {
     const surface = surfaceRef.current?.closest<HTMLElement>("[data-docs-page]")
@@ -22,7 +36,8 @@ export function useOutline(surfaceRef: RefObject<HTMLElement | null>, options: O
     const binding = mountDocumentOutline(surface, {
       scrollRoot: scrollRoot?.current ?? readingScrollRoot(surface),
       signal: lifetime.signal,
-      onChange, navigated,
+      onChange,
+      navigated,
     })
     setActive(binding.current())
     return () => lifetime.abort()

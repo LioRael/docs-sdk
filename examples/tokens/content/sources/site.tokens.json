@@ -4,7 +4,11 @@
     "accent": {
       "$root": {
         "$description": "Indigo accent for links and interactive controls.",
-        "$value": { "colorSpace": "srgb", "components": [0.305882, 0.266667, 0.658824], "hex": "#4e44a8" }
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.305882, 0.266667, 0.658824],
+          "hex": "#4e44a8"
+        }
       }
     },
     "link": {

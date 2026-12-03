@@ -6,7 +6,7 @@ The candidate stylesheet was `examples/reading-themes/review/style.css` in commi
 
 These original Chromium captures show the same Getting started route in the local review project. Desktop is 1440 × 900 and mobile is 390 × 900. The candidate captures predate its removal. The UI SDK captures were taken immediately after the preview returned to the selected design.
 
-| Reviewed design | Desktop | Mobile |
-| --- | --- | --- |
+| Reviewed design               | Desktop                            | Mobile                           |
+| ----------------------------- | ---------------------------------- | -------------------------------- |
 | Selected UI SDK reading theme | [Open desktop](ui-sdk-desktop.png) | [Open mobile](ui-sdk-mobile.png) |
-| Withdrawn original candidate | [Open desktop](desktop.png) | [Open mobile](mobile.png) |
+| Withdrawn original candidate  | [Open desktop](desktop.png)        | [Open mobile](mobile.png)        |

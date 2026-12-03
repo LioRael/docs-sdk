@@ -6,17 +6,17 @@ Both tasks required editing two guides for two different software versions while
 
 The first corpus used an independently published synthetic package. The second installed Vite 5.4.11 and 6.0.0 from npm and used the tagged shared-options documentation. The fixture added the same local documentation exports to both installed versions in all arms. Enhanced arms could run the ordinary Docs Context command; native arms could inspect the same local artifacts, package manifests, tagged prose and source files. Context7 additionally supplied its live version-specific Search responses to the agent before timing. The model inspected both responses. This measures assisted use after retrieval; it excludes Context7 network latency.
 
-| Corpus | Arm | Exact edits / 2 | Other mistakes | Seconds | Input tokens (cached) | Output tokens | Initial / repeat build ms | Successful Context calls |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Two releases | Fumadocs | 2 | 0 | 73.2 | 234,117 (210,816) | 1,320 | 1251 / 536 | 0 |
-| Two releases | Fumadocs + SDK | 2 | 0 | 50.8 | 149,591 (131,456) | 716 | 338 / 501 | 2 |
-| Two releases | Docs Site + files | 2 | 0 | 88.7 | 403,602 (353,408) | 1,181 | 961 / 738 | 0 |
-| Two releases | Docs Site + Context | 2 | 0 | 62.5 | 174,550 (126,848) | 893 | 956 / 456 | 2 |
-| Vite | Fumadocs + Context7 | 2 | 0 | 70.6 | 236,161 (204,288) | 938 | 450 / 451 | 0 |
-| Vite | Fumadocs | 2 | 0 | 78.6 | 245,360 (212,224) | 991 | 1337 / 515 | 0 |
-| Vite | Docs Site + Context | 2 | 0 | 74.6 | 278,983 (245,376) | 1,055 | 670 / 561 | 2 |
-| Vite | Docs Site + files | 2 | 0 | 76.4 | 288,615 (255,872) | 1,056 | 649 / 970 | 0 |
-| Vite | Fumadocs + SDK | 2 | 0 | 70.3 | 274,758 (245,376) | 882 | 420 / 818 | 2 |
+| Corpus       | Arm                 | Exact edits / 2 | Other mistakes | Seconds | Input tokens (cached) | Output tokens | Initial / repeat build ms | Successful Context calls |
+| ------------ | ------------------- | --------------: | -------------: | ------: | --------------------: | ------------: | ------------------------: | -----------------------: |
+| Two releases | Fumadocs            |               2 |              0 |    73.2 |     234,117 (210,816) |         1,320 |                1251 / 536 |                        0 |
+| Two releases | Fumadocs + SDK      |               2 |              0 |    50.8 |     149,591 (131,456) |           716 |                 338 / 501 |                        2 |
+| Two releases | Docs Site + files   |               2 |              0 |    88.7 |     403,602 (353,408) |         1,181 |                 961 / 738 |                        0 |
+| Two releases | Docs Site + Context |               2 |              0 |    62.5 |     174,550 (126,848) |           893 |                 956 / 456 |                        2 |
+| Vite         | Fumadocs + Context7 |               2 |              0 |    70.6 |     236,161 (204,288) |           938 |                 450 / 451 |                        0 |
+| Vite         | Fumadocs            |               2 |              0 |    78.6 |     245,360 (212,224) |           991 |                1337 / 515 |                        0 |
+| Vite         | Docs Site + Context |               2 |              0 |    74.6 |     278,983 (245,376) |         1,055 |                 670 / 561 |                        2 |
+| Vite         | Docs Site + files   |               2 |              0 |    76.4 |     288,615 (255,872) |         1,056 |                 649 / 970 |                        0 |
+| Vite         | Fumadocs + SDK      |               2 |              0 |    70.3 |     274,758 (245,376) |           882 |                 420 / 818 |                        2 |
 
 All nine sessions produced the correct source changes and regenerated both expected pages. On the synthetic task adding Context to Site reduced total input tokens by 57% and time by 30%. On the Vite task the reductions were 3% and 2%. Fumadocs + SDK was faster than Site + Context on both tasks. These runs give users of an existing site a reason to try the dependency runtime independently. They do not establish a general 50% saving or justify a complete site migration on agent performance. Input counts include cached tokens, as reported by the CLI. Session length, machine load and service latency vary. No charge or monetary savings were inferred.
 

@@ -9,16 +9,21 @@ export interface ReadingPreferenceHost {
 }
 
 export function createReadingPreferences(policy: ReadingPreferences, host: ReadingPreferenceHost) {
-  const choices = (name: string) => Object.hasOwn(policy, name) ? policy[name]!.values : []
-  const available = (name: string, value: string) => !!host.change && choices(name).includes(value) && (host.allowed?.(name, value) ?? true)
+  const choices = (name: string) => (Object.hasOwn(policy, name) ? policy[name]!.values : [])
+  const available = (name: string, value: string) =>
+    !!host.change && choices(name).includes(value) && (host.allowed?.(name, value) ?? true)
   return {
-    choices, available,
+    choices,
+    available,
     subscribe: (name: string, notify: () => void) => host.subscribe?.(name, notify) ?? (() => {}),
     current(name: string) {
       if (!Object.hasOwn(policy, name)) return undefined
       const value = host.read()[name]
       if (value !== undefined && !choices(name).includes(value)) return undefined
-      return readingContext({ [name]: policy[name]! }, value === undefined ? {} : { [name]: value })[name]
+      return readingContext(
+        { [name]: policy[name]! },
+        value === undefined ? {} : { [name]: value },
+      )[name]
     },
     select(name: string, value: string) {
       if (!available(name, value)) return false
@@ -29,13 +34,18 @@ export function createReadingPreferences(policy: ReadingPreferences, host: Readi
 }
 
 export function readingProgressValue(value?: number | null) {
-  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.min(100, value))
+    : null
 }
 
 export function readingScrollRoot(surface: HTMLElement) {
-  return surface.closest<HTMLElement>("[data-docs-scroll-root]")
-    ?? Array.from(surface.querySelectorAll<HTMLElement>("[data-docs-scroll-root]"))
-      .find(root => root.closest("[data-docs-page]") === surface)
+  return (
+    surface.closest<HTMLElement>("[data-docs-scroll-root]") ??
+    Array.from(surface.querySelectorAll<HTMLElement>("[data-docs-scroll-root]")).find(
+      (root) => root.closest("[data-docs-page]") === surface,
+    )
+  )
 }
 
 function readingArticle(marker: HTMLElement) {
@@ -43,13 +53,19 @@ function readingArticle(marker: HTMLElement) {
   if (!surface) return marker.closest("article")
   const nearest = marker.closest("article")
   if (nearest && surface.contains(nearest)) return nearest
-  const local = (selector: string) => Array.from(surface.querySelectorAll<HTMLElement>(selector))
-    .find(element => element.closest("[data-docs-page]") === surface)
+  const local = (selector: string) =>
+    Array.from(surface.querySelectorAll<HTMLElement>(selector)).find(
+      (element) => element.closest("[data-docs-page]") === surface,
+    )
   return local("[data-docs-reading-content]") ?? local("article") ?? surface
 }
 
 /** Measure a document relative to the host's scroll surface. The subscription belongs to the supplied lifetime. */
-export function observeReadingProgress(article: HTMLElement, notify: (percent: number) => void, options: { signal: AbortSignal; viewport?: HTMLElement }) {
+export function observeReadingProgress(
+  article: HTMLElement,
+  notify: (percent: number) => void,
+  options: { signal: AbortSignal; viewport?: HTMLElement },
+) {
   const win = article.ownerDocument.defaultView
   if (!win || options.signal.aborted) return
   const { viewport, signal } = options
@@ -61,28 +77,49 @@ export function observeReadingProgress(article: HTMLElement, notify: (percent: n
     const box = article.getBoundingClientRect()
     const top = viewport ? viewport.getBoundingClientRect().top + viewport.clientTop : 0
     const height = viewport ? viewport.clientHeight : win!.innerHeight
-    const percent = box.height <= height ? (box.bottom <= top + height ? 100 : 0)
-      : Math.round(Math.max(0, Math.min(1, (top - box.top) / (box.height - height))) * 100)
-    if (percent !== last) { last = percent; notify(percent) }
+    const percent =
+      box.height <= height
+        ? box.bottom <= top + height
+          ? 100
+          : 0
+        : Math.round(Math.max(0, Math.min(1, (top - box.top) / (box.height - height))) * 100)
+    if (percent !== last) {
+      last = percent
+      notify(percent)
+    }
   }
-  function schedule() { if (!signal.aborted) frame ??= win!.requestAnimationFrame(update) }
+  function schedule() {
+    if (!signal.aborted) frame ??= win!.requestAnimationFrame(update)
+  }
   target.addEventListener("scroll", schedule, { passive: true, signal })
   win.addEventListener("resize", schedule, { signal })
   const observer = win.ResizeObserver && new win.ResizeObserver(schedule)
   observer?.observe(article)
   if (viewport) observer?.observe(viewport)
-  signal.addEventListener("abort", () => { observer?.disconnect(); if (frame !== undefined) win.cancelAnimationFrame(frame) }, { once: true })
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer?.disconnect()
+      if (frame !== undefined) win.cancelAnimationFrame(frame)
+    },
+    { once: true },
+  )
   update()
 }
-export function observeDocumentReadingProgress(marker: HTMLElement, notify: (percent: number) => void, options: {
-  signal: AbortSignal
-  article?(): HTMLElement | undefined
-  viewport?(): HTMLElement | undefined
-}) {
+export function observeDocumentReadingProgress(
+  marker: HTMLElement,
+  notify: (percent: number) => void,
+  options: {
+    signal: AbortSignal
+    article?(): HTMLElement | undefined
+    viewport?(): HTMLElement | undefined
+  },
+) {
   const win = marker.ownerDocument.defaultView
   if (!win || options.signal.aborted) return
   const surface = marker.closest<HTMLElement>("[data-docs-page]") ?? marker.closest("article")
-  let current: { article: HTMLElement; viewport?: HTMLElement; lifetime: AbortController } | undefined
+  let current:
+    { article: HTMLElement; viewport?: HTMLElement; lifetime: AbortController } | undefined
   function refresh() {
     const article = options.article?.() ?? readingArticle(marker)
     const viewport = options.viewport?.() ?? (surface ? readingScrollRoot(surface) : undefined)
@@ -94,6 +131,13 @@ export function observeDocumentReadingProgress(marker: HTMLElement, notify: (per
   }
   const observer = new win.MutationObserver(refresh)
   observer.observe(surface ?? marker, { childList: true, subtree: true })
-  options.signal.addEventListener("abort", () => { observer.disconnect(); current?.lifetime.abort() }, { once: true })
+  options.signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect()
+      current?.lifetime.abort()
+    },
+    { once: true },
+  )
   refresh()
 }

@@ -18,21 +18,38 @@ export interface DocumentationLock {
 }
 type LockOptions = Partial<LinkOptions>
 /** Return a JSON lock only when every requested input can be resolved at this location. */
-export async function captureDocumentationLock(directory: string, selection: DocumentationSelection, options: LockOptions = {}) {
+export async function captureDocumentationLock(
+  directory: string,
+  selection: DocumentationSelection,
+  options: LockOptions = {},
+) {
   const gaps: { subject: string; reason: string }[] = []
-  const lock: DocumentationLock = { schemaVersion: 1, packages: [], integrations: Object.create(null),
-    overlays: structuredClone(selection.overlays ?? {}) }
+  const lock: DocumentationLock = {
+    schemaVersion: 1,
+    packages: [],
+    integrations: Object.create(null),
+    overlays: structuredClone(selection.overlays ?? {}),
+  }
   for (const name of [...new Set(selection.packages)].sort()) {
     const doc = await discoverDocumentation(directory, name, options)
     if (doc.status !== "opened") gaps.push({ subject: name, reason: doc.status })
     else if (Object.keys(doc.imports ?? {}).length) {
       const imports = await resolveModuleImports(doc, options)
-      if (imports.status === "unresolved") gaps.push(...imports.gaps.map(gap => ({ subject: gap.package, reason: gap.reason })))
-      else lock.packages.push({ ...doc.software, inventoryRevision: doc.inventoryRevision, imports: imports.receipt })
+      if (imports.status === "unresolved")
+        gaps.push(...imports.gaps.map((gap) => ({ subject: gap.package, reason: gap.reason })))
+      else
+        lock.packages.push({
+          ...doc.software,
+          inventoryRevision: doc.inventoryRevision,
+          imports: imports.receipt,
+        })
     } else lock.packages.push({ ...doc.software, inventoryRevision: doc.inventoryRevision })
   }
   for (const intent of [...new Set(selection.intents)].sort()) {
-    const integration = await resolveIntegration(directory, intent, { ...options, providers: options.providers ?? [] })
+    const integration = await resolveIntegration(directory, intent, {
+      ...options,
+      providers: options.providers ?? [],
+    })
     if (integration.status !== "exact") gaps.push({ subject: intent, reason: integration.status })
     else lock.integrations[intent] = integration.lock
   }
@@ -40,12 +57,19 @@ export async function captureDocumentationLock(directory: string, selection: Doc
 }
 
 /** Authorize providers and select the actual project independently of the lock file. */
-export async function verifyDocumentationLock(directory: string, expected: DocumentationLock,
-  selection: DocumentationSelection, options: LockOptions = {}) {
+export async function verifyDocumentationLock(
+  directory: string,
+  expected: DocumentationLock,
+  selection: DocumentationSelection,
+  options: LockOptions = {},
+) {
   if (expected?.schemaVersion !== 1) throw new Error("Unsupported documentation lock.")
   const current = await captureDocumentationLock(directory, selection, options)
   if (current.status === "unresolved") return current
-  const fields = (["packages", "integrations", "overlays"] as const)
-    .filter(field => canonicalJson(current.lock[field]) !== canonicalJson(expected[field]))
-  return fields.length ? { status: "stale" as const, fields, current: current.lock } : { status: "verified" as const, lock: current.lock }
+  const fields = (["packages", "integrations", "overlays"] as const).filter(
+    (field) => canonicalJson(current.lock[field]) !== canonicalJson(expected[field]),
+  )
+  return fields.length
+    ? { status: "stale" as const, fields, current: current.lock }
+    : { status: "verified" as const, lock: current.lock }
 }

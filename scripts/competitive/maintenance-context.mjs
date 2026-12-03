@@ -7,29 +7,35 @@ import { apps, libraries, names, provider, scenarios } from "./maintenance-fixtu
 const session = process.argv[2]
 if (!session) throw new Error("Pass the directory of a completed maintenance benchmark session.")
 const cli = resolve("packages/cli/dist/cli.js")
-const from = apps.map(app => "apps/" + app)
-const queries = [...libraries.map(name => ({ package: name, export: names[name] })),
-  { intent: "relay-handoff", providers: [provider] }]
+const from = apps.map((app) => "apps/" + app)
+const queries = [
+  ...libraries.map((name) => ({ package: name, export: names[name] })),
+  { intent: "relay-handoff", providers: [provider] },
+]
 const report = {}
 for (const scenario of scenarios) {
   const root = join(resolve(session), scenario + "-1-site-context")
-  const call = args => execFileSync(process.execPath, [cli, "context", ...args, "--root", root], { encoding: "utf8" })
+  const call = (args) =>
+    execFileSync(process.execPath, [cli, "context", ...args, "--root", root], { encoding: "utf8" })
   function measure(mode) {
     const start = performance.now()
-    let bytes = 0, results = []
+    let bytes = 0,
+      results = []
     if (mode === "batch") {
       const out = call(["--batch", JSON.stringify({ from, queries })])
       const { consumers, evidence } = JSON.parse(out)
       bytes = Buffer.byteLength(out)
-      results = consumers.flatMap(consumer => consumer.results.map(i => evidence[i]))
+      results = consumers.flatMap((consumer) => consumer.results.map((i) => evidence[i]))
     } else {
-      for (const directory of from) for (const query of queries) {
-        const selector = query.package ? ["--package", query.package, "--export", query.export] :
-          ["--intent", query.intent, "--provider", provider]
-        const out = call([...selector, "--from", directory])
-        bytes += Buffer.byteLength(out)
-        results.push(JSON.parse(out))
-      }
+      for (const directory of from)
+        for (const query of queries) {
+          const selector = query.package
+            ? ["--package", query.package, "--export", query.export]
+            : ["--intent", query.intent, "--provider", provider]
+          const out = call([...selector, "--from", directory])
+          bytes += Buffer.byteLength(out)
+          results.push(JSON.parse(out))
+        }
     }
     return { results, ms: Math.round(performance.now() - start), bytes }
   }

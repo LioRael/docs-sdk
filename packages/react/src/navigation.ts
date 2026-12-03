@@ -1,32 +1,74 @@
 import { createElement, Fragment, type ComponentProps, type ReactNode } from "react"
-import { editionParts, type EditionText, type Navigation as NavigationModel, type NavigationNode,
-  type NavigationPlacement, type OutlineItem } from "@docs-sdk-dev/core/reader"
+import {
+  editionParts,
+  type EditionText,
+  type Navigation as NavigationModel,
+  type NavigationNode,
+  type NavigationPlacement,
+  type OutlineItem,
+} from "@docs-sdk-dev/core/reader"
 import { Outline, OutlineLink } from "./outline.js"
-import { createNavigationBehavior, firstDirectoryRoute, navigationWindow, resolveNavigationState, visibleNavigationSiblings,
-  type NavigationTreeInput } from "@docs-sdk-dev/web/navigation"
+import {
+  createNavigationBehavior,
+  firstDirectoryRoute,
+  navigationWindow,
+  resolveNavigationState,
+  visibleNavigationSiblings,
+  type NavigationTreeInput,
+} from "@docs-sdk-dev/web/navigation"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { DimensionSwitcher } from "./dimension-switcher.js"
 
-export { createNavigationBehavior, createNavigationTreeModel, navigationWindow, resolveNavigationState,
-  visibleNavigationSiblings, type NavigationTreeInput } from "@docs-sdk-dev/web/navigation"
+export {
+  createNavigationBehavior,
+  createNavigationTreeModel,
+  navigationWindow,
+  resolveNavigationState,
+  visibleNavigationSiblings,
+  type NavigationTreeInput,
+} from "@docs-sdk-dev/web/navigation"
 export { DimensionSwitcher } from "./dimension-switcher.js"
 
-export type DocsLink = (props: { href: string; children: ReactNode; "aria-current"?: "page"; hrefLang?: string; rel?: string }) => ReactNode
-const anchor: DocsLink = props => createElement("a", props)
+export type DocsLink = (props: {
+  href: string
+  children: ReactNode
+  "aria-current"?: "page"
+  hrefLang?: string
+  rel?: string
+}) => ReactNode
+const anchor: DocsLink = (props) => createElement("a", props)
 
 type NavigationOptions = { link?: DocsLink; label?: string; windowSize?: number }
 type NavigationState = ReturnType<typeof createNavigationBehavior>
-export type NavigationTreeProps = NavigationOptions & { mobile?: boolean; menuLabel?: string } &
-  ({ sections: readonly NavigationNode[] } | NavigationTreeInput)
+export type NavigationTreeProps = NavigationOptions & { mobile?: boolean; menuLabel?: string } & (
+    { sections: readonly NavigationNode[] } | NavigationTreeInput
+  )
 
-function sidebar(content: ReactNode, { label = "Documentation", mobile, menuLabel = "Menu" }: NavigationTreeProps) {
-  return createElement("nav", { className: "sidebar", "data-slot": "docs-sidebar", "aria-label": label }, mobile
-    ? createElement(Fragment, null,
-      createElement("div", { className: "nav-desktop" }, content),
-      createElement("details", { className: "nav-mobile" },
-        createElement("summary", null, createElement("span", { className: "visually-hidden" }, menuLabel)),
-        createElement("div", { className: "nav-groups" }, content)))
-    : content)
+function sidebar(
+  content: ReactNode,
+  { label = "Documentation", mobile, menuLabel = "Menu" }: NavigationTreeProps,
+) {
+  return createElement(
+    "nav",
+    { className: "sidebar", "data-slot": "docs-sidebar", "aria-label": label },
+    mobile
+      ? createElement(
+          Fragment,
+          null,
+          createElement("div", { className: "nav-desktop" }, content),
+          createElement(
+            "details",
+            { className: "nav-mobile" },
+            createElement(
+              "summary",
+              null,
+              createElement("span", { className: "visually-hidden" }, menuLabel),
+            ),
+            createElement("div", { className: "nav-groups" }, content),
+          ),
+        )
+      : content,
+  )
 }
 
 export function NavigationTree(props: NavigationTreeProps): ReactNode {
@@ -35,33 +77,88 @@ export function NavigationTree(props: NavigationTreeProps): ReactNode {
     return state && sidebar(renderPublishedNavigation(state, props), props)
   }
   const { sections, link: Link = anchor, windowSize } = props
-  const view = <T,>(items: readonly T[], active: (item: T) => boolean) => windowSize === undefined ? items : navigationWindow(items, active, windowSize)
-  const gap = (index: number) => createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
-  const list = (nodes: readonly NavigationNode[]): ReactNode => createElement("ul", null, view(nodes, node => node.active).map((node, index) => {
-    if (!node) return gap(index)
-    const href = windowSize !== undefined && !node.active ? firstDirectoryRoute(node) : undefined
-    if (href) return createElement("li", { key: node.scope }, createElement(Link, { href, children: node.label }))
-    return createElement("li", { key: node.scope },
-      createElement("span", null, node.label),
-      !!node.items.length && createElement("ul", null, view(node.items, item => item.current).map((item, index) => item ?
-        createElement("li", { key: item.entity }, createElement(Link, { href: item.route,
-          "aria-current": item.current ? "page" : undefined, children: item.title })) : gap(index))),
-      !!node.children.length && list(node.children))
-  }))
+  const view = <T>(items: readonly T[], active: (item: T) => boolean) =>
+    windowSize === undefined ? items : navigationWindow(items, active, windowSize)
+  const gap = (index: number) =>
+    createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
+  const list = (nodes: readonly NavigationNode[]): ReactNode =>
+    createElement(
+      "ul",
+      null,
+      view(nodes, (node) => node.active).map((node, index) => {
+        if (!node) return gap(index)
+        const href =
+          windowSize !== undefined && !node.active ? firstDirectoryRoute(node) : undefined
+        if (href)
+          return createElement(
+            "li",
+            { key: node.scope },
+            createElement(Link, { href, children: node.label }),
+          )
+        return createElement(
+          "li",
+          { key: node.scope },
+          createElement("span", null, node.label),
+          !!node.items.length &&
+            createElement(
+              "ul",
+              null,
+              view(node.items, (item) => item.current).map((item, index) =>
+                item
+                  ? createElement(
+                      "li",
+                      { key: item.entity },
+                      createElement(Link, {
+                        href: item.route,
+                        "aria-current": item.current ? "page" : undefined,
+                        children: item.title,
+                      }),
+                    )
+                  : gap(index),
+              ),
+            ),
+          !!node.children.length && list(node.children),
+        )
+      }),
+    )
   return sidebar(list(sections), props)
 }
 
-function renderPublishedNavigation(state: NavigationState, { link: Link = anchor, windowSize }: NavigationOptions) {
-  const list = (nodes: readonly NavigationPlacement[]): ReactNode => createElement("ul", { "data-docs-navigation-list": "" },
-    visibleNavigationSiblings(state, nodes, windowSize).map((node, index) => {
-      if (!node) return createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
-      const active = state.isActive(node)
-      return createElement("li", { key: node.id, "data-docs-nav-key": node.id }, node.children
-        ? createElement("details", { className: "nav-folder", open: active || undefined,
-          "data-docs-nav-key": node.id, "data-docs-nav-active": active ? "" : undefined },
-          createElement("summary", null, node.title), list(node.children))
-        : node.route && createElement(Link, { href: node.route, "aria-current": state.current?.id === node.id ? "page" : undefined, children: node.title }))
-    }))
+function renderPublishedNavigation(
+  state: NavigationState,
+  { link: Link = anchor, windowSize }: NavigationOptions,
+) {
+  const list = (nodes: readonly NavigationPlacement[]): ReactNode =>
+    createElement(
+      "ul",
+      { "data-docs-navigation-list": "" },
+      visibleNavigationSiblings(state, nodes, windowSize).map((node, index) => {
+        if (!node) return createElement("li", { key: "gap-" + index, "aria-hidden": true }, "…")
+        const active = state.isActive(node)
+        return createElement(
+          "li",
+          { key: node.id, "data-docs-nav-key": node.id },
+          node.children
+            ? createElement(
+                "details",
+                {
+                  className: "nav-folder",
+                  open: active || undefined,
+                  "data-docs-nav-key": node.id,
+                  "data-docs-nav-active": active ? "" : undefined,
+                },
+                createElement("summary", null, node.title),
+                list(node.children),
+              )
+            : node.route &&
+                createElement(Link, {
+                  href: node.route,
+                  "aria-current": state.current?.id === node.id ? "page" : undefined,
+                  children: node.title,
+                }),
+        )
+      }),
+    )
   return list(state.nodes)
 }
 
@@ -70,28 +167,54 @@ const outlineLink = ({ anchor, text, level }: OutlineItem) =>
 const outlineNav = (label: string, ...children: ReactNode[]) =>
   createElement(Outline.Root, { "aria-label": label }, ...children)
 
-export function TableOfContents({ items, label = "On this page", rail = false }: {
+export function TableOfContents({
+  items,
+  label = "On this page",
+  rail = false,
+}: {
   items: readonly OutlineItem[]
   label?: string
   rail?: boolean
 }) {
   if (!items.length) return null
-  const contents = rail ? outlineNav(label, createElement("p", null, label), items.map(outlineLink))
-    : outlineNav(label, createElement("ul", null, items.map(item =>
-      createElement("li", { key: item.anchor, "data-level": item.level }, outlineLink(item)))))
+  const contents = rail
+    ? outlineNav(label, createElement("p", null, label), items.map(outlineLink))
+    : outlineNav(
+        label,
+        createElement(
+          "ul",
+          null,
+          items.map((item) =>
+            createElement("li", { key: item.anchor, "data-level": item.level }, outlineLink(item)),
+          ),
+        ),
+      )
   return createElement("aside", { className: "outline", "data-slot": "docs-outline" }, contents)
 }
 
-export function MobileTableOfContents({ items, label = "On this page" }: {
+export function MobileTableOfContents({
+  items,
+  label = "On this page",
+}: {
   items: readonly OutlineItem[]
   label?: string
 }): ReactNode {
   if (!items.length) return null
-  return createElement("details", { className: "ui-mobile-outline" },
-    createElement("summary", null, label), outlineNav(label, items.map(outlineLink)))
+  return createElement(
+    "details",
+    { className: "ui-mobile-outline" },
+    createElement("summary", null, label),
+    outlineNav(label, items.map(outlineLink)),
+  )
 }
 
-export function AdjacentPages({ navigation, link: Link = anchor, label = "Adjacent pages", previousLabel = "Previous", nextLabel = "Next" }: {
+export function AdjacentPages({
+  navigation,
+  link: Link = anchor,
+  label = "Adjacent pages",
+  previousLabel = "Previous",
+  nextLabel = "Next",
+}: {
   navigation: Pick<NavigationModel, "previous" | "next">
   link?: DocsLink
   label?: string
@@ -100,65 +223,202 @@ export function AdjacentPages({ navigation, link: Link = anchor, label = "Adjace
 }): ReactNode {
   const { previous, next } = navigation
   if (!previous && !next) return null
-  const title = (direction: string, text: string) => createElement(Fragment, null,
-    createElement("span", null, direction), createElement("span", { className: "pager-title" }, text))
-  return createElement("nav", { "aria-label": label, className: "page-nav " + docsChrome.pagination.className },
-    previous && createElement(Link, { href: previous.route, rel: "prev", children: title(previousLabel, previous.title) }),
-    next && createElement(Link, { href: next.route, rel: "next", children: title(nextLabel, next.title) }))
+  const title = (direction: string, text: string) =>
+    createElement(
+      Fragment,
+      null,
+      createElement("span", null, direction),
+      createElement("span", { className: "pager-title" }, text),
+    )
+  return createElement(
+    "nav",
+    { "aria-label": label, className: "page-nav " + docsChrome.pagination.className },
+    previous &&
+      createElement(Link, {
+        href: previous.route,
+        rel: "prev",
+        children: title(previousLabel, previous.title),
+      }),
+    next &&
+      createElement(Link, {
+        href: next.route,
+        rel: "next",
+        children: title(nextLabel, next.title),
+      }),
+  )
 }
 
-function BreadcrumbTrail({ label = "Breadcrumb", link: Link = anchor, ...input }:
-  NavigationTreeInput & Pick<NavigationOptions, "label" | "link">) {
+function BreadcrumbTrail({
+  label = "Breadcrumb",
+  link: Link = anchor,
+  ...input
+}: NavigationTreeInput & Pick<NavigationOptions, "label" | "link">) {
   const state = resolveNavigationState(input)
   if (!state?.breadcrumbs.length) return null
-  return createElement("nav", { "aria-label": label }, createElement("ol", null, state.breadcrumbs.map(node =>
-    createElement("li", { key: node.id }, node.route
-      ? createElement(Link, { href: node.route, "aria-current": node === state.current ? "page" : undefined, children: node.title })
-      : createElement("span", null, node.title)))))
+  return createElement(
+    "nav",
+    { "aria-label": label },
+    createElement(
+      "ol",
+      null,
+      state.breadcrumbs.map((node) =>
+        createElement(
+          "li",
+          { key: node.id },
+          node.route
+            ? createElement(Link, {
+                href: node.route,
+                "aria-current": node === state.current ? "page" : undefined,
+                children: node.title,
+              })
+            : createElement("span", null, node.title),
+        ),
+      ),
+    ),
+  )
 }
 
-function NavigationPagination({ label = "Adjacent pages", link: Link = anchor, ...input }:
-  NavigationTreeInput & Pick<NavigationOptions, "label" | "link">) {
+function NavigationPagination({
+  label = "Adjacent pages",
+  link: Link = anchor,
+  ...input
+}: NavigationTreeInput & Pick<NavigationOptions, "label" | "link">) {
   const state = resolveNavigationState(input)
   if (!state?.previous && !state?.next) return null
-  return createElement("nav", { "aria-label": label },
-    state.previous?.route && createElement(Link, { href: state.previous.route, rel: "prev", children: state.previous.title }),
-    state.next?.route && createElement(Link, { href: state.next.route, rel: "next", children: state.next.title }))
+  return createElement(
+    "nav",
+    { "aria-label": label },
+    state.previous?.route &&
+      createElement(Link, {
+        href: state.previous.route,
+        rel: "prev",
+        children: state.previous.title,
+      }),
+    state.next?.route &&
+      createElement(Link, { href: state.next.route, rel: "next", children: state.next.title }),
+  )
 }
 
-function PreviousPage(props: ComponentProps<"a">) { return createElement("a", { ...props, rel: "prev" }) }
-function NextPage(props: ComponentProps<"a">) { return createElement("a", { ...props, rel: "next" }) }
+function PreviousPage(props: ComponentProps<"a">) {
+  return createElement("a", { ...props, rel: "prev" })
+}
+function NextPage(props: ComponentProps<"a">) {
+  return createElement("a", { ...props, rel: "next" })
+}
 
-export const Breadcrumb = Object.assign(BreadcrumbTrail, { Root: "nav", List: "ol", Item: "li", Link: "a", Label: "span" } as const)
-export const Pagination = Object.assign(NavigationPagination, { Root: "nav", Previous: PreviousPage, Next: NextPage } as const)
+export const Breadcrumb = Object.assign(BreadcrumbTrail, {
+  Root: "nav",
+  List: "ol",
+  Item: "li",
+  Link: "a",
+  Label: "span",
+} as const)
+export const Pagination = Object.assign(NavigationPagination, {
+  Root: "nav",
+  Previous: PreviousPage,
+  Next: NextPage,
+} as const)
 
 export const Navigation = {
-  Root: "nav", Tree: NavigationTree, Node: "li", Group: "details", Trigger: "summary", Icon: "span",
-  Label: "span", Item: "a", Children: "ul", Indicator: "span", Breadcrumb, Pagination,
+  Root: "nav",
+  Tree: NavigationTree,
+  Node: "li",
+  Group: "details",
+  Trigger: "summary",
+  Icon: "span",
+  Label: "span",
+  Item: "a",
+  Children: "ul",
+  Indicator: "span",
+  Breadcrumb,
+  Pagination,
 } as const
 
-export function EditionNavigation({ editions, switchers, text, link: Link = anchor }: {
+export function EditionNavigation({
+  editions,
+  switchers,
+  text,
+  link: Link = anchor,
+}: {
   editions: NavigationModel["editions"]
   switchers?: NavigationModel["switchers"]
   text?: EditionText
   link?: DocsLink
 }): ReactNode {
   if (switchers?.length) {
-    const parts = editionParts({ dimensions: switchers, editions: editions.map(edition => ({
-      document: { route: edition.route }, dimensions: edition.dimensions, current: edition.current,
-    })) }, text)
-    return createElement("div", parts.root,
-      parts.dimensions.map((dimension, dimensionIndex) => createElement("nav", { ...dimension.attrs, key: dimension.attrs["data-dimension"] },
-        createElement("span", null, dimension.label), createElement("ul", null, dimension.choices.map((choice, index) =>
-          createElement("li", { key: switchers[dimensionIndex]!.choices[index]!.value }, createElement(DimensionSwitcher.Option, { part: choice, link: Link })))))),
-      parts.list && createElement("details", parts.list.attrs,
-        createElement("summary", null, parts.list.summary),
-        createElement("nav", { "aria-label": parts.list.summary },
-          createElement("ul", null, parts.list.items.map(item => createElement("li", { key: item.attrs.href },
-            createElement(DimensionSwitcher.Option, { part: item, link: Link })))))))
+    const parts = editionParts(
+      {
+        dimensions: switchers,
+        editions: editions.map((edition) => ({
+          document: { route: edition.route },
+          dimensions: edition.dimensions,
+          current: edition.current,
+        })),
+      },
+      text,
+    )
+    return createElement(
+      "div",
+      parts.root,
+      parts.dimensions.map((dimension, dimensionIndex) =>
+        createElement(
+          "nav",
+          { ...dimension.attrs, key: dimension.attrs["data-dimension"] },
+          createElement("span", null, dimension.label),
+          createElement(
+            "ul",
+            null,
+            dimension.choices.map((choice, index) =>
+              createElement(
+                "li",
+                { key: switchers[dimensionIndex]!.choices[index]!.value },
+                createElement(DimensionSwitcher.Option, { part: choice, link: Link }),
+              ),
+            ),
+          ),
+        ),
+      ),
+      parts.list &&
+        createElement(
+          "details",
+          parts.list.attrs,
+          createElement("summary", null, parts.list.summary),
+          createElement(
+            "nav",
+            { "aria-label": parts.list.summary },
+            createElement(
+              "ul",
+              null,
+              parts.list.items.map((item) =>
+                createElement(
+                  "li",
+                  { key: item.attrs.href },
+                  createElement(DimensionSwitcher.Option, { part: item, link: Link }),
+                ),
+              ),
+            ),
+          ),
+        ),
+    )
   }
   if (!editions.length) return null
-  return createElement("nav", { "aria-label": "Editions", className: "editions" },
-    createElement("ul", null, editions.map(edition => createElement("li", { key: edition.route },
-      createElement(Link, { href: edition.route, children: edition.label, "aria-current": edition.current ? "page" : undefined })))))
+  return createElement(
+    "nav",
+    { "aria-label": "Editions", className: "editions" },
+    createElement(
+      "ul",
+      null,
+      editions.map((edition) =>
+        createElement(
+          "li",
+          { key: edition.route },
+          createElement(Link, {
+            href: edition.route,
+            children: edition.label,
+            "aria-current": edition.current ? "page" : undefined,
+          }),
+        ),
+      ),
+    ),
+  )
 }

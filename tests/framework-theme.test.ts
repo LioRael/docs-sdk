@@ -3,18 +3,35 @@ import test from "node:test"
 import { renderToString } from "@solidjs/web"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
-import { DocsLayout, defineSolidTheme, uiSdkTheme, type DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
+import {
+  DocsLayout,
+  defineSolidTheme,
+  uiSdkTheme,
+  type DocsLayoutProps,
+} from "@docs-sdk-dev/solid/theme"
 
 const props = {
-  document: { identity: { scope: "help", id: "install", dimensions: {} }, title: "Install", route: "/help/install/" },
+  document: {
+    identity: { scope: "help", id: "install", dimensions: {} },
+    title: "Install",
+    route: "/help/install/",
+  },
   navigation: { groups: [], sections: [], editions: [], switchers: [] },
-  locale: "en", siteTitle: "Toolkit",
+  locale: "en",
+  siteTitle: "Toolkit",
   regions: { article: () => "Host article" },
-} satisfies Omit<DocsLayoutProps, "regions"> & { regions: Pick<DocsLayoutProps["regions"], "article"> }
+} satisfies Omit<DocsLayoutProps, "regions"> & {
+  regions: Pick<DocsLayoutProps["regions"], "article">
+}
 
 test("an embedded host inherits page placement, can replace it, and keeps headless article fallback", () => {
-  const theme = defineSolidTheme({ Layout: p => [p.siteTitle, p.regions.outline(), p.regions.article()] })
-  const embedded = defineSolidTheme({ extends: theme, EmbeddedLayout: p => [p.document.title, p.regions.article()] })
+  const theme = defineSolidTheme({
+    Layout: (p) => [p.siteTitle, p.regions.outline(), p.regions.article()],
+  })
+  const embedded = defineSolidTheme({
+    extends: theme,
+    EmbeddedLayout: (p) => [p.document.title, p.regions.article()],
+  })
   const render = (options: Pick<Parameters<typeof DocsLayout>[0], "theme" | "surface">) =>
     renderToString(() => DocsLayout({ ...props, ...options })).replace(/<!--.*?-->/g, "")
   assert.equal(render({}), "Host article")
@@ -33,22 +50,44 @@ test("a host can emit the same resolved tokens within its help panel", () => {
 })
 
 test("the first-party Site shell composes an embedded host's regions in reading order", () => {
-  const html = renderToString(() => DocsLayout({ ...props, theme: defineSolidTheme({ extends: uiSdkTheme }),
-    regions: { header: () => "Header", search: () => "Search", navigation: () => "Nav",
-      article: () => "Article", outline: () => "Outline", footer: () => "Footer" },
-  })).replace(/<!--.*?-->/g, "")
+  const html = renderToString(() =>
+    DocsLayout({
+      ...props,
+      theme: defineSolidTheme({ extends: uiSdkTheme }),
+      regions: {
+        header: () => "Header",
+        search: () => "Search",
+        navigation: () => "Nav",
+        article: () => "Article",
+        outline: () => "Outline",
+        footer: () => "Footer",
+      },
+    }),
+  ).replace(/<!--.*?-->/g, "")
   assert.match(html, /HeaderSearch<div[^>]*data-docs-layout[^>]*>NavArticleOutline<\/div>Footer/)
 })
 
 test("Solid and React inherit the same token overrides and region order", async () => {
   const { createElement } = await import("react")
   const { renderToStaticMarkup } = await import("react-dom/server")
-  const { DocsLayout: ReactLayout, defineTheme: defineReactTheme, uiSdkTheme: reactTheme } = await import("@docs-sdk-dev/react/theme")
+  const {
+    DocsLayout: ReactLayout,
+    defineTheme: defineReactTheme,
+    uiSdkTheme: reactTheme,
+  } = await import("@docs-sdk-dev/react/theme")
   const tokens = { colors: { accent: "#527", muted: "#999" } }
   const overrides = { colors: { accent: { dark: "#dbf" } } }
-  const solid = defineSolidTheme({ extends: defineSolidTheme({ extends: uiSdkTheme, tokens }), tokens: overrides })
-  const react = defineReactTheme({ extends: defineReactTheme({ extends: reactTheme, tokens }), tokens: overrides })
-  assert.deepEqual(react.tokens, { colors: { accent: { light: "#527", dark: "#dbf" }, muted: "#999" } })
+  const solid = defineSolidTheme({
+    extends: defineSolidTheme({ extends: uiSdkTheme, tokens }),
+    tokens: overrides,
+  })
+  const react = defineReactTheme({
+    extends: defineReactTheme({ extends: reactTheme, tokens }),
+    tokens: overrides,
+  })
+  assert.deepEqual(react.tokens, {
+    colors: { accent: { light: "#527", dark: "#dbf" }, muted: "#999" },
+  })
   assert.deepEqual(react.tokens, solid.tokens)
   const resolved = resolveTheme({ tokens: { colors: { muted: "#888" } } }, react.tokens)
   assert.equal(resolved.light.colors.accent, "#527")
@@ -56,12 +95,30 @@ test("Solid and React inherit the same token overrides and region order", async 
   assert.equal(resolved.light.colors.muted, "#888")
 
   const regions = {
-    header: () => "Header", search: () => "Search", navigation: () => "Nav",
-    article: () => "Article", outline: () => "Outline", footer: () => "Footer",
+    header: () => "Header",
+    search: () => "Search",
+    navigation: () => "Nav",
+    article: () => "Article",
+    outline: () => "Outline",
+    footer: () => "Footer",
   }
-  const solidMarkup = renderToString(() => DocsLayout({ ...props, theme: solid, regions })).replace(/<!--.*?-->/g, "")
-  const reactMarkup = renderToStaticMarkup(createElement(ReactLayout, { ...props, theme: react, regions }))
-  assert.equal(reactMarkup, solidMarkup.replace(/ _hk=\d+/, "").replace(" data-docs-layout>", ' data-docs-layout="">'))
-  const embedded = defineReactTheme({ extends: react, EmbeddedLayout: layout => layout.regions.article() })
-  assert.equal(renderToStaticMarkup(createElement(ReactLayout, { ...props, theme: embedded, regions })), "Article")
+  const solidMarkup = renderToString(() => DocsLayout({ ...props, theme: solid, regions })).replace(
+    /<!--.*?-->/g,
+    "",
+  )
+  const reactMarkup = renderToStaticMarkup(
+    createElement(ReactLayout, { ...props, theme: react, regions }),
+  )
+  assert.equal(
+    reactMarkup,
+    solidMarkup.replace(/ _hk=\d+/, "").replace(" data-docs-layout>", ' data-docs-layout="">'),
+  )
+  const embedded = defineReactTheme({
+    extends: react,
+    EmbeddedLayout: (layout) => layout.regions.article(),
+  })
+  assert.equal(
+    renderToStaticMarkup(createElement(ReactLayout, { ...props, theme: embedded, regions })),
+    "Article",
+  )
 })

@@ -4,23 +4,35 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { createRequire } from "node:module"
 import { execFileSync } from "node:child_process"
-import { capture, createPageAssemblyCache, loadProject, project } from "../packages/node/src/project.ts"
+import {
+  capture,
+  createPageAssemblyCache,
+  loadProject,
+  project,
+} from "../packages/node/src/project.ts"
 
-test("scoped project snapshots prune unrelated files and check local config imports against the capture", async t => {
+test("scoped project snapshots prune unrelated files and check local config imports against the capture", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/scoped-inputs-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   for (const dir of ["content", "shared", "notes"]) await mkdir(join(root, dir))
   const put = (file: string, text: string) => writeFile(join(root, file), text)
-  const select = (...include: string[]) => put("docs.inputs.json", JSON.stringify({ schemaVersion: 1, include }))
-  await put("content/project.ts", 'import { title } from "../shared/site.ts"; export const site = { title }; export const collections = () => ({})')
+  const select = (...include: string[]) =>
+    put("docs.inputs.json", JSON.stringify({ schemaVersion: 1, include }))
+  await put(
+    "content/project.ts",
+    'import { title } from "../shared/site.ts"; export const site = { title }; export const collections = () => ({})',
+  )
   await put("shared/site.ts", 'export const title = "One"')
   await put("notes/idea.md", "unrelated")
   assert.ok((await capture(root)).files.has("notes/idea.md"))
   await select()
   const incomplete = await capture(root)
   assert.equal(incomplete.files.has("shared/site.ts"), false)
-  await assert.rejects(loadProject(root, incomplete), { code: "DOCS_SNAPSHOT_INPUT", location: { source: "shared/site.ts" } })
+  await assert.rejects(loadProject(root, incomplete), {
+    code: "DOCS_SNAPSHOT_INPUT",
+    location: { source: "shared/site.ts" },
+  })
   await select("shared/site.ts")
   const first = await capture(root)
   await put("notes/idea.md", "independent update")
@@ -32,37 +44,47 @@ test("scoped project snapshots prune unrelated files and check local config impo
   assert.notEqual(next.revision, first.revision)
   assert.equal((await loadProject(root, next)).site?.title, "Two")
   await rm(join(root, "shared/site.ts"))
-  await assert.rejects(loadProject(root, next), { code: "DOCS_PLAN_STALE", location: { source: "shared/site.ts" } })
+  await assert.rejects(loadProject(root, next), {
+    code: "DOCS_PLAN_STALE",
+    location: { source: "shared/site.ts" },
+  })
   await put("shared/site.ts", 'export const title = "Two"')
   assert.equal((await loadProject(root, next)).site?.title, "Two")
   await select("../shared")
   await assert.rejects(capture(root), { code: "DOCS_SNAPSHOT_INPUT" })
 })
 
-for (const scoped of [false, true]) test(`a restored project revision cannot reuse module exports from a rejected load (scoped=${scoped})`, async t => {
-  await mkdir(".docs-sdk", { recursive: true })
-  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/restored-module-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  await mkdir(join(root, "content"))
-  await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "content/project.ts"), 'import { title } from "./settings.ts"; export const site = { title }; export const collections = () => ({})')
-  if (scoped) await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
-  const helper = join(root, "content/settings.ts")
-  const original = 'export const title = "Captured"'
-  await writeFile(helper, original)
-  const snapshot = await capture(root)
-  await writeFile(helper, 'export const title = "Transient"')
-  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE" })
-  await writeFile(helper, original)
-  assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
-})
+for (const scoped of [false, true])
+  test(`a restored project revision cannot reuse module exports from a rejected load (scoped=${scoped})`, async (t) => {
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(join(process.cwd(), ".docs-sdk/restored-module-"))
+    t.after(() => rm(root, { recursive: true, force: true }))
+    await mkdir(join(root, "content"))
+    await writeFile(join(root, "package.json"), '{"type":"module"}')
+    await writeFile(
+      join(root, "content/project.ts"),
+      'import { title } from "./settings.ts"; export const site = { title }; export const collections = () => ({})',
+    )
+    if (scoped) await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
+    const helper = join(root, "content/settings.ts")
+    const original = 'export const title = "Captured"'
+    await writeFile(helper, original)
+    const snapshot = await capture(root)
+    await writeFile(helper, 'export const title = "Transient"')
+    await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE" })
+    await writeFile(helper, original)
+    assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
+  })
 
-test("a configuration helper cannot supply stale exports by restoring the file during evaluation", async t => {
+test("a configuration helper cannot supply stale exports by restoring the file during evaluation", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/transient-module-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))
-  await writeFile(join(root, "docs.config.ts"), 'import { title } from "./content/settings.mts"; export default { site: { title } }')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'import { title } from "./content/settings.mts"; export default { site: { title } }',
+  )
   const helper = join(root, "content/settings.mts")
   const original = 'export const title = "Captured"'
   await writeFile(helper, original)
@@ -73,27 +95,44 @@ test("a configuration helper cannot supply stale exports by restoring the file d
     export const title = "Transient"
   `
   await writeFile(helper, changed)
-  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.mts" } })
+  await assert.rejects(loadProject(root, snapshot), {
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/settings.mts" },
+  })
   assert.equal(await readFile(helper, "utf8"), changed)
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
 })
 
 function freshSiteTitle(root: string) {
-  return execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
+  return execFileSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      "--input-type=module",
+      "--eval",
+      `
     import { capture, loadProject } from "./packages/node/src/project.ts"
     const root = process.argv[1]
     process.stdout.write((await loadProject(root, await capture(root))).site.title)
-  `, root], { encoding: "utf8" })
+  `,
+      root,
+    ],
+    { encoding: "utf8" },
+  )
 }
 
-test("a TypeScript CommonJS helper is verified before tsx runs it", async t => {
+test("a TypeScript CommonJS helper is verified before tsx runs it", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/cts-config-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))
   await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "docs.config.ts"), 'import settings from "./content/settings.cts"; export default { site: settings }')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'import settings from "./content/settings.cts"; export default { site: settings }',
+  )
   const helper = join(root, "content/settings.cts")
   const original = 'const title: string = "Captured"; module.exports = { title }'
   await writeFile(helper, original)
@@ -104,24 +143,32 @@ test("a TypeScript CommonJS helper is verified before tsx runs it", async t => {
     module.exports = { title }
   `
   await writeFile(helper, changed)
-  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.cts" } })
+  await assert.rejects(loadProject(root, snapshot), {
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/settings.cts" },
+  })
   assert.equal(await readFile(helper, "utf8"), changed)
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
   await writeFile(helper, original.replace("Captured", "Updated"))
   await assert.rejects(loadProject(root, await capture(root)), {
-    code: "DOCS_PLAN_STALE", location: { source: "content/settings.cts" }, message: /Start a fresh Docs host/,
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/settings.cts" },
+    message: /Start a fresh Docs host/,
   })
   assert.equal(freshSiteTitle(root), "Updated")
 })
 
-test("a CommonJS configuration import keeps its exports and native require APIs", async t => {
+test("a CommonJS configuration import keeps its exports and native require APIs", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/commonjs-config-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))
   await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "docs.config.ts"), 'import settings from "./content/settings.cjs"; export default { site: settings }')
+  await writeFile(
+    join(root, "docs.config.ts"),
+    'import settings from "./content/settings.cjs"; export default { site: settings }',
+  )
   await writeFile(join(root, "content/label.cjs"), 'module.exports = "Captured"')
   const helper = join(root, "content/settings.cjs")
   const original = `
@@ -135,28 +182,43 @@ test("a CommonJS configuration import keeps its exports and native require APIs"
     module.exports = { title: "Transient" }
   `
   await writeFile(helper, changed)
-  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/settings.cjs" } })
+  await assert.rejects(loadProject(root, snapshot), {
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/settings.cjs" },
+  })
   assert.equal(await readFile(helper, "utf8"), changed)
   await writeFile(helper, original)
   assert.equal((await loadProject(root, snapshot)).site?.title, "Captured")
   const require = createRequire(helper)
   const hostSettings = require("./settings.cjs")
   const paths = [require.resolve("./settings.cjs"), require.resolve("./label.cjs")]
-  t.after(() => { for (const path of paths) delete require.cache[path] })
+  t.after(() => {
+    for (const path of paths) delete require.cache[path]
+  })
   await writeFile(join(root, "content/label.cjs"), 'module.exports = "Updated"')
-  await assert.rejects(loadProject(root, snapshot), { code: "DOCS_PLAN_STALE", location: { source: "content/label.cjs" } })
+  await assert.rejects(loadProject(root, snapshot), {
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/label.cjs" },
+  })
   await assert.rejects(loadProject(root, await capture(root)), {
-    code: "DOCS_PLAN_STALE", location: { source: "content/label.cjs" }, message: /Start a fresh Docs host/,
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/label.cjs" },
+    message: /Start a fresh Docs host/,
   })
   assert.equal(require("./settings.cjs"), hostSettings)
-  await writeFile(helper, original.replace('require("./label.cjs") }', 'require("./label.cjs") + " directly" }'))
+  await writeFile(
+    helper,
+    original.replace('require("./label.cjs") }', 'require("./label.cjs") + " directly" }'),
+  )
   await assert.rejects(loadProject(root, await capture(root)), {
-    code: "DOCS_PLAN_STALE", location: { source: "content/settings.cjs" }, message: /Start a fresh Docs host/,
+    code: "DOCS_PLAN_STALE",
+    location: { source: "content/settings.cjs" },
+    message: /Start a fresh Docs host/,
   })
   assert.equal(freshSiteTitle(root), "Updated directly")
 })
 
-test("captured deployment inputs drive configuration, Provider reuse and published impact", async t => {
+test("captured deployment inputs drive configuration, Provider reuse and published impact", async (t) => {
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const { impact } = await import("../packages/cli/src/impact.ts")
   const { readFile } = await import("node:fs/promises")
@@ -165,12 +227,20 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
   t.after(() => rm(root, { recursive: true, force: true }))
   const name = "DOCS_TEST_AUDIENCE"
   const original = process.env[name]
-  t.after(() => { if (original === undefined) delete process.env[name]; else process.env[name] = original })
+  t.after(() => {
+    if (original === undefined) delete process.env[name]
+    else process.env[name] = original
+  })
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/pages/guide/start.md"), "# Start")
-  await writeFile(join(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: [name] }))
+  await writeFile(
+    join(root, "docs.inputs.json"),
+    JSON.stringify({ schemaVersion: 1, include: [], environment: [name] }),
+  )
   await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "content/project.ts"), `
+  await writeFile(
+    join(root, "content/project.ts"),
+    `
     import { registerCollection } from "@docs-sdk-dev/cli"
     export function configureProject({ environment }) {
       if (!Object.isFrozen(environment)) throw new Error("Mutable configuration input")
@@ -184,9 +254,11 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
           return { entities: [{ type: "record", id: "record:audience", data: value?.length ?? null, provenance: [] }] }
         } }] }
     }
-  `)
+  `,
+  )
   const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
-  const read = async (snapshot: Awaited<ReturnType<typeof capture>>) => (await loadProject(root, snapshot, undefined, cache)).entities?.[0]?.data
+  const read = async (snapshot: Awaited<ReturnType<typeof capture>>) =>
+    (await loadProject(root, snapshot, undefined, cache)).entities?.[0]?.data
   delete process.env[name]
   const absent = await capture(root)
   process.env[name] = ""
@@ -202,7 +274,7 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
     const snapshot = await capture(root)
     const definition = await loadProject(root, snapshot, undefined, cache)
     const docs = await project(snapshot, definition, undefined, undefined, assemblies).compile()
-    return docs.find(doc => doc.identity.scope === "edition")!.title
+    return docs.find((doc) => doc.identity.scope === "edition")!.title
   }
   assert.equal(await edition(), "Edition h")
   assert.equal(await edition(), "Edition h")
@@ -237,7 +309,10 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
   assert.notEqual((await buildSite(root)).buildRevision, build.buildRevision)
   assert.equal((await impact(root)).recommendation, "none")
   for (const invalid of [[name, name], ["BAD-NAME"], name]) {
-    await writeFile(join(root, "docs.inputs.json"), JSON.stringify({ schemaVersion: 1, include: [], environment: invalid }))
+    await writeFile(
+      join(root, "docs.inputs.json"),
+      JSON.stringify({ schemaVersion: 1, include: [], environment: invalid }),
+    )
     await assert.rejects(capture(root), { code: "DOCS_SNAPSHOT_INPUT" })
   }
 })

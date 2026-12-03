@@ -11,5 +11,9 @@ export function DimensionOption(props: { part: EditionPart }) {
   const { part } = props
   return (part.element === "a" ? Link : Text)({ ...part.attrs, children: part.text })
 }
-export const DimensionSwitcher = { Root: dynamic(() => "nav" as const), Options: dynamic(() => "ul" as const),
-  Trigger: dynamic(() => "summary" as const), Option: DimensionOption }
+export const DimensionSwitcher = {
+  Root: dynamic(() => "nav" as const),
+  Options: dynamic(() => "ul" as const),
+  Trigger: dynamic(() => "summary" as const),
+  Option: DimensionOption,
+}

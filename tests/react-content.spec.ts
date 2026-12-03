@@ -10,14 +10,19 @@ import { createProject } from "create-docs-sdk"
 
 const run = promisify(execFile)
 
-test("a React consumer composes static content and controls interactive content parts", async ({ browser, page }) => {
+test("a React consumer composes static content and controls interactive content parts", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(120_000)
   const directory = await mkdtemp(join(tmpdir(), "docs-react-content-"))
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
   try {
     await createProject(directory, { framework: "react" })
     await symlink(resolve("node_modules"), join(directory, "node_modules"), "dir")
-    await writeFile(join(directory, "content/pages/guide/custom-content.tsx"), `
+    await writeFile(
+      join(directory, "content/pages/guide/custom-content.tsx"),
+      `
       import { Callout, FileList, Heading, Table } from "@docs-sdk-dev/react/content"
       import type { NativePageProps } from "@docs-sdk-dev/react"
       import { content } from "@docs-sdk-dev/core/content"
@@ -40,8 +45,11 @@ test("a React consumer composes static content and controls interactive content 
           {children}
         </>
       }
-    `)
-    await writeFile(join(directory, "content/pages/guide/authored-accordion.mdx"), `# Authored accordion
+    `,
+    )
+    await writeFile(
+      join(directory, "content/pages/guide/authored-accordion.mdx"),
+      `# Authored accordion
 
 <Accordions>
 <Accordion title="Overview" id="overview">
@@ -54,8 +62,11 @@ The overview stays portable.
 Commands stay reachable from a fragment inside the group.
 </Accordion>
 </Accordions>
-`)
-    await writeFile(join(directory, "content/pages/guide/custom-controls.tsx"), `
+`,
+    )
+    await writeFile(
+      join(directory, "content/pages/guide/custom-controls.tsx"),
+      `
       import { useEffect, useMemo, useState } from "react"
       import { createAgent } from "@ui-sdk/react/agent"
       import { Button } from "@ui-sdk/react/button"
@@ -139,16 +150,26 @@ Commands stay reachable from a fragment inside the group.
           <Playground.Reset onClick={widget.reset}>Reset preview</Playground.Reset>
         </>
       }
-    `)
-    await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], { cwd: directory, env })
+    `,
+    )
+    await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], {
+      cwd: directory,
+      env,
+    })
     await run(process.execPath, ["build.mjs"], { cwd: directory, env })
-    const server = spawn(process.execPath, ["server.mjs"], { cwd: directory, env, stdio: ["ignore", "pipe", "inherit"] })
+    const server = spawn(process.execPath, ["server.mjs"], {
+      cwd: directory,
+      env,
+      stdio: ["ignore", "pipe", "inherit"],
+    })
     const closed = once(server, "exit")
     try {
       const lines = createInterface({ input: server.stdout })
       const [line] = await Promise.race([
         once(lines, "line") as Promise<[string]>,
-        closed.then(([code]) => { throw new Error("The React host exited before listening: " + code) }),
+        closed.then(([code]) => {
+          throw new Error("The React host exited before listening: " + code)
+        }),
       ])
       lines.close()
       const origin = /http:\/\/localhost:\d+/.exec(line)?.[0]
@@ -157,15 +178,24 @@ Commands stay reachable from a fragment inside the group.
       try {
         const staticPage = await staticContext.newPage()
         await staticPage.goto(origin + "/guide/custom-content/")
-        await expect(staticPage.getByRole("heading", { level: 3, name: "Consumer structure" })).toBeVisible()
-        await expect(staticPage.getByRole("link", { name: "Jump to structure" })).toHaveAttribute("href", "#consumer-%C3%A9")
+        await expect(
+          staticPage.getByRole("heading", { level: 3, name: "Consumer structure" }),
+        ).toBeVisible()
+        await expect(staticPage.getByRole("link", { name: "Jump to structure" })).toHaveAttribute(
+          "href",
+          "#consumer-%C3%A9",
+        )
         await expect(staticPage.getByRole("note")).toContainText("Published")
-        await expect(staticPage.getByRole("table", { name: "Supported files" }).getByRole("columnheader")).toHaveText("File")
+        await expect(
+          staticPage.getByRole("table", { name: "Supported files" }).getByRole("columnheader"),
+        ).toHaveText("File")
         await staticPage.getByText("source directory").click()
         await expect(staticPage.getByText("guide.ts", { exact: true })).toBeVisible()
         await expect(staticPage.getByText("Portable document body.")).toBeVisible()
         await staticPage.goto(origin + "/guide/authored-accordion/")
-        const fallback = staticPage.locator("details").filter({ has: staticPage.locator("#installation-panel") })
+        const fallback = staticPage
+          .locator("details")
+          .filter({ has: staticPage.locator("#installation-panel") })
         await fallback.locator("summary").click()
         await expect(fallback.locator("#installation-commands")).toBeVisible()
       } finally {
@@ -173,19 +203,31 @@ Commands stay reachable from a fragment inside the group.
       }
 
       await page.goto(origin + "/guide/authored-accordion/#installation-commands")
-      await expect(page.getByRole("button", { name: "Installation detail" })).toHaveAttribute("aria-expanded", "true")
+      await expect(page.getByRole("button", { name: "Installation detail" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      )
       await expect(page.locator("#installation-panel #installation-commands")).toBeVisible()
       await page.getByRole("button", { name: "Overview" }).press("Enter")
-      await expect(page.getByRole("button", { name: "Installation detail" })).toHaveAttribute("aria-expanded", "false")
+      await expect(page.getByRole("button", { name: "Installation detail" })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      )
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
       await page.goto(origin + "/guide/custom-controls/")
       await page.getByRole("button", { name: "Copy heading URL" }).press("Enter")
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(origin + "/guide/custom-controls/#notes-%C3%A9")
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe(origin + "/guide/custom-controls/#notes-%C3%A9")
       await page.getByRole("tab", { name: "npm" }).press("ArrowRight")
       await expect(page.getByRole("tab", { name: "Bun" })).toHaveAttribute("aria-selected", "true")
       await expect(page.getByRole("button", { name: "Copy Bun command" })).toBeVisible()
-      await page.evaluate(() => (window as unknown as { contentCopyAgent: () => Promise<unknown> }).contentCopyAgent())
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("bun add example")
+      await page.evaluate(() =>
+        (window as unknown as { contentCopyAgent: () => Promise<unknown> }).contentCopyAgent(),
+      )
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe("bun add example")
       await page.getByRole("button", { name: "Rendering contracts" }).press("Space")
       await expect(page.getByText("Portable source is preserved.")).toBeVisible()
       const src = page.getByRole("treeitem", { name: "src" })

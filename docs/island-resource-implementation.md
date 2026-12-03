@@ -4,11 +4,11 @@ This implementation follows the [Cross-framework Island Preloading & Resource Sc
 
 ## Contracts and delivery
 
-| Stage | Contract |
-| --- | --- |
-| Preload | The published entry and static dependency closure supply module and style hints. The shared Web scheduler allocates a page budget, deduplicates document-wide requests and stops queued work when the view or variant changes. |
-| Prepare | Activation or an explicit trusted host call evaluates the existing loader. Preparation can share the in-flight loader promise and creates no component instance. |
-| Activate | Existing activation modes call the existing adapter. An opted-in server preview is hydrated when its adapter, revision and markup match. The portable projection covers failed previews and works without JavaScript. |
+| Stage    | Contract                                                                                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Preload  | The published entry and static dependency closure supply module and style hints. The shared Web scheduler allocates a page budget, deduplicates document-wide requests and stops queued work when the view or variant changes. |
+| Prepare  | Activation or an explicit trusted host call evaluates the existing loader. Preparation can share the in-flight loader promise and creates no component instance.                                                               |
+| Activate | Existing activation modes call the existing adapter. An opted-in server preview is hydrated when its adapter, revision and markup match. The portable projection covers failed previews and works without JavaScript.          |
 
 Component and example definitions carry the policy alongside the executable declaration. An example group inherits a policy by default, and each variant can override it. Existing activation modes still determine mount timing. Direct intent can spend up to 320 KiB of uncompressed estimates by default. General speculation uses 192 KiB, and low-priority work on a browser-reported 3G connection uses up to 64 KiB. Save-Data, offline and 2G suppress client speculation. A request-time Site response also honors Save-Data. Static head hints are bounded using the build-time candidate plan.
 

@@ -1,56 +1,104 @@
-import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandStatus } from "@ui-sdk/solid/command"
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogShortcut, DialogTitle, DialogTrigger } from "@ui-sdk/solid/dialog"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandStatus,
+} from "@ui-sdk/solid/command"
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogShortcut,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/solid/dialog"
 import { createComponent, createContext, omit, useContext } from "solid-js"
 import { dynamic, mergeProps, type JSX } from "@solidjs/web"
 import type { createSearchBehavior } from "./search-behavior.js"
 export { createRuntimeSearchBehavior, createSearchBehavior } from "./search-behavior.js"
 export { SectionSearch, type SectionSearchProps } from "./search-ui.js"
-export { createSearchStore, type SearchBehaviorOptions, type SearchSnapshot } from "@docs-sdk-dev/web/search-behavior"
+export {
+  createSearchStore,
+  type SearchBehaviorOptions,
+  type SearchSnapshot,
+} from "@docs-sdk-dev/web/search-behavior"
 
-type SearchSurface = Pick<ReturnType<typeof createSearchBehavior>, "text" | "status" | "history" | "query" | "clearHistory">
+type SearchSurface = Pick<
+  ReturnType<typeof createSearchBehavior>,
+  "text" | "status" | "history" | "query" | "clearHistory"
+>
 const SearchContext = createContext<{ behavior?: SearchSurface }>({})
-const Filters = dynamic(() => "fieldset" as const), Output = dynamic(() => "output" as const), Footer = dynamic(() => "footer" as const)
+const Filters = dynamic(() => "fieldset" as const),
+  Output = dynamic(() => "output" as const),
+  Footer = dynamic(() => "footer" as const)
 
 function SearchRoot(props: Parameters<typeof Command>[0] & { behavior?: SearchSurface }) {
   const forwarded = omit(props, "behavior")
-  return createComponent(SearchContext, { get value() { return { get behavior() { return props.behavior } } }, get children() {
-    return createComponent(Command, mergeProps(forwarded, {
-      get filter() { return props.filter ?? (props.behavior ? false : undefined) },
-      get query() { return props.behavior?.text() ?? props.query },
-      get status() {
-        if (!props.behavior) return props.status
-        const status = props.behavior.status()
-        return status === "loading" || status === "error" ? status : "idle" as const
-      },
-      onQueryChange(text, details) {
-        props.onQueryChange?.(text, details)
-        if (!details.canceled) void props.behavior?.query(text)
-      },
-    } satisfies Partial<Parameters<typeof Command>[0]>))
-  } })
+  return createComponent(SearchContext, {
+    get value() {
+      return {
+        get behavior() {
+          return props.behavior
+        },
+      }
+    },
+    get children() {
+      return createComponent(
+        Command,
+        mergeProps(forwarded, {
+          get filter() {
+            return props.filter ?? (props.behavior ? false : undefined)
+          },
+          get query() {
+            return props.behavior?.text() ?? props.query
+          },
+          get status() {
+            if (!props.behavior) return props.status
+            const status = props.behavior.status()
+            return status === "loading" || status === "error" ? status : ("idle" as const)
+          },
+          onQueryChange(text, details) {
+            props.onQueryChange?.(text, details)
+            if (!details.canceled) void props.behavior?.query(text)
+          },
+        } satisfies Partial<Parameters<typeof Command>[0]>),
+      )
+    },
+  })
 }
 
 function SearchLoading(props: JSX.IntrinsicElements["output"]) {
   const context = useContext(SearchContext)
-  return () => !context.behavior || context.behavior.status() === "loading" ? Output(props) : undefined
+  return () =>
+    !context.behavior || context.behavior.status() === "loading" ? Output(props) : undefined
 }
 
 function SearchError(props: Parameters<typeof CommandStatus>[0]) {
   const context = useContext(SearchContext)
-  return () => context.behavior?.status() === "error" ? createComponent(CommandStatus, props) : undefined
+  return () =>
+    context.behavior?.status() === "error" ? createComponent(CommandStatus, props) : undefined
 }
 
 function SearchEmpty(props: Parameters<typeof CommandEmpty>[0]) {
   const context = useContext(SearchContext)
   return () => {
     const status = context.behavior?.status()
-    return status === "loading" || status === "error" ? undefined : createComponent(CommandEmpty, props)
+    return status === "loading" || status === "error"
+      ? undefined
+      : createComponent(CommandEmpty, props)
   }
 }
 
-function SearchHistory(props: { children(state: Pick<SearchSurface, "history" | "query" | "clearHistory">): JSX.Element }) {
+function SearchHistory(props: {
+  children(state: Pick<SearchSurface, "history" | "query" | "clearHistory">): JSX.Element
+}) {
   const context = useContext(SearchContext)
-  return () => context.behavior?.history().length ? props.children(context.behavior) : undefined
+  return () => (context.behavior?.history().length ? props.children(context.behavior) : undefined)
 }
 
 export const Search: {

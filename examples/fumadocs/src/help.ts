@@ -29,6 +29,8 @@ export async function createHelpPortal(file: string, slug = "support/licensing")
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const portal = await createHelpPortal(process.argv[2] ?? "tests/fixtures/fumadocs/content/docs/faq.md")
+  const portal = await createHelpPortal(
+    process.argv[2] ?? "tests/fixtures/fumadocs/content/docs/faq.md",
+  )
   console.log(JSON.stringify(portal.readHelp(["support", "licensing"]), null, 2))
 }

@@ -39,17 +39,27 @@ const segmenters = new Map<string, Intl.Segmenter>()
 
 function segmenterFor(text: string, locale?: string) {
   const language = locale?.toLowerCase().split(/[-_]/)[0]
-  const selected = language === "ja" || language === "ko" || language === "zh" ? language
-    : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? "ja" : /\p{Script=Hangul}/u.test(text) ? "ko" : "zh"
+  const selected =
+    language === "ja" || language === "ko" || language === "zh"
+      ? language
+      : /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)
+        ? "ja"
+        : /\p{Script=Hangul}/u.test(text)
+          ? "ko"
+          : "zh"
   let segmenter = segmenters.get(selected)
-  if (!segmenter) segmenters.set(selected, segmenter = new Intl.Segmenter(selected, { granularity: "word" }))
+  if (!segmenter)
+    segmenters.set(selected, (segmenter = new Intl.Segmenter(selected, { granularity: "word" })))
   return segmenter
 }
 
 /** Insert word boundaries for CJK prose before either search engine builds or queries its index. */
 export function segmentSearchText(text: string, locale?: string) {
   if (!cjk.test(text)) return text
-  return [...segmenterFor(text, locale).segment(text)].filter(part => part.isWordLike).map(part => part.segment).join(" ")
+  return [...segmenterFor(text, locale).segment(text)]
+    .filter((part) => part.isWordLike)
+    .map((part) => part.segment)
+    .join(" ")
 }
 
 /**
@@ -74,12 +84,20 @@ export function tokenize(text: string, locale?: string): string[] {
  * they change the meaning, and so does "have", which often means possession ("no component has this ID"). Single letters are never indexed, so they are not listed.
  */
 const functionWords: Record<string, ReadonlySet<string>> = {
-  en: new Set(("about am an and are as at be been being but by can could did do does doing done for from he her here hers him his how if in into is it its me my of on or our ours she should so than that the their "
-    + "theirs them then there these they this those to us was we were what when where which while who whom whose why "
-    + "will with would you your yours").split(" ")),
-  fr: new Set(("au aux avec ce ces cet cette comment dans de des du elle elles en est et être il ils je la le les leur "
-    + "leurs lui ma mais me mes mon nous on ont ou où par pour qu quand que quel quelle quelles quels qui quoi sa se ses "
-    + "son sont sur ta te tes ton tu un une vos votre vous").split(" ")),
+  en: new Set(
+    (
+      "about am an and are as at be been being but by can could did do does doing done for from he her here hers him his how if in into is it its me my of on or our ours she should so than that the their " +
+      "theirs them then there these they this those to us was we were what when where which while who whom whose why " +
+      "will with would you your yours"
+    ).split(" "),
+  ),
+  fr: new Set(
+    (
+      "au aux avec ce ces cet cette comment dans de des du elle elles en est et être il ils je la le les leur " +
+      "leurs lui ma mais me mes mon nous on ont ou où par pour qu quand que quel quelle quelles quels qui quoi sa se ses " +
+      "son sont sur ta te tes ton tu un une vos votre vous"
+    ).split(" "),
+  ),
 }
 
 /**
@@ -91,7 +109,7 @@ export function queryTerms(text: string, locale?: string): string[] {
   const terms = [...new Set(tokenize(text, locale))]
   const words = functionWords[(locale ?? "en").toLowerCase().split(/[-_]/)[0]!]
   if (!words) return terms
-  const meaningful = terms.filter(term => !words.has(term))
+  const meaningful = terms.filter((term) => !words.has(term))
   return meaningful.length ? meaningful : terms
 }
 
@@ -99,12 +117,19 @@ export function queryTerms(text: string, locale?: string): string[] {
  * The subheading of a result that shares the most words with a query, as search results point at it: whole words
  * count fully, and indexed words starting with a query word of four or more letters count half. None if nothing is shared.
  */
-export function closestSubheading(subheadings: SearchEntry["subheadings"], query: string, locale?: string) {
+export function closestSubheading(
+  subheadings: SearchEntry["subheadings"],
+  query: string,
+  locale?: string,
+) {
   const words = queryTerms(query, locale)
   const expanded = new Map<string, number>()
-  for (const subheading of subheadings ?? []) for (const token of tokenize(subheading.text, locale))
-    for (const word of words) if (token === word) expanded.set(token, 1)
-      else if (word.length >= prefixLength && token.startsWith(word) && !expanded.has(token)) expanded.set(token, prefixWeight)
+  for (const subheading of subheadings ?? [])
+    for (const token of tokenize(subheading.text, locale))
+      for (const word of words)
+        if (token === word) expanded.set(token, 1)
+        else if (word.length >= prefixLength && token.startsWith(word) && !expanded.has(token))
+          expanded.set(token, prefixWeight)
   return closest(subheadings, expanded, locale)
 }
 
@@ -121,23 +146,27 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
     const lower = token.toLowerCase()
     if (lower.length < 2 && !cjk.test(lower)) return
     if (terms.includes(lower)) return void ranges.push([start, start + token.length])
-    const prefix = terms.find(term => term.length >= prefixLength && lower.startsWith(term))
+    const prefix = terms.find((term) => term.length >= prefixLength && lower.startsWith(term))
     // Lowercasing can change a word's length; then the whole word is marked.
-    if (prefix) ranges.push([start, start + (lower.length === token.length ? prefix.length : token.length)])
+    if (prefix)
+      ranges.push([start, start + (lower.length === token.length ? prefix.length : token.length)])
   }
   for (const run of text.matchAll(/[\p{L}\p{N}]+/gu)) {
     const words = cjk.test(run[0])
-      ? [...segmenterFor(run[0], locale).segment(run[0])].filter(part => part.isWordLike).map(part => [part.segment, part.index] as const)
+      ? [...segmenterFor(run[0], locale).segment(run[0])]
+          .filter((part) => part.isWordLike)
+          .map((part) => [part.segment, part.index] as const)
       : [[run[0], 0] as const]
     for (const [word, offset] of words) {
       const start = run.index + offset
       mark(word, start)
       let position = start
       const parts = word.split(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u)
-      if (parts.length > 1) for (const part of parts) {
-        mark(part, position)
-        position += part.length
-      }
+      if (parts.length > 1)
+        for (const part of parts) {
+          mark(part, position)
+          position += part.length
+        }
     }
   }
   ranges.sort((left, right) => left[0] - right[0] || right[1] - left[1])
@@ -155,24 +184,54 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
  * which are exactly the entries a search in that locale can return. Empty for sites with fewer locales.
  */
 export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
-  const locales = [...new Set(index.entries.flatMap(entry => entry.context.locale ? [entry.context.locale] : []))].sort()
+  const locales = [
+    ...new Set(
+      index.entries.flatMap((entry) => (entry.context.locale ? [entry.context.locale] : [])),
+    ),
+  ].sort()
   if (locales.length < 2) return new Map()
   const { frequency, count, average } = statistics(index)
-  return new Map(locales.map(locale => {
-    const entries = index.entries.filter(entry => entry.context.locale === undefined || entry.context.locale === locale)
-    const terms = new Set(entries.flatMap(entry => Object.keys(entry.terms)))
-    return [locale, { schemaVersion: 1, entries, collection: { entries: count, averageLength: average,
-      frequency: Object.fromEntries([...terms].sort().map(term => [term, frequency.get(term)!])) } }]
-  }))
+  return new Map(
+    locales.map((locale) => {
+      const entries = index.entries.filter(
+        (entry) => entry.context.locale === undefined || entry.context.locale === locale,
+      )
+      const terms = new Set(entries.flatMap((entry) => Object.keys(entry.terms)))
+      return [
+        locale,
+        {
+          schemaVersion: 1,
+          entries,
+          collection: {
+            entries: count,
+            averageLength: average,
+            frequency: Object.fromEntries(
+              [...terms].sort().map((term) => [term, frequency.get(term)!]),
+            ),
+          },
+        },
+      ]
+    }),
+  )
 }
 
 function statistics(index: SearchIndex) {
-  if (index.collection) return { frequency: new Map(Object.entries(index.collection.frequency)), count: index.collection.entries,
-    average: index.collection.averageLength }
+  if (index.collection)
+    return {
+      frequency: new Map(Object.entries(index.collection.frequency)),
+      count: index.collection.entries,
+      average: index.collection.averageLength,
+    }
   const frequency = new Map<string, number>()
-  for (const entry of index.entries) for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
-  return { frequency, count: index.entries.length,
-    average: index.entries.reduce((total, entry) => total + entry.length, 0) / Math.max(1, index.entries.length) }
+  for (const entry of index.entries)
+    for (const term of Object.keys(entry.terms)) frequency.set(term, (frequency.get(term) ?? 0) + 1)
+  return {
+    frequency,
+    count: index.entries.length,
+    average:
+      index.entries.reduce((total, entry) => total + entry.length, 0) /
+      Math.max(1, index.entries.length),
+  }
 }
 
 /** Shared dimensions agree: a page without editions matches any request, a French page does not match an English one. */
@@ -184,11 +243,18 @@ const prefixLength = 4
 const prefixWeight = 0.5
 
 /** The subheading sharing the most weight with the expanded query terms; the first wins ties, and none if nothing is shared. */
-function closest(subheadings: SearchEntry["subheadings"], expanded: Map<string, number>, locale?: string) {
+function closest(
+  subheadings: SearchEntry["subheadings"],
+  expanded: Map<string, number>,
+  locale?: string,
+) {
   let best: { anchor: string; text: string } | undefined
   let bestScore = 0
   for (const subheading of subheadings ?? []) {
-    const score = [...new Set(tokenize(subheading.text, locale))].reduce((total, token) => total + (expanded.get(token) ?? 0), 0)
+    const score = [...new Set(tokenize(subheading.text, locale))].reduce(
+      (total, token) => total + (expanded.get(token) ?? 0),
+      0,
+    )
     if (score > bestScore) [best, bestScore] = [subheading, score]
   }
   return best
@@ -203,20 +269,31 @@ export function createSearch(index: SearchIndex) {
   const { frequency, count, average } = statistics(index)
   // Postings: the entries each word appears in, so a query scores only entries that share a word with it.
   const postings = new Map<string, number[]>()
-  for (const [position, entry] of index.entries.entries()) for (const term of Object.keys(entry.terms)) {
-    const list = postings.get(term)
-    if (list) list.push(position)
-    else postings.set(term, [position])
-  }
+  for (const [position, entry] of index.entries.entries())
+    for (const term of Object.keys(entry.terms)) {
+      const list = postings.get(term)
+      if (list) list.push(position)
+      else postings.set(term, [position])
+    }
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(text: string, options: { context?: Context; locale?: string; limit?: number; offset?: number; acceptDocument?: (variant: string) => boolean } = {}) {
+    query(
+      text: string,
+      options: {
+        context?: Context
+        locale?: string
+        limit?: number
+        offset?: number
+        acceptDocument?: (variant: string) => boolean
+      } = {},
+    ) {
       const terms = queryTerms(text, options.locale ?? options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
-      if (cjk.test(text)) for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
-        if (cjk.test(raw) && postings.has(raw) && !terms.includes(raw)) terms.push(raw)
-      }
+      if (cjk.test(text))
+        for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
+          if (cjk.test(raw) && postings.has(raw) && !terms.includes(raw)) terms.push(raw)
+        }
       // Each query word expands to itself (weight 1) and longer indexed words it prefixes (prefixWeight), keeping the best.
       // A word counts once per entry, at its best match: a page with "read", "reads" and "reader" does not score
       // "read" three times.
@@ -234,7 +311,11 @@ export function createSearch(index: SearchIndex) {
           if (vocabulary[middle]! < term) low = middle + 1
           else high = middle
         }
-        for (let position = low; position < vocabulary.length && vocabulary[position]!.startsWith(term); position++) {
+        for (
+          let position = low;
+          position < vocabulary.length && vocabulary[position]!.startsWith(term);
+          position++
+        ) {
           const candidate = vocabulary[position]!
           if (candidate !== term) {
             expanded.set(candidate, Math.max(expanded.get(candidate) ?? 0, prefixWeight))
@@ -254,11 +335,14 @@ export function createSearch(index: SearchIndex) {
           for (const position of positions) {
             const entry = index.entries[position]!
             const tf = entry.terms[term]!
-            const score = weight * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * entry.length / average))
+            const score =
+              (weight * (tf * 2.2)) / (tf + 1.2 * (0.25 + (0.75 * entry.length) / average))
             best.set(position, Math.max(best.get(position) ?? 0, score))
           }
         }
-        if (best !== scores) for (const [position, score] of best) scores.set(position, (scores.get(position) ?? 0) + score)
+        if (best !== scores)
+          for (const [position, score] of best)
+            scores.set(position, (scores.get(position) ?? 0) + score)
       }
       const scored: { entry: SearchEntry; score: number }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
@@ -268,14 +352,25 @@ export function createSearch(index: SearchIndex) {
         const score = scores.get(position)!
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
-      scored.sort((left, right) => right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1))
+      scored.sort(
+        (left, right) =>
+          right.score - left.score || (left.entry.section < right.entry.section ? -1 : 1),
+      )
       // Only the returned results need their subheading chosen and their fields copied.
       const offset = options.offset ?? 0
-      const results: SearchResult[] = scored.slice(offset, offset + (options.limit ?? 5)).map(({ entry, score }) => {
-        const { terms: _terms, length: _length, subheadings, ...rest } = entry
-        const best = closest(subheadings, expanded, entry.context.locale)
-        return { ...rest, ...(best ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text } : {}), score }
-      })
+      const results: SearchResult[] = scored
+        .slice(offset, offset + (options.limit ?? 5))
+        .map(({ entry, score }) => {
+          const { terms: _terms, length: _length, subheadings, ...rest } = entry
+          const best = closest(subheadings, expanded, entry.context.locale)
+          return {
+            ...rest,
+            ...(best
+              ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text }
+              : {}),
+            score,
+          }
+        })
       return { query: text, terms, results }
     },
   }

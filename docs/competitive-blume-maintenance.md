@@ -22,10 +22,10 @@ For Blume, both checkpoints execute `blume validate` and `blume build`. Docs SDK
 
 Four paired rounds ran sequentially on macOS arm64 with Node 26.10.0. Launch order alternated, so each product went first twice. Each row gives median wall-clock milliseconds including CLI startup. The last column uses each round's paired post-edit check and build. Installation, edits, artifact verification and earlier smoke runs are outside the timed commands.
 
-| Product | Initial check | Initial build | Post-edit check | Post-edit build | Post-edit check + build |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Blume | 318.5 | 6,847 | 310.5 | 3,429 | 3,735 |
-| Docs SDK | 189.5 | 549 | 168.5 | 330 | 500.5 |
+| Product  | Initial check | Initial build | Post-edit check | Post-edit build | Post-edit check + build |
+| -------- | ------------: | ------------: | --------------: | --------------: | ----------------------: |
+| Blume    |         318.5 |         6,847 |           310.5 |           3,429 |                   3,735 |
+| Docs SDK |         189.5 |           549 |           168.5 |             330 |                   500.5 |
 
 Both tools completed all 16 checks and builds per product. At the two checkpoints each product supplied all 56 expected HTML and Markdown reads across four rounds (three initial pages and four edited pages). The [raw results](../scripts/competitive/blume-maintenance-results.json) include every timed command, exit status, artifact path, expected text, byte count, input fingerprint, source revision and dependency lock digest.
 

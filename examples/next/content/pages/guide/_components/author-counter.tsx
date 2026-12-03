@@ -8,7 +8,17 @@ export function AuthorCounter() {
   const bridge = useIslandContext()
   useEffect(() => {
     document.documentElement.dataset.authorCounter = "mounted"
-    return () => { delete document.documentElement.dataset.authorCounter }
+    return () => {
+      delete document.documentElement.dataset.authorCounter
+    }
   }, [])
-  return <button type="button" onClick={() => setCount(count + 1)} data-context-ready={bridge !== undefined}>Next author count {count}</button>
+  return (
+    <button
+      type="button"
+      onClick={() => setCount(count + 1)}
+      data-context-ready={bridge !== undefined}
+    >
+      Next author count {count}
+    </button>
+  )
 }

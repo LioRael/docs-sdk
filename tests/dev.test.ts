@@ -29,7 +29,9 @@ async function listen(url: string) {
           if (chunk.startsWith("data: ")) messages.push(JSON.parse(chunk.slice(6)) as DevMessage)
         }
       }
-    } catch { /* closed */ }
+    } catch {
+      /* closed */
+    }
   })()
   return { messages, close: () => controller.abort() }
 }
@@ -48,17 +50,24 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     const settings = (include: string[]) => JSON.stringify({ schemaVersion: 1, include })
     await writeFile(scope, settings(["packages/cli/src"]))
     await mkdir(resolve(root, "unrelated"))
-    server = await serveDev(root, { port: 0, log: line => lines.push(line) })
+    server = await serveDev(root, { port: 0, log: (line) => lines.push(line) })
     assert.match(lines[0]!, /^Built \d+ pages in \d+ ms/)
     const page = async (path: string) => fetch(new URL(path, server!.url), { redirect: "manual" })
 
     const overview = await page("/guide/overview/")
     assert.equal(overview.status, 200)
-    assert.match(await overview.text(), /new EventSource\("\/__docs\/events"\)/, "pages get the reload script")
+    assert.match(
+      await overview.text(),
+      /new EventSource\("\/__docs\/events"\)/,
+      "pages get the reload script",
+    )
     assert.equal((await page("/guide/overview")).status, 308)
     assert.equal((await page("/nowhere/")).status, 404)
     assert.equal((await page("/../package.json")).status, 404, "nothing outside the site is served")
-    assert.equal((await page("/manifest.json")).headers.get("content-type"), "application/json; charset=utf-8")
+    assert.equal(
+      (await page("/manifest.json")).headers.get("content-type"),
+      "application/json; charset=utf-8",
+    )
 
     events = await listen(server.url)
     const file = resolve(root, "content/pages/guide/overview.md")
@@ -73,7 +82,11 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     assert.ok(edited.projections.reused > 1)
     await server.settled()
     assert.equal(events.messages.at(-1)?.type, "built", "open pages are told to reload")
-    assert.match(await (await page("/guide/overview/")).text(), /Live edit\./, "the saved change is served")
+    assert.match(
+      await (await page("/guide/overview/")).text(),
+      /Live edit\./,
+      "the saved change is served",
+    )
 
     // A broken link fails the build: the last good site stays up, and the error names the file and line.
     next = server.next()
@@ -81,12 +94,24 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await next
     await server.settled()
     const failed = events.messages.at(-1)!
-    assert.deepEqual(failed.type === "failed" && [failed.code, failed.source, failed.line],
-      ["DOCS_REFERENCE_UNKNOWN", "content/pages/guide/overview.md", original.split("\n").length + 1])
-    assert.match(await (await page("/guide/overview/")).text(), /Live edit\./, "the last good build is still served")
+    assert.deepEqual(failed.type === "failed" && [failed.code, failed.source, failed.line], [
+      "DOCS_REFERENCE_UNKNOWN",
+      "content/pages/guide/overview.md",
+      original.split("\n").length + 1,
+    ])
+    assert.match(
+      await (await page("/guide/overview/")).text(),
+      /Live edit\./,
+      "the last good build is still served",
+    )
     const late = await listen(server.url)
-    for (let attempt = 0; attempt < 50 && !late.messages.length; attempt++) await new Promise(done => setTimeout(done, 20))
-    assert.equal(late.messages[0]?.type, "failed", "a page opened after the failure sees it at once")
+    for (let attempt = 0; attempt < 50 && !late.messages.length; attempt++)
+      await new Promise((done) => setTimeout(done, 20))
+    assert.equal(
+      late.messages[0]?.type,
+      "failed",
+      "a page opened after the failure sees it at once",
+    )
     late.close()
 
     next = server.next()
@@ -94,7 +119,10 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     assert.equal((await next).type, "built")
 
     // An edited helper of content/project.ts takes effect without restarting.
-    const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace("Every command runs one operation", "Each command runs one operation")
+    const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace(
+      "Every command runs one operation",
+      "Each command runs one operation",
+    )
     next = server.next()
     await writeFile(resolve(root, "content/cli-reference.ts"), helper)
     assert.equal((await next).type, "built")
@@ -111,7 +139,11 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await server.settled()
     next = server.next()
     await writeFile(outside, "two")
-    assert.equal((await next).type, "built", "changing the selection subscribes existing directories")
+    assert.equal(
+      (await next).type,
+      "built",
+      "changing the selection subscribes existing directories",
+    )
     await server.settled()
     next = server.next()
     await writeFile(scope, settings(["packages/cli/src"]))
@@ -121,7 +153,7 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await writeFile(outside, "three")
     await server.settled()
     assert.equal(lines.length, reduced, "removing a directory stops its rebuilds")
-    assert.ok(lines.every(line => !line.includes("undefined")))
+    assert.ok(lines.every((line) => !line.includes("undefined")))
   } finally {
     events?.close()
     await server?.close()
@@ -129,55 +161,77 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
   }
 })
 
-test("dev catches a CommonJS edit made as the initial build finishes", { timeout: 60_000 }, async t => {
-  await mkdir(".docs-sdk", { recursive: true })
-  const root = await mkdtemp(resolve(".docs-sdk/dev-startup-"))
-  let server: Awaited<ReturnType<typeof serveDev>> | undefined
-  const watch = t.mock.method(fs, "watch")
-  syncBuiltinESMExports()
-  t.after(async () => {
-    watch.mock.restore()
+test(
+  "dev catches a CommonJS edit made as the initial build finishes",
+  { timeout: 60_000 },
+  async (t) => {
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/dev-startup-"))
+    let server: Awaited<ReturnType<typeof serveDev>> | undefined
+    const watch = t.mock.method(fs, "watch")
     syncBuiltinESMExports()
-    await server?.close()
+    t.after(async () => {
+      watch.mock.restore()
+      syncBuiltinESMExports()
+      await server?.close()
+      await rm(root, { recursive: true, force: true })
+    })
+    const pages = resolve(root, "content/pages/guide")
+    await mkdir(pages, { recursive: true })
+    const helper = resolve(root, "site-title.cjs")
+    await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'import site from "./site-title.cjs"; export default { site }',
+    )
+    await writeFile(helper, 'module.exports = { title: "Initial title" }')
+    await writeFile(resolve(pages, "start.md"), "# Start\n\nContent.")
+    let edited = false
+    let watching = false
+    let rebuilt!: () => void
+    const publication = new Promise<void>((done) => {
+      rebuilt = done
+    })
+    server = await serveDev(root, {
+      port: 0,
+      log(line) {
+        if (!line.startsWith("Built")) return
+        if (edited) return rebuilt()
+        edited = true
+        watching = watch.mock.calls.some((call) => call.arguments[0] === root)
+        writeFileSync(helper, 'module.exports = { title: "Edited during startup" }')
+      },
+    })
+    assert.ok(
+      watching,
+      "the source directory is already subscribed when the initial build publishes",
+    )
+    const url = new URL("/guide/start/", server.url)
+    const expected = /<title>Start · Edited during startup<\/title>/
+    await publication
+    const html = await (await fetch(url)).text()
+    assert.match(html.match(/<title>[^<]*<\/title>/)?.[0] ?? "", expected)
+  },
+)
+
+test("dev refreshes native CommonJS configuration without moving the site URL", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-commonjs-"))
+  let close: (() => Promise<void>) | undefined
+  t.after(async () => {
+    await close?.()
     await rm(root, { recursive: true, force: true })
   })
   const pages = resolve(root, "content/pages/guide")
   await mkdir(pages, { recursive: true })
-  const helper = resolve(root, "site-title.cjs")
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-  await writeFile(resolve(root, "docs.config.ts"), 'import site from "./site-title.cjs"; export default { site }')
-  await writeFile(helper, 'module.exports = { title: "Initial title" }')
-  await writeFile(resolve(pages, "start.md"), "# Start\n\nContent.")
-  let edited = false
-  let watching = false
-  let rebuilt!: () => void
-  const publication = new Promise<void>(done => { rebuilt = done })
-  server = await serveDev(root, { port: 0, log(line) {
-    if (!line.startsWith("Built")) return
-    if (edited) return rebuilt()
-    edited = true
-    watching = watch.mock.calls.some(call => call.arguments[0] === root)
-    writeFileSync(helper, 'module.exports = { title: "Edited during startup" }')
-  } })
-  assert.ok(watching, "the source directory is already subscribed when the initial build publishes")
-  const url = new URL("/guide/start/", server.url)
-  const expected = /<title>Start · Edited during startup<\/title>/
-  await publication
-  const html = await (await fetch(url)).text()
-  assert.match(html.match(/<title>[^<]*<\/title>/)?.[0] ?? "", expected)
-})
-
-test("dev refreshes native CommonJS configuration without moving the site URL", async t => {
-  await mkdir(".docs-sdk", { recursive: true })
-  const root = await mkdtemp(resolve(".docs-sdk/dev-commonjs-"))
-  let close: (() => Promise<void>) | undefined
-  t.after(async () => { await close?.(); await rm(root, { recursive: true, force: true }) })
-  const pages = resolve(root, "content/pages/guide")
-  await mkdir(pages, { recursive: true })
-  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-  await writeFile(resolve(root, "docs.config.ts"), 'import site from "./site-title.cjs"; export default { site }')
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'import site from "./site-title.cjs"; export default { site }',
+  )
   const helper = resolve(root, "site-title.cjs")
-  const title = (value: string) => writeFile(helper, 'module.exports = { title: ' + JSON.stringify(value) + ' }')
+  const title = (value: string) =>
+    writeFile(helper, "module.exports = { title: " + JSON.stringify(value) + " }")
   await title("First title")
   const page = resolve(pages, "overview.md")
   await writeFile(page, "# Overview\n\nOriginal.")
@@ -185,7 +239,10 @@ test("dev refreshes native CommonJS configuration without moving the site URL", 
   const server = await serveDev(root, { port: 0, log() {} })
   close = server.close
   const events = await listen(server.url)
-  close = async () => { events.close(); await server.close() }
+  close = async () => {
+    events.close()
+    await server.close()
+  }
   const url = new URL("/guide/overview/", server.url)
   const read = async () => (await fetch(url)).text()
   assert.match(await read(), /<title>Overview · First title<\/title>/)
@@ -221,18 +278,24 @@ test("dev refreshes native CommonJS configuration without moving the site URL", 
   assert.equal(events.messages.at(-1)?.type, "built")
 })
 
-test("dev serves the mount path and content of the active publication after rollback", async t => {
+test("dev serves the mount path and content of the active publication after rollback", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/dev-rollback-"))
   let close: (() => Promise<void>) | undefined
-  t.after(async () => { await close?.(); await rm(root, { recursive: true, force: true }) })
+  t.after(async () => {
+    await close?.()
+    await rm(root, { recursive: true, force: true })
+  })
   const pages = resolve(root, "content/pages/guide")
   await mkdir(pages, { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   const config = resolve(root, "docs.config.ts")
   const page = resolve(pages, "start.md")
   async function edit(prefix: string, title: string) {
-    await writeFile(config, 'export default { site: { url: "https://example.test/' + prefix + '" } }')
+    await writeFile(
+      config,
+      'export default { site: { url: "https://example.test/' + prefix + '" } }',
+    )
     await writeFile(page, "# " + title)
   }
   await edit("original", "Original publication")
@@ -265,13 +328,16 @@ test("dev serves the mount path and content of the active publication after roll
   assert.equal(await readEdition("latest", "original", "Latest publication"), latest)
 })
 
-test("a Markdown-only Site serves and builds with no configuration", async t => {
+test("a Markdown-only Site serves and builds with no configuration", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "markdown-site-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-  await writeFile(resolve(root, "content/pages/guide/start.md"), "# Markdown only\n\nHello from a file.")
+  await writeFile(
+    resolve(root, "content/pages/guide/start.md"),
+    "# Markdown only\n\nHello from a file.",
+  )
   const { serveSite, buildSite } = await import("@docs-sdk-dev/site")
   const dev = await serveSite(root, { port: 0 })
   try {
@@ -286,9 +352,14 @@ test("a Markdown-only Site serves and builds with no configuration", async t => 
     assert.match(details, /content\/pages\/guide\/start\.md/)
     assert.match(details, /document:guide\/start · authored · no recorded verifier check/)
     assert.equal((await fetch(new URL("/__docs/inspect?route=/missing/", dev.url))).status, 404)
-  } finally { await dev.close() }
+  } finally {
+    await dev.close()
+  }
   assert.equal((await buildSite(root)).documents, 1)
-  assert.doesNotMatch(await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8"), /__docs\/inspect/)
+  assert.doesNotMatch(
+    await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8"),
+    /__docs\/inspect/,
+  )
   const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
   assert.equal(manifest.documents[0].identity.id, "start")
 })

@@ -1,9 +1,27 @@
 import { readFileSync } from "node:fs"
 import { createInterface } from "node:readline"
-import { canonicalJson, DocsError, executeOperation, type JsonSchema, type Operation, type OperationEffect } from "@docs-sdk-dev/core"
-import { createProtocolServer, toolName, type Message } from "@docs-sdk-dev/node/internal/mcp-protocol"
+import {
+  canonicalJson,
+  DocsError,
+  executeOperation,
+  type JsonSchema,
+  type Operation,
+  type OperationEffect,
+} from "@docs-sdk-dev/core"
+import {
+  createProtocolServer,
+  toolName,
+  type Message,
+} from "@docs-sdk-dev/node/internal/mcp-protocol"
 export { protocolVersions, toolName } from "@docs-sdk-dev/node/internal/mcp-protocol"
-import { audit, execute, operations, projectOperations, published, type Host } from "./operations.js"
+import {
+  audit,
+  execute,
+  operations,
+  projectOperations,
+  published,
+  type Host,
+} from "./operations.js"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
 
@@ -15,57 +33,123 @@ import { openRemoteSite, type RemoteSiteOptions } from "./remote-site.js"
  * A local server reads the project's build; a remote server reads a deployed static site through the same read operations.
  */
 
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
-interface McpOptions { extensions?: boolean; advanced?: boolean; root: string; allow: readonly OperationEffect[]; allowProjectCode?: boolean }
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { version: string }
+interface McpOptions {
+  extensions?: boolean
+  advanced?: boolean
+  root: string
+  allow: readonly OperationEffect[]
+  allowProjectCode?: boolean
+}
 
-export function createMcpServer(options: McpOptions, registry: readonly Operation<any, any, Host>[] = operations) {
+export function createMcpServer(
+  options: McpOptions,
+  registry: readonly Operation<any, any, Host>[] = operations,
+) {
   const reads = options.allow.includes("read")
   const writes = options.allow.includes("write")
-  const enabled = options.advanced ? registry : operations.filter(operation => ["docs.context", "contracts.check"].includes(operation.id))
-  const available = enabled.filter(operation => options.allow.includes(operation.effect) && (writes || !operation.changes.length)
-    && (options.allowProjectCode !== false || operation.projectCode === "none"))
-  const server = createProtocolServer({
-    enabled, reads,
-    available: () => available,
-    openWorld: operation => operation.projectCode !== "none",
-    instructions: () => [
-      available.some(operation => operation.id === "docs.context") && "Use docs_context for applicable published knowledge and cited sources.",
-      available.some(operation => operation.id === "contracts.check") && "Use contracts_check with changed=true to check local edits.",
-      "Edit ordinary Markdown with your native file tools.",
-      options.advanced && "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
-    ].filter(Boolean).join(" "),
-    call: (operation, input) => execute(options.root, { operation: operation.id, input }, options.allow, options.allowProjectCode, registry),
-    async refuse(operation, input) {
-      const name = toolName(operation.id)
-      const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
-      const diagnostics = [{ code: restricted ? "DOCS_PROJECT_CODE_DENIED" : "DOCS_OPERATION_DENIED", severity: "error" as const,
-        message: restricted ? `${name} requires permission to execute project code.` : `${name} requires ${options.allow.includes(operation.effect) ? "write" : operation.effect} permission.` }]
-      if (operation.changes.length) await audit(options.root, { operation: operation.id, version: operation.version, effect: operation.effect,
-        changes: operation.changes, request: digest(canonicalJson({ operation: operation.id, input })), status: "denied", diagnostics: diagnostics.map(item => item.code) })
-      return diagnostics
+  const enabled = options.advanced
+    ? registry
+    : operations.filter((operation) => ["docs.context", "contracts.check"].includes(operation.id))
+  const available = enabled.filter(
+    (operation) =>
+      options.allow.includes(operation.effect) &&
+      (writes || !operation.changes.length) &&
+      (options.allowProjectCode !== false || operation.projectCode === "none"),
+  )
+  const server = createProtocolServer(
+    {
+      enabled,
+      reads,
+      available: () => available,
+      openWorld: (operation) => operation.projectCode !== "none",
+      instructions: () =>
+        [
+          available.some((operation) => operation.id === "docs.context") &&
+            "Use docs_context for applicable published knowledge and cited sources.",
+          available.some((operation) => operation.id === "contracts.check") &&
+            "Use contracts_check with changed=true to check local edits.",
+          "Edit ordinary Markdown with your native file tools.",
+          options.advanced &&
+            "Advanced operations are enabled. Inspect each tool's inputs and effects before use.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      call: (operation, input) =>
+        execute(
+          options.root,
+          { operation: operation.id, input },
+          options.allow,
+          options.allowProjectCode,
+          registry,
+        ),
+      async refuse(operation, input) {
+        const name = toolName(operation.id)
+        const restricted = options.allowProjectCode === false && operation.projectCode !== "none"
+        const diagnostics = [
+          {
+            code: restricted ? "DOCS_PROJECT_CODE_DENIED" : "DOCS_OPERATION_DENIED",
+            severity: "error" as const,
+            message: restricted
+              ? `${name} requires permission to execute project code.`
+              : `${name} requires ${options.allow.includes(operation.effect) ? "write" : operation.effect} permission.`,
+          },
+        ]
+        if (operation.changes.length)
+          await audit(options.root, {
+            operation: operation.id,
+            version: operation.version,
+            effect: operation.effect,
+            changes: operation.changes,
+            request: digest(canonicalJson({ operation: operation.id, input })),
+            status: "denied",
+            diagnostics: diagnostics.map((item) => item.code),
+          })
+        return diagnostics
+      },
+      async publication(inventoryRevision) {
+        try {
+          return await published(options.root, undefined, inventoryRevision)
+        } catch (error) {
+          if (error instanceof DocsError && error.code === "DOCS_BUILD_MISSING") return undefined
+          throw error
+        }
+      },
     },
-    async publication(inventoryRevision) {
-      try {
-        return await published(options.root, undefined, inventoryRevision)
-      } catch (error) {
-        if (error instanceof DocsError && error.code === "DOCS_BUILD_MISSING") return undefined
-        throw error
-      }
-    },
-  }, version)
+    version,
+  )
   return { handle: server.handle, tools: () => available.map(server.describe) }
 }
 
 /** The read operations a published site can answer from its own files. */
-const remoteOperationIds = ["docs.search", "docs.read", "docs.context", "semantic.entity", "semantic.trace"] as const
+const remoteOperationIds = [
+  "docs.search",
+  "docs.read",
+  "docs.context",
+  "semantic.entity",
+  "semantic.trace",
+] as const
 
 /** docs.context over a site: a question, optionally asked from one of its pages. Installed packages need a local project. */
 function remoteContext(operation: Operation): Operation {
   const variants = (operation.input.oneOf ?? []) as JsonSchema[]
-  const questions = variants.filter(variant => variant.required?.includes("query") || variant.required?.includes("document"))
-  return { ...operation, summary: "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Inspect a document identity for dimensions, available editions and resolution diagnostics.",
-    reads: ["output"], input: { type: "object", additionalProperties: false, oneOf: questions,
-      properties: Object.assign({}, ...questions.map(variant => variant.properties)) } }
+  const questions = variants.filter(
+    (variant) => variant.required?.includes("query") || variant.required?.includes("document"),
+  )
+  return {
+    ...operation,
+    summary:
+      "Resolve applicable knowledge from the published site for a question, optionally in the edition of one of its pages. Inspect a document identity for dimensions, available editions and resolution diagnostics.",
+    reads: ["output"],
+    input: {
+      type: "object",
+      additionalProperties: false,
+      oneOf: questions,
+      properties: Object.assign({}, ...questions.map((variant) => variant.properties)),
+    },
+  }
 }
 
 export interface RemoteMcpOptions extends Omit<RemoteSiteOptions, "url"> {
@@ -81,41 +165,71 @@ export interface RemoteMcpOptions extends Omit<RemoteSiteOptions, "url"> {
 export function createRemoteMcpServer(options: RemoteMcpOptions) {
   const site = openRemoteSite(options)
   const host: Host = { root: "", publication: site }
-  const enabled = remoteOperationIds.map(id => {
-    const operation = operations.find(item => item.id === id)!
+  const enabled = remoteOperationIds.map((id) => {
+    const operation = operations.find((item) => item.id === id)!
     return id === "docs.context" ? remoteContext(operation) : operation
   })
   /** Tools the active publication can answer: search and context need its search index, semantic tools its semantic index. */
   async function available() {
     // The call itself checks the active publication; listing tools does not fetch the inventory again.
     const { manifest } = await site.latest()
-    return enabled.filter(operation => operation.id === "docs.read" ? true
-      : operation.id.startsWith("semantic.") ? manifest.semantic?.schemaVersion === 2 : !!manifest.search)
+    return enabled.filter((operation) =>
+      operation.id === "docs.read"
+        ? true
+        : operation.id.startsWith("semantic.")
+          ? manifest.semantic?.schemaVersion === 2
+          : !!manifest.search,
+    )
   }
   async function call(operation: Operation, input: unknown) {
-    const run = () => executeOperation(enabled, { operation: operation.id, input }, { host, allow: ["read"], allowProjectCode: false, digest })
+    const run = () =>
+      executeOperation(
+        enabled,
+        { operation: operation.id, input },
+        { host, allow: ["read"], allowProjectCode: false, digest },
+      )
     const response = await run()
     // A redeploy between reading the inventory and a file fails the call once; the retry reads the new publication.
-    return response.diagnostics.some(item => item.code === "DOCS_REMOTE_CHANGED") ? run() : response
+    return response.diagnostics.some((item) => item.code === "DOCS_REMOTE_CHANGED")
+      ? run()
+      : response
   }
-  const server = createProtocolServer({
-    enabled, reads: true, available,
-    openWorld: () => true,
-    instructions: tools => [
-      `Read-only documentation published at ${site.url}.`,
-      tools.some(operation => operation.id === "docs.search") && "Use docs_search to find sections, then docs_read for a document, section or heading.",
-      tools.some(operation => operation.id === "docs.context") && "Use docs_context for applicable knowledge with cited sources.",
-      tools.some(operation => operation.id === "semantic.trace") && "Use semantic_entity and semantic_trace for facts and their sources.",
-      "Every result is verified against the site's published inventory; inventoryRevision identifies it.",
-    ].filter(Boolean).join(" "),
-    call,
-    async refuse(operation) {
-      const index = operation.id.startsWith("semantic.") ? "semantic index" : "search index"
-      return [{ code: operation.id.startsWith("semantic.") ? "DOCS_SEMANTIC_MISSING" : "DOCS_SEARCH_MISSING", severity: "error" as const,
-        message: `${site.url} publishes no ${index}, so ${toolName(operation.id)} is unavailable.` }]
+  const server = createProtocolServer(
+    {
+      enabled,
+      reads: true,
+      available,
+      openWorld: () => true,
+      instructions: (tools) =>
+        [
+          `Read-only documentation published at ${site.url}.`,
+          tools.some((operation) => operation.id === "docs.search") &&
+            "Use docs_search to find sections, then docs_read for a document, section or heading.",
+          tools.some((operation) => operation.id === "docs.context") &&
+            "Use docs_context for applicable knowledge with cited sources.",
+          tools.some((operation) => operation.id === "semantic.trace") &&
+            "Use semantic_entity and semantic_trace for facts and their sources.",
+          "Every result is verified against the site's published inventory; inventoryRevision identifies it.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      call,
+      async refuse(operation) {
+        const index = operation.id.startsWith("semantic.") ? "semantic index" : "search index"
+        return [
+          {
+            code: operation.id.startsWith("semantic.")
+              ? "DOCS_SEMANTIC_MISSING"
+              : "DOCS_SEARCH_MISSING",
+            severity: "error" as const,
+            message: `${site.url} publishes no ${index}, so ${toolName(operation.id)} is unavailable.`,
+          },
+        ]
+      },
+      publication: (inventoryRevision) => site.open(inventoryRevision),
     },
-    publication: inventoryRevision => site.open(inventoryRevision),
-  }, version)
+    version,
+  )
   return {
     handle: server.handle,
     site,
@@ -124,31 +238,56 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
     async ready() {
       const active = await site.active()
       const mount = new URL(site.url).pathname
-      const warnings = active.basePath + "/" === mount ? [] : [`${site.url} is mounted at ${mount}, but the publication was built for ${active.basePath + "/"}. Its page links may not resolve.`]
+      const warnings =
+        active.basePath + "/" === mount
+          ? []
+          : [
+              `${site.url} is mounted at ${mount}, but the publication was built for ${active.basePath + "/"}. Its page links may not resolve.`,
+            ]
       return { ...active, url: site.url, warnings }
     },
   }
 }
 
 /** Serve one server on stdio until the client closes stdin. Only protocol messages go to stdout. */
-async function serveStdio(server: { handle(message: Message): Promise<import("@docs-sdk-dev/node/internal/mcp-protocol").McpResponse | undefined> }) {
+async function serveStdio(server: {
+  handle(
+    message: Message,
+  ): Promise<import("@docs-sdk-dev/node/internal/mcp-protocol").McpResponse | undefined>
+}) {
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()
   for await (const line of lines) {
     if (!line.trim()) continue
     const task = (async () => {
       let message: Message
-      try { message = JSON.parse(line) } catch {
-        process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error." } }) + "\n")
+      try {
+        message = JSON.parse(line)
+      } catch {
+        process.stdout.write(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: null,
+            error: { code: -32700, message: "Parse error." },
+          }) + "\n",
+        )
         return
       }
       try {
         const response = await server.handle(message)
         if (response) process.stdout.write(JSON.stringify(response) + "\n")
       } catch (error) {
-        process.stderr.write(`docs-sdk mcp: ${error instanceof Error ? error.stack : String(error)}\n`)
-        if (message?.id !== undefined && message.id !== null) process.stdout.write(JSON.stringify(
-          { jsonrpc: "2.0", id: message.id, error: { code: -32603, message: "Internal error." } }) + "\n")
+        process.stderr.write(
+          `docs-sdk mcp: ${error instanceof Error ? error.stack : String(error)}\n`,
+        )
+        if (message?.id !== undefined && message.id !== null)
+          process.stdout.write(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: message.id,
+              error: { code: -32603, message: "Internal error." },
+            }) + "\n",
+          )
       }
     })()
     pending.add(task)
@@ -159,8 +298,13 @@ async function serveStdio(server: { handle(message: Message): Promise<import("@d
 
 /** Serve on stdio until the client closes stdin. Only protocol messages go to stdout. */
 export async function serveMcp(options: McpOptions) {
-  if (options.extensions && !options.advanced) throw new DocsError("DOCS_OPERATION_INPUT", "Extension tools require advanced discovery.")
-  const registry = await projectOperations(options.root, !!options.extensions, options.allowProjectCode !== false)
+  if (options.extensions && !options.advanced)
+    throw new DocsError("DOCS_OPERATION_INPUT", "Extension tools require advanced discovery.")
+  const registry = await projectOperations(
+    options.root,
+    !!options.extensions,
+    options.allowProjectCode !== false,
+  )
   await serveStdio(createMcpServer(options, registry))
 }
 
@@ -172,6 +316,8 @@ export async function serveRemoteMcp(options: RemoteMcpOptions) {
   const server = createRemoteMcpServer(options)
   const ready = await server.ready()
   for (const warning of ready.warnings) process.stderr.write(`docs-sdk mcp: ${warning}\n`)
-  process.stderr.write(`docs-sdk mcp: serving ${ready.url} (inventory ${ready.inventoryRevision}${server.site.pin ? ", pinned" : ""})\n`)
+  process.stderr.write(
+    `docs-sdk mcp: serving ${ready.url} (inventory ${ready.inventoryRevision}${server.site.pin ? ", pinned" : ""})\n`,
+  )
   await serveStdio(server)
 }

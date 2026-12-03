@@ -2,7 +2,16 @@ import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { markdownLinks } from "@docs-sdk-dev/core"
 
 const local = (url: string) => url.startsWith("/") && !url.startsWith("//")
-const urlAttributes = new Set(["href", "src", "poster", "action", "formaction", "data-docs-search-index", "data-docs-root", "data-docs-markdown"])
+const urlAttributes = new Set([
+  "href",
+  "src",
+  "poster",
+  "action",
+  "formaction",
+  "data-docs-search-index",
+  "data-docs-root",
+  "data-docs-markdown",
+])
 
 // A srcset URL extends to whitespace, including commas inside data URLs. A trailing comma ends a candidate.
 function mountCandidates(value: string, prefix: string) {
@@ -23,10 +32,12 @@ function mountCandidates(value: string, prefix: string) {
 export function mountHtml(html: string, prefix: string) {
   const tree = parse(html)
   function visit(node: DefaultTreeAdapterTypes.Node) {
-    if ("attrs" in node) for (const attr of node.attrs) {
-      if (urlAttributes.has(attr.name) && local(attr.value)) attr.value = prefix + attr.value
-      if (attr.name === "srcset" || attr.name === "imagesrcset") attr.value = mountCandidates(attr.value, prefix)
-    }
+    if ("attrs" in node)
+      for (const attr of node.attrs) {
+        if (urlAttributes.has(attr.name) && local(attr.value)) attr.value = prefix + attr.value
+        if (attr.name === "srcset" || attr.name === "imagesrcset")
+          attr.value = mountCandidates(attr.value, prefix)
+      }
     if ("content" in node) visit(node.content)
     if ("childNodes" in node) node.childNodes.forEach(visit)
   }
@@ -35,7 +46,10 @@ export function mountHtml(html: string, prefix: string) {
 }
 
 export function mountMarkdown(markdown: string, prefix: string) {
-  const starts = markdownLinks(markdown, { sourceRanges: true }).flatMap(link => local(link.url) && link.range ? [link.range.start] : [])
-  for (const start of starts.sort((a, b) => b - a)) markdown = markdown.slice(0, start) + prefix + markdown.slice(start)
+  const starts = markdownLinks(markdown, { sourceRanges: true }).flatMap((link) =>
+    local(link.url) && link.range ? [link.range.start] : [],
+  )
+  for (const start of starts.sort((a, b) => b - a))
+    markdown = markdown.slice(0, start) + prefix + markdown.slice(start)
   return markdown
 }

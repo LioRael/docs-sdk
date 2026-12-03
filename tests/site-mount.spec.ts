@@ -4,7 +4,10 @@ import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/pr
 import { resolve } from "node:path"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
-test("the published site navigates, searches and renders examples beneath its deployment path", async ({ page, request }) => {
+test("the published site navigates, searches and renders examples beneath its deployment path", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(60_000)
   const checkout = process.cwd()
   await mkdir(".docs-sdk", { recursive: true })
@@ -14,28 +17,58 @@ test("the published site navigates, searches and renders examples beneath its de
     await symlink(resolve(checkout, "node_modules"), resolve(root, "node_modules"), "dir")
     await mkdir(resolve(root, "public/images"), { recursive: true })
     await mkdir(resolve(root, "public/media"), { recursive: true })
-    await cp(resolve(checkout, "tests/fixtures/field-tone.wav"), resolve(root, "public/media/field sample.wav"))
+    await cp(
+      resolve(checkout, "tests/fixtures/field-tone.wav"),
+      resolve(root, "public/media/field sample.wav"),
+    )
     await writeFile(resolve(root, "public/media/field.txt"), "Wind in the trees.")
-    await writeFile(resolve(root, "content/pages/guide/recording.mdx"), [
-      "# Field recording", "",
-      '<Audio src="/media/field%20sample.wav?take=2" title="Field sounds" transcript="/media/field.txt" transcriptTitle="Read the transcript" />',
-    ].join("\n"))
-    await writeFile(resolve(root, "public/images/icon.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" />')
+    await writeFile(
+      resolve(root, "content/pages/guide/recording.mdx"),
+      [
+        "# Field recording",
+        "",
+        '<Audio src="/media/field%20sample.wav?take=2" title="Field sounds" transcript="/media/field.txt" transcriptTitle="Read the transcript" />',
+      ].join("\n"),
+    )
+    await writeFile(
+      resolve(root, "public/images/icon.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" />',
+    )
     await writeFile(resolve(root, "site/theme.tsx"), 'import "./region.css"; export default {}')
-    await writeFile(resolve(root, "site/region.css"), 'h1 { color: rgb(13, 47, 83); background-image: url("./tile.svg?no-inline") }')
+    await writeFile(
+      resolve(root, "site/region.css"),
+      'h1 { color: rgb(13, 47, 83); background-image: url("./tile.svg?no-inline") }',
+    )
     const tile = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
     await writeFile(resolve(root, "site/tile.svg"), tile)
     const guide = resolve(root, "content/pages/guide/getting-started.md")
-    await writeFile(guide, (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n")
+    await writeFile(
+      guide,
+      (await readFile(guide, "utf8")) + "\n![Mounted icon](/images/icon.svg)\n",
+    )
     const config = resolve(root, "content/settings.ts")
     const external = "https://legacy.example/manual?edition=1#start"
-    const settings = (await readFile(config, "utf8")).replace("https://docs-sdk.dev", "https://docs.example.com/products/sdk/")
-    await writeFile(config, settings + "\nredirects.push(" + JSON.stringify({ from: "/guide/legacy/", to: external }) + ")\n")
+    const settings = (await readFile(config, "utf8")).replace(
+      "https://docs-sdk.dev",
+      "https://docs.example.com/products/sdk/",
+    )
+    await writeFile(
+      config,
+      settings +
+        "\nredirects.push(" +
+        JSON.stringify({ from: "/guide/legacy/", to: external }) +
+        ")\n",
+    )
     const dev = await serveDev(root, { port: 0, host: "127.0.0.1" })
     try {
       const site = new URL("products/sdk/", dev.url).href
-      const themeImage = page.waitForResponse(response => response.url().startsWith(site + "assets/tile-"))
-      const geist = page.waitForResponse(response => response.url().startsWith(site + "assets/Geist-") && response.url().endsWith(".woff2"))
+      const themeImage = page.waitForResponse((response) =>
+        response.url().startsWith(site + "assets/tile-"),
+      )
+      const geist = page.waitForResponse(
+        (response) =>
+          response.url().startsWith(site + "assets/Geist-") && response.url().endsWith(".woff2"),
+      )
       await page.goto(dev.url)
       await expect(page).toHaveURL(site)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs SDK")
@@ -44,15 +77,27 @@ test("the published site navigates, searches and renders examples beneath its de
       expect(image.ok()).toBe(true)
       expect(await image.text()).toBe(tile)
       expect((await geist).ok()).toBe(true)
-      expect(await page.evaluate(async () => {
-        await document.fonts.ready
-        return [...document.fonts].some(font => font.family === "Geist" && font.status === "loaded")
-      })).toBe(true)
+      expect(
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          return [...document.fonts].some(
+            (font) => font.family === "Geist" && font.status === "loaded",
+          )
+        }),
+      ).toBe(true)
       await page.getByRole("link", { name: "Get started", exact: true }).first().click()
       await expect(page).toHaveURL(site + "guide/getting-started/")
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://docs.example.com/products/sdk/guide/getting-started/")
-      await expect(page.getByRole("img", { name: "Mounted icon" })).toHaveAttribute("src", "/products/sdk/images/icon.svg")
-      expect(await (await request.get(site + "content/guide/getting-started/index.md")).text()).toContain("](/products/sdk/images/icon.svg)")
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        "https://docs.example.com/products/sdk/guide/getting-started/",
+      )
+      await expect(page.getByRole("img", { name: "Mounted icon" })).toHaveAttribute(
+        "src",
+        "/products/sdk/images/icon.svg",
+      )
+      expect(
+        await (await request.get(site + "content/guide/getting-started/index.md")).text(),
+      ).toContain("](/products/sdk/images/icon.svg)")
       for (const [relation, path] of [
         ['link[rel="alternate"][type="text/markdown"]', "content/guide/getting-started/index.md"],
         ['link[rel="help"][type="text/plain"]', "llms.txt"],
@@ -62,7 +107,9 @@ test("the published site navigates, searches and renders examples beneath its de
         expect((await request.get(site + path)).ok()).toBe(true)
       }
       const redirectRules = await (await request.get(site + "_redirects")).text()
-      expect(redirectRules).toContain("/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301\n")
+      expect(redirectRules).toContain(
+        "/products/sdk/guide/start/ /products/sdk/guide/getting-started/ 301\n",
+      )
       expect(redirectRules).toContain("/products/sdk/guide/legacy/ " + external + " 301\n")
       expect(redirectRules).toContain("/products/sdk/guide/legacy " + external + " 301\n")
       const redirect = await request.get(site + "guide/legacy/")
@@ -76,7 +123,9 @@ test("the published site navigates, searches and renders examples beneath its de
       const full = await (await request.get(site + "llms-full.txt")).text()
       expect(full).toContain("\nURL: /products/sdk/guide/getting-started/\n")
       expect(full).toContain("](/products/sdk/images/icon.svg)")
-      expect((await (await request.get(site + "manifest.json")).json()).basePath).toBe("/products/sdk")
+      expect((await (await request.get(site + "manifest.json")).json()).basePath).toBe(
+        "/products/sdk",
+      )
       expect((await request.get(dev.url + "manifest.json")).status()).toBe(404)
       await page.goto(site + "guide/start/")
       await expect(page).toHaveURL(site + "guide/getting-started/")
@@ -98,10 +147,12 @@ test("the published site navigates, searches and renders examples beneath its de
       expect(head.headers()["content-length"]).toBe(String(bytes.length))
       const outside = await request.get(recordingUrl, { headers: { Range: "bytes=999999999-" } })
       expect(outside.status()).toBe(416)
-      const sound = page.waitForResponse(response => response.url() === recordingUrl)
+      const sound = page.waitForResponse((response) => response.url() === recordingUrl)
       await audio.evaluate((element: HTMLAudioElement) => element.load())
       expect((await sound).headers()["content-type"]).toBe("audio/wav")
-      await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration)).toBeGreaterThan(0)
+      await expect
+        .poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration))
+        .toBeGreaterThan(0)
       const transcript = page.getByRole("link", { name: "Read the transcript" })
       await expect(transcript).toHaveAttribute("href", "/products/sdk/media/field.txt")
       const recording = await (await request.get(site + "content/guide/recording/index.md")).text()
@@ -109,17 +160,29 @@ test("the published site navigates, searches and renders examples beneath its de
       expect(recording).toContain("[Read the transcript](/products/sdk/media/field.txt)")
       await page.goto(site + "components/version/v1/locale/en/disclosure/")
       await page.getByRole("button", { name: "Run Disclosure example" }).click()
-      await expect(page.locator(".example-body [data-slot=collapsible-trigger]")).toHaveText("Advanced options")
+      await expect(page.locator(".example-body [data-slot=collapsible-trigger]")).toHaveText(
+        "Advanced options",
+      )
       await page.getByRole("button", { name: /^Search/ }).click()
-      await page.getByRole("combobox", { name: "Search query" }).fill("filter components by framework")
-      await page.getByRole("dialog").getByRole("option", { name: /List components/ }).first().click()
+      await page
+        .getByRole("combobox", { name: "Search query" })
+        .fill("filter components by framework")
+      await page
+        .getByRole("dialog")
+        .getByRole("option", { name: /List components/ })
+        .first()
+        .click()
       await expect(page).toHaveURL(/\/products\/sdk\/[^#]+#.+/)
       await page.getByRole("button", { name: /^Search/ }).click()
-      const frenchIndex = page.waitForResponse(response => response.url().startsWith(site + "search/fr/"))
+      const frenchIndex = page.waitForResponse((response) =>
+        response.url().startsWith(site + "search/fr/"),
+      )
       await page.getByRole("combobox", { name: "Search language" }).click()
       await page.getByRole("option", { name: "Français", exact: true }).click()
       await page.getByRole("combobox", { name: "Search query" }).fill("disclosure")
-      await expect(page.locator('[data-slot="command-list"]').getByRole("option").first()).toContainText("Disclosure (français)")
+      await expect(
+        page.locator('[data-slot="command-list"]').getByRole("option").first(),
+      ).toContainText("Disclosure (français)")
       expect((await frenchIndex).ok()).toBe(true)
     } finally {
       await page.goto("about:blank")

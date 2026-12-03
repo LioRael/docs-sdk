@@ -3,7 +3,9 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { join, resolve } from "node:path"
 import { serveDev } from "../packages/cli/dist/dev.js"
 
-test("Workbench reviews, writes, restores and detects concurrent source edits", async ({ page }) => {
+test("Workbench reviews, writes, restores and detects concurrent source edits", async ({
+  page,
+}) => {
   const root = await mkdtemp(resolve(".docs-sdk/workbench-"))
   const directory = join(root, "content/pages/guides")
   const file = join(directory, "start.md")
@@ -33,35 +35,66 @@ test("Workbench reviews, writes, restores and detects concurrent source edits", 
     await expect(page.getByRole("status")).toContainText("changed")
     expect(await readFile(file, "utf8")).toBe("# Concurrent edit\n")
     const foreign = await fetch(new URL("/__docs/workbench/source", server.url), {
-      method: "POST", headers: { "content-type": "application/json", origin: "https://example.test" }, body: JSON.stringify({ file: "content/pages/guides/start.md" }),
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://example.test" },
+      body: JSON.stringify({ file: "content/pages/guides/start.md" }),
     })
     expect(foreign.status).toBe(403)
-    expect(await readFile(join(root, "dist/site/guides/start/index.html"), "utf8")).not.toContain("/__docs/workbench")
-  } finally { await server.close(); await rm(root, { recursive: true, force: true }) }
+    expect(await readFile(join(root, "dist/site/guides/start/index.html"), "utf8")).not.toContain(
+      "/__docs/workbench",
+    )
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
 })
 
-test("Workbench edits typed template fields, reorders sections and scaffolds a generated document", async ({ page }) => {
+test("Workbench edits typed template fields, reorders sections and scaffolds a generated document", async ({
+  page,
+}) => {
   const root = await mkdtemp(resolve(".docs-sdk/workbench-schema-"))
   const directory = join(root, "content/pages/guide")
   const template = join(root, "content/templates")
   await mkdir(directory, { recursive: true })
   await mkdir(template, { recursive: true })
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
-  await writeFile(join(template, "topic.template.json"), JSON.stringify({ id: "topic", sections: [
-    { id: "lead", field: "summary", required: true }, { id: "footer", markdown: "Footer" },
-  ] }))
+  await writeFile(
+    join(template, "topic.template.json"),
+    JSON.stringify({
+      id: "topic",
+      sections: [
+        { id: "lead", field: "summary", required: true },
+        { id: "footer", markdown: "Footer" },
+      ],
+    }),
+  )
   const file = join(directory, "topic.doc.json")
-  await writeFile(file, JSON.stringify({ kind: "template", template: "topic", title: "Authored topic", data: { summary: "Original" } }))
-  await writeFile(join(root, "docs.config.ts"), `export default { collections: [{ id: "auto",
+  await writeFile(
+    file,
+    JSON.stringify({
+      kind: "template",
+      template: "topic",
+      title: "Authored topic",
+      data: { summary: "Original" },
+    }),
+  )
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `export default { collections: [{ id: "auto",
     from: () => [{ id: "news", title: "Generated news", data: {} }], template: {
-      id: "article", source: "docs.config.ts", sections: [{ id: "body", build: () => ({ markdown: "News item" }) }] } }] }`)
+      id: "article", source: "docs.config.ts", sections: [{ id: "body", build: () => ({ markdown: "News item" }) }] } }] }`,
+  )
   const server = await serveDev(root, { port: 0, workbench: true, log() {} })
   try {
     await page.goto(new URL("/__docs/workbench", server.url).href)
     const documents = page.getByRole("navigation", { name: "Documents" })
     await expect(documents.locator('[aria-current="page"]')).toBeEnabled()
     const topic = documents.getByRole("button", { name: /Authored topic/ })
-    if (!(await topic.isVisible())) await documents.locator("summary").filter({ hasText: /^guide$/ }).click()
+    if (!(await topic.isVisible()))
+      await documents
+        .locator("summary")
+        .filter({ hasText: /^guide$/ })
+        .click()
     await topic.press("Enter")
     await page.getByLabel("summary", { exact: true }).fill("Edited from the schema form")
     await page.getByRole("button", { name: "Move footer earlier" }).click()
@@ -73,15 +106,24 @@ test("Workbench edits typed template fields, reorders sections and scaffolds a g
     expect(edited.data.summary).toBe("Edited from the schema form")
     expect(edited.sectionOrder).toEqual(["footer", "lead"])
     const generated = documents.getByRole("button", { name: /Generated news/ })
-    if (!(await generated.isVisible())) await documents.locator("summary").filter({ hasText: /^auto$/ }).click()
+    if (!(await generated.isVisible()))
+      await documents
+        .locator("summary")
+        .filter({ hasText: /^auto$/ })
+        .click()
     await generated.press("Enter")
     await expect(generated).toHaveAttribute("aria-current", "page")
     await page.getByRole("button", { name: "Preview changes" }).click()
     await expect(page.getByRole("status")).toHaveText("Preview ready.")
     await page.getByRole("button", { name: "Save reviewed changes" }).click()
     await expect(page.getByRole("status")).toContainText("Saved")
-    const overlay = JSON.parse(await readFile(join(root, "content/pages/auto/news.doc.json"), "utf8"))
+    const overlay = JSON.parse(
+      await readFile(join(root, "content/pages/auto/news.doc.json"), "utf8"),
+    )
     expect(overlay.kind).toBe("overlay")
     expect(overlay.upstreamRevision).toMatch(/^[0-9a-f]{64}$/)
-  } finally { await server.close(); await rm(root, { recursive: true, force: true }) }
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
 })

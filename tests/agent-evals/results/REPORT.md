@@ -6,32 +6,32 @@ The experiment contains **39 real Codex sessions**. Thirty are the primary compa
 
 ## Primary trial and repeats
 
-| Observation | A · public types and CLI | B · plus official guides | C · plus official guides and Skill |
-| --- | ---: | ---: | ---: |
-| Completed task within the primary budget | 9/10 | 6/10 | 9/10 |
-| Sessions timed out | 0 | 3 | 1 |
-| Primary first build succeeded / observed | 7/10 | 6/7 | 9/10 |
-| Completed task using one independent repeat for each timeout | 9/10 | 9/10 | 10/10 |
-| First build succeeded in that comparison | 7/10 | 9/10 | 9/10 |
-| Retained named SDK runtime imports verified | 5/5 | 11/11 | 9/9 |
-| Strict TypeScript check passed / jobs that produced TypeScript | 4/5 | 6/6 | 6/6 |
-| Jobs with an implemented, demonstrably nonexistent API | 1/10 | 0/10 | 0/10 |
-| Simple jobs introducing a Template, Collection, Extension or Source | 0/7 | 0/7 | 0/7 |
+| Observation                                                         | A · public types and CLI | B · plus official guides | C · plus official guides and Skill |
+| ------------------------------------------------------------------- | -----------------------: | -----------------------: | ---------------------------------: |
+| Completed task within the primary budget                            |                     9/10 |                     6/10 |                               9/10 |
+| Sessions timed out                                                  |                        0 |                        3 |                                  1 |
+| Primary first build succeeded / observed                            |                     7/10 |                      6/7 |                               9/10 |
+| Completed task using one independent repeat for each timeout        |                     9/10 |                     9/10 |                              10/10 |
+| First build succeeded in that comparison                            |                     7/10 |                     9/10 |                               9/10 |
+| Retained named SDK runtime imports verified                         |                      5/5 |                    11/11 |                                9/9 |
+| Strict TypeScript check passed / jobs that produced TypeScript      |                      4/5 |                      6/6 |                                6/6 |
+| Jobs with an implemented, demonstrably nonexistent API              |                     1/10 |                     0/10 |                               0/10 |
+| Simple jobs introducing a Template, Collection, Extension or Source |                      0/7 |                      0/7 |                                0/7 |
 
 B's editions, theme and extension sessions emitted a turn start and then no work before timeout. C's Markdown session produced valid files and a passing first build but never completed its turn within the budget. Each repeat used the original configuration. Retrying the timeouts gives ten completed model turns per condition. All initial outcomes remain in the evidence. The repair task deliberately started with a broken link. Reproducing that failure counts as an unsuccessful first build in every arm. A's 0.2.0 build reported a source change and succeeded on retry.
 
-| Task | A | B | C |
-| --- | --- | --- | --- |
-| Initialize a new Site | Pass | Pass | Pass |
-| Integrate with an existing app | Missing dependency | Missing dependency | Pass |
-| Add and link a Markdown page | Pass | Pass | Pass on repeat |
-| Publish two locale/version editions | Pass | Pass on repeat | Pass |
-| Change the accent color | Pass after two wrong fields | Pass on repeat | Pass |
-| Generate pages from an external record set | Pass build, fails strict types | Pass | Pass |
-| Register and call a read-only extension | Pass | Pass on repeat | Pass |
-| Migrate a Fumadocs page and legacy URL | Pass | Pass | Pass |
-| Repair a broken link | Pass | Pass | Pass |
-| Maintain a site on 0.2.0 | Pass | Pass | Pass |
+| Task                                       | A                              | B                  | C              |
+| ------------------------------------------ | ------------------------------ | ------------------ | -------------- |
+| Initialize a new Site                      | Pass                           | Pass               | Pass           |
+| Integrate with an existing app             | Missing dependency             | Missing dependency | Pass           |
+| Add and link a Markdown page               | Pass                           | Pass               | Pass on repeat |
+| Publish two locale/version editions        | Pass                           | Pass on repeat     | Pass           |
+| Change the accent color                    | Pass after two wrong fields    | Pass on repeat     | Pass           |
+| Generate pages from an external record set | Pass build, fails strict types | Pass               | Pass           |
+| Register and call a read-only extension    | Pass                           | Pass on repeat     | Pass           |
+| Migrate a Fumadocs page and legacy URL     | Pass                           | Pass               | Pass           |
+| Repair a broken link                       | Pass                           | Pass               | Pass           |
+| Maintain a site on 0.2.0                   | Pass                           | Pass               | Pass           |
 
 The API-hallucination measure is a manual review of implementation attempts in the traces. A tried `site.theme.tokens.light` and `site.theme.tokens.accent`; the compiler rejected both before the agent found `colors.accent`. Help probes, fetching a missing file, omitting an operation permission flag and reproducing a reported bug were excluded. Successful imports validate named runtime exports. The independent typecheck also inspects each retained TypeScript implementation. A's catalog read through Node's filesystem without the Node declarations its project needed. Its publication passed the catalog and second-record tests but its strict consumer typecheck failed.
 
@@ -41,12 +41,12 @@ The source task illustrates an implementation tradeoff the simple-task metric mi
 
 Totals below compare ten observed, finished turns in each arm, using the repeats for interrupted cases. Cached input is part of input. A provider usage record was unavailable for interrupted sessions, so these totals cannot estimate the cost of all primary attempts plus retries.
 
-| Tokens | A | B | C |
-| --- | ---: | ---: | ---: |
-| Input including cache | 4,001,145 | 2,613,157 | 3,560,468 |
-| Cached input | 3,688,192 | 2,314,112 | 3,217,408 |
-| Output | 9,230 | 7,452 | 9,322 |
-| Median uncached input per finished task | 28,835.5 | 31,443 | 34,875.5 |
+| Tokens                                  |         A |         B |         C |
+| --------------------------------------- | --------: | --------: | --------: |
+| Input including cache                   | 4,001,145 | 2,613,157 | 3,560,468 |
+| Cached input                            | 3,688,192 | 2,314,112 | 3,217,408 |
+| Output                                  |     9,230 |     7,452 |     9,322 |
+| Median uncached input per finished task |  28,835.5 |    31,443 |  34,875.5 |
 
 C used more input and output than B in this sample. One finished observation per task and condition cannot estimate general savings or establish a stable completion-rate advantage. Jobs ran concurrently on a shared workstation. The evidence records exact token usage separately from elapsed time.
 

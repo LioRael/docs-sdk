@@ -8,5 +8,10 @@ export interface CalloutProps {
 }
 
 export function Callout(props: CalloutProps) {
-  return <aside class="callout"><strong>{props.title}</strong><div>{props.children}</div></aside>
+  return (
+    <aside class="callout">
+      <strong>{props.title}</strong>
+      <div>{props.children}</div>
+    </aside>
+  )
 }

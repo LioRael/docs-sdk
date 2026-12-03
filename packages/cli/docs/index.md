@@ -29,6 +29,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Customize the reading experience](./site/appearance.md)
 - [Help readers find an answer](./site/search.md)
 - [Access control](./site/access.md)
+- [Metadata and social previews](./site/metadata.md)
 - [Deploy a site](./site/deploy.md)
 
 ## Docs Framework
@@ -51,6 +52,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 ## Reference
 
 - [Public API](./reference/api.md)
+- [Metadata API](./reference/metadata-api.md)
 - [Configuration](./reference/configuration.md)
 - [Command line](./reference/cli.md)
 - [Content syntax](./reference/syntax.md)
@@ -59,6 +61,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Migrate an existing manual](./reference/migration.md)
 - [Site configuration](./reference/api/site-config.md)
 - [Sources and authoring](./reference/api/core-authoring.md)
+- [Metadata resolution](./reference/api/metadata.md)
 - [Context and bindings](./reference/api/core-context.md)
 - [Extensions](./reference/api/core-extensions.md)
 - [Portable Reader](./reference/api/reader.md)

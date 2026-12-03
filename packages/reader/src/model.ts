@@ -25,7 +25,14 @@ export interface Provenance {
  */
 export interface ProjectionLoss {
   target: "web" | "markdown"
-  kind: "raw-html" | "interactive-example" | "mdx-component" | "custom-block" | "custom-mark" | "media-player" | "native-view"
+  kind:
+    | "raw-html"
+    | "interactive-example"
+    | "mdx-component"
+    | "custom-block"
+    | "custom-mark"
+    | "media-player"
+    | "native-view"
   severity: "warning" | "info"
   source: string
   line?: number
@@ -33,13 +40,16 @@ export interface ProjectionLoss {
 }
 
 /** The authored Markdown heading count and the zero-based positions of rendered anchors in that sequence. */
-export interface MarkdownHeadingIndexes { count: number; indexes: number[] }
+export interface MarkdownHeadingIndexes {
+  count: number
+  indexes: number[]
+}
 
 const docsErrorBrand = Symbol.for("@docs-sdk-dev/core/DocsError")
 
 /** Project modules loaded in a separate module namespace can use another copy of this class. */
 export function isDocsError(value: unknown): value is DocsError {
-  return value instanceof DocsError || value instanceof Error && docsErrorBrand in value
+  return value instanceof DocsError || (value instanceof Error && docsErrorBrand in value)
 }
 
 export interface DiagnosticFix {
@@ -54,13 +64,28 @@ export interface DiagnosticFix {
 export class DocsError extends Error {
   readonly [docsErrorBrand] = true
   readonly severity = "error" as const
-  constructor(readonly code: string, message: string, readonly location: {
-    source?: string; section?: string; field?: string; document?: string; line?: number
-  } = {}, readonly fixes?: readonly DiagnosticFix[]) {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly location: {
+      source?: string
+      section?: string
+      field?: string
+      document?: string
+      line?: number
+    } = {},
+    readonly fixes?: readonly DiagnosticFix[],
+  ) {
     super(message)
   }
 
   diagnostic() {
-    return { code: this.code, severity: this.severity, message: this.message, ...this.location, ...(this.fixes?.length && { fixes: this.fixes }) }
+    return {
+      code: this.code,
+      severity: this.severity,
+      message: this.message,
+      ...this.location,
+      ...(this.fixes?.length && { fixes: this.fixes }),
+    }
   }
 }

@@ -125,14 +125,14 @@ Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test 
 
 An island first publishes its portable content. **Preload** sends browser hints for the published JS and CSS. **Prepare** imports the module when the activation path needs it. **Activate** mounts the instance or hydrates a compatible server preview. The example above downloads on pointer, keyboard or touch intent and evaluates when you open it.
 
-| `preload` | When the browser receives hints |
-| --- | --- |
-| `auto` | Follows the activation pattern. Visible islands warm near the viewport, idle islands warm in idle time, and interactive or manual islands warm on intent. |
-| `eager` | Starts at the earliest point the host can supply the published resources. |
-| `near-viewport` | Watches ahead of the visible activation threshold. |
-| `idle` | Uses browser idle time where available. |
-| `intent` | Starts on pointer entry, focus or touch. |
-| `none` | Loads through the normal activation path only. |
+| `preload`       | When the browser receives hints                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`          | Follows the activation pattern. Visible islands warm near the viewport, idle islands warm in idle time, and interactive or manual islands warm on intent. |
+| `eager`         | Starts at the earliest point the host can supply the published resources.                                                                                 |
+| `near-viewport` | Watches ahead of the visible activation threshold.                                                                                                        |
+| `idle`          | Uses browser idle time where available.                                                                                                                   |
+| `intent`        | Starts on pointer entry, focus or touch.                                                                                                                  |
+| `none`          | Loads through the normal activation path only.                                                                                                            |
 
 Set `preload` on `defineComponent`, `defineExample`, or an individual example variant. A group policy supplies the default for its variants. Start with `auto` and use `eager` for a small, measured first-screen interaction. Static and never-activated components keep their portable output. A browser can skip speculation when data saving or a slow connection is detected. Activation still works.
 

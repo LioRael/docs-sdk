@@ -1,37 +1,77 @@
 import { createComponent, createMemo, onCleanup, For } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from "@ui-sdk/solid/command"
-import { groupSectionSearchResults, sectionSearchLabel, sectionSearchMessage, sectionSearchResults,
-  type SectionSearchHit, type SectionSearchOptions, type SectionSearchResult, type SectionSearchSlots } from "@docs-sdk-dev/web/search-behavior"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/solid/command"
+import {
+  groupSectionSearchResults,
+  sectionSearchLabel,
+  sectionSearchMessage,
+  sectionSearchResults,
+  type SectionSearchHit,
+  type SectionSearchOptions,
+  type SectionSearchResult,
+  type SectionSearchSlots,
+} from "@docs-sdk-dev/web/search-behavior"
 
 import { createSearchBehavior } from "./search-behavior.js"
 
-export type SectionSearchProps = SectionSearchOptions & SectionSearchSlots<JSX.Element, () => string>
+export type SectionSearchProps = SectionSearchOptions &
+  SectionSearchSlots<JSX.Element, () => string>
 
 export function SectionSearch(props: SectionSearchProps) {
   const behavior = createSearchBehavior<SectionSearchHit>({
     initialQuery: props.initialQuery,
     search: (text, { signal }) => props.search(text, signal),
-    select: hit => props.navigate(hit.route),
+    select: (hit) => props.navigate(hit.route),
   })
   const { query, text, results, status } = behavior
-  const groups = createMemo(() => groupSectionSearchResults(sectionSearchResults(results()), props.groupLabel))
+  const groups = createMemo(() =>
+    groupSectionSearchResults(sectionSearchResults(results()), props.groupLabel),
+  )
   onCleanup(behavior.destroy)
 
-  const items = (results: readonly SectionSearchResult[]) => For({ each: results, children(result) {
-    return createComponent(CommandItem, { value: result.value, label: result.label, onSelect: () => behavior.select(result.hit),
-      get children() { return props.renderResult ? props.renderResult(result.hit, result, text) : result.label } })
-  } })
+  const items = (results: readonly SectionSearchResult[]) =>
+    For({
+      each: results,
+      children(result) {
+        return createComponent(CommandItem, {
+          value: result.value,
+          label: result.label,
+          onSelect: () => behavior.select(result.hit),
+          get children() {
+            return props.renderResult ? props.renderResult(result.hit, result, text) : result.label
+          },
+        })
+      },
+    })
   return createComponent(Command, {
     filter: false,
-    get status() { const state = status(); return state === "loading" || state === "error" ? state : "idle" },
-    get query() { return text() },
+    get status() {
+      const state = status()
+      return state === "loading" || state === "error" ? state : "idle"
+    },
+    get query() {
+      return text()
+    },
     onQueryChange: query,
     get children() {
       const input = createComponent(CommandInput, {
-        get id() { return props.inputId },
-        get "aria-label"() { return props.label ?? sectionSearchLabel },
-        get placeholder() { return props.placeholder ?? props.label ?? sectionSearchLabel },
+        get id() {
+          return props.inputId
+        },
+        get "aria-label"() {
+          return props.label ?? sectionSearchLabel
+        },
+        get placeholder() {
+          return props.placeholder ?? props.label ?? sectionSearchLabel
+        },
         ref: props.inputRef,
       })
       return [
@@ -40,14 +80,27 @@ export function SectionSearch(props: SectionSearchProps) {
           class: props.emptyClass,
           children: () => sectionSearchMessage(status(), text(), props),
         }),
-        createComponent(CommandList, { class: props.listClass, get children() {
-          return For({ get each() { return groups() }, children(group) {
-            if (!group.label) return items(group.results)
-            return createComponent(CommandGroup, {
-              get children() { return [createComponent(CommandGroupLabel, { children: group.label }), items(group.results)] },
+        createComponent(CommandList, {
+          class: props.listClass,
+          get children() {
+            return For({
+              get each() {
+                return groups()
+              },
+              children(group) {
+                if (!group.label) return items(group.results)
+                return createComponent(CommandGroup, {
+                  get children() {
+                    return [
+                      createComponent(CommandGroupLabel, { children: group.label }),
+                      items(group.results),
+                    ]
+                  },
+                })
+              },
             })
-          } })
-        } }),
+          },
+        }),
         props.renderFooter?.(text, () => void query(text())),
       ]
     },

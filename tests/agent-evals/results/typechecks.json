@@ -2,153 +2,119 @@
   {
     "batch": "docs-skill-eval-a",
     "case": "extension-A",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-a",
     "case": "migration-A",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-a",
     "case": "new-site-A",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-a",
     "case": "source-A",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 2,
     "diagnostics": "docs.config.ts(1,26): error TS2591: Cannot find name 'node:fs/promises'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\n"
   },
   {
     "batch": "docs-skill-eval-a",
     "case": "theme-A",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "editions-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "extension-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "migration-B",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "migration-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "new-site-B",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "new-site-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "source-B",
-    "files": [
-      "content/collections/catalog.collection.ts"
-    ],
+    "files": ["content/collections/catalog.collection.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "source-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-final",
     "case": "theme-C",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-timeout-b",
     "case": "editions-B",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-timeout-b",
     "case": "theme-B",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   },
   {
     "batch": "docs-skill-eval-extension-repeat",
     "case": "extension-B",
-    "files": [
-      "docs.config.ts"
-    ],
+    "files": ["docs.config.ts"],
     "exit": 0,
     "diagnostics": ""
   }

@@ -10,31 +10,46 @@ import { promisify } from "node:util"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createPageAssemblyCache } from "../packages/node/src/project.ts"
 
-test("an authorized pinned HTTP source shares extraction across generations, invalidates both consumers and cancels an unpublished candidate", async t => {
+test("an authorized pinned HTTP source shares extraction across generations, invalidates both consumers and cancels an unpublished candidate", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-source-access-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "content/pages/guide/start.md"), "# Start\n")
   await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
-  let payload = "first", requests = 0
+  let payload = "first",
+    requests = 0
   let hold: (() => void) | undefined
   const server = createServer((_request, response) => {
     requests++
-    if (hold) { hold(); return }
+    if (hold) {
+      hold()
+      return
+    }
     response.end(JSON.stringify(payload))
   }).listen(0, "127.0.0.1")
   await once(server, "listening")
-  t.after(() => { server.closeAllConnections(); server.close() })
+  t.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
   const address = server.address()
   assert.ok(address && typeof address === "object")
   const spec = { kind: "http-json", url: "http://127.0.0.1:" + address.port + "/data" }
-  const settings = (external: string[], timeoutMs?: number) => writeFile(join(root, "docs.sources.json"), JSON.stringify({
-    schemaVersion: 1, sources: { articles: spec }, access: { authority: "project-reader", external, timeoutMs },
-  }))
+  const settings = (external: string[], timeoutMs?: number) =>
+    writeFile(
+      join(root, "docs.sources.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        sources: { articles: spec },
+        access: { authority: "project-reader", external, timeoutMs },
+      }),
+    )
   await settings(["articles"])
   const log = join(root, ".counts.log")
-  await writeFile(join(root, "docs.config.ts"), `
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
     import { appendFileSync } from "node:fs"
     import { defineCollection, defineSource } from "@docs-sdk-dev/core/authoring"
     const log = (event) => appendFileSync(${JSON.stringify(log)}, event + "\\n")
@@ -56,14 +71,26 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
       }, extract: row => row.value,
     })
     export default { sources: [provider], collections: ["summary", "copy"].map(id => defineCollection({ id, from: summaries })) }
-  `)
+  `,
+  )
   const run = promisify(execFile)
-  const cli = (...args: string[]) => run(process.execPath, [resolve("packages/cli/dist/cli.js"), ...args], { cwd: root })
+  const cli = (...args: string[]) =>
+    run(process.execPath, [resolve("packages/cli/dist/cli.js"), ...args], { cwd: root })
   await cli("sources", "sync", "articles")
-  const providers = new Map(), assemblies = createPageAssemblyCache()
-  const build = (authority = "tenant-a", signal?: AbortSignal) => buildSite(root, undefined, providers, assemblies, {}, {
-    sourceAccess: { authority, external: ["articles"] }, signal,
-  })
+  const providers = new Map(),
+    assemblies = createPageAssemblyCache()
+  const build = (authority = "tenant-a", signal?: AbortSignal) =>
+    buildSite(
+      root,
+      undefined,
+      providers,
+      assemblies,
+      {},
+      {
+        sourceAccess: { authority, external: ["articles"] },
+        signal,
+      },
+    )
   const counts = async () => (await readFile(log, "utf8")).trim().split("\n")
   const first = await build()
   await build()
@@ -77,9 +104,19 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
   assert.deepEqual((await counts()).slice(4), ["provider", "source"])
   const current = () => readFile(join(root, second.directory, "artifacts.json"), "utf8")
   const previous = await current()
-  await assert.rejects(buildSite(root, undefined, providers, assemblies, {}, {
-    sourceAccess: { authority: "tenant-b", external: [] },
-  }), { code: "DOCS_SOURCE_PERMISSION" })
+  await assert.rejects(
+    buildSite(
+      root,
+      undefined,
+      providers,
+      assemblies,
+      {},
+      {
+        sourceAccess: { authority: "tenant-b", external: [] },
+      },
+    ),
+    { code: "DOCS_SOURCE_PERMISSION" },
+  )
   assert.equal(await current(), previous)
   payload = "fail"
   await cli("sources", "sync", "articles")
@@ -90,20 +127,37 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
   payload = "slow"
   await cli("sources", "sync", "articles")
   await settings(["articles"], 150)
-  await assert.rejects(cli("build"), (error: any) => JSON.parse(error.stderr.trim().split("\n").at(-1)).diagnostics[0].code === "DOCS_SOURCE_CANCELLED")
+  await assert.rejects(
+    cli("build"),
+    (error: any) =>
+      JSON.parse(error.stderr.trim().split("\n").at(-1)).diagnostics[0].code ===
+      "DOCS_SOURCE_CANCELLED",
+  )
   assert.equal(await current(), previous)
   assert.ok((await counts()).includes("cancelled"))
   await settings([])
-  await assert.rejects(cli("sources", "sync", "articles"), (error: any) => error.stderr.includes("DOCS_SOURCE_PERMISSION"))
-  await assert.rejects(cli("sources", "inspect"), (error: any) => error.stderr.includes("DOCS_SOURCE_PERMISSION"))
+  await assert.rejects(cli("sources", "sync", "articles"), (error: any) =>
+    error.stderr.includes("DOCS_SOURCE_PERMISSION"),
+  )
+  await assert.rejects(cli("sources", "inspect"), (error: any) =>
+    error.stderr.includes("DOCS_SOURCE_PERMISSION"),
+  )
   assert.equal(requests, 4)
   await settings(["articles"])
   const lockfile = join(root, "articles.http-lock.json")
   const pinned = await readFile(lockfile, "utf8")
-  const waiting = new Promise<void>(resolve => { hold = resolve })
-  const task = spawn(process.execPath, [resolve("packages/cli/dist/cli.js"), "sources", "sync", "articles"], { cwd: root })
+  const waiting = new Promise<void>((resolve) => {
+    hold = resolve
+  })
+  const task = spawn(
+    process.execPath,
+    [resolve("packages/cli/dist/cli.js"), "sources", "sync", "articles"],
+    { cwd: root },
+  )
   let errors = ""
-  task.stderr.on("data", chunk => { errors += chunk })
+  task.stderr.on("data", (chunk) => {
+    errors += chunk
+  })
   const done = once(task, "close")
   await waiting
   task.kill("SIGINT")
@@ -114,6 +168,9 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
   payload = "recovered"
   await cli("sources", "sync", "articles")
   const inspected = JSON.parse((await cli("sources", "inspect")).stdout)
-  assert.equal(inspected.sources.find((row: any) => row.adapter === "summaries").reads[0].revision, JSON.parse(await readFile(lockfile, "utf8")).sha256)
+  assert.equal(
+    inspected.sources.find((row: any) => row.adapter === "summaries").reads[0].revision,
+    JSON.parse(await readFile(lockfile, "utf8")).sha256,
+  )
   assert.equal(requests, 6)
 })

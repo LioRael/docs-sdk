@@ -10,13 +10,13 @@ Both variants served the same published Getting started page from the main-based
 
 The test sent ControlOrMeta+K and immediately typed `filter components by framework` with 4 ms between characters. It did not wait for the input locator before typing. Each variant ran three times, with order reversed in the second pair.
 
-| Metric | Main baseline | Optimized |
-| --- | ---: | ---: |
-| Initial JS, decoded | 307,506 B | 245,255 B |
-| Initial JS, gzip transfer | 111,155 B | 93,084 B |
-| Shortcut to first input event, median | 95 ms | 41 ms |
-| Shortcut to first visible result, median | 2,119 ms | 1,567 ms |
-| Complete 30-character input and expected first result | 3/3 | 3/3 |
+| Metric                                                | Main baseline | Optimized |
+| ----------------------------------------------------- | ------------: | --------: |
+| Initial JS, decoded                                   |     307,506 B | 245,255 B |
+| Initial JS, gzip transfer                             |     111,155 B |  93,084 B |
+| Shortcut to first input event, median                 |         95 ms |     41 ms |
+| Shortcut to first visible result, median              |      2,119 ms |  1,567 ms |
+| Complete 30-character input and expected first result |           3/3 |       3/3 |
 
 First-result samples in pair order were 2,181, 2,083 and 2,119 ms for the baseline and 1,557, 1,569 and 1,567 ms for the candidate. Both showed **List components › Parameters** first. The initial byte counts include all scripts loaded by initial network idle. The first-result timings include keyboard automation and the visible-result check. The benchmark measures one desktop query and one throttle profile.
 

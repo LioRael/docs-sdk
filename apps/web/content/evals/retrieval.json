@@ -34,6 +34,22 @@
         "section": "section:agent/validation#body",
         "source": "content/pages/agent/validation.md"
       }
+    },
+    {
+      "id": "enable-extension",
+      "question": "Where do I enable an extension from a third-party npm package?",
+      "expect": {
+        "section": "section:framework/extensions#body",
+        "source": "content/pages/framework/extensions.md"
+      }
+    },
+    {
+      "id": "compose-extension",
+      "question": "How do I include a package-provided document in a local view?",
+      "expect": {
+        "section": "section:framework/extensions#body",
+        "source": "content/pages/framework/extensions.md"
+      }
     }
   ]
 }

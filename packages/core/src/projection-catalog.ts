@@ -1,1 +1,5 @@
-export { type PublicationProjection, type PublicationProjectionCatalog, createPublicationProjectionCatalog } from "@docs-sdk-dev/reader"
+export {
+  type PublicationProjection,
+  type PublicationProjectionCatalog,
+  createPublicationProjectionCatalog,
+} from "@docs-sdk-dev/reader"

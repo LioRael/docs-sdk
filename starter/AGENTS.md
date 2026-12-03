@@ -1,6 +1,6 @@
 # Working on the documentation
 
-Edit Markdown or MDX in `content/pages`. Generated references cite the source to edit. The optional `docs.config.ts` defines collections, site settings, redirects and contracts.
+Edit pages in `content/pages`. Generated references cite the source to edit. This source workspace's `docs.config.ts` wires the shared reference example to the captured file reader. Use the existing project settings for site-wide changes.
 
 Use `bun run docs dev` for a preview. Use `bun run docs context <question>` for edition-specific knowledge and `bun run docs check --changed` to validate edits. Run `bun run docs build` to generate the site.
 

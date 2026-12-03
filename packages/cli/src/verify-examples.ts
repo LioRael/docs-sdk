@@ -3,22 +3,36 @@ import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/reader"
-import { capture, digest, loadProject, project, snapshotSourceMap } from "@docs-sdk-dev/node/internal/project"
+import {
+  capture,
+  digest,
+  loadProject,
+  project,
+  snapshotSourceMap,
+} from "@docs-sdk-dev/node/internal/project"
 import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publications"
 import { verifyExample } from "./verify-example.js"
 
-const validator = { id: "docs-sdk/verify-examples", version: createRequire(import.meta.url)("../package.json").version as string }
+const validator = {
+  id: "docs-sdk/verify-examples",
+  version: createRequire(import.meta.url)("../package.json").version as string,
+}
 const kinds = ["types", "build", "render"] as const
 
 async function currentPublication(root: string, snapshot: string) {
-  const target = await readlink(resolve(root, "dist/site")).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error
-    return ""
-  })
+  const target = await readlink(resolve(root, "dist/site")).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error
+      return ""
+    },
+  )
   const revision = /^revisions\/([0-9a-f]{64})$/.exec(target)?.[1]
-  const record = revision && await publicationRecord(root, revision)
+  const record = revision && (await publicationRecord(root, revision))
   if (!record || record.revision !== snapshot)
-    throw new DocsError("DOCS_EXAMPLE_PUBLICATION_STALE", "Run docs build to create a current publication before verifying rendered examples.")
+    throw new DocsError(
+      "DOCS_EXAMPLE_PUBLICATION_STALE",
+      "Run docs build to create a current publication before verifying rendered examples.",
+    )
   await verifyLocalPublication(resolve(root, "dist", target), record.inventoryRevision)
   return record.buildRevision
 }
@@ -26,59 +40,127 @@ async function currentPublication(root: string, snapshot: string) {
 /** Project configuration and all example tooling are invoked only after explicit CLI consent. */
 export async function verifyExamples(root: string, args: string[], signal?: AbortSignal) {
   if (!args.includes("--allow-execute"))
-    throw new DocsError("DOCS_EXAMPLE_PERMISSION", "Verifying trusted project examples requires --allow-execute.")
+    throw new DocsError(
+      "DOCS_EXAMPLE_PERMISSION",
+      "Verifying trusted project examples requires --allow-execute.",
+    )
   const flags = [...args]
   flags.splice(flags.indexOf("--allow-execute"), 1)
-  if (flags.length && (flags.length !== 2 || flags[0] !== "--example" || !flags[1] || flags[1].startsWith("--")))
-    throw new DocsError("DOCS_OPERATION_INPUT", "Expected docs verify-examples [--example <id>] --allow-execute.")
+  if (
+    flags.length &&
+    (flags.length !== 2 || flags[0] !== "--example" || !flags[1] || flags[1].startsWith("--"))
+  )
+    throw new DocsError(
+      "DOCS_OPERATION_INPUT",
+      "Expected docs verify-examples [--example <id>] --allow-execute.",
+    )
   signal?.throwIfAborted()
   const id = flags[1]
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot, undefined, undefined, false, {signal})
-  const candidates = new Map<string, {module: ExampleModule; route?: string}>()
+  const definition = await loadProject(root, snapshot, undefined, undefined, false, { signal })
+  const candidates = new Map<string, { module: ExampleModule; route?: string }>()
   function register(asset: ExampleAsset, route?: string) {
     if (id && asset.id !== id) return
     for (const variant of asset.variants ?? [asset]) {
-      if (!kinds.some(kind => variant.verify?.[kind])) continue
+      if (!kinds.some((kind) => variant.verify?.[kind])) continue
       const context = variant.context ?? {}
       const key = canonicalJson([asset.id, context])
-      const module = {...variant, id: asset.id, context}
+      const module = { ...variant, id: asset.id, context }
       const previous = candidates.get(key)
-      if (previous && (previous.module.source !== module.source || previous.module.export !== module.export
-        || previous.module.framework !== module.framework || canonicalJson(previous.module.verify) !== canonicalJson(module.verify)))
-        throw new DocsError("DOCS_EXAMPLE_AMBIGUOUS", "Conflicting verification declarations for " + key)
-      const selected = asset.variants && resolveContext(asset.variants, {
-        ...asset.projectionContext, ...context, ...asset.contextScope?.values,
-      })
+      if (
+        previous &&
+        (previous.module.source !== module.source ||
+          previous.module.export !== module.export ||
+          previous.module.framework !== module.framework ||
+          canonicalJson(previous.module.verify) !== canonicalJson(module.verify))
+      )
+        throw new DocsError(
+          "DOCS_EXAMPLE_AMBIGUOUS",
+          "Conflicting verification declarations for " + key,
+        )
+      const selected =
+        asset.variants &&
+        resolveContext(asset.variants, {
+          ...asset.projectionContext,
+          ...context,
+          ...asset.contextScope?.values,
+        })
       const compatible = !selected || (selected.status === "exact" && selected.value === variant)
-      if (!previous) candidates.set(key, {module, route: compatible ? route : undefined})
+      if (!previous) candidates.set(key, { module, route: compatible ? route : undefined })
       else if (compatible && route && !previous.route) previous.route = route
     }
   }
   for (const asset of definition.examples ?? []) register(asset.example)
   const documents = await project(snapshot, definition).compile()
-  for (const doc of documents) for (const section of doc.sections) for (const artifact of section.artifacts) {
-    if (artifact.example) register(artifact.example, doc.route)
-    for (const embedded of artifact.embeddedExamples ?? []) register(embedded, doc.route)
-  }
+  for (const doc of documents)
+    for (const section of doc.sections)
+      for (const artifact of section.artifacts) {
+        if (artifact.example) register(artifact.example, doc.route)
+        for (const embedded of artifact.embeddedExamples ?? []) register(embedded, doc.route)
+      }
   if (id && candidates.size === 0)
-    throw new DocsError("DOCS_EXAMPLE_UNVERIFIED", "No declared verification checks for example " + id, {source:id})
-  const requiresPublication = [...candidates.values()].some(({module}) => module.verify?.render)
-  const publication = requiresPublication ? await currentPublication(root, snapshot.revision) : undefined
+    throw new DocsError(
+      "DOCS_EXAMPLE_UNVERIFIED",
+      "No declared verification checks for example " + id,
+      { source: id },
+    )
+  const requiresPublication = [...candidates.values()].some(({ module }) => module.verify?.render)
+  const publication = requiresPublication
+    ? await currentPublication(root, snapshot.revision)
+    : undefined
   const examples = []
-  for (const {module,route} of candidates.values()) {
+  for (const { module, route } of candidates.values()) {
     signal?.throwIfAborted()
-    const checks = kinds.filter(kind => module.verify?.[kind])
-    const result = await verifyExample(root, module, {allowProjectCode:true, checks, route, context:module.context, signal})
-    examples.push({id:module.id, context:module.context ?? {}, source:module.source, export:module.export ?? "default",
-      framework:module.framework ?? "solid", verify:module.verify, ...result, environmentDigest:digest(canonicalJson(result.environment))})
+    const checks = kinds.filter((kind) => module.verify?.[kind])
+    const result = await verifyExample(root, module, {
+      allowProjectCode: true,
+      checks,
+      route,
+      context: module.context,
+      signal,
+    })
+    examples.push({
+      id: module.id,
+      context: module.context ?? {},
+      source: module.source,
+      export: module.export ?? "default",
+      framework: module.framework ?? "solid",
+      verify: module.verify,
+      ...result,
+      environmentDigest: digest(canonicalJson(result.environment)),
+    })
   }
-  if ((await capture(root)).revision !== snapshot.revision || (publication && publication !== await currentPublication(root, snapshot.revision)))
-    throw new DocsError("DOCS_EXAMPLE_INPUT_CHANGED", "Example inputs changed during verification. Rebuild and retry.")
-  const software = {node:process.versions.node}
-  const environmentDigest = digest(canonicalJson({platform:process.platform, arch:process.arch, software, environments:examples.map(item => item.environmentDigest)}))
-  const status = examples.length === 0 ? "not-requested"
-    : examples.some(item => item.checks.some(check => check.status !== "passed")) ? "fail" : "pass"
-  return {schemaVersion:1, status,
-    snapshotRevision:snapshot.revision, inputs:snapshotSourceMap(snapshot), validator, software, environmentDigest, examples}
+  if (
+    (await capture(root)).revision !== snapshot.revision ||
+    (publication && publication !== (await currentPublication(root, snapshot.revision)))
+  )
+    throw new DocsError(
+      "DOCS_EXAMPLE_INPUT_CHANGED",
+      "Example inputs changed during verification. Rebuild and retry.",
+    )
+  const software = { node: process.versions.node }
+  const environmentDigest = digest(
+    canonicalJson({
+      platform: process.platform,
+      arch: process.arch,
+      software,
+      environments: examples.map((item) => item.environmentDigest),
+    }),
+  )
+  const status =
+    examples.length === 0
+      ? "not-requested"
+      : examples.some((item) => item.checks.some((check) => check.status !== "passed"))
+        ? "fail"
+        : "pass"
+  return {
+    schemaVersion: 1,
+    status,
+    snapshotRevision: snapshot.revision,
+    inputs: snapshotSourceMap(snapshot),
+    validator,
+    software,
+    environmentDigest,
+    examples,
+  }
 }

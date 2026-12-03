@@ -22,31 +22,65 @@ test("frontmatter sets the slug, keeps custom fields, and pins entities that doc
     }
     // The current revision of the API operation the page describes.
     const { documents: before } = await compile()
-    const revision = buildSemanticIndex(before, { digest }).index.entities.find(entity => entity.id === "api:reference/getComponent")!.variants[0]!.revision
-    const page = (pin: string) => ["---", "slug: fetching", "tags: [api, read]", "references:", `  - object: api:reference/getComponent`, `    revision: ${pin}`, "---", "",
-      "# Fetch a component", "", "Call the [get operation](/reference/get-component/). See [authoring](./authoring.mdx).", ""].join("\n")
+    const revision = buildSemanticIndex(before, { digest }).index.entities.find(
+      (entity) => entity.id === "api:reference/getComponent",
+    )!.variants[0]!.revision
+    const page = (pin: string) =>
+      [
+        "---",
+        "slug: fetching",
+        "tags: [api, read]",
+        "references:",
+        `  - object: api:reference/getComponent`,
+        `    revision: ${pin}`,
+        "---",
+        "",
+        "# Fetch a component",
+        "",
+        "Call the [get operation](/reference/get-component/). See [authoring](./authoring.mdx).",
+        "",
+      ].join("\n")
     await writeFile(resolve(root, "content/pages/guide/fetch.md"), page(revision))
 
     const { snapshot, loaded, documents } = await compile()
-    const fetch = documents.find(document => document.identity.id === "fetch")!
+    const fetch = documents.find((document) => document.identity.id === "fetch")!
     assert.deepEqual([fetch.route, fetch.meta], ["/guide/fetching/", { tags: ["api", "read"] }])
     await publish(root, snapshot, documents, { site: loaded.site, redirects: loaded.redirects })
-    const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8")) as { documents: { route: string; meta?: unknown }[] }
-    assert.deepEqual(manifest.documents.find(document => document.route === "/guide/fetching/")!.meta, { tags: ["api", "read"] }, "custom fields reach the manifest")
-    const pins = (report: Awaited<ReturnType<typeof check>>) => report.findings.filter(finding => finding.contract === "reference-current")
+    const manifest = JSON.parse(
+      await readFile(resolve(root, "dist/site/manifest.json"), "utf8"),
+    ) as { documents: { route: string; meta?: unknown }[] }
+    assert.deepEqual(
+      manifest.documents.find((document) => document.route === "/guide/fetching/")!.meta,
+      { tags: ["api", "read"] },
+      "custom fields reach the manifest",
+    )
+    const pins = (report: Awaited<ReturnType<typeof check>>) =>
+      report.findings.filter((finding) => finding.contract === "reference-current")
     assert.deepEqual(pins(await check(root)), [], "pinned at the current revision")
 
     // The operation changes: the page is flagged with the revision to pin after review.
     const spec = resolve(root, "content/api/components.openapi.json")
-    await writeFile(spec, (await readFile(spec, "utf8")).replace('"Return one component by its ID."', '"Return one component, with its examples, by its ID."'))
+    await writeFile(
+      spec,
+      (await readFile(spec, "utf8")).replace(
+        '"Return one component by its ID."',
+        '"Return one component, with its examples, by its ID."',
+      ),
+    )
     const [finding] = pins(await check(root))
     assert.equal(finding?.entity, "document:guide/fetch")
-    assert.match(finding!.message, /api:reference\/getComponent changed since this page was written against it\. Review the page, then pin revision [0-9a-f]{64}\./)
+    assert.match(
+      finding!.message,
+      /api:reference\/getComponent changed since this page was written against it\. Review the page, then pin revision [0-9a-f]{64}\./,
+    )
     assert.doesNotMatch(finding!.message, new RegExp(revision))
 
     // A misspelled field is kept, and named as a likely typo.
-    await writeFile(resolve(root, "content/pages/guide/fetch.md"), page(revision).replace("tags:", "descripton: Fetch one.\ntags:"))
-    const typo = (await check(root)).findings.find(item => item.contract === "page-fields-known")
+    await writeFile(
+      resolve(root, "content/pages/guide/fetch.md"),
+      page(revision).replace("tags:", "descripton: Fetch one.\ntags:"),
+    )
+    const typo = (await check(root)).findings.find((item) => item.contract === "page-fields-known")
     assert.match(typo!.message, /descripton looks like description/)
     assert.equal(typo!.severity, "warning")
   } finally {

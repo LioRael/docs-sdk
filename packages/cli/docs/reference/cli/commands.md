@@ -26,7 +26,7 @@
 | `docs eject <resource> [--package <name> \| --registry <file>]` | Review source, dependencies and version of a local Site resource. |
 | `docs eject <resource> [--package <name> \| --registry <file>] --apply <review>` | Install the reviewed source without overwriting local edits. |
 | `docs doctor` | Report project configuration, installed CLI capabilities and publication availability without loading project code. |
-| `docs registry list (--package <name>\|--registry <file>)` | List template and source resources from an installed package or a checked-out registry. |
+| `docs registry list (--package <name>\|--registry <file>)` | List templates, source resources and extension modules from an installed package or a checked-out registry. |
 | `docs registry preview <name> (--package <name>\|--registry <file>) [--mode copy\|package]` | Review a registry item before installation. |
 | `docs registry apply <name> (--package <name>\|--registry <file>) [--mode copy\|package] --review <sha256>` | Install the reviewed registry item under the project lock. |
 | `docs templates [package]` | List data templates declared by an installed npm package. |

@@ -9,7 +9,7 @@ import { digest } from "../packages/node/src/project.ts"
 
 const source = "content/sources/lenso.modules.toml"
 
-test("the Code module reference publishes real releases, target conventions and their directory evidence", async t => {
+test("the Code module reference publishes real releases, target conventions and their directory evidence", async (t) => {
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })
   const root = await mkdtemp(resolve(workspace, "code-modules-"))
@@ -19,10 +19,18 @@ test("the Code module reference publishes real releases, target conventions and 
 
   const build = await buildSite(root)
   const site = resolve(root, build.directory)
-  const publication = await openPinnedReader(build.inventoryRevision, { sha256: digest, readBytes: path => readFile(resolve(site, path)) })
+  const publication = await openPinnedReader(build.inventoryRevision, {
+    sha256: digest,
+    readBytes: (path) => readFile(resolve(site, path)),
+  })
   const sourceRevision = digest(await readFile(resolve(root, source)))
-  assert.deepEqual(publication.manifest.providers?.[0]?.inputs, [{ source, revision: sourceRevision }])
-  assert.deepEqual(publication.manifest.documents.map(document => document.route), ["/code-modules/auth/", "/code-modules/files/"])
+  assert.deepEqual(publication.manifest.providers?.[0]?.inputs, [
+    { source, revision: sourceRevision },
+  ])
+  assert.deepEqual(
+    publication.manifest.documents.map((document) => document.route),
+    ["/code-modules/auth/", "/code-modules/files/"],
+  )
 
   assert.ok(publication.manifest.semantic)
   const semantic = createSemanticLoader(publication.manifest.semantic, publication.readText)
@@ -30,19 +38,50 @@ test("the Code module reference publishes real releases, target conventions and 
   const release = "code-release:lenso/auth#0.4.1"
   const result = await semantic.resolve(release)
   assert.equal(result.status, "exact")
-  assert.deepEqual(result.value.provenance, [{ source, symbol: "modules.auth.releases[4]", revision: sourceRevision }])
-  assert.deepEqual(await semantic.relations(auth, { type: "contains" }).then(edges => edges.map(edge => edge.target)), [
-    "code-release:lenso/auth#0.2.0", "code-release:lenso/auth#0.2.1", "code-release:lenso/auth#0.3.0",
-    "code-release:lenso/auth#0.4.0", release,
+  assert.deepEqual(result.value.provenance, [
+    { source, symbol: "modules.auth.releases[4]", revision: sourceRevision },
   ])
-  assert.ok((await semantic.relations("section:code-modules/auth#releases", { type: "derivedFrom" })).some(edge => edge.target === release))
-  const data = result.value.data as { version: string; reference: string; targets: { runtime: string }[] }
+  assert.deepEqual(
+    await semantic
+      .relations(auth, { type: "contains" })
+      .then((edges) => edges.map((edge) => edge.target)),
+    [
+      "code-release:lenso/auth#0.2.0",
+      "code-release:lenso/auth#0.2.1",
+      "code-release:lenso/auth#0.3.0",
+      "code-release:lenso/auth#0.4.0",
+      release,
+    ],
+  )
+  assert.ok(
+    (await semantic.relations("section:code-modules/auth#releases", { type: "derivedFrom" })).some(
+      (edge) => edge.target === release,
+    ),
+  )
+  const data = result.value.data as {
+    version: string
+    reference: string
+    targets: { runtime: string }[]
+  }
   assert.deepEqual([data.version, data.reference], ["0.4.1", "v0.4.1"])
-  assert.deepEqual(data.targets.filter(target => target.runtime === "node26"), [
-    { language: "typescript", runtime: "node26", catalog: "auth.typescript.toml", when: {} },
-    { language: "typescript", runtime: "node26", catalog: "auth.typescript.app.toml", when: { app_host: "lenso-http-v1" } },
-    { language: "typescript", runtime: "node26", catalog: "auth.typescript.app-v2.toml", when: { app_host: "lenso-http-v2" } },
-  ])
+  assert.deepEqual(
+    data.targets.filter((target) => target.runtime === "node26"),
+    [
+      { language: "typescript", runtime: "node26", catalog: "auth.typescript.toml", when: {} },
+      {
+        language: "typescript",
+        runtime: "node26",
+        catalog: "auth.typescript.app.toml",
+        when: { app_host: "lenso-http-v1" },
+      },
+      {
+        language: "typescript",
+        runtime: "node26",
+        catalog: "auth.typescript.app-v2.toml",
+        when: { app_host: "lenso-http-v2" },
+      },
+    ],
+  )
 
   const markdown = await publication.readText("content/code-modules/auth/index.md")
   assert.ok(markdown.includes("lenso code search -- auth\nlenso code preview -- auth"))
@@ -58,11 +97,19 @@ test("the Code module reader reports malformed sources and invalid target conven
   const text = await readFile(resolve("examples/code-modules", source), "utf8")
   for (const [input, message] of [
     ["[modules", /Invalid TOML/],
-    [text.replace("schema_version = 1", "schema_version = 2"), /Expected a version 1 Code module directory/],
-    [text.replace('when={app_host="lenso-http-v1"}', 'when={app_host=["lenso-http-v1"]}'), /when\.app_host: Expected a scalar project convention/],
+    [
+      text.replace("schema_version = 1", "schema_version = 2"),
+      /Expected a version 1 Code module directory/,
+    ],
+    [
+      text.replace('when={app_host="lenso-http-v1"}', 'when={app_host=["lenso-http-v1"]}'),
+      /when\.app_host: Expected a scalar project convention/,
+    ],
     [text.replace('version = "0.2.1"', 'version = "0.2.0"'), /Duplicate release 0\.2\.0/],
   ] as const) {
-    await assert.rejects(async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
-      { code: "DOCS_CODE_MODULE_DIRECTORY", location: { source }, message })
+    await assert.rejects(
+      async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
+      { code: "DOCS_CODE_MODULE_DIRECTORY", location: { source }, message },
+    )
   }
 })

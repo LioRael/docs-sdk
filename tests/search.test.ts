@@ -1,25 +1,70 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
-import { buildSearchIndex, indexSearchRecords, splitSearchIndex, createSearch, evaluateRetrieval, queryTerms, tokenize } from "@docs-sdk-dev/core/reader"
+import {
+  buildSearchIndex,
+  indexSearchRecords,
+  splitSearchIndex,
+  createSearch,
+  evaluateRetrieval,
+  queryTerms,
+  tokenize,
+} from "@docs-sdk-dev/core/reader"
 
-const template = defineTemplate<{ body: string; props: string }>({ id: "t", source: "t.ts", sections: [
-  { id: "overview", build: ({ data }) => markdown(data.body, "notes.md") },
-  { id: "props", title: "Props", build: ({ data }) => markdown(data.props, "src/widget.tsx") },
-  { id: "installation", title: "Installation", build: () => markdown("Copy the file into your project.") },
-] })
+const template = defineTemplate<{ body: string; props: string }>({
+  id: "t",
+  source: "t.ts",
+  sections: [
+    { id: "overview", build: ({ data }) => markdown(data.body, "notes.md") },
+    { id: "props", title: "Props", build: ({ data }) => markdown(data.props, "src/widget.tsx") },
+    {
+      id: "installation",
+      title: "Installation",
+      build: () => markdown("Copy the file into your project."),
+    },
+  ],
+})
 const collection = defineCollection({ id: "c", scope: "components", template, load: () => [] })
-const documents = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
-  { id: "widget", title: "Widget", dimensions: { locale: "en" }, data: { body: "A widget shows content.",
-    props: "| `defaultOpen` | boolean | Whether it starts expanded. |" } },
-  { id: "widget", title: "Gadget", dimensions: { locale: "fr" }, data: { body: "Un gadget affiche du contenu.",
-    props: "| `defaultOpen` | boolean | Ouvert au départ. |" } },
-  { id: "panel", title: "Panel", data: { body: "Panels group content.", props: "| `title` | string | Heading. |" } },
-], { definitionRevision: "d" })
+const documents = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
+  collection,
+  [
+    {
+      id: "widget",
+      title: "Widget",
+      dimensions: { locale: "en" },
+      data: {
+        body: "A widget shows content.",
+        props: "| `defaultOpen` | boolean | Whether it starts expanded. |",
+      },
+    },
+    {
+      id: "widget",
+      title: "Gadget",
+      dimensions: { locale: "fr" },
+      data: {
+        body: "Un gadget affiche du contenu.",
+        props: "| `defaultOpen` | boolean | Ouvert au départ. |",
+      },
+    },
+    {
+      id: "panel",
+      title: "Panel",
+      data: { body: "Panels group content.", props: "| `title` | string | Heading. |" },
+    },
+  ],
+  { definitionRevision: "d" },
+)
 const search = createSearch(buildSearchIndex(documents))
 
 test("tokenize splits words in any script and camelCase identifiers", () => {
-  assert.deepEqual(tokenize("defaultOpen starts, Propriétés! a 2 x1"), ["defaultopen", "default", "open", "starts", "propriétés", "x1"])
+  assert.deepEqual(tokenize("defaultOpen starts, Propriétés! a 2 x1"), [
+    "defaultopen",
+    "default",
+    "open",
+    "starts",
+    "propriétés",
+    "x1",
+  ])
 })
 
 test("results are ranked, edition-filtered and carry IDs, routes and sources", () => {
@@ -27,45 +72,115 @@ test("results are ranked, edition-filtered and carry IDs, routes and sources", (
   assert.equal(english.results[0]!.section, "section:components/widget#props@locale=en")
   assert.equal(english.results[0]!.document, "document:components/widget@locale=en")
   assert.equal(english.results[0]!.route, "/components/locale/en/widget/#props")
-  assert.deepEqual(english.results[0]!.sources, ["src/widget.tsx", "t.ts"], "content source and the template that assembled it")
-  assert.ok(english.results.every(result => result.context.locale !== "fr"), "a French edition never answers an English question")
+  assert.deepEqual(
+    english.results[0]!.sources,
+    ["src/widget.tsx", "t.ts"],
+    "content source and the template that assembled it",
+  )
+  assert.ok(
+    english.results.every((result) => result.context.locale !== "fr"),
+    "a French edition never answers an English question",
+  )
   const french = search.query("gadget", { context: { locale: "fr" } })
-  assert.ok(french.results.length > 0 && french.results.every(result => result.context.locale === "fr"))
-  assert.ok(search.query("panels").results.some(result => result.section === "section:components/panel#overview"),
-    "pages without editions match any context")
-  assert.deepEqual(search.query("open").results.map(result => result.section).slice(0, 2).sort(),
-    ["section:components/widget#props@locale=en", "section:components/widget#props@locale=fr"], "camelCase parts are searchable")
+  assert.ok(
+    french.results.length > 0 && french.results.every((result) => result.context.locale === "fr"),
+  )
+  assert.ok(
+    search
+      .query("panels")
+      .results.some((result) => result.section === "section:components/panel#overview"),
+    "pages without editions match any context",
+  )
+  assert.deepEqual(
+    search
+      .query("open")
+      .results.map((result) => result.section)
+      .slice(0, 2)
+      .sort(),
+    ["section:components/widget#props@locale=en", "section:components/widget#props@locale=fr"],
+    "camelCase parts are searchable",
+  )
   assert.deepEqual(search.query("zzz nothing").results, [])
 })
 
 test("a query leaves out its language's function words, and keeps them when nothing else is left", () => {
-  assert.deepEqual(queryTerms("How do I make the widget start expanded?"), ["make", "widget", "start", "expanded"], "English without a locale")
-  assert.deepEqual(queryTerms("Quelles propriétés accepte la divulgation ?", "fr-CA"), ["propriétés", "accepte", "divulgation"], "a regional locale uses its language")
+  assert.deepEqual(
+    queryTerms("How do I make the widget start expanded?"),
+    ["make", "widget", "start", "expanded"],
+    "English without a locale",
+  )
+  assert.deepEqual(
+    queryTerms("Quelles propriétés accepte la divulgation ?", "fr-CA"),
+    ["propriétés", "accepte", "divulgation"],
+    "a regional locale uses its language",
+  )
   assert.deepEqual(queryTerms("comment marche le thème", "fr"), ["marche", "thème"])
-  assert.deepEqual(queryTerms("comment syntax"), ["comment", "syntax"], "French function words do not apply to an English query")
-  assert.deepEqual(queryTerms("Wie öffnet man das Widget?", "de"), ["wie", "öffnet", "man", "das", "widget"], "no built-in list: every word counts")
-  assert.deepEqual(queryTerms("no component has this ID"), ["no", "component", "has", "id"], "negation and possession carry meaning")
+  assert.deepEqual(
+    queryTerms("comment syntax"),
+    ["comment", "syntax"],
+    "French function words do not apply to an English query",
+  )
+  assert.deepEqual(
+    queryTerms("Wie öffnet man das Widget?", "de"),
+    ["wie", "öffnet", "man", "das", "widget"],
+    "no built-in list: every word counts",
+  )
+  assert.deepEqual(
+    queryTerms("no component has this ID"),
+    ["no", "component", "has", "id"],
+    "negation and possession carry meaning",
+  )
   assert.deepEqual(queryTerms("how to"), ["how", "to"], "a query of only function words keeps them")
-  assert.deepEqual(search.query("How do I make the widget start expanded?").terms, ["make", "widget", "start", "expanded"])
+  assert.deepEqual(search.query("How do I make the widget start expanded?").terms, [
+    "make",
+    "widget",
+    "start",
+    "expanded",
+  ])
 })
 
 test("pages full of question words do not outrank the section that answers", async () => {
-  const faq = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
-    { id: "faq", title: "FAQ", data: { body: "How do I do this? How is the thing done? How do you do it? What is it?", props: "" } },
-  ], { definitionRevision: "d" })
+  const faq = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
+    collection,
+    [
+      {
+        id: "faq",
+        title: "FAQ",
+        data: {
+          body: "How do I do this? How is the thing done? How do you do it? What is it?",
+          props: "",
+        },
+      },
+    ],
+    { definitionRevision: "d" },
+  )
   const mixed = createSearch(buildSearchIndex([...documents, ...faq]))
-  assert.equal(mixed.query("How do I install the widget?", { context: { locale: "en" }, limit: 1 }).results[0]!.section,
-    "section:components/widget#installation@locale=en")
+  assert.equal(
+    mixed.query("How do I install the widget?", { context: { locale: "en" }, limit: 1 }).results[0]!
+      .section,
+    "section:components/widget#installation@locale=en",
+  )
 })
 
 test("a query word counts once per section, at its best match, however many longer words it prefixes", async () => {
-  const pages = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
-    { id: "many", title: "Many", data: { body: "The reader reads readable readouts with readers and readings.", props: "" } },
-    { id: "one", title: "One", data: { body: "Read the file once.", props: "" } },
-  ], { definitionRevision: "d" })
+  const pages = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
+    collection,
+    [
+      {
+        id: "many",
+        title: "Many",
+        data: { body: "The reader reads readable readouts with readers and readings.", props: "" },
+      },
+      { id: "one", title: "One", data: { body: "Read the file once.", props: "" } },
+    ],
+    { definitionRevision: "d" },
+  )
   const prefixes = createSearch(buildSearchIndex(pages))
-  assert.equal(prefixes.query("read", { limit: 1 }).results[0]!.section, "section:components/one#overview",
-    "the exact word outranks a pile of words that only start with it")
+  assert.equal(
+    prefixes.query("read", { limit: 1 }).results[0]!.section,
+    "section:components/one#overview",
+    "the exact word outranks a pile of words that only start with it",
+  )
 })
 
 test("prefixes stand in for stems without assuming a language", () => {
@@ -74,43 +189,136 @@ test("prefixes stand in for stems without assuming a language", () => {
 })
 
 test("the retrieval eval reports recall, MRR and citations, and fails below the minimum", () => {
-  const passing = evaluateRetrieval({ schemaVersion: 1, k: 2, questions: [
-    { id: "props", question: "widget props", context: { locale: "en" }, expect: { section: "section:components/widget#props", source: "src/widget.tsx" } },
-    { id: "panel", question: "panels group", expect: { section: "section:components/panel#overview" } },
-  ] }, search)
-  assert.deepEqual([passing.status, passing.recall, passing.mrr, passing.citations], ["pass", 1, 1, { checked: 1, correct: 1 }])
-  const failing = evaluateRetrieval({ schemaVersion: 1, k: 1, minimumRecall: 1, questions: [
-    { id: "miss", question: "unrelated words", expect: { section: "section:components/panel#props" } },
-    { id: "wrong-source", question: "widget props", context: { locale: "en" }, expect: { section: "section:components/widget#props", source: "other.ts" } },
-  ] }, search)
+  const passing = evaluateRetrieval(
+    {
+      schemaVersion: 1,
+      k: 2,
+      questions: [
+        {
+          id: "props",
+          question: "widget props",
+          context: { locale: "en" },
+          expect: { section: "section:components/widget#props", source: "src/widget.tsx" },
+        },
+        {
+          id: "panel",
+          question: "panels group",
+          expect: { section: "section:components/panel#overview" },
+        },
+      ],
+    },
+    search,
+  )
+  assert.deepEqual(
+    [passing.status, passing.recall, passing.mrr, passing.citations],
+    ["pass", 1, 1, { checked: 1, correct: 1 }],
+  )
+  const failing = evaluateRetrieval(
+    {
+      schemaVersion: 1,
+      k: 1,
+      minimumRecall: 1,
+      questions: [
+        {
+          id: "miss",
+          question: "unrelated words",
+          expect: { section: "section:components/panel#props" },
+        },
+        {
+          id: "wrong-source",
+          question: "widget props",
+          context: { locale: "en" },
+          expect: { section: "section:components/widget#props", source: "other.ts" },
+        },
+      ],
+    },
+    search,
+  )
   assert.equal(failing.status, "fail")
-  assert.deepEqual(failing.questions.map(question => [question.id, question.hit, question.cited]), [["miss", false, undefined], ["wrong-source", true, false]])
-  assert.equal(evaluateRetrieval({ schemaVersion: 1, minimumRecall: 0.5, questions: [
-    { id: "hit", question: "panels", expect: { section: "section:components/panel#overview" } },
-    { id: "miss", question: "unrelated", expect: { section: "section:components/panel#props" } },
-  ] }, search).status, "pass", "minimumRecall is the gate")
+  assert.deepEqual(
+    failing.questions.map((question) => [question.id, question.hit, question.cited]),
+    [
+      ["miss", false, undefined],
+      ["wrong-source", true, false],
+    ],
+  )
+  assert.equal(
+    evaluateRetrieval(
+      {
+        schemaVersion: 1,
+        minimumRecall: 0.5,
+        questions: [
+          {
+            id: "hit",
+            question: "panels",
+            expect: { section: "section:components/panel#overview" },
+          },
+          {
+            id: "miss",
+            question: "unrelated",
+            expect: { section: "section:components/panel#props" },
+          },
+        ],
+      },
+      search,
+    ).status,
+    "pass",
+    "minimumRecall is the gate",
+  )
 })
 
 test("a page description guides page-level questions to the page's first section only", async () => {
-  const withDescription = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [
-    { id: "gauge", title: "Gauge", description: "Shows telemetry readings at a glance.", data: { body: "A gauge.", props: "| `value` | number | Current. |" } },
-  ], { definitionRevision: "d" })
-  const results = createSearch(buildSearchIndex(withDescription)).query("telemetry readings").results
-  assert.deepEqual(results.map(result => result.section), ["section:components/gauge#overview"])
+  const withDescription = await createCompiler(async () => ({
+    text: "",
+    revision: "r",
+  })).collection(
+    collection,
+    [
+      {
+        id: "gauge",
+        title: "Gauge",
+        description: "Shows telemetry readings at a glance.",
+        data: { body: "A gauge.", props: "| `value` | number | Current. |" },
+      },
+    ],
+    { definitionRevision: "d" },
+  )
+  const results = createSearch(buildSearchIndex(withDescription)).query(
+    "telemetry readings",
+  ).results
+  assert.deepEqual(
+    results.map((result) => result.section),
+    ["section:components/gauge#overview"],
+  )
 })
 
 test("a result points at the subheading that shares the query's words, keeping the section's rank", async () => {
-  const guide = await createCompiler(async () => ({ text: "Intro.\n\n## Install with bun\n\nRun bun add.\n\n## Configure the theme\n\nSet colors.",
-    revision: "r" })).page({ id: "setup", scope: "guide", title: "Setup", file: "content/setup.md" })
+  const guide = await createCompiler(async () => ({
+    text: "Intro.\n\n## Install with bun\n\nRun bun add.\n\n## Configure the theme\n\nSet colors.",
+    revision: "r",
+  })).page({ id: "setup", scope: "guide", title: "Setup", file: "content/setup.md" })
   const index = buildSearchIndex([guide])
-  assert.deepEqual(index.entries[0]!.subheadings, [{ anchor: "install-with-bun", text: "Install with bun" },
-    { anchor: "configure-the-theme", text: "Configure the theme" }])
+  assert.deepEqual(index.entries[0]!.subheadings, [
+    { anchor: "install-with-bun", text: "Install with bun" },
+    { anchor: "configure-the-theme", text: "Configure the theme" },
+  ])
   const engine = createSearch(index)
   const [theme] = engine.query("theme colors").results
-  assert.deepEqual([theme!.section, theme!.route, theme!.subheading], ["section:guide/setup#body", "/guide/setup/#configure-the-theme", "Configure the theme"])
-  assert.equal(engine.query("config").results[0]!.route, "/guide/setup/#configure-the-theme", "prefix matches count")
+  assert.deepEqual(
+    [theme!.section, theme!.route, theme!.subheading],
+    ["section:guide/setup#body", "/guide/setup/#configure-the-theme", "Configure the theme"],
+  )
+  assert.equal(
+    engine.query("config").results[0]!.route,
+    "/guide/setup/#configure-the-theme",
+    "prefix matches count",
+  )
   const [intro] = engine.query("intro").results
-  assert.deepEqual([intro!.route, intro!.subheading], ["/guide/setup/#body", undefined], "no shared words: the section itself")
+  assert.deepEqual(
+    [intro!.route, intro!.subheading],
+    ["/guide/setup/#body", undefined],
+    "no shared words: the section itself",
+  )
   assert.ok(!("subheadings" in intro!), "results do not carry the whole heading list")
 })
 
@@ -119,12 +327,22 @@ test("a locale's index answers that locale's searches exactly as the full index 
   const full = buildSearchIndex(documents)
   const split = splitSearchIndex(full)
   assert.deepEqual([...split.keys()], ["en", "fr"])
-  assert.ok(split.get("fr")!.entries.every(entry => entry.context.locale !== "en"))
-  for (const locale of ["en", "fr"]) for (const query of ["widget props", "panel", "contenu", "default open", "copy"])
-    assert.deepEqual(createSearch(split.get(locale)!).query(query, { context: { locale }, limit: 10 }),
-      search.query(query, { context: { locale }, limit: 10 }), `${locale}: ${query}`)
-  assert.equal(splitSearchIndex({ schemaVersion: 1, entries: full.entries.filter(entry => entry.context.locale !== "fr") }).size, 0,
-    "one locale: no split")
+  assert.ok(split.get("fr")!.entries.every((entry) => entry.context.locale !== "en"))
+  for (const locale of ["en", "fr"])
+    for (const query of ["widget props", "panel", "contenu", "default open", "copy"])
+      assert.deepEqual(
+        createSearch(split.get(locale)!).query(query, { context: { locale }, limit: 10 }),
+        search.query(query, { context: { locale }, limit: 10 }),
+        `${locale}: ${query}`,
+      )
+  assert.equal(
+    splitSearchIndex({
+      schemaVersion: 1,
+      entries: full.entries.filter((entry) => entry.context.locale !== "fr"),
+    }).size,
+    0,
+    "one locale: no split",
+  )
 })
 
 test("CJK queries find the same localized heading through Agent ranking and deployed Site shards", async () => {
@@ -132,19 +350,42 @@ test("CJK queries find the same localized heading through Agent ranking and depl
   const { searchFields, searchFiles } = await import("../packages/solid/src/index.ts")
   const { searchRecords, closestSubheading } = await import("@docs-sdk-dev/core/reader")
   for (const [locale, title, question] of [
-    ["zh-TW", "管理用戶權限", "權限"], ["ja", "利用者の権限を設定する", "権限"], ["ko", "사용자 권한 설정", "권한"],
+    ["zh-TW", "管理用戶權限", "權限"],
+    ["ja", "利用者の権限を設定する", "権限"],
+    ["ko", "사용자 권한 설정", "권한"],
   ] as const) {
     const compiler = createCompiler(async () => ({ text: "", revision: "r" }))
-    const pages = await compiler.collection(collection, [
-      { id: "access", title: "Admin", dimensions: { locale }, data: { body: "## " + title, props: "" } },
-      { id: "other", title: "Other", dimensions: { locale }, data: { body: "其他説明", props: "" } },
-    ], { definitionRevision: "r" })
+    const pages = await compiler.collection(
+      collection,
+      [
+        {
+          id: "access",
+          title: "Admin",
+          dimensions: { locale },
+          data: { body: "## " + title, props: "" },
+        },
+        {
+          id: "other",
+          title: "Other",
+          dimensions: { locale },
+          data: { body: "其他説明", props: "" },
+        },
+      ],
+      { definitionRevision: "r" },
+    )
     const records = searchRecords(pages)
-    const agent = createSearch(buildSearchIndex(pages)).query(question, { context: { locale } }).results[0]!
+    const agent = createSearch(buildSearchIndex(pages)).query(question, { context: { locale } })
+      .results[0]!
     assert.equal(agent.subheading, title)
     const files = await searchFiles(records)
-    const client = createStaticSearchClient({ baseUrl: "/", fetchBytes: async path => files.get(path)! })
-    const hits = await client.search<typeof records[number]>({ term: queryTerms(question, locale).join(" "), properties: [...searchFields] })
+    const client = createStaticSearchClient({
+      baseUrl: "/",
+      fetchBytes: async (path) => files.get(path)!,
+    })
+    const hits = await client.search<(typeof records)[number]>({
+      term: queryTerms(question, locale).join(" "),
+      properties: [...searchFields],
+    })
     const first = hits.hits[0]!.document
     assert.equal(first.route.split("#")[0], agent.route.split("#")[0])
     assert.equal(closestSubheading(first.subheadings, question, locale)?.text, title)
@@ -153,19 +394,45 @@ test("CJK queries find the same localized heading through Agent ranking and depl
 
 test("the reader can still match a whole CJK term in an older published index", () => {
   const entry = buildSearchIndex(documents).entries[0]!
-  const engine = createSearch({ schemaVersion: 1, entries: [{ ...entry, terms: { 管理用戶權限: 1 }, length: 1 }] })
+  const engine = createSearch({
+    schemaVersion: 1,
+    entries: [{ ...entry, terms: { 管理用戶權限: 1 }, length: 1 }],
+  })
   assert.equal(engine.query("管理用戶權限").results[0]?.section, entry.section)
 })
 
 test("site records and agent ranking share one block-code policy while inline names remain searchable", async () => {
   const { searchRecords } = await import("@docs-sdk-dev/core/reader")
-  const docs = await createCompiler(async () => ({ text: "", revision: "r" })).collection(collection, [{
-    id: "manual", title: "Manual", data: { props: "", body: [
-      "Call `inlineMethod`.", "", "> ~~~~ts", "> nestedExample()", "> ~~~~", "",
-      "    indentedExample()", "", "![Visitor legend](/internalAssetName.svg)", "",
-      "````text", "```", "literalExample()", "```", "````",
-    ].join("\n") },
-  }], { definitionRevision: "d" })
+  const docs = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
+    collection,
+    [
+      {
+        id: "manual",
+        title: "Manual",
+        data: {
+          props: "",
+          body: [
+            "Call `inlineMethod`.",
+            "",
+            "> ~~~~ts",
+            "> nestedExample()",
+            "> ~~~~",
+            "",
+            "    indentedExample()",
+            "",
+            "![Visitor legend](/internalAssetName.svg)",
+            "",
+            "````text",
+            "```",
+            "literalExample()",
+            "```",
+            "````",
+          ].join("\n"),
+        },
+      },
+    ],
+    { definitionRevision: "d" },
+  )
   for (const policy of ["include", "exclude"] as const) {
     const record = searchRecords(docs, policy)[0]!
     const terms = buildSearchIndex(docs, policy).entries[0]!.terms
@@ -193,7 +460,7 @@ test("warm search extraction reuses exact bodies while metadata, policy and memb
   assert.equal(builder.stats().parsed - cold.parsed, 1)
   const included = builder.records(edited, "include")
   assert.deepEqual(included, searchRecords(edited, "include"))
-  assert.ok(included.some(entry => entry.text.includes("needle()")))
+  assert.ok(included.some((entry) => entry.text.includes("needle()")))
   assert.deepEqual(builder.records([]), [])
   const empty = builder.stats()
   builder.records(edited)
@@ -201,26 +468,50 @@ test("warm search extraction reuses exact bodies while metadata, policy and memb
 })
 
 test("constructor remains a numeric search term after full and sharded publication", () => {
-  const record = (id: string, text: string, locale: string) => ({ section: "section:api/" + id, document: "document:api/" + id,
-    route: "/api/" + id, title: id, context: { locale }, sources: [], snippet: text, text })
-  const index = indexSearchRecords([record("create", "Constructor constructor", "en"), record("read", "widget", "en"),
-    record("ouvrir", "Ouvrir", "fr")])
+  const record = (id: string, text: string, locale: string) => ({
+    section: "section:api/" + id,
+    document: "document:api/" + id,
+    route: "/api/" + id,
+    title: id,
+    context: { locale },
+    sources: [],
+    snippet: text,
+    text,
+  })
+  const index = indexSearchRecords([
+    record("create", "Constructor constructor", "en"),
+    record("read", "widget", "en"),
+    record("ouvrir", "Ouvrir", "fr"),
+  ])
   assert.equal(index.entries[0]!.terms["constructor"], 2)
-  assert.ok(index.entries.every(entry => Number.isFinite(entry.length)))
+  assert.ok(index.entries.every((entry) => Number.isFinite(entry.length)))
   for (const artifact of [index, splitSearchIndex(index).get("en")!]) {
     const reader = createSearch(JSON.parse(JSON.stringify(artifact)))
-    assert.deepEqual(reader.query("constructor").results.map(hit => hit.document), ["document:api/create"])
+    assert.deepEqual(
+      reader.query("constructor").results.map((hit) => hit.document),
+      ["document:api/create"],
+    )
     const hits = reader.query("constructor widget").results
-    assert.deepEqual(hits.map(hit => hit.document).sort(), ["document:api/create", "document:api/read"])
-    assert.ok(hits.every(hit => Number.isFinite(hit.score)))
+    assert.deepEqual(hits.map((hit) => hit.document).sort(), [
+      "document:api/create",
+      "document:api/read",
+    ])
+    assert.ok(hits.every((hit) => Number.isFinite(hit.score)))
   }
 })
 
 test("cached assemblies reuse the parser's search text only for the exact unmodified section", async () => {
-  const { cloneCompiledDocument, createCompiler, searchRecords, createSearchRecordBuilder } = await import("@docs-sdk-dev/core")
-  const text = "## Options\n\n![A diagram](icon.png) and `inlineValue`.\n\n```ts\nblockIdentifier()\n```"
+  const { cloneCompiledDocument, createCompiler, searchRecords, createSearchRecordBuilder } =
+    await import("@docs-sdk-dev/core")
+  const text =
+    "## Options\n\n![A diagram](icon.png) and `inlineValue`.\n\n```ts\nblockIdentifier()\n```"
   const compiler = createCompiler(async () => ({ revision: "test", text }))
-  const original = await compiler.page({ scope: "guide", id: "test", title: "Test", file: "input.md" })
+  const original = await compiler.page({
+    scope: "guide",
+    id: "test",
+    title: "Test",
+    file: "input.md",
+  })
   const copy = cloneCompiledDocument(original)
   const builder = createSearchRecordBuilder()
   for (const policy of ["include", "exclude"] as const) {
@@ -255,12 +546,28 @@ test("result highlighting marks query words as ranking matches them", async () =
 
 test("offline answer assertions distinguish grounded citations and missing answer text", async () => {
   const { evaluateAnswers } = await import("@docs-sdk-dev/core/reader")
-  const dataset = { schemaVersion: 1 as const, questions: [{ id: "setup", question: "How?", expect: {
-    section: "section:tools/guide#body", answer: { contains: ["docs build"], citations: ["tools/guide#body"] }
-  }}] }
+  const dataset = {
+    schemaVersion: 1 as const,
+    questions: [
+      {
+        id: "setup",
+        question: "How?",
+        expect: {
+          section: "section:tools/guide#body",
+          answer: { contains: ["docs build"], citations: ["tools/guide#body"] },
+        },
+      },
+    ],
+  }
   assert.equal(evaluateAnswers(dataset).passed, 0)
-  const submission = { producer: "fixture", version: "1", answers: { setup: { text: "Run docs build.", citations: [] as string[] } } }
-  assert.deepEqual(evaluateAnswers(dataset, submission).results[0]!.missingCitations, ["tools/guide#body"])
+  const submission = {
+    producer: "fixture",
+    version: "1",
+    answers: { setup: { text: "Run docs build.", citations: [] as string[] } },
+  }
+  assert.deepEqual(evaluateAnswers(dataset, submission).results[0]!.missingCitations, [
+    "tools/guide#body",
+  ])
   submission.answers.setup.citations.push("tools/guide#body")
   assert.equal(evaluateAnswers(dataset, submission).passed, 1)
 })

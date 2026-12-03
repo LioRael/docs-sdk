@@ -20,7 +20,12 @@ export async function readHttpResponse(request: () => Promise<Response>, signal?
   }
 }
 
-export async function boundedBytes(response: Response, limit: number, tooLarge: () => Error, signal?: AbortSignal) {
+export async function boundedBytes(
+  response: Response,
+  limit: number,
+  tooLarge: () => Error,
+  signal?: AbortSignal,
+) {
   const reader = response.body!.getReader(),
     chunks: Uint8Array[] = []
   let size = 0

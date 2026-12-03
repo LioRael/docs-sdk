@@ -1,7 +1,10 @@
 import ts from "typescript"
 import { DocsError } from "@docs-sdk-dev/core"
 
-export interface PackageEntry { specifier: string; source: string }
+export interface PackageEntry {
+  specifier: string
+  source: string
+}
 
 /** A package may use the same wildcard more than once in a target. All occurrences substitute the same subpath. */
 function expandTargets(target: unknown, files: readonly string[], result: Set<string>): boolean {
@@ -18,7 +21,7 @@ function expandTargets(target: unknown, files: readonly string[], result: Set<st
     return true
   }
   if (target && typeof target === "object") {
-    const complete = Object.values(target).map(child => expandTargets(child, files, result))
+    const complete = Object.values(target).map((child) => expandTargets(child, files, result))
     return complete.every(Boolean)
   }
   // A fixed target can serve infinitely many public names under a wildcard key.
@@ -40,7 +43,9 @@ export function resolvePackageEntries(
   const entries: PackageEntry[] = []
   const diagnostics: { specifier: string; reason: "pattern" | "unresolved" }[] = []
   if (map === null) return { entries, diagnostics }
-  const subpaths = keys.some(key => key.startsWith(".")) ? keys.filter(key => (map as Record<string, unknown>)[key] !== null) : ["."]
+  const subpaths = keys.some((key) => key.startsWith("."))
+    ? keys.filter((key) => (map as Record<string, unknown>)[key] !== null)
+    : ["."]
   const candidates = new Map<string, boolean>()
   for (const key of subpaths.sort()) {
     const specifier = key === "." ? manifest.name : manifest.name + key.slice(1)
@@ -53,24 +58,40 @@ export function resolvePackageEntries(
       continue
     }
     const matches = new Set<string>()
-    if (!expandTargets((map as Record<string, unknown>)[key], packageFiles, matches)) diagnostics.push({ specifier, reason: "pattern" })
+    if (!expandTargets((map as Record<string, unknown>)[key], packageFiles, matches))
+      diagnostics.push({ specifier, reason: "pattern" })
     for (const match of matches) {
       const candidate = specifier.replace("*", () => match)
       if (!candidates.has(candidate)) candidates.set(candidate, false)
     }
   }
   for (const specifier of [...candidates.keys()].sort()) {
-    const resolved = ts.resolveModuleName(specifier, consumerFile, options, host, undefined, undefined, mode).resolvedModule
+    const resolved = ts.resolveModuleName(
+      specifier,
+      consumerFile,
+      options,
+      host,
+      undefined,
+      undefined,
+      mode,
+    ).resolvedModule
     if (resolved) entries.push({ specifier, source: resolved.resolvedFileName })
     else if (candidates.get(specifier)) diagnostics.push({ specifier, reason: "unresolved" })
   }
   return { entries, diagnostics }
 }
 
-export interface DocumentedExport { specifier: string; name: string }
+export interface DocumentedExport {
+  specifier: string
+  name: string
+}
 
 /** Compare public names, including aliases and type-only exports, independently for each entry. */
-export function packageExportCoverage(program: ts.Program, entries: readonly PackageEntry[], documented: readonly DocumentedExport[]) {
+export function packageExportCoverage(
+  program: ts.Program,
+  entries: readonly PackageEntry[],
+  documented: readonly DocumentedExport[],
+) {
   const checker = program.getTypeChecker()
   const key = (item: DocumentedExport) => JSON.stringify([item.specifier, item.name])
   const known = new Set(documented.map(key))
@@ -78,14 +99,25 @@ export function packageExportCoverage(program: ts.Program, entries: readonly Pac
   for (const entry of entries) {
     const file = program.getSourceFile(entry.source)
     const symbol = file && checker.getSymbolAtLocation(file)
-    if (!symbol) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", `Expected a module in the host Program for ${entry.specifier}.`, { source: entry.source })
-    for (const name of checker.getExportsOfModule(symbol).map(item => item.name).sort()) {
+    if (!symbol)
+      throw new DocsError(
+        "DOCS_TYPESCRIPT_ENTRY",
+        `Expected a module in the host Program for ${entry.specifier}.`,
+        { source: entry.source },
+      )
+    for (const name of checker
+      .getExportsOfModule(symbol)
+      .map((item) => item.name)
+      .sort()) {
       exported.push({ specifier: entry.specifier, name })
     }
   }
   const publicKeys = new Set(exported.map(key))
-  const checked = new Set(entries.map(entry => entry.specifier))
-  return { exported, missing: exported.filter(item => !known.has(key(item))),
-    stale: documented.filter(item => checked.has(item.specifier) && !publicKeys.has(key(item))),
-    unchecked: documented.filter(item => !checked.has(item.specifier)) }
+  const checked = new Set(entries.map((entry) => entry.specifier))
+  return {
+    exported,
+    missing: exported.filter((item) => !known.has(key(item))),
+    stale: documented.filter((item) => checked.has(item.specifier) && !publicKeys.has(key(item))),
+    unchecked: documented.filter((item) => !checked.has(item.specifier)),
+  }
 }

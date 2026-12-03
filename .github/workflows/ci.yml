@@ -31,7 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - run: bun run format:check
       - run: bun run check
+      - name: Verify common authoring workflows fit their step and file budgets
+        run: bun run eval:authoring dx
       - name: Verify version-matched manuals, skills and packed installations
         run: bun run test:pack
       - run: bunx playwright install --with-deps chromium
@@ -53,10 +56,10 @@ jobs:
       - run: bun run docs check --root apps/web
       - name: Check documentation diagnostics
         run: bun run docs diagnostics --root apps/web --json
-      - name: Audit published links, metadata, canonical URLs and headings
+      - name: Audit the official site’s metadata, indexing, sitemap, links, and headings
         run: |
           bun --silent run docs audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
-          jq -e '.site.status == "pass"' "$RUNNER_TEMP/site-audit.json"
+          jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
       - run: bun run docs eval --root apps/web
       - run: bun run build:playground
       - run: bun run test:playground

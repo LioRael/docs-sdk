@@ -4,7 +4,11 @@ import { withWeb } from "./web.js"
 
 export { withWeb }
 
-export function buildProjectSnapshot(root: string, snapshot: Snapshot, options: Omit<BuildOptions, "withWeb"> = {}) {
+export function buildProjectSnapshot(
+  root: string,
+  snapshot: Snapshot,
+  options: Omit<BuildOptions, "withWeb"> = {},
+) {
   return buildSnapshot(root, snapshot, { ...options, withWeb })
 }
 

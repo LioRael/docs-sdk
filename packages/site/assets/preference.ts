@@ -2,7 +2,9 @@ import { createSignal } from "solid-js"
 import { appearanceValues, createAppearance } from "@docs-sdk-dev/web/appearance"
 
 const root = document.documentElement
-export const preference = createAppearance(appearanceValues.find(value => value === root.dataset.docsAppearanceDefault))
+export const preference = createAppearance(
+  appearanceValues.find((value) => value === root.dataset.docsAppearanceDefault),
+)
 const [state, setState] = createSignal(preference.get())
 export const appearance = () => state().value
 export const darkAppearance = () => state().resolved === "dark"

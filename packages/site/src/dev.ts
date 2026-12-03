@@ -1,6 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
-import { extname, join, relative, resolve, sep } from "node:path"
+import { basename, extname, join, relative, resolve, sep } from "node:path"
 import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { publishedTypes, sendAsset } from "./published-file.js"
@@ -9,7 +9,12 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
 import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
-import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
+import {
+  createDevBuilder,
+  devBuildFailure,
+  type DevBuildReply,
+  type DevOgCache,
+} from "./dev-builder.js"
 import type { openSiteRequestHandler } from "./site-server.js"
 
 /**
@@ -26,14 +31,36 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; accessAware?: boolean; compiledExamples?: number; entities?: { reused: number; compiled: number }; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
-export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
+export interface DevEvent {
+  type: "built"
+  documents: number
+  ms: number
+  webCache: string
+  accessAware?: boolean
+  compiledExamples?: number
+  entities?: { reused: number; compiled: number }
+  sources?: { reused: number; stored: number }
+  collections?: { reused: number; compiled: number }
+  pages?: { reused: number; compiled: number }
+  projections?: { reused: number; compiled: number }
+}
+export type DevMessage =
+  DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
-const ignored = (path: string) => /(^|[/\\])(dist|node_modules|\.git|\.docs-sdk|test-results|playwright-report)([/\\]|$)/.test(path) || /(^|[/\\])\.DS_Store$/.test(path)
+const ignored = (path: string) =>
+  /(^|[/\\])(dist|node_modules|\.git|\.docs-sdk|test-results|playwright-report)([/\\]|$)/.test(
+    path,
+  ) || /(^|[/\\])\.DS_Store$/.test(path)
 
-async function servePublishedFile(request: IncomingMessage, response: ServerResponse, url: URL, base: string, basePath: string,
-  transform?: (html: string, status: number) => string) {
+async function servePublishedFile(
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+  base: string,
+  basePath: string,
+  transform?: (html: string, status: number) => string,
+) {
   if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
     response.writeHead(302, { location: basePath + "/" + url.search })
     return response.end()
@@ -62,7 +89,9 @@ async function servePublishedFile(request: IncomingMessage, response: ServerResp
 
   async function send404() {
     const fallback = await realpath(join(base, "404.html")).catch(() => undefined)
-    const page = fallback?.startsWith(base + sep) ? await readFile(fallback) : Buffer.from("Not found")
+    const page = fallback?.startsWith(base + sep)
+      ? await readFile(fallback)
+      : Buffer.from("Not found")
     return reply(join(base, "404.html"), page, 404)
   }
   function reply(path: string, bytes: Buffer, status: number) {
@@ -76,36 +105,60 @@ async function servePublishedFile(request: IncomingMessage, response: ServerResp
 /** Serve the current exported files without loading project code or triggering a build. */
 export async function servePreview(root: string, options: { port?: number; host?: string } = {}) {
   const base = await realpath(resolve(root, "dist/site"))
-  const manifest = JSON.parse(await readFile(join(base, "manifest.json"), "utf8")) as Pick<Manifest, "basePath">
+  const manifest = JSON.parse(await readFile(join(base, "manifest.json"), "utf8")) as Pick<
+    Manifest,
+    "basePath"
+  >
   const host = options.host ?? "127.0.0.1"
   const server = createServer((request, response) => {
-    Promise.resolve().then(() => servePublishedFile(request, response, new URL(request.url ?? "/", "http://localhost"), base, manifest.basePath ?? "")).catch(() => {
-      response.writeHead(400)
-      response.end("Invalid preview request.")
-    })
+    Promise.resolve()
+      .then(() =>
+        servePublishedFile(
+          request,
+          response,
+          new URL(request.url ?? "/", "http://localhost"),
+          base,
+          manifest.basePath ?? "",
+        ),
+      )
+      .catch(() => {
+        response.writeHead(400)
+        response.end("Invalid preview request.")
+      })
   })
-  await new Promise<void>((done, fail) => { server.once("error", fail); server.listen(options.port ?? 4173, host, done) })
+  await new Promise<void>((done, fail) => {
+    server.once("error", fail)
+    server.listen(options.port ?? 4173, host, done)
+  })
   const address = server.address()
-  return { url: `http://${host}:${typeof address === "object" && address ? address.port : options.port}/`,
-    close: () => new Promise<void>((done, fail) => server.close(error => error ? fail(error) : done())) }
+  return {
+    url: `http://${host}:${typeof address === "object" && address ? address.port : options.port}/`,
+    close: () =>
+      new Promise<void>((done, fail) => server.close((error) => (error ? fail(error) : done()))),
+  }
 }
 
 function workerBuilder(root: string) {
   // The packaged CLI and the TypeScript source entry both use the compiled worker.
-  const worker = fork(fileURLToPath(new URL("../dist/dev-build-worker.js", import.meta.url)), [root], { execArgv: [] })
-  let pending: { resolve: (reply: DevBuildReply) => void; reject: (error: Error) => void } | undefined
+  const worker = fork(
+    fileURLToPath(new URL("../dist/dev-build-worker.js", import.meta.url)),
+    [root],
+    { execArgv: [] },
+  )
+  let pending:
+    { resolve: (reply: DevBuildReply) => void; reject: (error: Error) => void } | undefined
   let stopped: Error | undefined
   function stop(error: Error) {
     stopped ??= error
     pending?.reject(stopped)
     pending = undefined
   }
-  const exited = new Promise<void>(done => {
-    worker.on("error", error => {
+  const exited = new Promise<void>((done) => {
+    worker.on("error", (error) => {
       stop(error)
       if (worker.pid === undefined) done()
     })
-    worker.once("exit", code => {
+    worker.once("exit", (code) => {
       stop(new Error(`The dev build worker exited with code ${code}.`))
       done()
     })
@@ -115,10 +168,15 @@ function workerBuilder(root: string) {
     pending = undefined
   })
   return {
-    build: () => stopped ? Promise.reject(stopped) : new Promise<DevBuildReply>((resolve, reject) => {
-      pending = { resolve, reject }
-      worker.send("build", error => { if (error) stop(error) })
-    }),
+    build: () =>
+      stopped
+        ? Promise.reject(stopped)
+        : new Promise<DevBuildReply>((resolve, reject) => {
+            pending = { resolve, reject }
+            worker.send("build", (error) => {
+              if (error) stop(error)
+            })
+          }),
     close: () => {
       if (worker.connected) worker.disconnect()
       return exited
@@ -151,10 +209,14 @@ events.addEventListener("message", event => {
 })
 </script>`
 
-export async function serveDev(root: string, options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {}): Promise<DevServer> {
-  const log = options.log ?? (line => process.stderr.write(line + "\n"))
+export async function serveDev(
+  root: string,
+  options: { workbench?: boolean; port?: number; host?: string; log?: (line: string) => void } = {},
+): Promise<DevServer> {
+  const log = options.log ?? ((line) => process.stderr.write(line + "\n"))
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
+  let ogCache: DevOgCache | undefined
   let waiting: ((message: DevMessage) => void)[] = []
   const send = (message: DevMessage) => {
     last = message
@@ -173,7 +235,8 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
   let closed = false
-  const watches = (path: string) => !ignored(path) && (!selection || selection.includes(path.split(sep).join("/")))
+  const watches = (path: string) =>
+    !ignored(path) && (!selection || selection.includes(path.split(sep).join("/")))
   const watcher = watchInputs(root, watches, schedule)
   async function nextBuild() {
     try {
@@ -191,22 +254,28 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
   async function build() {
     const start = performance.now()
     try {
-      try { selection = await snapshotSelection(root) }
-      finally {
+      try {
+        selection = await snapshotSelection(root)
+      } finally {
         // Keep watching the prior selection if an invalid edit prevents a new one from loading.
         watcher.refresh()
       }
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
+      ogCache = reply.ogCache
       const ms = Math.round(performance.now() - start)
-      log(`Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`)
+      log(
+        `Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
+      )
       send({ ...reply.event, ms })
     } catch (error) {
       reportFailure(devBuildFailure(error))
     }
   }
   function reportFailure(event: Extract<DevMessage, { type: "failed" }>) {
-    log(`Build failed: ${event.code} ${event.message}${event.source ? ` (${event.source}${event.line ? `:${event.line}` : ""})` : ""}`)
+    log(
+      `Build failed: ${event.code} ${event.message}${event.source ? ` (${event.source}${event.line ? `:${event.line}` : ""})` : ""}`,
+    )
     send(event)
   }
   function schedule() {
@@ -219,7 +288,9 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
         queued = false
         await build()
       } while (queued && !closed)
-    })().finally(() => { running = undefined })
+    })().finally(() => {
+      running = undefined
+    })
   }
 
   const site = resolve(root, "dist/site")
@@ -230,20 +301,46 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
     stopWatching()
     await running
     await worker?.close()
-    throw new DocsError(initial.code, `The first build failed, so there is nothing to serve: ${initial.message}`, { source: initial.source, line: initial.line })
+    throw new DocsError(
+      initial.code,
+      `The first build failed, so there is nothing to serve: ${initial.message}`,
+      { source: initial.source, line: initial.line },
+    )
   }
 
-  const workbench = options.workbench ? (await import("./workbench-http.js")).workbenchHandler(root) : undefined
-  type Mount = { directory: string; basePath: string; handler?: Awaited<ReturnType<typeof openSiteRequestHandler>> }
+  const workbench = options.workbench
+    ? (await import("./workbench-http.js")).workbenchHandler(root)
+    : undefined
+  type Mount = {
+    directory: string
+    basePath: string
+    handler?: Awaited<ReturnType<typeof openSiteRequestHandler>>
+  }
   let mount: { directory: string; pending: Promise<Mount> } | undefined
   async function activeMount() {
     const directory = await realpath(site)
     if (mount?.directory === directory) return mount.pending
     const pending = (async (): Promise<Mount> => {
-      const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Pick<Manifest, "basePath" | "buildRevision">
-      const server = /^[a-f0-9]{64}$/.test(manifest.buildRevision) && resolve(root, "dist/server", manifest.buildRevision)
-      const hasAccess = server && await stat(join(server, siteAccessFile)).then(() => true, () => false)
-      return { directory, basePath: manifest.basePath ?? "", ...(hasAccess && { handler: await (await import("./site-server.js")).openSiteRequestHandler(root, directory) }) }
+      const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Pick<
+        Manifest,
+        "basePath" | "buildRevision"
+      >
+      const server =
+        /^[a-f0-9]{64}$/.test(manifest.buildRevision) &&
+        resolve(root, "dist/server", manifest.buildRevision)
+      const hasAccess =
+        server &&
+        (await stat(join(server, siteAccessFile)).then(
+          () => true,
+          () => false,
+        ))
+      return {
+        directory,
+        basePath: manifest.basePath ?? "",
+        ...(hasAccess && {
+          handler: await (await import("./site-server.js")).openSiteRequestHandler(root, directory),
+        }),
+      }
     })()
     mount = { directory, pending }
     return pending
@@ -251,7 +348,9 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
 
   async function respond(request: IncomingMessage, response: ServerResponse) {
     if (last?.type === "failed" && last.code.startsWith("DOCS_ACCESS_")) {
-      response.writeHead(503, { "cache-control": "private, no-store" }).end("The documentation access configuration is unavailable.")
+      response
+        .writeHead(503, { "cache-control": "private, no-store" })
+        .end("The documentation access configuration is unavailable.")
       return
     }
     const url = new URL(request.url ?? "/", "http://localhost")
@@ -259,7 +358,11 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
     const { directory: base, basePath, handler } = await activeMount()
     if (handler) return handler(request, response)
     if (url.pathname === "/__docs/events") {
-      response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" })
+      response.writeHead(200, {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+        connection: "keep-alive",
+      })
       response.write(": connected\n\n")
       // A page opened while the last build had failed sees the error at once.
       if (last?.type === "failed") response.write(`data: ${JSON.stringify(last)}\n\n`)
@@ -267,21 +370,37 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
       request.on("close", () => clients.delete(response))
       return
     }
-    if (workbench && (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/")))
+    if (
+      workbench &&
+      (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/"))
+    )
       return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {
       const { inspectPage } = await import("./dev-inspector.js")
-      const page = await inspectPage(root, base, url.searchParams.get("route") ?? "/")
-      response.writeHead(page ? 200 : 404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
-      return response.end(page ?? "No published document for this route.")
+      const page = await inspectPage(
+        root,
+        base,
+        url.searchParams.get("route") ?? "/",
+        ogCache?.revision === basename(base) ? ogCache.documents : undefined,
+      )
+      response.writeHead(page ? 200 : 404, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+      })
+      return response.end(
+        page?.replace("</body>", client + "</body>") ?? "No published document for this route.",
+      )
     }
     return servePublishedFile(request, response, url, base, basePath, (html, status) => {
-      const inspect = status === 200 ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}` : ""
+      const inspect =
+        status === 200
+          ? `<a data-docs-dev-inspect href="/__docs/inspect?route=${encodeURIComponent(url.pathname + url.search)}" style="display:block;margin:1rem;text-align:end">Inspect this page</a>${workbench ? '<a href="/__docs/workbench">Open Workbench</a>' : ""}`
+          : ""
       return html.replace("</main>", inspect + "</main>").replace("</body>", client + "</body>")
     })
   }
   const server = createServer((request, response) => {
-    respond(request, response).catch(error => {
+    respond(request, response).catch((error) => {
       response.writeHead(500, { "content-type": "text/plain; charset=utf-8" })
       response.end(String(error))
     })
@@ -306,16 +425,19 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
   log(`Serving ${relative(process.cwd(), site) || site} at ${url}. Watching for changes.`)
   return {
     url,
-    next: () => new Promise<DevMessage>(done => { waiting.push(done) }),
+    next: () =>
+      new Promise<DevMessage>((done) => {
+        waiting.push(done)
+      }),
     async settled() {
       // A pending save may not have scheduled its build yet.
-      await new Promise(done => setTimeout(done, 150))
+      await new Promise((done) => setTimeout(done, 150))
       while (running) await running
     },
     async close() {
       stopWatching()
       for (const response of clients) response.end()
-      await new Promise<void>(done => server.close(() => done()))
+      await new Promise<void>((done) => server.close(() => done()))
       await running
       await worker?.close()
     },

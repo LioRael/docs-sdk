@@ -1,6 +1,12 @@
 "use client"
 
-import { Popover, PopoverTrigger, PopoverContent, PopoverClose, createPopoverController } from "@ui-sdk/react/popover"
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverClose,
+  createPopoverController,
+} from "@ui-sdk/react/popover"
 
 import { ReferencePreview as Inline } from "./reference.js"
 

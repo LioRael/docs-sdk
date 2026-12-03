@@ -5,7 +5,10 @@ export interface StaticChunk {
   assets?: readonly string[]
 }
 
-export function staticChunkClosure(entries: readonly string[], chunks: Readonly<Record<string, StaticChunk>>) {
+export function staticChunkClosure(
+  entries: readonly string[],
+  chunks: Readonly<Record<string, StaticChunk>>,
+) {
   const modules = new Set<string>()
   const styles = new Set<string>()
   const assets = new Set<string>()

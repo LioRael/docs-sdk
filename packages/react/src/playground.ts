@@ -1,13 +1,34 @@
 "use client"
 
-import { createElement, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from "react"
+import {
+  createElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+} from "react"
 import { Button } from "@ui-sdk/react/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Input } from "@ui-sdk/react/input"
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/react/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
-import type { ContentScope, Context, ExampleControls, IslandPreload, IslandResource } from "@docs-sdk-dev/core"
+import type {
+  ContentScope,
+  Context,
+  ExampleControls,
+  IslandPreload,
+  IslandResource,
+} from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
 import { useVariantSelection } from "./context.js"
@@ -22,16 +43,40 @@ type PlaygroundVariant = {
   load(): Promise<Example>
 }
 
-export function VariantPlayground({ name, variants, initialContext, scope }: {
-  name: string; variants: readonly PlaygroundVariant[]; initialContext?: Context; scope?: ContentScope
+export function VariantPlayground({
+  name,
+  variants,
+  initialContext,
+  scope,
+}: {
+  name: string
+  variants: readonly PlaygroundVariant[]
+  initialContext?: Context
+  scope?: ContentScope
 }) {
   const { context, ready } = useVariantSelection(variants, initialContext, scope)
   const selected = resolveContext(variants, context)
-  if (selected.status !== "exact") return createElement("p", { role: "status" }, selected.status === "ambiguous"
-    ? "More than one example matches this context." : "Example unavailable for this context.")
+  if (selected.status !== "exact")
+    return createElement(
+      "p",
+      { role: "status" },
+      selected.status === "ambiguous"
+        ? "More than one example matches this context."
+        : "Example unavailable for this context.",
+    )
   const variant = selected.value
-  const key = JSON.stringify([variant.id, Object.entries(variant.context).sort(([a], [b]) => a.localeCompare(b))])
-  return createElement(Playground, { key, name, controls: variant.controls, load: variant.load, preload: variant.preload, resources: ready ? variant.resources : undefined })
+  const key = JSON.stringify([
+    variant.id,
+    Object.entries(variant.context).sort(([a], [b]) => a.localeCompare(b)),
+  ])
+  return createElement(Playground, {
+    key,
+    name,
+    controls: variant.controls,
+    load: variant.load,
+    preload: variant.preload,
+    resources: ready ? variant.resources : undefined,
+  })
 }
 
 export function usePlaygroundBehavior(controls?: ExampleControls) {
@@ -40,23 +85,38 @@ export function usePlaygroundBehavior(controls?: ExampleControls) {
   return { values, set: store.set, reset: store.reset }
 }
 
-export function Playground({ name, controls, load, preload, resources }: {
-  name: string; controls: ExampleControls; load(): Promise<Example>; preload?: IslandPreload; resources?: IslandResource
+export function Playground({
+  name,
+  controls,
+  load,
+  preload,
+  resources,
+}: {
+  name: string
+  controls: ExampleControls
+  load(): Promise<Example>
+  preload?: IslandPreload
+  resources?: IslandResource
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const element = trigger.current
     if (!resources || !element || preload === "none") return
     const lifetime = new AbortController()
-    void import("@docs-sdk-dev/web/islands").then(({ createIslandPreloader }) => {
-      if (lifetime.signal.aborted) return
-      const preloader = createIslandPreloader(element.ownerDocument, { signal: lifetime.signal })
-      preloader.watch(element, resources, preload, "interaction")
-      if ((preload === undefined || preload === "auto" || preload === "intent") && element.ownerDocument.activeElement === element)
-        preloader.preload(resources, "intent")
-    }).catch(() => {
-      // The example's activation loader remains available if optional speculation cannot start.
-    })
+    void import("@docs-sdk-dev/web/islands")
+      .then(({ createIslandPreloader }) => {
+        if (lifetime.signal.aborted) return
+        const preloader = createIslandPreloader(element.ownerDocument, { signal: lifetime.signal })
+        preloader.watch(element, resources, preload, "interaction")
+        if (
+          (preload === undefined || preload === "auto" || preload === "intent") &&
+          element.ownerDocument.activeElement === element
+        )
+          preloader.preload(resources, "intent")
+      })
+      .catch(() => {
+        // The example's activation loader remains available if optional speculation cannot start.
+      })
     return () => lifetime.abort()
   }, [resources, preload])
   const { values, set: setValue, reset } = usePlaygroundBehavior(controls)
@@ -68,28 +128,96 @@ export function Playground({ name, controls, load, preload, resources }: {
     if (!open || Component) return
     let current = true
     setFailed(false)
-    void load().then(component => { if (current) setExample({ load, component }) },
-      () => { if (current) setFailed(true) })
-    return () => { current = false }
+    void load().then(
+      (component) => {
+        if (current) setExample({ load, component })
+      },
+      () => {
+        if (current) setFailed(true)
+      },
+    )
+    return () => {
+      current = false
+    }
   }, [load, open, Component])
-  return createElement(Collapsible, { open, onOpenChange: setOpen },
+  return createElement(
+    Collapsible,
+    { open, onOpenChange: setOpen },
     createElement(CollapsibleTrigger, { ref: trigger }, "Run " + name),
-    createElement(CollapsiblePanel, null, open && createElement("div", { className: "example-body", "aria-busy": !Component && !failed },
-      Component ? createElement(Component, { ...controls.fixed, ...values })
-        : createElement("p", { role: "status" }, failed ? "The example failed to load. Close and reopen it to retry." : "Loading example…"),
-      Component && createElement("fieldset", { className: "playground-controls" },
-        createElement("legend", null, "Props"),
-        ...controls.props.map(control => {
-          const value = values[control.name]
-          const set = (next: PlaygroundValue) => setValue(control.name, next)
-          if (control.kind === "boolean") return createElement("label", { key: control.name, className: "control" }, control.name,
-            createElement(Switch, { checked: value === true, onCheckedChange: set }, createElement(SwitchThumb)))
-          if (control.kind === "select") return createElement(Select, { key: control.name, value: typeof value === "string" ? value : null,
-            onValueChange: next => set(typeof next === "string" ? next : undefined) },
-          createElement(SelectLabel, null, control.name), createElement(SelectTrigger, null, createElement(SelectValue)),
-          createElement(SelectContent, null, control.options?.map(option => createElement(SelectItem, { value: option, key: option }, option))))
-          return createElement(Field, { key: control.name, className: "control" }, createElement(FieldLabel, null, control.name),
-            createElement(Input, { type: control.kind === "number" ? "number" : "text", value: value === undefined ? "" : String(value),
-              onValueChange: next => set(control.kind === "number" ? (next === "" ? undefined : Number(next)) : next) }))
-        }), createElement(Button, { className: "playground-reset", onClick: reset }, "Reset props")))))
+    createElement(
+      CollapsiblePanel,
+      null,
+      open &&
+        createElement(
+          "div",
+          { className: "example-body", "aria-busy": !Component && !failed },
+          Component
+            ? createElement(Component, { ...controls.fixed, ...values })
+            : createElement(
+                "p",
+                { role: "status" },
+                failed
+                  ? "The example failed to load. Close and reopen it to retry."
+                  : "Loading example…",
+              ),
+          Component &&
+            createElement(
+              "fieldset",
+              { className: "playground-controls" },
+              createElement("legend", null, "Props"),
+              ...controls.props.map((control) => {
+                const value = values[control.name]
+                const set = (next: PlaygroundValue) => setValue(control.name, next)
+                if (control.kind === "boolean")
+                  return createElement(
+                    "label",
+                    { key: control.name, className: "control" },
+                    control.name,
+                    createElement(
+                      Switch,
+                      { checked: value === true, onCheckedChange: set },
+                      createElement(SwitchThumb),
+                    ),
+                  )
+                if (control.kind === "select")
+                  return createElement(
+                    Select,
+                    {
+                      key: control.name,
+                      value: typeof value === "string" ? value : null,
+                      onValueChange: (next) => set(typeof next === "string" ? next : undefined),
+                    },
+                    createElement(SelectLabel, null, control.name),
+                    createElement(SelectTrigger, null, createElement(SelectValue)),
+                    createElement(
+                      SelectContent,
+                      null,
+                      control.options?.map((option) =>
+                        createElement(SelectItem, { value: option, key: option }, option),
+                      ),
+                    ),
+                  )
+                return createElement(
+                  Field,
+                  { key: control.name, className: "control" },
+                  createElement(FieldLabel, null, control.name),
+                  createElement(Input, {
+                    type: control.kind === "number" ? "number" : "text",
+                    value: value === undefined ? "" : String(value),
+                    onValueChange: (next) =>
+                      set(
+                        control.kind === "number" ? (next === "" ? undefined : Number(next)) : next,
+                      ),
+                  }),
+                )
+              }),
+              createElement(
+                Button,
+                { className: "playground-reset", onClick: reset },
+                "Reset props",
+              ),
+            ),
+        ),
+    ),
+  )
 }

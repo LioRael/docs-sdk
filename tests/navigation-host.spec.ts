@@ -4,17 +4,30 @@ import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-test("an independent host navigates the public tree by keyboard and tracks async headings in its own scroll surface", async ({ page }) => {
+test("an independent host navigates the public tree by keyboard and tracks async headings in its own scroll surface", async ({
+  page,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/navigation-host-"))
-  const server = await createServer({ root, cacheDir: resolve(root, ".vite"), configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({
+    root,
+    cacheDir: resolve(root, ".vite"),
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
-    await writeFile(resolve(root, "index.html"), `<!doctype html><title>Help host</title><div id="tree"></div>
+    await writeFile(
+      resolve(root, "index.html"),
+      `<!doctype html><title>Help host</title><div id="tree"></div>
       <main id="host"><nav><a href="#one">One</a><a href="#two">Two</a></nav>
       <div id="pane" style="height:100px; overflow:auto"><h2 id="one">One</h2><p style="height:160px">Text</p><h2 id="two">Two</h2><p style="height:160px">Text</p></div></main>
       <button id="jump">Jump to two</button><button id="later">Add heading</button><button id="stop">Disconnect</button><output></output>
-      <script type="module" src="/app.ts"></script>`)
-    await writeFile(resolve(root, "app.ts"), `
+      <script type="module" src="/app.ts"></script>`,
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { render } from "@solidjs/web"
       import { createComponent } from "solid-js"
       import { createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
@@ -44,7 +57,8 @@ test("an independent host navigates the public tree by keyboard and tracks async
         pane.scrollTop = pane.scrollHeight
       }
       document.querySelector("#stop").onclick = () => { spy.destroy(); pane.scrollTop = 0 }
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     const tree = page.getByRole("tree", { name: "Product help" })
@@ -53,9 +67,17 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await start.press("ArrowDown")
     await page.keyboard.press("Enter")
     await expect(page.locator("output")).toHaveText("end /product/end/")
-    await expect(page.getByRole("link", { name: "One" })).toHaveAttribute("aria-current", "location")
-    await page.locator("#pane").evaluate(node => { node.scrollTop = node.scrollHeight })
-    await expect(page.getByRole("link", { name: "Two" })).toHaveAttribute("aria-current", "location")
+    await expect(page.getByRole("link", { name: "One" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    )
+    await page.locator("#pane").evaluate((node) => {
+      node.scrollTop = node.scrollHeight
+    })
+    await expect(page.getByRole("link", { name: "Two" })).toHaveAttribute(
+      "aria-current",
+      "location",
+    )
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.getByRole("button", { name: "Jump to two" }).click()
     await expect(page.locator("#two")).toBeFocused()
@@ -64,7 +86,9 @@ test("an independent host navigates the public tree by keyboard and tracks async
     const three = page.getByRole("link", { name: "Three" })
     await expect(three).toHaveAttribute("aria-current", "location")
     await page.getByRole("button", { name: "Disconnect" }).click()
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
     await expect(three).toHaveAttribute("aria-current", "location")
   } finally {
     await server.close()
@@ -72,13 +96,26 @@ test("an independent host navigates the public tree by keyboard and tracks async
   }
 })
 
-test("an embedded outline tracks the visible heading when an earlier panel replaces the active panel", async ({ page }) => {
+test("an embedded outline tracks the visible heading when an earlier panel replaces the active panel", async ({
+  page,
+}) => {
   const origin = "https://outline.test"
-  await page.route(`${origin}/anchor-navigation.js`, route => route.fulfill({ contentType: "text/javascript",
-    path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")) }))
-  await page.route(`${origin}/scroll-spy.js`, route => route.fulfill({ contentType: "text/javascript",
-    path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy")) }))
-  await page.route(`${origin}/`, route => route.fulfill({ contentType: "text/html", body: `<!doctype html><title>Panel outline</title><main>
+  await page.route(`${origin}/anchor-navigation.js`, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")),
+    }),
+  )
+  await page.route(`${origin}/scroll-spy.js`, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy")),
+    }),
+  )
+  await page.route(`${origin}/`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><title>Panel outline</title><main>
     <button>Change panel</button><nav><a href="#first">First</a> <a href="#last">Last</a></nav>
     <article style="height:160px;overflow:auto"><section><h2 id="first">First</h2></section>
     <section hidden><h2 id="last">Last</h2></section><p style="height:400px">Body</p></article></main>
@@ -88,7 +125,9 @@ test("an embedded outline tracks the visible heading when an earlier panel repla
       createScrollSpyBehavior({ surface, scrollRoot: surface.querySelector("article"),
         links: () => [...surface.querySelectorAll("nav a")], target: id => document.getElementById(id) })
       surface.querySelector("button").onclick = () => { for (const section of surface.querySelectorAll("section")) section.hidden = !section.hidden }
-    </script>` }))
+    </script>`,
+    }),
+  )
   await page.goto(origin)
   const button = page.getByRole("button", { name: "Change panel" })
   for (const [step, active] of ["First", "Last", "First"].entries()) {
@@ -100,13 +139,25 @@ test("an embedded outline tracks the visible heading when an earlier panel repla
   }
 })
 
-test("a React host can select a named view and retain a placement when its router changes documents", async ({ page }) => {
+test("a React host can select a named view and retain a placement when its router changes documents", async ({
+  page,
+}) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/react-navigation-host-"))
-  const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
   try {
-    await writeFile(resolve(root, "index.html"), '<!doctype html><title>Help panel</title><main></main><script type="module" src="/app.ts"></script>')
-    await writeFile(resolve(root, "app.ts"), `
+    await writeFile(
+      resolve(root, "index.html"),
+      '<!doctype html><title>Help panel</title><main></main><script type="module" src="/app.ts"></script>',
+    )
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { createElement as h, useState } from "react"
       import { createRoot } from "react-dom/client"
       import { InteractiveNavigationTree } from "@docs-sdk-dev/react/navigation-tree"
@@ -131,7 +182,8 @@ test("a React host can select a named view and retain a placement when its route
         }), h(Breadcrumb, input), h(Pagination, input))
       }
       createRoot(document.querySelector("main")).render(h(App))
-    `)
+    `,
+    )
     await server.listen()
     await page.goto(server.resolvedUrls!.local[0]!)
     const tree = page.getByRole("tree", { name: "Help chapters" })
@@ -145,15 +197,26 @@ test("a React host can select a named view and retain a placement when its route
     await page.keyboard.press("Enter")
     await expect(page.locator("body")).toHaveAttribute("data-route", "/guide/finish/")
     await expect(finish).toHaveAttribute("aria-current", "page")
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Second finish" })).toHaveAttribute("aria-current", "page")
-    await expect(page.getByRole("navigation", { name: "Adjacent pages" }).getByRole("link", { name: "First finish" })).toHaveAttribute("rel", "prev")
+    await expect(
+      page
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("link", { name: "Second finish" }),
+    ).toHaveAttribute("aria-current", "page")
+    await expect(
+      page
+        .getByRole("navigation", { name: "Adjacent pages" })
+        .getByRole("link", { name: "First finish" }),
+    ).toHaveAttribute("rel", "prev")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })
   }
 })
 
-test("the Site sidebar keeps named placements and their keyboard disclosure across a windowed soft navigation", async ({ page, browser }) => {
+test("the Site sidebar keeps named placements and their keyboard disclosure across a windowed soft navigation", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(90_000)
   const { serveDev } = await import("../packages/cli/src/dev.ts")
   await mkdir(".docs-sdk", { recursive: true })
@@ -163,11 +226,18 @@ test("the Site sidebar keeps named placements and their keyboard disclosure acro
   try {
     const pages = resolve(root, "content/pages/manual")
     await mkdir(pages, { recursive: true })
-    await Promise.all(Array.from({ length: 30 }, (_, i) => writeFile(resolve(pages, "step-" + i + ".md"), "# Step " + i + "\n\nInstructions.")))
-    await writeFile(resolve(root, "docs.config.ts"), `import { nav } from "@docs-sdk-dev/core"
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        writeFile(resolve(pages, "step-" + i + ".md"), "# Step " + i + "\n\nInstructions."),
+      ),
+    )
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `import { nav } from "@docs-sdk-dev/core"
       export default { site: { navigation: { sidebar: "window", views: {
         sidebar:[nav.group("Lessons", Array.from({ length:30 }, (_, i) => nav.document("manual/step-" + i)))]
-      } } } }`)
+      } } } }`,
+    )
     server = await serveDev(root, { port: 0, log() {} })
     const start = new URL("/manual/step-0/", server.url).href
     const staticPage = await context.newPage()
@@ -187,7 +257,10 @@ test("the Site sidebar keeps named placements and their keyboard disclosure acro
     await rail.getByRole("link", { name: "Step 20", exact: true }).click()
     await expect(page).toHaveURL(/\/manual\/step-20\/$/)
     await expect(page.locator("html")).toHaveAttribute("data-host-session", "live")
-    await expect(rail.getByRole("link", { name: "Step 20", exact: true })).toHaveAttribute("aria-current", "page")
+    await expect(rail.getByRole("link", { name: "Step 20", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     await expect(rail.getByRole("link", { name: "Step 21", exact: true })).toBeVisible()
     await expect(trigger).toHaveAttribute("aria-expanded", "true")
   } finally {
@@ -197,13 +270,26 @@ test("the Site sidebar keeps named placements and their keyboard disclosure acro
   }
 })
 
-test("an embedded outline follows a resized pane and retargeted links without selecting a neighboring document", async ({page}) => {
+test("an embedded outline follows a resized pane and retargeted links without selecting a neighboring document", async ({
+  page,
+}) => {
   const origin = "https://embedded-outline.test"
-  await page.route(origin + "/anchor-navigation.js", route => route.fulfill({ contentType: "text/javascript",
-    path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")) }))
-  await page.route(origin + "/spy.js", route => route.fulfill({contentType:"text/javascript",
-    path:fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy"))}))
-  await page.route(origin + "/", route => route.fulfill({contentType:"text/html",body:`<!doctype html>
+  await page.route(origin + "/anchor-navigation.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/anchor-navigation")),
+    }),
+  )
+  await page.route(origin + "/spy.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      path: fileURLToPath(import.meta.resolve("@docs-sdk-dev/web/scroll-spy")),
+    }),
+  )
+  await page.route(origin + "/", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html>
     <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other,.neighbor{position:fixed;top:0;inset-inline-end:0;pointer-events:none}</style>
     <h2 id="two" class="neighbor">Same ID in another document</h2>
     <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
@@ -219,18 +305,28 @@ test("an embedded outline follows a resized pane and retargeted links without se
       surface.querySelector("nav").addEventListener("click", event => {
         if (anchors.openLocalFragment(event.target.hash)) event.preventDefault()
       })
-    </script>`}))
+    </script>`,
+    }),
+  )
   await page.goto(origin)
   const current = page.locator("nav [aria-current]")
   await expect(current).toHaveText(["One"])
-  await page.locator("article").evaluate(node=>node.style.height="160px")
+  await page.locator("article").evaluate((node) => (node.style.height = "160px"))
   await expect(current).toHaveText(["Two"])
-  await page.getByRole("link",{name:"One"}).evaluate(node=>node.setAttribute("href","#two"))
-  await expect(current).toHaveText(["One","Two"])
-  await page.getByRole("link",{name:"One"}).evaluate(node=>node.setAttribute("href","#one"))
+  await page
+    .getByRole("link", { name: "One" })
+    .evaluate((node) => node.setAttribute("href", "#two"))
+  await expect(current).toHaveText(["One", "Two"])
+  await page
+    .getByRole("link", { name: "One" })
+    .evaluate((node) => node.setAttribute("href", "#one"))
   await expect(current).toHaveText(["Two"])
-  await page.locator("img").evaluate(image => {
-    image.setAttribute("src","data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="80"/>'))
+  await page.locator("img").evaluate((image) => {
+    image.setAttribute(
+      "src",
+      "data:image/svg+xml," +
+        encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="80"/>'),
+    )
   })
   await expect(current).toHaveText(["One"])
   await page.getByRole("link", { name: "Two" }).click()
@@ -238,21 +334,30 @@ test("an embedded outline follows a resized pane and retargeted links without se
   await expect(current).toHaveText(["Two"])
 })
 
-test("native Solid and hydrated React dimension pickers share accessible choices and navigate the same routes", async ({ page }) => {
+test("native Solid and hydrated React dimension pickers share accessible choices and navigate the same routes", async ({
+  page,
+}) => {
   test.setTimeout(90_000)
   const { createElement } = await import("react")
   const { renderToString } = await import("react-dom/server")
   const { DimensionPicker } = await import("@docs-sdk-dev/react/dimension-picker")
-  const dimension = { dimension: "locale", choices: [
-    { value: "en", current: true, route: "/guide/" },
-    { value: "de", current: false },
-    { value: "fr", current: false, route: "/guide/fr/" },
-  ] }
-  const react = renderToString(createElement(DimensionPicker, { label: "Language", dimension, navigate() {} }))
+  const dimension = {
+    dimension: "locale",
+    choices: [
+      { value: "en", current: true, route: "/guide/" },
+      { value: "de", current: false },
+      { value: "fr", current: false, route: "/guide/fr/" },
+    ],
+  }
+  const react = renderToString(
+    createElement(DimensionPicker, { label: "Language", dimension, navigate() {} }),
+  )
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/dimension-host-"))
   try {
-    await writeFile(resolve(root, "app.ts"), `
+    await writeFile(
+      resolve(root, "app.ts"),
+      `
       import { createElement } from "react"
       import { createRoot, hydrateRoot } from "react-dom/client"
       import { createComponent } from "solid-js"
@@ -279,22 +384,41 @@ test("native Solid and hydrated React dimension pickers share accessible choices
         if (framework === "solid") render(() => createComponent(SolidContext, props), host)
         else createRoot(host).render(createElement(ReactContext, props))
       }
-    `)
-    await build({ root, configFile: false, logLevel: "error", build: {
-      rollupOptions: { input: resolve(root, "app.ts"), output: { entryFileNames: "app.js", codeSplitting: false } },
-    } })
+    `,
+    )
+    await build({
+      root,
+      configFile: false,
+      logLevel: "error",
+      build: {
+        rollupOptions: {
+          input: resolve(root, "app.ts"),
+          output: { entryFileNames: "app.js", codeSplitting: false },
+        },
+      },
+    })
     const origin = "https://dimension-host.test"
-    await page.route(origin + "/app.js", route => route.fulfill({ contentType: "text/javascript", path: resolve(root, "dist/app.js") }))
-    await page.route(origin + "/", route => route.fulfill({ contentType: "text/html", body: `<!doctype html><title>Dimension hosts</title>
+    await page.route(origin + "/app.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", path: resolve(root, "dist/app.js") }),
+    )
+    await page.route(origin + "/", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><title>Dimension hosts</title>
       <style>#solid,#react{margin:2rem}</style>
       <div id="solid"></div><div id="react">${react}</div><output></output><div id="solid-preference"></div><div id="react-preference"></div>
-      <script type="module" src="/app.js"></script>` }))
+      <script type="module" src="/app.js"></script>`,
+      }),
+    )
     await page.goto(origin)
     for (const framework of ["solid", "react"]) {
       const trigger = page.locator("#" + framework).getByLabel("Language", { exact: true })
       await expect(trigger).toHaveText("English")
       await trigger.press("Enter")
-      await expect(page.getByRole("option", { name: /Deutsch/ })).toHaveAttribute("aria-disabled", "true")
+      await expect(page.getByRole("option", { name: /Deutsch/ })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      )
       await page.keyboard.press("ArrowDown")
       await page.keyboard.press("Enter")
       await expect(page.locator("output")).toHaveText(framework + " /guide/fr/")

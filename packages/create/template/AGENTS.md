@@ -1,6 +1,6 @@
 # Working on the documentation
 
-Edit Markdown or MDX in `content/pages`. Generated references cite the source to edit. The optional `docs.config.ts` defines collections, site settings, redirects and contracts.
+Edit pages in `content/pages`. Generated references cite the source to edit. Discoverable resources live under `content/` and use a type suffix such as `.collection.ts` or `.extension.ts`. Add `docs.config.ts` when the project needs site-wide settings.
 
 Use `docs dev` for a preview. Use `docs context <question>` for edition-specific knowledge and `docs check --changed` to validate edits. Run `docs build` to generate the site.
 

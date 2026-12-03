@@ -1,8 +1,14 @@
 import { dynamic, type JSX } from "@solidjs/web"
 import type { NavigationPlacement } from "@docs-sdk-dev/core/reader"
 import { createNavigationBehavior, visibleNavigationSiblings } from "@docs-sdk-dev/web/navigation"
-export { createNavigationBehavior, createNavigationTreeModel, navigationWindow, resolveNavigationState,
-  visibleNavigationSiblings, type NavigationTreeInput } from "@docs-sdk-dev/web/navigation"
+export {
+  createNavigationBehavior,
+  createNavigationTreeModel,
+  navigationWindow,
+  resolveNavigationState,
+  visibleNavigationSiblings,
+  type NavigationTreeInput,
+} from "@docs-sdk-dev/web/navigation"
 
 const List = dynamic(() => "ul" as const)
 const Item = dynamic(() => "li" as const)
@@ -18,44 +24,132 @@ type State = ReturnType<typeof createNavigationBehavior>
 export function NavigationTree(props: { state: State; windowSize?: number }) {
   function list(nodes: NavigationPlacement[]): ReturnType<typeof List> {
     const visible = visibleNavigationSiblings(props.state, nodes, props.windowSize)
-    return List({ "data-docs-navigation-list": "", get children() { return visible.map(node => {
-      if (!node) return Item({ "aria-hidden": "true", children: "…" })
-      return Item({ "data-docs-nav-key": node.id, get children() {
-        if (node.children) return Group({ class: "nav-folder", "data-docs-nav-key": node.id,
-          "data-docs-nav-active": props.state.isActive(node) ? "" : undefined, open: props.state.isActive(node) || undefined,
-          get children() { return [Trigger({ children: node.title }), list(node.children!)] },
+    return List({
+      "data-docs-navigation-list": "",
+      get children() {
+        return visible.map((node) => {
+          if (!node) return Item({ "aria-hidden": "true", children: "…" })
+          return Item({
+            "data-docs-nav-key": node.id,
+            get children() {
+              if (node.children)
+                return Group({
+                  class: "nav-folder",
+                  "data-docs-nav-key": node.id,
+                  "data-docs-nav-active": props.state.isActive(node) ? "" : undefined,
+                  open: props.state.isActive(node) || undefined,
+                  get children() {
+                    return [Trigger({ children: node.title }), list(node.children!)]
+                  },
+                })
+              return Link({
+                href: node.route,
+                "aria-current": props.state.current?.id === node.id ? "page" : undefined,
+                children: node.title,
+              })
+            },
+          })
         })
-        return Link({ href: node.route, "aria-current": props.state.current?.id === node.id ? "page" : undefined, children: node.title })
-      } })
-    }) } })
+      },
+    })
   }
   return list(props.state.nodes)
 }
 
 function BreadcrumbTrail(props: { state: State; label: string }) {
   const Ordered = dynamic(() => "ol" as const)
-  return Root({ get "aria-label"() { return props.label }, get children() {
-    return Ordered({ get children() { return props.state.breadcrumbs.map(node => Item({ get children() {
-      return node.route ? Link({ href: node.route, "aria-current": node === props.state.current ? "page" : undefined, children: node.title })
-        : Label({ children: node.title })
-    } })) } })
-  } })
+  return Root({
+    get "aria-label"() {
+      return props.label
+    },
+    get children() {
+      return Ordered({
+        get children() {
+          return props.state.breadcrumbs.map((node) =>
+            Item({
+              get children() {
+                return node.route
+                  ? Link({
+                      href: node.route,
+                      "aria-current": node === props.state.current ? "page" : undefined,
+                      children: node.title,
+                    })
+                  : Label({ children: node.title })
+              },
+            }),
+          )
+        },
+      })
+    },
+  })
 }
 
 function AdjacentPages(props: { state: State; label: string }) {
-  return Root({ get "aria-label"() { return props.label }, get children() {
-    return ([["prev", props.state.previous], ["next", props.state.next]] as const).map(([direction, item]) =>
-      item && Link({ href: item.route, rel: direction, children: item.title }))
-  } })
-}
-
-export const Breadcrumb = Object.assign(BreadcrumbTrail, { Root, List: dynamic(() => "ol" as const), Item, Link, Label })
-
-function pageLink(direction: "prev" | "next") {
-  return (props: { href: string; class?: string; "data-docs-prefetch"?: string; children: JSX.Element }) => Link({
-    rel: direction, get href() { return props.href }, get class() { return props.class },
-    get "data-docs-prefetch"() { return props["data-docs-prefetch"] }, get children() { return props.children },
+  return Root({
+    get "aria-label"() {
+      return props.label
+    },
+    get children() {
+      return (
+        [
+          ["prev", props.state.previous],
+          ["next", props.state.next],
+        ] as const
+      ).map(
+        ([direction, item]) =>
+          item && Link({ href: item.route, rel: direction, children: item.title }),
+      )
+    },
   })
 }
-export const Pagination = Object.assign(AdjacentPages, { Root, Previous: pageLink("prev"), Next: pageLink("next") })
-export const Navigation = { Root, Tree: NavigationTree, Node: Item, Group, Trigger, Icon: Label, Label, Item: Link, Children: List, Indicator: Label, Breadcrumb, Pagination }
+
+export const Breadcrumb = Object.assign(BreadcrumbTrail, {
+  Root,
+  List: dynamic(() => "ol" as const),
+  Item,
+  Link,
+  Label,
+})
+
+function pageLink(direction: "prev" | "next") {
+  return (props: {
+    href: string
+    class?: string
+    "data-docs-prefetch"?: string
+    children: JSX.Element
+  }) =>
+    Link({
+      rel: direction,
+      get href() {
+        return props.href
+      },
+      get class() {
+        return props.class
+      },
+      get "data-docs-prefetch"() {
+        return props["data-docs-prefetch"]
+      },
+      get children() {
+        return props.children
+      },
+    })
+}
+export const Pagination = Object.assign(AdjacentPages, {
+  Root,
+  Previous: pageLink("prev"),
+  Next: pageLink("next"),
+})
+export const Navigation = {
+  Root,
+  Tree: NavigationTree,
+  Node: Item,
+  Group,
+  Trigger,
+  Icon: Label,
+  Label,
+  Item: Link,
+  Children: List,
+  Indicator: Label,
+  Breadcrumb,
+  Pagination,
+}

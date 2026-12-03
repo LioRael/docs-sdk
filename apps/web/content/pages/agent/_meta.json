@@ -1,11 +1,4 @@
 {
   "title": "Build with an Agent",
-  "pages": [
-    "overview",
-    "skills",
-    "working-with-agents",
-    "documentation",
-    "workflows",
-    "validation"
-  ]
+  "pages": ["overview", "skills", "working-with-agents", "documentation", "workflows", "validation"]
 }

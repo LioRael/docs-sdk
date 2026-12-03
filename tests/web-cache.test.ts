@@ -15,12 +15,14 @@ async function tree(directory: string): Promise<Record<string, string>> {
   for (const entry of await readdir(directory, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue
     const path = join(entry.parentPath, entry.name)
-    files[path.slice(directory.length)] = createHash("sha256").update(await readFile(path)).digest("hex")
+    files[path.slice(directory.length)] = createHash("sha256")
+      .update(await readFile(path))
+      .digest("hex")
   }
   return files
 }
 
-test("a fresh process validates nested CSS imports and URL assets before reusing a bundle", async t => {
+test("a fresh process validates nested CSS imports and URL assets before reusing a bundle", async (t) => {
   const parent = resolve(".docs-sdk")
   await mkdir(parent, { recursive: true })
   const fixture = await mkdtemp(join(parent, "css-cache-"))
@@ -35,7 +37,12 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
   await writeFile(tile, '<svg xmlns="http://www.w3.org/2000/svg"><title>first</title></svg>')
   await writeFile(tokens, css("green"))
   const build = async () => {
-    const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", `
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
       import { buildSite } from "@docs-sdk-dev/solid"
       import { mkdtemp, readdir, readFile } from "node:fs/promises"
       import { join, resolve } from "node:path"
@@ -44,7 +51,10 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
       const assets = join(stage, "public/assets")
       const styles = (await readdir(assets)).filter(name => name.endsWith(".css"))
       console.log(JSON.stringify([result.cache, (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")]))
-    `], { cwd: fixture })
+    `,
+      ],
+      { cwd: fixture },
+    )
     return JSON.parse(stdout) as [string, string]
   }
   const [cold, first] = await build()
@@ -65,36 +75,62 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
   assert.deepEqual(await build(), ["hit", third])
 })
 
-test("cold and warm previews replay captured example styles and environment files", async t => {
+test("cold and warm previews replay captured example styles and environment files", async (t) => {
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/style-replay-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await copyPlayground(root)
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   const example = join(root, "site/examples/callout.tsx")
-  await writeFile(example, 'import "../theme/entry.css"\n' + (await readFile(example, "utf8"))
-    .replace('title="Before publishing"', "title={import.meta.env.VITE_DOCS_REPLAY_EDITION}"))
+  await writeFile(
+    example,
+    'import "../theme/entry.css"\n' +
+      (await readFile(example, "utf8")).replace(
+        'title="Before publishing"',
+        "title={import.meta.env.VITE_DOCS_REPLAY_EDITION}",
+      ),
+  )
   const environment = join(root, ".env.production")
   await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedSummer")
   const theme = join(root, "site/theme")
   await mkdir(theme)
   await writeFile(join(theme, "entry.css"), '@import "/site/theme/colors.css";')
-  await writeFile(join(theme, "colors.css"), ':root { --edition: summer; background-image: url("./tile.svg") }')
-  await writeFile(join(theme, "tile.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><title>summer</title></svg>')
+  await writeFile(
+    join(theme, "colors.css"),
+    ':root { --edition: summer; background-image: url("./tile.svg") }',
+  )
+  await writeFile(
+    join(theme, "tile.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg"><title>summer</title></svg>',
+  )
   const snapshot = await capture(root)
   const documents = await project(snapshot, await loadProject(root, snapshot)).compile()
-  async function preview(expectedCache: "hit" | "miss", inputs = snapshot, edition = "summer", label = "CapturedSummer") {
+  async function preview(
+    expectedCache: "hit" | "miss",
+    inputs = snapshot,
+    edition = "summer",
+    label = "CapturedSummer",
+  ) {
     let files
-    await withWeb(root, inputs, documents, async web => {
+    await withWeb(root, inputs, documents, async (web) => {
       assert.equal(web.cache, expectedCache)
       files = await tree(web.output)
       const assets = join(web.output, "assets")
       const entries = await readdir(assets)
-      const styles = entries.filter(file => file.endsWith(".css"))
-      const css = (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")
+      const styles = entries.filter((file) => file.endsWith(".css"))
+      const css = (
+        await Promise.all(styles.map((file) => readFile(join(assets, file), "utf8")))
+      ).join("")
       assert.ok(css.includes("--edition:" + edition))
-      const code = await Promise.all(entries.filter(file => file.endsWith(".js")).map(file => readFile(join(assets, file), "utf8")))
-      assert.ok(code.some(file => file.includes(label)), label)
+      const code = await Promise.all(
+        entries
+          .filter((file) => file.endsWith(".js"))
+          .map((file) => readFile(join(assets, file), "utf8")),
+      )
+      assert.ok(
+        code.some((file) => file.includes(label)),
+        label,
+      )
       for (const file of ["entry.css", "colors.css", "tile.svg"]) {
         const path = "site/theme/" + file
         assert.equal(web.projectionInputs[path], inputs.files.get(path)?.revision, path)
@@ -116,7 +152,10 @@ test("cold and warm previews replay captured example styles and environment file
   assert.deepEqual(await preview("hit", winter, "summer", "CapturedWinter"), after)
   assert.deepEqual(await preview("hit"), before)
   await writeFile(environment, "VITE_DOCS_REPLAY_EDITION=CapturedWinter")
-  await writeFile(join(theme, "colors.css"), ':root { --edition: winter; background-image: url("./tile.svg") }')
+  await writeFile(
+    join(theme, "colors.css"),
+    ':root { --edition: winter; background-image: url("./tile.svg") }',
+  )
   assert.notDeepEqual(await preview("miss", await capture(root), "winter", "CapturedWinter"), after)
 })
 
@@ -130,7 +169,12 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     const build = async () => {
       const snapshot = await capture(fixture)
       const definition = await loadProject(fixture, snapshot)
-      const result = await publish(fixture, snapshot, await project(snapshot, definition).compile(), { contracts: definition.contracts })
+      const result = await publish(
+        fixture,
+        snapshot,
+        await project(snapshot, definition).compile(),
+        { contracts: definition.contracts },
+      )
       return { cache: result.webCache, files: await tree(resolve(fixture, "dist/site/")) }
     }
     const first = await build()
@@ -141,13 +185,21 @@ test("the web build cache reuses identical builds and misses on any bundled sour
 
     const authoring = resolve(fixture, "content/pages/guide/authoring.mdx")
     const formulas = await readFile(authoring, "utf8")
-    assert.ok(Object.keys(first.files).some(file => file.includes("/assets/mermaid-")))
+    assert.ok(Object.keys(first.files).some((file) => file.includes("/assets/mermaid-")))
     await writeFile(authoring, formulas.replace("```mermaid", "```text"))
     const plain = await build()
-    assert.equal(plain.cache, "hit", "diagram assets are staged separately from the reusable Vite bundle")
-    assert.ok(!Object.keys(plain.files).some(file => file.includes("/assets/mermaid-")))
+    assert.equal(
+      plain.cache,
+      "hit",
+      "diagram assets are staged separately from the reusable Vite bundle",
+    )
+    assert.ok(!Object.keys(plain.files).some((file) => file.includes("/assets/mermaid-")))
     await writeFile(authoring, formulas.replace("```math", "```text"))
-    assert.equal((await build()).cache, "miss", "removing the last math fence selects the renderer without KaTeX")
+    assert.equal(
+      (await build()).cache,
+      "miss",
+      "removing the last math fence selects the renderer without KaTeX",
+    )
     await writeFile(authoring, formulas)
     assert.equal((await build()).cache, "hit", "restoring the math fence reuses its renderer")
 
@@ -158,23 +210,28 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     await writeFile(icon, oldCover)
     const sign = join(fixture, "site/sign.json")
     await writeFile(sign, '{"label":"CAPTURED_JSON", "detail":"spaced raw value"}')
-    await writeFile(card, `import { label } from "./sign.json"
+    await writeFile(
+      card,
+      `import { label } from "./sign.json"
       import raw from "./sign.json?raw"
       import cover from "./cover.png"
-      ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`)
+      ${original.replace("<strong>", '<strong data-label={label} data-source={raw} data-cover={cover} data-revision="CAPTURED_EXAMPLE">')}`,
+    )
     const exampleEntry = join(fixture, "site/examples/callout.tsx")
     const exampleSource = await readFile(exampleEntry, "utf8")
     await writeFile(exampleEntry, exampleSource.replace("../card.tsx", "../card.js"))
     const captured = await capture(fixture)
     await rm(sign)
-    await rename(icon, icon + '.moved')
+    await rename(icon, icon + ".moved")
     const pages = await project(captured, await loadProject(fixture, captured)).compile()
     await writeFile(card, original.replace("<strong>", '<strong data-revision="LATER_EXAMPLE">'))
     await rename(exampleEntry, exampleEntry + ".moved")
-    await withWeb(fixture, captured, pages, async web => {
+    await withWeb(fixture, captured, pages, async (web) => {
       const assets = join(web.output, "assets")
-      const scripts = (await readdir(assets)).filter(name => name.endsWith(".js"))
-      const chunks = (await Promise.all(scripts.map(name => readFile(join(assets, name), "utf8")))).join("\n")
+      const scripts = (await readdir(assets)).filter((name) => name.endsWith(".js"))
+      const chunks = (
+        await Promise.all(scripts.map((name) => readFile(join(assets, name), "utf8")))
+      ).join("\n")
       assert.match(chunks, /CAPTURED_EXAMPLE/)
       assert.doesNotMatch(chunks, /LATER_EXAMPLE|LATER_JSON/)
       assert.match(chunks, /CAPTURED_JSON/)
@@ -186,20 +243,28 @@ test("the web build cache reuses identical builds and misses on any bundled sour
     })
     await rename(exampleEntry + ".moved", exampleEntry)
     await writeFile(exampleEntry, exampleSource)
-    await writeFile(card, original.replace("<strong>", "<strong data-edited=\"\">"))
+    await writeFile(card, original.replace("<strong>", '<strong data-edited="">'))
     const edited = await build()
-    assert.equal(edited.cache, "miss", "card.tsx is only imported by an example, and still invalidates")
+    assert.equal(
+      edited.cache,
+      "miss",
+      "card.tsx is only imported by an example, and still invalidates",
+    )
     await writeFile(card, original)
     assert.equal((await build()).cache, "hit", "reverting finds the earlier entry")
 
     process.env.DOCS_SDK_WEB_CACHE = "off"
-    try { assert.equal((await build()).cache, "off") } finally { delete process.env.DOCS_SDK_WEB_CACHE }
+    try {
+      assert.equal((await build()).cache, "off")
+    } finally {
+      delete process.env.DOCS_SDK_WEB_CACHE
+    }
   } finally {
     await rm(fixture, { recursive: true, force: true })
   }
 })
 
-test("dotenv changes are attributed to web output without exposing private file revisions", async t => {
+test("dotenv changes are attributed to web output without exposing private file revisions", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/env-impact-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -222,23 +287,35 @@ test("dotenv changes are attributed to web output without exposing private file 
   for (const mode of ["files", "semantic"] as const) {
     const report = await impact(root, { mode })
     assert.equal(report.recommendation, "rebuild-all")
-    assert.deepEqual(report.changes.map(({ path, change, attribution }) => [path, change, attribution]),
-      [[".env.production", "modified", "projection"]])
+    assert.deepEqual(
+      report.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+      [[".env.production", "modified", "projection"]],
+    )
   }
   const inventory = await readFile(join(site, "artifacts.json"))
-  const against = await impact(root, { against: site, baselinePin: createHash("sha256").update(inventory).digest("hex") })
+  const against = await impact(root, {
+    against: site,
+    baselinePin: createHash("sha256").update(inventory).digest("hex"),
+  })
   assert.equal(against.coverage, "conservative")
   assert.equal(against.recommendation, "rebuild-all")
   assert.ok(against.unchecked?.includes(".env.production"))
   await rm(environment)
   const removed = await impact(root)
   assert.equal(removed.recommendation, "rebuild-all")
-  assert.deepEqual(removed.changes.map(({ path, change, attribution }) => [path, change, attribution]),
-    [[".env.production", "removed", "projection"]])
+  assert.deepEqual(
+    removed.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+    [[".env.production", "removed", "projection"]],
+  )
   await writeFile(join(root, ".env.local"), "VITE_DOCS_IMPACT_VALUE=local\n")
   const added = await impact(root)
-  assert.deepEqual(added.changes.map(({ path, change, attribution }) => [path, change, attribution]),
-    [[".env.local", "added", "projection"], [".env.production", "removed", "projection"]])
+  assert.deepEqual(
+    added.changes.map(({ path, change, attribution }) => [path, change, attribution]),
+    [
+      [".env.local", "added", "projection"],
+      [".env.production", "removed", "projection"],
+    ],
+  )
 })
 
 test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {
@@ -255,14 +332,22 @@ test("a build's identity covers what it ships, so a changed adapter style or scr
     const first = await build("body { color: red }")
     const again = await build("body { color: red }")
     assert.deepEqual([first.cache, again.cache], ["miss", "hit"])
-    assert.equal(again.identity, first.identity, "a cached build of the same inputs has the same identity")
-    assert.notEqual((await build("body { color: blue }")).identity, first.identity, "a different stylesheet is a different build")
+    assert.equal(
+      again.identity,
+      first.identity,
+      "a cached build of the same inputs has the same identity",
+    )
+    assert.notEqual(
+      (await build("body { color: blue }")).identity,
+      first.identity,
+      "a different stylesheet is a different build",
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }
 })
 
-test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async t => {
+test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async (t) => {
   const { buildSite } = await import("@docs-sdk-dev/solid")
   const base = resolve(".docs-sdk")
   await mkdir(base, { recursive: true })
@@ -270,16 +355,27 @@ test("effective Vite environment and installed dependency bytes invalidate cache
   t.after(() => rm(root, { recursive: true, force: true }))
   const dep = join(root, "node_modules/docs-cache-fixture")
   await mkdir(dep, { recursive: true })
-  await writeFile(join(dep, "package.json"), JSON.stringify({ name: "docs-cache-fixture", type: "module", exports: "./index.js" }))
+  await writeFile(
+    join(dep, "package.json"),
+    JSON.stringify({ name: "docs-cache-fixture", type: "module", exports: "./index.js" }),
+  )
   await writeFile(join(dep, "index.js"), 'export default "FIRST_PACKAGE_VALUE"')
-  await writeFile(join(root, "example.ts"), 'import label from "docs-cache-fixture"; export default () => label + import.meta.env.VITE_DOCS_CACHE_FIXTURE')
+  await writeFile(
+    join(root, "example.ts"),
+    'import label from "docs-cache-fixture"; export default () => label + import.meta.env.VITE_DOCS_CACHE_FIXTURE',
+  )
   const env = join(root, ".env.production")
   await writeFile(env, "VITE_DOCS_CACHE_FIXTURE=FIRST_ENV_VALUE")
   const run = async () => {
     const stage = await mkdtemp(join(root, "stage-"))
-    const built = await buildSite(root, stage, undefined, ["example.ts"], { directory: join(root, "cache"), toolchain: "same-lock" })
+    const built = await buildSite(root, stage, undefined, ["example.ts"], {
+      directory: join(root, "cache"),
+      toolchain: "same-lock",
+    })
     const assets = join(stage, "public/assets")
-    const chunk = (await readdir(assets)).find(name => name.startsWith("example-") && name.endsWith(".js"))
+    const chunk = (await readdir(assets)).find(
+      (name) => name.startsWith("example-") && name.endsWith(".js"),
+    )
     assert.ok(chunk)
     return { status: built.cache, text: await readFile(join(assets, chunk), "utf8") }
   }
@@ -297,7 +393,7 @@ test("effective Vite environment and installed dependency bytes invalidate cache
   assert.match(installed.text, /NEW_PACKAGE_VALUE/)
 })
 
-test("a project-owned Solid theme composes default regions and updates on an imported theme change", async t => {
+test("a project-owned Solid theme composes default regions and updates on an imported theme change", async (t) => {
   const base = resolve(".docs-sdk")
   await mkdir(base, { recursive: true })
   const root = await mkdtemp(join(base, "theme-"))
@@ -305,16 +401,20 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await mkdir(join(root, "site"))
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "content/project.ts"), 'export const collections = () => ({})')
+  await writeFile(join(root, "content/project.ts"), "export const collections = () => ({})")
   await writeFile(join(root, "content/pages/guide/about.md"), "# About")
-  const theme = join(root, "site/theme.tsx"), label = join(root, "site/label.ts")
+  const theme = join(root, "site/theme.tsx"),
+    label = join(root, "site/label.ts")
   const branding = join(root, "site/branding")
   await mkdir(branding)
   await writeFile(join(branding, "index.ts"), 'export const label = "Visitor centre"')
   await writeFile(label, 'export { label } from "./branding"')
   await writeFile(join(branding, "edition.tsx"), 'export { edition } from "./caption.mjs"')
   await writeFile(join(branding, "caption.mts"), 'export { edition } from "./text.jsx"')
-  await writeFile(join(branding, "text.tsx"), 'import text from "./value.cjs"; export const edition = text')
+  await writeFile(
+    join(branding, "text.tsx"),
+    'import text from "./value.cjs"; export const edition = text',
+  )
   await writeFile(join(branding, "value.cts"), 'module.exports = "Captured caption"')
   const poster = join(root, "site/poster.png")
   const capturedPoster = Buffer.alloc(5000, 0xca)
@@ -324,7 +424,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const note = join(root, "site/note.txt")
   await writeFile(note, 'First "quoted" line\nSecond line')
   await writeFile(join(root, "site/footer.css"), "footer { --edition: summer }")
-  await writeFile(theme, `import "./footer.css"
+  await writeFile(
+    theme,
+    `import "./footer.css"
     import note from "/site/note.txt?raw"
     import poster from "./poster.png"
     import inlinePoster from "./poster.png?inline"
@@ -333,17 +435,21 @@ test("a project-owned Solid theme composes default regions and updates on an imp
     import { edition } from "./branding/edition.js"
     import { label } from "./label"
     export default { Header: p => <header data-brand={p.locale}>{label}</header>,
-      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><small>{edition}</small><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`)
+      Footer: p => <div data-document={p.document.route}>{p.children}<aside>{note}</aside><small>{edition}</small><img src={poster}/><img src={pixel}/><img src={inlinePoster}/><img src={emittedPixel}/></div> }`,
+  )
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const build = async () => {
     const result = await buildSite(root)
-    return { ...result, html: await readFile(join(root, "dist/site/guide/about/index.html"), "utf8") }
+    return {
+      ...result,
+      html: await readFile(join(root, "dist/site/guide/about/index.html"), "utf8"),
+    }
   }
   const snapshot = await capture(root)
   const docs = await project(snapshot, await loadProject(root, snapshot)).compile()
   const preview = async () => {
     let status: string | undefined
-    await withWeb(root, snapshot, docs, async web => {
+    await withWeb(root, snapshot, docs, async (web) => {
       const html = web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" })
       assert.match(html, /data-brand="en">Visitor centre/)
       assert.match(html, /First "quoted" line\nSecond line/)
@@ -364,7 +470,7 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   }
   const outputs = async () => {
     let result
-    await withWeb(root, snapshot, docs, async web => {
+    await withWeb(root, snapshot, docs, async (web) => {
       assert.equal(web.cache, "miss")
       const html = web.render(docs[0]!, docs, "preview", web.assets, { title: "Preview" })
       assert.match(html, /<small>Captured caption/)
@@ -375,11 +481,15 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   const baseline = await outputs()
   await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
   await rename(join(root, "site"), join(root, "moved-site"))
-  assert.deepEqual(await outputs(), baseline, "a cold replay produces the same renderer and public files after the whole theme directory moves")
+  assert.deepEqual(
+    await outputs(),
+    baseline,
+    "a cold replay produces the same renderer and public files after the whole theme directory moves",
+  )
   await rename(join(root, "moved-site"), join(root, "site"))
   await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
   await writeFile(poster, latestPoster)
-  await writeFile(note, 'Updated note')
+  await writeFile(note, "Updated note")
   await writeFile(label, 'export const label = "Later disk edit"')
   assert.equal(await preview(), "miss", "a cold preview compiles the captured module bytes")
   assert.equal(await preview(), "hit", "a warm preview checks the same captured revisions")
@@ -394,7 +504,9 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   for (const options of [{}, { against: "dist/site" }]) {
     const report = await impact(root, options)
     assert.equal(report.recommendation, "rebuild-all")
-    assert.deepEqual(report.changes, [{ path: "site/note.txt", change: "modified", attribution: "projection" }])
+    assert.deepEqual(report.changes, [
+      { path: "site/note.txt", change: "modified", attribution: "projection" },
+    ])
   }
   const noteOnly = await build()
   assert.equal(noteOnly.webCache, "miss")
@@ -419,7 +531,11 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   assert.equal(jsChoice.webCache, "miss")
   assert.match(jsChoice.html, /<small>JS caption/)
   await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
-  assert.deepEqual(await outputs(), baseline, "an older snapshot still resolves the TSX and MTS sources")
+  assert.deepEqual(
+    await outputs(),
+    baseline,
+    "an older snapshot still resolves the TSX and MTS sources",
+  )
   await rm(typed)
   await rm(emitted)
   await build()
@@ -427,12 +543,22 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(preferred, 'export const label = "JavaScript edition"')
   const shadowed = await impact(root, { against: "dist/site" })
   assert.equal(shadowed.recommendation, "rebuild-all")
-  assert.deepEqual(shadowed.changes, [{ path: "site/label.js", change: "added", attribution: "projection" }])
+  assert.deepEqual(shadowed.changes, [
+    { path: "site/label.js", change: "added", attribution: "projection" },
+  ])
   const preferredBuild = await build()
-  assert.equal(preferredBuild.webCache, "miss", "adding a higher-priority candidate invalidates the lower-priority bundle")
+  assert.equal(
+    preferredBuild.webCache,
+    "miss",
+    "adding a higher-priority candidate invalidates the lower-priority bundle",
+  )
   assert.match(preferredBuild.html, /data-brand="en">JavaScript edition/)
   await rm(join(root, ".docs-sdk/cache/web"), { recursive: true })
-  assert.deepEqual(await outputs(), baseline, "a new higher-priority file cannot change the old snapshot")
+  assert.deepEqual(
+    await outputs(),
+    baseline,
+    "a new higher-priority file cannot change the old snapshot",
+  )
   await rm(preferred)
   await writeFile(label, 'export { label } from "./branding"')
   assert.equal((await build()).webCache, "miss")
@@ -455,5 +581,4 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
   await writeFile(label, 'export const label = "Library"')
   assert.match((await build()).html, /data-brand="en">Library/)
-
 })
