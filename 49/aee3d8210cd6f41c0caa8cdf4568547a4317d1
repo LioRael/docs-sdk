@@ -1,0 +1,23 @@
+apps/web/content/pages/framework/sources.md
+  s_3431c88dbb6dee::t_f940662a0100cd 11,25
+packages/cli/docs/framework/sources.md
+  s_3431c88dbb6dee::t_f940662a0100cd 7,21
+tests/official-examples.test.ts
+  s_3431c88dbb6dee::t_f940662a0100cd 3,5,13,18,20,28-34,36,39,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49aee3d8210cd6f41c0caa8cdf4568547a4317d1",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
