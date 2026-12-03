@@ -114,10 +114,10 @@ test("registered entity data, references and relation endpoints are checked thro
     { provenance: [] },
   )
   assert.equal(edge.target, "design-token:color")
-  // @ts-expect-error relations retain their declared endpoint type
   assert.throws(() =>
     registry.relation(
       "design/uses-token",
+      // @ts-expect-error relations retain their declared endpoint type
       { entity: "api:wrong" },
       { entity: "design-token:color" },
       { provenance: [] },
