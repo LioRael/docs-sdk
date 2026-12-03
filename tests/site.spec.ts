@@ -754,9 +754,10 @@ test.describe("without JavaScript", () => {
   test("the document, section anchors and Markdown link are available", async ({ page }) => {
     await openSite(page)
     await expect(page.getByRole("heading", { name: "Disclosure", exact: true })).toBeVisible()
-    await expect(page.locator("main .scope"), "the scope reads as its navigation label").toHaveText(
-      "Sample components",
-    )
+    await expect(page.locator("main .scope")).toHaveCount(0)
+    await expect(
+      page.locator(".nav-desktop").getByText("Sample components", { exact: true }),
+    ).toBeVisible()
     await expect(page.getByRole("heading", { name: "Props", exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "Props", exact: true })).toHaveAttribute(
       "href",

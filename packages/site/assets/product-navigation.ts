@@ -38,10 +38,5 @@ export function productNavigation(view: PublishedNavigation, documentKey: string
     section,
     sections: destinations(sections),
     state: local,
-    breadcrumbs: state.breadcrumbs.slice(0, -1).map((node) => ({
-      scope: node.id,
-      label: node.title,
-      route: node.kind === "product" || node.kind === "section" ? entryRoute(node) : node.route,
-    })),
   }
 }

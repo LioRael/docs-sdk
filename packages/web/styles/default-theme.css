@@ -227,8 +227,7 @@ body {
   margin-block-end: 32px;
 }
 .nav-group p,
-.outline p,
-.scope {
+.outline p {
   color: var(--muted);
   font-family: var(--docs-typography-code);
   font-size: 11px;
@@ -286,9 +285,6 @@ body {
   inline-size: 100%;
   justify-self: center;
   padding: 40px var(--docs-spacing-page-inset) 96px;
-}
-.scope {
-  margin-block-end: 0.75rem;
 }
 .article-title {
   display: flex;
@@ -1449,36 +1445,6 @@ main .prose :not(pre) > code {
 .bar:has(.docs-product-brand) .ui-header-actions {
   flex: none;
   gap: 0.65rem;
-}
-
-.scope-path > ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.65rem;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--docs-typography-small-size);
-}
-
-.scope-path li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.scope-path li svg {
-  opacity: 0.62;
-}
-
-.scope-path li svg:dir(rtl) {
-  rotate: 180deg;
-}
-
-.scope-path a:hover {
-  color: var(--fg);
 }
 
 .docs-mobile-sections {
