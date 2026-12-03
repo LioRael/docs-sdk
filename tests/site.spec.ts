@@ -212,6 +212,9 @@ test("keyboard opens the UI SDK preview, loads only the selected demo and expose
   const component = (url: string) => new URL(url).pathname === "/assets/" + source!.name
   expect(requests.some(component)).toBeFalsy()
   await run.focus()
+  await expect.poll(() => requests.some(component)).toBeTruthy()
+  await expect(run).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByText("Advanced options", { exact: true })).toBeHidden()
   await run.press("Enter")
   await expect(run).toBeFocused()
   await expect(run).toHaveAttribute("aria-expanded", "true")

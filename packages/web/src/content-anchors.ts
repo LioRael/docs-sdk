@@ -126,7 +126,9 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
         const data = node.attrs
           .filter(
             (attr) =>
-              attr.name.startsWith("data-docs-example") || attr.name === "data-docs-controls",
+              attr.name.startsWith("data-docs-example") ||
+              attr.name === "data-docs-controls" ||
+              attr.name === "data-docs-preload",
           )
           .map((attr) => [attr.name, attr.value])
           .sort(([a], [b]) => a!.localeCompare(b!))
@@ -144,6 +146,7 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
             attribute("data-docs-component"),
             attribute("data-docs-props"),
             attribute("data-docs-activation"),
+            attribute("data-docs-preload"),
             slots,
           ]),
         )

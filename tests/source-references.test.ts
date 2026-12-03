@@ -73,7 +73,7 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
   )
   assert.match(compiled.html, /data-docs-example="examples\/button.tsx"/)
   assert.match(compiled.markdown, /A \*\*primary\*\* button/)
-  assert.deepEqual(compiled.embeddedExamples, [example.example])
+  assert.deepEqual(compiled.embeddedExamples, [{ ...example.example, offset: 0 }])
   assert.match(compiled.html, /<div id="primary-example">/)
   assert.deepEqual(
     compiled.outline?.map(({ anchor, kind }) => [anchor, kind]),
@@ -128,8 +128,8 @@ test("registered islands preserve the named source export and legacy module path
     registry,
   )
   assert.deepEqual(page.islands, [
-    { name: "Legacy", module: "site/panel.tsx" },
-    { name: "Named", module: "site/widgets.tsx", export: "Panel" },
+    { name: "Legacy", module: "site/panel.tsx", offset: 11 },
+    { name: "Named", module: "site/widgets.tsx", export: "Panel", offset: 0 },
   ])
 })
 

@@ -6,6 +6,7 @@ import {
 } from "./values.js"
 import {
   exampleModuleKey,
+  type IslandPreload,
   webExampleVariants,
   contentScope,
   mergeContentScope,
@@ -42,15 +43,10 @@ import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
-import { DocsError, type ProjectionLoss } from "./model.js"
+import { DocsError, type Artifact, type ProjectionLoss } from "./model.js"
 import type { OutlineContribution, ProjectedOutline } from "@docs-sdk-dev/reader"
 import { pageBodyOffset } from "./pages.js"
-import {
-  componentProps,
-  type ComponentFramework,
-  type IslandActivation,
-  type ComponentRegistry,
-} from "./components.js"
+import { componentProps, type IslandActivation, type ComponentRegistry } from "./components.js"
 import { markdownAccessSegments } from "./access-content.js"
 
 /**
@@ -71,6 +67,7 @@ interface ComponentNode {
   inline: boolean
   island: boolean
   activation?: IslandActivation
+  preload?: IslandPreload
   children: Node[]
   content: Node[]
   position?: Node["position"]
@@ -208,6 +205,7 @@ const componentHtml = {
             type: "element",
             tagName,
             properties: {
+              dataDocsPreload: example.preload,
               dataDocsExampleIsland: example.framework && exampleModuleKey(example),
               dataDocsExampleGroupFallback: example.groupFallbackHtml,
               dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope),
@@ -246,6 +244,7 @@ const componentHtml = {
         ...(component.bindings && { dataDocsBindings: JSON.stringify(component.bindings) }),
         ...(component.island && {
           dataDocsIsland: "",
+          ...(component.preload && { dataDocsPreload: component.preload }),
           ...(component.activation && { dataDocsActivation: component.activation }),
         }),
       },
@@ -347,6 +346,7 @@ const html = unified()
         "dataDocsChildren",
         "dataDocsIsland",
         "dataDocsActivation",
+        "dataDocsPreload",
         "hidden",
       ],
       span: [
@@ -359,6 +359,7 @@ const html = unified()
         "dataDocsChildren",
         "dataDocsIsland",
         "dataDocsActivation",
+        "dataDocsPreload",
         "hidden",
       ],
       ul: [
@@ -1396,6 +1397,7 @@ function projectComponent(
     island:
       !!definition.web && definition.activation !== "static" && definition.activation !== "never",
     activation: definition.activation,
+    preload: definition.preload,
     children: relocate(projected, element.position, new Set(content)),
     content,
     position: element.position,
@@ -2575,26 +2577,21 @@ export function compileMarkdown(
     reprint: isMdx || preparedTree !== undefined,
     origins,
   })
-  const islands = new Map<
-    string,
-    {
-      module: string
-      packageModule?: true
-      export?: string
-      framework?: Exclude<ComponentFramework, "solid">
-    }
-  >()
+  const islands = new Map<string, Omit<NonNullable<Artifact["islands"]>[number], "name">>()
   const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
   const collect = (node: {
     type: string
     example?: ComponentNode["example"]
     name?: string
     island?: boolean
+    position?: Node["position"]
     children?: unknown
   }) => {
-    if (node.example) embeddedExamples.push(node.example)
-    if (node.type === "docsComponent" && node.island) {
-      const { web, framework } = components!.get(node.name!)!
+    const offset = node.position?.start.offset
+    if (node.example)
+      embeddedExamples.push({ ...node.example, ...(offset !== undefined && { offset }) })
+    if (node.type === "docsComponent" && node.island && !islands.has(node.name!)) {
+      const { web, framework, activation, preload } = components!.get(node.name!)!
       if (!web) return
       const executable =
         typeof web === "string"
@@ -2605,6 +2602,9 @@ export function compileMarkdown(
       islands.set(node.name!, {
         ...executable,
         ...(framework && framework !== "solid" && { framework }),
+        ...(offset !== undefined && { offset }),
+        ...(activation && { activation }),
+        ...(preload && { preload }),
       })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)

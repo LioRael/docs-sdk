@@ -20,6 +20,7 @@ When only a Reader or Framework package is installed, use its public exports and
 | Static or server-rendered Docs Site, or a handbook beside an existing app               | [Set up a project](references/setup.md)                 |
 | Write a page, repair a link, add an edition or change appearance                        | [Maintain a site](references/site.md)                   |
 | Render documentation in a host, read published data or resolve dependency documentation | [Integrate a host or Reader](references/integration.md) |
+| Author or diagnose an island, example preload, or host resource manifest                | [Schedule island resources](references/islands.md)      |
 | Protect content or reuse host sessions                                                  | [Configure access control](references/access.md)        |
 | Bring in external records, generate references or share an extension                    | [Connect and extend](references/extension.md)           |
 | Move a site from another documentation system                                           | [Review a migration](references/migrate.md)             |

@@ -1,10 +1,17 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ReferencePreview, SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { Heading } from "@docs-sdk-dev/react/content"
-import { defineTheme, DocsPage, type PresentedPage } from "@docs-sdk-dev/react/server"
+import {
+  defineTheme,
+  DocsPage,
+  type IslandPreviews,
+  type PresentedPage,
+} from "@docs-sdk-dev/react/server"
+import Link from "next/link"
+import { IslandNavigationLink } from "@docs-sdk-dev/next/client"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
+import { vuePreview } from "../site/vue-preview"
 export { docs } from "./docs"
 
 const referenceTheme = defineTheme({
@@ -24,6 +31,20 @@ const referenceTheme = defineTheme({
   },
 })
 
+const islandPreviews: IslandPreviews = {
+  VueCounter: {
+    ...vuePreview,
+    async render(props) {
+      const [{ createSSRApp }, { renderToString }, { default: Counter }] = await Promise.all([
+        import("vue"),
+        import("vue/server-renderer"),
+        import("../site/vue-counter.vue"),
+      ])
+      return renderToString(createSSRApp(Counter, props))
+    },
+  },
+}
+
 export function renderDocsPage(page: PresentedPage | null) {
   if (!page) notFound()
   const islands = page.document.sections.some((section) =>
@@ -34,11 +55,12 @@ export function renderDocsPage(page: PresentedPage | null) {
   return (
     <DocsPage
       page={page}
+      islandPreviews={islandPreviews}
       theme={reference ? referenceTheme : undefined}
       search={
         <>
           <SearchDialog endpoint="/api/search" />
-          {islands && <PreviewBindings />}
+          {islands && <PreviewBindings key={page.document.key} />}
         </>
       }
       footer={
@@ -64,7 +86,13 @@ export function renderDocsPage(page: PresentedPage | null) {
           </footer>
         </>
       }
-      link={({ href, ...props }) => <Link href={href} {...props} />}
+      link={(props) =>
+        props.rel === "next" ? (
+          <IslandNavigationLink {...props} endpoint="/api/island-preloads" />
+        ) : (
+          <Link {...props} />
+        )
+      }
     />
   )
 }

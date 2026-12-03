@@ -93,7 +93,12 @@ export const withWeb: WithWeb = async (
     for (const document of documents)
       for (const section of document.sections)
         for (const artifact of section.artifacts)
-          for (const { name, ...island } of artifact.islands ?? []) components[name] = island
+          for (const { name, module, export: exported, framework } of artifact.islands ?? [])
+            components[name] = {
+              module,
+              ...(exported && { export: exported }),
+              ...(framework && { framework }),
+            }
     for (const asset of assets)
       if (asset.framework)
         components[exampleModuleKey(asset)] = {
@@ -191,6 +196,7 @@ export const withWeb: WithWeb = async (
         local: {
           layout: snapshot.files.has("site/layout.tsx"),
           page: snapshot.files.has("site/render-page.ts"),
+          client: snapshot.files.has("site/theme-client.ts"),
           renderers: snapshot.files.has("site/renderers.tsx"),
         },
         themePackage: theme?.module,
@@ -262,6 +268,7 @@ export const withWeb: WithWeb = async (
       "site/layout.tsx",
       "site/render-page.ts",
       "site/renderers.tsx",
+      "site/theme-client.ts",
     ])
       projectionInputs[path] = snapshot.files.get(path)?.revision ?? null
     await callback({

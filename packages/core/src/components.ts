@@ -1,5 +1,11 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
-import { isPackageModuleSpecifier, groupExamples, type DefinedExample } from "./source-reference.js"
+import {
+  groupExamples,
+  islandPreloadPolicies,
+  isPackageModuleSpecifier,
+  type DefinedExample,
+  type IslandPreload,
+} from "./source-reference.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
 import { DocsError } from "./model.js"
@@ -70,6 +76,8 @@ export interface ComponentDefinition<
     | import("./source-reference.js").PackageModuleSource
   /** Site keeps the portable projection until this mount policy runs. Defaults to visible. */
   activation?: IslandActivation
+  /** Download published browser resources ahead of activation. Defaults to auto. */
+  preload?: IslandPreload
   /**
    * The framework `web` is written for: `solid` (the default), `react` (needs react and react-dom installed), `vue` (a
    * `.vue` module; needs vue and @vitejs/plugin-vue) or `svelte` (a `.svelte` module; needs svelte and
@@ -192,6 +200,11 @@ export function componentRegistry(
         ].includes(definition.activation))
     )
       invalid(index, `${name}.activation requires a web module and a supported activation policy.`)
+    if (
+      definition.preload !== undefined &&
+      (!definition.web || !islandPreloadPolicies.includes(definition.preload))
+    )
+      invalid(index, `${name}.preload requires a web module and a supported preload policy.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
       invalid(
         index,

@@ -204,10 +204,17 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
       },
     ]),
   )
-  const render = (route: string) => {
+  const render = (route: string, saveData?: boolean) => {
     const page = pages.get(route)
     return (
-      page && htmlPage(page.document, documents, stored.buildRevision, stored.assets, page.site)
+      page &&
+      htmlPage(
+        page.document,
+        documents,
+        stored.buildRevision,
+        stored.assets,
+        saveData ? { ...page.site, saveData } : page.site,
+      )
     )
   }
   return Object.assign(render, {

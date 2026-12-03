@@ -1,3 +1,4 @@
+import { islandPreloadPolicies, type IslandPreload } from "./source-reference.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
 import { isProviderAssetPath, type ProviderAsset } from "./providers.js"
 import { resolveContext, type Context } from "./semantic.js"
@@ -13,10 +14,12 @@ export interface BuildInput {
 }
 export interface BuildEntry {
   /** Opt into trusted browser execution. The entry exports mount(IslandMount), the source asset must equal the materialized text. */
-  preview?: { markdown: string; source: string; export?: string }
+  preview?: { markdown: string; source: string; export?: string; preload?: IslandPreload }
   entry: string
   css?: readonly string[]
   assets?: readonly string[]
+  /** Ordered transitive static module imports. Omit if the build tool cannot describe the graph. */
+  imports?: readonly string[]
 }
 export interface BuildProfile {
   priority?: number
@@ -134,6 +137,13 @@ export async function buildResourceGroups(
           source: input.key,
         })
       if (entry.preview) {
+        if (
+          entry.preview.preload !== undefined &&
+          !islandPreloadPolicies.includes(entry.preview.preload)
+        )
+          throw new DocsError("DOCS_BUILD_PROFILE_OUTPUT", "Unknown island preload policy.", {
+            source: input.file,
+          })
         const source = output.files.find((file) => file.path === entry.preview!.source)
         if (
           !entry.preview.markdown?.trim() ||
@@ -159,6 +169,11 @@ export async function buildResourceGroups(
         entry: published(entry.entry),
         css: entry.css?.map(published) ?? [],
         assets: entry.assets?.map(published) ?? [],
+        ...(entry.imports && {
+          imports: [...new Set(entry.imports)]
+            .filter((path) => path !== entry.entry)
+            .map(published),
+        }),
       })
     }
   }

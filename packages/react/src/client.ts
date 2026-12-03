@@ -26,7 +26,7 @@ export {
   createIslandLoader,
   createComponentIslandLoader,
   defineIslandAdapter,
-} from "@docs-sdk-dev/web/islands"
+} from "@docs-sdk-dev/web/island-adapter"
 export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 export { ContextSurface, useIslandContext, useBoundContext } from "./context.js"
 export {
@@ -74,3 +74,4 @@ export {
   createPlaygroundActions,
 } from "@docs-sdk-dev/web/agent"
 export type { DocumentTarget } from "@docs-sdk-dev/web/agent"
+export type { IslandResource } from "@docs-sdk-dev/web/islands"

@@ -8,6 +8,8 @@ import {
   useIslands,
 } from "@docs-sdk-dev/react/client"
 
+import { vuePreview } from "../site/vue-preview"
+
 const registry = {
   Counter: createIslandLoader(
     defineIslandAdapter<typeof import("../site/counter")>({
@@ -21,15 +23,22 @@ const registry = {
   ),
   VueCounter: createIslandLoader(
     defineIslandAdapter<typeof import("../site/vue-counter.vue")>({
-      id: "vue-counter",
+      id: vuePreview.adapter,
       async mount({ host, module }) {
         const { createApp } = await import("vue")
         const app = createApp(module.default)
         app.mount(host)
         return { dispose: () => app.unmount() }
       },
+      async hydrate({ host, module }) {
+        const { createSSRApp } = await import("vue")
+        const app = createSSRApp(module.default)
+        app.mount(host)
+        return { dispose: () => app.unmount() }
+      },
     }),
     () => import("../site/vue-counter.vue"),
+    { revision: vuePreview.revision },
   ),
   SvelteCounter: createIslandLoader(
     defineIslandAdapter<typeof import("../site/svelte-counter.svelte")>({

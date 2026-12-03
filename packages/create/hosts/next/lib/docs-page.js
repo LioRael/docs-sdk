@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { IslandNavigationLink } from "@docs-sdk-dev/next/client"
 import { notFound } from "next/navigation"
 import { hasPackageIslands } from "@docs-sdk-dev/core"
 import { PackageIslands } from "../.docs-sdk/package-islands.mjs"
@@ -12,7 +13,13 @@ export function renderDocsPage(page) {
     <DocsPage
       page={page}
       siteTitle="{{name}}"
-      link={Link}
+      link={(props) =>
+        props.rel === "next" ? (
+          <IslandNavigationLink {...props} endpoint="/api/island-preloads" />
+        ) : (
+          <Link {...props} />
+        )
+      }
       islands={hasPackageIslands(page.document) ? <PackageIslands /> : undefined}
       search={<SearchDialog endpoint="/api/search" />}
       footer={

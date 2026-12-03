@@ -137,27 +137,43 @@ export function esbuildBuildProfile({
       for (const [file, entry] of artifacts) {
         const resource = entry.entryPoint && entries.get(entry.entryPoint.replace(/^profile:/, ""))
         if (!resource || !file.endsWith(".js")) continue
-        const dependencies = new Set<string>()
-        const collect = (file: string) => {
-          for (const item of artifacts.get(file)?.imports ?? []) {
-            if (item.external) continue
+        const importsOf = (file: string) =>
+          (artifacts.get(file)?.imports ?? []).flatMap((item) => {
+            if (item.external) return []
             const path = [resolve(item.path), resolve(dirname(file), item.path)].find((path) =>
               artifacts.has(path),
             )
-            if (!path || dependencies.has(path)) continue
-            dependencies.add(path)
-            collect(path)
+            return path ? [{ path, kind: item.kind }] : []
+          })
+        const closure = (root: string, staticModules: boolean) => {
+          const visited = new Set([root])
+          function visit(file: string) {
+            for (const { path, kind } of importsOf(file)) {
+              if (
+                visited.has(path) ||
+                (staticModules && (kind !== "import-statement" || !/\.m?js$/.test(path)))
+              )
+                continue
+              visited.add(path)
+              visit(path)
+            }
           }
+          visit(root)
+          visited.delete(root)
+          return [...visited].map(pathFor)
         }
         const css = entry.cssBundle ? [pathFor(entry.cssBundle)] : []
-        collect(file)
-        if (entry.cssBundle) collect(resolve(entry.cssBundle))
+        const assets = new Set([
+          ...closure(file, false),
+          ...(entry.cssBundle ? closure(resolve(entry.cssBundle), false) : []),
+        ])
         const source = preview && "sources/" + Object.keys(result).length + ".txt"
         if (source) files.push({ path: source, bytes: new TextEncoder().encode(resource.text) })
         result[resource.key] = {
           entry: pathFor(file),
           css,
-          assets: [...dependencies].map(pathFor).filter((path) => !css.includes(path)),
+          assets: [...assets].filter((path) => !css.includes(path)),
+          imports: closure(file, true),
           ...(source && { preview: { ...preview!(resource), source } }),
         }
       }

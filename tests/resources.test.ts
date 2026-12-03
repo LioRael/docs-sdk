@@ -474,3 +474,34 @@ export default { publication:{ targets:[publish.semantic()] }, providers:[resour
   await rm(override)
   assert.deepEqual(await read(), initial)
 })
+
+test("Next Build Profiles list static shared chunks separately from dynamic chunks", async () => {
+  const { esbuildBuildProfile } = await import("@docs-sdk-dev/next/build-profile")
+  const profile = esbuildBuildProfile({ id: "split", version: "1", kind: "example", match: {} })
+  const { entries, files } = await profile.build(
+    [
+      {
+        key: "example:split",
+        file: "entry.ts",
+        context: {},
+        source: [],
+        text: 'export { value } from "./shared.ts"; export const later = () => import("./optional.ts");',
+        files: [
+          { path: "shared.ts", text: 'export const value = "static shared";' },
+          { path: "optional.ts", text: 'export { value as optional } from "./shared.ts";' },
+        ],
+      },
+    ],
+    new Map(),
+  )
+  const entry = entries["example:split"]!
+  const artifacts = new Map(files.map((file) => [file.path, new TextDecoder().decode(file.bytes)]))
+  assert.equal(entry.imports?.length, 1)
+  assert.match(artifacts.get(entry.imports![0]!)!, /static shared/)
+  assert.ok(
+    entry.assets?.some(
+      (path) => !entry.imports!.includes(path) && artifacts.get(path)?.includes("as optional"),
+    ),
+  )
+  assert.match(artifacts.get(entry.entry)!, /import\(["'][^"']+["']\)/)
+})

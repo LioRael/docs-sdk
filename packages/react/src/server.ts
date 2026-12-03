@@ -1,4 +1,4 @@
-import { createElement, type ComponentType, type ReactNode } from "react"
+import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -15,7 +15,7 @@ import {
   nativeViewAnchorContractAttribute,
   type NativePageDocument,
 } from "@docs-sdk-dev/web/renderers"
-import { defaultRenderers } from "./content.js"
+import { defaultRenderers, type IslandPreviews } from "./content.js"
 import {
   AdjacentPages,
   EditionNavigation,
@@ -27,10 +27,12 @@ import {
 import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
 import { ContextSurface } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
+import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
 
 export * from "./content.js"
 export { Document } from "./document.js"
+export { IslandResourceHints } from "./island-resources.js"
 export * from "./navigation.js"
 export * from "./theme.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
@@ -91,6 +93,7 @@ interface PageOptions {
   surface?: "page" | "embedded"
   labels?: Parameters<typeof labelsFor>[1]
   dimensionControls?: NonNullable<import("./theme.js").ThemeRegionProps["dimensionControls"]>
+  islandPreviews?: IslandPreviews
 }
 
 function documentShell({
@@ -106,6 +109,7 @@ function documentShell({
   surface,
   labels: overrides,
   dimensionControls,
+  islandPreviews,
 }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
   const { document, navigation } = page
   const { native } = page
@@ -165,6 +169,8 @@ function documentShell({
       renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)),
       resourceBase: page.resourceBase,
       nativeBody: !!native,
+      restricted: page.private,
+      previews: islandPreviews,
     })
   const content = native
     ? () =>
@@ -314,5 +320,15 @@ export function DocsPage({
         children: layout,
       })
     : layout
-  return page.private ? createElement(ProtectedPage, { children: view }) : view
+  if (page.private) return createElement(ProtectedPage, { children: view })
+  return page.resourceBase === undefined || (page.native && !page.document.nativeView?.semantic)
+    ? view
+    : createElement(
+        Fragment,
+        null,
+        createElement(IslandResourceHints, {
+          candidates: eagerResourcePreviews(page.document, page.resourceBase),
+        }),
+        view,
+      )
 }

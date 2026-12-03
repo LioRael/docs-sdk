@@ -1,3 +1,4 @@
+import { renderIslandPreview, type IslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { referenceFragment } from "@docs-sdk-dev/web/renderers"
 import { renderToString, ssr, type JSX } from "@solidjs/web"
 import type { Artifact, RenderSegment } from "@docs-sdk-dev/core"
@@ -9,9 +10,10 @@ const raw = (html: string) => ssr(html) as unknown as JSX.Element
 export function renderArtifact(
   artifact: Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom">,
   context: ContentRenderContext,
-  renderers?: ContentRenderers,
+  renderers: ContentRenderers = {},
+  previews?: Readonly<Record<string, IslandPreview>>,
 ) {
-  if (!artifact.renderPlan || !renderers || !Object.keys(renderers).length) return artifact.html
+  if (!artifact.renderPlan || (!Object.keys(renderers).length && !previews)) return artifact.html
   const original = artifact.html
   function wrap(node: RenderSegment, children: JSX.Element) {
     return [
@@ -19,6 +21,30 @@ export function renderArtifact(
       children,
       raw(original.slice(node.contentEnd, node.end)),
     ]
+  }
+  function renderPreview(node: RenderSegment) {
+    if (!previews || !node.island) return
+    const shell = original.slice(node.start, node.contentStart)
+    if (shell.includes(" data-docs-bindings=")) return
+    const name = / data-docs-component="([^"]+)"/.exec(shell)?.[1]
+    if (!name || !Object.hasOwn(previews, name)) return
+    // Portable prose may own anchors or nested islands. Keep that semantic markup intact.
+    const text = original.slice(node.contentStart, node.slot?.start ?? node.contentEnd)
+    if (/\s(?:id|data-docs-island|data-docs-example)(?:[\s=>])/.test(text)) return
+    const snapshot = renderIslandPreview(previews[name]!, JSON.stringify(node.props ?? {}))
+    if (!snapshot || snapshot instanceof Promise) return
+    const tag = node.tag === "span" ? "span" : "div"
+    const attributes = Object.entries(snapshot.attributes)
+      .map(
+        ([key, value]) =>
+          " " +
+          key +
+          '="' +
+          value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;") +
+          '"',
+      )
+      .join("")
+    return raw("<" + tag + attributes + ">" + snapshot.html + "</" + tag + ">")
   }
   // Adjacent static siblings stay one untouched slice, including their nesting, whitespace and escaping.
   function renderRange(
@@ -29,9 +55,10 @@ export function renderArtifact(
     let cursor = start
     let result: JSX.Element[] | undefined
     for (const node of segments) {
-      const renderer = rendererFor(renderers!, node)
+      const renderer = rendererFor(renderers, node)
+      const preview = renderPreview(node)
       let output: JSX.Element
-      if (renderer && node.island) {
+      if ((renderer || preview) && node.island) {
         const slot = node.slot
         const visibleEnd = slot?.start ?? node.contentEnd
         const visibleNodes = slot
@@ -48,14 +75,17 @@ export function renderArtifact(
             slot.end,
           ) ??
             raw(original.slice(slot.start, slot.end)))
-        const children = [portable, retained]
-        output = renderer({
-          node,
-          context,
-          children,
-          renderDefault: () => wrap(node, children),
-          renderIslandFallback: (render) => wrap(node, [render(portable), retained]),
-        })
+        const children = [preview ?? portable, retained]
+        const renderDefault = () => wrap(node, children)
+        output = renderer
+          ? renderer({
+              node,
+              context,
+              children,
+              renderDefault,
+              renderIslandFallback: (render) => wrap(node, [render(portable), retained]),
+            })
+          : renderDefault()
       } else {
         const nested = renderRange(node.children, node.contentStart, node.contentEnd)
         if (!renderer && !nested) continue
@@ -73,6 +103,7 @@ export function renderArtifact(
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
   if (
+    !previews &&
     !reference &&
     artifact.renderKinds &&
     !artifact.renderKinds.some((kind) => {

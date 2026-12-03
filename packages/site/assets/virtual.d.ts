@@ -20,8 +20,13 @@ declare module "virtual:docs-math" {
 }
 
 declare module "virtual:docs-theme-client" {
+  export const themeClientOnReading: boolean
   export const loadThemeClient:
-    undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/solid/theme").MountTheme }>)
+    | undefined
+    | (() => Promise<{
+        mountTheme?: import("@docs-sdk-dev/solid/theme").MountTheme
+        islandLoaders?: Readonly<Record<string, import("@docs-sdk-dev/web/islands").IslandLoader>>
+      }>)
 }
 
 declare module "virtual:docs-native-pages" {

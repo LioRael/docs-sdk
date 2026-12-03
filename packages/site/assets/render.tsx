@@ -1,3 +1,4 @@
+import { planIslands } from "./island-plan.ts"
 import { docsChrome } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
@@ -316,6 +317,10 @@ function defaultHtmlPage(
   const sectionOutline = outline.filter((item) => item.level === 1)
   const activeNode = (node: NavigationNode) => node.active
   const fumadocs = assets.theme?.preset === "fumadocs"
+  const resourcePlan =
+    assets.script && !auth?.dynamic && assets.islandResources
+      ? planIslands(document, assets.islandResources, fumadocs)
+      : undefined
   const uiSdk = assets.theme?.preset === "default"
   const indexPage = (node: NavigationNode) =>
     node.items.find((item) => item.entity === `document:${node.scope}/index`)
@@ -1037,25 +1042,28 @@ function defaultHtmlPage(
       {dimensionControls("document-header")}
     </>
   )
+  const islandPreviews = assets.script && !auth?.dynamic ? theme.islandPreviews : undefined
   const formatArtifact = (
     artifact: Artifact,
     section: Pick<Section, "id" | "title">,
     index: number,
   ) => {
-    const body = renderers
-      ? renderArtifact(
-          artifact,
-          {
-            document,
-            section,
-            source: artifact.provenance[0],
-            locale: lang,
-            surface: "page",
-            profile,
-          },
-          renderers,
-        )
-      : artifact.html
+    const body =
+      renderers || islandPreviews
+        ? renderArtifact(
+            artifact,
+            {
+              document,
+              section,
+              source: artifact.provenance[0],
+              locale: lang,
+              surface: "page",
+              profile,
+            },
+            renderers,
+            islandPreviews,
+          )
+        : artifact.html
     if (body !== artifact.html) checkRenderedContent(artifact, body)
     const html = highlightHtml(
       body.replace(
@@ -1107,6 +1115,7 @@ function defaultHtmlPage(
                     data-docs-example-context={JSON.stringify(
                       artifact.example.projectionContext ?? artifact.example.context,
                     )}
+                    data-docs-preload={artifact.example.preload}
                     data-docs-example={artifact.example.source}
                     data-docs-example-name={artifact.example.id}
                     data-docs-example-export={artifact.example.export}
@@ -1158,6 +1167,14 @@ function defaultHtmlPage(
       )}
     </>
   )
+  const nextDocument =
+    !auth?.dynamic && !site.saveData && assets.script && assets.islandResources && next?.route
+      ? documents.find((page) => page.route === next.route)
+      : undefined
+  const nextHints =
+    nextDocument && assets.islandResources
+      ? planIslands(nextDocument, assets.islandResources, fumadocs).hints
+      : undefined
   const pagination = () =>
     (previous || next) && (
       <Pagination {...region}>
@@ -1168,12 +1185,20 @@ function defaultHtmlPage(
           {(["prev", "next"] as const).map((direction) => {
             const neighbor = direction === "prev" ? previous : next
             const label = direction === "prev" ? labels.previousPage : labels.nextPage
-            const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
             return (
               neighbor?.route && (
-                <Link
+                <a
+                  rel={direction}
                   class={fumadocs && direction === "next" ? "next" : undefined}
                   href={neighbor.route}
+                  data-docs-prefetch={
+                    direction === "next" && nextHints?.length
+                      ? JSON.stringify({
+                          revision: assets.islandResources!.revision,
+                          files: nextHints,
+                        })
+                      : undefined
+                  }
                 >
                   {fumadocs ? (
                     <>
@@ -1200,7 +1225,7 @@ function defaultHtmlPage(
                       {uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}
                     </>
                   )}
-                </Link>
+                </a>
               )
             )
           })}
@@ -1464,6 +1489,25 @@ function defaultHtmlPage(
           {assets.styles.map((style) => (
             <link rel="stylesheet" href={style} />
           ))}
+          {!site.saveData &&
+            resourcePlan?.hints.map((file) => (
+              <link
+                data-docs-island-hint=""
+                data-docs-bytes={file.bytes}
+                rel={file.kind === "module" ? "modulepreload" : "preload"}
+                href={"/" + file.href}
+                as={file.kind === "style" ? "style" : undefined}
+                fetchpriority="low"
+                crossorigin={file.credentials ?? (file.kind === "module" ? "anonymous" : undefined)}
+              />
+            ))}
+          {resourcePlan?.resources && (
+            <script
+              type="application/json"
+              data-docs-island-resources=""
+              innerHTML={JSON.stringify(resourcePlan.resources).replaceAll("<", "\\u003c")}
+            />
+          )}
           {native &&
             assets.nativeStyles?.[native.view.module]?.map((style) => (
               <link rel="stylesheet" data-docs-native-style href={style} />

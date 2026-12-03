@@ -54,16 +54,32 @@ export interface Widget {
   /** What Markdown readers miss, for the projection loss, such as "API request panel". */
   description: string
 }
+export interface IslandResourceFile {
+  href: string
+  kind: "module" | "style"
+  bytes?: number
+  credentials?: "anonymous" | "use-credentials"
+}
+
+export interface IslandResource {
+  revision: string
+  /** The ordered static dependency closure, including the entry. Only pass resources the current view can read. */
+  files: readonly IslandResourceFile[]
+}
+
 export interface ResourcePreview {
   id: string
   entry: string
   css: readonly string[]
   source: string
   export: string
+  revision?: string
+  files?: readonly { path: string; kind: "module" | "style"; bytes: number }[]
 }
 /** Requested producer checks. A declaration carries no verifier result. */
 export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "render", boolean>>>
 export interface ExampleModule {
+  preload?: import("./source-reference.js").IslandPreload
   verify?: ExampleVerification
   files?: readonly string[]
   resource?: ResourcePreview
@@ -85,6 +101,7 @@ export interface ContentScope {
   locked?: readonly string[]
 }
 export interface ExampleAsset extends ExampleModule {
+  offset?: number
   groupFallbackHtml?: string
   contextScope?: ContentScope
   projectionContext?: Record<string, string>
@@ -262,6 +279,9 @@ export interface Artifact {
     packageModule?: true
     export?: string
     framework?: "react" | "vue" | "svelte"
+    offset?: number
+    activation?: import("./components.js").IslandActivation
+    preload?: import("./source-reference.js").IslandPreload
   }[]
   derivedFrom?: readonly string[]
 }

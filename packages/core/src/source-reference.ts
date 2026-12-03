@@ -15,6 +15,16 @@ import type {
   ExampleVerification,
 } from "./model.js"
 
+export const islandPreloadPolicies = [
+  "auto",
+  "eager",
+  "near-viewport",
+  "idle",
+  "intent",
+  "none",
+] as const
+export type IslandPreload = (typeof islandPreloadPolicies)[number]
+
 export interface FileSource {
   kind: "file"
   path: string
@@ -203,6 +213,7 @@ function resolveFallback(
 
 /** A versioned example remains ordinary template content with a portable first paint. */
 export interface ExampleDefinition extends ExampleFallbackDefinition {
+  preload?: IslandPreload
   verify?: ExampleVerification
   id: string
   source: string | ModuleSource
@@ -225,6 +236,7 @@ export interface ExampleVariantDefinition extends Omit<
   markdown?: string
 }
 export interface ExampleGroupDefinition extends ExampleFallbackDefinition {
+  preload?: IslandPreload
   id: string
   verify?: ExampleVerification
   variants: readonly ExampleVariantDefinition[]
@@ -234,7 +246,12 @@ export function defineExample(
 ): DefinedExample {
   if (!definition.id?.trim())
     throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity.")
-  const { id } = definition
+  const { id, preload } = definition
+  if (preload !== undefined && !islandPreloadPolicies.includes(preload))
+    throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a supported island preload policy.", {
+      source: id,
+      field: "preload",
+    })
   if ("variants" in definition) {
     const fallback = resolveFallback(definition, { id, context: {}, props: {} })
     const variants = definition.variants.map((variant) => {
@@ -242,7 +259,13 @@ export function defineExample(
         variant.markdown === undefined && variant.projection === undefined
           ? { markdown: definition.markdown, projection: definition.projection }
           : {}
-      return defineExample({ ...variant, ...inherited, id, context: variant.when })
+      return defineExample({
+        ...variant,
+        ...inherited,
+        preload: variant.preload ?? preload,
+        id,
+        context: variant.when,
+      })
     })
     return groupExamples(id, fallback, variants, definition.verify)
   }
@@ -302,6 +325,7 @@ export function defineExample(
     source: module.path,
     example: {
       id,
+      ...(preload && { preload }),
       ...(verify && { verify }),
       ...(framework && framework !== "solid" && { framework }),
       source: module.path,

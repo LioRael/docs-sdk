@@ -234,7 +234,9 @@ test("one registered example selects its native module and matching source acros
     ).toBeVisible()
     await page.getByText("site/profile-example.ts", { exact: true }).click()
     await expect(page.locator("details[open] code")).toContainText("bun add widgets")
-    expect(await page.locator('link[href*="resource-assets/interactive/"]').count()).toBe(1)
+    await expect(
+      page.locator('link[rel="stylesheet"][href*="resource-assets/interactive/"]'),
+    ).toHaveCount(1)
     await page.goto(address("/guide/sparse/?ctx.framework=vue"))
     await expect(page.getByText("Example unavailable for this context.")).toBeVisible()
     await expect(page.getByText("Sparse example.", { exact: true })).toBeVisible()
