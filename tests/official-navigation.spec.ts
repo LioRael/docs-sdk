@@ -119,7 +119,7 @@ test("native brand and section links remain available with JavaScript disabled",
     const page = await context.newPage()
     await openSite(page, "/sdk/reader-storage/")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
-    const brand = page.locator("[data-docs-products-fallback]")
+    const brand = page.getByRole("banner").locator("[data-docs-products-fallback]")
     await brand.locator("summary").click()
     const sdk = brand.getByRole("link", { name: /^Docs SDK/ })
     await expect(sdk).toHaveAttribute("aria-current", "true")
@@ -131,6 +131,13 @@ test("native brand and section links remain available with JavaScript disabled",
     await picker.locator("summary").click()
     await picker.getByRole("link", { name: /中文/ }).click()
     await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
+    await page.setViewportSize({ width: 320, height: 720 })
+    const mobile = page.locator("details.nav-mobile")
+    await mobile.locator(":scope > summary").click()
+    const language = mobile.locator(".docs-language-picker")
+    await language.locator("summary").click()
+    await language.getByRole("link", { name: "English", exact: true }).click()
+    await expect(page).toHaveURL(/\/get-started\/introduction\/$/)
   } finally {
     await context.close()
   }
@@ -259,9 +266,18 @@ test("the mobile language switcher opens the English edition from Chinese quick 
   await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
 
   const header = page.getByRole("banner")
+  await expect(header.getByRole("button", { name: "语言", exact: true })).toBeHidden()
   await expect(page.getByRole("main").locator('[data-slot^="edition"]')).toHaveCount(0)
-  await header.getByRole("button", { name: "语言", exact: true }).click()
-  await header
+  const drawer = page.getByRole("navigation", { name: "文档导航", exact: true })
+  await drawer.getByRole("button", { name: "菜单", exact: true }).click()
+  const trigger = drawer.getByRole("button", { name: "语言", exact: true })
+  await expect(trigger).toHaveCSS("height", "48px")
+  await trigger.click()
+  const popup = drawer.locator('.docs-language-picker [data-slot="navigation-menu-content"]')
+  await expect(popup).toBeVisible()
+  const [triggerBox, popupBox] = await Promise.all([trigger.boundingBox(), popup.boundingBox()])
+  expect(Math.abs(triggerBox!.width - popupBox!.width)).toBeLessThan(1)
+  await drawer
     .getByRole("navigation", { name: "语言", exact: true })
     .getByRole("link", { name: "English", exact: true })
     .click()
@@ -290,7 +306,7 @@ test("the site header offers the Chinese introduction on pages without a transla
   )
 })
 
-test("the default header aligns language, search and the GitHub link on desktop and mobile", async ({
+test("the default header keeps desktop controls and uses a compact mobile toolbar", async ({
   page,
 }) => {
   await openSite(page, "/zh-CN/get-started/introduction/")
@@ -301,25 +317,28 @@ test("the default header aligns language, search and the GitHub link on desktop 
   await expect(github).toHaveAttribute("href", "https://github.com/LioRael/docs-sdk")
   await expect(github).toHaveAttribute("target", "_blank")
 
-  for (const width of [1440, 320]) {
-    await page.setViewportSize({ width, height: 900 })
-    for (const control of [language, search, github]) {
-      await expect(control).toBeVisible()
-      await expect(control).toHaveCSS("height", "32px")
-      await expect(control).toHaveCSS("border-top-width", "1px")
-    }
-    const positions = await Promise.all(
-      [language, search, github].map((control) => control.boundingBox()),
-    )
-    const [languageBox, searchBox, githubBox] = positions
-    expect(languageBox!.x + languageBox!.width).toBeLessThanOrEqual(searchBox!.x)
-    expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x)
-    expect(githubBox!.x + githubBox!.width).toBeLessThan(width)
-    expect(Math.abs(languageBox!.y - searchBox!.y)).toBeLessThan(1)
-    expect(Math.abs(searchBox!.y - githubBox!.y)).toBeLessThan(1)
-    if (width === 320) {
-      const drawer = await page.getByRole("button", { name: "菜单", exact: true }).boundingBox()
-      expect(githubBox!.x + githubBox!.width).toBeLessThanOrEqual(drawer!.x)
-    }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const control of [language, search, github]) {
+    await expect(control).toBeVisible()
+    await expect(control).toHaveCSS("height", "32px")
+    await expect(control).toHaveCSS("border-top-width", "1px")
   }
+
+  await page.setViewportSize({ width: 320, height: 720 })
+  await expect(header.getByRole("link", { name: "Docs SDK", exact: true })).toBeVisible()
+  await expect(language).toBeHidden()
+  await expect(header.getByRole("button", { name: "Docs Site 产品导航" })).toBeHidden()
+  for (const control of [search, github]) {
+    await expect(control).toHaveCSS("height", "32px")
+    await expect(control).toHaveCSS("border-top-width", "0px")
+  }
+  const menu = page.getByRole("button", { name: "菜单", exact: true })
+  const [searchBox, githubBox, menuBox] = await Promise.all(
+    [search, github, menu].map((control) => control.boundingBox()),
+  )
+  expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(githubBox!.x)
+  expect(githubBox!.x + githubBox!.width).toBeLessThanOrEqual(menuBox!.x)
+  expect(menuBox!.x + menuBox!.width).toBeLessThan(320)
+  expect(Math.abs(searchBox!.y - githubBox!.y)).toBeLessThan(1)
+  expect(Math.abs(githubBox!.y - menuBox!.y)).toBeLessThan(1)
 })
