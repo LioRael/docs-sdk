@@ -122,6 +122,17 @@
         "section": "section:sdk/sdk-validation#body",
         "source": "content/pages/sdk/sdk-validation.md"
       }
+    },
+    {
+      "id": "install-zh-cn",
+      "question": "如何在现有仓库中添加文档？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:get-started/installation#body",
+        "source": "content/get-started/@locale=zh-CN/installation.md"
+      }
     }
   ]
 }

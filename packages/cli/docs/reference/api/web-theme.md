@@ -8,6 +8,10 @@ Import from `@docs-sdk-dev/web/theme`. Inspect the installed entry’s TypeScrip
 
 ### DocsRegions
 
+### ExampleStatusProps
+
+The recorded verification of one example on a page, for a theme's ExampleStatus.
+
 ### NativeDocsTheme
 
 ### RegionName

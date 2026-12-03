@@ -86,6 +86,8 @@ export default defineTheme({ extends: verifiedExamplesTheme() })
 
 An example with several variants, such as one per framework, passes only when every variant does. By default readers see only passed examples. Set `show: ["passed", "failed", "stale"]` to also flag failed checks and checks made before the example or its environment changed. Readers then never take an outdated check for a current one. The badge reads the recorded facts, so it disappears when a change makes the record stale.
 
+See the [verified examples API](../reference/api/solid-verified-examples.md) for the plugin options and the helper that resolves a badge outcome from recorded checks.
+
 ## Combine plugins
 
 Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:

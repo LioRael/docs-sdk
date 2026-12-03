@@ -228,6 +228,7 @@ test("public/ is copied byte for byte, checked against generated output, and att
     for (const [setting, field] of [
       ['image: "/images/missing.png"', "site.image"],
       ['editUrl: "https://example.com/no-placeholder"', "site.editUrl"],
+      ['githubUrl: "https://github.com/acme/docs/issues"', "site.githubUrl"],
       ['title: " "', "site.title"],
       ['navigation: { titles: { guide: "" } }', "site.navigation.titles"],
     ] as const) {
