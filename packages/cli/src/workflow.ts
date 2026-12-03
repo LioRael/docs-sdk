@@ -31,6 +31,7 @@ import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/sourc
 import { diagnose } from "./diagnostics.js"
 import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/scaffold"
 import { navigationPath } from "@docs-sdk-dev/reader"
+import { discoverConfig } from "@docs-sdk-dev/node/internal/load-config"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { projectSymbols } from "./project-symbols.js"
 
@@ -56,13 +57,16 @@ export async function inspectProject(root: string, expectedSnapshot?: string) {
     : { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   const views = view
     ? view.navigationViews
-    : compileNavigationViews(
-        definition.site?.navigation?.views,
-        documents,
-        index,
-        definition.registry?.ordered,
-        titles,
-      )
+    : definition.site?.navigation?.views ||
+        definition.registry?.ordered.some((extension) => extension.navigation)
+      ? compileNavigationViews(
+          definition.site?.navigation?.views,
+          documents,
+          index,
+          definition.registry?.ordered,
+          titles,
+        )
+      : undefined
   const redirects = view
     ? view.redirects
     : projectRedirects(
@@ -217,6 +221,7 @@ export async function explainProject(
     : page.provenance.find(({ source }) => publicSource(source))?.source
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
   const layout = page.nativeView?.layout ?? page.meta?.layout
+  const projectSource = discoverConfig(snapshot.files).entry
   const outlineName =
     page.outlineView === undefined ? state.definition.outlineDefault : page.outlineName
   const outlineResource =
@@ -269,8 +274,8 @@ export async function explainProject(
         defaults.findLast(({ field }) => field === "outline")?.source ??
         (page.outlineView === undefined &&
         state.definition.site?.outline &&
-        publicSource("docs.config.ts")
-          ? "docs.config.ts"
+        publicSource(projectSource)
+          ? projectSource
           : undefined),
     },
     context: {

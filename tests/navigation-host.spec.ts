@@ -292,19 +292,12 @@ test("an embedded outline follows a resized pane and retargeted links without se
       body: `<!doctype html>
     <style>*{margin:0} article{height:100px;overflow:auto} h2{height:30px} #other,.neighbor{position:fixed;top:0;inset-inline-end:0;pointer-events:none}</style>
     <h2 id="two" class="neighbor">Same ID in another document</h2>
-    <main><nav><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
-    <article><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
+    <main><nav data-docs-toc><a href="#one">One</a><a href="#two">Two</a><a href="#other">Other</a></nav>
+    <article data-docs-scroll-root><h2 id="one">One</h2><img alt="" style="display:block"><h2 id="two">Two</h2><div style="height:500px"></div></article></main>
     <h2 id="other">Other document</h2>
     <script type="module">
-      import {createScrollSpyBehavior} from "./spy.js"
-      import {createAnchorNavigationBehavior} from "./anchor-navigation.js"
-      const surface = document.querySelector("main"), scrollRoot = document.querySelector("article")
-      createScrollSpyBehavior({surface,scrollRoot,observeChanges:true,
-        links:()=>[...surface.querySelectorAll("nav a")]})
-      const anchors = createAnchorNavigationBehavior({surface,scrollRoot})
-      surface.querySelector("nav").addEventListener("click", event => {
-        if (anchors.openLocalFragment(event.target.hash)) event.preventDefault()
-      })
+      import {createOutlineBehavior} from "./spy.js"
+      createOutlineBehavior(document.querySelector("main"))
     </script>`,
     }),
   )

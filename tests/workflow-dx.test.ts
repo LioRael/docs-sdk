@@ -204,6 +204,8 @@ test("outline views resolve through the resource registry and scoped defaults", 
   )
   await put("content/guide/_meta.json", '{"defaults":{"outline":"topics"}}')
   const body = "# Install\n\n## Zulu\n\n### Details\n\n## Alpha\n"
+  await put("content/help/topics.md", "# Topics")
+  await put("content/help/topics/details.md", "# Details")
   await put("content/guide/sub/install.md", body)
   await put("content/guide/reset.md", "---\noutline: null\n---\n" + body)
   await put("content/guide/local.md", "---\noutline: compact\n---\n" + body)

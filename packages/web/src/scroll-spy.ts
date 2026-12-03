@@ -32,7 +32,12 @@ export function createScrollSpyBehavior(options: {
       : win.innerHeight / 4
     const current = ordered.findLast((target) => {
       const rect = target.getBoundingClientRect()
-      return rect.top <= cutoff && rect.height > 0 && target.checkVisibility?.() !== false
+      return (
+        rect.top <= cutoff &&
+        rect.height > 0 &&
+        !target.closest("[inert], [aria-hidden='true']") &&
+        target.checkVisibility?.({ visibilityProperty: true }) !== false
+      )
     })
     if (current === active && (current || activeAnchor === undefined)) return
     active = current
@@ -114,7 +119,7 @@ export function createScrollSpyBehavior(options: {
     observer.observe(surface, {
       attributes: true,
       attributeFilter: options.observeChanges
-        ? ["hidden", "open", "id", "href"]
+        ? ["hidden", "open", "id", "href", "style", "class", "aria-hidden", "inert"]
         : ["hidden", "open"],
       childList: !!options.observeChanges,
       subtree: true,
@@ -157,14 +162,15 @@ export function createOutlineBehavior(
 function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptions) {
   const { scrollRoot, signal } = options
   const root = scrollRoot && surface.contains(scrollRoot) ? scrollRoot : surface
+  const owner = surface.closest(pageSelector)
+  const owns = (element: Element) => element.closest(pageSelector) === owner
   const target = (anchor: string) => {
     const first = findSurfaceAnchor(root, anchor)
-    if (!first || first.closest(pageSelector) === surface) return first
+    if (!first || owns(first)) return first
     const css = surface.ownerDocument.defaultView?.CSS
     return css
-      ? (Array.from(root.querySelectorAll<HTMLElement>("#" + css.escape(anchor))).find(
-          (element) => element.closest(pageSelector) === surface,
-        ) ?? null)
+      ? (Array.from(root.querySelectorAll<HTMLElement>("#" + css.escape(anchor))).find(owns) ??
+          null)
       : null
   }
   const anchors = createAnchorNavigationBehavior({
@@ -181,9 +187,7 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
     observeChanges: true,
     onChange: options.onChange,
     links: () =>
-      Array.from(surface.querySelectorAll<HTMLAnchorElement>(outlineLinkSelector)).filter(
-        (link) => link.closest(pageSelector) === surface,
-      ),
+      Array.from(surface.querySelectorAll<HTMLAnchorElement>(outlineLinkSelector)).filter(owns),
   })
   const win = surface.ownerDocument.defaultView!
   surface.addEventListener(
@@ -198,7 +202,7 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
       const link = event.target.closest<HTMLAnchorElement>(outlineLinkSelector)
       if (
         !link ||
-        link.closest(pageSelector) !== surface ||
+        !owns(link) ||
         link.hasAttribute("download") ||
         (link.target && link.target !== "_self")
       )

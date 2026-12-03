@@ -109,10 +109,11 @@ export function createAnchorNavigationBehavior(options: {
 }
 
 export function readingScrollRoot(surface: HTMLElement) {
+  const owner = surface.closest("[data-docs-page]")
   return (
     surface.closest<HTMLElement>("[data-docs-scroll-root]") ??
     Array.from(surface.querySelectorAll<HTMLElement>("[data-docs-scroll-root]")).find(
-      (root) => root.closest("[data-docs-page]") === surface,
+      (root) => root.closest("[data-docs-page]") === owner,
     )
   )
 }
