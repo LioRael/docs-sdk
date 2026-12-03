@@ -242,7 +242,7 @@ test("native Solid and hydrated React dimension pickers share accessible choices
   test.setTimeout(90_000)
   const { createElement } = await import("react")
   const { renderToString } = await import("react-dom/server")
-  const { DimensionPicker } = await import("@docs-sdk-dev/react/client")
+  const { DimensionPicker } = await import("@docs-sdk-dev/react/dimension-picker")
   const dimension = { dimension: "locale", choices: [
     { value: "en", current: true, route: "/guide/" },
     { value: "de", current: false },
