@@ -20,16 +20,16 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
   assert.equal(block.markdown, "Intro.\n\nClick **here**.\n\n> Nested.\n\nCounter starting at 3.")
   assert.match(block.html, /^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="\{&#x26;quot;start&#x26;quot;|^<p>Intro\.<\/p>\n<div data-docs-component="Counter" data-docs-props="/)
   assert.match(block.html, /<div data-docs-children="" hidden>[^]*<strong>here<\/strong>/, "an island receives its compiled children")
-  assert.deepEqual(block.islands, [{ name: "Counter", module: "site/counter.tsx" }])
+  assert.deepEqual(block.islands, [{ name: "Counter", module: "site/counter.tsx", offset: 8 }])
   const react = componentRegistry([defineComponent({ name: "Chart", markdown: () => "A chart.", web: "site/chart.tsx", framework: "react" })])
   assert.deepEqual(compileMarkdown("<Chart />\n", "c.mdx", undefined, 1, undefined, undefined, react).islands,
-    [{ name: "Chart", module: "site/chart.tsx", framework: "react" }])
+    [{ name: "Chart", module: "site/chart.tsx", framework: "react", offset: 0 }])
   const frameworks = componentRegistry([defineComponent({ name: "Poll", markdown: () => "A poll.", web: "site/poll.vue", framework: "vue" }),
     defineComponent({ name: "Quiz", markdown: () => "A quiz.", web: "site/quiz.svelte", framework: "svelte" }),
     defineComponent({ name: "Plain", markdown: () => "Plain.", web: "site/plain.tsx", framework: "solid" })])
   assert.deepEqual(compileMarkdown("<Quiz />\n\n<Poll />\n\n<Plain />\n", "f.mdx", undefined, 1, undefined, undefined, frameworks).islands,
-    [{ name: "Plain", module: "site/plain.tsx" }, { name: "Poll", module: "site/poll.vue", framework: "vue" },
-      { name: "Quiz", module: "site/quiz.svelte", framework: "svelte" }], "an explicit solid framework is the default")
+    [{ name: "Plain", module: "site/plain.tsx", offset: 20 }, { name: "Poll", module: "site/poll.vue", framework: "vue", offset: 10 },
+      { name: "Quiz", module: "site/quiz.svelte", framework: "svelte", offset: 0 }], "an explicit solid framework is the default")
   const props = /data-docs-props="([^"]*)"/.exec(block.html)![1]!.replaceAll("&#x22;", '"').replaceAll("&quot;", '"')
   assert.deepEqual(JSON.parse(props), { start: 3, tone: "info", data: { a: [1] }, open: true })
   assert.deepEqual(block.losses.map(loss => [loss.kind, loss.severity, loss.message]).filter(([kind]) => kind === "mdx-component" ),

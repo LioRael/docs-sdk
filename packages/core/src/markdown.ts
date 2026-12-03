@@ -1238,7 +1238,7 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
   }
   if (components) tree.children.forEach(collect as never)
-  return { ...compiled, ...(embeddedExamples.length && { embeddedExamples }), ...islands.size ? { islands: [...islands].map(([name, island]) => ({ name, ...island })) } : {} }
+  return { ...compiled, ...(embeddedExamples.length && { embeddedExamples }), ...islands.size ? { islands: [...islands].sort(([a], [b]) => a < b ? -1 : 1).map(([name, island]) => ({ name, ...island })) } : {} }
 }
 
 function prepareProjection(text: string, source: string, tree: ReturnType<typeof parser.parse>, {

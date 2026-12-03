@@ -48,7 +48,8 @@ export function planIslands(document: Pick<Document, "sections" | "identity">, r
   for (const section of document.sections) for (const artifact of section.artifacts) {
     // Render order and amount of preceding text are a conservative screen-position estimate.
     const nearStart = (offset?: number) => precedingText + (offset ?? artifact.markdown.length) < 800
-    for (const island of artifact.islands ?? []) {
+    const ordered = [...artifact.islands ?? []].sort((left, right) => (left.offset ?? Infinity) - (right.offset ?? Infinity))
+    for (const island of ordered) {
       const early = island.preload === "eager" || (!island.preload || island.preload === "auto") &&
         (island.activation === "eager" || island.activation === "immediate" ||
           nearStart(island.offset) && (!island.activation || island.activation === "visible"))

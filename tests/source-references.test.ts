@@ -34,7 +34,7 @@ test("an MDX Example reference resolves the same named asset and keeps its fallb
   const compiled = compileMarkdown('<Example ref="button-basic" />', "guide.mdx", undefined, 1, undefined, undefined, registry)
   assert.match(compiled.html, /data-docs-example="examples\/button.tsx"/)
   assert.match(compiled.markdown, /A \*\*primary\*\* button/)
-  assert.deepEqual(compiled.embeddedExamples, [example.example])
+  assert.deepEqual(compiled.embeddedExamples, [{ ...example.example, offset: 0 }])
   assert.throws(() => compileMarkdown('<Example ref="missing" />', "guide.mdx", undefined, 1, undefined, undefined, registry), { code: "DOCS_EXAMPLE_INVALID" })
 })
 
@@ -47,8 +47,8 @@ test("registered islands preserve the named source export and legacy module path
   ])
   const page = compileMarkdown("<Named />\n\n<Legacy />", "guide.mdx", undefined, 1, undefined, undefined, registry)
   assert.deepEqual(page.islands, [
-    { name: "Legacy", module: "site/panel.tsx" },
-    { name: "Named", module: "site/widgets.tsx", export: "Panel" },
+    { name: "Legacy", module: "site/panel.tsx", offset: 11 },
+    { name: "Named", module: "site/widgets.tsx", export: "Panel", offset: 0 },
   ])
 })
 
