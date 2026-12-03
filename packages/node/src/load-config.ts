@@ -443,6 +443,16 @@ export async function loadConfig(
   const templateOrigins = new Map(
     [...templateEntries].map(([id, { value, file }]) => [value, { id, source: file }]),
   )
+  const packagedRevisions = new Map<TemplateDefinition<any>, string>()
+  for (const extension of extensionList)
+    for (const template of extension.templates ?? []) {
+      if (
+        template.source &&
+        /^@[^/]+\/[^/]+$/.test(template.source) &&
+        !packagedRevisions.has(template)
+      )
+        packagedRevisions.set(template, extension.id + "@" + extension.version)
+    }
   const resolvedTemplates = new Map<TemplateDefinition<any>, Template<any>>()
   const resolvingTemplates = new Set<TemplateDefinition<any>>()
   function resolveTemplate(template: TemplateDefinition<any>): Template<any> {
@@ -460,8 +470,9 @@ export async function loadConfig(
         source: origin?.source ?? template.source,
       })
     resolvingTemplates.add(template)
+    const revision = template.revision ?? packagedRevisions.get(template)
     const value = resolveTemplateDefinition(
-      template,
+      revision ? { ...template, revision } : template,
       origin ?? { id: template.id!, source: template.source! },
       resolveTemplate,
     )

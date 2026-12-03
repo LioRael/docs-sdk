@@ -96,8 +96,10 @@ export async function testInstalledExtension({
     ],
     author,
   )
-  const [packed] = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], author))
-  run("npm", ["install", "--no-audit", "--no-fund", join(scratch, packed.filename)], consumer)
+  const [packed] = Object.values<{ filename: string }>(
+    JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], author)),
+  )
+  run("npm", ["install", "--no-audit", "--no-fund", join(scratch, packed!.filename)], consumer)
   const page = join(consumer, "content/pages/index.mdx")
   const first = join(consumer, "content/extensions/stable.extension.ts")
   const second = join(consumer, "content/extensions/beta.extension.ts")

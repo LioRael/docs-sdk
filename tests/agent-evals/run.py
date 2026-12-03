@@ -74,7 +74,7 @@ def setup_modules(root, runtime, arm, old):
         wrapper.write_text(
             "#!/usr/bin/env python3\nimport json, os, subprocess, sys\n"
             + f"status = subprocess.run([{str(binary)!r}, *sys.argv[1:]]).returncode\n"
-            + 'if "build" in sys.argv[1:]:\n    with open(os.environ["BUILD_EVENTS"],"a") as f: print(json.dumps({"args":sys.argv[1:],"status":status}),file=f)\nsys.exit(status)\n'
+            + 'if sys.argv[1:2] == ["build"] and not set(sys.argv[2:]).intersection({"--help", "-h"}):\n    with open(os.environ["BUILD_EVENTS"],"a") as f: print(json.dumps({"args":sys.argv[1:],"status":status}),file=f)\nsys.exit(status)\n'
         )
         wrapper.chmod(0o755)
     return bins

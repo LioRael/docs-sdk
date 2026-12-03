@@ -224,7 +224,7 @@ export function resolveTemplateDefinition<Data>(
     source: metadata.source ?? inferred.source,
   }
   if (base) {
-    const parent = hasTemplateIdentity(base) ? base : resolveBase?.(base)
+    const parent = resolveBase ? resolveBase(base) : hasTemplateIdentity(base) ? base : undefined
     if (!parent)
       throw new DocsError(
         "DOCS_TEMPLATE_UNKNOWN",
