@@ -50,6 +50,7 @@ import {
   redirectHtml,
   sectionMarkdown,
   type Document,
+  type ExampleVerificationSummary,
   type Redirect,
   localized,
   localizedTitles,
@@ -710,6 +711,44 @@ export async function writeOutputs(
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
   // Pages carry the link preview image; the 404 page, like its missing canonical URL, does not.
   const serverPages: SiteSsrInput["pages"][number][] = []
+  // Recorded example verification lives in example entities; a theme with ExampleStatus shows it after each example.
+  const facts = createSemanticReader(semantics.index)
+  const exampleVerifications = (document: Document) => {
+    const found: Record<string, ExampleVerificationSummary[]> = {}
+    for (const section of document.sections)
+      for (const example of section.artifacts.flatMap((artifact) => [
+        ...(artifact.example ? [artifact.example] : []),
+        ...(artifact.embeddedExamples ?? []),
+      ])) {
+        const entity = facts.entity("example:" + example.id)
+        if (!entity) continue
+        const context: Record<string, string> = example.context ?? {}
+        const summaries = entity.variants.flatMap((variant): ExampleVerificationSummary[] => {
+          const data = variant.data as {
+            status?: ExampleVerificationSummary["status"]
+            checks?: {
+              kind: string
+              status: ExampleVerificationSummary["checks"][number]["status"]
+            }[]
+            verification?: { software?: Record<string, string> }
+          } | null
+          const shared = Object.entries(context).every(
+            ([key, value]) => !(key in variant.context) || variant.context[key] === value,
+          )
+          if (!shared || !data?.status) return []
+          return [
+            {
+              context: variant.context,
+              status: data.status,
+              checks: (data.checks ?? []).map(({ kind, status }) => ({ kind, status })),
+              ...(data.verification?.software && { software: data.verification.software }),
+            },
+          ]
+        })
+        if (summaries.length) found[example.id] = summaries
+      }
+    return Object.keys(found).length ? found : undefined
+  }
   const render = (
     web: WebBuild,
     document: Document,
@@ -722,6 +761,7 @@ export async function writeOutputs(
         labels,
         preferences,
         editUrl,
+        exampleVerifications: exampleVerifications(document),
         sidebar,
         titles,
         auth: accessDelivery?.auth && {
