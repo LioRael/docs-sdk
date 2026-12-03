@@ -63,7 +63,7 @@ for (const framework of ["react", "next"] as const) {
       const args =
         framework === "react"
           ? ["server.mjs"]
-          : ["dev.mjs", "--webpack", "--hostname", "127.0.0.1", "--port", "0"]
+          : ["dev.mjs", "--hostname", "127.0.0.1", "--port", "0"]
       const server = spawn(process.execPath, args, {
         cwd: directory,
         env,

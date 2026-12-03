@@ -289,7 +289,7 @@ export async function auditSite(
           if (!canonicalPages.has(url) && !forbidden.has(url))
             findings.push(
               siteFinding(
-                "DOCS_SITE_SITEMAP_URL",
+                "DOCS_SITE_SITEMAP_UNEXPECTED_URL",
                 "Remove URLs outside the public canonical index: " + url,
                 "sitemap.xml",
               ),

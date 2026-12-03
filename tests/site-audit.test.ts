@@ -135,7 +135,12 @@ test("a custom host audits rendered anchors, sitemap membership and redirect fal
       },
       () => true,
     )
-  const tested = ["DOCS_SITE_ANCHOR", "DOCS_SITE_SITEMAP_URL", "DOCS_SITE_REDIRECT"]
+  const tested = [
+    "DOCS_SITE_ANCHOR",
+    "DOCS_SITE_SITEMAP_URL",
+    "DOCS_SITE_SITEMAP_UNEXPECTED_URL",
+    "DOCS_SITE_REDIRECT",
+  ]
   assert.deepEqual(
     (await inspect(false)).findings.filter((row) => tested.includes(row.code)),
     [],
