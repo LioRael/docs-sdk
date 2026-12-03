@@ -12,6 +12,10 @@ test("the Solid Site renders and safely hydrates an opt-in React preview", async
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/site-island-preview-"))
   let server: Awaited<ReturnType<typeof serveSite>> | undefined
+  let releaseClient!: () => void
+  const clientPaused = new Promise<void>((done) => {
+    releaseClient = done
+  })
   try {
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await mkdir(resolve(root, "site"))
@@ -82,9 +86,8 @@ export const islandLoaders = { Counter: createIslandLoader({
     const saveData = await request.get(url, { headers: { "Save-Data": "on" } })
     expect(saveData.headers().vary).toContain("Save-Data")
     expect(await saveData.text()).not.toContain("data-docs-island-hint")
-    const client = Promise.withResolvers<void>()
     await page.route("**/assets/client-*.js", async (route) => {
-      await client.promise
+      await clientPaused
       await route.continue()
     })
     await page.goto(new URL("guide/start/", server.url).href, { waitUntil: "commit" })
@@ -98,7 +101,7 @@ export const islandLoaders = { Counter: createIslandLoader({
       timeout: 10_000,
     })
     await next.focus()
-    client.resolve()
+    releaseClient()
     await prefetch
     await expect(page).toHaveURL(/\/guide\/start\/$/)
     await next.press("Enter")
@@ -110,6 +113,7 @@ export const islandLoaders = { Counter: createIslandLoader({
     await counter.click()
     await expect(page.getByRole("button", { name: "Server counter 1" })).toBeVisible()
   } finally {
+    releaseClient()
     await server?.close()
     await rm(root, { recursive: true, force: true })
   }
