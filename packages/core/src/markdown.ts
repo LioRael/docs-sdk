@@ -139,7 +139,11 @@ const html = unified()
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
       div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleGroupFallback", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
       span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
-      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
+      ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsCodeTabs", "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
+      table: [...defaultSchema.attributes?.table ?? [], "dataDocsTypeTable", ["role", "table"]],
+      tr: [...defaultSchema.attributes?.tr ?? [], ["role", "row"]],
+      th: [...defaultSchema.attributes?.th ?? [], ["role", "columnheader"]],
+      td: [...defaultSchema.attributes?.td ?? [], ["role", "cell"], ["dataDocsTypeField", "name", "type", "required", "optional", "default", "description"]],
       li: [...defaultSchema.attributes?.li ?? [], "dataDocsTabValue"],
       details: [...defaultSchema.attributes?.details ?? [], "dataDocsAnchor", ["name", /^docs-disclosure-[0-9]+$/]],
     } })
@@ -410,13 +414,16 @@ function typeTable(rows: TypeRow[]): Node {
   const defaults = rows.some(row => row.default !== undefined)
   const text = (value: string) => ({ type: "text", value })
   const code = (value: string) => value ? [{ type: "inlineCode", value }] : []
-  const cell = (children: unknown[]) => ({ type: "tableCell", children })
+  const cell = (children: unknown[], field?: string) => ({ type: "tableCell", children,
+    data: { hProperties: field ? { role: "cell", dataDocsTypeField: field } : { role: "columnheader" } } })
   const head = ["Prop", "Type", "Required", ...defaults ? ["Default"] : [], "Description"]
-  return { type: "table", align: head.map(() => null), children: [
-    { type: "tableRow", children: head.map(label => cell([text(label)])) },
-    ...rows.map(row => ({ type: "tableRow", children: [cell(code(row.name)), cell(code(row.type)), cell([text(row.required ? "Yes" : "No")]),
-      ...defaults ? [cell(code(row.default ?? ""))] : [],
-      cell(row.deprecated ? [{ type: "strong", children: [text("Deprecated.")] }, ...row.description ? [text(` ${row.description}`)] : []] : row.description ? [text(row.description)] : [])] })),
+  const rowData = { hProperties: { role: "row" } }
+  return { type: "table", data: { hProperties: { dataDocsTypeTable: "", role: "table" } }, align: head.map(() => null), children: [
+    { type: "tableRow", data: rowData, children: head.map(label => cell([text(label)])) },
+    ...rows.map(row => ({ type: "tableRow", data: rowData, children: [cell(code(row.name), "name"), cell(code(row.type), "type"),
+      cell([text(row.required ? "Yes" : "No")], row.required ? "required" : "optional"),
+      ...defaults ? [cell(code(row.default ?? ""), "default")] : [],
+      cell(row.deprecated ? [{ type: "strong", children: [text("Deprecated.")] }, ...row.description ? [text(` ${row.description}`)] : []] : row.description ? [text(row.description)] : [], "description")] })),
   ] } as unknown as Node
 }
 
@@ -726,7 +733,11 @@ function projectMdx(node: Node, source: string, section?: string, onElement?: Pr
       return { type: "listItem", spread: true, children: [label, ...content],
         ...(value !== undefined && { data: { hProperties: { dataDocsTabValue: value } } }) }
     })
-    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels", ...(typeof preference === "string" && { dataDocsPreference: preference }), ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } }, ordered: false, spread: true, children: items, position: node.position } as unknown as Node
+    const list = { type: "list", data: { hProperties: { dataDocsTabs: "panels",
+      ...(typeof preference === "string" && { dataDocsPreference: preference }),
+      ...(original.name === "CodeGroup" && { dataDocsCodeTabs: "" }),
+      ...(original.name === "PackageInstall" && { dataDocsPackageInstall: "" }) } },
+      ordered: false, spread: true, children: items, position: node.position } as unknown as Node
     assertProjectedTree(list, source, section)
     return list
   }

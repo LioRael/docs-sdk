@@ -187,6 +187,10 @@ test("TypeTable reads a literal object into a props table, without evaluating an
   const table = "<TypeTable type={{\n  size: { description: \"Visual size.\", type: \"'sm' | 'lg'\", default: '\"sm\"' },\n"
     + "  'on-press': { type: `() => void`, required: true },\n  small: { type: \"boolean\", deprecated: true, description: \"Use size.\" },\n}} />\n"
   const document = await page(table)
+  const html = document.sections.flatMap(section => section.artifacts.map(artifact => artifact.html)).join("")
+  assert.match(html, /<table[^>]*data-docs-type-table/)
+  assert.match(html, /data-docs-type-field="required">Yes<\/td>/)
+  assert.match(html, /data-docs-type-field="description">Visual size\.<\/td>/)
   // Compared with runs of spaces collapsed; the serializer pads columns to equal width.
   assert.equal(documentMarkdown(document).replace(/ {2,}/g, " "), "# T\n\n| Prop | Type | Required | Default | Description |\n"
     + "| ---------- | -------------- | -------- | ------- | ------------------------- |\n"

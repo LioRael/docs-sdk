@@ -52,6 +52,8 @@ test("stationary controls survive document navigation and browser history", asyn
   await page.setViewportSize({ width: 1440, height: 900 })
   await openSite(page, "", "/guide/getting-started/")
   const sidebar = page.locator('[data-slot="docs-sidebar"]')
+  const main = page.locator("main")
+  await expect(main).not.toBeFocused()
   const search = page.getByRole("button", { name: "Search" })
   await expect(search).toBeVisible()
   const current = sidebar.locator('.nav-desktop a[aria-current="page"]')
@@ -71,7 +73,8 @@ test("stationary controls survive document navigation and browser history", asyn
   await expect(page).toHaveTitle("Authoring · Docs SDK")
   expect(await saved.evaluate(({ sidebar, search, link }) =>
     [sidebar?.isConnected, search?.isConnected, link === document.querySelector('.nav-desktop a[aria-current="page"]')])).toEqual([true, true, true])
-  await expect(page.locator("main")).toBeFocused()
+  await expect(main).toBeFocused()
+  await expect(main).toHaveCSS("outline-style", "none")
   await page.goBack()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Getting started")
   await expect(current).toHaveText("Getting started")
@@ -79,6 +82,31 @@ test("stationary controls survive document navigation and browser history", asyn
   await page.goForward()
   await expect(current).toHaveText("Authoring")
   expect(await saved.evaluate(({ sidebar }) => sidebar?.isConnected)).toBe(true)
+  await sidebar.locator(".nav-desktop").getByRole("link", { name: "Getting started", exact: true }).press("Enter")
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Getting started")
+  await expect(main).toBeFocused()
+  await expect(main).toHaveCSS("outline-style", "none")
+  await page.keyboard.press("Tab")
+  const nextControl = main.locator(":focus-visible")
+  await expect(nextControl).toBeFocused()
+  await expect(nextControl).not.toHaveCSS("outline-style", "none")
+})
+
+test("the default theme highlights sidebar and outline links with color", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSite(page, "", "/guide/getting-started/")
+  const sidebar = page.locator(".nav-desktop").getByRole("link", { name: "Authoring", exact: true })
+  const outline = page.locator(".outline [data-docs-toc]").getByRole("link", { name: "Start locally", exact: true })
+  for (const link of [sidebar, outline]) {
+    const color = await link.evaluate(element => getComputedStyle(element).color)
+    await link.hover()
+    await expect(link).not.toHaveCSS("color", color)
+    await expect(link).toHaveCSS("text-decoration-line", "none")
+  }
+  await outline.click()
+  await expect(outline).toHaveAttribute("aria-current", "location")
+  await expect(outline).toHaveCSS("border-inline-start-width", "0px")
+  await expect(outline).toHaveCSS("font-weight", "400")
 })
 
 test("the props playground starts from the example, changes the component live and resets", async ({ page }) => {
@@ -245,7 +273,6 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   await expect(input).toBeFocused()
   await input.fill("zzzz nothing here")
   await expect(page.getByText("No sections match “zzzz nothing here”.")).toBeVisible()
-  await page.keyboard.press("Escape")
   await page.keyboard.press("Escape")
   await expect(input).toBeHidden()
   await expect(page.getByRole("button", { name: /^Search/ })).toBeFocused()
