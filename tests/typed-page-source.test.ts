@@ -252,3 +252,19 @@ export default function View() { return <p>{message}</p> }`)
 export default function View() { return <p>{message}</p> }`)
   await assert.rejects(compile, { code: "DOCS_SNAPSHOT_INPUT", location: { source: "content/_parts/view.tsx", line: 1 } })
 })
+
+test("an authored semantic page retains native require APIs in captured CommonJS helpers", async t => {
+  const { put, compile } = await fixture(t)
+  await put("content/_components/text.cjs", 'module.exports = "Documentation from CommonJS."')
+  await put("content/_components/settings.cjs", `
+    if (!require.cache || !require.extensions || !require.resolve("./text.cjs")) {
+      throw new Error("Missing CommonJS APIs")
+    }
+    module.exports = require("./text.cjs")
+  `)
+  await put("content/cjs.ts", `
+    import text from "./_components/settings.cjs"
+    export default { type: "paragraph", children: [{ type: "text", value: text }] }
+  `)
+  assert.match(documentMarkdown((await compile())[0]!), /Documentation from CommonJS/)
+})

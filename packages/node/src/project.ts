@@ -276,10 +276,19 @@ function hasTypeScriptPreload() {
   return imports.some(file => /\.(?:[cm]?ts|tsx)(?:[?#].*)?$/.test(file))
 }
 
+function synchronousTsxHooks() {
+  const [major = 0, minor = 0, patch = 0] = process.versions.node.split(".").map(Number)
+  // Match the CJS reload support required by the pinned tsx module hooks.
+  if (major === 22) return minor > 22 || minor === 22 && patch >= 3
+  if (major === 24) return minor > 11 || minor === 11 && patch >= 1
+  return major >= 26 || major === 25 && minor >= 1
+}
+
 async function trackModuleInputs(namespace: string, root: string, files: ReadonlyMap<string, string>, pageModules?: ReadonlyMap<string, string>) {
   const inputs = { root, files, scoped: files.has(inputConfig), ignored: reservedInputs, pageModules }
-  // Match tsx's hook order when a TypeScript preload forces its asynchronous loader.
-  if (Number(process.versions.node.split(".")[0]) >= 26 && nodeModule.registerHooks && !hasTypeScriptPreload()) {
+  const synchronousCommonJs = Number(process.versions.node.split(".")[0]) >= 26
+  // A host's synchronous TS loader can short-circuit all asynchronous hooks.
+  if (nodeModule.registerHooks && (synchronousCommonJs || pageModules && synchronousTsxHooks()) && !hasTypeScriptPreload()) {
     if (!syncInputHookInstalled) {
       nodeModule.registerHooks({
         resolve: (specifier, context, next) => {
@@ -288,7 +297,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
           if (result.url.startsWith("file:")) checkModuleResolution(specifier, context.parentURL, result.url)
           return result
         },
-        load: (url, context, next) => readModuleInput(url, context, true) ?? next(url, context),
+        load: (url, context, next) => readModuleInput(url, context, synchronousCommonJs) ?? next(url, context),
       })
       syncInputHookInstalled = true
     }

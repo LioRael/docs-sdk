@@ -91,6 +91,7 @@ test("Solid native routes publish coherent semantic and HTML views, hydrate one 
     await ssr.close()
     ssr = undefined
     server = await serveDev(root, { port: 0, log(line) { devLog.push(line) } })
+    expect(devLog).toContainEqual(expect.stringMatching(/^Built 5 pages in /))
     const counter = new URL("/guide/counter/", server.url).href
     const staticPage = await withoutJs.newPage()
     await staticPage.goto(counter)
