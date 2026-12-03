@@ -7,7 +7,7 @@ import { check } from "../packages/cli/src/check.ts"
 import { capture, digest, loadProject } from "../packages/node/src/project.ts"
 import { buildSite, execute } from "../packages/cli/src/operations.ts"
 
-test("contract checks pin their source snapshot and compare a verified older publication", async t => {
+test("contract checks pin their source snapshot and compare a verified older publication", async (t) => {
   const { execFileSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
@@ -16,14 +16,19 @@ test("contract checks pin their source snapshot and compare a verified older pub
   const root = await mkdtemp(resolve(dir, "pinned-check-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const config = resolve(root, "docs.config.ts")
-  const configure = (description: string) => writeFile(config, `
+  const configure = (description: string) =>
+    writeFile(
+      config,
+      `
     export default { providers: [{ id: "fields", revision: "1", collect() { return {
       entities: [{ id: "field:items/Item#name", type: "field",
         data: { name: "name", description: ${JSON.stringify(description)} }, provenance: [] }]
     } } }] }
-  `)
+  `,
+    )
   await configure("The item name.")
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim()
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim()
   git("init", "-q", "-b", "main")
   git("add", "docs.config.ts")
   git("-c", "user.name=Docs", "-c", "user.email=docs@example.invalid", "commit", "-qm", "base")
@@ -32,28 +37,67 @@ test("contract checks pin their source snapshot and compare a verified older pub
   const current = await buildSite(root)
   assert.deepEqual((await check(root, { changed: true })).findings, [])
   const against = "dist/revisions/" + before.buildRevision
-  const inputs = { against, baselinePin: before.inventoryRevision, expectedSnapshot: current.snapshotRevision }
+  const inputs = {
+    against,
+    baselinePin: before.inventoryRevision,
+    expectedSnapshot: current.snapshotRevision,
+  }
   const cli = resolve("packages/cli/dist/cli.js")
-  const report = JSON.parse(execFileSync(process.execPath, [cli, "check", "--against", against,
-    "--baseline-pin", inputs.baselinePin, "--expected-snapshot", inputs.expectedSnapshot, "--root", root], { encoding: "utf8" }))
+  const report = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        cli,
+        "check",
+        "--against",
+        against,
+        "--baseline-pin",
+        inputs.baselinePin,
+        "--expected-snapshot",
+        inputs.expectedSnapshot,
+        "--root",
+        root,
+      ],
+      { encoding: "utf8" },
+    ),
+  )
   assert.equal(report.snapshotRevision, current.snapshotRevision)
-  assert.deepEqual(report.baseline, { snapshot: before.snapshotRevision, buildRevision: before.buildRevision,
-    inventoryRevision: before.inventoryRevision, directory: against })
+  assert.deepEqual(report.baseline, {
+    snapshot: before.snapshotRevision,
+    buildRevision: before.buildRevision,
+    inventoryRevision: before.inventoryRevision,
+    directory: against,
+  })
   assert.equal(report.scope.mode, "changed")
-  const gitReport = JSON.parse(execFileSync(process.execPath, [cli, "context", "--changed", "--base", "main", "--root", root], { encoding: "utf8" }))
+  const gitReport = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [cli, "context", "--changed", "--base", "main", "--root", root],
+      { encoding: "utf8" },
+    ),
+  )
   assert.equal(gitReport.baseCommit, git("rev-parse", "HEAD"))
   assert.deepEqual(gitReport.baseline, report.baseline)
   assert.deepEqual(gitReport.findings, report.findings)
   const unknown = await check(root, { changed: true, base: "unknown-ref" })
   assert.equal(unknown.scope.mode, "all")
   assert.match(unknown.scope.reason!, /could not resolve/)
-  assert.deepEqual(report.findings.map((finding: { contract: string }) => finding.contract), ["field-has-description"])
+  assert.deepEqual(
+    report.findings.map((finding: { contract: string }) => finding.contract),
+    ["field-has-description"],
+  )
 
   const client = new Client({ name: "contract-check-review", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--root", root] }))
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "mcp", "--advanced", "--root", root],
+      }),
+    )
     await client.listTools()
-    const review = (extra: Record<string, unknown> = {}) => client.callTool({ name: "contracts_check", arguments: { ...inputs, ...extra } })
+    const review = (extra: Record<string, unknown> = {}) =>
+      client.callTool({ name: "contracts_check", arguments: { ...inputs, ...extra } })
     const response = await review()
     assert.equal(response.isError, false, JSON.stringify(response.content))
     assert.deepEqual(response.structuredContent, report)
@@ -74,10 +118,12 @@ test("contract checks pin their source snapshot and compare a verified older pub
     const damaged = await review()
     assert.equal(damaged.isError, true)
     assert.match(JSON.stringify(damaged.content), /DOCS_ARTIFACT_INTEGRITY/)
-  } finally { await client.close() }
+  } finally {
+    await client.close()
+  }
 })
 
-test("CLI and MCP page through one findings report and reject drift in live results", async t => {
+test("CLI and MCP page through one findings report and reject drift in live results", async (t) => {
   const { spawnSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
@@ -88,7 +134,9 @@ test("CLI and MCP page through one findings report and reject drift in live resu
   await mkdir(resolve(root, ".docs-sdk"))
   const live = resolve(root, ".docs-sdk/live.txt")
   await writeFile(live, "")
-  await writeFile(resolve(root, "docs.config.ts"), `
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
     import { readFile } from "node:fs/promises"
     export default {
       contracts: { "field-has-description": { severity: "error", exceptions: [{ entity: "field:a", reason: "Internal field." }] } },
@@ -100,9 +148,12 @@ test("CLI and MCP page through one findings report and reject drift in live resu
         })) }
       } }],
     }
-  `)
+  `,
+  )
   const cli = resolve("packages/cli/dist/cli.js")
-  const first = spawnSync(process.execPath, [cli, "check-page", '{"limit":1}', "--root", root], { encoding: "utf8" })
+  const first = spawnSync(process.execPath, [cli, "check-page", '{"limit":1}', "--root", root], {
+    encoding: "utf8",
+  })
   assert.equal(first.status, 1)
   assert.ok(first.stdout, first.stderr)
   const page = JSON.parse(first.stdout)
@@ -115,13 +166,20 @@ test("CLI and MCP page through one findings report and reject drift in live resu
 
   const client = new Client({ name: "contract-pages", version: "1" })
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "--advanced", "--root", root] }))
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "mcp", "--advanced", "--root", root],
+      }),
+    )
     await client.listTools()
     const next = { expectedSnapshot: page.snapshotRevision, cursor: page.nextCursor, limit: 2 }
-    const fetchPage = (args: Record<string, unknown>) => client.callTool({ name: "contracts_check_page", arguments: args })
+    const fetchPage = (args: Record<string, unknown>) =>
+      client.callTool({ name: "contracts_check_page", arguments: args })
     const second = await fetchPage(next)
     assert.equal(second.isError, false, JSON.stringify(second.content))
-    const { findings, reportRevision, summary, nextCursor } = second.structuredContent as typeof page
+    const { findings, reportRevision, summary, nextCursor } =
+      second.structuredContent as typeof page
     assert.equal(reportRevision, page.reportRevision)
     assert.deepEqual(summary, page.summary)
     assert.equal(nextCursor, undefined)
@@ -137,26 +195,34 @@ test("CLI and MCP page through one findings report and reject drift in live resu
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_CHECK_CURSOR/)
 
-    await writeFile(resolve(root, "docs.config.ts"), 'throw new Error("Unreviewed configuration was loaded.")')
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      'throw new Error("Unreviewed configuration was loaded.")',
+    )
     const changed = await fetchPage(next)
     assert.equal(changed.isError, true)
     assert.match(JSON.stringify(changed.content), /DOCS_PLAN_STALE/)
-  } finally { await client.close() }
+  } finally {
+    await client.close()
+  }
 })
 
-test("changed checks run all rules without a baseline and still report invalid baseline data", async t => {
+test("changed checks run all rules without a baseline and still report invalid baseline data", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "first-contract-check-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  await writeFile(resolve(root, "docs.config.ts"), `
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    `
     export default {
       providers: [{ id: "fields", revision: "1", collect() { return {
         entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name" }, provenance: [] }]
       } } }],
       contracts: { "field-has-description": { severity: "error" } }
     }
-  `)
+  `,
+  )
   const full = await check(root)
   assert.equal(full.status, "fail")
   const first = await check(root, { changed: true })
@@ -165,15 +231,20 @@ test("changed checks run all rules without a baseline and still report invalid b
   assert.deepEqual(first.findings, full.findings)
   const out = resolve(root, "dist/site")
   await mkdir(out, { recursive: true })
-  await writeFile(resolve(out, "manifest.json"), '{"schemaVersion":1,"buildRevision":"legacy","documents":[]}')
-  const legacy = await execute(root, { operation: "contracts.check", input: { changed: true } }, ["read"])
+  await writeFile(
+    resolve(out, "manifest.json"),
+    '{"schemaVersion":1,"buildRevision":"legacy","documents":[]}',
+  )
+  const legacy = await execute(root, { operation: "contracts.check", input: { changed: true } }, [
+    "read",
+  ])
   assert.equal(legacy.status, "ok")
   assert.deepEqual(legacy.result, first)
   await writeFile(resolve(out, "manifest.json"), "{invalid")
   await assert.rejects(check(root, { changed: true }), SyntaxError)
 })
 
-test("changed checks include unchanged pages whose referenced facts or source evidence changed", async t => {
+test("changed checks include unchanged pages whose referenced facts or source evidence changed", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "pinned-contract-check-"))
@@ -181,36 +252,54 @@ test("changed checks include unchanged pages whose referenced facts or source ev
   const pages = resolve(root, "content/pages/guide")
   await mkdir(pages, { recursive: true })
   const target = "fragment:policy"
-  const configure = (value: string, revision: string) => writeFile(resolve(root, "docs.config.ts"), `
+  const configure = (value: string, revision: string) =>
+    writeFile(
+      resolve(root, "docs.config.ts"),
+      `
     export default { providers: [{ id: "policy", revision: "1", collect() {
       return { entities: [{ id: "${target}", type: "fragment", data: { value: "${value}" },
         provenance: [{ source: "policy.md", revision: "${revision}" }] }] }
     } }] }
-  `)
+  `,
+    )
   await configure("Original", "one")
   const definition = await loadProject(root, await capture(root))
   const { index } = buildSemanticIndex([], { digest, entities: definition.entities })
-  const revision = index.entities.find(entity => entity.id === target)!.variants[0]!.revision
-  await writeFile(resolve(pages, "intro.md"), `---\nreferences:\n  - object: ${target}\n    revision: ${revision}\n---\n\n# Intro\n\nRead the policy.`)
+  const revision = index.entities.find((entity) => entity.id === target)!.variants[0]!.revision
+  await writeFile(
+    resolve(pages, "intro.md"),
+    `---\nreferences:\n  - object: ${target}\n    revision: ${revision}\n---\n\n# Intro\n\nRead the policy.`,
+  )
   await buildSite(root)
   assert.deepEqual((await check(root, { changed: true })).findings, [])
-  for (const [value, sourceRevision] of [["Updated", "one"], ["Original", "two"]] as const) {
+  for (const [value, sourceRevision] of [
+    ["Updated", "one"],
+    ["Original", "two"],
+  ] as const) {
     await configure(value, sourceRevision)
     const report = await check(root, { changed: true })
     assert.equal(report.scope.mode, "changed")
-    assert.deepEqual(report.findings.filter(finding => finding.contract === "reference-current"),
-      (await check(root)).findings.filter(finding => finding.contract === "reference-current"))
-    assert.ok(report.findings.some(finding => finding.contract === "reference-current" && finding.entity === "document:guide/intro"))
+    assert.deepEqual(
+      report.findings.filter((finding) => finding.contract === "reference-current"),
+      (await check(root)).findings.filter((finding) => finding.contract === "reference-current"),
+    )
+    assert.ok(
+      report.findings.some(
+        (finding) =>
+          finding.contract === "reference-current" && finding.entity === "document:guide/intro",
+      ),
+    )
     assert.ok(report.affected?.includes("document:guide/intro"))
   }
 })
 
-test("project graph contracts inspect outgoing relation types and gate the candidate build", async t => {
+test("project graph contracts inspect outgoing relation types and gate the candidate build", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "graph-contract-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const name of ["src", "content"]) await cp("examples/content/" + name, resolve(root, name), { recursive: true })
+  for (const name of ["src", "content"])
+    await cp("examples/content/" + name, resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   const config = resolve(root, "content/project.ts")
   const source = await readFile(config, "utf8")
@@ -223,23 +312,29 @@ test("project graph contracts inspect outgoing relation types and gate the candi
   const report = await check(root, { changed: true })
   assert.equal(report.scope.mode, "all")
   assert.equal(report.status, "fail")
-  assert.ok(report.findings.some(item => item.contract === "help-cites-api" && item.entity.includes("#instructions")))
+  assert.ok(
+    report.findings.some(
+      (item) => item.contract === "help-cites-api" && item.entity.includes("#instructions"),
+    ),
+  )
   const validation = await execute(root, { operation: "docs.validate" }, ["read"])
-  assert.ok(validation.diagnostics.some(item => item.code === "DOCS_CONTRACT_FAILED"))
+  assert.ok(validation.diagnostics.some((item) => item.code === "DOCS_CONTRACT_FAILED"))
   await assert.rejects(buildSite(root), { code: "DOCS_CONTRACT_FAILED" })
   await writeFile(article, original)
   await writeFile(config, source.replace('id: "help-cites-api"', 'id: "reference-current"'))
   await assert.rejects(check(root), { code: "DOCS_CONTRACT_CONFIG" })
 })
 
-test("changed checks compare and validate the same graph from a live provider", async t => {
+test("changed checks compare and validate the same graph from a live provider", async (t) => {
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "live-contract-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content"))
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-  await writeFile(resolve(root, "content/project.ts"), `
+  await writeFile(
+    resolve(root, "content/project.ts"),
+    `
     let calls = 0
     export const collections = () => ({})
     export const providers = [{ id: "live", revision: "1", collect() {
@@ -247,40 +342,57 @@ test("changed checks compare and validate the same graph from a live provider", 
       return { entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name", description }, provenance: [] }] }
     } }]
     export const contracts = { "field-has-description": { severity: "error" } }
-  `)
+  `,
+  )
   const baseline = await buildSite(root)
   const report = await check(root, { changed: true })
   assert.equal(report.scope.mode, "changed")
   assert.equal(report.status, "fail")
-  assert.deepEqual(report.findings.map(finding => [finding.contract, finding.entity]), [["field-has-description", "field:items/Item#name"]])
+  assert.deepEqual(
+    report.findings.map((finding) => [finding.contract, finding.entity]),
+    [["field-has-description", "field:items/Item#name"]],
+  )
   assert.equal((await check(root, { changed: true })).status, "pass")
   const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
   assert.equal(manifest.buildRevision, baseline.buildRevision)
 })
 
-test("changed-only checks detect removed waivers and enabled rules without fact changes", async t => {
+test("changed-only checks detect removed waivers and enabled rules without fact changes", async (t) => {
   const parent = resolve(".docs-sdk")
   await mkdir(parent, { recursive: true })
   const root = await mkdtemp(resolve(parent, "contract-policy-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content"))
   const entity = "field:items/Item#name"
-  const configure = (rule: object) => writeFile(resolve(root, "content/project.ts"), `
+  const configure = (rule: object) =>
+    writeFile(
+      resolve(root, "content/project.ts"),
+      `
     export const collections = () => ({})
     export const providers = [{ id: "fields", revision: "1", collect() {
       return { entities: [{ id: "${entity}", type: "field", data: { name: "name" }, provenance: [] }] }
     } }]
     export const contracts = { "field-has-description": ${JSON.stringify(rule)} }
-  `)
+  `,
+    )
   const enabled = { severity: "error" }
-  for (const rule of [{ ...enabled, exceptions: [{ entity, reason: "Review in progress." }] }, { severity: "off" }]) {
+  for (const rule of [
+    { ...enabled, exceptions: [{ entity, reason: "Review in progress." }] },
+    { severity: "off" },
+  ]) {
     await configure(rule)
     await buildSite(root)
     assert.equal((await check(root, { changed: true })).scope.mode, "changed")
     await configure(enabled)
     const report = await check(root, { changed: true })
-    assert.deepEqual(report.scope, { mode: "all", reason: "Documentation contract configuration changed." })
+    assert.deepEqual(report.scope, {
+      mode: "all",
+      reason: "Documentation contract configuration changed.",
+    })
     assert.equal(report.status, "fail")
-    assert.deepEqual(report.findings.map(finding => [finding.entity, finding.waived]), [[entity, undefined]])
+    assert.deepEqual(
+      report.findings.map((finding) => [finding.entity, finding.waived]),
+      [[entity, undefined]],
+    )
   }
 })

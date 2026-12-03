@@ -1,14 +1,22 @@
-import { createSearch, createSemanticLoader, type openPinnedReader, type SearchIndex } from "@docs-sdk-dev/core/reader"
+import {
+  createSearch,
+  createSemanticLoader,
+  type openPinnedReader,
+  type SearchIndex,
+} from "@docs-sdk-dev/core/reader"
 
 type Publication = Awaited<ReturnType<typeof openPinnedReader>>
 
 /** Each publication contains only the documents and facts its audience may read. The host reauthorizes every request. */
-export function createPrivateKnowledgeHandler(authorize: (request: Request) => Promise<Publication | null>) {
+export function createPrivateKnowledgeHandler(
+  authorize: (request: Request) => Promise<Publication | null>,
+) {
   const searches = new WeakMap<Publication, ReturnType<typeof createSearch>>()
   const graphs = new WeakMap<Publication, ReturnType<typeof createSemanticLoader>>()
   const headers = { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" }
   return async (request: Request) => {
-    if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } })
+    if (request.method !== "GET")
+      return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } })
     const publication = await authorize(request)
     if (!publication) return new Response(null, { status: 403, headers })
     const url = new URL(request.url)
@@ -17,7 +25,9 @@ export function createPrivateKnowledgeHandler(authorize: (request: Request) => P
     if (url.pathname === "/search" && publication.manifest.search) {
       let search = searches.get(publication)
       if (!search) {
-        const index: SearchIndex = JSON.parse(await publication.readText(publication.manifest.search.path))
+        const index: SearchIndex = JSON.parse(
+          await publication.readText(publication.manifest.search.path),
+        )
         search = createSearch(index)
         searches.set(publication, search)
       }

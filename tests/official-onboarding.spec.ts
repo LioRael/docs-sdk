@@ -3,22 +3,38 @@ import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 test.beforeEach(async ({ page }) => {
-  await page.route("http://localhost/**", async request => {
+  await page.route("http://localhost/**", async (request) => {
     const { pathname } = new URL(request.request().url())
-    const file = resolve("apps/web/dist/site", "." + pathname, pathname.endsWith("/") ? "index.html" : "")
-    const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }
-    try { await request.fulfill({ body: await readFile(file), contentType: types[extname(file)] }) }
-    catch { await request.fulfill({ status: 404 }) }
+    const file = resolve(
+      "apps/web/dist/site",
+      "." + pathname,
+      pathname.endsWith("/") ? "index.html" : "",
+    )
+    const types: Record<string, string> = {
+      ".html": "text/html",
+      ".js": "text/javascript",
+      ".css": "text/css",
+      ".json": "application/json",
+    }
+    try {
+      await request.fulfill({ body: await readFile(file), contentType: types[extname(file)] })
+    } catch {
+      await request.fulfill({ status: 404 })
+    }
   })
 })
 
 test("Quick Start copies the task for each layer and starting point", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost" })
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "http://localhost",
+  })
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
   for (const [layer, task] of [
-    ["Site (static)", "Publish a static"], ["Site (SSR)", "Serve one real guide"],
-    ["Framework", "Render a real documentation"], ["SDK", "Read one section"],
+    ["Site (static)", "Publish a static"],
+    ["Site (SSR)", "Serve one real guide"],
+    ["Framework", "Render a real documentation"],
+    ["SDK", "Read one section"],
   ]) {
     await page.getByRole("tab", { name: layer, exact: true }).click()
     for (const kind of ["Existing project", "New project"]) {
@@ -38,7 +54,9 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
       }
       if (layer === "Site (static)" && kind === "New project")
         expect(expected).toContain("npm create docs-sdk@latest handbook")
-      expect(expected).toContain(kind === "New project" ? "new directory" : "Inspect this repository")
+      expect(expected).toContain(
+        kind === "New project" ? "new directory" : "Inspect this repository",
+      )
       await page.getByRole("button", { name: /Copy( code)?$/i }).click()
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected)
     }
@@ -47,44 +65,78 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
 })
 
-test("the mobile directory links each product layer and preserves the old section addresses", async ({ page }) => {
+test("the mobile directory links each product layer and retires historical addresses", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("http://localhost/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
   const navigation = page.getByRole("navigation", { name: "Documentation", exact: true })
   await navigation.getByRole("button", { name: "Menu", exact: true }).click()
-  for (const name of ["Get Started", "Build with an Agent", "Docs Site", "Docs Framework", "Docs SDK", "Reference"])
+  for (const name of [
+    "Get Started",
+    "Build with an Agent",
+    "Docs Site",
+    "Docs Framework",
+    "Docs SDK",
+    "Reference",
+  ])
     await expect(navigation.getByRole("link", { name, exact: true })).toBeVisible()
   await navigation.getByRole("link", { name: "Docs Framework", exact: true }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bring existing content into a publication")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Bring existing content into a publication",
+  )
 
-  for (const [old, destination] of [
-    ["/guide/", "/get-started/introduction/"], ["/cli/", "/reference/cli/commands/"], ["/releases/", "/reference/compatibility/"],
-  ]) {
-    await page.goto("http://localhost" + old)
-    await expect(page).toHaveURL("http://localhost" + destination)
-  }
+  for (const old of ["/guide/", "/guide/start/", "/cli/", "/releases/", "/components/callout/"])
+    expect((await page.goto("http://localhost" + old))?.status()).toBe(404)
+})
+
+test("the published manual links to the generated API declarations and installed CLI catalog", async ({
+  page,
+}) => {
+  await page.goto("http://localhost/reference/api/")
+  await page.getByRole("main").getByRole("link", { name: "Portable Reader" }).click()
+  await expect(page).toHaveURL(/\/reference\/api\/reader\/$/)
+  await expect(page.getByRole("heading", { name: "createReader", exact: true })).toBeVisible()
+  await expect(
+    page.locator("main pre").filter({ hasText: "function createReader" }).first(),
+  ).toContainText("createReader")
+
+  await page.goto("http://localhost/reference/cli/")
+  await page.getByRole("link", { name: "Open the complete command catalog" }).click()
+  await expect(page).toHaveURL(/\/reference\/cli\/commands\/$/)
+  await expect(page.getByRole("cell", { name: /docs start \[--host/ })).toBeVisible()
+  await expect(page.getByRole("cell", { name: /docs build --isolated/ })).toBeVisible()
 })
 
 test("the same guide switches between native Web host instructions", async ({ page }) => {
   await page.goto("http://localhost/framework/hosts/")
-  for (const [name, framework] of [["Next.js", "next"], ["React", "react"]]) {
+  for (const [name, framework] of [
+    ["Next.js", "next"],
+    ["React", "react"],
+  ]) {
     const tab = page.getByRole("tab", { name, exact: true })
     await expect(tab).toBeEnabled()
     await tab.click()
     await expect(tab).toHaveAttribute("aria-selected", "true")
     const panel = page.locator(`[id="${await tab.getAttribute("aria-controls")}"]`)
-    await expect(panel.getByText("docs init handbook --framework " + framework, { exact: true })).toBeVisible()
+    await expect(
+      panel.getByText("docs init handbook --framework " + framework, { exact: true }),
+    ).toBeVisible()
   }
 })
 
-test("the official rendering guide preloads the calculator on keyboard intent and mounts on activation", async ({ page }) => {
+test("the official rendering guide preloads the calculator on keyboard intent and mounts on activation", async ({
+  page,
+}) => {
   await page.goto("http://localhost/framework/rendering/")
   const calculator = page.locator('[data-docs-component="StorageEstimate"]')
   await expect(calculator).toContainText("For seven daily backups, allocate 56 GB.")
   const open = calculator.getByRole("button")
   await expect(open).toBeEnabled()
-  const requested = page.waitForRequest(request => /storage-estimate[^/]*\.js(?:\?|$)/.test(request.url()))
+  const requested = page.waitForRequest((request) =>
+    /storage-estimate[^/]*\.js(?:\?|$)/.test(request.url()),
+  )
   await open.focus()
   await requested
   await expect(calculator.getByRole("spinbutton")).toHaveCount(0)

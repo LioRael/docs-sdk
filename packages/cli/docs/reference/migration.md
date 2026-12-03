@@ -15,3 +15,9 @@ Run the same migration with `--write --expected-plan <planRevision>`, supplying 
 Run `docs validate` and `docs check`, then build with `docs build` for Site or `npm run build` in the Next starter. The Next starter loads the published redirects into its router. Open an old route, follow a translated link and verify an anchor in its destination. Read one migrated page through `docs context` as well as in the browser to catch a missing portable projection.
 
 Run `docs --help` to see which importers your CLI supports. For Mintlify, Docusaurus, Starlight, VitePress, Nextra, GitBook or Lenso Docs, inspect the matching source mode in the [command catalog](cli/commands.md). Format-specific diagnostics and supported mappings differ. Start with a read-only preview and review what the planner can carry over for the actual project.
+
+## Move legacy social image settings
+
+Keep `site.title` and `site.url` as the project's identity and deployment address. Existing `site.image` still works. To move it into content, place the file at `content/og.png` or declare it through `defineMetadata` in `content/metadata.ts`. Use the latter when the image must keep its existing public URL. Review the [metadata guide](../site/metadata.md) for automatic cards and the current public indexing policy before changing crawler-facing URLs.
+
+The top-level `metadata` field now uses the Metadata API. Keep application data under `meta`, or in another application-owned frontmatter field.

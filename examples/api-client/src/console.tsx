@@ -19,13 +19,24 @@ function SessionConsole() {
       setResult("Request failed. Try again.")
     }
   }
-  return <><h1>{spec.info.title}</h1><Collapsible>
-    <CollapsibleTrigger>POST /session</CollapsibleTrigger>
-    <CollapsiblePanel>
-      <p>{operation.summary ?? operation.operationId}</p>
-      <Button onClick={execute} pendingAnnouncement="Sending request">Execute</Button>
-      <output aria-live="polite">{result()}</output>
-    </CollapsiblePanel>
-  </Collapsible><p><a href="/openapi.json">OpenAPI specification</a> · <a href="/swagger/">Open in Swagger UI</a></p></>
+  return (
+    <>
+      <h1>{spec.info.title}</h1>
+      <Collapsible>
+        <CollapsibleTrigger>POST /session</CollapsibleTrigger>
+        <CollapsiblePanel>
+          <p>{operation.summary ?? operation.operationId}</p>
+          <Button onClick={execute} pendingAnnouncement="Sending request">
+            Execute
+          </Button>
+          <output aria-live="polite">{result()}</output>
+        </CollapsiblePanel>
+      </Collapsible>
+      <p>
+        <a href="/openapi.json">OpenAPI specification</a> ·{" "}
+        <a href="/swagger/">Open in Swagger UI</a>
+      </p>
+    </>
+  )
 }
 render(SessionConsole, document.querySelector("main")!)

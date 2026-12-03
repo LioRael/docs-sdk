@@ -3,14 +3,33 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
-import { createManifest, documentMarkdown, llmsFullText, llmsText, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
+import {
+  createManifest,
+  documentMarkdown,
+  llmsFullText,
+  llmsText,
+  sectionMarkdown,
+  type Document,
+} from "@docs-sdk-dev/core"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
-import { createReader, createSearch, createSemanticReader, type Manifest } from "@docs-sdk-dev/core/reader"
+import {
+  createReader,
+  createSearch,
+  createSemanticReader,
+  type Manifest,
+} from "@docs-sdk-dev/core/reader"
 import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
-import { privateResponseHeaders as policyHeaders, servePublicationMcp } from "@docs-sdk-dev/node/internal/publication-mcp"
+import {
+  privateResponseHeaders as policyHeaders,
+  servePublicationMcp,
+} from "@docs-sdk-dev/node/internal/publication-mcp"
 import { mountHtml, mountMarkdown } from "@docs-sdk-dev/node/internal/site-mount"
-import { siteAccessAssets, siteAccessFile, type StoredSiteAccess } from "@docs-sdk-dev/node/internal/web"
+import {
+  siteAccessAssets,
+  siteAccessFile,
+  type StoredSiteAccess,
+} from "@docs-sdk-dev/node/internal/web"
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
 import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
 import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
@@ -19,19 +38,34 @@ import { publishedTypes, sendAsset } from "./published-file.js"
 type Renderer = Awaited<ReturnType<typeof openSiteSsr>>
 const api = "/api/docs/"
 const historyGuard = `<script>(${revalidateProtectedHistory.toString()})(${hideProtectedPage.toString()})</script>`
-const safePath = (path: string) => path.startsWith("/") && !path.startsWith("//") && !/[\\\u0000-\u001f]|%(?:2f|5c)/i.test(path)
+const safePath = (path: string) =>
+  path.startsWith("/") && !path.startsWith("//") && !/[\\\u0000-\u001f]|%(?:2f|5c)/i.test(path)
 
-function webRequest(request: IncomingMessage, response: ServerResponse, target: string, origin?: string) {
+function webRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  target: string,
+  origin?: string,
+) {
   const { localAddress: hostname = "localhost", localPort } = request.socket
   const authority = hostname.includes(":") ? `[${hostname}]` : hostname
-  const trustedOrigin = origin ?? `http://${authority}${localPort === undefined ? "" : ":" + localPort}`
+  const trustedOrigin =
+    origin ?? `http://${authority}${localPort === undefined ? "" : ":" + localPort}`
   const headers = new Headers()
-  for (const [key, values] of Object.entries(request.headers)) for (const value of Array.isArray(values) ? values : values === undefined ? [] : [values])
-    headers.append(key, value)
+  for (const [key, values] of Object.entries(request.headers))
+    for (const value of Array.isArray(values) ? values : values === undefined ? [] : [values])
+      headers.append(key, value)
   const abort = new AbortController()
-  response.once("close", () => { if (!response.writableFinished) abort.abort() })
+  response.once("close", () => {
+    if (!response.writableFinished) abort.abort()
+  })
   const method = request.method ?? "GET"
-  const init = { method, headers, signal: abort.signal, ...(!["GET", "HEAD"].includes(method) && { body: Readable.toWeb(request), duplex: "half" }) }
+  const init = {
+    method,
+    headers,
+    signal: abort.signal,
+    ...(!["GET", "HEAD"].includes(method) && { body: Readable.toWeb(request), duplex: "half" }),
+  }
   return new Request(new URL(target, trustedOrigin), init as RequestInit)
 }
 
@@ -40,7 +74,11 @@ async function sendResponse(request: IncomingMessage, response: ServerResponse, 
   const cookies = result.headers.getSetCookie()
   if (cookies.length) headers["set-cookie"] = cookies
   if (headers.vary) headers.vary = [headers.vary, policyHeaders.vary].join(", ")
-  response.writeHead(result.status, { ...policyHeaders, ...headers, "cache-control": policyHeaders["cache-control"] })
+  response.writeHead(result.status, {
+    ...policyHeaders,
+    ...headers,
+    "cache-control": policyHeaders["cache-control"],
+  })
   if (!result.body || request.method === "HEAD") {
     await result.body?.cancel()
     response.end()
@@ -63,50 +101,92 @@ async function sendResponse(request: IncomingMessage, response: ServerResponse, 
 }
 
 function marker(title: string): Document {
-  return { identity: { scope: "site", id: "access", dimensions: {} }, key: "site-access", route: "/", title,
-    mode: "markdown", sections: [], omitted: [], provenance: [] }
+  return {
+    identity: { scope: "site", id: "access", dimensions: {} },
+    key: "site-access",
+    route: "/",
+    title,
+    mode: "markdown",
+    sections: [],
+    omitted: [],
+    provenance: [],
+  }
 }
 
-export async function openSiteRequestAccess(directory: string, published: Manifest, render: Renderer) {
-  const stored: StoredSiteAccess = JSON.parse(await readFile(join(directory, siteAccessFile), "utf8"))
+export async function openSiteRequestAccess(
+  directory: string,
+  published: Manifest,
+  render: Renderer,
+) {
+  const stored: StoredSiteAccess = JSON.parse(
+    await readFile(join(directory, siteAccessFile), "utf8"),
+  )
   if (stored.format !== 1 || stored.revision !== published.buildRevision)
     throw new Error("The access publication does not match the selected Site revision.")
   const { auth, documents, plan } = stored
   const access = await openSiteAccess(directory, stored.environment ?? [], stored.revision)
-  for (const node of Object.values(plan.nodes)) for (const gate of node.gates ?? []) validateAccessRules(gate.rules, access)
+  for (const node of Object.values(plan.nodes))
+    for (const gate of node.gates ?? []) validateAccessRules(gate.rules, access)
   const base = published.basePath ?? ""
-  const authPaths = new Set([auth?.login, auth?.logout, auth?.denied, auth?.upgrade, ...auth?.routes ?? []]
-    .flatMap(path => path ? [path.replace(/\/$/, "")] : []))
+  const authPaths = new Set(
+    [auth?.login, auth?.logout, auth?.denied, auth?.upgrade, ...(auth?.routes ?? [])].flatMap(
+      (path) => (path ? [path.replace(/\/$/, "")] : []),
+    ),
+  )
   const dynamicRoutes = new Set(plan.dynamicRoutes)
   const assets = new Set(plan.privateAssets)
   const allMarkdown = new Map<string, { document: string; section?: string }>()
   for (const entry of createManifest(documents, stored.revision).documents) {
     if (!dynamicRoutes.has(entry.route)) continue
     allMarkdown.set("/" + entry.markdown, { document: entry.key })
-    for (const section of entry.sections) allMarkdown.set("/" + section.markdown, { document: entry.key, section: section.id })
+    for (const section of entry.sections)
+      allMarkdown.set("/" + section.markdown, { document: entry.key, section: section.id })
   }
-  const publicAliases = new Set(published.redirects?.map(rule => rule.from))
-  const privateAliases = new Set(plan.redirects.flatMap(({ value }) => publicAliases.has(value.from) ? [] : [value.from]))
-  const publishedPaths = new Set(published.documents.map(document => document.route))
+  const publicAliases = new Set(published.redirects?.map((rule) => rule.from))
+  const privateAliases = new Set(
+    plan.redirects.flatMap(({ value }) => (publicAliases.has(value.from) ? [] : [value.from])),
+  )
+  const publishedPaths = new Set(published.documents.map((document) => document.route))
 
-  return async function dispatch(request: IncomingMessage, response: ServerResponse, url: URL, path: string, route: string, publicFile: boolean) {
+  return async function dispatch(
+    request: IncomingMessage,
+    response: ServerResponse,
+    url: URL,
+    path: string,
+    route: string,
+    publicFile: boolean,
+  ) {
     const endpoint = authPaths.has(path.replace(/\/$/, ""))
     const operation = path.startsWith(api) ? path.slice(api.length) : undefined
     const alias = privateAliases.has(route)
     const asset = assets.has(path)
     const originalMarkdown = allMarkdown.get(path)
-    const markdownPath = !!originalMarkdown || path.startsWith("/content/") && !publicFile
+    const markdownPath = !!originalMarkdown || (path.startsWith("/content/") && !publicFile)
     const undisclosed = !publicFile && !publishedPaths.has(route) && !publicAliases.has(route)
-    const html = route === "/" && (!publishedPaths.size || dynamicRoutes.has(documents[0]?.route ?? "")) || dynamicRoutes.has(route)
-      || alias || plan.siteRestricted && !publicFile && operation === undefined && !path.startsWith("/content/") && !path.includes(".")
-    if (!endpoint && operation === undefined && !html && !undisclosed && !asset && !markdownPath) return false
+    const html =
+      (route === "/" && (!publishedPaths.size || dynamicRoutes.has(documents[0]?.route ?? ""))) ||
+      dynamicRoutes.has(route) ||
+      alias ||
+      (plan.siteRestricted &&
+        !publicFile &&
+        operation === undefined &&
+        !path.startsWith("/content/") &&
+        !path.includes("."))
+    if (!endpoint && operation === undefined && !html && !undisclosed && !asset && !markdownPath)
+      return false
 
-    const send = (body: string | null, status: number, type = "text/plain; charset=utf-8", headers: Record<string, string> = {}) => {
+    const send = (
+      body: string | null,
+      status: number,
+      type = "text/plain; charset=utf-8",
+      headers: Record<string, string> = {},
+    ) => {
       response.writeHead(status, { "content-type": type, ...policyHeaders, ...headers })
       response.end(request.method === "HEAD" ? undefined : body)
       return true
     }
-    const json = (value: unknown, status = 200) => send(JSON.stringify(value), status, "application/json; charset=utf-8")
+    const json = (value: unknown, status = 200) =>
+      send(JSON.stringify(value), status, "application/json; charset=utf-8")
     const method = request.method ?? "GET"
     const readMethod = method === "GET" || method === "HEAD"
     if (!endpoint && (operation === "mcp" ? method !== "POST" : !readMethod))
@@ -123,20 +203,41 @@ export async function openSiteRequestAccess(directory: string, published: Manife
     const view = await requestPublicationAccess(plan, documents, access, input)
     const query = url.searchParams
     const login = auth?.login
-    const authState: SiteAuthPresentation = { login, logout: auth?.logout, denied: auth?.denied, upgrade: auth?.upgrade, account: view.account, dynamic: true }
-    const renderPage = (document: Document, status: number, publication?: ReturnType<typeof createWebPublicationView>) => {
-      const body = render.request(document, view.documents, { ...stored.site, auth: authState,
+    const authState: SiteAuthPresentation = {
+      login,
+      logout: auth?.logout,
+      denied: auth?.denied,
+      upgrade: auth?.upgrade,
+      account: view.account,
+      dynamic: true,
+    }
+    const renderPage = (
+      document: Document,
+      status: number,
+      publication?: ReturnType<typeof createWebPublicationView>,
+    ) => {
+      const body = render.request(document, view.documents, {
+        ...stored.site,
+        auth: authState,
         ...(!view.siteAllowed && { title: "Documentation", labels: undefined }),
-        dimensionManifest: publication?.manifest, context: publication?.contexts?.[document.key],
-        preferences: publication?.manifest.preferences, dimensions: publication?.manifest.dimensionPolicy?.order,
-        outlineView: publication?.manifest.outlineView, navigationViews: publication?.manifest.navigationViews,
-        titles: publication?.manifest.navigationTitles, editions: publication?.manifest.dimensionPolicy })
-      const guarded = /<\/head>/i.test(body) ? body.replace(/<\/head>/i, end => historyGuard + end) : body + historyGuard
+        dimensionManifest: publication?.manifest,
+        context: publication?.contexts?.[document.key],
+        preferences: publication?.manifest.preferences,
+        dimensions: publication?.manifest.dimensionPolicy?.order,
+        outlineView: publication?.manifest.outlineView,
+        navigationViews: publication?.manifest.navigationViews,
+        titles: publication?.manifest.navigationTitles,
+        editions: publication?.manifest.dimensionPolicy,
+      })
+      const guarded = /<\/head>/i.test(body)
+        ? body.replace(/<\/head>/i, (end) => historyGuard + end)
+        : body + historyGuard
       return send(base ? mountHtml(guarded, base) : guarded, status, "text/html; charset=utf-8")
     }
     if (!view.siteAllowed) {
       const status = view.account ? 403 : 401
-      if (operation && operation !== "search-page") return json({ error: status === 401 ? "Sign in required" : "Access denied" }, status)
+      if (operation && operation !== "search-page")
+        return json({ error: status === 401 ? "Sign in required" : "Access denied" }, status)
       if (asset) return false
       if (markdownPath) return json({ error: "Not found" }, 404)
       if (!html && operation === undefined) return false
@@ -157,50 +258,90 @@ export async function openSiteRequestAccess(directory: string, published: Manife
       if (!info.isFile()) return send("Not found", 404)
       const type = publishedTypes[extname(path).toLowerCase()] ?? "application/octet-stream"
       await sendAsset(request, response, file, type, info.size, policyHeaders["cache-control"], {
-        ...policyHeaders, "content-security-policy": "sandbox; default-src 'none'",
-        ...(/^text\/(?:html|javascript)|application\/octet-stream/.test(type) && { "content-disposition": "attachment" }),
+        ...policyHeaders,
+        "content-security-policy": "sandbox; default-src 'none'",
+        ...(/^text\/(?:html|javascript)|application\/octet-stream/.test(type) && {
+          "content-disposition": "attachment",
+        }),
       })
       return true
     }
     if (operation === undefined && !markdownPath) {
-      const redirect = view.redirects.find(rule => rule.from === route)
-      if (redirect) return send(null, 302, undefined, { location: redirect.to.startsWith("/") ? base + redirect.to : redirect.to })
-      const page = view.documents.find(document => document.route === route) ?? (route === "/" ? view.documents[0] : undefined)
+      const redirect = view.redirects.find((rule) => rule.from === route)
+      if (redirect)
+        return send(null, 302, undefined, {
+          location: redirect.to.startsWith("/") ? base + redirect.to : redirect.to,
+        })
+      const page =
+        view.documents.find((document) => document.route === route) ??
+        (route === "/" ? view.documents[0] : undefined)
       if (!page) return false
       if (!path.endsWith("/") && !path.endsWith("/index.html"))
         return send(null, 308, undefined, { location: base + route + url.search })
-      return renderPage(page, 200, createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base }))
+      return renderPage(
+        page,
+        200,
+        createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base }),
+      )
     }
-    const publication = createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base })
+    const publication = createWebPublicationView(view, stored.revision, {
+      ...stored.presentation,
+      basePath: base,
+    })
     const { manifest } = publication
-    const byKey = new Map(view.documents.map(document => [document.key, document]))
-    const byRoute = new Map(view.documents.map(document => [document.route, document]))
+    const byKey = new Map(view.documents.map((document) => [document.key, document]))
+    const byRoute = new Map(view.documents.map((document) => [document.route, document]))
     const readText = async (path: string) => {
       for (const page of manifest.documents) {
         const document = byKey.get(page.key)!
         if (path === page.markdown) return mountedText(documentMarkdown(document))
-        const section = page.sections.findIndex(section => section.markdown === path)
+        const section = page.sections.findIndex((section) => section.markdown === path)
         if (section >= 0) return mountedText(sectionMarkdown(document.sections[section]!))
       }
       throw new Error("The authorized Markdown artifact was not found.")
     }
-    const mountedText = (text: string) => base ? mountMarkdown(text, base) : text
+    const mountedText = (text: string) => (base ? mountMarkdown(text, base) : text)
     if (operation === "mcp") {
       await sendResponse(request, response, await servePublicationMcp(input, publication))
       return true
     }
     if (operation === "manifest") return json(manifest)
     if (operation === "llms.txt")
-      return send(mountedText(llmsText(manifest, stored.site.title, undefined, api + "llms-full.txt")), 200)
-    if (operation === "llms-full.txt") return send(llmsFullText(view.documents.map(document => ({ route: base + document.route,
-      dimensions: document.identity.dimensions, markdown: mountedText(documentMarkdown(document)) })), stored.site.title), 200)
-    const context = Object.fromEntries([...query].flatMap(([name, value]) =>
-      name === "locale" ? [[name, value]] : /^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(name) ? [[name.slice(4), value]] : []))
+      return send(
+        mountedText(llmsText(manifest, stored.site.title, undefined, api + "llms-full.txt")),
+        200,
+      )
+    if (operation === "llms-full.txt")
+      return send(
+        llmsFullText(
+          view.documents.map((document) => ({
+            route: base + document.route,
+            dimensions: document.identity.dimensions,
+            markdown: mountedText(documentMarkdown(document)),
+          })),
+          stored.site.title,
+        ),
+        200,
+      )
+    const context = Object.fromEntries(
+      [...query].flatMap(([name, value]) =>
+        name === "locale"
+          ? [[name, value]]
+          : /^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(name)
+            ? [[name.slice(4), value]]
+            : [],
+      ),
+    )
     if (operation === "search" || operation === "search-page") {
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
-      const results = term ? createSearch(publication.search).query(term, { context, limit: 30 }).results : []
-      if (operation === "search") return json({ results: results.map(result => ({ ...result, route: base + result.route })) })
+      const results = term
+        ? createSearch(publication.search).query(term, { context, limit: 30 }).results
+        : []
+      if (operation === "search")
+        return json({
+          results: results.map((result) => ({ ...result, route: base + result.route })),
+        })
       authState.search = { query: term, results }
       return renderPage(marker("Search documentation"), 200, publication)
     }
@@ -208,18 +349,31 @@ export async function openSiteRequestAccess(directory: string, published: Manife
       const id = query.get("id")
       if (!id || id.length > 500) return json({ error: "An entity ID is required" }, 400)
       const semantic = createSemanticReader(publication.semantic)
-      const result = query.get("trace") === "1" ? semantic.trace(id, context, { maxSteps: 64 }) : semantic.resolve(id, context)
+      const result =
+        query.get("trace") === "1"
+          ? semantic.trace(id, context, { maxSteps: 64 })
+          : semantic.resolve(id, context)
       return json(result, result.status === "not-found" ? 404 : 200)
     }
     if (operation === "markdown" || operation === "agent" || originalMarkdown) {
       const requested = query.get("route") ?? ""
-      const local = base && requested.startsWith(base + "/") ? requested.slice(base.length) : requested
-      const document = originalMarkdown ? byKey.get(originalMarkdown.document) : byRoute.get(local.endsWith("/") ? local : local + "/")
+      const local =
+        base && requested.startsWith(base + "/") ? requested.slice(base.length) : requested
+      const document = originalMarkdown
+        ? byKey.get(originalMarkdown.document)
+        : byRoute.get(local.endsWith("/") ? local : local + "/")
       const reader = createReader(manifest, readText)
-      const excerpt = document && await reader.read(document.identity, originalMarkdown?.section ?? query.get("section") ?? undefined,
-        originalMarkdown ? undefined : query.get("heading") ?? undefined)
+      const excerpt =
+        document &&
+        (await reader.read(
+          document.identity,
+          originalMarkdown?.section ?? query.get("section") ?? undefined,
+          originalMarkdown ? undefined : (query.get("heading") ?? undefined),
+        ))
       if (!excerpt) return json({ error: "Not found" }, 404)
-      return operation === "agent" ? json({ ...excerpt, buildRevision: stored.revision }) : send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
+      return operation === "agent"
+        ? json({ ...excerpt, buildRevision: stored.revision })
+        : send(excerpt.markdown, 200, "text/markdown; charset=utf-8")
     }
     return json({ error: "Not found" }, 404)
   }

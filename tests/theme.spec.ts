@@ -4,7 +4,11 @@ import { execFileSync } from "node:child_process"
 import { resolve } from "node:path"
 import { serveDev } from "../packages/cli/src/dev.ts"
 
-test("a consumer's theme survives SSG, dev reloads, storage changes and disabled scripts", async ({ browser, page, context }) => {
+test("a consumer's theme survives SSG, dev reloads, storage changes and disabled scripts", async ({
+  browser,
+  page,
+  context,
+}) => {
   test.setTimeout(90_000)
   const root = await mkdtemp(resolve(".docs-sdk/theme-consumer-"))
   const staticContext = await browser.newContext({ javaScriptEnabled: false, colorScheme: "light" })
@@ -16,7 +20,8 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     server = await serveDev(root, { port: 0, log() {} })
     const url = new URL("/guide/start/", server.url).href
     const setup = new URL("/reference/version/v1/locale/en/setup/", server.url).href
-    const links = (text: string) => Array.from(text.matchAll(/<link rel="stylesheet" href="([^"]+)"/g), match => match[1])
+    const links = (text: string) =>
+      Array.from(text.matchAll(/<link rel="stylesheet" href="([^"]+)"/g), (match) => match[1])
     expect(links(html)).toHaveLength(3)
     expect(links(await (await fetch(url)).text())).toEqual(links(html))
     const staticPage = await staticContext.newPage()
@@ -25,7 +30,13 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await expect(staticPage.locator("main header")).toHaveAttribute("aria-label", "Field manual")
     await expect(staticPage.locator("main header")).toHaveAttribute("data-locale", "en")
     await expect(staticPage.getByRole("heading", { level: 1 })).toHaveText("Start")
-    expect((await staticPage.locator("main header").evaluate(el => getComputedStyle(el).getPropertyValue("--article-header"))).trim()).toBe("present")
+    expect(
+      (
+        await staticPage
+          .locator("main header")
+          .evaluate((el) => getComputedStyle(el).getPropertyValue("--article-header"))
+      ).trim(),
+    ).toBe("present")
     await expect(staticPage.locator(".layout")).toHaveCSS("display", "grid")
     await expect(staticPage.locator(".layout")).toHaveCSS("grid-template-columns", /240px 700px/)
     await expect(staticPage.locator(".prose a")).toHaveCSS("color", "rgb(66, 96, 144)")
@@ -42,9 +53,17 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     const code = staticPage.locator("pre code")
     await expect(code.locator("[aria-hidden=true][data-docs-line]")).toHaveCount(2)
     expect(await code.textContent()).toBe("npm install\nnpm test\n")
-    expect(await code.locator("[data-docs-line]").last().evaluate(el => getComputedStyle(el, "::before").content)).toBe('"2"')
+    expect(
+      await code
+        .locator("[data-docs-line]")
+        .last()
+        .evaluate((el) => getComputedStyle(el, "::before").content),
+    ).toBe('"2"')
     const staticNav = staticPage.getByRole("navigation", { name: "Manual chapters" })
-    await expect(staticNav.getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page")
+    await expect(staticNav.getByRole("link", { name: "Start" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     await staticPage.setViewportSize({ width: 390, height: 844 })
     const summary = staticNav.locator("details.nav-mobile > summary")
     await summary.focus()
@@ -52,9 +71,15 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await staticNav.getByRole("link", { name: "Troubleshooting" }).click()
     await expect(staticPage.getByRole("heading", { level: 1 })).toHaveText("Troubleshooting")
     await staticPage.goto(setup)
-    await staticPage.getByRole("navigation", { name: "Version", exact: true }).getByRole("link", { name: "v2" }).click()
+    await staticPage
+      .getByRole("navigation", { name: "Version", exact: true })
+      .getByRole("link", { name: "v2" })
+      .click()
     await expect(staticPage).toHaveURL(/\/reference\/version\/v2\/locale\/en\/setup\/$/)
-    await staticPage.getByRole("navigation", { name: "Language" }).getByRole("link", { name: "Français" }).click()
+    await staticPage
+      .getByRole("navigation", { name: "Language" })
+      .getByRole("link", { name: "Français" })
+      .click()
     await expect(staticPage).toHaveURL(/\/reference\/version\/v2\/locale\/fr\/setup\/$/)
     await expect(staticPage.getByRole("heading", { level: 1 })).toHaveText("Installation pour v2")
     await staticPage.close()
@@ -66,14 +91,22 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await expect(chapters).toHaveAccessibleDescription("Choose a chapter.")
     await expect(chapters.locator('[aria-hidden="true"]')).toHaveText("☰")
     await page.waitForFunction(() => "docsAgent" in window)
-    const action = await page.evaluate(() => (window as unknown as { docsAgent: { act(input: unknown): Promise<{ ok: boolean }> } })
-      .docsAgent.act({ steps: [{ ref: "Browse manual chapters", action: "setOpen", args: [true] }] }))
+    const action = await page.evaluate(() =>
+      (
+        window as unknown as { docsAgent: { act(input: unknown): Promise<{ ok: boolean }> } }
+      ).docsAgent.act({
+        steps: [{ ref: "Browse manual chapters", action: "setOpen", args: [true] }],
+      }),
+    )
     expect(action.ok).toBe(true)
     await expect(chapters).toHaveAttribute("aria-expanded", "true")
     await chapters.press("Space")
     await expect(chapters).toHaveAttribute("aria-expanded", "false")
     await chapters.press("Enter")
-    await expect(customNav.getByRole("link", { name: "Start" })).toHaveAttribute("aria-current", "page")
+    await expect(customNav.getByRole("link", { name: "Start" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     const help = customNav.locator("details.nav-folder")
     await expect(help.locator("summary").getByRole("link", { name: "installation" })).toBeVisible()
     await help.locator("summary").press("Enter")
@@ -81,7 +114,10 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await customNav.getByRole("link", { name: "Troubleshooting", exact: true }).click()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Troubleshooting")
     await page.setViewportSize({ width: 1280, height: 720 })
-    await expect(customNav.getByRole("link", { name: "Troubleshooting" })).toHaveAttribute("aria-current", "page")
+    await expect(customNav.getByRole("link", { name: "Troubleshooting" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     await customNav.getByRole("link", { name: "Start" }).click()
     const picker = page.getByRole("combobox", { name: "Appearance" })
     await expect(picker).toHaveText("Dark")
@@ -93,34 +129,52 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
     await expect(other.getByRole("combobox", { name: "Appearance" })).toHaveText("System")
     await other.emulateMedia({ colorScheme: "light" })
     await expect(other.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
-    await other.route("**/*.js", route => route.abort())
+    await other.route("**/*.js", (route) => route.abort())
     await other.reload()
     await expect(other.locator("body")).toHaveCSS("background-color", "rgb(252, 252, 252)")
     await other.close()
 
     const pageErrors: string[] = []
-    page.on("pageerror", error => pageErrors.push(error.message))
+    page.on("pageerror", (error) => pageErrors.push(error.message))
     await page.goto(setup)
     await expect(picker).toHaveText("System")
-    await page.getByRole("navigation", { name: "Language" }).getByRole("link", { name: "Français" }).click()
+    await page
+      .getByRole("navigation", { name: "Language" })
+      .getByRole("link", { name: "Français" })
+      .click()
     await expect(page).toHaveURL(/\/reference\/version\/v1\/locale\/fr\/setup\/$/)
     await expect(page.locator("main header")).toHaveAttribute("data-locale", "fr")
     const frenchPicker = page.getByRole("combobox", { name: "Apparence" })
     await expect(frenchPicker).toHaveText("Système")
     await frenchPicker.press("Enter")
     await page.getByRole("option", { name: "Clair", exact: true }).click()
-    await page.getByRole("navigation", { name: "Version", exact: true }).getByRole("link", { name: "v2" }).click()
+    await page
+      .getByRole("navigation", { name: "Version", exact: true })
+      .getByRole("link", { name: "v2" })
+      .click()
     await expect(page).toHaveURL(/\/reference\/version\/v2\/locale\/fr\/setup\/$/)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation pour v2")
     await expect(frenchPicker).toHaveText("Clair")
-    await expect(customNav.getByRole("link", { name: "Installation pour v2" })).toHaveAttribute("aria-current", "page")
-    await page.getByRole("navigation", { name: "Langue" }).getByRole("link", { name: "English" }).click()
+    await expect(customNav.getByRole("link", { name: "Installation pour v2" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
+    await page
+      .getByRole("navigation", { name: "Langue" })
+      .getByRole("link", { name: "English" })
+      .click()
     await expect(page).toHaveURL(/\/reference\/version\/v2\/locale\/en\/setup\/$/)
     await expect(picker).toHaveText("Light")
     await expect(page.locator("html")).toHaveAttribute("data-docs-theme", "light")
     expect(pageErrors).toEqual([])
 
-    await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw Error("Unavailable") } }))
+    await page.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw Error("Unavailable")
+        },
+      }),
+    )
     await page.goto(url)
     await expect(picker).toHaveText("Dark")
     await picker.press("Enter")
@@ -129,7 +183,13 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
 
     const next = server.next()
     const file = resolve(root, "docs.config.ts")
-    await writeFile(file, (await readFile(file, "utf8")).replace('appearance: "dark"', 'cssMode: "replace", appearance: "dark"'))
+    await writeFile(
+      file,
+      (await readFile(file, "utf8")).replace(
+        'appearance: "dark"',
+        'cssMode: "replace", appearance: "dark"',
+      ),
+    )
     const rebuilt = await next
     expect(rebuilt).toMatchObject({ type: "built" })
     const replaced = links(await (await fetch(url)).text())
@@ -142,36 +202,66 @@ test("a consumer's theme survives SSG, dev reloads, storage changes and disabled
   }
 })
 
-test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", async ({ browser, page }) => {
+test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(90_000)
   page.setDefaultTimeout(8_000)
   const root = await mkdtemp(resolve(".docs-sdk/theme-fumadocs-"))
-  const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+  const staticContext = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  })
   let server: Awaited<ReturnType<typeof serveDev>> | undefined
   try {
-    await cp(resolve("tests/fixtures/theme-site/content"), resolve(root, "content"), { recursive: true })
+    await cp(resolve("tests/fixtures/theme-site/content"), resolve(root, "content"), {
+      recursive: true,
+    })
     await mkdir(resolve(root, "site/examples"), { recursive: true })
     await cp(resolve("apps/playground/site/card.tsx"), resolve(root, "site/card.tsx"))
-    await cp(resolve("apps/playground/site/examples/callout.tsx"), resolve(root, "site/examples/callout.tsx"))
+    await cp(
+      resolve("apps/playground/site/examples/callout.tsx"),
+      resolve(root, "site/examples/callout.tsx"),
+    )
     await mkdir(resolve(root, "content/pages/reference"), { recursive: true })
-    await writeFile(resolve(root, "content/pages/reference/options.md"), "# Options\n\nReference options to Install.\n")
+    await writeFile(
+      resolve(root, "content/pages/reference/options.md"),
+      "# Options\n\nReference options to Install.\n",
+    )
     await mkdir(resolve(root, "content/pages/guide/tools"), { recursive: true })
-    await writeFile(resolve(root, "content/pages/guide/tools/notes.md"), "# Tool notes\n\nNotes about tools.\n")
-    await writeFile(resolve(root, "content/pages/guide/tools/setup.md"), "# Tool setup\n\nSet up the tool.\n")
+    await writeFile(
+      resolve(root, "content/pages/guide/tools/notes.md"),
+      "# Tool notes\n\nNotes about tools.\n",
+    )
+    await writeFile(
+      resolve(root, "content/pages/guide/tools/setup.md"),
+      "# Tool setup\n\nSet up the tool.\n",
+    )
     const longTitle = "ZConfigureAnExtremelyLongCustomIdentifierWithoutBreakingSidebarNavigation"
-    await writeFile(resolve(root, "content/pages/guide/tools/z-overflow.md"), `# ${longTitle}\n\nLong title.\n`)
+    await writeFile(
+      resolve(root, "content/pages/guide/tools/z-overflow.md"),
+      `# ${longTitle}\n\nLong title.\n`,
+    )
     const article = resolve(root, "content/pages/guide/start.md")
-    const paragraphs = "Keep the setup notes visible while verifying the current section.\n\n".repeat(30)
-    await writeFile(article, `${await readFile(article, "utf8")}\n${paragraphs}#### Verify\n\n${paragraphs}## Complete\n\n${paragraphs}` +
-      '\n```sh title="Verification command"\nbun run check\n```\n')
-    await writeFile(resolve(root, "docs.config.ts"), `import { componentReference } from "@docs-sdk-dev/solid/component-reference"
+    const paragraphs =
+      "Keep the setup notes visible while verifying the current section.\n\n".repeat(30)
+    await writeFile(
+      article,
+      `${await readFile(article, "utf8")}\n${paragraphs}#### Verify\n\n${paragraphs}## Complete\n\n${paragraphs}` +
+        '\n```sh title="Verification command"\nbun run check\n```\n',
+    )
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      `import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 export default {
   site: { title: "Field manual", theme: { preset: "fumadocs", appearance: "dark" } },
   collections: read => [componentReference({ id: "components", scope: "components", entries: [{
     id: "callout", title: "Callout", data: { source: "site/card.tsx", export: "Callout", example: "site/examples/callout.tsx",
       summary: "Highlight a prerequisite.", accessibility: "Read the title and description in order." },
   }] }, read)],
-}`)
+}`,
+    )
     server = await serveDev(root, { port: 0, log() {} })
     const url = new URL("/guide/start/", server.url).href
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -180,11 +270,22 @@ export default {
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(18, 18, 18)")
     await expect(page.locator(".docs-rail")).toHaveCSS("width", "268px")
     await expect(page.locator(".fumadocs-source-links")).toHaveCSS("border-top-width", "1px")
-    await expect(page.getByRole("link", { name: "View as Markdown" })).toHaveAttribute("href", "/content/guide/start/index.md")
-    await expect(page.getByRole("link", { name: "View as Markdown" })).toHaveCSS("text-decoration-line", "underline")
-    await expect(page.getByRole("link", { name: "Agent index" })).toHaveAttribute("href", "/llms.txt")
+    await expect(page.getByRole("link", { name: "View as Markdown" })).toHaveAttribute(
+      "href",
+      "/content/guide/start/index.md",
+    )
+    await expect(page.getByRole("link", { name: "View as Markdown" })).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    )
+    await expect(page.getByRole("link", { name: "Agent index" })).toHaveAttribute(
+      "href",
+      "/llms.txt",
+    )
     await expect(page.locator("footer.site-footer")).toHaveCount(0)
-    const codeFigure = page.locator("figure").filter({ has: page.locator("figcaption", { hasText: "Verification command" }) })
+    const codeFigure = page
+      .locator("figure")
+      .filter({ has: page.locator("figcaption", { hasText: "Verification command" }) })
     await expect(codeFigure.locator("figcaption")).toHaveCSS("border-top-width", "0px")
     const codeBlock = codeFigure.locator(".fumadocs-code > pre")
     await expect(codeBlock).toHaveCSS("border-start-start-radius", "12px")
@@ -192,7 +293,9 @@ export default {
     await expect(copy).toBeVisible()
     const [codeBox, copyBox] = await Promise.all([codeBlock.boundingBox(), copy.boundingBox()])
     expect(copyBox!.y).toBeGreaterThan(codeBox!.y)
-    const desktopLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Start", exact: true })
+    const desktopLink = page
+      .locator(".sidebar-desktop")
+      .getByRole("link", { name: "Start", exact: true })
     await expect(desktopLink).toHaveAttribute("aria-current", "page")
     await expect(desktopLink).toHaveCSS("box-shadow", "none")
     const desktopSections = page.locator(".topbar .section-picker")
@@ -239,19 +342,27 @@ export default {
     await expect(desktopToc.locator(".fumadocs-toc-track path").first()).toHaveAttribute("d", /C/)
     const thumb = desktopToc.locator(".fumadocs-toc-thumb")
     await expect(thumb).toHaveCSS("transition-property", "offset-distance, opacity")
-    await page.locator("#verify").evaluate(element => element.scrollIntoView())
+    await page.locator("#verify").evaluate((element) => element.scrollIntoView())
     await expect(verify).toHaveAttribute("aria-current", "location")
     await expect(thumb).toHaveCSS("opacity", "1")
-    await expect(desktopToc.locator(".fumadocs-toc-highlight")).not.toHaveCSS("clip-path", "polygon(0px 0px, 100% 0px, 100% 0px, 0px 0px)")
+    await expect(desktopToc.locator(".fumadocs-toc-highlight")).not.toHaveCSS(
+      "clip-path",
+      "polygon(0px 0px, 100% 0px, 100% 0px, 0px 0px)",
+    )
 
     const staticPage = await staticContext.newPage()
     await staticPage.goto(url)
     const menu = staticPage.locator(".nav-mobile > summary")
     await menu.press("Enter")
-    await expect(staticPage.getByRole("link", { name: "Troubleshooting", exact: true })).toBeVisible()
+    await expect(
+      staticPage.getByRole("link", { name: "Troubleshooting", exact: true }),
+    ).toBeVisible()
     await menu.press("Enter")
     await staticPage.locator(".fumadocs-toc-popover summary").press("Enter")
-    await staticPage.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Install" }).click()
+    await staticPage
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("link", { name: "Install" })
+      .click()
     await expect(staticPage).toHaveURL(url + "#install")
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -261,8 +372,14 @@ export default {
     await expect(drawer).toBeVisible()
     await expect(drawer).toHaveCSS("transition-property", "translate, overlay, display")
     await expect(drawer.getByRole("link", { name: "Troubleshooting", exact: true })).toBeVisible()
-    await expect(drawer.getByRole("link", { name: "Start", exact: true })).toHaveCSS("box-shadow", "none")
-    await expect(drawer.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "false")
+    await expect(drawer.getByRole("link", { name: "Start", exact: true })).toHaveCSS(
+      "box-shadow",
+      "none",
+    )
+    await expect(drawer.getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    )
     const mobileSections = drawer.locator(".section-picker")
     await mobileSections.locator("summary").press("Enter")
     await expect(mobileSections.getByRole("link", { name: "Reference" })).toBeVisible()
@@ -277,10 +394,16 @@ export default {
     await expect(desktopToc).toBeHidden()
     await expect(summary).toHaveAttribute("aria-controls", "docs-toc-panel")
     await expect(panel).toHaveCSS("transition-duration", "0.15s, 0.15s, 0.15s")
-    await panel.evaluate(element => element.addEventListener("transitionrun", event => {
-      if (event instanceof TransitionEvent && event.target === element && ["height", "block-size"].includes(event.propertyName))
-        element.setAttribute("data-test-size-transition", "")
-    }))
+    await panel.evaluate((element) =>
+      element.addEventListener("transitionrun", (event) => {
+        if (
+          event instanceof TransitionEvent &&
+          event.target === element &&
+          ["height", "block-size"].includes(event.propertyName)
+        )
+          element.setAttribute("data-test-size-transition", "")
+      }),
+    )
     await summary.press("Enter")
     await expect(panel).toHaveAttribute("data-panel-open", "")
     await expect(panel).toHaveAttribute("data-test-size-transition", "")
@@ -291,7 +414,10 @@ export default {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await expect(panel).toHaveCSS("transition-duration", "0s")
     await summary.press("Enter")
-    await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Install" }).click()
+    await page
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("link", { name: "Install" })
+      .click()
     await expect(page).toHaveURL(url + "#install")
     await expect(summary).toHaveAttribute("aria-expanded", "false")
     await expect(page.locator("#install")).toBeFocused()
@@ -307,15 +433,20 @@ export default {
     await expect(preview.getByText("Before publishing", { exact: true })).toBeVisible()
     await staticPage.goto(new URL("/components/callout/", server.url).href)
     await expect(staticPage.getByText("Enable JavaScript to try this example.")).toBeVisible()
-    const calloutLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Callout", exact: true })
+    const calloutLink = page
+      .locator(".sidebar-desktop")
+      .getByRole("link", { name: "Callout", exact: true })
     for (const width of [834, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(calloutLink).toBeVisible()
-      const hit = await calloutLink.evaluate(link => {
+      const hit = await calloutLink.evaluate((link) => {
         const rail = link.closest<HTMLElement>(".fumadocs-rail")!
         const nav = link.closest("nav")!
         const tr = link.getBoundingClientRect()
-        const right = rail.getBoundingClientRect().left + rail.clientWidth - parseFloat(getComputedStyle(nav).paddingInlineEnd)
+        const right =
+          rail.getBoundingClientRect().left +
+          rail.clientWidth -
+          parseFloat(getComputedStyle(nav).paddingInlineEnd)
         return document.elementFromPoint(right - 2, tr.top + tr.height / 2) === link
       })
       expect(hit, "a one-item section reaches the rail's right gutter").toBe(true)
@@ -323,7 +454,11 @@ export default {
     await page.goto(new URL("/guide/tools/notes/", server.url).href)
     const nestedLink = page.locator(".sidebar-desktop").getByRole("link", { name: "Tool notes" })
     await expect(nestedLink).toHaveCSS("box-shadow", "none")
-    expect(await nestedLink.evaluate(link => getComputedStyle(link, "::before").borderInlineStartWidth)).toBe("1px")
+    expect(
+      await nestedLink.evaluate(
+        (link) => getComputedStyle(link, "::before").borderInlineStartWidth,
+      ),
+    ).toBe("1px")
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" })
     await expect(breadcrumb).toHaveText("Tools")
     await expect(breadcrumb.getByRole("link")).toHaveCount(0)
@@ -331,7 +466,7 @@ export default {
     const folder = sidebar.locator("details.sidebar-folder")
     const start = sidebar.getByRole("link", { name: "Start", exact: true })
     const fillsNavigation = async (row: typeof start) => {
-      const { rowWidth, listWidth } = await row.evaluate(el => ({
+      const { rowWidth, listWidth } = await row.evaluate((el) => ({
         rowWidth: el.getBoundingClientRect().width,
         listWidth: el.closest("nav")!.querySelector("ul")!.getBoundingClientRect().width,
       }))
@@ -342,13 +477,16 @@ export default {
       for (const row of [start, nestedLink, folder.locator("summary")]) await fillsNavigation(row)
     }
     const longLink = sidebar.getByRole("link", { name: longTitle, exact: true })
-    expect(await longLink.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true)
+    expect(await longLink.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true)
     await folder.locator("summary").click()
     await expect(nestedLink).toBeHidden()
     await page.locator("main .fumadocs-adjacent a[rel=next]").click()
     await expect(page.getByRole("heading", { name: "Tool setup", level: 1 })).toBeVisible()
     await expect(folder).toHaveAttribute("open", "")
-    await expect(sidebar.getByRole("link", { name: "Tool setup", exact: true })).toHaveAttribute("aria-current", "page")
+    await expect(sidebar.getByRole("link", { name: "Tool setup", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
     const shell = await page.evaluateHandle(() => ({
       sidebar: document.querySelector(".sidebar-desktop"),
       drawer: document.querySelector(".fumadocs-drawer"),
@@ -359,15 +497,18 @@ export default {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Start")
     await expect(start).toHaveAttribute("aria-current", "page")
     await expect(folder).toHaveAttribute("open", "")
-    expect(await shell.evaluate(nodes => Object.values(nodes).every(node => node?.isConnected))).toBe(true)
+    expect(
+      await shell.evaluate((nodes) => Object.values(nodes).every((node) => node?.isConnected)),
+    ).toBe(true)
     await page.setViewportSize({ width: 390, height: 844 })
     await drawerTrigger.click()
     const drawerFolder = drawer.locator("details.sidebar-folder")
     const drawerSummary = drawerFolder.locator("summary")
-    if (!await drawerFolder.evaluate((details: HTMLDetailsElement) => details.open)) await drawerSummary.click()
+    if (!(await drawerFolder.evaluate((details: HTMLDetailsElement) => details.open)))
+      await drawerSummary.click()
     const drawerLongLink = drawer.getByRole("link", { name: longTitle, exact: true })
     await expect(drawerLongLink).toBeVisible()
-    expect(await drawerLongLink.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true)
+    expect(await drawerLongLink.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true)
     await drawerSummary.click()
     await expect(drawerLongLink).toBeHidden()
     const mobileLink = drawer.getByRole("link", { name: "Troubleshooting", exact: true })
@@ -376,7 +517,9 @@ export default {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Troubleshooting")
     await expect(drawer).toBeHidden()
     await expect(page.locator("main")).toBeFocused()
-    expect(await shell.evaluate(nodes => Object.values(nodes).every(node => node?.isConnected))).toBe(true)
+    expect(
+      await shell.evaluate((nodes) => Object.values(nodes).every((node) => node?.isConnected)),
+    ).toBe(true)
   } finally {
     await Promise.all([page.close(), staticContext.close()])
     await server?.close()
@@ -384,7 +527,10 @@ export default {
   }
 })
 
-test("a Site layout places the page regions independently and keeps a single working search", async ({ browser, page }) => {
+test("a Site layout places the page regions independently and keeps a single working search", async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(90_000)
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/layout-site-"))
@@ -394,9 +540,17 @@ test("a Site layout places the page regions independently and keeps a single wor
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await mkdir(resolve(root, "site"))
     await mkdir(resolve(root, "content/pages/guide/@version=v2"))
-    await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\n## Begin\n\nStart the server.\n")
-    await writeFile(resolve(root, "content/pages/guide/@version=v2/recovery.md"), "---\nreaderLayout: chapters\n---\n# Recovery\n\n## Retry window\n\nWait forty seconds.\n")
-    await writeFile(resolve(root, "site/theme.tsx"), `
+    await writeFile(
+      resolve(root, "content/pages/guide/start.md"),
+      "# Start\n\n## Begin\n\nStart the server.\n",
+    )
+    await writeFile(
+      resolve(root, "content/pages/guide/@version=v2/recovery.md"),
+      "---\nreaderLayout: chapters\n---\n# Recovery\n\n## Retry window\n\nWait forty seconds.\n",
+    )
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      `
       import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
       export default {
         Header: ({ children }) => <div data-custom-header>{children}</div>,
@@ -415,7 +569,8 @@ test("a Site layout places the page regions independently and keeps a single wor
           </div>
         ),
       } satisfies SolidDocsTheme
-    `)
+    `,
+    )
     dev = await serveDev(root, { port: 0, log() {} })
     const start = new URL("/guide/start/", dev.url).href
     const html = await readFile(resolve(root, "dist/site/guide/start/index.html"), "utf8")
@@ -425,12 +580,16 @@ test("a Site layout places the page regions independently and keeps a single wor
     await expect(reading.getByRole("heading", { name: "Start", exact: true })).toBeVisible()
     await expect(plain.locator('[data-area="brand"] [data-custom-header] header')).toHaveCount(1)
     await expect(plain.locator('[data-area="chapters"] [data-slot="docs-sidebar"]')).toHaveCount(1)
-    const contents = plain.locator('[data-area="contents"]').getByRole("navigation", { name: "On this page" })
+    const contents = plain
+      .locator('[data-area="contents"]')
+      .getByRole("navigation", { name: "On this page" })
     const begin = contents.getByRole("link", { name: "Begin" })
     await expect(begin).toHaveCount(1)
     await expect(contents.getByRole("list")).toHaveCount(1)
     await expect(contents.locator("summary")).toHaveCount(0)
-    const chapter = plain.locator('[data-area="chapters"]').getByRole("link", { name: "Recovery", exact: true })
+    const chapter = plain
+      .locator('[data-area="chapters"]')
+      .getByRole("link", { name: "Recovery", exact: true })
     await expect(chapter).toHaveCount(1)
     await begin.hover()
     await begin.focus()
@@ -444,12 +603,18 @@ test("a Site layout places the page regions independently and keeps a single wor
     await expect(plain.locator("main:target")).toHaveAttribute("id", "main")
     await page.goto(start)
     await expect(page.locator("[data-docs-search]")).toHaveCount(1)
-    await page.locator('[data-area="find"]').getByRole("button", { name: /^Search/ }).click()
+    await page
+      .locator('[data-area="find"]')
+      .getByRole("button", { name: /^Search/ })
+      .click()
     const query = page.getByRole("combobox", { name: "Search query" })
     await query.fill("retry window")
     await page.getByRole("option").filter({ hasText: "Recovery" }).first().click()
     await expect(page.getByRole("heading", { name: "Recovery", exact: true })).toBeVisible()
-    await expect(page.locator("[data-manual]")).toHaveAttribute("data-manual", "/guide/version/v2/recovery/")
+    await expect(page.locator("[data-manual]")).toHaveAttribute(
+      "data-manual",
+      "/guide/version/v2/recovery/",
+    )
     await expect(page.locator('[data-area="title"] h1')).toHaveText("Recovery")
     await expect(page.locator("main")).toHaveCount(1)
     await expect(page.locator("main")).toContainText("Wait forty seconds.")
@@ -458,18 +623,30 @@ test("a Site layout places the page regions independently and keeps a single wor
     const selected = new URL(page.url())
     selected.searchParams.set("agent", "1")
     await page.goto(selected.href)
-    await expect.poll(() => page.evaluate(() => (window as unknown as {
-      docsAgent?: { context(): { markdown: string; dimensions: Record<string, string> } }
-    }).docsAgent?.context())).toMatchObject({
-      markdown: "/content/guide/version/v2/recovery/index.md", dimensions: { version: "v2" },
-    })
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as {
+              docsAgent?: { context(): { markdown: string; dimensions: Record<string, string> } }
+            }
+          ).docsAgent?.context(),
+        ),
+      )
+      .toMatchObject({
+        markdown: "/content/guide/version/v2/recovery/index.md",
+        dimensions: { version: "v2" },
+      })
     const skipToBody = page.getByRole("link", { name: "Skip to content" })
     await skipToBody.focus()
     await skipToBody.press("Enter")
     await expect(page.locator("main")).toBeFocused()
 
     const next = dev.next()
-    await writeFile(resolve(root, "site/theme.tsx"), 'export default { EmbeddedLayout: () => <aside>Embedded only</aside> }')
+    await writeFile(
+      resolve(root, "site/theme.tsx"),
+      "export default { EmbeddedLayout: () => <aside>Embedded only</aside> }",
+    )
     expect((await next).type).toBe("built")
     await expect(page.locator("html")).toHaveAttribute("data-docs-soft-navigation", "")
     await expect(page.getByRole("banner").getByRole("button", { name: /^Search/ })).toBeVisible()

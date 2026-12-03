@@ -1,8 +1,12 @@
 /** Let the browser handle modified clicks and non-primary buttons on real links. */
 export function isPrimaryNavigation(event: Event) {
-  return !("button" in event && event.button !== 0) &&
-    !("ctrlKey" in event && event.ctrlKey) && !("metaKey" in event && event.metaKey) &&
-    !("shiftKey" in event && event.shiftKey) && !("altKey" in event && event.altKey)
+  return (
+    !("button" in event && event.button !== 0) &&
+    !("ctrlKey" in event && event.ctrlKey) &&
+    !("metaKey" in event && event.metaKey) &&
+    !("shiftKey" in event && event.shiftKey) &&
+    !("altKey" in event && event.altKey)
+  )
 }
 
 export function anchorHref(anchor: string) {
@@ -11,11 +15,18 @@ export function anchorHref(anchor: string) {
 
 export function fragmentAnchor(hash: string) {
   if (hash[0] !== "#") return
-  try { return decodeURIComponent(hash.slice(1)) } catch { return }
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return
+  }
 }
 
 /** Resolve the target inside this document surface even when another embedded document uses the same ID. */
-export function findSurfaceAnchor(surface: Document | HTMLElement, anchor: string): HTMLElement | null {
+export function findSurfaceAnchor(
+  surface: Document | HTMLElement,
+  anchor: string,
+): HTMLElement | null {
   if (!anchor) return null
   if (surface.nodeType === 9) return (surface as Document).getElementById(anchor)
   const element = surface as HTMLElement
@@ -32,25 +43,39 @@ export function createAnchorNavigationBehavior(options: {
   navigated?(anchor: string): void
 }) {
   const { surface, scrollRoot } = options
-  const document = surface.nodeType === 9 ? surface as Document : surface.ownerDocument!
+  const document = surface.nodeType === 9 ? (surface as Document) : surface.ownerDocument!
   function target(anchor: string) {
-    const element = options.target ? options.target(anchor) : findSurfaceAnchor(scrollRoot ?? surface, anchor)
-    return element && surface.contains(element) && (!scrollRoot || scrollRoot.contains(element)) ? element : null
+    const element = options.target
+      ? options.target(anchor)
+      : findSurfaceAnchor(scrollRoot ?? surface, anchor)
+    return element && surface.contains(element) && (!scrollRoot || scrollRoot.contains(element))
+      ? element
+      : null
   }
   function scroll(element: HTMLElement, intent: { smooth?: boolean; focus?: boolean }) {
     const win = document.defaultView!
-    const behavior = intent.smooth && !win.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"
+    const behavior =
+      intent.smooth && !win.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "smooth"
+        : "instant"
     if (scrollRoot) {
       const margin = parseFloat(win.getComputedStyle(element).scrollMarginTop) || 0
       const padding = parseFloat(win.getComputedStyle(scrollRoot).scrollPaddingTop) || 0
-      const top = scrollRoot.scrollTop + element.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top - scrollRoot.clientTop - margin - padding
+      const top =
+        scrollRoot.scrollTop +
+        element.getBoundingClientRect().top -
+        scrollRoot.getBoundingClientRect().top -
+        scrollRoot.clientTop -
+        margin -
+        padding
       scrollRoot.scrollTo({ top, behavior })
     } else element.scrollIntoView({ block: "start", behavior })
     if (intent.focus) {
       const temporary = !element.hasAttribute("tabindex") && element.tabIndex < 0
       if (temporary) element.setAttribute("tabindex", "-1")
       element.focus({ preventScroll: true })
-      if (temporary) element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true })
+      if (temporary)
+        element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true })
     }
   }
   return {
@@ -66,7 +91,7 @@ export function createAnchorNavigationBehavior(options: {
       const anchor = fragmentAnchor(hash)
       if (!anchor) return false
       const element = target(anchor)
-      if (!element || !scrollRoot && element === document.getElementById(anchor)) return false
+      if (!element || (!scrollRoot && element === document.getElementById(anchor))) return false
       scroll(element, { focus: true })
       options.navigated?.(anchor)
       return true

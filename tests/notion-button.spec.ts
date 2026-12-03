@@ -30,9 +30,17 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     const span = (text: string) => ({ type: "text", plain_text: text, text: { content: text } })
     const data =
       path === "/v1/pages/" + sibling
-        ? { object: "page", id: sibling, properties: { title: { type: "title", title: [span("Sibling")] } } }
+        ? {
+            object: "page",
+            id: sibling,
+            properties: { title: { type: "title", title: [span("Sibling")] } },
+          }
         : path === "/v1/pages/" + pageId
-          ? { object: "page", id: pageId, properties: { title: { type: "title", title: [span(title)] } } }
+          ? {
+              object: "page",
+              id: pageId,
+              properties: { title: { type: "title", title: [span(title)] } },
+            }
           : {
               object: "list",
               has_more: false,
@@ -80,28 +88,45 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     const config = resolve(root, "docs.config.ts")
     await writeFile(
       config,
-      (await readFile(config, "utf8")).replace("http://127.0.0.1:1", "http://127.0.0.1:" + addr.port),
+      (await readFile(config, "utf8")).replace(
+        "http://127.0.0.1:1",
+        "http://127.0.0.1:" + addr.port,
+      ),
     )
     server = await serveDev(root, { port: 0, log() {} })
     const resource = (op: string, conditions: Record<string, string>) =>
       operations
         .find((item) => item.id === op)!
-        .run({ provider: "reviewed-buttons", id: "example:button/basic", context: conditions } as never, { root })
+        .run(
+          {
+            provider: "reviewed-buttons",
+            id: "example:button/basic",
+            context: conditions,
+          } as never,
+          { root },
+        )
     const reviewed = { framework: "solid", review: "verified" }
     expect(await resource("resources.plan", reviewed)).toMatchObject({ status: "generatable" })
     expect(await resource("resources.materialize", reviewed)).toMatchObject({
       text: await readFile(resolve(root, "site/solid.tsx"), "utf8"),
     })
-    expect(await resource("resources.plan", { framework: "svelte", review: "verified" })).toMatchObject({
+    expect(
+      await resource("resources.plan", { framework: "svelte", review: "verified" }),
+    ).toMatchObject({
       status: "unavailable",
     })
-    const siblingBytes = await readFile(resolve(root, "dist/site/content/guide/sibling/index.md"), "utf8")
+    const siblingBytes = await readFile(
+      resolve(root, "dist/site/content/guide/sibling/index.md"),
+      "utf8",
+    )
     const url = new URL("/walkthrough/button/", server.url).href
     const scripts: string[] = []
     page.on("request", (r) => {
       if (r.resourceType() === "script") scripts.push(r.url())
     })
-    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(url).origin })
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: new URL(url).origin,
+    })
     await page.goto(url)
     await expect(page.getByText("Use the primary Button.", { exact: true })).toBeVisible()
     const react = page.getByRole("button", { name: "React CSS button", exact: true }),
@@ -117,14 +142,18 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
       loaded = scripts.length
     await react.evaluate((el) => el.setAttribute("data-kept", "true"))
     await tab("npm").first().click()
-    await expect(commands.getByText("npm install @acme/button-react", { exact: true })).toHaveCount(2)
+    await expect(commands.getByText("npm install @acme/button-react", { exact: true })).toHaveCount(
+      2,
+    )
     await page.bringToFront()
     await page
       .getByRole("tabpanel", { name: "npm", exact: true })
       .getByRole("button", { name: /copy/i })
       .first()
       .click()
-    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("npm install @acme/button-react")
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe("npm install @acme/button-react")
     expect(page.url()).toBe(url)
     expect(calls).toBe(before)
     const choiceScripts = scripts.length - loaded,
@@ -135,11 +164,19 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     const utility = page.getByRole("button", { name: "React utility button", exact: true })
     await expect(utility).toBeVisible()
     await expect(utility).toHaveCSS("border-radius", "37px")
-    const tailwind=await compileTailwind(await readFile(resolve(root,"site/utilities.css"),"utf8"))
-    expect(await readFile(resolve(root,"dist/site/notion-demo/button-tailwind.css"),"utf8")).toBe(tailwind.build(["rounded-[37px]"]))
-    await expect(page.getByText("Effective Button: react @acme/button",{exact:true})).toBeVisible()
+    const tailwind = await compileTailwind(
+      await readFile(resolve(root, "site/utilities.css"), "utf8"),
+    )
+    expect(await readFile(resolve(root, "dist/site/notion-demo/button-tailwind.css"), "utf8")).toBe(
+      tailwind.build(["rounded-[37px]"]),
+    )
+    await expect(
+      page.getByText("Effective Button: react @acme/button", { exact: true }),
+    ).toBeVisible()
     await page.getByText("site/react-tailwind.tsx", { exact: true }).click()
-    const source = page.locator("details").filter({ has: page.getByText("site/react-tailwind.tsx", { exact: true }) })
+    const source = page
+      .locator("details")
+      .filter({ has: page.getByText("site/react-tailwind.tsx", { exact: true }) })
     await expect(source.locator("code")).toContainText("React utility button")
     await source.getByRole("button", { name: /copy/i }).click()
     await expect
@@ -149,8 +186,12 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await page.getByRole("button", { name: "Run button/basic example" }).click()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toBeVisible()
     await expect(vue).toBeVisible()
-    await expect(commands.getByText("npm install @acme/button-solid", { exact: true })).toHaveCount(2)
-    await expect(page.getByText("Effective Button: solid @acme/button",{exact:true})).toBeVisible()
+    await expect(commands.getByText("npm install @acme/button-solid", { exact: true })).toHaveCount(
+      2,
+    )
+    await expect(
+      page.getByText("Effective Button: solid @acme/button", { exact: true }),
+    ).toBeVisible()
     await tab("svelte").click()
     await expect(page.getByRole("status").filter({ hasText: "Example unavailable" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toHaveCount(0)
@@ -159,9 +200,13 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     await expect(react).toBeVisible()
     await expect(vue).toBeVisible()
     await page.evaluate(() => {
-      window.addEventListener("dispose-button-react", () => document.body.setAttribute("data-react-disposed", "true"), {
-        once: true,
-      })
+      window.addEventListener(
+        "dispose-button-react",
+        () => document.body.setAttribute("data-react-disposed", "true"),
+        {
+          once: true,
+        },
+      )
     })
     await tab("solid").click()
     await tab("react").click()
@@ -182,15 +227,18 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
       writeFile(css, beforeCss.replace("3px", "7px")),
     ])
     expect((await build).type).toBe("built")
-    expect(await readFile(resolve(root, "dist/site/content/guide/sibling/index.md"), "utf8")).toBe(siblingBytes)
+    expect(await readFile(resolve(root, "dist/site/content/guide/sibling/index.md"), "utf8")).toBe(
+      siblingBytes,
+    )
     await server.settled()
     await expect(page.getByText(body, { exact: true })).toBeVisible()
     await page.locator("[data-docs-example-variants]").first().scrollIntoViewIfNeeded()
-    await expect(page.getByRole("button", { name: "Updated React CSS button", exact: true })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Updated React CSS button", exact: true })).toHaveCSS(
-      "border-radius",
-      "7px",
-    )
+    await expect(
+      page.getByRole("button", { name: "Updated React CSS button", exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Updated React CSS button", exact: true }),
+    ).toHaveCSS("border-radius", "7px")
     const receipt = JSON.parse(await readFile(resolve(root, ".docs-sdk/snapshot.json"), "utf8"))
     const pinned = await openPinnedReader(receipt.inventoryRevision, {
       sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
@@ -203,7 +251,9 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
     expect(output?.markdown).toContain("React CSS example.")
     const staticPage = await noJS.newPage()
     await staticPage.goto(url)
-    await expect(staticPage.getByText("pnpm add @acme/button-react", { exact: true }).first()).toBeVisible()
+    await expect(
+      staticPage.getByText("pnpm add @acme/button-react", { exact: true }).first(),
+    ).toBeVisible()
     expect(calls).toBeGreaterThan(before)
     const evidence = test.info().outputPath("notion-button-evidence.json")
     await writeFile(

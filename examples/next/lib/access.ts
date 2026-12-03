@@ -6,7 +6,9 @@ type Session = { organization: "north" | "south"; tier: "member" | "pro"; staff?
 /** This fixture's host session store lives outside the deployment and is read for each incoming request. */
 export const access = defineAccess({
   async context(request) {
-    const token = /(?:^|;\s*)docs-session=([a-zA-Z0-9_-]+)(?:;|$)/.exec(request.headers.get("cookie") ?? "")?.[1]
+    const token = /(?:^|;\s*)docs-session=([a-zA-Z0-9_-]+)(?:;|$)/.exec(
+      request.headers.get("cookie") ?? "",
+    )?.[1]
     const store = process.env.DOCS_FIXTURE_SESSIONS_FILE
     if (!token || !store) return { session: undefined }
     const sessions: Record<string, Session> = JSON.parse(await readFile(store, "utf8"))
@@ -16,6 +18,7 @@ export const access = defineAccess({
     member: ({ session }) => Boolean(session),
     pro: ({ session }) => session?.tier === "pro",
     internal: ({ session }) => session?.staff === true,
-    organization: ({ session }, resource) => "identity" in resource && resource.identity.scope === "private/" + session?.organization,
+    organization: ({ session }, resource) =>
+      "identity" in resource && resource.identity.scope === "private/" + session?.organization,
   },
 })

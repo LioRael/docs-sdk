@@ -2,6 +2,7 @@
   "title": "Reference",
   "pages": [
     "api",
+    "metadata-api",
     "configuration",
     "cli",
     "syntax",

@@ -15,8 +15,8 @@ export default async function handler(request: IncomingMessage, response: Server
     return
   }
   publication ??= await openPinnedReader(pin, {
-    readBytes: path => readFile(join(directory, path)),
-    sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    readBytes: (path) => readFile(join(directory, path)),
+    sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
   })
   const path = new URL(request.url ?? "/", "http://localhost").searchParams.get("route")
   const pathname = path?.split(/[?#]/, 1)[0]
@@ -26,12 +26,20 @@ export default async function handler(request: IncomingMessage, response: Server
     return
   }
   if (result.status === "redirect") {
-    const location = result.to.startsWith("/") ? "?route=" + encodeURIComponent(result.to) : result.to
+    const location = result.to.startsWith("/")
+      ? "?route=" + encodeURIComponent(result.to)
+      : result.to
     response.writeHead(308, { Location: location }).end()
     return
   }
-  const headers = { "Content-Type": "text/markdown; charset=utf-8", "X-Docs-Build-Revision": publication.buildRevision }
-  if (request.method === "HEAD") { response.writeHead(200, headers).end(); return }
+  const headers = {
+    "Content-Type": "text/markdown; charset=utf-8",
+    "X-Docs-Build-Revision": publication.buildRevision,
+  }
+  if (request.method === "HEAD") {
+    response.writeHead(200, headers).end()
+    return
+  }
   const document = await publication.reader.read(result.document.identity)
   response.writeHead(200, headers).end(document!.markdown)
 }

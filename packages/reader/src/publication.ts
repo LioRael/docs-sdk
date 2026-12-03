@@ -9,7 +9,7 @@ export interface ProviderDiagnostic {
   line?: number
 }
 export const providerOutputKinds = ["entities", "relations", "assets", "diagnostics"] as const
-export type ProviderOutputKind = typeof providerOutputKinds[number]
+export type ProviderOutputKind = (typeof providerOutputKinds)[number]
 
 export interface ProviderDeclaration {
   outputs: readonly ProviderOutputKind[]

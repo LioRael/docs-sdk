@@ -8,8 +8,14 @@ For access-controlled pages, provide semantic `body` or `projection.markdown` so
 
 After changing a hybrid page, compare the order and anchors of its visible sections with the published Markdown and Outline. Use semantic content or a Markdown projection to explain the view to a reader without the web UI. For an interactive route, test the production build both without JavaScript and with the actual interaction. Keep build-only dependencies outside client modules. Read the published content when the task needs facts from an untrusted project.
 
-For organization, read the installed navigation guide. Use a folder's existing metadata to place the page. A locale or version that changes *which edition is published* belongs in its dimensions. A runtime choice such as a preferred package manager belongs in reading context. Build and inspect the identity, dimensions and actual route of each requested edition.
+For organization, read the installed navigation guide. Use a folder's existing metadata to place the page. A locale or version that changes _which edition is published_ belongs in its dimensions. A runtime choice such as a preferred package manager belongs in reading context. Build and inspect the identity, dimensions and actual route of each requested edition.
 
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 
 For generated pages, trace the source. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
+
+## Metadata and social previews
+
+Read the CLI's installed `docs/site/metadata.md` when changing SEO, social cards, or indexing. Use `content/metadata.ts` for shared metadata, a scoped declaration under `content/pages/` for directory or edition defaults, and page metadata for an individual override. Place the shared image at `content/og.png` or a page image beside its source as `<document>.og.png`. For automatic cards, enable `openGraph: { image: "auto" }` and install the renderer documented for that SDK version.
+
+Set `site.url` to the eventual deployment URL and mount path. Inspect the built HTML without JavaScript and request its social image directly. Compare canonical, alternates, indexing directives, and sitemap membership for the changed editions. When the site uses access control, make the same requests anonymously and verify that protected routes and their images remain outside public output. Use `docs audit --site` and the dev inspector to locate configuration and rendering problems.

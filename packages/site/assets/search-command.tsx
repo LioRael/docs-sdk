@@ -1,6 +1,13 @@
 import { languageName } from "@docs-sdk-dev/core/reader"
 import { searchHighlightParts } from "@docs-sdk-dev/web/search-behavior"
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@ui-sdk/solid/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/solid/select"
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle"
 import { For, Show } from "solid-js"
 import type { SearchFilters } from "./search-index.ts"
@@ -8,7 +15,11 @@ import type { SearchFilters } from "./search-index.ts"
 /** A result's text with the query's words marked, matched as ranking matches them. Text stays text: nothing is parsed as HTML. */
 export function Marked(props: { text: string; query: string; locale?: string }) {
   const parts = () => searchHighlightParts(props.text, props.query, props.locale)
-  return <For each={parts()}>{piece => typeof piece === "string" ? piece : <mark>{piece.mark}</mark>}</For>
+  return (
+    <For each={parts()}>
+      {(piece) => (typeof piece === "string" ? piece : <mark>{piece.mark}</mark>)}
+    </For>
+  )
 }
 
 /**
@@ -24,22 +35,41 @@ export function SearchFilterControls(props: {
   onTagsChange(value: string[]): void
 }) {
   const sections = () => [{ value: "", label: props.labels.allSections }, ...props.filters.sections]
-  return <>
-    <Show when={props.filters.sections.length > 1}>
-      <div class="search-language search-section">
-        <Select virtualFocus items={sections()} value={props.section ?? ""} onValueChange={value => props.onSectionChange(value || undefined)}>
-          <SelectLabel>{props.labels.section}</SelectLabel>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent side="top"><For each={sections()}>{item => <SelectItem value={item.value}>{item.label}</SelectItem>}</For></SelectContent>
-        </Select>
-      </div>
-    </Show>
-    <Show when={props.filters.tags.length}>
-      <ToggleGroup multiple class="search-tags" aria-label={props.labels.tags} value={[...props.tags]} onValueChange={value => props.onTagsChange(value)}>
-        <For each={props.filters.tags}>{tag => <Toggle value={tag}>{tag}</Toggle>}</For>
-      </ToggleGroup>
-    </Show>
-  </>
+  return (
+    <>
+      <Show when={props.filters.sections.length > 1}>
+        <div class="search-language search-section">
+          <Select
+            virtualFocus
+            items={sections()}
+            value={props.section ?? ""}
+            onValueChange={(value) => props.onSectionChange(value || undefined)}
+          >
+            <SelectLabel>{props.labels.section}</SelectLabel>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent side="top">
+              <For each={sections()}>
+                {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
+              </For>
+            </SelectContent>
+          </Select>
+        </div>
+      </Show>
+      <Show when={props.filters.tags.length}>
+        <ToggleGroup
+          multiple
+          class="search-tags"
+          aria-label={props.labels.tags}
+          value={[...props.tags]}
+          onValueChange={(value) => props.onTagsChange(value)}
+        >
+          <For each={props.filters.tags}>{(tag) => <Toggle value={tag}>{tag}</Toggle>}</For>
+        </ToggleGroup>
+      </Show>
+    </>
+  )
 }
 
 export { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
@@ -50,12 +80,20 @@ export function SearchLanguage(props: {
   label: string
   onChange(value: string | null): void
 }) {
-  const languages = () => props.locales.map(value => ({ value, label: languageName(value) }))
-  return <div class="search-language">
-    <Select virtualFocus items={languages()} value={props.value} onValueChange={props.onChange}>
-      <SelectLabel>{props.label}</SelectLabel>
-      <SelectTrigger><SelectValue /></SelectTrigger>
-      <SelectContent side="top"><For each={languages()}>{item => <SelectItem value={item.value}>{item.label}</SelectItem>}</For></SelectContent>
-    </Select>
-  </div>
+  const languages = () => props.locales.map((value) => ({ value, label: languageName(value) }))
+  return (
+    <div class="search-language">
+      <Select virtualFocus items={languages()} value={props.value} onValueChange={props.onChange}>
+        <SelectLabel>{props.label}</SelectLabel>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent side="top">
+          <For each={languages()}>
+            {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
+          </For>
+        </SelectContent>
+      </Select>
+    </div>
+  )
 }

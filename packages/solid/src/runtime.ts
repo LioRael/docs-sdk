@@ -3,7 +3,13 @@ import type { Identity } from "@docs-sdk-dev/core"
 import { resolveDocument, type DocsRuntime, type DocumentState } from "@docs-sdk-dev/web/runtime"
 
 export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-export type { DocsRuntime, DocumentState, ReaderRuntimeOptions, RuntimeReader, RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
+export type {
+  DocsRuntime,
+  DocumentState,
+  ReaderRuntimeOptions,
+  RuntimeReader,
+  RuntimeSearchOptions,
+} from "@docs-sdk-dev/web/runtime"
 
 export const DocsProvider = createContext<DocsRuntime>()
 

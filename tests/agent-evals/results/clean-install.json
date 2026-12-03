@@ -4,20 +4,11 @@
     "registryVersion": "0.3.0",
     "commands": [
       {
-        "command": [
-          "npm",
-          "install",
-          "--no-audit",
-          "--no-fund"
-        ],
+        "command": ["npm", "install", "--no-audit", "--no-fund"],
         "exit": 0
       },
       {
-        "command": [
-          "npm",
-          "run",
-          "build"
-        ],
+        "command": ["npm", "run", "build"],
         "exit": 0
       }
     ],
@@ -28,20 +19,11 @@
     "registryVersion": "0.3.0",
     "commands": [
       {
-        "command": [
-          "npm",
-          "install",
-          "--no-audit",
-          "--no-fund"
-        ],
+        "command": ["npm", "install", "--no-audit", "--no-fund"],
         "exit": 0
       },
       {
-        "command": [
-          "npm",
-          "run",
-          "docs:build"
-        ],
+        "command": ["npm", "run", "docs:build"],
         "exit": 0
       }
     ],

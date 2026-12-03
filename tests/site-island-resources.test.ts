@@ -8,7 +8,12 @@ test("the Site chunk graph follows only static imports and keeps shared CSS orde
     left: { file: "left.js", imports: ["shared"], css: ["left.css"] },
     right: { file: "right.js", imports: ["shared", "runtime"], css: ["shared.css", "right.css"] },
     runtime: { file: "runtime.js", imports: ["right"], css: ["runtime.css"] },
-    shared: { file: "shared.js", imports: ["bare-runtime-package"], css: ["shared.css"], assets: ["icon.svg"] },
+    shared: {
+      file: "shared.js",
+      imports: ["bare-runtime-package"],
+      css: ["shared.css"],
+      assets: ["icon.svg"],
+    },
     lazy: { file: "lazy.js", css: ["lazy.css"] },
   })
   assert.deepEqual(result, {

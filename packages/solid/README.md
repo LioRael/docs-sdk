@@ -14,7 +14,6 @@ Site projects install `@docs-sdk-dev/site`, which supplies the build adapter and
 
 To migrate from `@docs-sdk-dev/framework-solid`, replace the package name in dependencies and imports with `@docs-sdk-dev/solid`. Keep the same subpath for themes, composition, navigation, search and CSS.
 
-
 ## Server content renderers
 
 Define content overrides in a trusted `site/theme.tsx` or an installed server theme module. A plain Site compiles directly to static HTML. A project with a server theme also records ranges from the same sanitized tree during compilation. No plan is sent to the browser, Markdown, search, or Reader. The server passes unchanged ranges directly through and renders matches with Solid. Earlier artifacts that only contain HTML remain static.

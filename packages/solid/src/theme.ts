@@ -1,16 +1,32 @@
 export { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { defineTheme } from "./theme-definition.js"
 export { themeRenderers } from "@docs-sdk-dev/web/renderers"
-export { defineRenderers, defineThemeProfile, type ContentRenderContext, type ContentRendererProps, type ContentRenderers } from "./renderers.js"
+export {
+  defineRenderers,
+  defineThemeProfile,
+  type ContentRenderContext,
+  type ContentRendererProps,
+  type ContentRenderers,
+} from "./renderers.js"
 import { dynamic, type JSX } from "@solidjs/web"
-import { docsChrome, docsLayoutMode, docsPageRegions, type DocsLayoutProps as LayoutProps, type DocsRegions as Regions, type NativeDocsTheme, type ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
+import {
+  docsChrome,
+  docsLayoutMode,
+  docsPageRegions,
+  type DocsLayoutProps as LayoutProps,
+  type DocsRegions as Regions,
+  type NativeDocsTheme,
+  type ThemeRegionProps as RegionProps,
+} from "@docs-sdk-dev/web/theme"
 
 export type ThemeRegionProps = RegionProps<JSX.Element>
 export type DocsRegions = Regions<JSX.Element>
 export type DocsLayoutProps = LayoutProps<JSX.Element>
 export type SolidDocsTheme = NativeDocsTheme<JSX.Element> & {
   /** Explicit, synchronous server previews keyed by their existing authored component names. */
-  islandPreviews?: Readonly<Record<string, import("@docs-sdk-dev/web/island-preview").IslandPreview>>
+  islandPreviews?: Readonly<
+    Record<string, import("@docs-sdk-dev/web/island-preview").IslandPreview>
+  >
 }
 type Layout = NonNullable<SolidDocsTheme["Layout"]>
 
@@ -19,34 +35,65 @@ export const uiSdkTheme = defineTheme({
   Layout(props) {
     const Grid = dynamic(() => "div" as const)
     return [
-      ...docsPageRegions.before.map(region => props.regions[region]()),
+      ...docsPageRegions.before.map((region) => props.regions[region]()),
       Grid({
         class: docsChrome.grid.className,
         "data-docs-layout": docsChrome.grid["data-docs-layout"],
-        get "data-layout"() { return docsLayoutMode(props.document.meta?.layout === "home") },
-        get children() { return docsPageRegions.grid.map(region => props.regions[region]()) },
+        get "data-layout"() {
+          return docsLayoutMode(props.document.meta?.layout === "home")
+        },
+        get children() {
+          return docsPageRegions.grid.map((region) => props.regions[region]())
+        },
       }),
-      ...docsPageRegions.after.map(region => props.regions[region]()),
+      ...docsPageRegions.after.map((region) => props.regions[region]()),
     ]
   },
 })
 
 const empty = () => null
-const articleOnly: Layout = props => props.regions.article()
+const articleOnly: Layout = (props) => props.regions.article()
 
 /** Render public document metadata with host-owned routing, article content and controls. */
-export function DocsLayout(props: Omit<DocsLayoutProps, "regions"> & {
-  theme?: SolidDocsTheme
-  surface?: "page" | "embedded"
-  regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
-}): JSX.Element {
-  const Layout = dynamic(() => (props.surface !== "page" && props.theme?.EmbeddedLayout) || props.theme?.Layout || articleOnly)
+export function DocsLayout(
+  props: Omit<DocsLayoutProps, "regions"> & {
+    theme?: SolidDocsTheme
+    surface?: "page" | "embedded"
+    regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
+  },
+): JSX.Element {
+  const Layout = dynamic(
+    () =>
+      (props.surface !== "page" && props.theme?.EmbeddedLayout) ||
+      props.theme?.Layout ||
+      articleOnly,
+  )
   return Layout({
-    get document() { return props.document },
-    get navigation() { return props.navigation },
-    get locale() { return props.locale },
-    get siteTitle() { return props.siteTitle },
-    get regions() { return { header: empty, navigation: empty, outline: empty, footer: empty, search: empty, articleHeader: empty, content: props.regions.article, pagination: empty, ...props.regions } },
+    get document() {
+      return props.document
+    },
+    get navigation() {
+      return props.navigation
+    },
+    get locale() {
+      return props.locale
+    },
+    get siteTitle() {
+      return props.siteTitle
+    },
+    get regions() {
+      return {
+        header: empty,
+        navigation: empty,
+        outline: empty,
+        footer: empty,
+        search: empty,
+        articleHeader: empty,
+        content: props.regions.article,
+        pagination: empty,
+        ...props.regions,
+      }
+    },
   })
 }
 

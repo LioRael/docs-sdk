@@ -56,6 +56,7 @@
 - b294c68: Contribute all operations, schemas and fields from an OpenAPI catalogue, including schemas without an operation or reference page.
 
   When a site publishes only provider data, its root redirects to the manifest.
+
 - 600e0e5: Publish the reachable model graph for an OpenAPI operation, including field and schema references, recursive types and source evidence for same-name file aliases.
 - a466831: Expose the SDK state each built-in operation may read through the CLI registry and MCP tool metadata. Custom operations may declare their own read scopes.
 - e965b1e: Project literal PackageInstall dependencies into npm, pnpm, Yarn and Bun commands in MDX guides.

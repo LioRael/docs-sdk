@@ -1,14 +1,34 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shared draft</title>
-<style>
-body{max-width:56rem;margin:2rem auto;padding:0 1rem;font:1rem/1.55 system-ui}
-.editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1.5rem}
-.ProseMirror{padding:.25rem 1rem;border:1px solid #777;min-height:6rem}
-button{font:inherit;margin:1rem .5rem 0 0}output{display:block}h2{font-size:1.1rem}
-</style></head>
-<body><main><h1>Shared draft</h1><p>Edit either copy, then sync to exchange both editors’ pending changes.</p>
-<div class="editors"><section aria-labelledby="first"><h2 id="first">First editor</h2><div id="left"></div></section>
-<section aria-labelledby="second"><h2 id="second">Second editor</h2><div id="right"></div></section></div>
-<span id="actions"></span><output id="status" role="status"></output>
-<h2>Published article</h2><article id="published"></article></main>
-<script type="module" src="./src/collaboration.tsx"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shared draft</title>
+    <style>
+      body{max-width:56rem;margin:2rem auto;padding:0 1rem;font:1rem/1.55 system-ui}
+      .editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1.5rem}
+      .ProseMirror{padding:.25rem 1rem;border:1px solid #777;min-height:6rem}
+      button{font:inherit;margin:1rem .5rem 0 0}output{display:block}h2{font-size:1.1rem}
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Shared draft</h1>
+      <p>Edit either copy, then sync to exchange both editors’ pending changes.</p>
+      <div class="editors">
+        <section aria-labelledby="first">
+          <h2 id="first">First editor</h2>
+          <div id="left"></div>
+        </section>
+        <section aria-labelledby="second">
+          <h2 id="second">Second editor</h2>
+          <div id="right"></div>
+        </section>
+      </div>
+      <span id="actions"></span><output id="status" role="status"></output>
+      <h2>Published article</h2>
+      <article id="published"></article>
+    </main>
+    <script type="module" src="./src/collaboration.tsx"></script>
+  </body>
+</html>

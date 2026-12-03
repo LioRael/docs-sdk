@@ -18,14 +18,14 @@ The timer covers capture, adapter extraction or revalidation, document assembly,
 
 Each cell is the median of four fresh processes on Apple M2 Pro (10 logical CPUs), Node v26.10.0, at source revision `0e6c164d`.
 
-| Phase | Arm | Wall ms | CPU ms | RSS MiB | Peak RSS MiB |
-| --- | --- | ---: | ---: | ---: | ---: |
-| cold | control | 1,821.2 | 1,814.7 | 351.0 | 351.9 |
-| cold | reuse | 1,993.5 | 1,834.7 | 336.5 | 336.9 |
-| unrelated-edit | control | 1,590.5 | 1,223.0 | 318.1 | 369.2 |
-| unrelated-edit | reuse | 843.7 | 556.8 | 341.8 | 351.2 |
-| warm | control | 856.3 | 739.9 | 313.1 | 379.1 |
-| warm | reuse | 314.1 | 216.7 | 338.0 | 351.2 |
+| Phase          | Arm     | Wall ms |  CPU ms | RSS MiB | Peak RSS MiB |
+| -------------- | ------- | ------: | ------: | ------: | -----------: |
+| cold           | control | 1,821.2 | 1,814.7 |   351.0 |        351.9 |
+| cold           | reuse   | 1,993.5 | 1,834.7 |   336.5 |        336.9 |
+| unrelated-edit | control | 1,590.5 | 1,223.0 |   318.1 |        369.2 |
+| unrelated-edit | reuse   |   843.7 |   556.8 |   341.8 |        351.2 |
+| warm           | control |   856.3 |   739.9 |   313.1 |        379.1 |
+| warm           | reuse   |   314.1 |   216.7 |   338.0 |        351.2 |
 
 All 24 builds passed inventory equivalence. Each reuse process stored three sources on its first build and reused all three on both later builds. For the prose edit, median wall time changed from 1,590.5 ms to 843.7 ms. For the unchanged build it changed from 856.3 ms to 314.1 ms. Cold reuse incurs input tracking, validation of data shape and a copy of the records. The wall measurements span a shared machine with one-minute system load ranging from 19.0 to 23.5; CPU and memory medians are reported alongside them. This fixture does not establish a general percentage saving.
 

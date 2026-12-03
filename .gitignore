@@ -8,3 +8,4 @@ playwright-report/
 /examples/next/next-env.d.ts
 /examples/next/tsconfig.tsbuildinfo
 /examples/next/app/(docs-sdk-native)/
+__pycache__/

@@ -30,7 +30,10 @@ type Settings = {
   signal?: AbortSignal
 }
 export type NotionOptions = Settings &
-  ({ connection: Connection; token?: never } | { token: ConnectionOptions["token"]; connection?: never })
+  (
+    | { connection: Connection; token?: never }
+    | { token: ConnectionOptions["token"]; connection?: never }
+  )
 type Data = Record<string, unknown> & {
   pageId: string
   positions: { block: string; position: number[] }[]
@@ -60,7 +63,10 @@ function fail(message: string, source: string): never {
   throw new DocsError("DOCS_NOTION_SOURCE", message, { source })
 }
 function id(value: unknown, source: string) {
-  if (typeof value !== "string" || !/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(value))
+  if (
+    typeof value !== "string" ||
+    !/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(value)
+  )
     fail("Expected a Notion page, data source or block ID.", source)
   return value.replaceAll("-", "").toLowerCase()
 }
@@ -73,26 +79,42 @@ function connect(options: ConnectionOptions) {
     async request(path: string, signal?: AbortSignal, body?: JsonObject): Promise<JsonObject> {
       const token = typeof options.token === "string" ? options.token : options.token()
       if (!token) fail("A server-side Notion token is required.", path)
-      const response = await readHttpResponse(()=>transport("https://api.notion.com/v1/" + path, {
-        method: body ? "POST" : "GET",
-        redirect: "error",
+      const response = await readHttpResponse(
+        () =>
+          transport("https://api.notion.com/v1/" + path, {
+            method: body ? "POST" : "GET",
+            redirect: "error",
+            signal,
+            headers: {
+              Authorization: "Bearer " + token,
+              "Notion-Version": "2025-09-03",
+              ...(body && { "Content-Type": "application/json" }),
+            },
+            ...(body && { body: JSON.stringify(body) }),
+          }),
         signal,
-        headers: {
-          Authorization: "Bearer " + token,
-          "Notion-Version": "2025-09-03",
-          ...(body && { "Content-Type": "application/json" }),
-        },
-        ...(body && { body: JSON.stringify(body) }),
-      }),signal)
+      )
       if (!response.ok) await response.body?.cancel()
       if (response.status === 401) throw new Revoked(path)
       if ([403, 404].includes(response.status)) throw new Denied(path)
-      if (!response.ok) fail("Notion returned HTTP " + response.status + ". The scan was discarded.", path)
-      if (!response.body) fail("Expected a Notion JSON response.",path)
-      const bytes=await boundedBytes(response,16*1024*1024,()=>new DocsError("DOCS_NOTION_SOURCE","Notion response exceeds 16 MiB.",{source:path}),signal)
-      let payload:unknown
-      try {payload=JSON.parse(bytes.toString("utf8"))} catch {fail("Expected a Notion JSON response.",path)}
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) fail("Expected a Notion object.", path)
+      if (!response.ok)
+        fail("Notion returned HTTP " + response.status + ". The scan was discarded.", path)
+      if (!response.body) fail("Expected a Notion JSON response.", path)
+      const bytes = await boundedBytes(
+        response,
+        16 * 1024 * 1024,
+        () =>
+          new DocsError("DOCS_NOTION_SOURCE", "Notion response exceeds 16 MiB.", { source: path }),
+        signal,
+      )
+      let payload: unknown
+      try {
+        payload = JSON.parse(bytes.toString("utf8"))
+      } catch {
+        fail("Expected a Notion JSON response.", path)
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload))
+        fail("Expected a Notion object.", path)
       return payload as JsonObject
     },
   }
@@ -112,11 +134,16 @@ const extensions: Record<string, string> = {
   "video/mp4": "mp4",
   "application/pdf": "pdf",
 }
-async function attachment(response: Response, source: string, signal:AbortSignal) {
+async function attachment(response: Response, source: string, signal: AbortSignal) {
   const ext = extensions[response.headers.get("content-type")?.split(";")[0] ?? ""]
   if (!response.ok || !ext || !response.body)
     fail("Attachment must be readable and have a supported media type.", source)
-  const bytes=await boundedBytes(response,32*1024*1024,()=>new DocsError("DOCS_NOTION_SOURCE","Attachment exceeds 32 MiB.",{source}),signal)
+  const bytes = await boundedBytes(
+    response,
+    32 * 1024 * 1024,
+    () => new DocsError("DOCS_NOTION_SOURCE", "Attachment exceeds 32 MiB.", { source }),
+    signal,
+  )
   return { path: "notion-media/" + hash(bytes) + "." + ext, base64: bytes.toString("base64") }
 }
 
@@ -131,21 +158,29 @@ async function scan(options: NotionOptions): Promise<NotionSnapshot> {
     aborted = () => reject(signal.reason)
     signal.addEventListener("abort", aborted, { once: true })
   })
-  try { return await Promise.race([captureNotion(options, signal), stopped]) }
-  finally { signal.removeEventListener("abort", aborted) }
+  try {
+    return await Promise.race([captureNotion(options, signal), stopped])
+  } finally {
+    signal.removeEventListener("abort", aborted)
+  }
 }
 async function captureNotion(options: NotionOptions, signal: AbortSignal): Promise<NotionSnapshot> {
   const root = object(options.root),
     pageRoot = Object.hasOwn(root, "page")
   if (Object.hasOwn(root, "database"))
-    fail("Use root.dataSource with one concrete data source ID from the Notion database.", "root.database")
+    fail(
+      "Use root.dataSource with one concrete data source ID from the Notion database.",
+      "root.database",
+    )
   if (Object.keys(root).length !== 1 || !(pageRoot || Object.hasOwn(root, "dataSource")))
     fail("Select exactly one of root.page or root.dataSource.", "root")
-  if ("connection" in options === "token" in options) fail("Provide either token or connection.", "connection")
+  if ("connection" in options === "token" in options)
+    fail("Provide either token or connection.", "connection")
   const connection = options.connection ?? connect({ token: options.token! })
   const rootId = id(pageRoot ? root.page : root.dataSource, "root")
   const policy = options.policy ?? { audience: "integration", revision: "1" }
-  if (!policy.audience || !policy.revision) fail("Declare the publication audience and policy revision.", "policy")
+  if (!policy.audience || !policy.revision)
+    fail("Declare the publication audience and policy revision.", "policy")
 
   const captured = new Map<string, CapturedPage>(),
     visited = new Set<string>()
@@ -165,12 +200,22 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
     for (;;) {
       const result = post
         ? await request(path, { page_size: 100, ...(cursor && { start_cursor: cursor }) })
-        : await request(path + "?page_size=100" + (cursor ? "&start_cursor=" + encodeURIComponent(cursor) : ""))
-      if (result.object !== "list" || !Array.isArray(result.results) || typeof result.has_more !== "boolean")
+        : await request(
+            path + "?page_size=100" + (cursor ? "&start_cursor=" + encodeURIComponent(cursor) : ""),
+          )
+      if (
+        result.object !== "list" ||
+        !Array.isArray(result.results) ||
+        typeof result.has_more !== "boolean"
+      )
         fail("Invalid paginated result.", path)
       for (const row of result.results) rows.push(object(row))
       if (!result.has_more) return rows
-      if (typeof result.next_cursor !== "string" || !result.next_cursor || cursors.has(result.next_cursor))
+      if (
+        typeof result.next_cursor !== "string" ||
+        !result.next_cursor ||
+        cursors.has(result.next_cursor)
+      )
         fail("Missing or repeated pagination cursor.", path)
       cursor = result.next_cursor
       cursors.add(cursor)
@@ -191,7 +236,8 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
       visited.add(pageId)
       try {
         const page = typeof item === "string" ? await request("pages/" + pageId) : item
-        if (page.object !== "page" || id(page.id, pageId) !== pageId) fail("Expected the requested page.", pageId)
+        if (page.object !== "page" || id(page.id, pageId) !== pageId)
+          fail("Expected the requested page.", pageId)
         if (page.in_trash || page.archived || (policy.page && !policy.page(page))) continue
         // Page endpoints truncate long relation values. Retrieve the rest using the property ID
         // as returned by Notion (already URL-encoded) before committing a complete scan.
@@ -278,7 +324,12 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
           ["strikethrough", "strikethrough"],
         ] as const)
           if (object(span.annotations)[mark]) node = { type, children: [node] }
-        if (mentioned) node = { type: "link", url: "https://www.notion.so/" + id(mentioned, pageId), children: [node] }
+        if (mentioned)
+          node = {
+            type: "link",
+            url: "https://www.notion.so/" + id(mentioned, pageId),
+            children: [node],
+          }
         else if (href) {
           // A pasted Notion URL is subject to the same membership check as a native mention.
           const upstream = URL.parse(href)
@@ -294,7 +345,11 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
     // All exported strings, including titles and mapped rich-text properties, pass the reference filter.
     function display(value: unknown) {
       function text(node: Inline): string {
-        return "children" in node ? node.children.map(text).join("") : "value" in node ? node.value : ""
+        return "children" in node
+          ? node.children.map(text).join("")
+          : "value" in node
+            ? node.value
+            : ""
       }
       return rich(value).map(text).join("")
     }
@@ -303,7 +358,10 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
       .find((p) => p.type === "title")
     const title = display(titleProperty?.title) || documentId
     for (const [key, name] of Object.entries(options.properties ?? {})) {
-      if (Object.hasOwn(data, key) || ["__proto__", "constructor", "prototype", "mentions"].includes(key))
+      if (
+        Object.hasOwn(data, key) ||
+        ["__proto__", "constructor", "prototype", "mentions"].includes(key)
+      )
         fail("Reserved property mapping.", key)
       const field = object(properties[name]),
         type = String(field.type),
@@ -314,7 +372,8 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
       else if (type === "relation" && Array.isArray(value))
         data[key] = value.flatMap((row) => visibleRef(object(row).id) ?? [])
       else if (["number", "checkbox"].includes(type)) data[key] = value
-      else if (value !== undefined) data.diagnostics.push({ block: pageId, message: "Unsupported property " + name })
+      else if (value !== undefined)
+        data.diagnostics.push({ block: pageId, message: "Unsupported property " + name })
     }
     // The scan visits each parent before its children in source order.
     const containers: LiteralBlock[][] = [content]
@@ -341,7 +400,10 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
         if (previous?.type === "list" && previous.ordered === ordered) previous.items.push(item)
         else output.push({ type: "list", ordered, items: [item] })
       } else if (type === "quote") {
-        const quote: Extract<LiteralBlock, { type: "blockquote" }> = { type: "blockquote", blocks: [{ type: "paragraph", children }] }
+        const quote: Extract<LiteralBlock, { type: "blockquote" }> = {
+          type: "blockquote",
+          blocks: [{ type: "paragraph", children }],
+        }
         output.push(quote)
         containers[depth] = quote.blocks
       } else if (type === "code")
@@ -371,28 +433,47 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
             remote = candidate && URL.parse(candidate)
           if (remote && policy.assetOrigins?.includes(remote.origin)) {
             const asset = await attachment(
-              await readHttpResponse(()=>connection.transport(remote, { redirect: "error", signal, credentials: "omit" }),signal),
-              block.id,signal,
+              await readHttpResponse(
+                () =>
+                  connection.transport(remote, { redirect: "error", signal, credentials: "omit" }),
+                signal,
+              ),
+              block.id,
+              signal,
             )
             assets.push(asset)
             url = "/" + asset.path
           }
         }
         const player = type === "video" || type === "audio"
-        const fallbackLosses = (message: string): ProjectionLoss[] => (["web", "markdown"] as const).map(target => ({
-          target, kind: player ? "media-player" : "custom-block", severity: url && target === "markdown" ? "info" : "warning",
-          source: "notion/" + pageId + "/" + block.id, message,
-        }))
+        const fallbackLosses = (message: string): ProjectionLoss[] =>
+          (["web", "markdown"] as const).map((target) => ({
+            target,
+            kind: player ? "media-player" : "custom-block",
+            severity: url && target === "markdown" ? "info" : "warning",
+            source: "notion/" + pageId + "/" + block.id,
+            message,
+          }))
         if (!url) {
           const message = "Attachment excluded by publication policy."
           data.diagnostics.push({ block: block.id, message })
-          output.push({ type: "paragraph", children: [{ type: "text", value: caption }], losses: fallbackLosses(message) })
+          output.push({
+            type: "paragraph",
+            children: [{ type: "text", value: caption }],
+            losses: fallbackLosses(message),
+          })
         } else if (player && output !== content) {
           // Nested lists and quotes admit structured blocks. Preserve the asset and its
           // reading position with a link, including the reason the player was reduced.
-          output.push({ type: "paragraph", children: [{ type: "link", url, children: [{type:"text", value:caption}] }],
-            losses: fallbackLosses("Nested Notion " + type + " retained as a link in its source position.") })
-        } else if (type === "video" || type === "audio") output.push({ type: "media", kind: type, url, title: caption })
+          output.push({
+            type: "paragraph",
+            children: [{ type: "link", url, children: [{ type: "text", value: caption }] }],
+            losses: fallbackLosses(
+              "Nested Notion " + type + " retained as a link in its source position.",
+            ),
+          })
+        } else if (type === "video" || type === "audio")
+          output.push({ type: "media", kind: type, url, title: caption })
         else
           output.push({
             type: "paragraph",
@@ -442,7 +523,10 @@ function records(snapshot: NotionSnapshot, scope: string): SourceRecord<Data>[] 
       title: page.title,
       data: page.data,
       source: file,
-      assets: page.assets.map((asset) => ({ path: asset.path, bytes: Buffer.from(asset.base64, "base64") })),
+      assets: page.assets.map((asset) => ({
+        path: asset.path,
+        bytes: Buffer.from(asset.base64, "base64"),
+      })),
       document: {
         id: page.id,
         slug: page.slug,
@@ -454,14 +538,20 @@ function records(snapshot: NotionSnapshot, scope: string): SourceRecord<Data>[] 
         content: { schemaVersion: 1, blocks: page.blocks },
       },
       entities: [
-        { id: "cms:" + scope + "/" + page.id, type: "cms", data: page.data, provenance: [{ source: file, revision }] },
+        {
+          id: "cms:" + scope + "/" + page.id,
+          type: "cms",
+          data: page.data,
+          provenance: [{ source: file, revision }],
+        },
       ],
     }
   })
 }
 function sourceIdentity(options: Settings) {
   if (options.sourceId) {
-    if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(options.sourceId)) fail("Use a portable source ID.", "sourceId")
+    if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(options.sourceId))
+      fail("Use a portable source ID.", "sourceId")
     return options.sourceId
   }
   const root = object(options.root),
@@ -472,16 +562,24 @@ function sourceIdentity(options: Settings) {
     "-" +
     String(root[kind]).replaceAll("-", "").toLowerCase() +
     "-" +
-    hash(canonicalJson([options.policy?.audience ?? "integration", options.properties ?? {}])).slice(0, 12)
+    hash(
+      canonicalJson([options.policy?.audience ?? "integration", options.properties ?? {}]),
+    ).slice(0, 12)
   )
 }
 function live(options: NotionOptions): SourceInstance<Data> {
-  return Object.assign(async ({ scope, signal }: { scope: string; signal?: AbortSignal }) => {
-    const effective = signal && options.signal ? AbortSignal.any([signal, options.signal]) : signal ?? options.signal
-    return records(await scan({ ...options, signal: effective }), scope)
-  }, {
-    sourceId: sourceIdentity(options),
-  })
+  return Object.assign(
+    async ({ scope, signal }: { scope: string; signal?: AbortSignal }) => {
+      const effective =
+        signal && options.signal
+          ? AbortSignal.any([signal, options.signal])
+          : (signal ?? options.signal)
+      return records(await scan({ ...options, signal: effective }), scope)
+    },
+    {
+      sourceId: sourceIdentity(options),
+    },
+  )
 }
 /** Offline input is explicitly pinned to the audience and exact captured bytes. */
 function pinned(
@@ -498,6 +596,8 @@ function pinned(
     pin.policyRevision !== copy.policyRevision
   )
     fail("Snapshot revision or publication grant mismatch.", "notion.pin")
-  return Object.assign(({ scope }: { scope: string }) => records(structuredClone(copy), scope), { sourceId: copy.sourceId })
+  return Object.assign(({ scope }: { scope: string }) => records(structuredClone(copy), scope), {
+    sourceId: copy.sourceId,
+  })
 }
 export const notion = Object.assign(live, { connect, scan, pinned })

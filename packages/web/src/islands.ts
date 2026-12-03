@@ -2,19 +2,34 @@ import type { IslandActivation, IslandPreload } from "@docs-sdk-dev/core"
 
 export * from "./island-adapter.js"
 export * from "./island-preload.js"
-import { createIslandPreloader, type IslandResource, type IslandPreloadBudget, type IslandPreloadEvent } from "./island-preload.js"
-import { readIslandPreview, type IslandLoader, type IslandMount, type IslandMountFunction, type IslandInstance } from "./island-adapter.js"
+import {
+  createIslandPreloader,
+  type IslandResource,
+  type IslandPreloadBudget,
+  type IslandPreloadEvent,
+} from "./island-preload.js"
+import {
+  readIslandPreview,
+  type IslandLoader,
+  type IslandMount,
+  type IslandMountFunction,
+  type IslandInstance,
+} from "./island-adapter.js"
 
 const claimed = new WeakSet<HTMLElement>()
 
-export type IslandState = "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"
+export type IslandState =
+  "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"
 
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export interface IslandOptions {
   signal: AbortSignal
   context?(name: string): import("@docs-sdk-dev/core/context").ContextController | undefined
   /** The host opts into hydration only for a matching framework and publication revision. */
-  hydration?(wrapper: HTMLElement, name: string): { host: HTMLElement; adapter: string; revision?: string } | undefined
+  hydration?(
+    wrapper: HTMLElement,
+    name: string,
+  ): { host: HTMLElement; adapter: string; revision?: string } | undefined
   shadow?(name: string): boolean
   /** Legacy explicit opt-in to module evaluation on hover. Prefer resource-only preload policies. */
   prefetchOnHover?(name: string): boolean
@@ -30,15 +45,26 @@ export interface IslandOptions {
   onError?(error: unknown, name: string): void
 }
 
-export type IslandTrigger = (control: HTMLElement, label: string, activate: (trigger: HTMLElement) => void) => () => void
+export type IslandTrigger = (
+  control: HTMLElement,
+  label: string,
+  activate: (trigger: HTMLElement) => void,
+) => () => void
 
-export function mountContentIslands(root: ParentNode, registry: Readonly<Record<string, IslandLoader>>,
-  options: IslandOptions, renderTrigger: IslandTrigger) {
+export function mountContentIslands(
+  root: ParentNode,
+  registry: Readonly<Record<string, IslandLoader>>,
+  options: IslandOptions,
+  renderTrigger: IslandTrigger,
+) {
   const { signal } = options
-  const islands = new Map<HTMLElement, {
-    activate(): Promise<void> | undefined
-    prepare(): Promise<void> | undefined
-  }>()
+  const islands = new Map<
+    HTMLElement,
+    {
+      activate(): Promise<void> | undefined
+      prepare(): Promise<void> | undefined
+    }
+  >()
   const instances = new Map<HTMLElement, IslandInstance>()
   const controls = {
     activate: (wrapper: HTMLElement) => islands.get(wrapper)?.activate(),
@@ -53,14 +79,30 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
   }
   if (signal.aborted) return controls
   const visible = new Map<Element, () => void>()
-  const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) {
-      observer!.unobserve(entry.target)
-      visible.get(entry.target)?.()
-      visible.delete(entry.target)
-    }
-  }, { rootMargin: "200px" }) : undefined
-  signal.addEventListener("abort", () => { observer?.disconnect(); visible.clear(); islands.clear(); instances.clear() }, { once: true })
+  const observer =
+    typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries)
+              if (entry.isIntersecting) {
+                observer!.unobserve(entry.target)
+                visible.get(entry.target)?.()
+                visible.delete(entry.target)
+              }
+          },
+          { rootMargin: "200px" },
+        )
+      : undefined
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer?.disconnect()
+      visible.clear()
+      islands.clear()
+      instances.clear()
+    },
+    { once: true },
+  )
   const prepared = new WeakMap<() => Promise<IslandMountFunction>, Promise<IslandMountFunction>>()
   let preloader = options.preloader
   for (const wrapper of root.querySelectorAll<HTMLElement>("[data-docs-island]")) {
@@ -76,14 +118,24 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
     function hydrationTarget() {
       if (!entry.hydration || (!options.hydration && options.shadow?.(name))) return
       const ssr = options.hydration ? options.hydration(wrapper, name) : readIslandPreview(wrapper)
-      if (ssr?.revision && ssr.revision === entry.hydration.revision
-        && ssr.adapter === entry.hydration.id && ssr.host.parentNode === wrapper) return ssr.host
+      if (
+        ssr?.revision &&
+        ssr.revision === entry.hydration.revision &&
+        ssr.adapter === entry.hydration.id &&
+        ssr.host.parentNode === wrapper
+      )
+        return ssr.host
     }
-    const preload = (wrapper.dataset.docsPreload as IslandPreload | undefined) ?? options.defaultPreload
+    const preload =
+      (wrapper.dataset.docsPreload as IslandPreload | undefined) ?? options.defaultPreload
     // The resolver, when supplied, controls eligibility for this view.
     const resource = options.resources ? options.resources(name, wrapper) : entry.resources
     if (resource && preload !== "none") {
-      preloader ??= createIslandPreloader(wrapper.ownerDocument, {signal, budget: options.preloadBudget, onEvent: options.onPreload})
+      preloader ??= createIslandPreloader(wrapper.ownerDocument, {
+        signal,
+        budget: options.preloadBudget,
+        onEvent: options.onPreload,
+      })
       preloader.watch(wrapper, resource, preload, policy)
     }
     function reportState(state: IslandState) {
@@ -94,22 +146,30 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       const cached = prepared.get(load)
       if (cached) return cached
       reportState("preparing")
-      const pending = Promise.resolve().then(() => {
-        signal.throwIfAborted()
-        return load()
-      }).then(mount => {
-        if (!signal.aborted) reportState("prepared")
-        return mount
-      }).catch(error => {
-        prepared.delete(load)
-        throw error
-      })
+      const pending = Promise.resolve()
+        .then(() => {
+          signal.throwIfAborted()
+          return load()
+        })
+        .then((mount) => {
+          if (!signal.aborted) reportState("prepared")
+          return mount
+        })
+        .catch((error) => {
+          prepared.delete(load)
+          throw error
+        })
       prepared.set(load, pending)
       return pending
     }
-    if (preload !== "none" && options.prefetchOnHover?.(name)) wrapper.addEventListener("pointerenter", () => {
-      void prepareModule().catch(reportError)
-    }, {signal})
+    if (preload !== "none" && options.prefetchOnHover?.(name))
+      wrapper.addEventListener(
+        "pointerenter",
+        () => {
+          void prepareModule().catch(reportError)
+        },
+        { signal },
+      )
 
     async function start(trigger?: HTMLElement) {
       if (signal.aborted || !root.contains(wrapper)) return
@@ -118,7 +178,9 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
       let candidate: HTMLElement | undefined
       try {
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
-        const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings ? JSON.parse(wrapper.dataset.docsBindings) : undefined
+        const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings
+          ? JSON.parse(wrapper.dataset.docsBindings)
+          : undefined
         let hydration = hydrationTarget()
         let mount = await prepareModule(hydration ? entry.hydration!.load : entry)
         if (hydration && hydration !== hydrationTarget()) {
@@ -130,14 +192,17 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         const container = hydration ?? doc.createElement(inline ? "span" : "div")
         if (hydration) {
           const serverHost = hydration
-          const children = Array.from(serverHost.childNodes, node => node.cloneNode(true))
+          const children = Array.from(serverHost.childNodes, (node) => node.cloneNode(true))
           restoreServer = () => {
-            serverHost.replaceChildren(...children.map(node => node.cloneNode(true)))
+            serverHost.replaceChildren(...children.map((node) => node.cloneNode(true)))
             delete serverHost.dataset.docsComponentRoot
             if (options.agentConfirmation) delete serverHost.dataset.agentConfirm
           }
         }
-        const shadow = !hydration && options.shadow?.(name) ? container.attachShadow({mode: "open"}) : undefined
+        const shadow =
+          !hydration && options.shadow?.(name)
+            ? container.attachShadow({ mode: "open" })
+            : undefined
         const host = shadow ? doc.createElement(inline ? "span" : "div") : container
         shadow?.append(host)
         if (!hydration && entry.connectedHost) {
@@ -150,30 +215,55 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
         reportState("activating")
-        const mounted = await mount({ host, props, children, inline, signal, bindings, portalRoot: options.portalRoot?.(wrapper) ?? shadow, context: options.context?.(name) })
-        const instance = typeof mounted === "function" ? {dispose: mounted} : mounted
-        if (signal.aborted || !root.contains(wrapper)) { instance.dispose(); candidate?.remove(); restoreServer?.(); return }
+        const mounted = await mount({
+          host,
+          props,
+          children,
+          inline,
+          signal,
+          bindings,
+          portalRoot: options.portalRoot?.(wrapper) ?? shadow,
+          context: options.context?.(name),
+        })
+        const instance = typeof mounted === "function" ? { dispose: mounted } : mounted
+        if (signal.aborted || !root.contains(wrapper)) {
+          instance.dispose()
+          candidate?.remove()
+          restoreServer?.()
+          return
+        }
         instances.set(wrapper, instance)
         const returnFocus = trigger !== undefined && doc.activeElement === trigger
-        signal.addEventListener("abort", () => {
-          instance.dispose()
-          slot?.replaceChildren(...children)
-          if (restoreServer) restoreServer(); else wrapper.replaceChildren(...fallback)
-          if (trigger?.parentElement?.parentElement === wrapper) trigger.parentElement.hidden = false
-          delete wrapper.dataset.docsMounted
-          reportState("disposed")
-        }, { once: true })
+        signal.addEventListener(
+          "abort",
+          () => {
+            instance.dispose()
+            slot?.replaceChildren(...children)
+            if (restoreServer) restoreServer()
+            else wrapper.replaceChildren(...fallback)
+            if (trigger?.parentElement?.parentElement === wrapper)
+              trigger.parentElement.hidden = false
+            delete wrapper.dataset.docsMounted
+            reportState("disposed")
+          },
+          { once: true },
+        )
         if (!hydration) {
           if (candidate) candidate.hidden = false
           wrapper.replaceChildren(container)
-        }
-        else if (trigger?.parentElement?.parentElement === wrapper) trigger.parentElement.hidden = true
+        } else if (trigger?.parentElement?.parentElement === wrapper)
+          trigger.parentElement.hidden = true
         wrapper.dataset.docsMounted = ""
         reportState(hydration ? "hydrated" : "mounted")
         if (returnFocus) {
-          const target = host.querySelector<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')
+          const target = host.querySelector<HTMLElement>(
+            'button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]',
+          )
           if (target) target.focus()
-          else { host.tabIndex = -1; host.focus() }
+          else {
+            host.tabIndex = -1
+            host.focus()
+          }
         }
       } catch (error) {
         candidate?.remove()
@@ -188,28 +278,50 @@ export function mountContentIslands(root: ParentNode, registry: Readonly<Record<
     }
     function activate(trigger?: HTMLElement) {
       if (!wrapper.hasAttribute("data-docs-mounted"))
-        pending ??= start(trigger).finally(() => { pending = undefined })
+        pending ??= start(trigger).finally(() => {
+          pending = undefined
+        })
       return pending
     }
     islands.set(wrapper, {
       activate,
       prepare() {
         if (!signal.aborted && root.contains(wrapper))
-          return prepareModule(hydrationTarget() ? entry.hydration!.load : entry).then(() => undefined, error => {
-            if (!signal.aborted) reportState("failed")
-            throw error
-          })
+          return prepareModule(hydrationTarget() ? entry.hydration!.load : entry).then(
+            () => undefined,
+            (error) => {
+              if (!signal.aborted) reportState("failed")
+              throw error
+            },
+          )
       },
     })
     if (policy === "manual") {
-      wrapper.addEventListener("docs-activate-island", event => (event as CustomEvent).detail?.respondWith?.(activate()), {signal})
+      wrapper.addEventListener(
+        "docs-activate-island",
+        (event) => (event as CustomEvent).detail?.respondWith?.(activate()),
+        { signal },
+      )
       continue
     }
     if (policy === "interaction") {
       const control = wrapper.ownerDocument.createElement("span")
       wrapper.append(control)
-      const dispose = renderTrigger(control, options.activateLabel?.(name) ?? `Open ${name}`, trigger => { void activate(trigger) })
-      signal.addEventListener("abort", () => { dispose(); control.remove() }, { once: true })
+      const dispose = renderTrigger(
+        control,
+        options.activateLabel?.(name) ?? `Open ${name}`,
+        (trigger) => {
+          void activate(trigger)
+        },
+      )
+      signal.addEventListener(
+        "abort",
+        () => {
+          dispose()
+          control.remove()
+        },
+        { once: true },
+      )
     } else if (policy === "idle") {
       const win = wrapper.ownerDocument.defaultView!
       if (typeof win.requestIdleCallback === "function") {

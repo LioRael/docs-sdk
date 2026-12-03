@@ -1,17 +1,23 @@
 import { findSurfaceAnchor } from "./anchor-navigation.js"
 
-export function createChoiceBehavior(values: readonly string[], options: {
-  current(): string | undefined
-  available(value: string): boolean
-  select(value: string): void
-}) {
+export function createChoiceBehavior(
+  values: readonly string[],
+  options: {
+    current(): string | undefined
+    available(value: string): boolean
+    select(value: string): void
+  },
+) {
   return {
     selected() {
       const current = options.current()
-      if (current !== undefined) return values.includes(current) && options.available(current) ? current : null
-      return values.find(value => options.available(value)) ?? null
+      if (current !== undefined)
+        return values.includes(current) && options.available(current) ? current : null
+      return values.find((value) => options.available(value)) ?? null
     },
-    available(value: string) { return values.includes(value) && options.available(value) },
+    available(value: string) {
+      return values.includes(value) && options.available(value)
+    },
     select(value: string) {
       if (!values.includes(value) || !options.available(value)) return false
       options.select(value)
@@ -27,18 +33,40 @@ export interface ChoiceSource {
   subscribe(listener: () => void): () => void
 }
 
-export function contentTabValue(index: number, label: string, options: { value?: string; preference?: string; install?: boolean }) {
-  return options.value ?? (options.install ? label.toLowerCase() : options.preference ? label : String(index))
+export function contentTabValue(
+  index: number,
+  label: string,
+  options: { value?: string; preference?: string; install?: boolean },
+) {
+  return (
+    options.value ??
+    (options.install ? label.toLowerCase() : options.preference ? label : String(index))
+  )
 }
 
-export function createContentTabsModel(panels: readonly { value: string; label: string }[], source?: ChoiceSource) {
-  const choice = createChoiceBehavior(panels.map(panel => panel.value), {
-    current: () => source?.current(),
-    available: value => source?.available(value) ?? true,
-    select: value => source?.select(value),
-  })
-  if (!panels.length || panels.some(panel => !panel.label) || new Set(panels.map(panel => panel.value)).size !== panels.length) return
-  return { ...choice, label: panels.map(panel => panel.label).join(" / "), subscribe: source?.subscribe }
+export function createContentTabsModel(
+  panels: readonly { value: string; label: string }[],
+  source?: ChoiceSource,
+) {
+  const choice = createChoiceBehavior(
+    panels.map((panel) => panel.value),
+    {
+      current: () => source?.current(),
+      available: (value) => source?.available(value) ?? true,
+      select: (value) => source?.select(value),
+    },
+  )
+  if (
+    !panels.length ||
+    panels.some((panel) => !panel.label) ||
+    new Set(panels.map((panel) => panel.value)).size !== panels.length
+  )
+    return
+  return {
+    ...choice,
+    label: panels.map((panel) => panel.label).join(" / "),
+    subscribe: source?.subscribe,
+  }
 }
 
 export function watchContentTabAnchor(
@@ -53,7 +81,11 @@ export function watchContentTabAnchor(
     const hash = window.location.hash
     if (!hash) return
     let anchor: string
-    try { anchor = decodeURIComponent(hash.slice(1)) } catch { return }
+    try {
+      anchor = decodeURIComponent(hash.slice(1))
+    } catch {
+      return
+    }
     const target = findSurfaceAnchor(surface, anchor)
     const value = target && locate(target)
     if (value == null || !select(value)) return

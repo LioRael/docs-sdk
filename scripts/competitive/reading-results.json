@@ -25,104 +25,40 @@
           "product": "fumadocs",
           "width": 1280,
           "milliseconds": {
-            "navigate": [
-              65,
-              70,
-              63
-            ],
-            "find": [
-              1196,
-              1173,
-              1163
-            ],
-            "copy": [
-              97,
-              99,
-              105
-            ],
-            "permalink": [
-              166,
-              178,
-              169
-            ]
+            "navigate": [65, 70, 63],
+            "find": [1196, 1173, 1163],
+            "copy": [97, 99, 105],
+            "permalink": [166, 178, 169]
           }
         },
         {
           "product": "fumadocs",
           "width": 390,
           "milliseconds": {
-            "navigate": [
-              442,
-              467,
-              471
-            ],
-            "find": [
-              1160,
-              1171,
-              1160
-            ],
-            "copy": [
-              92,
-              118,
-              93
-            ],
-            "permalink": [
-              185,
-              211,
-              181
-            ]
+            "navigate": [442, 467, 471],
+            "find": [1160, 1171, 1160],
+            "copy": [92, 118, 93],
+            "permalink": [185, 211, 181]
           }
         },
         {
           "product": "site",
           "width": 1280,
           "milliseconds": {
-            "navigate": [
-              62,
-              63,
-              51
-            ],
-            "find": [
-              1090,
-              1089,
-              1069
-            ],
-            "copy": [
-              96,
-              97,
-              104
-            ],
-            "permalink": [
-              180,
-              197,
-              128
-            ]
+            "navigate": [62, 63, 51],
+            "find": [1090, 1089, 1069],
+            "copy": [96, 97, 104],
+            "permalink": [180, 197, 128]
           }
         },
         {
           "product": "site",
           "width": 390,
           "milliseconds": {
-            "navigate": [
-              84,
-              85,
-              86
-            ],
-            "find": [
-              1138,
-              1079,
-              1069
-            ],
-            "copy": [
-              107,
-              90,
-              92
-            ],
-            "permalink": [
-              null,
-              null,
-              null
-            ]
+            "navigate": [84, 85, 86],
+            "find": [1138, 1079, 1069],
+            "copy": [107, 90, 92],
+            "permalink": [null, null, null]
           }
         }
       ]
@@ -150,104 +86,40 @@
           "product": "fumadocs",
           "width": 1280,
           "milliseconds": {
-            "navigate": [
-              123,
-              63,
-              68
-            ],
-            "find": [
-              1289,
-              1195,
-              1167
-            ],
-            "copy": [
-              120,
-              105,
-              90
-            ],
-            "permalink": [
-              222,
-              297,
-              178
-            ]
+            "navigate": [123, 63, 68],
+            "find": [1289, 1195, 1167],
+            "copy": [120, 105, 90],
+            "permalink": [222, 297, 178]
           }
         },
         {
           "product": "fumadocs",
           "width": 390,
           "milliseconds": {
-            "navigate": [
-              464,
-              461,
-              511
-            ],
-            "find": [
-              1176,
-              1193,
-              1149
-            ],
-            "copy": [
-              133,
-              93,
-              93
-            ],
-            "permalink": [
-              215,
-              190,
-              191
-            ]
+            "navigate": [464, 461, 511],
+            "find": [1176, 1193, 1149],
+            "copy": [133, 93, 93],
+            "permalink": [215, 190, 191]
           }
         },
         {
           "product": "site",
           "width": 1280,
           "milliseconds": {
-            "navigate": [
-              63,
-              52,
-              51
-            ],
-            "find": [
-              1105,
-              1103,
-              1087
-            ],
-            "copy": [
-              98,
-              99,
-              90
-            ],
-            "permalink": [
-              245,
-              208,
-              150
-            ]
+            "navigate": [63, 52, 51],
+            "find": [1105, 1103, 1087],
+            "copy": [98, 99, 90],
+            "permalink": [245, 208, 150]
           }
         },
         {
           "product": "site",
           "width": 390,
           "milliseconds": {
-            "navigate": [
-              139,
-              104,
-              100
-            ],
-            "find": [
-              1114,
-              1087,
-              1073
-            ],
-            "copy": [
-              88,
-              106,
-              88
-            ],
-            "permalink": [
-              175,
-              215,
-              165
-            ]
+            "navigate": [139, 104, 100],
+            "find": [1114, 1087, 1073],
+            "copy": [88, 106, 88],
+            "permalink": [175, 215, 165]
           }
         }
       ]

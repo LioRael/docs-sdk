@@ -92,6 +92,10 @@
     "./sources": {
       "types": "./dist/sources.d.ts",
       "default": "./dist/sources.js"
+    },
+    "./metadata": {
+      "types": "./dist/metadata.d.ts",
+      "default": "./dist/metadata.js"
     }
   },
   "dependencies": {
@@ -107,8 +111,12 @@
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
     "remark-stringify": "11.0.0",
+    "semver": "7.8.6",
     "unified": "11.0.5",
     "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/semver": "7.8.0"
   },
   "docsSdkTemplates": {
     "tutorial": {

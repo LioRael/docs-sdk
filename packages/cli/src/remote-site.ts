@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto"
 import { DocsError } from "@docs-sdk-dev/core"
-import { decodeArtifactInventory, isPublicationPath, openPinnedReader, type ArtifactInventory } from "@docs-sdk-dev/core/reader"
+import {
+  decodeArtifactInventory,
+  isPublicationPath,
+  openPinnedReader,
+  type ArtifactInventory,
+} from "@docs-sdk-dev/core/reader"
 import type { PublicationSource } from "./operations.js"
 
 /**
@@ -31,21 +36,48 @@ const inventoryPath = "artifacts.json"
 /** Normalize a site URL to the directory its files are served from. */
 export function remoteSiteUrl(value: string | URL) {
   let url: URL
-  try { url = new URL(value) } catch { throw new DocsError("DOCS_REMOTE_URL", `Expected an absolute site URL, not ${JSON.stringify(String(value))}.`) }
-  if (!["http:", "https:"].includes(url.protocol) || url.search || url.hash || url.username || url.password)
-    throw new DocsError("DOCS_REMOTE_URL", "Expected an http or https site URL without credentials, query or fragment.")
-  if (url.pathname.endsWith("/index.html")) url.pathname = url.pathname.slice(0, -"index.html".length)
+  try {
+    url = new URL(value)
+  } catch {
+    throw new DocsError(
+      "DOCS_REMOTE_URL",
+      `Expected an absolute site URL, not ${JSON.stringify(String(value))}.`,
+    )
+  }
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password
+  )
+    throw new DocsError(
+      "DOCS_REMOTE_URL",
+      "Expected an http or https site URL without credentials, query or fragment.",
+    )
+  if (url.pathname.endsWith("/index.html"))
+    url.pathname = url.pathname.slice(0, -"index.html".length)
   if (!url.pathname.endsWith("/")) url.pathname += "/"
   return url.href
 }
 
 type Opened = Awaited<ReturnType<typeof openPinnedReader>> & { inventoryRevision: string }
-type Active = { revision: string; bytes: Uint8Array; inventory: ArtifactInventory; checkedAt: number; opened?: Promise<Opened> }
+type Active = {
+  revision: string
+  bytes: Uint8Array
+  inventory: ArtifactInventory
+  checkedAt: number
+  opened?: Promise<Opened>
+}
 
 export function openRemoteSite(options: RemoteSiteOptions) {
   const url = remoteSiteUrl(options.url)
   const pin = options.pin
-  if (pin !== undefined && !/^[a-f0-9]{64}$/.test(pin)) throw new DocsError("DOCS_REMOTE_PIN", "--pin takes the 64 lowercase hex digits of an artifacts.json SHA-256.")
+  if (pin !== undefined && !/^[a-f0-9]{64}$/.test(pin))
+    throw new DocsError(
+      "DOCS_REMOTE_PIN",
+      "--pin takes the 64 lowercase hex digits of an artifacts.json SHA-256.",
+    )
   const transport = options.fetch ?? globalThis.fetch
   const cacheLimit = options.cacheBytes ?? 64 * 1024 * 1024
   const refreshMs = options.refreshMs ?? 30_000
@@ -63,39 +95,64 @@ export function openRemoteSite(options: RemoteSiteOptions) {
     const target = new URL(path.split("/").map(encodeURIComponent).join("/"), url)
     let response: Response
     try {
-      response = await transport(target, { redirect: "error", credentials: "omit", signal: AbortSignal.timeout(timeoutMs),
-        ...(fresh && { headers: { "cache-control": "no-cache" } }) })
+      response = await transport(target, {
+        redirect: "error",
+        credentials: "omit",
+        signal: AbortSignal.timeout(timeoutMs),
+        ...(fresh && { headers: { "cache-control": "no-cache" } }),
+      })
     } catch (error) {
-      throw new DocsError("DOCS_REMOTE_FETCH", `Could not fetch ${target.href}: ${error instanceof Error ? error.message : String(error)}`, { source: path })
+      throw new DocsError(
+        "DOCS_REMOTE_FETCH",
+        `Could not fetch ${target.href}: ${error instanceof Error ? error.message : String(error)}`,
+        { source: path },
+      )
     }
     stats.requests++
     if (!response.ok) {
       await response.body?.cancel()
       if (path === inventoryPath && (response.status === 404 || response.status === 410))
-        throw new DocsError("DOCS_REMOTE_PUBLICATION_MISSING", `No Docs SDK publication at ${url}: artifacts.json is missing. Use the URL the site is served from, including its mount path, and deploy it with a version that writes artifacts.json.`, { source: path })
-      throw new DocsError("DOCS_REMOTE_FETCH", `${target.href} answered HTTP ${response.status}.`, { source: path })
+        throw new DocsError(
+          "DOCS_REMOTE_PUBLICATION_MISSING",
+          `No Docs SDK publication at ${url}: artifacts.json is missing. Use the URL the site is served from, including its mount path, and deploy it with a version that writes artifacts.json.`,
+          { source: path },
+        )
+      throw new DocsError("DOCS_REMOTE_FETCH", `${target.href} answered HTTP ${response.status}.`, {
+        source: path,
+      })
     }
     const declared = Number(response.headers.get("content-length") ?? NaN)
-    const tooLarge = () => new DocsError("DOCS_ARTIFACT_INTEGRITY", `${path} is larger than ${limit} bytes.`, { source: path })
-    if (Number.isFinite(declared) && declared > limit && !response.headers.get("content-encoding")) {
+    const tooLarge = () =>
+      new DocsError("DOCS_ARTIFACT_INTEGRITY", `${path} is larger than ${limit} bytes.`, {
+        source: path,
+      })
+    if (
+      Number.isFinite(declared) &&
+      declared > limit &&
+      !response.headers.get("content-encoding")
+    ) {
       await response.body?.cancel()
       throw tooLarge()
     }
     // Read at most one byte past the limit, so an oversized or endless body is never buffered whole.
     const chunks: Uint8Array[] = []
     let total = 0
-    if (response.body) for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
-      total += chunk.byteLength
-      if (total > limit) {
-        await response.body.cancel().catch(() => {})
-        throw tooLarge()
+    if (response.body)
+      for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+        total += chunk.byteLength
+        if (total > limit) {
+          await response.body.cancel().catch(() => {})
+          throw tooLarge()
+        }
+        chunks.push(chunk)
       }
-      chunks.push(chunk)
-    }
     stats.bytes += total
     const bytes = new Uint8Array(total)
     let offset = 0
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset)
+      offset += chunk.byteLength
+    }
     return bytes
   }
 
@@ -111,8 +168,11 @@ export function openRemoteSite(options: RemoteSiteOptions) {
   }
 
   function mismatch(revision: string) {
-    return new DocsError("DOCS_REMOTE_PIN_MISMATCH", `${url} now publishes inventory ${revision}, not the pinned ${pin}. Review the new publication, then pin its SHA-256 or omit --pin to follow the active site.`,
-      { source: inventoryPath })
+    return new DocsError(
+      "DOCS_REMOTE_PIN_MISMATCH",
+      `${url} now publishes inventory ${revision}, not the pinned ${pin}. Review the new publication, then pin its SHA-256 or omit --pin to follow the active site.`,
+      { source: inventoryPath },
+    )
   }
 
   /** Fetch artifacts.json and identify the active publication by its SHA-256. */
@@ -125,15 +185,24 @@ export function openRemoteSite(options: RemoteSiteOptions) {
       return active
     }
     let inventory: ArtifactInventory
-    try { inventory = decodeArtifactInventory(bytes) } catch (error) {
-      throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `${url}artifacts.json is not a Docs SDK artifact inventory: ${error instanceof Error ? error.message : String(error)}`, { source: inventoryPath })
+    try {
+      inventory = decodeArtifactInventory(bytes)
+    } catch (error) {
+      throw new DocsError(
+        "DOCS_ARTIFACT_INTEGRITY",
+        `${url}artifacts.json is not a Docs SDK artifact inventory: ${error instanceof Error ? error.message : String(error)}`,
+        { source: inventoryPath },
+      )
     }
     active = { revision, bytes, inventory, checkedAt: Date.now() }
     return active
   }
   function current(force = false) {
-    if (!force && active && Date.now() - active.checkedAt < refreshMs) return Promise.resolve(active)
-    checking ??= check().finally(() => { checking = undefined })
+    if (!force && active && Date.now() - active.checkedAt < refreshMs)
+      return Promise.resolve(active)
+    checking ??= check().finally(() => {
+      checking = undefined
+    })
     return checking
   }
 
@@ -141,7 +210,13 @@ export function openRemoteSite(options: RemoteSiteOptions) {
   function readArtifact(state: Active, path: string) {
     if (path === inventoryPath) return Promise.resolve(state.bytes)
     if (!isPublicationPath(path) || !Object.hasOwn(state.inventory.files, path))
-      return Promise.reject(new DocsError("DOCS_ARTIFACT_INTEGRITY", "Artifact is absent from the pinned publication.", { source: path }))
+      return Promise.reject(
+        new DocsError(
+          "DOCS_ARTIFACT_INTEGRITY",
+          "Artifact is absent from the pinned publication.",
+          { source: path },
+        ),
+      )
     const expected = state.inventory.files[path]!
     const hit = cache.get(expected.sha256)
     if (hit) {
@@ -158,8 +233,16 @@ export function openRemoteSite(options: RemoteSiteOptions) {
           // The site was probably redeployed since its inventory was read. Say so rather than report corruption.
           const latest = await current(true)
           if (latest.revision !== state.revision)
-            throw new DocsError("DOCS_REMOTE_CHANGED", `${url} published inventory ${latest.revision} during the read. Retry the call.`, { source: path })
-          throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Artifact bytes differ from the published inventory.", { source: path })
+            throw new DocsError(
+              "DOCS_REMOTE_CHANGED",
+              `${url} published inventory ${latest.revision} during the read. Retry the call.`,
+              { source: path },
+            )
+          throw new DocsError(
+            "DOCS_ARTIFACT_INTEGRITY",
+            "Artifact bytes differ from the published inventory.",
+            { source: path },
+          )
         }
         remember(expected.sha256, bytes)
         return bytes
@@ -182,17 +265,29 @@ export function openRemoteSite(options: RemoteSiteOptions) {
     async open(expectedInventoryRevision?: string) {
       const state = await current()
       if (expectedInventoryRevision !== undefined && expectedInventoryRevision !== state.revision)
-        throw new DocsError("DOCS_ARTIFACT_INTEGRITY", `Inventory revision differs from the expected SHA-256: ${url} publishes ${state.revision}.`, { source: inventoryPath })
-      state.opened ??= openPinnedReader(state.revision, { sha256, readBytes: path => readArtifact(state, path) })
-        .then(opened => ({ ...opened, inventoryRevision: state.revision }))
-      state.opened.catch(() => { if (active === state) state.opened = undefined })
+        throw new DocsError(
+          "DOCS_ARTIFACT_INTEGRITY",
+          `Inventory revision differs from the expected SHA-256: ${url} publishes ${state.revision}.`,
+          { source: inventoryPath },
+        )
+      state.opened ??= openPinnedReader(state.revision, {
+        sha256,
+        readBytes: (path) => readArtifact(state, path),
+      }).then((opened) => ({ ...opened, inventoryRevision: state.revision }))
+      state.opened.catch(() => {
+        if (active === state) state.opened = undefined
+      })
       return state.opened
     },
     /** The publication opened most recently, without checking the site again; opens it when none is open. */
     latest: () => active?.opened ?? source.open(),
     async active() {
       const opened = await source.open()
-      return { inventoryRevision: opened.inventoryRevision, buildRevision: opened.buildRevision, basePath: opened.manifest.basePath ?? "" }
+      return {
+        inventoryRevision: opened.inventoryRevision,
+        buildRevision: opened.buildRevision,
+        basePath: opened.manifest.basePath ?? "",
+      }
     },
     stats: () => ({ ...stats, cachedBytes: cached }),
   }

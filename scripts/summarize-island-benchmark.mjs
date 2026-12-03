@@ -14,15 +14,32 @@ for (const file of files) {
     groups.set(key, row)
   }
   for (const [caseName, runs] of groups) {
-    const activations = Object.fromEntries(runs[0].activation.map(({ trigger }, index) => [trigger,
-      stats(runs.map(run => run.activation[index].ms))]))
-    console.log(JSON.stringify({
-      case: caseName, file, n: runs.length, browser: runs[0].browser,
-      fcp: stats(runs.map(run => run.fcp)), lcp: stats(runs.map(run => run.lcp)), cls: stats(runs.map(run => run.cls)),
-      interactionMs: stats(runs.map(run => run.interactionMs)), navigationMs: stats(runs.map(run => run.navigationMs)),
-      bytes: Object.fromEntries(Object.keys(runs[0].bytes).map(metric => [metric, stats(runs.map(run => run.bytes[metric]))])),
-      activations,
-    }))
+    const activations = Object.fromEntries(
+      runs[0].activation.map(({ trigger }, index) => [
+        trigger,
+        stats(runs.map((run) => run.activation[index].ms)),
+      ]),
+    )
+    console.log(
+      JSON.stringify({
+        case: caseName,
+        file,
+        n: runs.length,
+        browser: runs[0].browser,
+        fcp: stats(runs.map((run) => run.fcp)),
+        lcp: stats(runs.map((run) => run.lcp)),
+        cls: stats(runs.map((run) => run.cls)),
+        interactionMs: stats(runs.map((run) => run.interactionMs)),
+        navigationMs: stats(runs.map((run) => run.navigationMs)),
+        bytes: Object.fromEntries(
+          Object.keys(runs[0].bytes).map((metric) => [
+            metric,
+            stats(runs.map((run) => run.bytes[metric])),
+          ]),
+        ),
+        activations,
+      }),
+    )
   }
 }
 

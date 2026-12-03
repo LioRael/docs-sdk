@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { execute } from "@docs-sdk-dev/cli"
 
-test("six independently importable presets build through the Extension registry and allow explicit collection replacement", async t => {
+test("six independently importable presets build through the Extension registry and allow explicit collection replacement", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/site-presets-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -13,11 +13,24 @@ test("six independently importable presets build through the Extension registry 
     await mkdir(join(root, dirname(name)), { recursive: true })
     await writeFile(join(root, name), contents)
   }
-  for (const dir of ["guide", "knowledge", "releases"]) await file("inputs/" + dir + "/intro.md", "# Welcome\n\nNotes for " + dir)
-  await file("src/public.tsx", "export function Button(props: { label: string }) { return <button>{props.label}</button> }\nexport interface Options { label: string }")
-  await file("api.json", JSON.stringify({ openapi: "3.0.0", info: { title: "Public API", version: "1" }, paths: {
-    "/pets": { get: { operationId: "listPets", responses: { "200": { description: "Pet list" } } } },
-  } }))
+  for (const dir of ["guide", "knowledge", "releases"])
+    await file("inputs/" + dir + "/intro.md", "# Welcome\n\nNotes for " + dir)
+  await file(
+    "src/public.tsx",
+    "export function Button(props: { label: string }) { return <button>{props.label}</button> }\nexport interface Options { label: string }",
+  )
+  await file(
+    "api.json",
+    JSON.stringify({
+      openapi: "3.0.0",
+      info: { title: "Public API", version: "1" },
+      paths: {
+        "/pets": {
+          get: { operationId: "listPets", responses: { "200": { description: "Pet list" } } },
+        },
+      },
+    }),
+  )
   const config = `import { documentation, knowledgeBase, changelog } from "@docs-sdk-dev/core/presets"
 import { componentLibrary, sdkReference } from "@docs-sdk-dev/typescript"
 import { apiReferencePreset } from "@docs-sdk-dev/openapi"
@@ -32,15 +45,95 @@ export default { presets: [
   async function build() {
     const result = await execute(root, { operation: "docs.build" })
     assert.equal(result.status, "ok", JSON.stringify(result.diagnostics))
-    return JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")).documents as { route: string; identity: { scope: string } }[]
+    return JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8")).documents as {
+      route: string
+      identity: { scope: string }
+    }[]
   }
   const pages = await build()
-  assert.deepEqual(pages.map(page => page.identity.scope).sort(), ["api", "components", "guide", "knowledge", "releases", "sdk"])
-  const sdk = pages.find(page => page.identity.scope === "sdk")!
+  assert.deepEqual(pages.map((page) => page.identity.scope).sort(), [
+    "api",
+    "components",
+    "guide",
+    "knowledge",
+    "releases",
+    "sdk",
+  ])
+  const sdk = pages.find((page) => page.identity.scope === "sdk")!
   assert.match(await readFile(join(root, "dist/site", sdk.route, "index.html"), "utf8"), /Options/)
   await file("inputs/override.md", "# Replacement\n\nExplicit collection.")
-  await file("docs.config.ts", config.replace("] }", '], collections: [defineCollection({id:"knowledge",from:files("inputs/override.md"),template:postTemplate()})] }'))
+  await file(
+    "docs.config.ts",
+    config.replace(
+      "] }",
+      '], collections: [defineCollection({id:"knowledge",from:files("inputs/override.md"),template:postTemplate()})] }',
+    ),
+  )
   const updated = await build()
-  assert.equal(updated.filter(page => page.identity.scope === "knowledge").length, 1)
-  assert.ok(updated.some(page => page.route.includes("override")))
+  assert.equal(updated.filter((page) => page.identity.scope === "knowledge").length, 1)
+  assert.ok(updated.some((page) => page.route.includes("override")))
+})
+
+test("the SDK reference resolves installed package exports and publishes complete overloads with their declaration evidence", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/sdk-module-reference-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const pkg = join(root, "node_modules", "sdk-reference-fixture")
+  await mkdir(pkg, { recursive: true })
+  await writeFile(
+    join(pkg, "package.json"),
+    JSON.stringify({
+      name: "sdk-reference-fixture",
+      version: "1.2.0",
+      type: "module",
+      exports: {
+        ".": { types: "./index.d.ts" },
+        "./extras": { types: "./extras.d.ts" },
+      },
+    }),
+  )
+  await writeFile(
+    join(pkg, "index.d.ts"),
+    `export { lookup } from "./overloads.js"\nexport interface Options { label: string }`,
+  )
+  await writeFile(
+    join(pkg, "overloads.d.ts"),
+    `/** Look up an item by numeric ID or label. */\nexport declare function lookup(id: number): number;\nexport declare function lookup(label: string): string;`,
+  )
+  await writeFile(join(pkg, "extras.d.ts"), `export declare const extra: number;`)
+  const config = `import { sdkReference } from "@docs-sdk-dev/typescript"
+export default { extensions: [sdkReference({ scope: "reference", modules: {
+  "sdk-reference-fixture": { id: "sdk", title: "Client API", exports: ["lookup"] },
+  "sdk-reference-fixture/extras": {},
+} })] }`
+  await writeFile(join(root, "docs.config.ts"), config)
+  const built = await execute(root, { operation: "docs.build" })
+  assert.equal(built.status, "ok", JSON.stringify(built.diagnostics))
+  const api = await readFile(join(root, "dist/site/content/reference/sdk/index.md"), "utf8")
+  assert.match(
+    api,
+    /# Client API[\s\S]+lookup\(id: number\): number;[\s\S]+lookup\(label: string\): string;/,
+  )
+  assert.doesNotMatch(api, /Options/)
+  assert.match(
+    await readFile(
+      join(root, "dist/site/content/reference/sdk-reference-fixture-extras/index.md"),
+      "utf8",
+    ),
+    /extra: number/,
+  )
+  const result = await execute(root, {
+    operation: "semantic.entity",
+    input: { id: "symbol:reference/sdk/lookup" },
+  })
+  assert.equal(result.status, "ok")
+  assert.match(JSON.stringify(result.result), /sdk-reference-fixture\/overloads\.d\.ts/)
+
+  await writeFile(join(root, "docs.config.ts"), config.replace('["lookup"]', '["missing"]'))
+  const missing = await execute(root, { operation: "docs.build" })
+  assert.notEqual(missing.status, "ok")
+  assert.match(
+    JSON.stringify(missing.diagnostics),
+    /DOCS_TYPESCRIPT_REFERENCE.*Missing public export/,
+  )
 })

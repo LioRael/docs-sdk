@@ -6,7 +6,7 @@ import { join, resolve } from "node:path"
 import test from "node:test"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
-test("SQLite publishing reads an explicit public snapshot and tracks row changes and removals", async t => {
+test("SQLite publishing reads an explicit public snapshot and tracks row changes and removals", async (t) => {
   const { DatabaseSync } = await import("node:sqlite")
   const base = await mkdtemp(join(tmpdir(), "docs-sqlite-source-"))
   t.after(() => rm(base, { recursive: true, force: true }))
@@ -22,7 +22,11 @@ test("SQLite publishing reads an explicit public snapshot and tracks row changes
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await copyFile(resolve("examples/database/docs.config.ts"), join(root, "docs.config.ts"))
   async function publishInput() {
-    const bytes = execFileSync(process.execPath, ["--experimental-sqlite", resolve("examples/database/export.mjs"), dbPath])
+    const bytes = execFileSync(process.execPath, [
+      "--experimental-sqlite",
+      resolve("examples/database/export.mjs"),
+      dbPath,
+    ])
     assert.ok(!bytes.includes("Private draft text."))
     await writeFile(join(root, "content/articles.json"), bytes)
   }
@@ -39,7 +43,10 @@ test("SQLite publishing reads an explicit public snapshot and tracks row changes
   await publishInput()
   const [changed] = await compile()
   assert.match(changed.sections[0].artifacts[0].markdown, /account panel/)
-  assert.notEqual(changed.entities![0].provenance[0].revision, first.entities![0].provenance[0].revision)
+  assert.notEqual(
+    changed.entities![0].provenance[0].revision,
+    first.entities![0].provenance[0].revision,
+  )
   db.exec("DELETE FROM help_articles WHERE id='reset'")
   await publishInput()
   assert.deepEqual(await compile(), [])

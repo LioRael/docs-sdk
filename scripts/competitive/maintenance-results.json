@@ -332,45 +332,16 @@
         }
       ],
       "contextCalls": [
-        [
-          "vite",
-          "harbor"
-        ],
-        [
-          "vitest",
-          "harbor"
-        ],
-        [
-          "vite",
-          "atlas"
-        ],
-        [
-          "vitest",
-          "atlas"
-        ],
-        [
-          "recipe",
-          "harbor"
-        ],
-        [
-          "recipe",
-          "atlas"
-        ],
-        [
-          "vite",
-          "luna"
-        ],
-        [
-          "vitest",
-          "luna"
-        ],
-        [
-          "recipe",
-          "luna"
-        ],
-        [
-          "check"
-        ]
+        ["vite", "harbor"],
+        ["vitest", "harbor"],
+        ["vite", "atlas"],
+        ["vitest", "atlas"],
+        ["recipe", "harbor"],
+        ["recipe", "atlas"],
+        ["vite", "luna"],
+        ["vitest", "luna"],
+        ["recipe", "luna"],
+        ["check"]
       ],
       "explicitContext7Reads": 0,
       "traceSha256": "6985e4d378c0be15b05d8ebab0739fa7f1cf2235c27811207e0cbd294d8cd4de"
@@ -537,45 +508,16 @@
         }
       ],
       "contextCalls": [
-        [
-          "recipe",
-          "luna"
-        ],
-        [
-          "vite",
-          "atlas"
-        ],
-        [
-          "recipe",
-          "harbor"
-        ],
-        [
-          "vite",
-          "harbor"
-        ],
-        [
-          "vite",
-          "luna"
-        ],
-        [
-          "vitest",
-          "luna"
-        ],
-        [
-          "recipe",
-          "atlas"
-        ],
-        [
-          "vitest",
-          "harbor"
-        ],
-        [
-          "vitest",
-          "atlas"
-        ],
-        [
-          "check"
-        ]
+        ["recipe", "luna"],
+        ["vite", "atlas"],
+        ["recipe", "harbor"],
+        ["vite", "harbor"],
+        ["vite", "luna"],
+        ["vitest", "luna"],
+        ["recipe", "atlas"],
+        ["vitest", "harbor"],
+        ["vitest", "atlas"],
+        ["check"]
       ],
       "explicitContext7Reads": 0,
       "traceSha256": "9d397089ca9ece16ebde39b97284667ca54af0c31cf1d7f3ca13e228654c8520"

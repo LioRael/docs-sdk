@@ -1,41 +1,87 @@
-import { DocsError, type Identity, type MarkdownHeadingIndexes, type ProjectionLoss, type Provenance } from "./model.js"
+import {
+  DocsError,
+  type Identity,
+  type MarkdownHeadingIndexes,
+  type ProjectionLoss,
+  type Provenance,
+} from "./model.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
-import { createDirectoryNavigation, localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
-import { navigationPath, selectNavigationView, type PublishedNavigation, type NavigationPlacement } from "./navigation-view.js"
+import {
+  createDirectoryNavigation,
+  localizedTitles,
+  type LocalizedText,
+  type NavigationNode,
+} from "./directory-navigation.js"
+import {
+  navigationPath,
+  selectNavigationView,
+  type PublishedNavigation,
+  type NavigationPlacement,
+} from "./navigation-view.js"
 import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
 
 import type { ReadingPreferences } from "./dimensions.js"
 export { defineContext, type ReadingPreferences } from "./dimensions.js"
 
-export function readingContext(policy: ReadingPreferences = {}, requested: Context = {}, edition: Context = {}): Context {
+export function readingContext(
+  policy: ReadingPreferences = {},
+  requested: Context = {},
+  edition: Context = {},
+): Context {
   const values = { ...requested, ...edition }
   for (const [name, choice] of Object.entries(policy)) {
     if (Object.hasOwn(edition, name)) continue
     if (Object.hasOwn(requested, name) && !choice.values.includes(requested[name]!))
-      throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Unsupported " + name + " choice: " + requested[name], { field: name })
+      throw new DocsError(
+        "DOCS_CONTEXT_UNAVAILABLE",
+        "Unsupported " + name + " choice: " + requested[name],
+        { field: name },
+      )
     if (!Object.hasOwn(requested, name) && choice.default !== undefined)
-      Object.defineProperty(values, name, { value: choice.default, enumerable: true, writable: true, configurable: true })
+      Object.defineProperty(values, name, {
+        value: choice.default,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
   }
   return values
 }
 
 /** Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages. */
-export function sharedPageContext(dimensions: Context, manager: string | null, parameters?: Iterable<readonly [string, string]>, policy?: ReadingPreferences): Context {
+export function sharedPageContext(
+  dimensions: Context,
+  manager: string | null,
+  parameters?: Iterable<readonly [string, string]>,
+  policy?: ReadingPreferences,
+): Context {
   const inherited: [string, string][] = []
   for (const [key, value] of parameters ?? []) {
     if (/^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(key) && value && key !== "ctx.packageManager")
       inherited.push([key.slice(4), value])
   }
   const context: Context = Object.fromEntries(inherited)
-  if (manager && (policy && Object.hasOwn(policy, "packageManager") || ["npm", "pnpm", "yarn", "bun"].includes(manager))) context.packageManager = manager
+  if (
+    manager &&
+    ((policy && Object.hasOwn(policy, "packageManager")) ||
+      ["npm", "pnpm", "yarn", "bun"].includes(manager))
+  )
+    context.packageManager = manager
   return readingContext(policy, context, dimensions)
 }
 
-import { createDimensionInspector, resolveDocumentContext, type DimensionDeclaration, type PublishedDimensionPolicy, type DimensionRequest, type DimensionInspection } from "./dimension-runtime.js"
+import {
+  createDimensionInspector,
+  resolveDocumentContext,
+  type DimensionDeclaration,
+  type PublishedDimensionPolicy,
+  type DimensionRequest,
+  type DimensionInspection,
+} from "./dimension-runtime.js"
 export { resolveDocumentContext } from "./dimension-runtime.js"
 export interface Manifest {
   dimensionDeclarations?: readonly DimensionDeclaration[]
@@ -44,13 +90,42 @@ export interface Manifest {
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
   extensions?: readonly {
-    id: string; version: string; dependencies: readonly string[]; requires?: Readonly<Record<string, string>>; components?: readonly string[]
+    id: string
+    version: string
+    dependencies: readonly string[]
+    requires?: Readonly<Record<string, string>>
+    components?: readonly string[]
     hooks?: readonly string[]
-    contentTypes: readonly { id: string; name: string; version: number; kind: string; mdx?: string; schema?: unknown; outputSchema?: unknown }[]
-    entityTypes: readonly { name: string; version: number; schema?: unknown; outputSchema?: unknown }[]
-    relations: readonly { name: string; from: string; to: string; context: string; impact: string; cardinality?: string; ordered?: boolean }[]
-    dimensions?: ReadingPreferences; operations?: readonly { id: string; version: number; effect: string }[]
-    providers: readonly string[]; collections: readonly string[]; templates: readonly string[]; contracts: readonly string[]
+    contentTypes: readonly {
+      id: string
+      name: string
+      version: number
+      kind: string
+      mdx?: string
+      schema?: unknown
+      outputSchema?: unknown
+    }[]
+    entityTypes: readonly {
+      name: string
+      version: number
+      schema?: unknown
+      outputSchema?: unknown
+    }[]
+    relations: readonly {
+      name: string
+      from: string
+      to: string
+      context: string
+      impact: string
+      cardinality?: string
+      ordered?: boolean
+    }[]
+    dimensions?: ReadingPreferences
+    operations?: readonly { id: string; version: number; effect: string }[]
+    providers: readonly string[]
+    collections: readonly string[]
+    templates: readonly string[]
+    contracts: readonly string[]
   }[]
   preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
@@ -67,12 +142,22 @@ export interface Manifest {
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>
-    origin?: { kind: "generated" | "overlay" | "authored"; collection: string; source: string; upstreamRevision: string; authored?: string }
+    origin?: {
+      kind: "generated" | "overlay" | "authored"
+      collection: string
+      source: string
+      upstreamRevision: string
+      authored?: string
+    }
     mode: "template" | "replacement" | "markdown"
     template?: { id: string; revision: string }
     provenance: Provenance[]
     markdown: string
-    sections: { id: string; title?: string; markdown: string; provenance: Provenance[]
+    sections: {
+      id: string
+      title?: string
+      markdown: string
+      provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
       outline?: OutlineContribution[]
       headings?: { id: string; text: string; depth: number }[]
@@ -81,7 +166,8 @@ export interface Manifest {
       /** A separately inventoried artifact for a short heading in a large section. */
       headingFiles?: Record<number, string>
       /** Present when the Markdown heading order differs from the rendered anchors. */
-      headingIndexes?: MarkdownHeadingIndexes }[]
+      headingIndexes?: MarkdownHeadingIndexes
+    }[]
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
@@ -93,7 +179,17 @@ export interface Manifest {
    * Added in M3. The project snapshot the build was made from. `toolchain` is the lockfile revision; `roles` names
    * files whose change is attributed to the whole build rather than to entities.
    */
-  snapshot?: { schemaVersion: 1; revision: string; sourceMapRevision?: string; environmentRevision?: string; presentationRevision?: string; projectionInputs?: Record<string, string | null>; toolchain?: string; lockfiles?: Record<string, string>; roles: Record<string, SourceRole> }
+  snapshot?: {
+    schemaVersion: 1
+    revision: string
+    sourceMapRevision?: string
+    environmentRevision?: string
+    presentationRevision?: string
+    projectionInputs?: Record<string, string | null>
+    toolchain?: string
+    lockfiles?: Record<string, string>
+    roles: Record<string, SourceRole>
+  }
   /** Added in M3. Source path → dependent entity variants, for impact analysis. */
   dependencies?: { path: string; revision: string }
   /** Added in M4. Section-edition search index, ranked with BM25 by `createSearch`. */
@@ -101,42 +197,82 @@ export interface Manifest {
   /** Added in M8. Old URLs and where they now live; each `from` has a static redirect page. */
   redirects?: { from: string; to: string }[]
   /** Added in M3. Documentation contract results for this build. */
-  contracts?: { path: string; configRevision?: string; status: "pass" | "fail"; errors: number; warnings: number; waived: number }
+  contracts?: {
+    path: string
+    configRevision?: string
+    status: "pass" | "fail"
+    errors: number
+    warnings: number
+    waived: number
+  }
 }
 
-export type LegacyHeadingRanges = (markdown: string, section: Manifest["documents"][number]["sections"][number]) => Promise<readonly (readonly [number, number])[]>
+export type LegacyHeadingRanges = (
+  markdown: string,
+  section: Manifest["documents"][number]["sections"][number],
+) => Promise<readonly (readonly [number, number])[]>
 
 export function documentKey(identity: Identity) {
-  return JSON.stringify([identity.scope, identity.id, Object.entries(identity.dimensions ?? {})
-    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)])
+  return JSON.stringify([
+    identity.scope,
+    identity.id,
+    Object.entries(identity.dimensions ?? {}).sort(([left], [right]) =>
+      left < right ? -1 : left > right ? 1 : 0,
+    ),
+  ])
 }
 
-export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>, legacyHeadings?: LegacyHeadingRanges) {
-  const documents = new Map(manifest.documents.map(document => [document.key, document]))
-  const routes = new Map(manifest.documents.map(document => [document.route, document]))
-  const redirects = new Map(manifest.redirects?.map(redirect => [redirect.from, redirect.to]))
-  let dimensions: ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
-  const runtime = () => dimensions ??= createDimensionInspector(manifest)
+export function createReader(
+  manifest: Manifest,
+  readText: (path: string) => Promise<string>,
+  legacyHeadings?: LegacyHeadingRanges,
+) {
+  const documents = new Map(manifest.documents.map((document) => [document.key, document]))
+  const routes = new Map(manifest.documents.map((document) => [document.route, document]))
+  const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
+  let dimensions:
+    ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
+  const runtime = () => (dimensions ??= createDimensionInspector(manifest))
   let directory: ReturnType<typeof createDirectoryNavigation> | undefined
   function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
     directory ??= createDirectoryNavigation(manifest.documents)
     const context = page.identity.dimensions
-    const labels = localizedTitles(manifest.navigationTitles, context.locale, manifest.dimensionPolicy?.defaultLocale)
+    const labels = localizedTitles(
+      manifest.navigationTitles,
+      context.locale,
+      manifest.dimensionPolicy?.defaultLocale,
+    )
     const { sections } = directory.for(page, labels)
     function group(node: NavigationNode): NavigationPlacement {
-      return { id: "scope:" + node.scope, title: node.label, kind: "group", children: [
-        ...node.items.map(item => ({ id: item.entity, title: item.title, kind: "document", route: item.route, document: routes.get(item.route)!.key })),
-        ...node.children.map(group),
-      ] }
+      return {
+        id: "scope:" + node.scope,
+        title: node.label,
+        kind: "group",
+        children: [
+          ...node.items.map((item) => ({
+            id: item.entity,
+            title: item.title,
+            kind: "document",
+            route: item.route,
+            document: routes.get(item.route)!.key,
+          })),
+          ...node.children.map(group),
+        ],
+      }
     }
     return { name: "sidebar", context, nodes: sections.map(group), reads: [] }
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
-  const resolveCompatible = (identity: Identity) => resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
+  const resolveCompatible = (identity: Identity) =>
+    resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
   type Page = Manifest["documents"][number]
-  type Explanation = Pick<DimensionInspection<Page>, "status" | "requested" | "effective" | "resolved" | "reasons">
+  type Explanation = Pick<
+    DimensionInspection<Page>,
+    "status" | "requested" | "effective" | "resolved" | "reasons"
+  >
   return {
-    lookup, resolveCompatible,
+    lookup,
+    resolveCompatible,
     /** Read a published document using its declared policy. Older manifests keep strict compatible reads. */
     resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
       if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
@@ -146,14 +282,21 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       if (state.document) return { status: "exact", value: state.document, resolution }
       if (status === "ambiguous") return { status, candidates: [...state.candidates!], resolution }
       if (status === "not-found") return { status, resolution }
-      return { status: "unsupported-context", available: state.availability.map(page => page.dimensions), resolution }
+      return {
+        status: "unsupported-context",
+        available: state.availability.map((page) => page.dimensions),
+        resolution,
+      }
     },
-    context(identity: Identity, request: DimensionRequest = {}) { return runtime().inspect(identity, request) },
+    context(identity: Identity, request: DimensionRequest = {}) {
+      return runtime().inspect(identity, request)
+    },
     navigation(identity: Identity, view = "sidebar", placement?: string) {
       const page = lookup(identity)
       if (!page) return null
-      const model = selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions)
-        ?? (view === "sidebar" ? automaticView(page) : undefined)
+      const model =
+        selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions) ??
+        (view === "sidebar" ? automaticView(page) : undefined)
       return model && { view: model, ...navigationPath(model, page.key, placement) }
     },
     outline(identity: Identity, view?: OutlineView) {
@@ -168,7 +311,10 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const local = pathname.slice(prefix.length)
       const path = local.endsWith("/") ? local : local + "/"
       const document = routes.get(path)
-      if (document) return local === path ? { status: "document" as const, document } : { status: "redirect" as const, to: prefix + path }
+      if (document)
+        return local === path
+          ? { status: "document" as const, document }
+          : { status: "redirect" as const, to: prefix + path }
       const to = redirects.get(path)
       if (to === undefined) return { status: "not-found" as const }
       return { status: "redirect" as const, to: to.startsWith("/") ? prefix + to : to }
@@ -178,7 +324,11 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       const exact = lookup(identity)
       if (exact) return { status: "exact", value: exact }
       const available = runtime().registry.editions(identity)
-      return available.length ? { status: "unsupported-context", available: available.map(item => item.identity.dimensions) }
+      return available.length
+        ? {
+            status: "unsupported-context",
+            available: available.map((item) => item.identity.dimensions),
+          }
         : { status: "not-found" }
     },
     /**
@@ -187,20 +337,36 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
      */
     async read(identity: Identity, sectionId?: string, headingId?: string) {
       const document = lookup(identity)
-      const target = sectionId === undefined ? document : document?.sections.find(section => section.id === sectionId)
+      const target =
+        sectionId === undefined
+          ? document
+          : document?.sections.find((section) => section.id === sectionId)
       if (!target) return null
       if (headingId === undefined) return { ...target, markdown: await readText(target.markdown) }
       if (!("headings" in target)) return null
       const headings = target.headings ?? []
-      const index = headings.findIndex(heading => heading.id === headingId)
+      const index = headings.findIndex((heading) => heading.id === headingId)
       if (index === -1) return null
       const chunk = target.headingFiles?.[index]
       if (chunk) return { ...target, heading: headings[index]!, markdown: await readText(chunk) }
       const markdown = await readText(target.markdown)
-      const ranges = target.headingRanges ?? await legacyHeadings?.(markdown, target)
-      if (!ranges) throw new DocsError("DOCS_HEADING_INDEX_MISSING", "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.", { source: target.markdown })
+      const ranges = target.headingRanges ?? (await legacyHeadings?.(markdown, target))
+      if (!ranges)
+        throw new DocsError(
+          "DOCS_HEADING_INDEX_MISSING",
+          "This publication predates indexed heading reads. Rebuild it or use the Core compatibility reader.",
+          { source: target.markdown },
+        )
       const range = ranges[index]
-      if (!range || !Number.isSafeInteger(range[0]) || !Number.isSafeInteger(range[1]) || range[0] < 0 || range[0] >= range[1] || range[1] > markdown.length) return null
+      if (
+        !range ||
+        !Number.isSafeInteger(range[0]) ||
+        !Number.isSafeInteger(range[1]) ||
+        range[0] < 0 ||
+        range[0] >= range[1] ||
+        range[1] > markdown.length
+      )
+        return null
       const text = markdown.slice(range[0], range[1]).trim() + "\n"
       return { ...target, heading: headings[index]!, markdown: text }
     },
@@ -212,22 +378,31 @@ export interface PublicationHost {
   sha256(bytes: Uint8Array): string | Promise<string>
 }
 async function pinnedArtifacts(inventoryRevision: string, host: PublicationHost) {
-  const invalid = (source: string, message: string) => new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
+  const invalid = (source: string, message: string) =>
+    new DocsError("DOCS_ARTIFACT_INTEGRITY", message, { source })
   const bytes = await host.readBytes("artifacts.json")
-  if (await host.sha256(bytes) !== inventoryRevision) throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
+  if ((await host.sha256(bytes)) !== inventoryRevision)
+    throw invalid("artifacts.json", "Inventory revision differs from the expected SHA-256.")
   const inventory = decodeArtifactInventory(bytes)
   function artifact(path: string) {
-    if (!Object.hasOwn(inventory.files, path)) throw invalid(path, "Artifact is absent from the pinned publication.")
+    if (!Object.hasOwn(inventory.files, path))
+      throw invalid(path, "Artifact is absent from the pinned publication.")
     return { ...inventory.files[path]! }
   }
   async function readBytes(path: string) {
     const expected = artifact(path)
     const content = await host.readBytes(path)
-    if (content.byteLength !== expected.bytes || await host.sha256(content) !== expected.sha256)
+    if (content.byteLength !== expected.bytes || (await host.sha256(content)) !== expected.sha256)
       throw invalid(path, "Artifact bytes differ from the pinned publication.")
     return content
   }
-  return { files: inventory.files, inventoryBytes: bytes, buildRevision: inventory.buildRevision, readBytes, artifact }
+  return {
+    files: inventory.files,
+    inventoryBytes: bytes,
+    buildRevision: inventory.buildRevision,
+    readBytes,
+    artifact,
+  }
 }
 
 /** Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy. */
@@ -245,19 +420,30 @@ export async function* readPublicationArtifacts(inventoryRevision: string, host:
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
   const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
   if (manifest?.buildRevision !== buildRevision)
-    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest and inventory name different builds.", { source: "manifest.json" })
+    throw new DocsError(
+      "DOCS_ARTIFACT_INTEGRITY",
+      "Manifest and inventory name different builds.",
+      { source: "manifest.json" },
+    )
   return manifest
 }
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
-export async function openPinnedReader(inventoryRevision: string, host: PublicationHost, legacyHeadings?: LegacyHeadingRanges) {
-  const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(inventoryRevision, host)
+export async function openPinnedReader(
+  inventoryRevision: string,
+  host: PublicationHost,
+  legacyHeadings?: LegacyHeadingRanges,
+) {
+  const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(
+    inventoryRevision,
+    host,
+  )
   const pendingText = new Map<string, Promise<string>>()
   function readText(path: string) {
     const pending = pendingText.get(path)
     if (pending) return pending
     const read = readBytes(path)
-      .then(bytes => new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+      .then((bytes) => new TextDecoder("utf-8", { fatal: true }).decode(bytes))
       .finally(() => pendingText.delete(path))
     pendingText.set(path, read)
     return read
@@ -265,41 +451,91 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
   const manifest = pinnedManifest(await readBytes("manifest.json"), buildRevision)
   const catalog: PublicationProjectionCatalog | undefined = manifest.projections
   if (catalog) {
-    const invalid = () => new DocsError("DOCS_ARTIFACT_INTEGRITY", "Projection catalog refers to unavailable capabilities or files.", { source: "manifest.json" })
+    const invalid = () =>
+      new DocsError(
+        "DOCS_ARTIFACT_INTEGRITY",
+        "Projection catalog refers to unavailable capabilities or files.",
+        { source: "manifest.json" },
+      )
     if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.targets)) throw invalid()
     const targets = new Set<string>()
     for (const entry of catalog.targets) {
-      if (!entry || typeof entry.target !== "string" || targets.has(entry.target) || !Array.isArray(entry.requiredManifestFields)) throw invalid()
+      if (
+        !entry ||
+        typeof entry.target !== "string" ||
+        targets.has(entry.target) ||
+        !Array.isArray(entry.requiredManifestFields)
+      )
+        throw invalid()
       targets.add(entry.target)
-      for (const field of entry.requiredManifestFields) if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
+      for (const field of entry.requiredManifestFields)
+        if (typeof field !== "string" || !Object.hasOwn(manifest, field)) throw invalid()
     }
-    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path))) throw invalid()
+    if (targets.has("search") && (!manifest.search || !Object.hasOwn(files, manifest.search.path)))
+      throw invalid()
     if (catalog.deliveries !== undefined && !Array.isArray(catalog.deliveries)) throw invalid()
     for (const delivery of catalog.deliveries ?? []) {
-      if (!delivery || typeof delivery.id !== "string" || typeof delivery.version !== "string" || !Array.isArray(delivery.files)) throw invalid()
-      for (const path of delivery.files) if (typeof path !== "string" || !path.startsWith("delivery/" + delivery.id + "/") || !Object.hasOwn(files, path)) throw invalid()
+      if (
+        !delivery ||
+        typeof delivery.id !== "string" ||
+        typeof delivery.version !== "string" ||
+        !Array.isArray(delivery.files)
+      )
+        throw invalid()
+      for (const path of delivery.files)
+        if (
+          typeof path !== "string" ||
+          !path.startsWith("delivery/" + delivery.id + "/") ||
+          !Object.hasOwn(files, path)
+        )
+          throw invalid()
       if (delivery.requires !== undefined && !Array.isArray(delivery.requires)) throw invalid()
       for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
     }
   }
   const reader = createReader(manifest, readText, legacyHeadings)
   return {
-    buildRevision, manifest, reader, readBytes, readText, artifact,
+    buildRevision,
+    manifest,
+    reader,
+    readBytes,
+    readText,
+    artifact,
     projectionCatalog() {
-      return { buildRevision, inventoryRevision, catalog: catalog ? structuredClone(catalog) : null }
+      return {
+        buildRevision,
+        inventoryRevision,
+        catalog: catalog ? structuredClone(catalog) : null,
+      }
     },
     /** Discover the emitted projections of an exact edition from the verified inventory. */
     documentProjections(identity: Identity) {
       const document = reader.lookup(identity)
       if (!document) return null
       const candidates: { target: ProjectionLoss["target"]; path: string; href?: string }[] = [
-        { target: "web", path: document.route.slice(1) + "index.html", href: (manifest.basePath ?? "") + document.route },
+        {
+          target: "web",
+          path: document.route.slice(1) + "index.html",
+          href: (manifest.basePath ?? "") + document.route,
+        },
         { target: "markdown", path: document.markdown },
       ]
-      const targets = candidates.filter(item => Object.hasOwn(files, item.path)).map(item => ({
-        ...item, ...artifact(item.path), losses: (document.losses ?? []).filter(loss => loss.target === item.target).map(loss => ({ ...loss })),
-      }))
-      return { identity: document.identity, buildRevision, inventoryRevision, provenance: document.provenance, targets }
+      const targets = candidates
+        .filter((item) => Object.hasOwn(files, item.path))
+        .map((item) => ({
+          ...item,
+          ...artifact(item.path),
+          losses: (document.losses ?? [])
+            .filter((loss) => loss.target === item.target)
+            .map((loss) => ({ ...loss })),
+        }))
+      return {
+        identity: document.identity,
+        buildRevision,
+        inventoryRevision,
+        provenance: document.provenance,
+        targets,
+      }
     },
   }
 }

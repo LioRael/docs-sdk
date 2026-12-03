@@ -14,7 +14,10 @@ export function declarationHost(root: string) {
     let found
     for (;;) {
       const candidate = join(current, "node_modules", name)
-      if (statSync(candidate, { throwIfNoEntry: false })?.isDirectory()) { found = realpathSync(candidate); break }
+      if (statSync(candidate, { throwIfNoEntry: false })?.isDirectory()) {
+        found = realpathSync(candidate)
+        break
+      }
       const parent = dirname(current)
       if (parent === current) break
       current = parent
@@ -23,8 +26,13 @@ export function declarationHost(root: string) {
     return found
   }
   return (virtual: string) => {
-    if (virtual !== posix.normalize(virtual) || !virtual.startsWith("/") || virtual.includes("\\")
-      || !(virtual.endsWith("/package.json") || /\.d\.[cm]?ts$/.test(virtual))) return
+    if (
+      virtual !== posix.normalize(virtual) ||
+      !virtual.startsWith("/") ||
+      virtual.includes("\\") ||
+      !(virtual.endsWith("/package.json") || /\.d\.[cm]?ts$/.test(virtual))
+    )
+      return
     const parts = virtual.slice(1).split("/")
     const modules = parts.lastIndexOf("node_modules")
     if (modules < 0) return

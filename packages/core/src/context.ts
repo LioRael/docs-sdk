@@ -1,18 +1,50 @@
-import { DocsError, defineContext as readingPreferences, type ReadingPreferences, type DimensionDefinitions } from "@docs-sdk-dev/reader"
-import { isContentTree, type ContentTree, type JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import {
+  DocsError,
+  defineContext as readingPreferences,
+  type ReadingPreferences,
+  type DimensionDefinitions,
+} from "@docs-sdk-dev/reader"
+import {
+  isContentTree,
+  type ContentTree,
+  type JsonValue,
+} from "@docs-sdk-dev/reader/content-schema"
 
-import { createContextStore, type ContextKey, type ContextController, type ContextRead, type DerivedContextKey } from "@docs-sdk-dev/reader"
-export { createContextStore, defineContextKey, defineDerivedContext, type ContextDefinition, type ContextKey, type ContextScope, type ContextController, type ContextStorage, type ContextRead, type DerivedContextKey } from "@docs-sdk-dev/reader"
+import {
+  createContextStore,
+  type ContextKey,
+  type ContextController,
+  type ContextRead,
+  type DerivedContextKey,
+} from "@docs-sdk-dev/reader"
+export {
+  createContextStore,
+  defineContextKey,
+  defineDerivedContext,
+  type ContextDefinition,
+  type ContextKey,
+  type ContextScope,
+  type ContextController,
+  type ContextStorage,
+  type ContextRead,
+  type DerivedContextKey,
+} from "@docs-sdk-dev/reader"
 type Json = JsonValue
 type Key<T extends Json> = ContextKey<T> | DerivedContextKey<T>
 
 /** Serializable contract explicitly published by a Site host for trusted, direct-DOM content. */
 export interface PublishedContext {
   keys: readonly Omit<ContextKey, "validate">[]
-  grants: Readonly<Record<string, {
-    read: readonly string[]; write?: readonly string[]
-    scope?: { values?: Record<string, Json>; locked?: readonly string[] }
-  }>>
+  grants: Readonly<
+    Record<
+      string,
+      {
+        read: readonly string[]
+        write?: readonly string[]
+        scope?: { values?: Record<string, Json>; locked?: readonly string[] }
+      }
+    >
+  >
 }
 
 export interface ContextDeclaration {
@@ -31,33 +63,63 @@ export interface ProjectContext extends PublishedContext {
 
 export function defineContext(declaration: ContextDeclaration): ProjectContext
 export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy
-export function defineContext(input: ContextDeclaration | ReadingPreferences): ProjectContext | ReadingPreferences {
+export function defineContext(
+  input: ContextDeclaration | ReadingPreferences,
+): ProjectContext | ReadingPreferences {
   if (!Array.isArray(input.keys)) return readingPreferences(input as ReadingPreferences)
   const { keys, dimensions = [], preferences = [], grants = {} } = input as ContextDeclaration
   const store = createContextStore(keys)
   store.dispose()
   const publishedKeys = keys.map(({ validate, ...key }) => {
-    if (validate && !key.values) throw new DocsError("DOCS_CONTEXT_INVALID", "Published custom validation needs a finite portable value set.", { field: key.id })
+    if (validate && !key.values)
+      throw new DocsError(
+        "DOCS_CONTEXT_INVALID",
+        "Published custom validation needs a finite portable value set.",
+        { field: key.id },
+      )
     return validate ? { ...key, values: key.values!.filter(validate) } : key
   })
-  const byId = new Map(publishedKeys.map(key => [key.id, key]))
+  const byId = new Map(publishedKeys.map((key) => [key.id, key]))
   function choices(selected: readonly (ContextKey | string)[]): ReadingPreferences {
     const result: Record<string, { values: string[]; default: string }> = Object.create(null)
     for (const entry of selected) {
       const id = typeof entry === "string" ? entry : entry.id
       const key = byId.get(id)
-      if (!key || typeof key.default !== "string" || !key.values?.every((v): v is string => typeof v === "string") || Object.hasOwn(result, id))
-        throw new DocsError("DOCS_CONTEXT_INVALID", "Expected a distinct key with declared string choices.", { field: id })
+      if (
+        !key ||
+        typeof key.default !== "string" ||
+        !key.values?.every((v): v is string => typeof v === "string") ||
+        Object.hasOwn(result, id)
+      )
+        throw new DocsError(
+          "DOCS_CONTEXT_INVALID",
+          "Expected a distinct key with declared string choices.",
+          { field: id },
+        )
       result[id] = { values: [...key.values], default: key.default }
     }
     return readingPreferences(result)
   }
   for (const [component, grant] of Object.entries(grants)) {
-    for (const id of [...grant.read, ...grant.write ?? [], ...grant.scope?.locked ?? [], ...Object.keys(grant.scope?.values ?? {})]) {
-      if (!byId.has(id)) throw new DocsError("DOCS_CONTEXT_INVALID", "Unknown granted or scoped context key.", { source: component, field: id })
+    for (const id of [
+      ...grant.read,
+      ...(grant.write ?? []),
+      ...(grant.scope?.locked ?? []),
+      ...Object.keys(grant.scope?.values ?? {}),
+    ]) {
+      if (!byId.has(id))
+        throw new DocsError("DOCS_CONTEXT_INVALID", "Unknown granted or scoped context key.", {
+          source: component,
+          field: id,
+        })
     }
   }
-  return { keys: publishedKeys, grants, dimensions: choices(dimensions), preferences: choices(preferences) }
+  return {
+    keys: publishedKeys,
+    grants,
+    dimensions: choices(dimensions),
+    preferences: choices(preferences),
+  }
 }
 
 /** Shared Svelte-readable and React external-store binding. The originating controller enforces all writes. */
@@ -69,8 +131,12 @@ export function contextBinding<T extends Json>(controller: ContextController, ke
       listener(getSnapshot())
       return controller.subscribe(key, listener)
     },
-    set(value: T) { controller.set(key, value) },
-    reset() { controller.reset(key) },
+    set(value: T) {
+      controller.set(key, value)
+    },
+    reset() {
+      controller.reset(key)
+    },
   }
 }
 
@@ -80,17 +146,35 @@ export type ContentCallbackHost = ReadContext & { context: ReadContext; read: Ca
 export function dynamicContent(build: (host: ContentCallbackHost) => ContentTree) {
   const read = (context: ReadContext, resolve?: CallbackRead) => {
     const readable = { get: context.get, options: context.options }
-    const tree = build({ ...readable, context: readable, read: resolve ?? (ref => {
-      if (ref.kind === "context" && !ref.select) return context.get(ref.key)
-      throw new DocsError("DOCS_VALUE_MISSING", "A host value resolver is required for " + ref.kind + "." + ref.key)
-    }) })
-    if (!isContentTree(tree)) throw new DocsError("DOCS_CONTENT_INVALID", "Dynamic content must return a semantic content tree.")
+    const tree = build({
+      ...readable,
+      context: readable,
+      read:
+        resolve ??
+        ((ref) => {
+          if (ref.kind === "context" && !ref.select) return context.get(ref.key)
+          throw new DocsError(
+            "DOCS_VALUE_MISSING",
+            "A host value resolver is required for " + ref.kind + "." + ref.key,
+          )
+        }),
+    })
+    if (!isContentTree(tree))
+      throw new DocsError(
+        "DOCS_CONTENT_INVALID",
+        "Dynamic content must return a semantic content tree.",
+      )
     return tree
   }
   return {
-    dynamicBody: read, read,
-    subscribe(context: ContextController, publish: (tree: ContentTree) => void, resolve?: CallbackRead) {
-      return context.observe(effective => read(effective, resolve), publish)
+    dynamicBody: read,
+    read,
+    subscribe(
+      context: ContextController,
+      publish: (tree: ContentTree) => void,
+      resolve?: CallbackRead,
+    ) {
+      return context.observe((effective) => read(effective, resolve), publish)
     },
   }
 }

@@ -4,28 +4,57 @@ import type { IslandResource } from "./island-preload.js"
 import type { IslandLoader, IslandMount, IslandMountFunction } from "./island-adapter.js"
 
 export function resourcePreviewUrl(base: string) {
-  return (path: string) => base.replace(/\/$/, "") + "/" + path.split("/").map(encodeURIComponent).join("/")
+  return (path: string) =>
+    base.replace(/\/$/, "") + "/" + path.split("/").map(encodeURIComponent).join("/")
 }
 
-export function resourcePreviewPlan(resource: ResourcePreview, assetUrl: (path: string) => string): IslandResource | undefined {
+export function resourcePreviewPlan(
+  resource: ResourcePreview,
+  assetUrl: (path: string) => string,
+): IslandResource | undefined {
   if (!resource.files || !resource.revision) return
-  return { revision: resource.revision, files: resource.files.map(({ path, kind, bytes }) => ({ href: assetUrl(path), kind, bytes })) }
+  return {
+    revision: resource.revision,
+    files: resource.files.map(({ path, kind, bytes }) => ({ href: assetUrl(path), kind, bytes })),
+  }
 }
 
 export function* resourcePreviewCandidates(document: Document, base: string, intent = false) {
   if (document.nativeView && !document.nativeView.semantic) return
   const assetUrl = resourcePreviewUrl(base)
-  for (const section of document.sections) for (const artifact of section.artifacts) {
-    for (const example of [artifact.example, ...artifact.embeddedExamples ?? []]) {
-      if (!example?.variants?.some(variant => variant.resource && (intent || variant.preload === "eager"))) continue
-      const fixed = new Set([...Object.keys(document.identity.dimensions), ...example.contextScope?.locked ?? []])
-      if (example.variants.some(({ context }) => Object.keys(context).some(key => !fixed.has(key)))) continue
-      const selected = resolveContext(example.variants, { ...example.projectionContext ?? document.identity.dimensions, ...example.contextScope?.values })
-      if (selected.status !== "exact" || (intent ? selected.value.preload === "none" : selected.value.preload !== "eager") || !selected.value.resource) continue
-      const plan = resourcePreviewPlan(selected.value.resource, assetUrl)
-      if (plan) yield plan
+  for (const section of document.sections)
+    for (const artifact of section.artifacts) {
+      for (const example of [artifact.example, ...(artifact.embeddedExamples ?? [])]) {
+        if (
+          !example?.variants?.some(
+            (variant) => variant.resource && (intent || variant.preload === "eager"),
+          )
+        )
+          continue
+        const fixed = new Set([
+          ...Object.keys(document.identity.dimensions),
+          ...(example.contextScope?.locked ?? []),
+        ])
+        if (
+          example.variants.some(({ context }) =>
+            Object.keys(context).some((key) => !fixed.has(key)),
+          )
+        )
+          continue
+        const selected = resolveContext(example.variants, {
+          ...(example.projectionContext ?? document.identity.dimensions),
+          ...example.contextScope?.values,
+        })
+        if (
+          selected.status !== "exact" ||
+          (intent ? selected.value.preload === "none" : selected.value.preload !== "eager") ||
+          !selected.value.resource
+        )
+          continue
+        const plan = resourcePreviewPlan(selected.value.resource, assetUrl)
+        if (plan) yield plan
+      }
     }
-  }
 }
 
 type PreviewStyle = { link: HTMLLinkElement; uses: number; ready: Promise<void>; cancel(): void }
@@ -35,11 +64,14 @@ async function useStyles(root: Element | ShadowRoot, urls: readonly string[], si
   signal.throwIfAborted()
   const existing = stylesheets.get(root) ?? new Map<string, PreviewStyle>()
   stylesheets.set(root, existing)
-  const keys = [...new Set(urls.map(url => new URL(url, root.ownerDocument.baseURI).href))]
+  const keys = [...new Set(urls.map((url) => new URL(url, root.ownerDocument.baseURI).href))]
   if (!keys.length) return () => {}
-  const styles = keys.map(href => {
+  const styles = keys.map((href) => {
     let style = existing.get(href)
-    if (style) { style.uses++; return style }
+    if (style) {
+      style.uses++
+      return style
+    }
     const link = root.ownerDocument.createElement("link")
     link.rel = "stylesheet"
     link.href = href
@@ -51,7 +83,10 @@ async function useStyles(root: Element | ShadowRoot, urls: readonly string[], si
         if (error) reject(error)
         else resolve()
       }
-      const timeout = setTimeout(() => finish(new Error("The preview stylesheet took too long to load.")), 20_000)
+      const timeout = setTimeout(
+        () => finish(new Error("The preview stylesheet took too long to load.")),
+        20_000,
+      )
       link.onload = () => finish()
       link.onerror = () => finish(new Error("Could not load the preview stylesheet."))
       cancel = () => finish(new Error("The preview stylesheet was released."))
@@ -70,10 +105,12 @@ async function useStyles(root: Element | ShadowRoot, urls: readonly string[], si
     }
   }
   let abort!: () => void
-  const aborted = new Promise<never>((_resolve, reject) => { abort = () => reject(signal.reason) })
+  const aborted = new Promise<never>((_resolve, reject) => {
+    abort = () => reject(signal.reason)
+  })
   signal.addEventListener("abort", abort, { once: true })
   try {
-    await Promise.race([Promise.all(styles.map(style => style.ready)), aborted])
+    await Promise.race([Promise.all(styles.map((style) => style.ready)), aborted])
     signal.throwIfAborted()
     return release
   } catch (error) {
@@ -84,26 +121,49 @@ async function useStyles(root: Element | ShadowRoot, urls: readonly string[], si
   }
 }
 
-export function resourceIsland(resource: ResourcePreview, assetUrl: (path: string) => string,
-  context?: (signal: AbortSignal) => IslandMount["context"]): IslandLoader {
+export function resourceIsland(
+  resource: ResourcePreview,
+  assetUrl: (path: string) => string,
+  context?: (signal: AbortSignal) => IslandMount["context"],
+): IslandLoader {
   const loader: IslandLoader = async () => {
     const entry = assetUrl(resource.entry)
-    const module: Record<string, unknown> = await import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ entry)
+    const module: Record<string, unknown> = await import(
+      /* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ entry
+    )
     const mount = module[resource.export]
-    if (typeof mount !== "function") throw new Error("Missing resource preview export " + resource.export)
+    if (typeof mount !== "function")
+      throw new Error("Missing resource preview export " + resource.export)
     return async (input: IslandMount) => {
       const { signal, host, portalRoot } = input
       signal.throwIfAborted()
-      const remove = await useStyles(portalRoot ?? host.ownerDocument.head, resource.css.map(assetUrl), signal)
+      const remove = await useStyles(
+        portalRoot ?? host.ownerDocument.head,
+        resource.css.map(assetUrl),
+        signal,
+      )
       try {
-        const output = await (mount as IslandMountFunction)({ ...input, context: context?.(signal) ?? input.context })
+        const output = await (mount as IslandMountFunction)({
+          ...input,
+          context: context?.(signal) ?? input.context,
+        })
         const instance = typeof output === "function" ? { dispose: output } : output
-        if (!instance || typeof instance.dispose !== "function") throw new Error("Expected a disposable resource preview.")
+        if (!instance || typeof instance.dispose !== "function")
+          throw new Error("Expected a disposable resource preview.")
         if (signal.aborted) {
           instance.dispose()
           signal.throwIfAborted()
         }
-        return { ...(instance.update && { update: instance.update.bind(instance) }), dispose() { try { instance.dispose() } finally { remove() } } }
+        return {
+          ...(instance.update && { update: instance.update.bind(instance) }),
+          dispose() {
+            try {
+              instance.dispose()
+            } finally {
+              remove()
+            }
+          },
+        }
       } catch (error) {
         remove()
         throw error

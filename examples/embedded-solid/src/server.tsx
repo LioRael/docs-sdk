@@ -4,13 +4,25 @@ import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { createDocsRuntime, type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/solid"
 import { ProductHelp } from "./help.tsx"
 
-export async function renderHelp(manifest: Manifest, readText: (path: string) => Promise<string>, identity: Identity,
-  href?: (route: string) => string | undefined) {
+export async function renderHelp(
+  manifest: Manifest,
+  readText: (path: string) => Promise<string>,
+  identity: Identity,
+  href?: (route: string) => string | undefined,
+) {
   return renderRuntimeHelp(createDocsRuntime(manifest, readText), identity, href)
 }
 
-function renderRuntimeHelp(runtime: DocsRuntime, identity: Identity, href?: (route: string) => string | undefined) {
-  return renderToStream(() => <main><ProductHelp runtime={runtime} identity={identity} href={href} /></main>)
+function renderRuntimeHelp(
+  runtime: DocsRuntime,
+  identity: Identity,
+  href?: (route: string) => string | undefined,
+) {
+  return renderToStream(() => (
+    <main>
+      <ProductHelp runtime={runtime} identity={identity} href={href} />
+    </main>
+  ))
 }
 
 const privateHeaders = { "Cache-Control": "private, no-store", Vary: "Authorization, Cookie" }
@@ -33,7 +45,11 @@ export function createPrivateHelpHandler(host: {
       return new Response(null, { status: 404, headers: privateHeaders })
     const headers = { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" }
     if (request.method === "HEAD") return new Response(null, { headers })
-    const html = await renderRuntimeHelp(createDocsRuntime({ reader: publication }), identity, host.href)
+    const html = await renderRuntimeHelp(
+      createDocsRuntime({ reader: publication }),
+      identity,
+      host.href,
+    )
     return new Response("<!doctype html>" + html, { headers })
   }
 }

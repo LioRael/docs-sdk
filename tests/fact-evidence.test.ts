@@ -4,30 +4,66 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
 import { buildSemanticIndex, encodeSemanticShards, runProviders } from "@docs-sdk-dev/core"
-import { createSemanticReader, openDocumentModule, openPinnedReader, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createSemanticReader,
+  openDocumentModule,
+  openPinnedReader,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { assessFactCheck, createEvidenceReader } from "@docs-sdk-dev/reader/evidence"
 import { providers } from "../examples/runtime/content/project.ts"
 
 const digest = (input: string | Uint8Array) => createHash("sha256").update(input).digest("hex")
 
 test("pinned Example Runtime evidence binds every individual check to the provider inputs, exact fact and observed environment", async () => {
-  const { entities, receipts } = await runProviders(providers, async path => {
-    const text = await readFile(join("examples/runtime", path), "utf8")
-    return { text, revision: digest(text) }
-  }, digest)
+  const { entities, receipts } = await runProviders(
+    providers,
+    async (path) => {
+      const text = await readFile(join("examples/runtime", path), "utf8")
+      return { text, revision: digest(text) }
+    },
+    digest,
+  )
   const { index } = buildSemanticIndex([], { digest, entities })
   const shards = encodeSemanticShards(index, { digest })
-  const manifest: Manifest = { schemaVersion: 1, buildRevision: "r", documents: [], semantic: shards.pointer, providers: receipts,
-    contracts: { path: "contracts.json", status: "pass", warnings: 1, errors: 0, waived: 0 } }
+  const manifest: Manifest = {
+    schemaVersion: 1,
+    buildRevision: "r",
+    documents: [],
+    semantic: shards.pointer,
+    providers: receipts,
+    contracts: { path: "contracts.json", status: "pass", warnings: 1, errors: 0, waived: 0 },
+  }
   const id = "example:solid/counter"
-  const finding = { entity: id, severity: "warning", contract: "needs-guide", message: "Link this example.", evidence: [] }
+  const finding = {
+    entity: id,
+    severity: "warning",
+    contract: "needs-guide",
+    message: "Link this example.",
+    evidence: [],
+  }
   const files = new Map(shards.files.map(({ path, text }) => [path, Buffer.from(text)]))
   const software = { name: "example-kit", version: "1.0.0" }
-  files.set("module.json", Buffer.from(JSON.stringify({ schemaVersion: 1, software, exports: { counter: { entity: id } } })))
+  files.set(
+    "module.json",
+    Buffer.from(
+      JSON.stringify({ schemaVersion: 1, software, exports: { counter: { entity: id } } }),
+    ),
+  )
   files.set("manifest.json", Buffer.from(JSON.stringify(manifest)))
-  files.set("contracts.json", Buffer.from(JSON.stringify({ findings: [finding, { ...finding, entity: "example:other" }] })))
-  const inventory = Buffer.from(JSON.stringify({ schemaVersion: 1, buildRevision: "r", files: Object.fromEntries(
-    [...files].map(([path, bytes]) => [path, { sha256: digest(bytes), bytes: bytes.length }])) }))
+  files.set(
+    "contracts.json",
+    Buffer.from(JSON.stringify({ findings: [finding, { ...finding, entity: "example:other" }] })),
+  )
+  const inventory = Buffer.from(
+    JSON.stringify({
+      schemaVersion: 1,
+      buildRevision: "r",
+      files: Object.fromEntries(
+        [...files].map(([path, bytes]) => [path, { sha256: digest(bytes), bytes: bytes.length }]),
+      ),
+    }),
+  )
   files.set("artifacts.json", inventory)
   const host = { readBytes: async (path: string) => files.get(path)!, sha256: digest }
   const pinned = await openPinnedReader(digest(inventory), host)
@@ -39,21 +75,44 @@ test("pinned Example Runtime evidence binds every individual check to the provid
   const query = createEvidenceReader(pinned)
   const observed = await query(id, {}, { contracts: true })
   assert.equal(observed.status, "exact")
-  assert.deepEqual(observed.checks.map(c => [c.check, c.outcome]), ["build", "smoke", "accessibility", "screenshot"].map(check => [check, "passed"]))
+  assert.deepEqual(
+    observed.checks.map((c) => [c.check, c.outcome]),
+    ["build", "smoke", "accessibility", "screenshot"].map((check) => [check, "passed"]),
+  )
   assert.deepEqual(fromExport.checks, observed.checks)
   assert.deepEqual(observed.findings, [finding])
   const check = observed.checks[1]!
   const variant = createSemanticReader(index).entity(id)!.variants[0]!
-  const current = { entity: id, variant, validator: check.validator, software: check.software, environmentDigest: check.environmentDigest }
+  const current = {
+    entity: id,
+    variant,
+    validator: check.validator,
+    software: check.software,
+    environmentDigest: check.environmentDigest,
+  }
   assert.deepEqual(assessFactCheck(check, current), { status: "passed" })
-  assert.deepEqual(assessFactCheck(check, { ...current, entity: "section:installation#example" }), { status: "stale", reasons: ["subject"] })
-  assert.deepEqual(assessFactCheck(check, { ...current, variant: { ...variant, revision: "changed" }, software: {},
-    validator: { ...check.validator, version: "changed" }, environmentDigest: "changed" }),
-    { status: "stale", reasons: ["revision", "software", "validator", "environment"] })
-  assert.deepEqual(assessFactCheck({ ...check, outcome: "skipped" }, current), { status: "unverified" })
+  assert.deepEqual(assessFactCheck(check, { ...current, entity: "section:installation#example" }), {
+    status: "stale",
+    reasons: ["subject"],
+  })
+  assert.deepEqual(
+    assessFactCheck(check, {
+      ...current,
+      variant: { ...variant, revision: "changed" },
+      software: {},
+      validator: { ...check.validator, version: "changed" },
+      environmentDigest: "changed",
+    }),
+    { status: "stale", reasons: ["revision", "software", "validator", "environment"] },
+  )
+  assert.deepEqual(assessFactCheck({ ...check, outcome: "skipped" }, current), {
+    status: "unverified",
+  })
   assert.deepEqual(assessFactCheck({ ...check, outcome: "failed" }, current), { status: "failed" })
-  const unbound = createEvidenceReader({ readText: pinned.readText, manifest: { ...manifest,
-    providers: receipts.map(receipt => ({ ...receipt, facts: [] })) } })
+  const unbound = createEvidenceReader({
+    readText: pinned.readText,
+    manifest: { ...manifest, providers: receipts.map((receipt) => ({ ...receipt, facts: [] })) },
+  })
   const noEvidence = await unbound(id)
   assert.equal(noEvidence.status, "exact")
   assert.deepEqual(noEvidence.checks, [])

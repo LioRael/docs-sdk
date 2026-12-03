@@ -1,9 +1,4 @@
 {
   "title": "Docs SDK",
-  "pages": [
-    "identity",
-    "reader",
-    "publication",
-    "contracts"
-  ]
+  "pages": ["identity", "reader", "publication", "contracts"]
 }

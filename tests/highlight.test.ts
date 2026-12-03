@@ -3,8 +3,13 @@ import assert from "node:assert/strict"
 import renderMath from "../packages/site/assets/math.ts"
 import { highlightHtml } from "../packages/site/assets/highlight.ts"
 
-const text = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
-  .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
 
 test("labelled code blocks are highlighted with light and dark token colors, and keep their text exactly", () => {
   const source = 'const tag = "<script>alert(1)</script>" && a < b // note\n'
@@ -12,13 +17,26 @@ test("labelled code blocks are highlighted with light and dark token colors, and
   const out = highlightHtml(html)
   assert.match(out, /^<p>Before\.<\/p>\n<pre data-highlighted><code class="language-ts">/)
   assert.ok(out.includes('<span style="--docs-token-light:#'), "tokens carry colors")
-  assert.ok([...out.matchAll(/--docs-token-(?:light|dark):([^;"]+)/g)].every(([, color]) => /^#[\da-f]{3,8}$/i.test(color!)), "colors are hex")
-  assert.equal(text(out), `Before.\n${source}`, "the code reads exactly as written, trailing newline included")
+  assert.ok(
+    [...out.matchAll(/--docs-token-(?:light|dark):([^;"]+)/g)].every(([, color]) =>
+      /^#[\da-f]{3,8}$/i.test(color!),
+    ),
+    "colors are hex",
+  )
+  assert.equal(
+    text(out),
+    `Before.\n${source}`,
+    "the code reads exactly as written, trailing newline included",
+  )
   assert.ok(!out.includes("<script>"), "markup in code stays text")
 })
 
 test("unknown languages and unlabelled blocks are left as they are", () => {
-  for (const html of ['<pre><code class="language-not-a-language">x = 1\n</code></pre>', "<pre><code>plain\n</code></pre>", "<p>No code.</p>"])
+  for (const html of [
+    '<pre><code class="language-not-a-language">x = 1\n</code></pre>',
+    "<pre><code>plain\n</code></pre>",
+    "<p>No code.</p>",
+  ])
     assert.equal(highlightHtml(html), html)
 })
 
@@ -39,18 +57,33 @@ test("palette choices are independent and cached code keeps its original whitesp
   const block = '<pre><code class="language-ts">const value = "demo"\n\n  value\n</code></pre>'
   const standard = highlightHtml(block)
   const mixed = highlightHtml(block, undefined, { light: "ayu", dark: "github", lineNumbers: true })
-  const contrast = highlightHtml(block, undefined, { light: "ayu", dark: "github-high-contrast", lineNumbers: false })
-  const colors = (html: string, scheme: string) => Array.from(html.matchAll(new RegExp("--docs-token-" + scheme + ':([^;"]+)', "g")), match => match[1])
+  const contrast = highlightHtml(block, undefined, {
+    light: "ayu",
+    dark: "github-high-contrast",
+    lineNumbers: false,
+  })
+  const colors = (html: string, scheme: string) =>
+    Array.from(
+      html.matchAll(new RegExp("--docs-token-" + scheme + ':([^;"]+)', "g")),
+      (match) => match[1],
+    )
   assert.notDeepEqual(colors(mixed, "light"), colors(standard, "light"))
   assert.deepEqual(colors(mixed, "dark"), colors(standard, "dark"))
   assert.notDeepEqual(colors(mixed, "dark"), colors(contrast, "dark"))
   assert.deepEqual(colors(mixed, "light"), colors(contrast, "light"))
-  assert.deepEqual(Array.from(mixed.matchAll(/data-docs-line="(\d+)"/g), m => m[1]), ["1", "2", "3"])
+  assert.deepEqual(
+    Array.from(mixed.matchAll(/data-docs-line="(\d+)"/g), (m) => m[1]),
+    ["1", "2", "3"],
+  )
   assert.equal(text(mixed), text(block))
   assert.equal(highlightHtml(block), standard)
   for (const label of ["", ' class="language-unknown"']) {
-    const plain = '<pre><code' + label + '>a &lt; b\n\n</code></pre>'
-    const numbered = highlightHtml(plain, undefined, { light: "github", dark: "github", lineNumbers: true })
+    const plain = "<pre><code" + label + ">a &lt; b\n\n</code></pre>"
+    const numbered = highlightHtml(plain, undefined, {
+      light: "github",
+      dark: "github",
+      lineNumbers: true,
+    })
     assert.equal(text(numbered), text(plain))
     assert.match(numbered, /data-docs-line="2"/)
     assert.doesNotMatch(numbered, /data-highlighted/)

@@ -17,9 +17,17 @@ export interface PublishedNavigation {
   reads: { variant: string; revision: string }[]
 }
 
-export function selectNavigationView(views: readonly PublishedNavigation[], name: string, context: Context) {
-  return views.find(view => view.name === name && Object.keys(view.context).length === Object.keys(context).length
-    && Object.entries(view.context).every(([key, value]) => context[key] === value))
+export function selectNavigationView(
+  views: readonly PublishedNavigation[],
+  name: string,
+  context: Context,
+) {
+  return views.find(
+    (view) =>
+      view.name === name &&
+      Object.keys(view.context).length === Object.keys(context).length &&
+      Object.entries(view.context).every(([key, value]) => context[key] === value),
+  )
 }
 
 /** The first placement of a document is its default. A host retaining a placement may select its other path. */
@@ -40,7 +48,14 @@ export function navigationPath(view: PublishedNavigation, documentKey: string, p
     }
   }
   visit(view.nodes, [])
-  if (placement && position < 0) throw new DocsError("DOCS_NAVIGATION_PLACEMENT", "Unknown placement for this document.", { source: placement })
-  return { current: trail.at(-1), breadcrumbs: trail, previous: position > 0 ? links[position - 1] : undefined,
-    next: position >= 0 ? links[position + 1] : undefined }
+  if (placement && position < 0)
+    throw new DocsError("DOCS_NAVIGATION_PLACEMENT", "Unknown placement for this document.", {
+      source: placement,
+    })
+  return {
+    current: trail.at(-1),
+    breadcrumbs: trail,
+    previous: position > 0 ? links[position - 1] : undefined,
+    next: position >= 0 ? links[position + 1] : undefined,
+  }
 }

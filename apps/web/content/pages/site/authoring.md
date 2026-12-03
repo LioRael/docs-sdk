@@ -6,13 +6,13 @@ description: "Publish Markdown, MDX, JSON and TypeScript pages, or use Solid, Re
 
 Put a file in your documentation content folder. For example, `content/pages/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
 
-| Format | Use it for |
-| --- | --- |
-| `.md` | Prose, code samples, links and images |
-| `.mdx` | Prose with supported content components, such as callouts, tabs and steps |
-| `.doc.json` | Structured content written by an editor, integration or generator |
-| `.ts` | Type-safe semantic content built from data or shared fragments |
-| `.tsx` | A native component page, a semantic module, or both |
+| Format      | Use it for                                                                |
+| ----------- | ------------------------------------------------------------------------- |
+| `.md`       | Prose, code samples, links and images                                     |
+| `.mdx`      | Prose with supported content components, such as callouts, tabs and steps |
+| `.doc.json` | Structured content written by an editor, integration or generator         |
+| `.ts`       | Type-safe semantic content built from data or shared fragments            |
+| `.tsx`      | A native component page, a semantic module, or both                       |
 
 Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/pages/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
 

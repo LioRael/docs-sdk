@@ -8,17 +8,17 @@ This catalog describes the CLI used to build this manual. Run `docs --help` in y
 
 Run the installed `docs` executable from the project directory. A scaffolded project's package scripts invoke it with the project dependencies. Use `--root <directory>` to point a command at another project.
 
-| Goal | Command |
-| --- | --- |
-| Build and watch local files | `docs dev` |
-| Compile inputs and validate links | `docs validate` |
-| Check semantic promises | `docs check` |
-| Publish a local revision | `docs build` |
-| Build and run the Site SSR server | `docs build --ssr`, then `docs start` |
-| Verify the active revision | `docs verify` |
-| Query published content | `docs context "your question"` |
-| Explain downstream effects of an edit | `docs impact` |
-| Review migration candidates | `docs migrate fumadocs content/docs --preview` |
+| Goal                                  | Command                                        |
+| ------------------------------------- | ---------------------------------------------- |
+| Build and watch local files           | `docs dev`                                     |
+| Compile inputs and validate links     | `docs validate`                                |
+| Check semantic promises               | `docs check`                                   |
+| Publish a local revision              | `docs build`                                   |
+| Build and run the Site SSR server     | `docs build --ssr`, then `docs start`          |
+| Verify the active revision            | `docs verify`                                  |
+| Query published content               | `docs context "your question"`                 |
+| Explain downstream effects of an edit | `docs impact`                                  |
+| Review migration candidates           | `docs migrate fumadocs content/docs --preview` |
 
 [Open the complete command catalog](/reference/cli/commands/). It follows the installed CLI registry, including utilities and argument forms.
 

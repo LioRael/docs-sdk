@@ -5,9 +5,16 @@ import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/p
 export function createPlaygroundBehavior(controls: () => ExampleControls | undefined) {
   const store = createPlaygroundStore(controls)
   const [values, setValues] = createSignal(store.values())
-  return { values, set(name: string, value: PlaygroundValue) {
-    const accepted = store.set(name, value)
-    if (accepted) setValues(store.values())
-    return accepted
-  }, reset() { store.reset(); setValues(store.values()) } }
+  return {
+    values,
+    set(name: string, value: PlaygroundValue) {
+      const accepted = store.set(name, value)
+      if (accepted) setValues(store.values())
+      return accepted
+    },
+    reset() {
+      store.reset()
+      setValues(store.values())
+    },
+  }
 }

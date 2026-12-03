@@ -14,18 +14,17 @@ The comparison used Apple M2 Pro, macOS 27.2.1, Node 26.10.0 and Bun 1.4.4. Thre
 
 The pre-optimization revision is `a85b1c8`. The optimized worktree contains the changes described here on that same base. Three consecutive rounds rotated the execution order through main/before/optimized, optimized/main/before, before/optimized/main. Every invocation verified its clean inventory. Wall times reflect local machine activity. Process CPU includes user and system time across threads in the Node process. RSS is the end-of-run sample.
 
-
 | Median elapsed ms | Render, index, write | Full publish from compiled documents | Warm rebuild | One-page rebuild | Clean rebuild | RSS MiB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| main | 1608 | 1894 | 1939 | 1795 | 3851 | 748.7 |
-| Before | 2605 | 3747 | 2958 | 2562 | 10015 | 442.1 |
-| Optimized | 1968 | 5291 | 2513 | 2884 | 5131 | 491.7 |
+| ----------------- | -------------------: | -----------------------------------: | -----------: | ---------------: | ------------: | ------: |
+| main              |                 1608 |                                 1894 |         1939 |             1795 |          3851 |   748.7 |
+| Before            |                 2605 |                                 3747 |         2958 |             2562 |         10015 |   442.1 |
+| Optimized         |                 1968 |                                 5291 |         2513 |             2884 |          5131 |   491.7 |
 
 | Median Node CPU ms | Render, index, write | Full publish from compiled documents | Warm rebuild | One-page rebuild | Clean rebuild |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| main | 2646 | 3578 | 3152 | 3266 | 4950 |
-| Before | 2953 | 4248 | 3827 | 3550 | 6075 |
-| Optimized | 2285 | 3082 | 2714 | 3011 | 4316 |
+| ------------------ | -------------------: | -----------------------------------: | -----------: | ---------------: | ------------: |
+| main               |                 2646 |                                 3578 |         3152 |             3266 |          4950 |
+| Before             |                 2953 |                                 4248 |         3827 |             3550 |          6075 |
+| Optimized          |                 2285 |                                 3082 |         2714 |             3011 |          4316 |
 
 The changes reduced process CPU in every reported phase. Elapsed times varied substantially. In these end-to-end runs, optimized full publish, warm, one-page and clean rebuild wall-time medians exceeded main. The warm search builder reused 1,020 of 1,204 section bodies and parsed 184, compared with 6 reused and 1,198 parsed before the change. The edited build compiled one page. The complete optimized and pre-optimization inventories after the edit matched across all six runs at SHA-256 `2683125dda8f9bd67b8373c1f946c1c06f0ee8d7c91e30bca3c4dac31c7d22ee`.
 
@@ -33,12 +32,12 @@ The changes reduced process CPU in every reported phase. Elapsed times varied su
 
 This comparison keeps two independent builder processes alive. Each owns a private fixture, compiler caches and publications. The driver appends identical prose, waits for one real build to finish, and alternates which checkout runs first. Each worker deletes its fixture caches and verifies a final independent clean build after the last edit.
 
-| Pair | Variant | Six elapsed times, ms | Median elapsed ms | Median process CPU ms |
-| --- | --- | --- | ---: | ---: |
-| main / optimized | main | 2742, 1983, 1651, 1761, 1527, 1820 | 1790.3 | 3432.1 |
-| main / optimized | optimized | 1833, 1779, 1503, 1825, 1525, 1648 | 1713.5 | 2822.8 |
-| before / optimized | before | 2236, 2157, 1561, 1952, 2025, 1877 | 1988.1 | 3454.1 |
-| before / optimized | optimized | 1800, 1462, 1782, 1592, 1883, 1672 | 1727.1 | 2851.9 |
+| Pair               | Variant   | Six elapsed times, ms              | Median elapsed ms | Median process CPU ms |
+| ------------------ | --------- | ---------------------------------- | ----------------: | --------------------: |
+| main / optimized   | main      | 2742, 1983, 1651, 1761, 1527, 1820 |            1790.3 |                3432.1 |
+| main / optimized   | optimized | 1833, 1779, 1503, 1825, 1525, 1648 |            1713.5 |                2822.8 |
+| before / optimized | before    | 2236, 2157, 1561, 1952, 2025, 1877 |            1988.1 |                3454.1 |
+| before / optimized | optimized | 1800, 1462, 1782, 1592, 1883, 1672 |            1727.1 |                2851.9 |
 
 In the steady-state comparison against main, median edit latency fell 4.3% and process CPU fell 17.8%. Against the pre-optimization revision, median edit latency fell 13.1% and process CPU fell 17.4%. The pre-optimization and optimized inventories after all six identical edits also matched at SHA-256 `d3c4f637f858023f372c37753649913aa9db713770b94e5cc7356ad203ff1cf1`. These observations cover this corpus and machine. The stand-alone full-pipeline timings have a wider spread than these interleaved measurements.
 
@@ -46,12 +45,12 @@ In the steady-state comparison against main, median edit latency fell 4.3% and p
 
 Four further rounds compared main with the optimized implementation, alternating order each round. Warm steps ran the ordinary builder with unchanged inputs and in-memory caches. Clean steps removed output and disk caches and invoked an independent builder without supplying in-memory caches. Cleanup time was outside the measured step.
 
-| Workload | Variant | Four elapsed times, ms | Median elapsed ms | Median process CPU ms |
-| --- | --- | --- | ---: | ---: |
-| warm | main | 2896, 2590, 2084, 1945 | 2336.9 | 5129.4 |
-| warm | optimized | 1958, 1798, 1723, 1634 | 1760.8 | 4151.8 |
-| clean | main | 3658, 3041, 3023, 2947 | 3031.8 | 5235.9 |
-| clean | optimized | 2743, 2166, 2686, 2643 | 2664.7 | 4190.2 |
+| Workload | Variant   | Four elapsed times, ms | Median elapsed ms | Median process CPU ms |
+| -------- | --------- | ---------------------- | ----------------: | --------------------: |
+| warm     | main      | 2896, 2590, 2084, 1945 |            2336.9 |                5129.4 |
+| warm     | optimized | 1958, 1798, 1723, 1634 |            1760.8 |                4151.8 |
+| clean    | main      | 3658, 3041, 3023, 2947 |            3031.8 |                5235.9 |
+| clean    | optimized | 2743, 2166, 2686, 2643 |            2664.7 |                4190.2 |
 
 The paired runs measure the three user-facing build paths under comparable machine activity. The separate full-pipeline runs above capture process-to-process variability and retain the observed slower stand-alone publication timings. A single integrated run of the working tree at `83071cc` with the optimization also reproduced its full inventory after a one-page edit on 1,075 documents.
 

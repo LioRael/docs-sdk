@@ -1,7 +1,18 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises"
 import { createServer } from "node:http"
 import { once } from "node:events"
 import { createInterface } from "node:readline"
@@ -10,18 +21,38 @@ import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
+import { testInstalledExtension } from "./test-installed-extension.ts"
 import { checkLensoDocs } from "./check-lenso-docs.ts"
 
-type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
+type Chunk = {
+  entryPoint?: string
+  imports: { path: string; kind: string }[]
+  inputs: Record<string, { bytesInOutput: number }>
+}
 
 const checkout = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-sdk-pack-"))
 const app = join(scratch, "site")
 const headless = join(scratch, "headless")
-const packages = ["reader", "linker", "core", "typescript", "openapi", "cli", "node", "web", "solid", "site"]
+const packages = [
+  "reader",
+  "linker",
+  "core",
+  "typescript",
+  "openapi",
+  "cli",
+  "node",
+  "web",
+  "solid",
+  "site",
+]
 
 function run(command: string, args: string[], cwd: string) {
-  return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+  return execFileSync(command, args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  })
 }
 
 async function createProject(root: string) {
@@ -37,42 +68,107 @@ const disclosure = { scope: "components", id: "disclosure", dimensions: {} }
 const callout = { ...disclosure, id: "callout" }
 
 try {
-  const packed = Object.values<{ name: string; filename: string; files: { path: string; size: number }[] }>(JSON.parse(run("npm", [
-    "pack", "--json", "--pack-destination", scratch, ...packages.flatMap(name => ["--workspace", "@docs-sdk-dev/" + name]),
-  ], checkout)))
-  assert.deepEqual(packed.map(pkg => pkg.name).sort(), packages.map(name => "@docs-sdk-dev/" + name).sort())
-  const tarballs = new Map(packed.map(pkg => {
-    const paths = pkg.files.map(file => file.path)
-    if (pkg.name === "@docs-sdk-dev/cli") {
-      assert.ok(paths.includes("lenso/extension.toml"))
-      const manual = pkg.files.filter(file => /^(docs|skills)\//.test(file.path))
-      assert.ok(manual.every(file => /\.(md|json)$/.test(file.path)), "Ship text and the Reader inventory only")
-      const bytes = manual.reduce((sum, file) => sum + file.size, 0)
-      assert.ok(bytes < 1024 * 1024, `Installed manual and skills exceed 1 MiB: ${bytes}`)
-    }
-    for (const path of ["LICENSE", "README.md", "package.json", "dist/index.js", "dist/index.d.ts"]) assert.ok(paths.includes(path))
-    assert.ok(paths.every(path => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
-    return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
-  }))
-  const [creator] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"], checkout)) as
-    Record<string, { filename: string; files: { path: string }[] }>)
-  assert.ok(creator!.files.some(file => file.path === "template/gitignore") && creator!.files.some(file => file.path === "dist/cli.js"))
-  const install = (root: string, names: string[]) => run(
-    "npm", ["install", "--no-audit", "--no-fund", ...new Set([...names, ...(names.includes("cli") ? ["node"] : [])].map(name => tarballs.get(name)!)), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
+  const packed = Object.values<{
+    name: string
+    filename: string
+    files: { path: string; size: number }[]
+  }>(
+    JSON.parse(
+      run(
+        "npm",
+        [
+          "pack",
+          "--json",
+          "--pack-destination",
+          scratch,
+          ...packages.flatMap((name) => ["--workspace", "@docs-sdk-dev/" + name]),
+        ],
+        checkout,
+      ),
+    ),
   )
+  assert.deepEqual(
+    packed.map((pkg) => pkg.name).sort(),
+    packages.map((name) => "@docs-sdk-dev/" + name).sort(),
+  )
+  const tarballs = new Map(
+    packed.map((pkg) => {
+      const paths = pkg.files.map((file) => file.path)
+      if (pkg.name === "@docs-sdk-dev/cli") {
+        assert.ok(paths.includes("lenso/extension.toml"))
+        const manual = pkg.files.filter((file) => /^(docs|skills)\//.test(file.path))
+        assert.ok(
+          manual.every((file) => /\.(md|json)$/.test(file.path)),
+          "Ship text and the Reader inventory only",
+        )
+        const bytes = manual.reduce((sum, file) => sum + file.size, 0)
+        assert.ok(bytes < 1024 * 1024, `Installed manual and skills exceed 1 MiB: ${bytes}`)
+      }
+      for (const path of [
+        "LICENSE",
+        "README.md",
+        "package.json",
+        "dist/index.js",
+        "dist/index.d.ts",
+      ])
+        assert.ok(paths.includes(path))
+      assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
+      return [pkg.name.split("/")[1]!, join(scratch, pkg.filename)] as const
+    }),
+  )
+  const [creator] = Object.values(
+    JSON.parse(
+      run(
+        "npm",
+        ["pack", "--json", "--pack-destination", scratch, "--workspace", "create-docs-sdk"],
+        checkout,
+      ),
+    ) as Record<string, { filename: string; files: { path: string }[] }>,
+  )
+  assert.ok(
+    creator!.files.some((file) => file.path === "template/gitignore") &&
+      creator!.files.some((file) => file.path === "dist/cli.js"),
+  )
+  const install = (root: string, names: string[]) =>
+    run(
+      "npm",
+      [
+        "install",
+        "--no-audit",
+        "--no-fund",
+        ...new Set(
+          [...names, ...(names.includes("cli") ? ["node"] : [])].map((name) => tarballs.get(name)!),
+        ),
+        ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
+      ],
+      root,
+    )
 
+  await testInstalledExtension({
+    scratch,
+    compiler: join(checkout, "node_modules/typescript/bin/tsc"),
+    installSdk: install,
+    run,
+  })
   if (process.env.DOCS_SDK_LENSO_BIN) {
     const project = join(scratch, "lenso")
     await cp(join(checkout, "examples/lenso-cli/project"), project, { recursive: true })
     install(project, packages)
     await checkLensoDocs(process.env.DOCS_SDK_LENSO_BIN, project)
-    console.log("Verified Lenso init, guarded re-initialization, locked build, standalone artifact parity and a live development request.")
+    console.log(
+      "Verified Lenso init, guarded re-initialization, locked build, standalone artifact parity and a live development request.",
+    )
   }
 
   const embedded = join(scratch, "embedded")
   await createProject(embedded)
   install(embedded, ["reader", "core", "web", "solid"])
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { createDocsRuntime } from "@docs-sdk-dev/solid"
     import { useComposedView } from "@docs-sdk-dev/solid/composition"
@@ -85,11 +181,19 @@ try {
     for (const dependency of ["@ui-sdk/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"]) {
       assert.throws(() => import.meta.resolve(dependency), { code: "ERR_MODULE_NOT_FOUND" })
     }
-  `], embedded)
+  `,
+    ],
+    embedded,
+  )
 
   await createProject(app)
   install(app, packages)
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { renderToString } from "@solidjs/web"
     import { Heading } from "@docs-sdk-dev/solid/content"
@@ -98,17 +202,28 @@ try {
     assert.match(renderToString(() => Heading.Root({ depth: 2, anchor: "host", children: "Host" })), /id="host"/)
     assert.equal(renderArtifact({ html: "<p>Static</p>" }, { profile: "page" }), "<p>Static</p>")
     assert.equal(typeof mountContentIslands, "function")
-  `], app)
+  `,
+    ],
+    app,
+  )
   for (const name of packages) {
     const installed = join(app, "node_modules", "@docs-sdk-dev", name)
-    assert.equal(await realpath(installed), join(await realpath(app), "node_modules", "@docs-sdk-dev", name))
+    assert.equal(
+      await realpath(installed),
+      join(await realpath(app), "node_modules", "@docs-sdk-dev", name),
+    )
   }
   const previewHost = join(app, "context-preview")
   await createProject(previewHost)
-  await mkdir(join(previewHost,"content/pages/guide"),{recursive:true})
-  await mkdir(join(previewHost,"site"))
-  await writeFile(join(previewHost,"site/counter.tsx"), 'export default function Counter() { return <button>Installed preview</button> }')
-  await writeFile(join(previewHost,"docs.config.ts"), `
+  await mkdir(join(previewHost, "content/pages/guide"), { recursive: true })
+  await mkdir(join(previewHost, "site"))
+  await writeFile(
+    join(previewHost, "site/counter.tsx"),
+    "export default function Counter() { return <button>Installed preview</button> }",
+  )
+  await writeFile(
+    join(previewHost, "docs.config.ts"),
+    `
     import {defineExample, source} from "@docs-sdk-dev/core"
     import {defineConfig} from "@docs-sdk-dev/site/config"
     import {content} from "@docs-sdk-dev/core/content"
@@ -118,21 +233,46 @@ try {
       site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
       collections:[{id:"demo",scope:"reference",load:()=>[{id:"preview",title:"Preview",data:{}}],
         template:{id:"demo",source:"docs.config.ts",sections:[{id:"example",build:()=>content.example("counter")}]}}]})
-  `)
-  await writeFile(join(previewHost,"content/pages/guide/preview.md"), "# Installed preview\n\nVersion {{data.project.version}}.\n\n:::example counter\n:::\n")
-  const previewCLI = join(app,"node_modules/.bin/docs")
-  assert.equal(JSON.parse(run(previewCLI,["build"],previewHost)).documents,2)
-  const verification = JSON.parse(run(previewCLI, ["verify-examples", "--example", "counter", "--allow-execute", "--json"], previewHost))
+  `,
+  )
+  await writeFile(
+    join(previewHost, "content/pages/guide/preview.md"),
+    "# Installed preview\n\nVersion {{data.project.version}}.\n\n:::example counter\n:::\n",
+  )
+  const previewCLI = join(app, "node_modules/.bin/docs")
+  assert.equal(JSON.parse(run(previewCLI, ["build"], previewHost)).documents, 2)
+  const verification = JSON.parse(
+    run(
+      previewCLI,
+      ["verify-examples", "--example", "counter", "--allow-execute", "--json"],
+      previewHost,
+    ),
+  )
   assert.equal(verification.status, "pass")
-  assert.deepEqual(verification.examples.map((example: { id: string; checks: {kind:string; status:string}[] }) =>
-    [example.id, ...example.checks.map(check => [check.kind, check.status])]), [["counter", ["build", "passed"]]])
-  for (const route of ["guide/preview","reference/preview"]) {
-    const html = await readFile(join(previewHost,"dist/site",route,"index.html"),"utf8")
-    assert.match(html,/Native Solid counter/)
-    assert.match(html,/data-docs-example-variants/)
+  assert.deepEqual(
+    verification.examples.map(
+      (example: { id: string; checks: { kind: string; status: string }[] }) => [
+        example.id,
+        ...example.checks.map((check) => [check.kind, check.status]),
+      ],
+    ),
+    [["counter", ["build", "passed"]]],
+  )
+  for (const route of ["guide/preview", "reference/preview"]) {
+    const html = await readFile(join(previewHost, "dist/site", route, "index.html"), "utf8")
+    assert.match(html, /Native Solid counter/)
+    assert.match(html, /data-docs-example-variants/)
   }
-  assert.match(await readFile(join(previewHost,"dist/site/content/guide/preview/index.md"),"utf8"),/Version installed-7/)
-  run(process.execPath, ["--input-type=module","-e",`
+  assert.match(
+    await readFile(join(previewHost, "dist/site/content/guide/preview/index.md"), "utf8"),
+    /Version installed-7/,
+  )
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import {createContextStore,dynamicContent} from "@docs-sdk-dev/core/context"
     import {defineIslandAdapter,createIslandLoader} from "@docs-sdk-dev/solid/island-adapter"
@@ -146,15 +286,33 @@ try {
     assert.equal(store.get("radius"),8)
     assert.throws(()=>bridge.set("framework","react"),/unauthorized/i)
     assert.equal(typeof createIslandLoader(defineIslandAdapter({id:"host",mount:()=>({dispose(){}})}),async()=>({})), "function")
-  `], previewHost)
+  `,
+    ],
+    previewHost,
+  )
   const sourceHost = join(app, "source-contract")
   await createProject(sourceHost)
   await mkdir(join(sourceHost, "guides"))
-  await writeFile(join(sourceHost, "guides/install.md"), "# Install\n\nRead the [options](./options.doc.json).")
-  await writeFile(join(sourceHost, "guides/options.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 2,
-    title: "Options", blocks: [{ blockId: "primary", type: "markdown", value: "Native structured content." }] }))
-  await writeFile(join(sourceHost, "button.tsx"), 'throw Error("must not execute"); export const Button = (p: { label: string }) => <button>{p.label}</button>')
-  await writeFile(join(sourceHost, "docs.config.ts"), `
+  await writeFile(
+    join(sourceHost, "guides/install.md"),
+    "# Install\n\nRead the [options](./options.doc.json).",
+  )
+  await writeFile(
+    join(sourceHost, "guides/options.doc.json"),
+    JSON.stringify({
+      kind: "document",
+      schemaVersion: 2,
+      title: "Options",
+      blocks: [{ blockId: "primary", type: "markdown", value: "Native structured content." }],
+    }),
+  )
+  await writeFile(
+    join(sourceHost, "button.tsx"),
+    'throw Error("must not execute"); export const Button = (p: { label: string }) => <button>{p.label}</button>',
+  )
+  await writeFile(
+    join(sourceHost, "docs.config.ts"),
+    `
     import { defineCollection, files } from "@docs-sdk-dev/core/authoring"
     import { components } from "@docs-sdk-dev/typescript"
     import { defineConfig } from "@docs-sdk-dev/site/config"
@@ -163,26 +321,67 @@ try {
       defineCollection({ id: "guide", from: files("guides/**/*") }),
       defineCollection({ id: "catalog", from: ui }),
     ] })
-  `)
-  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict", "--skipLibCheck",
-    "--module", "NodeNext", "--target", "ES2023", "docs.config.ts"], sourceHost)
+  `,
+  )
+  run(
+    process.execPath,
+    [
+      resolve("node_modules/typescript/bin/tsc"),
+      "--noEmit",
+      "--strict",
+      "--skipLibCheck",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2023",
+      "docs.config.ts",
+    ],
+    sourceHost,
+  )
   const sourceCli = join(app, "node_modules/.bin/docs")
   assert.equal(JSON.parse(run(sourceCli, ["build"], sourceHost)).documents, 2)
-  const sourceManifest = JSON.parse(await readFile(join(sourceHost, "dist/site/manifest.json"), "utf8")) as Manifest
-  assert.deepEqual(sourceManifest.documents.map(doc => doc.route).sort(), ["/guide/install/", "/guide/options/"])
-  assert.match(await readFile(join(sourceHost, "dist/site/guide/install/index.html"), "utf8"), /href="\/guide\/options\/"/)
-  const sourceFact = JSON.parse(run(sourceCli, ["entity", "prop:components/button#label"], sourceHost))
+  const sourceManifest = JSON.parse(
+    await readFile(join(sourceHost, "dist/site/manifest.json"), "utf8"),
+  ) as Manifest
+  assert.deepEqual(sourceManifest.documents.map((doc) => doc.route).sort(), [
+    "/guide/install/",
+    "/guide/options/",
+  ])
+  assert.match(
+    await readFile(join(sourceHost, "dist/site/guide/install/index.html"), "utf8"),
+    /href="\/guide\/options\/"/,
+  )
+  const sourceFact = JSON.parse(
+    run(sourceCli, ["entity", "prop:components/button#label"], sourceHost),
+  )
   assert.equal(sourceFact.status, "found")
   await rm(sourceHost, { recursive: true })
 
   await cp(join(checkout, "starter/docs.config.ts"), join(app, "docs.config.ts"))
   await cp(join(checkout, "starter/content"), join(app, "content"), { recursive: true })
   await cp(join(checkout, "apps/playground/site"), join(app, "site"), { recursive: true })
-  await cp(join(checkout, "apps/playground/content/templates"), join(app, "content/templates"), { recursive: true })
+  await cp(join(checkout, "apps/playground/content/templates"), join(app, "content/templates"), {
+    recursive: true,
+  })
   // A file under content/pages is a page without registration.
-  await writeFile(join(app, "content/pages/guide/deploy.md"), "# Deploy\n\n## Hosting\n\nServe the generated static files.\n")
-  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
-    "--module", "NodeNext", "--target", "ES2023", "docs.config.ts"], app)
+  await writeFile(
+    join(app, "content/pages/guide/deploy.md"),
+    "# Deploy\n\n## Hosting\n\nServe the generated static files.\n",
+  )
+  run(
+    process.execPath,
+    [
+      resolve("node_modules/typescript/bin/tsc"),
+      "--noEmit",
+      "--strict",
+      "--module",
+      "NodeNext",
+      "--target",
+      "ES2023",
+      "docs.config.ts",
+    ],
+    app,
+  )
 
   const before = docs(app, "build")
   assert.equal(before.documents, 4)
@@ -192,28 +391,56 @@ try {
   assert.equal(initial.template.source, "@docs-sdk-dev/solid/component-reference")
   assert.ok(initial.effectiveOrder.indexOf("examples") < initial.effectiveOrder.indexOf("props"))
 
-  const plan = docs(app, "plan", JSON.stringify({
-    schemaVersion: 1, binding: initial.binding, expectedSnapshot: initial.snapshot,
-    operation: { type: "section.move", section: "props", before: "examples" },
-  }))
+  const plan = docs(
+    app,
+    "plan",
+    JSON.stringify({
+      schemaVersion: 1,
+      binding: initial.binding,
+      expectedSnapshot: initial.snapshot,
+      operation: { type: "section.move", section: "props", before: "examples" },
+    }),
+  )
   assert.equal(plan.status, "ready")
-  assert.deepEqual(plan.validation.requiredTargets, ["web", "markdown", "manifest", "semantic", "search"])
+  assert.deepEqual(plan.validation.requiredTargets, [
+    "web",
+    "markdown",
+    "manifest",
+    "semantic",
+    "search",
+  ])
   assert.equal(plan.impact.changed, 2)
   const lockPath = join(app, "package-lock.json")
   const lockfile = await readFile(lockPath)
-  assert.equal(plan.preconditions.toolchainRevision, createHash("sha256").update(lockfile).digest("hex"))
+  assert.equal(
+    plan.preconditions.toolchainRevision,
+    createHash("sha256").update(lockfile).digest("hex"),
+  )
   await writeFile(lockPath, Buffer.concat([lockfile, Buffer.from("\n")]))
   const rows: { path: string; revision: string }[] = []
   let nextOffset: number | null = 0
   do {
-    const page = docs(app, "plan-inputs", plan.planId, String(nextOffset), "10", "--no-project-code")
+    const page = docs(
+      app,
+      "plan-inputs",
+      plan.planId,
+      String(nextOffset),
+      "10",
+      "--no-project-code",
+    )
     assert.equal(page.snapshot, initial.snapshot)
     rows.push(...page.rows)
     nextOffset = page.nextOffset
   } while (nextOffset !== null)
-  assert.equal(rows.find(row => row.path === "package-lock.json")?.revision, plan.preconditions.toolchainRevision)
+  assert.equal(
+    rows.find((row) => row.path === "package-lock.json")?.revision,
+    plan.preconditions.toolchainRevision,
+  )
   const apply = () => docs(app, "apply", plan.planId)
-  const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], { cwd: app, encoding: "utf8" })
+  const stale = spawnSync(join(app, "node_modules/.bin/docs"), ["apply", plan.planId], {
+    cwd: app,
+    encoding: "utf8",
+  })
   assert.equal(stale.status, 1)
   const [diagnostic] = JSON.parse(stale.stderr).diagnostics
   assert.equal(diagnostic.code, "DOCS_PLAN_STALE")
@@ -227,36 +454,72 @@ try {
   const manifest: Manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8"))
   assert.equal(manifest.buildRevision, after.buildRevision)
   for (const identity of [disclosure, callout]) {
-    const doc = manifest.documents.find(page => page.identity.scope === identity.scope && page.identity.id === identity.id)!
-    const sections = doc.sections.map(section => section.id)
+    const doc = manifest.documents.find(
+      (page) => page.identity.scope === identity.scope && page.identity.id === identity.id,
+    )!
+    const sections = doc.sections.map((section) => section.id)
     assert.ok(sections.includes("props") && sections.includes("examples"))
     assert.ok(sections.indexOf("props") < sections.indexOf("examples"))
     const html = await readFile(join(output, doc.route, "index.html"), "utf8")
-    assert.deepEqual([...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]), sections)
+    assert.deepEqual(
+      [...html.matchAll(/<section id="([^"]+)"/g)].map((match) => match[1]),
+      sections,
+    )
     assert.match(html, /data-docs-example=/)
     const markdown = await readFile(join(output, doc.markdown), "utf8")
-    assert.deepEqual([...markdown.matchAll(/^## (.+)$/gm)].map(match => match[1]),
-      doc.sections.flatMap(section => section.title ?? []))
+    assert.deepEqual(
+      [...markdown.matchAll(/^## (.+)$/gm)].map((match) => match[1]),
+      doc.sections.flatMap((section) => section.title ?? []),
+    )
   }
 
   const mdxFile = "content/pages/guide/maintenance.mdx"
   const originalMdx = [
-    "# Maintenance", "", "<Callout type='info' title='Maintenance window'>", "",
-    "Existing sessions stay open.", "", "</Callout>", "", "See the service calendar.", "",
+    "# Maintenance",
+    "",
+    "<Callout type='info' title='Maintenance window'>",
+    "",
+    "Existing sessions stay open.",
+    "",
+    "</Callout>",
+    "",
+    "See the service calendar.",
+    "",
   ].join("\r\n")
   await writeFile(join(app, mdxFile), originalMdx)
   const mdxBaseline = docs(app, "build")
   const inspected = docs(app, "mdx-inspect", JSON.stringify({ file: mdxFile }), "--no-project-code")
   assert.equal(inspected.elements.length, 1)
-  const edit = { type: "mdx.attribute", component: "Callout", offset: inspected.elements[0].offset,
-    name: "title", expected: "Maintenance window", value: "Scheduled maintenance" }
-  const preview = docs(app, "mdx", mdxFile, JSON.stringify(edit), inspected.revision, "--no-project-code")
+  const edit = {
+    type: "mdx.attribute",
+    component: "Callout",
+    offset: inspected.elements[0].offset,
+    name: "title",
+    expected: "Maintenance window",
+    value: "Scheduled maintenance",
+  }
+  const preview = docs(
+    app,
+    "mdx",
+    mdxFile,
+    JSON.stringify(edit),
+    inspected.revision,
+    "--no-project-code",
+  )
   assert.match(preview.preview.html, /Scheduled maintenance/)
   assert.match(preview.preview.markdown, /Scheduled maintenance/)
-  const reviewed = { file: mdxFile, edit, expectedRevision: inspected.revision, candidateRevision: preview.candidateRevision }
+  const reviewed = {
+    file: mdxFile,
+    edit,
+    expectedRevision: inspected.revision,
+    candidateRevision: preview.candidateRevision,
+  }
   const applyMdx = () => docs(app, "mdx-apply", JSON.stringify(reviewed), "--no-project-code")
   assert.equal(applyMdx().status, "applied")
-  assert.equal(await readFile(join(app, mdxFile), "utf8"), originalMdx.replace("Maintenance window", "Scheduled maintenance"))
+  assert.equal(
+    await readFile(join(app, mdxFile), "utf8"),
+    originalMdx.replace("Maintenance window", "Scheduled maintenance"),
+  )
   assert.equal(applyMdx().status, "already_current")
   const maintenance = { scope: "guide", id: "maintenance" }
   const publishedBeforeEdit = docs(app, "read", JSON.stringify(maintenance))
@@ -266,13 +529,21 @@ try {
   const rebuilt = docs(app, "build")
   assert.notEqual(rebuilt.buildRevision, mdxBaseline.buildRevision)
   const published = docs(app, "verify")
-  const updatedManifest: Manifest = JSON.parse(await readFile(join(output, "manifest.json"), "utf8"))
-  const edited = updatedManifest.documents.find(doc => doc.identity.scope === maintenance.scope && doc.identity.id === maintenance.id)!
-  assert.match(await readFile(join(output, edited.route, "index.html"), "utf8"), /Scheduled maintenance/)
+  const updatedManifest: Manifest = JSON.parse(
+    await readFile(join(output, "manifest.json"), "utf8"),
+  )
+  const edited = updatedManifest.documents.find(
+    (doc) => doc.identity.scope === maintenance.scope && doc.identity.id === maintenance.id,
+  )!
+  assert.match(
+    await readFile(join(output, edited.route, "index.html"), "utf8"),
+    /Scheduled maintenance/,
+  )
   const publishedMarkdown = await readFile(join(output, edited.markdown), "utf8")
   assert.match(publishedMarkdown, /Scheduled maintenance/)
   assert.doesNotMatch(publishedMarkdown, /Maintenance window/)
-  const pinnedUri = "docs://site/" + edited.markdown + "?inventoryRevision=" + published.inventoryRevision
+  const pinnedUri =
+    "docs://site/" + edited.markdown + "?inventoryRevision=" + published.inventoryRevision
 
   const readerOnly = join(scratch, "reader-only")
   await createProject(readerOnly)
@@ -280,8 +551,16 @@ try {
   install(readerOnly, ["reader"])
   const readerInstallMs = Math.round(performance.now() - readerInstallStart)
   const installed = JSON.parse(await readFile(join(readerOnly, "package-lock.json"), "utf8"))
-  assert.deepEqual(Object.keys(installed.packages).sort(), ["", "node_modules/@docs-sdk-dev/reader"])
-  run(process.execPath, ["--input-type=module", "-e", `
+  assert.deepEqual(Object.keys(installed.packages).sort(), [
+    "",
+    "node_modules/@docs-sdk-dev/reader",
+  ])
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { createHash } from "node:crypto"
     import { readFile } from "node:fs/promises"
@@ -319,23 +598,53 @@ try {
       ] }))
     assert.equal(view.content.blocks[0].value, result.markdown)
     assert.deepEqual(view.dependencies.map(dep => dep.entity), ["fragment:wrapper", "fragment:guide"])
-  `, output, published.inventoryRevision], readerOnly).trim().split("\n").forEach(line => console.log(line))
-  await writeFile(join(readerOnly, "entry.mjs"), 'export { openPinnedReader } from "@docs-sdk-dev/reader"')
-  run("bun", ["build", "--target=browser", "--minify", "entry.mjs", "--outfile=browser.js"], readerOnly)
+  `,
+      output,
+      published.inventoryRevision,
+    ],
+    readerOnly,
+  )
+    .trim()
+    .split("\n")
+    .forEach((line) => console.log(line))
+  await writeFile(
+    join(readerOnly, "entry.mjs"),
+    'export { openPinnedReader } from "@docs-sdk-dev/reader"',
+  )
+  run(
+    "bun",
+    ["build", "--target=browser", "--minify", "entry.mjs", "--outfile=browser.js"],
+    readerOnly,
+  )
   const readerBundle = await readFile(join(readerOnly, "browser.js"))
   assert.ok(gzipSync(readerBundle).length <= 8192, "pinned browser reader exceeds 8 KiB compressed")
-  console.log(JSON.stringify({ recipe: "standalone-install", transitivePackages: 0, installMs: readerInstallMs,
-    tarballBytes: (await stat(tarballs.get("reader")!)).size, browserBytes: readerBundle.length,
-    browserGzipBytes: gzipSync(readerBundle).length }))
+  console.log(
+    JSON.stringify({
+      recipe: "standalone-install",
+      transitivePackages: 0,
+      installMs: readerInstallMs,
+      tarballBytes: (await stat(tarballs.get("reader")!)).size,
+      browserBytes: readerBundle.length,
+      browserGzipBytes: gzipSync(readerBundle).length,
+    }),
+  )
   install(readerOnly, ["linker"])
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { resolveIntegration } from "@docs-sdk-dev/linker"
     const result = await resolveIntegration(process.cwd(), "integrate", { providers: ["absent-provider"] })
     assert.equal(result.status, "no-applicable-guide")
     assert.deepEqual(result.gaps, [{ package: "absent-provider", reason: "provider-missing" }])
     assert.throws(() => import.meta.resolve("@docs-sdk-dev/core"), { code: "ERR_MODULE_NOT_FOUND" })
-  `], readerOnly)
+  `,
+    ],
+    readerOnly,
+  )
   await createProject(headless)
   const coreInstallStart = performance.now()
   install(headless, ["reader", "core"])
@@ -353,24 +662,72 @@ try {
   assert.match(board[0].html, /Vérifiez le <strong>liquide de refroidissement<\/strong>/)
   assert.equal(board[0].markdown.trim(), "Vérifiez le **liquide de refroidissement**.")
   assert.deepEqual(board[0].losses, [])
-  run("bun", ["build", "--target=browser", "--minify", "handoff.mjs", "--outfile=handoff-bundle.js", "--metafile=handoff-build.json"], headless)
-  const handoffChunks: Record<string, Chunk> = JSON.parse(await readFile(join(headless, "handoff-build.json"), "utf8")).outputs
-  assert.ok(!Object.values(handoffChunks).some(chunk => Object.entries(chunk.inputs).some(([path, input]) =>
-    input.bytesInOutput > 0 && /node_modules\/(?:acorn(?:-jsx)?|remark-mdx|micromark-extension-mdx[^/]*)\//.test(path))),
-    "a Markdown-only consumer must not bundle the MDX parser")
+  run(
+    "bun",
+    [
+      "build",
+      "--target=browser",
+      "--minify",
+      "handoff.mjs",
+      "--outfile=handoff-bundle.js",
+      "--metafile=handoff-build.json",
+    ],
+    headless,
+  )
+  const handoffChunks: Record<string, Chunk> = JSON.parse(
+    await readFile(join(headless, "handoff-build.json"), "utf8"),
+  ).outputs
+  assert.ok(
+    !Object.values(handoffChunks).some((chunk) =>
+      Object.entries(chunk.inputs).some(
+        ([path, input]) =>
+          input.bytesInOutput > 0 &&
+          /node_modules\/(?:acorn(?:-jsx)?|remark-mdx|micromark-extension-mdx[^/]*)\//.test(path),
+      ),
+    ),
+    "a Markdown-only consumer must not bundle the MDX parser",
+  )
   const handoffBundle = await readFile(join(headless, "handoff-bundle.js"))
-  console.log(JSON.stringify({
-    recipe: "shift-handoff", sourceLines: handoff.trimEnd().split("\n").length, coreInstallMs, runMs: handoffRunMs,
-    coreTarballBytes: (await stat(tarballs.get("core")!)).size,
-    browserBundleBytes: handoffBundle.length, browserBundleGzipBytes: gzipSync(handoffBundle).length,
-  }))
-  await writeFile(join(headless, "theme.ts"), `import { resolveTheme } from "@docs-sdk-dev/core/theme"
-    export const accent: string = resolveTheme({ tokens: { colors: { accent: "#456" } } }).dark.colors.accent`)
-  await writeFile(join(headless, "tsconfig.theme.json"), JSON.stringify({
-    files: ["theme.ts"], compilerOptions: { strict: true, noEmit: true, module: "NodeNext", lib: ["ES2023"], types: [] },
-  }))
-  run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "-p", "tsconfig.theme.json"], headless)
-  run(process.execPath, ["--input-type=module", "-e", `
+  console.log(
+    JSON.stringify({
+      recipe: "shift-handoff",
+      sourceLines: handoff.trimEnd().split("\n").length,
+      coreInstallMs,
+      runMs: handoffRunMs,
+      coreTarballBytes: (await stat(tarballs.get("core")!)).size,
+      browserBundleBytes: handoffBundle.length,
+      browserBundleGzipBytes: gzipSync(handoffBundle).length,
+    }),
+  )
+  await writeFile(
+    join(headless, "theme.ts"),
+    `import { resolveTheme } from "@docs-sdk-dev/core/theme"
+    export const accent: string = resolveTheme({ tokens: { colors: { accent: "#456" } } }).dark.colors.accent`,
+  )
+  await writeFile(
+    join(headless, "tsconfig.theme.json"),
+    JSON.stringify({
+      files: ["theme.ts"],
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        module: "NodeNext",
+        lib: ["ES2023"],
+        types: [],
+      },
+    }),
+  )
+  run(
+    process.execPath,
+    [resolve("node_modules/typescript/bin/tsc"), "-p", "tsconfig.theme.json"],
+    headless,
+  )
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { parseContentMdx, projectContent } from "@docs-sdk-dev/core/content"
     import { resolveTheme } from "@docs-sdk-dev/core/theme"
@@ -380,32 +737,86 @@ try {
     assert.equal(mdx.losses[0].kind, "mdx-component")
     for (const id of ["solid-js", "@ui-sdk/core", "@docs-sdk-dev/solid", "@docs-sdk-dev/site", "@docs-sdk-dev/cli", "vite"])
       assert.throws(() => import.meta.resolve(id), { code: "ERR_MODULE_NOT_FOUND" })
-  `], headless)
-  await writeFile(join(headless, "native.mjs"), 'export { parseContentJson } from "@docs-sdk-dev/core/content-json"')
-  run("bun", ["build", "--target=browser", "--minify", "native.mjs", "--outfile=native-bundle.js", "--metafile=native-build.json"], headless)
+  `,
+    ],
+    headless,
+  )
+  await writeFile(
+    join(headless, "native.mjs"),
+    'export { parseContentJson } from "@docs-sdk-dev/core/content-json"',
+  )
+  run(
+    "bun",
+    [
+      "build",
+      "--target=browser",
+      "--minify",
+      "native.mjs",
+      "--outfile=native-bundle.js",
+      "--metafile=native-build.json",
+    ],
+    headless,
+  )
   const graph = JSON.parse(await readFile(join(headless, "native-build.json"), "utf8"))
-  assert.ok(Object.keys(graph.inputs).some(path => path.includes("jsonc-parser")))
-  assert.ok(!Object.keys(graph.inputs).some(path => /(?:^|\/)markdown\.js$|node_modules\/(?:unified|remark[^/]*)\//.test(path)),
-    "native JSON decoding must not load the Markdown compiler")
-  await writeFile(join(headless, "pinned.mjs"), 'export { openPinnedReader } from "@docs-sdk-dev/core/document-reader"')
-  run("bun", ["build", "--target=browser", "--minify", "--splitting", "pinned.mjs", "--outdir=pinned", "--metafile=pinned.json"], headless)
-  const chunks: Record<string, Chunk> = JSON.parse(await readFile(join(headless, "pinned.json"), "utf8")).outputs
+  assert.ok(Object.keys(graph.inputs).some((path) => path.includes("jsonc-parser")))
+  assert.ok(
+    !Object.keys(graph.inputs).some((path) =>
+      /(?:^|\/)markdown\.js$|node_modules\/(?:unified|remark[^/]*)\//.test(path),
+    ),
+    "native JSON decoding must not load the Markdown compiler",
+  )
+  await writeFile(
+    join(headless, "pinned.mjs"),
+    'export { openPinnedReader } from "@docs-sdk-dev/core/document-reader"',
+  )
+  run(
+    "bun",
+    [
+      "build",
+      "--target=browser",
+      "--minify",
+      "--splitting",
+      "pinned.mjs",
+      "--outdir=pinned",
+      "--metafile=pinned.json",
+    ],
+    headless,
+  )
+  const chunks: Record<string, Chunk> = JSON.parse(
+    await readFile(join(headless, "pinned.json"), "utf8"),
+  ).outputs
   const initialChunks = new Set<string>()
   function collectStatic(path: string) {
     if (initialChunks.has(path)) return
     initialChunks.add(path)
-    for (const edge of chunks[path]!.imports) if (edge.kind !== "dynamic-import") collectStatic(edge.path)
+    for (const edge of chunks[path]!.imports)
+      if (edge.kind !== "dynamic-import") collectStatic(edge.path)
   }
-  const entry = Object.keys(chunks).find(path => chunks[path]!.entryPoint === "pinned.mjs")
+  const entry = Object.keys(chunks).find((path) => chunks[path]!.entryPoint === "pinned.mjs")
   assert.ok(entry)
   collectStatic(entry)
-  const contributesParser = (chunk: Chunk) => Object.entries(chunk.inputs).some(([path, input]) =>
-    input.bytesInOutput > 0 && /(?:^|\/)(?:markdown-parser\.js$|(?:remark-parse|micromark|unified)\/)/.test(path))
-  assert.ok(![...initialChunks].some(path => contributesParser(chunks[path]!)), "ordinary document reads must not eagerly load the heading parser")
-  assert.ok(Object.values(chunks).some(contributesParser), "heading reads retain the Markdown parser")
+  const contributesParser = (chunk: Chunk) =>
+    Object.entries(chunk.inputs).some(
+      ([path, input]) =>
+        input.bytesInOutput > 0 &&
+        /(?:^|\/)(?:markdown-parser\.js$|(?:remark-parse|micromark|unified)\/)/.test(path),
+    )
+  assert.ok(
+    ![...initialChunks].some((path) => contributesParser(chunks[path]!)),
+    "ordinary document reads must not eagerly load the heading parser",
+  )
+  assert.ok(
+    Object.values(chunks).some(contributesParser),
+    "heading reads retain the Markdown parser",
+  )
   const artifactRoot = join(headless, "dist/site")
   await cp(await realpath(output), artifactRoot, { recursive: true })
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
     import { verifyStoreCapabilities } from "@docs-sdk-dev/core/testing"
@@ -451,11 +862,22 @@ try {
     const prop = await semantic.resolve(props[0].target, ${JSON.stringify(disclosure)}.dimensions ?? {})
     assert.equal(prop.status, "exact")
     assert.equal(prop.value.provenance[0].source, "site/disclosure.tsx")
-  `], headless)
+  `,
+    ],
+    headless,
+  )
   install(headless, ["typescript", "openapi"])
-  await cp(join(checkout, "apps/playground/content/api/components.openapi.json"), join(headless, "components.openapi.json"))
+  await cp(
+    join(checkout, "apps/playground/content/api/components.openapi.json"),
+    join(headless, "components.openapi.json"),
+  )
   await cp(join(checkout, "apps/playground/site/disclosure.tsx"), join(headless, "disclosure.tsx"))
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
     import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
@@ -485,28 +907,86 @@ try {
       schemas: { Standalone: { properties: { name: { type: "string" } } } } } }), revision: "catalog-1" }), "catalog.json")
     assert.deepEqual(openApiEntities(catalog, { scope: "types" }).map(entity => entity.id),
       ["schema:types/Standalone", "field:types/Standalone#name"])
-  `], headless)
+  `,
+    ],
+    headless,
+  )
   install(headless, ["cli"])
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     assert.throws(() => import.meta.resolve("@docs-sdk-dev/solid"), { code: "ERR_MODULE_NOT_FOUND" })
     assert.throws(() => import.meta.resolve("vite"), { code: "ERR_MODULE_NOT_FOUND" })
-  `], headless)
-  const guide = docs(headless, "read", JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }))
+  `,
+    ],
+    headless,
+  )
+  const guide = docs(
+    headless,
+    "read",
+    JSON.stringify({ scope: "guide", id: "deploy", dimensions: {} }),
+  )
   assert.match(guide.markdown, /Serve the generated static files/)
   const shipped = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/llms.txt"), "utf8")
   // The installed package carries the guides and the skill for its own version.
-  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/)
-  const manual = docs(headless, "context", "--package", "@docs-sdk-dev/cli", "--export", "installation", "--from", ".")
+  assert.match(
+    await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
+    /^# Docs SDK guides/,
+  )
+  const manual = docs(
+    headless,
+    "context",
+    "--package",
+    "@docs-sdk-dev/cli",
+    "--export",
+    "installation",
+    "--from",
+    ".",
+  )
   assert.equal(manual.status, "exact")
-  assert.equal(manual.software.version, JSON.parse(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/package.json"), "utf8")).version)
+  assert.equal(
+    manual.software.version,
+    JSON.parse(
+      await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/package.json"), "utf8"),
+    ).version,
+  )
   assert.match(manual.value.markdown, /npm create docs-sdk/)
   const referenceDir = join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/references")
-  assert.ok((await readdir(referenceDir)).some(file => file.endsWith(".md")))
-  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"), "utf8"), /^# Installation/)
-  assert.match(await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"), "utf8"), /^---\nname: docs-sdk/)
-  for (const framework of ["fumadocs", "mintlify", "docusaurus", "starlight", "vitepress", "nextra"]) {
-    const skill = await readFile(join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk-migrate-" + framework, "SKILL.md"), "utf8")
+  assert.ok((await readdir(referenceDir)).some((file) => file.endsWith(".md")))
+  assert.match(
+    await readFile(
+      join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"),
+      "utf8",
+    ),
+    /^# Installation/,
+  )
+  assert.match(
+    await readFile(
+      join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"),
+      "utf8",
+    ),
+    /^---\nname: docs-sdk/,
+  )
+  for (const framework of [
+    "fumadocs",
+    "mintlify",
+    "docusaurus",
+    "starlight",
+    "vitepress",
+    "nextra",
+  ]) {
+    const skill = await readFile(
+      join(
+        headless,
+        "node_modules/@docs-sdk-dev/cli/skills/docs-sdk-migrate-" + framework,
+        "SKILL.md",
+      ),
+      "utf8",
+    )
     const command = skill.match(/^docs (migrate .*?) --preview > migration-plan\.json$/m)?.[1]
     assert.ok(command, framework)
     const args = command.split(" ")
@@ -516,12 +996,20 @@ try {
     const directory = join(project, args[2]!)
     if (framework === "fumadocs") {
       await mkdir(directory, { recursive: true })
-      await writeFile(join(directory, "guide.mdx"), "# Portable guide\n\n## Install\n\nRead the guide.\n")
+      await writeFile(
+        join(directory, "guide.mdx"),
+        "# Portable guide\n\n## Install\n\nRead the guide.\n",
+      )
     } else {
       const fixture = join(checkout, "tests/fixtures/framework-migrations", framework, "project")
-      await cp(fixture, framework === "mintlify" || framework === "vitepress" ? directory : project, { recursive: true })
+      await cp(
+        fixture,
+        framework === "mintlify" || framework === "vitepress" ? directory : project,
+        { recursive: true },
+      )
       for (const path of await readdir(project, { recursive: true })) {
-        if (path.endsWith(".fixture")) await rename(join(project, path), join(project, path.slice(0, -8)))
+        if (path.endsWith(".fixture"))
+          await rename(join(project, path), join(project, path.slice(0, -8)))
       }
     }
     const executable = join(headless, "node_modules/.bin/docs")
@@ -529,56 +1017,143 @@ try {
     assert.ok(plan.summary.ready > 0, framework)
     run(executable, [...args, "--write", "--expected-plan", plan.planRevision], project)
     for (const file of plan.files) {
-      assert.equal(await readFile(join(project, plan.target, file.path), "utf8"), file.text, file.path)
+      assert.equal(
+        await readFile(join(project, plan.target, file.path), "utf8"),
+        file.text,
+        file.path,
+      )
     }
   }
-  assert.equal(run(join(headless, "node_modules/.bin/docs"), ["guide"], headless), shipped, "docs guide prints the shipped llms.txt")
+  assert.equal(
+    run(join(headless, "node_modules/.bin/docs"), ["guide"], headless),
+    shipped,
+    "docs guide prints the shipped llms.txt",
+  )
   assert.match(shipped, /docs context/)
   // Without the Web adapter, building says what to install instead of failing on a missing module.
   await mkdir(join(headless, "content"), { recursive: true })
-  await writeFile(join(headless, "content/project.ts"), "export const collections = () => ({})\n"
-    + "export const pages = [{ scope: \"guide\", id: \"start\", title: \"Start\", file: \"content/start.md\" }]\n")
+  await writeFile(
+    join(headless, "content/project.ts"),
+    "export const collections = () => ({})\n" +
+      'export const pages = [{ scope: "guide", id: "start", title: "Start", file: "content/start.md" }]\n',
+  )
   await writeFile(join(headless, "content/start.md"), "Start here.\n")
-  const unbuildable = spawnSync(join(headless, "node_modules/.bin/docs"), ["build"], { cwd: headless, encoding: "utf8" })
+  const unbuildable = spawnSync(join(headless, "node_modules/.bin/docs"), ["build"], {
+    cwd: headless,
+    encoding: "utf8",
+  })
   assert.equal(unbuildable.status, 1, unbuildable.stdout)
-  assert.deepEqual(JSON.parse(unbuildable.stderr).diagnostics.map((item: { code: string; message: string }) => [item.code, item.message]),
-    [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output."]])
-  const contracts = docs(headless, "operations") as { id: string; effect: string; reads: string[] }[]
-  assert.ok(contracts.some(operation => operation.id === "docs.read" && operation.effect === "read"))
-  assert.deepEqual(contracts.find(operation => operation.id === "docs.read")?.reads, ["output"])
-  assert.deepEqual(contracts.find(operation => operation.id === "docs.eval")?.reads, ["sources", "output", "host-state"])
-  const response = docs(headless, "op", "docs.read", JSON.stringify({ identity: { scope: "guide", id: "deploy" } }), "--allow", "read")
+  assert.deepEqual(
+    JSON.parse(unbuildable.stderr).diagnostics.map((item: { code: string; message: string }) => [
+      item.code,
+      item.message,
+    ]),
+    [["DOCS_WEB_ADAPTER_MISSING", "Install @docs-sdk-dev/site to build or validate Web output."]],
+  )
+  const contracts = docs(headless, "operations") as {
+    id: string
+    effect: string
+    reads: string[]
+  }[]
+  assert.ok(
+    contracts.some((operation) => operation.id === "docs.read" && operation.effect === "read"),
+  )
+  assert.deepEqual(contracts.find((operation) => operation.id === "docs.read")?.reads, ["output"])
+  assert.deepEqual(contracts.find((operation) => operation.id === "docs.eval")?.reads, [
+    "sources",
+    "output",
+    "host-state",
+  ])
+  const response = docs(
+    headless,
+    "op",
+    "docs.read",
+    JSON.stringify({ identity: { scope: "guide", id: "deploy" } }),
+    "--allow",
+    "read",
+  )
   assert.deepEqual([response.status, response.effect], ["ok", "read"])
   assert.match(response.result.markdown, /Serve the generated static files/)
-  const session = [
-    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "pack", version: "0" } } },
-    { jsonrpc: "2.0", method: "notifications/initialized" },
-    { jsonrpc: "2.0", id: 2, method: "tools/list" },
-    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "docs_read", arguments: { identity: { scope: "guide", id: "deploy" } } } },
-    { jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: pinnedUri } },
-  ].map(message => JSON.stringify(message)).join("\n") + "\n"
-  const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp", "--advanced"], { cwd: headless, input: session, encoding: "utf8" })
+  const session =
+    [
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "pack", version: "0" },
+        },
+      },
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { jsonrpc: "2.0", id: 2, method: "tools/list" },
+      {
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "docs_read", arguments: { identity: { scope: "guide", id: "deploy" } } },
+      },
+      { jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: pinnedUri } },
+    ]
+      .map((message) => JSON.stringify(message))
+      .join("\n") + "\n"
+  const served = spawnSync(join(headless, "node_modules/.bin/docs"), ["mcp", "--advanced"], {
+    cwd: headless,
+    input: session,
+    encoding: "utf8",
+  })
   assert.equal(served.status, 0, served.stderr)
-  const replies = served.stdout.trim().split("\n").map(line => JSON.parse(line))
-  assert.deepEqual(replies.map(reply => reply.id).sort(), [1, 2, 3, 4], "one reply per request, none for the notification")
-  const byId = new Map(replies.map(reply => [reply.id, reply.result]))
+  const replies = served.stdout
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line))
+  assert.deepEqual(
+    replies.map((reply) => reply.id).sort(),
+    [1, 2, 3, 4],
+    "one reply per request, none for the notification",
+  )
+  const byId = new Map(replies.map((reply) => [reply.id, reply.result]))
   assert.equal(byId.get(1).protocolVersion, "2025-06-18")
-  assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
+  assert.ok(
+    byId
+      .get(2)
+      .tools.every(
+        (tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint,
+      ),
+  )
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
-  assert.deepEqual(byId.get(4).contents, [{ uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown }])
+  assert.deepEqual(byId.get(4).contents, [
+    { uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown },
+  ])
   const semanticOnly = join(headless, "semantic-author")
   await mkdir(join(semanticOnly, "content/pages/guide"), { recursive: true })
-  await writeFile(join(semanticOnly, "package.json"), '{"name":"semantic-author","version":"1.0.0","type":"module"}')
-  await writeFile(join(semanticOnly, "docs.config.ts"),
-    'export default { module: { exports: { setup: { scope: "guide", id: "installation" } } } }')
+  await writeFile(
+    join(semanticOnly, "package.json"),
+    '{"name":"semantic-author","version":"1.0.0","type":"module"}',
+  )
+  await writeFile(
+    join(semanticOnly, "docs.config.ts"),
+    'export default { module: { exports: { setup: { scope: "guide", id: "installation" } } } }',
+  )
   const semanticFile = join(semanticOnly, "content/pages/guide/installation.ts")
-  await writeFile(semanticFile, `
+  await writeFile(
+    semanticFile,
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export default content.group([content.heading("Configure the service"), content.paragraph("Headless TypeScript publication.")])
-  `)
-  const moduleRelease = JSON.parse(run(join(headless, "node_modules/.bin/docs"), ["module", "publish"], semanticOnly))
+  `,
+  )
+  const moduleRelease = JSON.parse(
+    run(join(headless, "node_modules/.bin/docs"), ["module", "publish"], semanticOnly),
+  )
   await writeFile(semanticFile, 'throw new Error("A Reader must not execute this file")')
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { createHash } from "node:crypto"
     import { readFile } from "node:fs/promises"
@@ -591,7 +1166,10 @@ try {
     assert.match((await reader.reader.read({ scope: "guide", id: "installation" })).markdown, /Headless TypeScript publication/)
     for (const name of ["solid-js", "react", "next", "vite"])
       assert.throws(() => import.meta.resolve(name), {code: "ERR_MODULE_NOT_FOUND"})
-  `], semanticOnly)
+  `,
+    ],
+    semanticOnly,
+  )
   // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
   // installs the packed Docs SDK packages and builds.
   const creating = join(scratch, "creating")
@@ -599,21 +1177,50 @@ try {
   await createProject(creating)
   run("npm", ["install", "--no-audit", "--no-fund", join(scratch, creator!.filename)], creating)
   const created = join(scratch, "created-docs")
-  assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
-  const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
-  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/core", "@docs-sdk-dev/site",
-    "@docs-sdk-dev/solid", "@solidjs/web", "solid-js"])
+  assert.match(
+    run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch),
+    /npx docs dev/,
+  )
+  const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>
+  }
+  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), [
+    "@docs-sdk-dev/cli",
+    "@docs-sdk-dev/core",
+    "@docs-sdk-dev/site",
+    "@docs-sdk-dev/solid",
+    "@solidjs/web",
+    "solid-js",
+  ])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
-  await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage,
-    dependencies: Object.fromEntries(Object.entries(createdPackage.dependencies).map(([name, version]) =>
-      [name, name.startsWith("@docs-sdk-dev/") ? "file:" + tarballs.get(name.split("/")[1]!) : version])),
-    overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
-      ...Object.fromEntries([...tarballs].filter(([name]) => !Object.hasOwn(createdPackage.dependencies, "@docs-sdk-dev/" + name))
-        .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) },
-  }))
+  await writeFile(
+    join(created, "package.json"),
+    JSON.stringify({
+      ...createdPackage,
+      dependencies: Object.fromEntries(
+        Object.entries(createdPackage.dependencies).map(([name, version]) => [
+          name,
+          name.startsWith("@docs-sdk-dev/") ? "file:" + tarballs.get(name.split("/")[1]!) : version,
+        ]),
+      ),
+      overrides: {
+        "create-docs-sdk": "file:" + join(scratch, creator!.filename),
+        ...Object.fromEntries(
+          [...tarballs]
+            .filter(
+              ([name]) => !Object.hasOwn(createdPackage.dependencies, "@docs-sdk-dev/" + name),
+            )
+            .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
+        ),
+      },
+    }),
+  )
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   const installedMs = Math.round(performance.now() - started)
-  const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], { cwd: created, stdio: ["ignore", "ignore", "pipe"] })
+  const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], {
+    cwd: created,
+    stdio: ["ignore", "ignore", "pipe"],
+  })
   const closed = once(dev, "close")
   const timer = setTimeout(() => dev.kill(), 90_000)
   try {
@@ -628,13 +1235,24 @@ try {
       break
     }
     assert.ok(served, "installed docs dev serves the scaffold")
-    console.log(JSON.stringify({ recipe: "scaffold-to-first-page", installedMs, firstPageMs: Math.round(performance.now() - started) }))
+    console.log(
+      JSON.stringify({
+        recipe: "scaffold-to-first-page",
+        installedMs,
+        firstPageMs: Math.round(performance.now() - started),
+      }),
+    )
   } finally {
     clearTimeout(timer)
     dev.kill()
     await closed
   }
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     import { createHash } from "node:crypto"
     import { resolve, relative } from "node:path"
@@ -650,7 +1268,10 @@ try {
     assert.match(fact.data.declaration, /defineConfig.*DocsConfigFactory/)
     assert.deepEqual([...new Set(fact.provenance.map(item => item.source))].sort(),
       ["node_modules/@docs-sdk-dev/node/dist/config.d.ts", "node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
-  `], created)
+  `,
+    ],
+    created,
+  )
   const { valid, documents, snapshotRevision } = docs(created, "validate")
   assert.equal(valid, true)
   assert.equal(documents, 2)
@@ -661,7 +1282,9 @@ try {
   assert.equal(built.snapshotRevision, snapshotRevision)
   const cacheBuild = () => {
     const result = spawnSync(join(created, "node_modules/.bin/docs"), ["build"], {
-      cwd: created, env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: "on", DOCS_SDK_INDEX_CACHE: "on" }, encoding: "utf8",
+      cwd: created,
+      env: { ...process.env, DOCS_SDK_PROJECTION_CACHE: "on", DOCS_SDK_INDEX_CACHE: "on" },
+      encoding: "utf8",
     })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
@@ -673,9 +1296,15 @@ try {
   const cached = cacheBuild()
   assert.deepEqual(cached.projectionCache, { hits: 2, misses: 0 })
   assert.deepEqual(cached.searchTextCache, { hits: coldCache.searchTextCache.misses, misses: 0 })
-  assert.deepEqual(cached.semanticShardCache, { hits: coldCache.semanticShardCache.misses, misses: 0 })
+  assert.deepEqual(cached.semanticShardCache, {
+    hits: coldCache.semanticShardCache.misses,
+    misses: 0,
+  })
   assert.equal(cached.inventoryRevision, built.inventoryRevision)
-  assert.match(await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"), /<h1>Writing pages<\/h1>/)
+  assert.match(
+    await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8"),
+    /<h1>Writing pages<\/h1>/,
+  )
   // A static origin receives only the publication, in a sibling with no project, install or SDK server.
   const deployment = join(scratch, "static-deployment")
   await cp(await realpath(join(created, "dist/site")), deployment, { recursive: true })
@@ -683,10 +1312,20 @@ try {
     const { pathname } = new URL(request.url!, "http://localhost")
     const path = join(deployment, pathname, pathname.endsWith("/") ? "index.html" : "")
     const bytes = await readFile(path).catch(() => undefined)
-    if (!bytes) { response.writeHead(404).end(); return }
-    const types: Record<string, string> = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
-      ".json": "application/json", ".md": "text/markdown" }
-    response.writeHead(200, { "Content-Type": types[extname(path)] ?? "application/octet-stream" }).end(bytes)
+    if (!bytes) {
+      response.writeHead(404).end()
+      return
+    }
+    const types: Record<string, string> = {
+      ".html": "text/html",
+      ".css": "text/css",
+      ".js": "text/javascript",
+      ".json": "application/json",
+      ".md": "text/markdown",
+    }
+    response
+      .writeHead(200, { "Content-Type": types[extname(path)] ?? "application/octet-stream" })
+      .end(bytes)
   })
   staticServer.listen(0, "127.0.0.1")
   await once(staticServer, "listening")
@@ -701,31 +1340,54 @@ try {
     }
     const html = await (await get("/guide/writing/")).text()
     assert.match(html, /<h1>Writing pages<\/h1>/)
-    const assets = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(match => match[1]!)
-    assert.ok(assets.some(path => path.endsWith(".css")) && assets.some(path => path.endsWith(".js")))
+    const assets = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map(
+      (match) => match[1]!,
+    )
+    assert.ok(
+      assets.some((path) => path.endsWith(".css")) && assets.some((path) => path.endsWith(".js")),
+    )
     for (const path of new Set(assets)) {
       const asset = await get(path)
-      assert.equal(asset.headers.get("Content-Type"), path.endsWith(".css") ? "text/css" : "text/javascript")
+      assert.equal(
+        asset.headers.get("Content-Type"),
+        path.endsWith(".css") ? "text/css" : "text/javascript",
+      )
       assert.ok((await asset.arrayBuffer()).byteLength > 0)
     }
     const { openPinnedReader } = await import("@docs-sdk-dev/reader")
     const deployed = await openPinnedReader(built.inventoryRevision, {
-      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
-      readBytes: async path => new Uint8Array(await (await get(path)).arrayBuffer()),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+      readBytes: async (path) => new Uint8Array(await (await get(path)).arrayBuffer()),
     })
     const writing = await deployed.reader.read({ scope: "guide", id: "writing" })
     assert.match(writing!.markdown, /Writing pages/)
     assert.equal((await fetch(origin + "/docs.config.ts")).status, 404)
-    console.log(JSON.stringify({ recipe: "standalone-static-deployment", documents: deployed.manifest.documents.length,
-      assets: new Set(assets).size, revision: built.inventoryRevision }))
-  } finally { staticServer.closeAllConnections(); await new Promise<void>(done => staticServer.close(() => done())) }
+    console.log(
+      JSON.stringify({
+        recipe: "standalone-static-deployment",
+        documents: deployed.manifest.documents.length,
+        assets: new Set(assets).size,
+        revision: built.inventoryRevision,
+      }),
+    )
+  } finally {
+    staticServer.closeAllConnections()
+    await new Promise<void>((done) => staticServer.close(() => done()))
+  }
   const ssr = docs(created, "build", "--ssr")
   const serverRoot = join(scratch, "ssr-deployment")
-  await cp(await realpath(join(created, ssr.directory)), join(serverRoot, "dist/site"), { recursive: true })
-  await cp(join(created, ssr.serverDirectory), join(serverRoot, ssr.serverDirectory), { recursive: true })
+  await cp(await realpath(join(created, ssr.directory)), join(serverRoot, "dist/site"), {
+    recursive: true,
+  })
+  await cp(join(created, ssr.serverDirectory), join(serverRoot, ssr.serverDirectory), {
+    recursive: true,
+  })
   await rm(join(serverRoot, "dist/site/guide/writing/index.html"))
-  const serving = spawn(join(created, "node_modules/.bin/docs"), ["start", "--root", serverRoot, "--host", "127.0.0.1", "--port", "0"],
-    { cwd: serverRoot, stdio: ["ignore", "ignore", "pipe"] })
+  const serving = spawn(
+    join(created, "node_modules/.bin/docs"),
+    ["start", "--root", serverRoot, "--host", "127.0.0.1", "--port", "0"],
+    { cwd: serverRoot, stdio: ["ignore", "ignore", "pipe"] },
+  )
   const stopped = once(serving, "close")
   const startTimeout = setTimeout(() => serving.kill(), 30_000)
   try {
@@ -739,42 +1401,81 @@ try {
       ready = true
       break
     }
-    assert.ok(ready, "packed Site serves a relocated SSR deployment without project sources or prerendered page HTML")
-    console.log(JSON.stringify({ recipe: "standalone-ssr-deployment", revision: ssr.buildRevision }))
-  } finally { clearTimeout(startTimeout); serving.kill(); await stopped }
+    assert.ok(
+      ready,
+      "packed Site serves a relocated SSR deployment without project sources or prerendered page HTML",
+    )
+    console.log(
+      JSON.stringify({ recipe: "standalone-ssr-deployment", revision: ssr.buildRevision }),
+    )
+  } finally {
+    clearTimeout(startTimeout)
+    serving.kill()
+    await stopped
+  }
   const markdownOnly = join(scratch, "markdown-only")
   await cp(join(created, "content"), join(markdownOnly, "content"), { recursive: true })
   const canonicalCommand = join(created, "node_modules/.bin/docs")
   const initialized = join(scratch, "initialized-with-docs")
   const fresh = JSON.parse(run(canonicalCommand, ["init", initialized], created))
-  assert.ok(fresh.files.includes("content/pages/guide/welcome.md") || fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/pages/")))
-  assert.equal(JSON.parse(await readFile(join(initialized, "package.json"), "utf8")).scripts.dev, "docs dev")
+  assert.ok(
+    fresh.files.includes("content/pages/guide/welcome.md") ||
+      fresh.files.some((file: string) => file.endsWith(".md") && file.startsWith("content/pages/")),
+  )
+  assert.equal(
+    JSON.parse(await readFile(join(initialized, "package.json"), "utf8")).scripts.dev,
+    "docs dev",
+  )
   const siteCommand = join(created, "node_modules/.bin/docs-site")
   const plain = JSON.parse(run(siteCommand, ["build", "--root", markdownOnly], created))
   assert.equal(plain.documents, 2)
-  assert.match(await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"), /Introduction · Documentation/)
-  assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
+  assert.match(
+    await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"),
+    /Introduction · Documentation/,
+  )
+  assert.match(
+    await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"),
+    /^# Docs SDK guides/,
+    "AGENTS.md's paths exist",
+  )
 
   const authored = join(created, "content/pages/guide")
   await mkdir(join(authored, "_components"))
-  await writeFile(join(authored, "_components/unused.ts"), 'throw new Error("An undiscovered helper ran"); export default 1')
-  await writeFile(join(authored, "structured.doc.json"), JSON.stringify({
-    kind: "document", schemaVersion: 2, title: "Structured document",
-    blocks: [{ blockId: "example", type: "markdown", value: "Authored in JSON." }],
-  }))
-  await writeFile(join(authored, "supported.mdx"), '# Supported MDX\n\n<Callout type="warn">\n\nAuthored in MDX.\n\n</Callout>\n')
-  await writeFile(join(authored, "semantic.ts"), `
+  await writeFile(
+    join(authored, "_components/unused.ts"),
+    'throw new Error("An undiscovered helper ran"); export default 1',
+  )
+  await writeFile(
+    join(authored, "structured.doc.json"),
+    JSON.stringify({
+      kind: "document",
+      schemaVersion: 2,
+      title: "Structured document",
+      blocks: [{ blockId: "example", type: "markdown", value: "Authored in JSON." }],
+    }),
+  )
+  await writeFile(
+    join(authored, "supported.mdx"),
+    '# Supported MDX\n\n<Callout type="warn">\n\nAuthored in MDX.\n\n</Callout>\n',
+  )
+  await writeFile(
+    join(authored, "semantic.ts"),
+    `
     import { content } from "@docs-sdk-dev/core/content"
     export const meta = { title: "Semantic TypeScript" }
     export default content.group([content.heading("Installation"), content.paragraph("Installed semantic authoring.")])
-  `)
-  await writeFile(join(authored, "native.tsx"), `
+  `,
+  )
+  await writeFile(
+    join(authored, "native.tsx"),
+    `
     import { content } from "@docs-sdk-dev/core/content"
     import { Content } from "@docs-sdk-dev/solid"
     export const meta = { title: "Native Site authoring", description: "A packed Solid consumer." }
     export const body = content.group([content.heading("Installation"), content.paragraph("Installed native authoring.")])
     export default function Page() { return <section data-installed-native><Content content={body} /></section> }
-  `)
+  `,
+  )
   const universal = docs(created, "build")
   assert.equal(universal.documents, 6)
   const universalPath = join(created, "dist/site")
@@ -783,20 +1484,35 @@ try {
   assert.match(universalHtml, /id="installation"/)
   assert.match(universalHtml, /Installed native authoring/)
   assert.match(universalHtml, /A packed Solid consumer/)
-  for (const [id, expected] of [["native", /Installed native authoring/], ["semantic", /Installed semantic authoring/]] as const) {
+  for (const [id, expected] of [
+    ["native", /Installed native authoring/],
+    ["semantic", /Installed semantic authoring/],
+  ] as const) {
     const document = docs(created, "read", JSON.stringify({ scope: "guide", id }))
     assert.match(document.markdown, expected)
   }
-  run(process.execPath, ["--input-type=module", "-e", `
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
     import assert from "node:assert/strict"
     for (const name of ["react", "react-dom", "next", "@docs-sdk-dev/react", "@docs-sdk-dev/next"]) {
       assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
     }
-  `], created)
+  `,
+    ],
+    created,
+  )
   run("npm", ["run", "typecheck"], created)
-  console.log("Built and typechecked all five authoring formats in the installed default Site without React or Next.js.")
+  console.log(
+    "Built and typechecked all five authoring formats in the installed default Site without React or Next.js.",
+  )
 
-  console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
+  console.log(
+    "Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.",
+  )
 } finally {
   await rm(scratch, { recursive: true, force: true })
 }

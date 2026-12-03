@@ -9,10 +9,556 @@ Import from `@docs-sdk-dev/reader/node`.
 Resolve documentation relative to an importing module, including nested installs.
 
 ```typescript
-type OpenPackageDocsResult = ReturnType<typeof import("@docs-sdk-dev/reader/node").openPackageDocs>
+/** Resolve documentation relative to an importing module, including nested installs. */
 export declare function openPackageDocs(name: string, { from, ...options }: DiscoveryOptions & {
     from: URL | string;
-}): OpenPackageDocsResult
+}): Promise<{
+    status: "version-conflict";
+    software: {
+        name: string;
+        version: string;
+    };
+    documented: {
+        name: string;
+        version: string;
+    };
+} | {
+    status: "package-missing";
+    package: string;
+    software?: undefined;
+    base?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "declaration-missing";
+    software: {
+        name: string;
+        version: string;
+    };
+    package?: undefined;
+    base?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "remote-denied";
+    software: {
+        name: string;
+        version: string;
+    };
+    base: string;
+    package?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "sidecar-missing";
+    software: {
+        name: string;
+        version: string;
+    };
+    package?: undefined;
+    base?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "publication-missing";
+    software: {
+        name: string;
+        version: string;
+    };
+    inventoryRevision: string;
+    package?: undefined;
+    base?: undefined;
+} | {
+    status: "opened";
+    docs: {
+        directory: string;
+        evidenceFor(name: string, dimensions?: Record<string, string>): Promise<({
+            status: "not-found";
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | ({
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | ({
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | {
+            inventoryRevision: string;
+            contentSha256: string;
+            provenance: import("./model.js").Provenance[];
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            status: "published-content";
+            entity: string;
+            identity: import("./model.js").Identity & {
+                dimensions: Record<string, string>;
+            };
+            mode: "template" | "markdown" | "replacement";
+        } | {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            findings?: import("./evidence.js").FactFinding[] | undefined;
+            status: "exact";
+            entity: string;
+            variant: string;
+            revision: string;
+            sources: {
+                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                git?: {
+                    source: string;
+                    commit: string;
+                    path: string;
+                    ownership: "upstream";
+                };
+                source: string;
+                revision?: string;
+                symbol?: string;
+                layer?: "template" | "collection" | "entry";
+                position?: "before" | "body" | "after";
+                range?: {
+                    start: number;
+                    end: number;
+                };
+                extractor?: {
+                    name: string;
+                    version: string;
+                };
+                evidence?: import("./semantic.js").Evidence;
+            }[];
+            checks: import("./evidence.js").FactCheckReceipt[];
+        }>;
+        exportContexts(name: string): Promise<import("./semantic.js").Context[]>;
+        consumersOf(name: string, dimensions?: Record<string, string>): Promise<{
+            entity: string;
+            relation: import("./semantic.js").RelationType;
+            provenance: import("./model.js").Provenance[];
+            expectedRevision: string | undefined;
+        }[]>;
+        readExport(name: string, dimensions?: Record<string, string>): Promise<{
+            status: "not-found";
+        } | {
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
+        } | {
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } | {
+            status: "not-found";
+            export: string;
+        } | {
+            adaptation?: {
+                provider: string;
+                source: {
+                    path: string;
+                    sha256: string;
+                    kind: "markdown" | "declaration";
+                };
+            } | undefined;
+            status: "exact";
+            kind: "entity";
+            software: {
+                name: string;
+                version: string;
+            };
+            inventoryRevision: string;
+            export: string;
+            entity: string;
+            value: import("./semantic.js").EntityVariant<unknown>;
+        } | {
+            route: string;
+            losses: (import("./model.js").ProjectionLoss & {
+                section: string;
+            })[];
+            contentSha256: string;
+            identity: import("./model.js").Identity & {
+                dimensions: Record<string, string>;
+            };
+            value: {
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            } | {
+                markdown: string;
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            } | {
+                heading: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                };
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            };
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            entity: string;
+            adaptation?: {
+                provider: string;
+                source: {
+                    path: string;
+                    sha256: string;
+                    kind: "markdown" | "declaration";
+                };
+            } | undefined;
+            status: "exact";
+            kind: "markdown";
+            software: {
+                name: string;
+                version: string;
+            };
+            inventoryRevision: string;
+            export: string;
+        }>;
+        adaptation?: {
+            provider: string;
+            sources: Record<string, {
+                path: string;
+                sha256: string;
+                kind: "markdown" | "declaration";
+            }>;
+        } | undefined;
+        status: "opened";
+        software: {
+            name: string;
+            version: string;
+        };
+        inventoryRevision: string;
+        exports: Record<string, import("./module.js").DocumentExport>;
+        imports: Record<string, import("./module.js").ModuleImport> | undefined;
+        documented?: undefined;
+        package?: undefined;
+        base?: undefined;
+    };
+}>;
 ```
 
 ### findInstalledPackage
@@ -31,6 +577,552 @@ export declare function findInstalledPackage(fromDirectory: string, name: string
 A single operation sees each installed package declaration and opened publication exactly once.
 
 ```typescript
-type CreateDocumentationResolverResult = ReturnType<typeof import("@docs-sdk-dev/reader/node").createDocumentationResolver>
-export declare function createDocumentationResolver(fromDirectory: string, options?: DiscoveryOptions): CreateDocumentationResolverResult
+/** A single operation sees each installed package declaration and opened publication exactly once. */
+export declare function createDocumentationResolver(fromDirectory: string, options?: DiscoveryOptions): {
+    find: (name: string) => Promise<Location | undefined>;
+    open(name: string): Promise<{
+        status: "version-conflict";
+        software: {
+            name: string;
+            version: string;
+        };
+        documented: {
+            name: string;
+            version: string;
+        };
+    } | {
+        status: "package-missing";
+        package: string;
+        software?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "declaration-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        package?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "remote-denied";
+        software: {
+            name: string;
+            version: string;
+        };
+        base: string;
+        package?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "sidecar-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        package?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "publication-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        inventoryRevision: string;
+        package?: undefined;
+        base?: undefined;
+    } | {
+        directory: string;
+        evidenceFor(name: string, dimensions?: Record<string, string>): Promise<({
+            status: "not-found";
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | ({
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | ({
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }) | {
+            inventoryRevision: string;
+            contentSha256: string;
+            provenance: import("./model.js").Provenance[];
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            status: "published-content";
+            entity: string;
+            identity: import("./model.js").Identity & {
+                dimensions: Record<string, string>;
+            };
+            mode: "template" | "markdown" | "replacement";
+        } | {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            findings?: import("./evidence.js").FactFinding[] | undefined;
+            status: "exact";
+            entity: string;
+            variant: string;
+            revision: string;
+            sources: {
+                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                git?: {
+                    source: string;
+                    commit: string;
+                    path: string;
+                    ownership: "upstream";
+                };
+                source: string;
+                revision?: string;
+                symbol?: string;
+                layer?: "template" | "collection" | "entry";
+                position?: "before" | "body" | "after";
+                range?: {
+                    start: number;
+                    end: number;
+                };
+                extractor?: {
+                    name: string;
+                    version: string;
+                };
+                evidence?: import("./semantic.js").Evidence;
+            }[];
+            checks: import("./evidence.js").FactCheckReceipt[];
+        }>;
+        exportContexts(name: string): Promise<import("./semantic.js").Context[]>;
+        consumersOf(name: string, dimensions?: Record<string, string>): Promise<{
+            entity: string;
+            relation: import("./semantic.js").RelationType;
+            provenance: import("./model.js").Provenance[];
+            expectedRevision: string | undefined;
+        }[]>;
+        readExport(name: string, dimensions?: Record<string, string>): Promise<{
+            status: "not-found";
+        } | {
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
+        } | {
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } | {
+            status: "not-found";
+            export: string;
+        } | {
+            adaptation?: {
+                provider: string;
+                source: {
+                    path: string;
+                    sha256: string;
+                    kind: "markdown" | "declaration";
+                };
+            } | undefined;
+            status: "exact";
+            kind: "entity";
+            software: {
+                name: string;
+                version: string;
+            };
+            inventoryRevision: string;
+            export: string;
+            entity: string;
+            value: import("./semantic.js").EntityVariant<unknown>;
+        } | {
+            route: string;
+            losses: (import("./model.js").ProjectionLoss & {
+                section: string;
+            })[];
+            contentSha256: string;
+            identity: import("./model.js").Identity & {
+                dimensions: Record<string, string>;
+            };
+            value: {
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            } | {
+                markdown: string;
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            } | {
+                heading: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                };
+                markdown: string;
+                id: string;
+                title?: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            };
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                description?: string;
+                meta?: Record<string, unknown>;
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            entity: string;
+            adaptation?: {
+                provider: string;
+                source: {
+                    path: string;
+                    sha256: string;
+                    kind: "markdown" | "declaration";
+                };
+            } | undefined;
+            status: "exact";
+            kind: "markdown";
+            software: {
+                name: string;
+                version: string;
+            };
+            inventoryRevision: string;
+            export: string;
+        }>;
+        adaptation?: {
+            provider: string;
+            sources: Record<string, {
+                path: string;
+                sha256: string;
+                kind: "markdown" | "declaration";
+            }>;
+        } | undefined;
+        status: "opened";
+        software: {
+            name: string;
+            version: string;
+        };
+        inventoryRevision: string;
+        exports: Record<string, import("./module.js").DocumentExport>;
+        imports: Record<string, import("./module.js").ModuleImport> | undefined;
+        documented?: undefined;
+        package?: undefined;
+        base?: undefined;
+    }>;
+};
 ```

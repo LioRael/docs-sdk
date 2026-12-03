@@ -69,34 +69,51 @@ export interface SourceCollection<Data> {
 ### defineCollection
 
 ```typescript
-export declare function defineCollection<Data>(collection: Omit<SourceCollection<NoInfer<Data>>, "template"> & {
+export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "template" | "from"> & {
+    from: From;
     template: Template<Data>;
-}): SourceCollection<Data> & {
+}): Omit<SourceCollection<Data>, "from"> & {
+    from: From;
     template: Template<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>;
 export declare function defineCollection<Data>(collection: Collection<Data>): Collection<Data>;
+export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template" | "from"> & {
+    from: From;
+    template: TemplateDefinition<Data>;
+}): Omit<SourceCollectionDefinition<Data>, "from"> & {
+    from: From;
+    template: TemplateDefinition<Data>;
+};
+export declare function defineCollection<Data>(collection: SourceCollectionDefinition<Data>): SourceCollectionDefinition<Data>;
+export declare function defineCollection<Data>(collection: CollectionDefinition<Data>): CollectionDefinition<Data>;
 ```
 
 ### defineView
 
 ```typescript
 export declare function defineView<const Definition extends {
-    id: string;
+    id?: string;
     route?: string;
     content: readonly unknown[];
 }>(definition: Definition): Definition;
-export declare function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value>>;
-export declare function defineView<From extends object>(definition: QueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From>>;
+export declare function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>;
+export declare function defineView<From extends object>(definition: QueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From, QueryDefinition<SourceData<From>, From>>>;
+export declare function defineView<From extends object>(definition: InferredQueryDefinition<SourceData<From>, From>): ReturnType<typeof queryView<SourceData<From>, From, InferredQueryDefinition<SourceData<From>, From>>>;
 ```
 
 ### defineTemplate
 
-Declare named sections or reuse an explicit base with the same compiler and ordering semantics.
+Declare sections by name, with static content, a callback, or the full section contract.
 
 ```typescript
-/** Declare named sections or reuse an explicit base with the same compiler and ordering semantics. */
-export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): Template<Data>;
+/** Declare sections by name, with static content, a callback, or the full section contract. */
+export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data> & {
+    id: string;
+    source: TemplateSource;
+    extends?: Template<Data>;
+}): Template<Data>;
+export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): TemplateDefinition<Data>;
 ```
 
 ### extendTemplate
@@ -118,4 +135,25 @@ export declare function extendTemplate<Data>(base: Template<Data>, extension: {
 
 ```typescript
 export declare function defineModule<const Definition extends ModuleDefinition>(definition: Definition): Definition;
+```
+
+### defineMetadata
+
+Declare SEO defaults with optional publication context and document selectors.
+
+```typescript
+/** Declare SEO defaults with optional publication context and document selectors. */
+export declare function defineMetadata(value: MetadataInput, match?: Omit<MetadataDefinition, "kind" | "value">): MetadataDefinition;
+```
+
+### defineOgTemplate
+
+```typescript
+export declare const defineOgTemplate: (template: OgTemplateDefinition) => OgTemplateDefinition;
+```
+
+### defineOgRenderer
+
+```typescript
+export declare const defineOgRenderer: (renderer: OgRendererDefinition) => OgRendererDefinition;
 ```

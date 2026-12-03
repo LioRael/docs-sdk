@@ -17,7 +17,14 @@ export declare function defineConfig(config: DocsConfigFactory): DocsConfigFacto
 export interface DocsConfig {
     access?: AccessDefinition;
     assetAccess?: Readonly<Record<string, AccessRule>>;
-    views?: readonly (SourceView | ComposedView | PageView)[];
+    views?: readonly ProjectViewDefinition[];
+    connections?: readonly Connection[];
+    templates?: readonly import("@docs-sdk-dev/core").TemplateDefinition<any>[];
+    resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery;
+    /** For programmatic projects. File-based projects can place these alongside content. */
+    metadata?: readonly import("@docs-sdk-dev/core").MetadataDefinition[];
+    ogTemplates?: readonly import("@docs-sdk-dev/core").OgTemplateDefinition[];
+    ogRenderers?: readonly import("@docs-sdk-dev/core").OgRendererDefinition[];
     context?: import("@docs-sdk-dev/core/context").ProjectContext;
     /** Trusted values and providers for static publication projections. */
     values?: import("@docs-sdk-dev/core").ValueEnvironment;
