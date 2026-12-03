@@ -20,4 +20,16 @@ When a capability is shared, update the regression that exercises the user task 
 
 `bun run test:framework-pack` installs packed SDK releases into isolated consumer directories and verifies declarations, package boundaries, production builds, and separate authorized and anonymous Readers over the same compiled fixture. With `DOCS_FRAMEWORK_BROWSER=1` and Chromium installed, it also runs the same no-JS navigation, download and interactive tabs scenario in the three built hosts. The runner reports build time and gzip size of the scripts referenced by the comparison page. The timings measure each host’s complete production build. The byte total covers the external scripts referenced in the initial HTML.
 
+## Production fixture measurements
+
+The three installed consumers rendered the same MDX, native TSX body, Context-bound tabs, third-party extension and downloaded resource. Each host exercised an authorized and anonymous Reader. Chromium exercised the theme, no-JS anchor navigation, tabs and search.
+
+| Host | Initial external JavaScript, gzip bytes | Regression ceiling, gzip bytes | Production build |
+| --- | ---: | ---: | ---: |
+| Solid Site | 20,309 | 50,000 | 3.2 s |
+| React | 168,541 | 250,000 | 2.9 s |
+| Next.js | 285,775 | 350,000 | 41.8 s |
+
+The measurements come from a single acceptance run on macOS arm64 with Node 26.10.0. The startup measurement covers the scripts linked by the comparison document. Next.js also verifies route-level loading by checking that an unrelated page's client chunks omit the native interactive view.
+
 Vue and Svelte remain supported as islands. The native SDK contracts in this matrix apply to Solid and React. Next.js-specific caching, route generation and Server Components are covered by the Next host contract.

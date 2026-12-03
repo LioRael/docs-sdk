@@ -125,6 +125,7 @@ The authorization fixture contains a private inspection marker.
 }
 
 const frameworks = ["solid", "react", "next"] as const
+const initialScriptBudgets = { solid: 50_000, react: 250_000, next: 350_000 }
 const requested = process.argv.slice(2)
 assert.ok(requested.every(name => frameworks.some(framework => framework === name)), "Expected a host name")
 const hosts = frameworks.filter(framework => !requested.length || requested.includes(framework))
@@ -416,8 +417,10 @@ The second panel remains addressable.
     let startupBytes = reactScriptBytes
     for (const path of scripts) {
       const base = framework === "solid" ? "dist/site" : ".next"
-      startupBytes += gzipSync(await readFile(join(project, base, path.replace(/^\/(?:_next\/)?/, "")))).length
+      startupBytes += gzipSync(await readFile(join(project, base, decodeURIComponent(path.replace(/^\/(?:_next\/)?/, ""))))).length
     }
+    const budget = initialScriptBudgets[framework]
+    assert.ok(startupBytes > 0 && startupBytes <= budget, `${framework} initial JavaScript is ${startupBytes} gzip bytes. Budget ${budget}.`)
     await verifyInstalledAccess(project, framework)
     console.log(JSON.stringify({ framework, buildMs: elapsed, initialScriptGzipBytes: startupBytes }))
   }

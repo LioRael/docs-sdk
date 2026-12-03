@@ -6,7 +6,7 @@ description: "Compose semantic content, code samples and interactive examples in
 
 Use published content for the body of a document. Compose primitives when a custom layout, renderer, or native page needs to choose the elements around that content. In React and Next.js, import static parts from `@docs-sdk-dev/react/content`. The same module works in a React Server Component.
 
-```tsx
+```tsx react
 import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
 
 export function SupportTable() {
@@ -36,7 +36,7 @@ Solid exposes these parts in `@docs-sdk-dev/solid/content` with native JSX attri
 
 In React, import interactive parts from `@docs-sdk-dev/react/content/client`. In a Next.js application, compose them in a client component. Solid exports tabs, accordion, code, playground and request parts from `@docs-sdk-dev/solid/content`, and tree, zoom and popover parts from `@docs-sdk-dev/solid/content/interactive`.
 
-```tsx
+```tsx react
 "use client"
 
 import { useState } from "react"

@@ -40,7 +40,7 @@ Install the packages from the same Docs SDK release. `docs prepare-web` writes `
 
 Compose `Document.Root`, `Document.Title`, `Document.Description` and `Document.Content` with your own layout. The React server parts accept the compiled document explicitly. A custom server layout can render a selected `Document.Section`, inspect `Document.Metadata` and `Document.Source`, show `Document.LastUpdated`, or build a host-owned `Document.EditLink`.
 
-```tsx
+```tsx react
 import { Document } from "@docs-sdk-dev/react/document"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 

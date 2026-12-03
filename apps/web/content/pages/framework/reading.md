@@ -1,3 +1,7 @@
+---
+description: "Compose semantic outlines, reading preferences, progress, and feedback in Solid or React."
+---
+
 # Outline, reading and feedback
 
 Solid and React expose the same outline data and interaction contracts. In Next.js, import the React primitives directly. Use plain links for the outline and add the client binding to highlight the active location and follow nested scroll containers.
@@ -5,18 +9,19 @@ Solid and React expose the same outline data and interaction contracts. In Next.
 ## Select an outline view
 
 ```ts
-import { defineOutline, outlineTree } from "@docs-sdk-dev/reader"
+import { defineOutline, outlineTree, type Identity, type createReader } from "@docs-sdk-dev/reader"
 
-const view = defineOutline({ mode: "full", include: ["section", "heading", "api-endpoint"], depth: [2, 6] })
-const entries = reader.outline(identity, view) ?? []
-const branches = outlineTree(entries)
+export function documentationOutline(reader: ReturnType<typeof createReader>, identity: Identity) {
+  const view = defineOutline({ mode: "full", include: ["section", "heading", "api-endpoint"], depth: [2, 6] })
+  return outlineTree(reader.outline(identity, view) ?? [])
+}
 ```
 
 The full view includes all rendered levels. The compact view keeps the shallowest headings in each section alongside semantic contributions. Use `include` and `depth` to select the nodes for a particular surface. The filters preserve the original anchors, and each node refers to its nearest included parent. `reader.read(identity, entry.section, entry.anchor)` reads the Markdown for a section, heading or independent semantic anchor.
 
 ## Compose a custom outline
 
-```tsx
+```tsx react
 import { Outline } from "@docs-sdk-dev/react/outline"
 
 export function DocumentOutline({ entries }: { entries: readonly { anchor: string; text: string; level: number }[] }) {
@@ -40,11 +45,17 @@ The same parts are available from `@docs-sdk-dev/solid/outline`. `DocsPage` and 
 
 `Reading.Progress` measures the nearest document article and its scroll pane. Pass a numerical `value` for a controlled progress indicator or `null` for indeterminate progress. `Reading.Mode` uses the `mode` preference, and `Reading.Preference` accepts another preference name. A host supplies the values, current choice, allowed actions and persistence through `createReadingPreferences`.
 
-```tsx
-import { Reading } from "@docs-sdk-dev/react/reading"
+```tsx react
+"use client"
 
-<Reading.Progress label="Reading progress" />
-<Reading.Mode behavior={preferences} label="Display mode" />
+import { createReadingPreferences, Reading } from "@docs-sdk-dev/react/reading"
+
+export function ReadingControls({ preferences }: { preferences: ReturnType<typeof createReadingPreferences> }) {
+  return <>
+    <Reading.Progress label="Reading progress" />
+    <Reading.Mode behavior={preferences} label="Display mode" />
+  </>
+}
 ```
 
 ## Send feedback through the host
@@ -56,10 +67,22 @@ Create feedback state per document view with `createFeedbackBehavior({ allowed, 
 An extension content type may return one entry or several from its `outline(data)` callback. Set `block` to the zero-based index of a structured block in its portable projection. A heading retains the compiler's heading anchor. A non-heading block may declare an explicit anchor and outline level and defaults to level 3. Use `kind` to make different contributions filterable.
 
 ```ts
-outline: data => [
-  { block: 0, title: data.label, kind: "measurement", anchor: "measurement", level: 3 },
-  { block: 1, title: "Verification", kind: "verification", anchor: "verification", level: 4 },
-]
+import { schema } from "@docs-sdk-dev/core"
+import { content, defineContentType } from "@docs-sdk-dev/core/extensions"
+
+export const measurement = defineContentType({
+  id: "field/measurement",
+  name: "measurement",
+  kind: "block",
+  version: 1,
+  schema: schema.object({ label: schema.string() }),
+  fallback: data => data.label,
+  project: data => [content.paragraph(data.label), content.paragraph("Verified in the field.")],
+  outline: data => [
+    { block: 0, title: data.label, kind: "measurement", anchor: "measurement", level: 3 },
+    { block: 1, title: "Verification", kind: "verification", anchor: "verification", level: 4 },
+  ],
+})
 ```
 
 Choose IDs that are unique within the document when the same type can be used more than once. The compiler assigns anchors to the rendered fallback. Include `renderDefault()` when wrapping the projection in a custom renderer so that links, Reader excerpts and search keep resolving the same content.
