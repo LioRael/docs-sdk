@@ -33,3 +33,42 @@ export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.exam
 ```
 
 Each page then shows **Copy page**, **Open in ChatGPT** and **Open in Claude** under its title. Copy page copies the published Markdown and needs JavaScript, so it stays hidden without it. The assistant links ask the assistant to read that Markdown from `url`, the same address as `site.url`. Without `url`, pages offer Copy page only. Choose actions and their order with `targets`, such as `["copy", "claude"]`. Rename actions per language with `labels`, and change the assistant's opening request with `prompt`. Pages with access rules show no actions, so their address never reaches an assistant. Page actions keep soft navigation. React and Next hosts can build the same actions with `pageActions` and `copyPageMarkdown` from `@docs-sdk-dev/web/page-actions`.
+
+## Add a banner
+
+The default theme has no announcement banner. Compose `bannerTheme` to show one above the header on every page:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { bannerTheme } from "@docs-sdk-dev/solid/banner"
+import "@docs-sdk-dev/solid/banner.css"
+
+export default defineTheme({
+  extends: bannerTheme({
+    id: "v2-launch",
+    message: { en: "Version 2 is out.", fr: "La version 2 est disponible." },
+    link: { href: "/guide/upgrade/", text: { en: "Upgrade", fr: "Mettre à jour" } },
+  }),
+})
+```
+
+Readers can dismiss the banner, and it stays hidden on their device until its `id` changes, so give each new announcement a new ID. Set `dismissible: false` for one that must stay, and `tone: "warning"` for an urgent one. The message and link text take one text, or one per language. Readers without JavaScript see the banner without its dismiss button. The banner keeps soft navigation.
+
+## Combine plugins
+
+Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:
+
+```tsx
+import { composeThemes } from "@docs-sdk-dev/solid/theme"
+import { bannerTheme } from "@docs-sdk-dev/solid/banner"
+import { pageActionsTheme } from "@docs-sdk-dev/solid/page-actions"
+import "@docs-sdk-dev/solid/banner.css"
+import "@docs-sdk-dev/solid/page-actions.css"
+
+export default composeThemes(
+  bannerTheme({ id: "v2-launch", message: "Version 2 is out." }),
+  pageActionsTheme({ url: "https://docs.example.org" }),
+)
+```
+
+A plugin region marked with `staticRegion` adds the same markup on every page and keeps soft navigation. Other overrides of the header, sidebar, outline, footer or pagination load each page in full.
