@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Open documentation with a byte reader, select an edition, and retrieve a section without a UI."
 ---
 

@@ -10,12 +10,14 @@ import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 import { capture, loadProject, pageTitles, project } from "../packages/node/src/project.ts"
 import manifest from "../packages/cli/package.json" with { type: "json" }
 import { apiModules } from "../apps/web/content/extensions/api-modules.js"
+import chineseDescriptions from "../apps/web/content/extensions/api-comments.zh-CN.json" with { type: "json" }
 import signatures from "./packed-api-signatures.json" with { type: "json" }
 
 const installedSignatures = new Map<string, readonly string[]>(Object.entries(signatures))
 const apiSpecifiers = new Map(
   Object.entries(apiModules).map(([specifier, { id }]) => [id, specifier]),
 )
+const localizedApiDescriptions: Readonly<Record<string, string>> = chineseDescriptions
 
 function packageMarkdown(document: Document) {
   const specifier = apiSpecifiers.get(document.identity.id)
@@ -23,12 +25,15 @@ function packageMarkdown(document: Document) {
   // Keep names and offline anchors for the complete reference. The installed declaration is the source of full signatures.
   const signatureNames = new Set(installedSignatures.get(document.identity.id))
   const exports = document.entities?.filter((entity) => entity.type === "symbol") ?? []
+  const chinese = document.identity.dimensions.locale === "zh-CN"
   if (!exports.length) throw Error(`API module has no declarations: ${specifier}`)
   return (
     [
       documentMarkdownTitle(document),
-      "## Exports",
-      `Import from \`${specifier}\`. Inspect the installed entry’s TypeScript declarations for full signatures.`,
+      chinese ? "## 导出 [#exports]" : "## Exports",
+      chinese
+        ? `从 \`${specifier}\` 导入。完整签名见已安装入口的 TypeScript 声明。`
+        : `Import from \`${specifier}\`. Inspect the installed entry’s TypeScript declarations for full signatures.`,
       ...exports.flatMap((entity) => {
         const data = entity.data as SdkExport
         const value = data.declaration
@@ -37,7 +42,9 @@ function packageMarkdown(document: Document) {
         )
         return [
           `### ${data.name}`,
-          data.description,
+          chinese
+            ? (localizedApiDescriptions[data.description] ?? data.description)
+            : data.description,
           ...(signatureNames.has(data.name)
             ? [
                 `${fence}typescript
@@ -68,7 +75,18 @@ export async function packagedDocs(root: string) {
     "",
   ]
   const titles = localizedTitles(pageTitles(snapshot), definition.editions?.defaultLocale)
+  const chineseTitles = localizedTitles(
+    pageTitles(snapshot),
+    "zh-CN",
+    definition.editions?.defaultLocale,
+  )
+  const chineseIndex = [
+    `# Docs SDK 简体中文手册 (@docs-sdk-dev/cli ${manifest.version})`,
+    "",
+    "按任务选择指南。简明命令指南见 `../../llms.txt`，官方 Skill 见 `../../skills/docs-sdk/SKILL.md`。",
+  ]
   let currentGroup = ""
+  let currentChineseGroup = ""
   for (const doc of documents) {
     const path = paths.get(doc.route)!
     const local = packageMarkdown(doc).replace(
@@ -87,6 +105,17 @@ export async function packagedDocs(root: string) {
       currentGroup = group
     }
     index.push(`- [${doc.title}](./${path})`)
+    if (doc.identity.dimensions.locale === "zh-CN") {
+      if (group !== currentChineseGroup) {
+        chineseIndex.push("", `## ${chineseTitles?.[group] ?? group}`, "")
+        currentChineseGroup = group
+      }
+      chineseIndex.push(`- [${doc.title}](./${path.slice("zh-CN/".length)})`)
+    }
+  }
+  if (currentChineseGroup) {
+    index.splice(4, 0, "[简体中文手册](./zh-CN/index.md)", "")
+    files.set("zh-CN/index.md", chineseIndex.join("\n") + "\n")
   }
   files.set("index.md", index.join("\n") + "\n")
   return files

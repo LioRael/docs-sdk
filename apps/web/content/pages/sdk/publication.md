@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Export a portable publication, declare its public documents, and resolve them from a consumer."
 ---
 

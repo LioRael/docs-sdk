@@ -36,5 +36,5 @@ export default agentTaskTemplate({
   report: "使用该版本的公开 API。报告执行过的检查、修改过的文件和验证结果的方法。",
   manualTitle: "手动搭建",
   manual:
-    "按[安装指南](/zh-CN/get-started/installation/)搭建项目。选择静态托管或 Site SSR 时，阅读[部署站点](/zh-CN/site/deploy/)；由应用管理路由时，阅读[在服务器上渲染指南](/framework/rendering/#render-a-guide-on-the-server)。",
+    "按[安装指南](/zh-CN/get-started/installation/)搭建项目。选择静态托管或 Site SSR 时，阅读[部署站点](/zh-CN/site/deploy/)；由应用管理路由时，阅读[在服务器上渲染指南](/zh-CN/framework/rendering/#render-a-guide-on-the-server)。",
 })

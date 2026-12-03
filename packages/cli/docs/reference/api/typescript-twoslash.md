@@ -17,8 +17,9 @@ What Twoslash found in one code block, in the shape the Site's code annotations 
 ### createTwoslashAnnotator
 
 Create a code annotator that runs Twoslash on each TypeScript or JavaScript block whose fence says `twoslash`.
-Readers see each identifier's type, the types queried with `// ^?`, and the errors declared with `//
+Readers see each identifier's type, queried types, and the errors a block declares.
+A block with an error it does not declare fails the build, so published examples type-check.
 
 ### isTwoslashMeta
 
-True when a fence's info string opts the block into Twoslash, as in ```ts twoslash.
+True when a fence's info string opts the block into Twoslash: it names the `twoslash` flag.

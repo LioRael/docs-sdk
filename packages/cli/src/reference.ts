@@ -16,10 +16,25 @@ export function cliReference({
   scope = "cli",
   id = "commands",
   title = "Command catalog",
+  locale,
+  localizations = {},
 }: {
   scope?: string
   id?: string
   title?: string
+  locale?: string
+  localizations?: Readonly<
+    Record<
+      string,
+      {
+        title: string
+        description: string
+        command: string
+        purpose: string
+        summaries: Readonly<Record<string, string>>
+      }
+    >
+  >
 } = {}) {
   return defineExtension({
     id: "presets/cli-reference/" + scope,
@@ -41,18 +56,30 @@ export function cliReference({
             })),
           ]
           const escape = (text: string) => text.replaceAll("|", "\\|")
-          const rows = catalog.map((entry) => {
-            const command = ["docs", entry.name, entry.arguments].filter(Boolean).join(" ")
-            return `| \`${escape(command)}\` | ${escape(entry.summary)} |`
-          })
-          return [
-            {
-              id,
-              title,
-              description: "Look up CLI commands, accepted arguments and their purpose.",
-              data: { markdown: ["| Command | Purpose |", "| --- | --- |", ...rows].join("\n") },
+          return [[locale, undefined] as const, ...Object.entries(localizations)].map(
+            ([language, translation]) => {
+              const rows = catalog.map((entry) => {
+                const command = ["docs", entry.name, entry.arguments].filter(Boolean).join(" ")
+                const summary = translation?.summaries[entry.summary] ?? entry.summary
+                return `| \`${escape(command)}\` | ${escape(summary)} |`
+              })
+              return {
+                id,
+                title: translation?.title ?? title,
+                description:
+                  translation?.description ??
+                  "Look up CLI commands, accepted arguments and their purpose.",
+                ...(language && { dimensions: { locale: language } }),
+                data: {
+                  markdown: [
+                    `| ${translation?.command ?? "Command"} | ${translation?.purpose ?? "Purpose"} |`,
+                    "| --- | --- |",
+                    ...rows,
+                  ].join("\n"),
+                },
+              }
             },
-          ]
+          )
         },
       }),
     ],

@@ -143,6 +143,12 @@ test("component catalog and portable example copy are visible without JavaScript
     await expect(
       page.getByRole("link", { name: /Code Block — Display a named code source/ }),
     ).toBeVisible()
+    await page.goto(base + "/zh-CN" + components + "catalog/")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("组件目录")
+    const localizedEntry = page.getByRole("link", { name: /Code Block — 展示带标题的代码/ })
+    await expect(localizedEntry).toHaveAttribute("href", "/zh-CN" + codeBlock)
+    await localizedEntry.click()
+    await expect(page.getByRole("heading", { level: 2, name: "用法和源码" })).toBeVisible()
     await page.goto(base + codeBlock)
     await expect(page.getByText(/The retention\.ts example displays three lines/)).toBeVisible()
     await expect(
@@ -161,6 +167,11 @@ test("the document and resource previews load data from the published revision",
   const document = page.locator(".framework-demo")
   await expect(document.getByRole("heading", { name: "Compose content primitives" })).toBeVisible()
   await expect(document.getByText(/Use published content for the body/)).toBeVisible()
+
+  await page.goto(base + "/zh-CN" + components + "document/document-content/")
+  await page.getByRole("button", { name: /framework-document/ }).click()
+  await expect(document.getByRole("heading", { name: "组合内容基础部件" })).toBeVisible()
+  await expect(document.getByText(/文档正文应使用已发布的内容/)).toBeVisible()
 
   await page.goto(base + components + "examples/resource-preview/#interactive-preview")
   const version = page.getByLabel("Published resource version")

@@ -14,7 +14,7 @@
 
 ## 生成版本指南
 
-按照[生成参考文档](../../framework/generation.md#give-repeated-pages-a-structure)的说明，定义以章节 ID 为键的模板。在新页面的 frontmatter 中使用 `template` 和 `data` 绑定模板及数据。普通页面继续独立存放。
+按照[生成参考文档](../framework/generation.md#give-repeated-pages-a-structure)的说明，定义以章节 ID 为键的模板。在新页面的 frontmatter 中使用 `template` 和 `data` 绑定模板及数据。普通页面继续独立存放。
 
 在目录元数据中使用文档 ID 安排生成页面的位置。如果同一页面属于多个栏目，为原来的文档标识添加第二个导航位置即可。两个入口都应指向同一路由。
 

@@ -42,7 +42,7 @@ const extensions: Record<string, string> = {
   cjs: "cjs",
 }
 
-/** True when a fence's info string opts the block into Twoslash, as in ```ts twoslash. */
+/** True when a fence's info string opts the block into Twoslash: it names the `twoslash` flag. */
 export const isTwoslashMeta = (meta: string) => /(?:^|\s)twoslash(?:\s|$)/.test(meta)
 
 function hasNodeTypes(root: string) {
@@ -56,7 +56,7 @@ function hasNodeTypes(root: string) {
 
 /**
  * Create a code annotator that runs Twoslash on each TypeScript or JavaScript block whose fence says `twoslash`.
- * Readers see each identifier's type, the types queried with `// ^?`, and the errors declared with `// @errors`.
+ * Readers see each identifier's type, queried types, and the errors a block declares.
  * A block with an error it does not declare fails the build, so published examples type-check.
  */
 export function createTwoslashAnnotator(options: TwoslashOptions = {}) {

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Use Source-backed and explicit Collections, reusable Templates, and Views without changing document identity."
 ---
 

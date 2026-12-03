@@ -1,4 +1,5 @@
 import type { ListBlock } from "./content-schema.js"
+import type { LocalizedText } from "./directory-navigation.js"
 import { DocsError, type Provenance } from "./model.js"
 import type { ViewPlacement } from "./composition.js"
 import { resolveContext, variantId, type Context } from "./semantic.js"
@@ -187,7 +188,7 @@ export function matchesFields(value: unknown, fields: Readonly<Record<string, un
 export type QueryDefinition<Value extends object, From = string> = ViewPlacement & {
   dimensionDefinitions?: import("./dimensions.js").DimensionDefinitions
   from: From
-  title?: string
+  title?: LocalizedText
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>
   groupBy?: FieldOf<Value, string | readonly string[]>

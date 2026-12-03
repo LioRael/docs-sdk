@@ -14,7 +14,7 @@ import {
 import { semanticComponents } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
-import { createSemanticLoader, type Manifest } from "@docs-sdk-dev/reader"
+import { createSemanticLoader, documentKey, type Manifest } from "@docs-sdk-dev/reader"
 import {
   packageExportCoverage,
   resolvePackageEntries,
@@ -36,6 +36,23 @@ if (!manifest.semantic || !manifest.search)
   throw Error("Build the full official publication first.")
 const semantic = createSemanticLoader(manifest.semantic, readText, { digest })
 const published = new Map(manifest.documents.map((document) => [document.route, document]))
+const publishedKeys = new Set(manifest.documents.map((document) => document.key))
+const chineseEditions = manifest.documents.filter(
+  ({ identity }) => identity.dimensions.locale === "zh-CN",
+)
+for (const { identity, route } of manifest.documents) {
+  const locale = identity.dimensions.locale
+  if (locale !== "en" && locale !== "zh-CN") {
+    faults.push(`Official page has no explicit English or Simplified Chinese edition: ${route}`)
+    continue
+  }
+  const counterpart = locale === "en" ? "zh-CN" : "en"
+  const key = documentKey({
+    ...identity,
+    dimensions: { ...identity.dimensions, locale: counterpart },
+  })
+  if (!publishedKeys.has(key)) faults.push(`Missing ${counterpart} edition for ${route}`)
+}
 const llms = await readText("llms.txt")
 const agentIndex = new Set([...llms.matchAll(/\]\(\/([^\s)]+)\)/g)].map((match) => match[1]))
 const markdown = new Map<string, Promise<string>>()
@@ -567,6 +584,7 @@ for (const path of ts.sys.readDirectory(
 
 const report = {
   publication: manifest.buildRevision,
+  chineseEditions: chineseEditions.length,
   versions: {
     source: Object.fromEntries(sourceVersion),
     registryChecked: registry.checked,
@@ -615,6 +633,7 @@ const report = {
 await mkdir(reportDirectory, { recursive: true })
 await writeFile(join(reportDirectory, "inventory.json"), JSON.stringify(report, null, 2) + "\n")
 const summary = [
+  `${chineseEditions.length}/${manifest.documents.length - chineseEditions.length} official documents with Simplified Chinese editions`,
   `${paths.length} package paths, ${entries.length} typed public modules, ${located.length}/${exported.length} declaration anchors with semantic checks`,
   `${commands.length + utilityCommands.length} command forms and ${dispatcherForms.length} dispatcher checks, ${operations.length} operations, ${mcp.default.length} default MCP tools, ${mcp.remote.length} remote MCP tools, ${skills.length} skills`,
   `${uiComponents.length} component guides, ${uiComponents.filter((row) => row.example).length} expected published previews, ${matrix.primitives.length} primitive guides, ${matrix.behaviors.length} behavior locations`,

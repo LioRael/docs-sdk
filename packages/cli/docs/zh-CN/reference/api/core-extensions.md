@@ -1,0 +1,222 @@
+# 扩展
+
+## 导出 [#exports]
+
+从 `@docs-sdk-dev/core/extensions` 导入。完整签名见已安装入口的 TypeScript 声明。
+
+### Extension
+
+```typescript
+export interface Extension {
+    id: string;
+    version: string;
+    /** A stable local name when the same extension is enabled more than once. */
+    instance?: string;
+    /** Supported versions of @docs-sdk-dev/core. Use an npm peer dependency as well. */
+    sdk?: string;
+    skill?: ExtensionSkill | false;
+    extends?: readonly Extension[];
+    requires?: Readonly<Record<string, string>>;
+    optionalRequires?: Readonly<Record<string, string>>;
+    views?: readonly ProjectViewDefinition[];
+    outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
+        id: string;
+    })[];
+    contexts?: readonly ProjectContext[];
+    /** Runtime adapters for hosts using this registry directly. */
+    persistenceAdapters?: readonly PersistenceAdapter[];
+    persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>;
+    /** Root-relative or package entry modules loaded by the standalone Site host. */
+    persistenceModules?: readonly string[];
+    metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[];
+    ogTemplates?: readonly import("./og.js").OgTemplateDefinition[];
+    ogRenderers?: readonly import("./og.js").OgRendererDefinition[];
+    connections?: readonly Connection[];
+    examples?: readonly import("./source-reference.js").DefinedExample[];
+    pages?: readonly import("./template.js").PageInput[];
+    redirects?: readonly import("./outputs.js").Redirect[];
+    dimensions?: ReadingPreferences;
+    operations?: readonly Operation<any, any, any>[];
+    contentTypes?: readonly ContentType[];
+    entityTypes?: readonly EntityDefinition[];
+    relations?: readonly RelationDefinition[];
+    components?: readonly ComponentDefinition<any>[];
+    navigation?: {
+        transform: import("./navigation-builder.js").NavigationTransform;
+    };
+    sources?: readonly (SourceInstance<any> | ContentProvider)[];
+    providers?: readonly ContentProvider[];
+    collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[];
+    templates?: readonly TemplateDefinition<any>[];
+    contracts?: readonly Contract[];
+}
+```
+
+### ExtensionSkill
+
+已安装包提供的可选编写指南，与该包版本对应。
+
+### RelationDefinition
+
+### configureExtension
+
+### content
+
+### createContent
+
+### createRegistry
+
+解析可信生产端定义，无需安装额外内容或导入 UI、运行时适配器。
+
+```typescript
+/** Resolve trusted producer definitions without installing anything or importing a UI/runtime adapter. */
+export declare function createRegistry<const E extends readonly Extension[]>({ extensions, origins, sdkVersion, }: {
+    extensions: E;
+    origins?: ReadonlyMap<Extension, string>;
+    sdkVersion?: string;
+}): {
+    descriptor: {
+        ogRenderers?: string[] | undefined;
+        ogTemplates?: string[] | undefined;
+        persistenceMigrations?: string[] | undefined;
+        persistenceAdapters?: string[] | undefined;
+        metadata?: number | undefined;
+        contexts?: string[] | undefined;
+        connections?: string[] | undefined;
+        views?: string[] | undefined;
+        outlines?: string[] | undefined;
+        components: string[];
+        contentTypes: {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            } | undefined;
+            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            };
+            mdx?: string | undefined;
+            id: string;
+            name: string;
+            version: number;
+            kind: "block" | "container" | "inline";
+        }[];
+        entityTypes: {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            } | undefined;
+            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            };
+            name: string;
+            version: number;
+        }[];
+        relations: {
+            name: `${string}/${string}`;
+            from: string;
+            to: string;
+            context: "compatible" | "explicit";
+            impact: "none" | "dependants";
+            cardinality: "one" | "many" | undefined;
+            ordered: boolean | undefined;
+        }[];
+        dimensions: Readonly<Record<string, {
+            values: readonly string[];
+            default?: string;
+        }>> | undefined;
+        operations: {
+            id: string;
+            version: number;
+            summary: string;
+            effect: import("./operations.js").OperationEffect;
+            changes: readonly import("./operations.js").OperationState[];
+            reads?: readonly (import("./operations.js").OperationState | "upstream")[];
+            projectCode?: "none" | "required";
+            idempotent: boolean;
+            input: import("./operations.js").JsonSchema;
+            output: import("./operations.js").JsonSchema;
+        }[];
+        providers: string[];
+        collections: string[];
+        templates: string[];
+        contracts: string[];
+        hooks?: string[] | undefined;
+        requires?: Readonly<Record<string, string>> | undefined;
+        dependencies: string[];
+        optionalRequires?: Readonly<Record<string, string>> | undefined;
+        sdk?: string | undefined;
+        instance?: string | undefined;
+        id: string;
+        version: string;
+    }[];
+    persistence: {
+        adapters: Extract<Registered<E[number], "persistenceAdapters">, PersistenceAdapter>[];
+        migrations: Record<string, PersistenceMigration>;
+    };
+    content: import("./content-registry.js").ContentBuilders<Extract<Declarations<Dependencies<E[number]>, "contentTypes">, ContentType>[]>;
+    projections: {
+        blocks: Map<string, import("@docs-sdk-dev/reader/composition").BlockProjection>;
+        annotations: Map<string, import("@docs-sdk-dev/reader/composition").AnnotationProjection>;
+    };
+    components: ComponentDefinition<any, import("./components.js").ComponentProps<any>>[];
+    ordered: Extension[];
+    origins: Map<Extension, string>;
+    entities: Map<string, EntityDefinition<string, DataSchema<any, any>>>;
+    relations: Map<string, RelationDefinition>;
+    relation: <Name extends Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>["name"]>(name: Name, from: {
+        entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["from"]}:${string}`;
+    }, to: {
+        entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["to"]}:${string}`;
+    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => typeof options & {
+        type: Name;
+        source: typeof from.entity;
+        target: typeof to.entity;
+    };
+    dimensions: RegisteredDimensions<Dimensions<Dependencies<E[number]>>>;
+    context(request?: ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>): ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>;
+    operations: Extract<Registered<E[number], "operations">, Operation<any, any, any>>[];
+    entity: EntityBuilders<Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>>;
+    read<const Id extends `${Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>["name"]}:${string}`>(reader: {
+        resolve: Resolve;
+    }, ref: {
+        entity: Id;
+    }, context?: Context): Promise<Resolution<EntityVariant<DataOfRef<Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>, Id>>>>;
+};
+```
+
+### defineContentType
+
+```typescript
+export declare function defineContentType<const N extends string, S extends DataSchema, K extends "block" | "container">(type: BlockType<N, S> & {
+    kind: K;
+}): BlockType<N, S> & {
+    kind: K;
+};
+export declare function defineContentType<const N extends string, S extends DataSchema>(type: InlineType<N, S>): InlineType<N, S>;
+```
+
+### defineEntityType
+
+```typescript
+export declare function defineEntityType<const N extends string, S extends DataSchema>(definition: EntityDefinition<N, S>): EntityDefinition<N, S>;
+```
+
+### defineExtension
+
+```typescript
+export declare function defineExtension<const E extends Extension>(extension: E): E;
+```
+
+### defineRelationType
+
+```typescript
+export declare function defineRelationType<const R extends RelationDefinition>(relation: R): R;
+```
+
+### extensionIdentity
+
+### selectExtension
+
+显式选择可选能力，同时保留标识和依赖声明。

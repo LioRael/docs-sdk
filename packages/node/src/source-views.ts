@@ -16,7 +16,7 @@ import type {
   SourceInstance,
   SourceViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
-import { variantId } from "@docs-sdk-dev/reader"
+import { localizedText, variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
 import type { ComposedView, PageView, SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
@@ -179,6 +179,7 @@ export async function placeSourceViews(
   standalone: typeof direct,
   sources: ReadonlyMap<SourceView, string>,
   style: RouteStyle,
+  defaultLocale?: string,
 ) {
   const navigation: Record<string, SourceNavigationView> = Object.create(null)
   const key = (page: PageInput) => canonicalJson([page.scope, page.id, page.dimensions ?? {}])
@@ -340,7 +341,10 @@ export async function placeSourceViews(
           viewPage(
             {
               id: view.id,
-              title: view.title,
+              title:
+                view.title === undefined
+                  ? undefined
+                  : localizedText(view.title, dimensions.locale, defaultLocale),
               route: view.route,
               dimensions,
               dimensionDefinitions: view.dimensionDefinitions,

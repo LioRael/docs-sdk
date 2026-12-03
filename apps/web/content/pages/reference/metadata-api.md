@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: Shared contracts for authoring and serving SEO metadata, social images, and crawler resources.
 ---
 

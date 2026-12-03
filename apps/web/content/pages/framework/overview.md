@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose the framework layer when your application already owns routes, layouts, sessions and data loading."
 ---
 

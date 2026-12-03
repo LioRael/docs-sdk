@@ -1,0 +1,52 @@
+---
+translatedFrom: "f02b8668f9997647347e49d6435108e4c48f0ed071eccf502d32f3f0f2a71e47"
+description: "浏览 Docs SDK 的无头文档组件，并在官方站点运行示例。"
+route: "/framework/components/"
+---
+
+# 组件
+
+根据读者要完成的任务选择组件。可以浏览[完整组件目录](/zh-CN/framework/components/catalog/)，也可以从下面的分组开始。
+
+| 读者要做的事                 | 从这里开始                                                                                                                                                                                                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 阅读步骤、比较数据或查看结构 | [Callout](/zh-CN/framework/components/content/callout/)、[Table](/zh-CN/framework/components/content/table/)、[File List](/zh-CN/framework/components/content/file-list/)                                                                                            |
+| 复制或比较源码               | [Code Block](/zh-CN/framework/components/code/code-block/)、[Code Group](/zh-CN/framework/components/code/code-group/)、[Package Install](/zh-CN/framework/components/code/package-install/)                                                                         |
+| 展开章节或切换说明           | [Tabs](/zh-CN/framework/components/disclosure/tabs/)、[Accordion](/zh-CN/framework/components/disclosure/accordion/)、[File Tree](/zh-CN/framework/components/disclosure/file-tree/)                                                                                 |
+| 查看来源或接口               | [Reference Preview](/zh-CN/framework/components/references/reference-preview/)、[API Request](/zh-CN/framework/components/references/api-request/)                                                                                                                   |
+| 在指南或发布物内导航         | [Outline](/zh-CN/framework/components/navigation/outline/)、[Navigation Tree](/zh-CN/framework/components/navigation/navigation-tree/)、[Dimension Picker](/zh-CN/framework/components/navigation/dimension-picker/)                                                 |
+| 跟踪阅读进度或提交反馈       | [Reading Progress](/zh-CN/framework/components/reading/reading-progress/)、[Feedback](/zh-CN/framework/components/reading/feedback/)、[Appearance](/zh-CN/framework/components/reading/appearance/)                                                                  |
+| 运行示例或修改输入           | [Playground](/zh-CN/framework/components/examples/playground/)、[Variant Playground](/zh-CN/framework/components/examples/variant-playground/)、[Resource Preview](/zh-CN/framework/components/examples/resource-preview/)                                           |
+| 嵌入文章或查找章节           | [Document](/zh-CN/framework/components/document/document/)、[Document Content](/zh-CN/framework/components/document/document-content/)、[Search](/zh-CN/framework/components/document/search/)、[Agent Actions](/zh-CN/framework/components/document/agent-actions/) |
+
+## 试用组件 [#try-a-component]
+
+<Example ref="framework-code-block" />
+
+<Example ref="framework-tabs" />
+
+## 为宿主导入组件 [#import-components-for-your-host]
+
+<Tabs context="framework">
+<Tab value="solid" title="Solid">
+
+使用固定版本的源码工作区，或将其中的 Solid 和 Web 包打包后安装在独立项目中。Solid 2 和 `@solidjs/web` 提供相应渲染器。使用这种分发方式时，从功能对应的公开子路径导入，例如 `@docs-sdk-dev/solid/content/code-block` 或 `@docs-sdk-dev/solid/search`。已发布的 0.3.0 运行时入口见兼容性指南。
+
+</Tab>
+<Tab value="react" title="React">
+
+使用固定版本的 React 工作区包或本地打出的 tarball，并搭配兼容的 React 19 与 `react-dom`。从 `@docs-sdk-dev/react/content` 导入静态内容，从 `@docs-sdk-dev/react/content/client` 导入交互内容。可在源码目录运行 `bun run test:framework-pack`，验证全新项目安装 tarball 后的用法。
+
+</Tab>
+<Tab value="next" title="Next.js">
+
+使用固定版本的工作区，或安装打包的 Next 和 React 适配器。从 React 入口导入组件。Next 适配器将发布物加载、路由和元数据与 App Router 集成。将发布物打开操作和路由留在服务端，在客户端组件里定义交互部件和事件处理器。
+
+</Tab>
+</Tabs>
+
+请使用[软件包兼容性](/zh-CN/reference/compatibility/)列出的服务端和框架版本。应用需要管理某个界面区域时，可组合[无头部件](/zh-CN/framework/primitives/)或[行为](/zh-CN/framework/behaviors/)。
+
+## 组合组件并设置样式 [#compose-and-style-a-component]
+
+设置样式前先查看部件列表。显式绑定到 UI SDK 的部件公开与底层控件相同的状态属性和可访问性钩子。用 HTML 实现的部件使用标准元素属性。同一页有多个示例时，请将 CSS 限定在根类名或文档说明的部件选择器内，并在实际渲染的控件上验证标签、焦点和状态变化。

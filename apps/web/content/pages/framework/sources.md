@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Use a Source to read existing records, then place them in a collection or a filtered view."
 ---
 

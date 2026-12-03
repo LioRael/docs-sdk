@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Ask an agent to embed a real article in an application-owned route and verify the native runtime."
 ---
 

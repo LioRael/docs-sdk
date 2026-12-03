@@ -1,0 +1,13 @@
+# 使用 Agent 构建文档
+
+先打开 [npm 包内提供的官方 Skill](skills.md)。如果是新项目，在[快速开始](../get-started/quick-start.md)中选择起点，把任务复制给可以访问你的仓库的编程 Agent。如果已有站点，指出需要修改的页面或功能，并说明改动后读者可以做什么。
+
+编程 Agent 负责修改源文件。若是读者针对已发布的产品提问，可以通过 [Markdown、Context 或 MCP](documentation.md)读取发布物。
+
+第一项任务应足够具体，可以一次验证。例如，让 Agent 把新用户第一天要运行的命令补进指南，构建站点，再给出生成的 URL。
+
+| 任务                   | 可复制的 Agent 提示词                                                |
+| ---------------------- | -------------------------------------------------------------------- |
+| 发布或维护独立站点     | [Docs Site Agent 快速入门](../site/agent-quick-start.md)           |
+| 在原生应用中嵌入文章   | [Docs Framework Agent 快速入门](../framework/agent-quick-start.md) |
+| 解析和验证已发布的知识 | [Docs SDK Agent 快速入门](../sdk/agent-quick-start.md)             |

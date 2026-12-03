@@ -24,4 +24,4 @@
 
 ## 手动搭建
 
-按[安装指南](installation.md)搭建项目。选择静态托管或 Site SSR 时，阅读[部署站点](../site/deploy.md)；由应用管理路由时，阅读[在服务器上渲染指南](../../framework/rendering.md#render-a-guide-on-the-server)。
+按[安装指南](installation.md)搭建项目。选择静态托管或 Site SSR 时，阅读[部署站点](../site/deploy.md)；由应用管理路由时，阅读[在服务器上渲染指南](../framework/rendering.md#render-a-guide-on-the-server)。
