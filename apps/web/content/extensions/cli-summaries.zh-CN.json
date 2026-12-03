@@ -6,7 +6,7 @@
   "Apply reviewed navigation bytes under the source lock, checking the project revision.": "核对项目修订版后，在源文件锁保护下写入已复核的导航字节。",
   "Audit captured documentation and optionally inspect rendered HTML from a verified Site publication.": "审计已捕获的文档，并可查看已验证 Site 发布物中渲染的 HTML。",
   "Build an independently pinned publication and caches in a fresh private run directory for verification.": "在全新的私有运行目录构建独立固定的发布物和缓存，供验证使用。",
-  "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page.": "构建并提供站点，保存后重新构建和刷新已打开页面；构建失败时在页面显示错误。",
+  "Build, serve the site, rebuild on every save and update open pages in place; a failed build shows its error on the page.": "构建并提供站点，保存后重新构建，并原地更新已打开的页面；构建失败时在页面上显示错误。",
   "Check documentation contracts, optionally only for what changed since the last build.": "检查文档契约，可限定为上次构建后变化的内容。",
   "Commit reviewed shared Markdown against its project snapshot and candidate digest.": "对照项目快照和候选摘要，写入已复核的共享 Markdown。",
   "Compare sparse requested contexts against declarations and optionally a pinned published semantic index.": "对照声明及可选的固定语义索引，比较只指定部分键的请求上下文。",
