@@ -157,3 +157,19 @@ For a wholly native view, use `projection.markdown` to give readers a portable d
 For access-controlled content, keep a semantic `body` or portable projection. The standalone Solid Site renders that authorized projection for protected routes. Next.js can also render a protected Server Component through its [request-scoped loader](/framework/hosts/#reuse-a-host-session).
 
 Run `docs check` and `docs build` after editing. Open the page and test its links and interactive controls, then compare the result with `docs read` or `docs context`. TypeScript authoring executes trusted project code during the build. Keep secrets and server-only imports outside browser-bound components. Reader and Agent lookups can use published data without loading the project source.
+
+## Move and rename content
+
+Run `docs move /guide/install/ get-started/install` to preview a file move. Docs SDK keeps the document's logical ID, checks the new route, and rewrites static links and affected navigation anchors it can resolve. The preview includes exact file edits, route changes, a semantic impact summary, and findings to review. When external links need to keep working, add `--redirect` to the preview and apply commands.
+
+Apply the reviewed move with `docs move /guide/install/ get-started/install --apply <review>`. Use the review digest printed by the preview. A concurrent source edit invalidates the review. To restore the previous file contents after an applied move, run `docs rename undo <review>` before editing those files again.
+
+The same preview and apply flow supports local resource IDs, context keys, and dimension values.
+
+```sh
+docs rename resource template:reading daily
+docs rename context project-goal reading-goal
+docs rename dimension en-us en --dimension locale
+```
+
+Literal references can be updated in their owning files. Generated records, computed definitions, and external packages may require editing their inputs. A move that changes effective access or context locks is rejected. Preview and apply use the local project, and `docs build` publishes the reviewed result.

@@ -1,0 +1,188 @@
+import { lstat, mkdir, readFile, realpath, unlink, writeFile } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
+import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { createSource, replaceSource } from "./source-write.js"
+import { digest } from "./digest.js"
+
+export interface RefactorFile {
+  file: string
+  before: string | null
+  after: string | null
+}
+
+const excluded = new Set([".git", ".docs-sdk", "node_modules", "dist"])
+
+const missing = (error: NodeJS.ErrnoException) => {
+  if (error.code !== "ENOENT") throw error
+  return undefined
+}
+
+/** Validate ancestors separately so a missing destination can never be created through a symlink. */
+async function pathIn(root: string, file: string, makeParents = false) {
+  if (
+    !isProviderAssetPath(file) ||
+    file.split("/").some((part) => excluded.has(part)) ||
+    (!/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
+  )
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned project source.", {
+      source: file,
+    })
+  let directory = root
+  for (const segment of dirname(file)
+    .split("/")
+    .filter((part) => part !== ".")) {
+    directory = join(directory, segment)
+    if (makeParents)
+      await mkdir(directory).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "EEXIST") throw error
+      })
+    const stat = await lstat(directory).catch(missing)
+    if (stat && !stat.isDirectory())
+      throw new DocsError("DOCS_WRITE_CONFLICT", "An ancestor is not a project directory.", {
+        source: file,
+      })
+  }
+  const path = resolve(root, file)
+  const info = await lstat(path).catch(missing)
+  if (info && !info.isFile())
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Expected an owned regular file.", { source: file })
+  return path
+}
+
+export async function currentRefactorBytes(root: string, file: string): Promise<string | null> {
+  const path = await pathIn(await realpath(root), file)
+  return (await readFile(path).catch(missing))?.toString("utf8") ?? null
+}
+
+async function write(root: string, { file, before, after }: RefactorFile) {
+  const path = await pathIn(root, file, before === null)
+  const current = await readFile(path).catch(missing)
+  if (before === null ? current !== undefined : !current?.equals(Buffer.from(before)))
+    throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
+      source: file,
+    })
+  if (after === null) await unlink(path)
+  else if (before === null) await createSource(path, after)
+  else await replaceSource(path, file, digest(before), after)
+}
+
+export interface RefactorJournal {
+  state: "pending" | "applied" | "reverted"
+  review: string
+  snapshot: string
+  files: readonly RefactorFile[]
+}
+
+export async function readRefactorJournal(
+  root: string,
+  review: string,
+): Promise<RefactorJournal | undefined> {
+  if (!/^[a-f0-9]{64}$/.test(review))
+    throw new DocsError("DOCS_OPERATION_INPUT", "Expected a reviewed refactor digest.")
+  const file = join(root, ".docs-sdk", "refactors", review + ".json")
+  const text = await readFile(file, "utf8").catch(missing)
+  if (!text) return
+  const decoded: unknown = JSON.parse(text)
+  if (
+    !decoded ||
+    typeof decoded !== "object" ||
+    !("state" in decoded) ||
+    !("review" in decoded) ||
+    decoded.review !== review ||
+    !("snapshot" in decoded) ||
+    typeof decoded.snapshot !== "string" ||
+    !("files" in decoded) ||
+    !Array.isArray(decoded.files) ||
+    decoded.files.some(
+      (entry: unknown) =>
+        !entry ||
+        typeof entry !== "object" ||
+        !("file" in entry) ||
+        typeof entry.file !== "string" ||
+        !("before" in entry) ||
+        (entry.before !== null && typeof entry.before !== "string") ||
+        !("after" in entry) ||
+        (entry.after !== null && typeof entry.after !== "string"),
+    )
+  )
+    throw new DocsError("DOCS_WRITE_CONFLICT", "The refactor journal does not match its review.")
+  if (decoded.state !== "applied" && decoded.state !== "pending" && decoded.state !== "reverted")
+    throw new DocsError("DOCS_WRITE_CONFLICT", "The refactor journal has an unknown state.")
+  return decoded as RefactorJournal
+}
+
+export async function writeRefactor(
+  rootDirectory: string,
+  journal: Omit<RefactorJournal, "state">,
+  revert = false,
+) {
+  const root = await realpath(rootDirectory)
+  const directory = join(root, ".docs-sdk", "refactors")
+  const log = join(directory, journal.review + ".json")
+  await mkdir(directory, { recursive: true })
+  const previous = await readFile(log, "utf8").catch(missing)
+  if (previous && !revert)
+    throw new DocsError(
+      "DOCS_WRITE_CONFLICT",
+      "Inspect or revert the previous attempt before retrying.",
+    )
+  if (revert && !previous)
+    throw new DocsError("DOCS_WRITE_CONFLICT", "This refactor has no review journal.")
+  const edits = revert
+    ? journal.files
+        .slice()
+        .reverse()
+        .map(({ file, before, after }) => ({ file, before: after, after: before }))
+    : [...journal.files].sort((a, b) => Number(a.after === null) - Number(b.after === null))
+  for (const edit of edits) {
+    const current = await currentRefactorBytes(root, edit.file)
+    if (current !== edit.before && (!revert || current !== edit.after))
+      throw new DocsError("DOCS_WRITE_CONFLICT", "Source bytes changed since review.", {
+        source: edit.file,
+      })
+  }
+  const pending = JSON.stringify({ ...journal, state: "pending" })
+  if (previous)
+    await replaceSource(
+      log,
+      ".docs-sdk/refactors/" + journal.review + ".json",
+      digest(previous),
+      pending,
+    )
+  else await writeFile(log, pending, { flag: "wx", mode: 0o600 })
+  const applied: RefactorFile[] = []
+  try {
+    for (const edit of edits) {
+      // Recovery can resume a reversion after a process interruption.
+      if (revert && (await currentRefactorBytes(root, edit.file)) === edit.after) continue
+      await write(root, edit)
+      applied.push(edit)
+    }
+    await replaceSource(
+      log,
+      ".docs-sdk/refactors/" + journal.review + ".json",
+      digest(pending),
+      JSON.stringify({ ...journal, state: revert ? "reverted" : "applied" }),
+    )
+  } catch (error) {
+    try {
+      for (const edit of applied.reverse())
+        await write(root, { file: edit.file, before: edit.after, after: edit.before })
+      if (previous)
+        await replaceSource(
+          log,
+          ".docs-sdk/refactors/" + journal.review + ".json",
+          digest(pending),
+          previous,
+        )
+      else await unlink(log)
+    } catch {
+      throw new DocsError(
+        "DOCS_REFACTOR_RECOVERY",
+        "An outside edit prevented automatic rollback. The reviewed bytes remain in the refactor journal.",
+        { source: ".docs-sdk/refactors/" + journal.review + ".json" },
+      )
+    }
+    throw error
+  }
+}
