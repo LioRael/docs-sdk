@@ -13,7 +13,12 @@ import {
 export type { DocumentDetails } from "@docs-sdk-dev/web/document"
 export type DocumentHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
-export function Root(props: ComponentPropsWithoutRef<"article"> & { "data-docs-page"?: "" }) {
+export function Root(
+  props: ComponentPropsWithoutRef<"article"> & {
+    "data-docs-page"?: ""
+    "data-docs-anchor-prefix"?: string
+  },
+) {
   return createElement("article", props)
 }
 
@@ -39,19 +44,21 @@ export function Description({
 export function Section<D extends DocumentDetails>({
   document,
   id,
+  anchorId = id,
   children,
   ...props
 }: Omit<ComponentPropsWithoutRef<"section">, "children"> & {
   document: D
   id: string
+  anchorId?: string
   children?: ReactNode | ((section: D["sections"][number]) => ReactNode)
 }) {
   const section = documentSection(document, id)
   if (!section) return null
-  const headingId = section.title ? id + "-heading" : undefined
+  const headingId = section.title ? anchorId + "-heading" : undefined
   return createElement(
     "section",
-    { "aria-labelledby": children === undefined ? headingId : undefined, ...props, id },
+    { "aria-labelledby": children === undefined ? headingId : undefined, ...props, id: anchorId },
     typeof children === "function"
       ? children(section)
       : (children ?? (section.title && createElement("h2", { id: headingId }, section.title))),

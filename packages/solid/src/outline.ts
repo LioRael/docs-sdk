@@ -9,12 +9,16 @@ export { createAnchorNavigationBehavior } from "./anchor-navigation.js"
 const Link = dynamic(() => "a" as const)
 export function OutlineLink(props: {
   entry: { anchor: string; text: string; level: number }
+  target?: string
   current?: boolean
   children?: JSX.Element
 }) {
   return Link({
     get href() {
-      return anchorHref(props.entry.anchor)
+      return anchorHref(props.target ?? props.entry.anchor)
+    },
+    get "data-docs-outline-anchor"() {
+      return props.target && props.target !== props.entry.anchor ? props.entry.anchor : undefined
     },
     get "data-level"() {
       return props.entry.level

@@ -11,6 +11,7 @@ import {
   defineNavigation,
   nav,
   sectionMarkdown,
+  documentMarkdown,
   type Document,
   type NavigationDefinition,
 } from "@docs-sdk-dev/core"
@@ -24,6 +25,7 @@ import {
   outlineTree,
   type SemanticIndex,
 } from "@docs-sdk-dev/reader"
+import { anchoredMarkdown } from "@docs-sdk-dev/web/document"
 import { buildSite } from "../packages/cli/src/operations.ts"
 
 function page(id: string, locale: string, version = "v1"): Document {
@@ -211,7 +213,7 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
     resolve(root, "docs.config.ts"),
     `
     import { defineNavigation, nav, defineOutline } from "@docs-sdk-dev/core"
-    export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline(), navigation: {
+    export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline({ groupBy: "kind" }), navigation: {
       views: { sidebar: defineNavigation([nav.group("Handbook", [nav.document("guide/start")])]) }
     } } }
   `,
@@ -251,6 +253,7 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   assert.match(html, /<summary[^>]*>Handbook<\/summary>/)
   assert.ok(html.includes('href="#' + deep.anchor + '"'))
   assert.ok(html.includes('id="' + deep.anchor + '"'))
+  assert.match(html, /<span>heading<\/span><ul/)
 })
 
 test("extensions transform navigation in dependency order for each edition with attributed validation errors", async () => {
@@ -346,6 +349,18 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
   )
   const project = (text: string) => text.replaceAll("(/manual/", "(/base/manual/")
   const manifest = createManifest([document], "rev", project)
+  const whole = project(documentMarkdown(document))
+  const parts = anchoredMarkdown(manifest.documents[0]!, whole)
+  assert.equal(parts.map(({ text }) => text).join(""), whole)
+  for (const [anchor, begins] of [
+    ["usage", "## Usage"],
+    ["parent", "### Parent"],
+    ["report", "[Inspection](/base/manual/)"],
+    ["verified", "```text"],
+  ]) {
+    const marker = parts.find(({ anchors }) => anchors.includes(anchor!))!
+    assert.ok(whole.startsWith(begins!, marker.offset), anchor)
+  }
   const reader = createReader(manifest, async () => project(sectionMarkdown(section)))
   const outline = reader.outline(document.identity)!
   assert.deepEqual(

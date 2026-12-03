@@ -166,6 +166,8 @@ export interface Manifest {
     sections: {
       id: string
       title?: string
+      /** UTF-16 offset of this section in the complete published Markdown. */
+      documentOffset?: number
       markdown: string
       provenance: Provenance[]
       /** Added in M6. Headings inside the section with their anchors, for outlines and links. */

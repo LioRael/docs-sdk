@@ -9,6 +9,7 @@ import {
   checkRenderedContent,
   checkRenderedDocumentAnchors,
 } from "@docs-sdk-dev/web/content-anchors"
+import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
@@ -733,7 +734,32 @@ function defaultHtmlPage(
     </Sidebar>
   )
   const outlineLink = (item: (typeof outline)[number]) => <OutlineLink entry={item} />
-  const outlineLinks = () => outline.map(outlineLink)
+  const grouped = (entries: readonly (typeof outline)[number][]) =>
+    entries.some((entry) => "group" in entry && entry.group)
+  function renderOutline(
+    nodes: OutlineLayout[],
+    link: typeof outlineLink = outlineLink,
+  ): JSX.Element {
+    return (
+      <ul class="docs-outline-list">
+        {nodes.map((node) =>
+          "entry" in node ? (
+            <li>
+              {link(node.entry)}
+              {node.children.length > 0 && renderOutline(node.children, link)}
+            </li>
+          ) : (
+            <li>
+              <span>{node.group}</span>
+              {renderOutline(node.children, link)}
+            </li>
+          ),
+        )}
+      </ul>
+    )
+  }
+  const outlineLinks = () =>
+    grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
   const markdownHref =
     auth?.status || auth?.search ? undefined : `/content${document.route}index.md`
   const agentLinks = () => (
@@ -750,24 +776,28 @@ function defaultHtmlPage(
           (document.outlineView === undefined ? site.outlineView : document.outlineView) ?? {
             depth: [2, 6],
           },
-        ).map((item) => ({
-          id: item.anchor,
-          text: item.text,
-          depth: item.level,
-        }))
+        )
       : []
   const fumaLinks = () => (
     <div class="fumadocs-toc-scroll">
       <div class="fumadocs-toc-list">
-        <ul>
-          {fumaHeadings.map((heading) => (
-            <li>
-              <a data-depth={heading.depth} href={anchorHref(heading.id)}>
-                {heading.text}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {grouped(fumaHeadings) ? (
+          renderOutline(outlineLayout(fumaHeadings), (heading) => (
+            <a data-depth={heading.level} href={anchorHref(heading.anchor)}>
+              {heading.text}
+            </a>
+          ))
+        ) : (
+          <ul>
+            {fumaHeadings.map((heading) => (
+              <li>
+                <a data-depth={heading.level} href={anchorHref(heading.anchor)}>
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
@@ -1513,11 +1543,15 @@ function defaultHtmlPage(
                                       aria-label={labels.onThisPage}
                                       data-docs-toc
                                     >
-                                      <ul>
-                                        {outline.map((item) => (
-                                          <li>{outlineLink(item)}</li>
-                                        ))}
-                                      </ul>
+                                      {grouped(outline) ? (
+                                        renderOutline(outlineLayout(outline))
+                                      ) : (
+                                        <ul>
+                                          {outline.map((item) => (
+                                            <li>{outlineLink(item)}</li>
+                                          ))}
+                                        </ul>
+                                      )}
                                     </nav>
                                   )}
                                 </Outline>

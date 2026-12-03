@@ -11,16 +11,19 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
+import { documentAnchorId } from "@docs-sdk-dev/web/document"
 import type { Identity } from "@docs-sdk-dev/core"
 import type { DocumentState } from "@docs-sdk-dev/web/runtime"
 import * as Parts from "./document-parts.js"
-import { Outline, type OutlineProjection } from "./outline.js"
+import { type Outline, type OutlineProjection } from "./outline.js"
+import { portableMarkdown, portableOutline } from "./portable-document.js"
 import { ScrollSpy } from "./outline-binding.js"
 import { useDocument } from "./runtime.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
 const Current = createContext<Exact | null>(null)
+const AnchorPrefix = createContext<string | undefined>(undefined)
 
 export function useCurrentDocument() {
   const current = useContext(Current)
@@ -33,10 +36,12 @@ function Root({
   fallback,
   children,
   scrollRoot,
+  anchorPrefix,
   ...props
 }: ComponentProps<typeof Parts.Root> & {
   identity: Identity | string
   fallback?(state: Exclude<DocumentState, Exact>): ReactNode
+  anchorPrefix?: string
   scrollRoot?: RefObject<HTMLElement | null>
 }) {
   const state = useDocument(identity)
@@ -45,10 +50,14 @@ function Root({
     Current,
     { value: state },
     createElement(
-      Parts.Root,
-      { ...props, "data-docs-page": "" },
-      children,
-      createElement(ScrollSpy, { scrollRoot }),
+      AnchorPrefix,
+      { value: anchorPrefix },
+      createElement(
+        Parts.Root,
+        { ...props, "data-docs-page": "", "data-docs-anchor-prefix": anchorPrefix },
+        children,
+        createElement(ScrollSpy, { scrollRoot }),
+      ),
     ),
   )
 }
@@ -79,6 +88,7 @@ function Content({
   render?(markdown: string, document: PublishedDocument): ReactNode
 }) {
   const document = useCurrentDocument()
+  const prefix = useContext(AnchorPrefix)
   const [result, setResult] = useState<ReadState>()
   useEffect(() => {
     let active = true
@@ -102,7 +112,7 @@ function Content({
   if (result.markdown === undefined) return missing ?? null
   return render
     ? render(result.markdown, document.document)
-    : createElement("pre", null, result.markdown)
+    : portableMarkdown(document.document, result.markdown, section, prefix)
 }
 
 function Section({
@@ -110,16 +120,18 @@ function Section({
   ...props
 }: Omit<ComponentProps<typeof Parts.Section<PublishedDocument>>, "document">) {
   const { document } = useCurrentDocument()
+  const prefix = useContext(AnchorPrefix)
   return createElement(Parts.Section<PublishedDocument>, {
     ...props,
     document,
+    anchorId: documentAnchorId(props.id, prefix),
     children:
       children ??
       ((section) =>
         createElement(
           Fragment,
           null,
-          section.title && createElement("h2", { id: section.id + "-heading" }, section.title),
+          section.title && createElement("h2", null, section.title),
           createElement(Content, { section: section.id }),
         )),
   })
@@ -161,18 +173,8 @@ function DocumentOutline({
   view?: OutlineProjection | string
 }) {
   const entries = useCurrentDocument().selectOutline(view)
-  if (!entries.length) return null
-  return createElement(
-    Outline.Root,
-    props,
-    createElement(
-      Outline.List,
-      null,
-      entries.map((entry) =>
-        createElement(Outline.Item, { key: entry.anchor }, createElement(Outline.Label, { entry })),
-      ),
-    ),
-  )
+  const prefix = useContext(AnchorPrefix)
+  return portableOutline(entries, prefix, props)
 }
 
 export const Document = {

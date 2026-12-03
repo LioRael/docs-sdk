@@ -44,7 +44,12 @@ export function findSurfaceAnchor(
   return css ? element.querySelector<HTMLElement>("#" + css.escape(anchor)) : null
 }
 
-/** Navigate an exact heading on this surface. Its host owns URL/history and can opt into moving focus. */
+/** Instance-local DOM IDs leave publication and Reader anchor identities intact. */
+export function documentAnchorId(anchor: string, prefix?: string) {
+  return prefix ? encodeURIComponent(prefix) + ":" + anchor : anchor
+}
+
+/** Navigate an exact anchor. A unique fragment remains addressable when a pane handles scrolling. */
 export function createAnchorNavigationBehavior(options: {
   surface: Document | HTMLElement
   scrollRoot?: HTMLElement
@@ -100,7 +105,17 @@ export function createAnchorNavigationBehavior(options: {
       const anchor = fragmentAnchor(hash)
       if (!anchor) return false
       const element = target(anchor)
-      if (!element || (!scrollRoot && element === document.getElementById(anchor))) return false
+      if (!element) return false
+      const win = document.defaultView!
+      const unique = document.querySelectorAll("#" + win.CSS.escape(anchor)).length === 1
+      if (unique && !scrollRoot) return false
+      if (unique && win.location.hash !== hash) {
+        const oldURL = win.location.href
+        win.history.pushState(win.history.state, "", hash)
+        win.dispatchEvent(
+          new win.HashChangeEvent("hashchange", { oldURL, newURL: win.location.href }),
+        )
+      }
       scroll(element, { focus: true })
       options.navigated?.(anchor)
       return true
@@ -110,10 +125,13 @@ export function createAnchorNavigationBehavior(options: {
 
 export function readingScrollRoot(surface: HTMLElement) {
   const owner = surface.closest("[data-docs-page]")
+  const selector = "[data-docs-scroll-root]"
+  if (surface.matches(selector)) return surface
   return (
-    surface.closest<HTMLElement>("[data-docs-scroll-root]") ??
-    Array.from(surface.querySelectorAll<HTMLElement>("[data-docs-scroll-root]")).find(
+    Array.from(surface.querySelectorAll<HTMLElement>(selector)).find(
       (root) => root.closest("[data-docs-page]") === owner,
-    )
+    ) ??
+    surface.closest<HTMLElement>(selector) ??
+    undefined
   )
 }

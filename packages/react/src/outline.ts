@@ -34,20 +34,23 @@ function Item(props: ComponentProps<"li">) {
 
 export function OutlineLink({
   entry,
+  target,
   current,
   children,
   ...props
 }: Omit<ComponentProps<"a">, "href"> & {
   entry: OutlineItem
+  target?: string
   current?: boolean
 }) {
   return createElement(
     "a",
     {
       "data-level": entry.level,
+      "data-docs-outline-anchor": target && target !== entry.anchor ? entry.anchor : undefined,
       "aria-current": current ? "location" : undefined,
       ...props,
-      href: anchorHref(entry.anchor),
+      href: anchorHref(target ?? entry.anchor),
     },
     children ?? entry.text,
   )

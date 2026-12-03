@@ -84,7 +84,7 @@ export function defineOutline(view: OutlineProjection = {}): OutlineProjection {
   if (view.mode !== undefined && view.mode !== "compact" && view.mode !== "full")
     throw new DocsError("DOCS_OUTLINE_INVALID", "Expected a compact or full outline view.")
   if (
-    view.depth &&
+    view.depth !== undefined &&
     (!Array.isArray(view.depth) ||
       view.depth.length !== 2 ||
       !view.depth.every((value) => Number.isInteger(value) && value >= 1 && value <= 6) ||
