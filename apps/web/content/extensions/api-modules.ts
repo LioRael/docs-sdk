@@ -140,6 +140,7 @@ export const apiModules = {
   "@docs-sdk-dev/web/appearance": { id: "web-appearance" },
   "@docs-sdk-dev/web/choices": { id: "web-choices" },
   "@docs-sdk-dev/web/code-block": { id: "web-code-block" },
+  "@docs-sdk-dev/web/code-types": { id: "web-code-types" },
   "@docs-sdk-dev/web/compiled-publication": { id: "web-compiled-publication" },
   "@docs-sdk-dev/web/content-anchors": { id: "web-content-anchors" },
   "@docs-sdk-dev/web/context-bridge": { id: "web-context-bridge" },

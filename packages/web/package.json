@@ -113,6 +113,10 @@
       "types": "./dist/code-block.d.ts",
       "default": "./dist/code-block.js"
     },
+    "./code-types": {
+      "types": "./dist/code-types.d.ts",
+      "default": "./dist/code-types.js"
+    },
     "./copy": {
       "types": "./dist/copy.d.ts",
       "default": "./dist/copy.js"
@@ -135,6 +139,7 @@
       "default": "./dist/search-behavior.js"
     },
     "./site.css": "./styles/site.css",
+    "./twoslash.css": "./styles/twoslash.css",
     "./default-theme.css": "./styles/default-theme.css",
     "./fonts.css": "./styles/fonts.css",
     "./fonts/*": "./styles/fonts/*",

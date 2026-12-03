@@ -14,6 +14,7 @@ import {
   searchRecords,
   indexSearchRecords,
   DocsError,
+  type CodeAnnotator,
   type Document,
   type ProviderCache,
   type SemanticIndex,
@@ -36,6 +37,7 @@ import {
   validateSemantics,
 } from "./web.js"
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
+import { annotateDocuments } from "./code-annotations.js"
 import {
   planPublicationAccess,
   populateAccessPresentation,
@@ -111,10 +113,11 @@ async function compilePublication(
   isRuntime: boolean,
   cache?: WebPublicationCache,
   runtimeMetadata = false,
+  annotateCode?: CodeAnnotator,
 ) {
   const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot, undefined, cache?.providers)
-  const documents = await project(
+  const compiled = await project(
     snapshot,
     definition,
     undefined,
@@ -122,6 +125,7 @@ async function compilePublication(
     cache?.assemblies,
     { renderPlan: true },
   ).compile()
+  const documents = annotateCode ? annotateDocuments(compiled, annotateCode) : compiled
   const plan = planPublicationAccess(definition, documents, snapshot)
   if (plan && !isRuntime) throw protectedPublication()
   const { index } = validateSemantics(
@@ -421,6 +425,8 @@ export async function writeWebPublication(
     privateOutput?: string
     cache?: WebPublicationCache
     beforePublish?: (input: NativeWebPublication) => Promise<void>
+    /** Annotates `twoslash` code blocks, such as `createTwoslashAnnotator()` from `@docs-sdk-dev/typescript/twoslash`. */
+    annotateCode?: CodeAnnotator
   } = {},
 ) {
   const file = resolve(root, output)
@@ -430,6 +436,7 @@ export async function writeWebPublication(
     !!options.privateOutput,
     options.cache,
     true,
+    options.annotateCode,
   )
   let privateOutput: string | undefined
   await mkdir(dirname(file), { recursive: true })

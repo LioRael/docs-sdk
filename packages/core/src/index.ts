@@ -1,4 +1,5 @@
 export * from "./model.js"
+export * from "./code-annotations.js"
 export {
   defineAccess,
   createAccessSession,

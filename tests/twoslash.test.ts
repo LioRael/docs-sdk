@@ -3,7 +3,12 @@ import assert from "node:assert/strict"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { highlightHtml } from "../packages/site/assets/highlight.ts"
 import { createTwoslashAnnotator } from "../packages/typescript/src/twoslash.ts"
-import type { CodeAnnotations } from "../packages/web/src/code-block.ts"
+import { annotatedCodeLines, type CodeAnnotations } from "../packages/web/src/code-block.ts"
+import { annotateDocuments } from "../packages/node/src/code-annotations.ts"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { createCompiler } from "@docs-sdk-dev/core"
+import { renderArtifact } from "@docs-sdk-dev/react/content"
 
 const annotate = createTwoslashAnnotator()
 
@@ -104,5 +109,105 @@ test("annotated code keeps its exact text, with notes that copying leaves out", 
       '<pre data-docs-twoslash=""><code class="language-ts">const a = 1\n</code></pre>',
     ),
     /^<pre data-highlighted><code class="language-ts">/,
+  )
+})
+
+const sample: CodeAnnotations = {
+  code: "const a = 1\nconst b = a",
+  hovers: [
+    { start: 6, length: 1, text: "const a: 1" },
+    { start: 18, length: 1, text: "const b: 1" },
+    { start: 22, length: 1, text: "const a: 1" },
+  ],
+  queries: [{ start: 18, length: 1, text: "const b: 1" }],
+  errors: [],
+}
+const withoutNotes = (html: string) =>
+  html.replace(/<span data-docs-code-annotation[^>]*>(?:[^<]|<span[^>]*><\/span>)*<\/span>/g, "")
+const plain = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&")
+
+test("annotated lines split tokens at type boundaries and indent notes to their column", () => {
+  const lines = annotatedCodeLines(sample, [
+    [{ text: "const " }, { text: "a = 1" }],
+    [{ text: "const b = a" }],
+  ])
+  assert.deepEqual(
+    lines[0]!.pieces.map((piece) => [piece.text, piece.type?.text]),
+    [
+      ["const ", undefined],
+      ["a", "const a: 1"],
+      [" = 1", undefined],
+    ],
+  )
+  assert.deepEqual(lines[1]!.notes, [{ kind: "query", lines: ["      ^ const b: 1"] }])
+})
+
+test("numbered annotated code gives note lines an empty gutter", () => {
+  const html = highlightHtml(
+    '<pre data-docs-twoslash=""><code class="language-ts">const a = 1\nconst b = a\n</code></pre>',
+    undefined,
+    { light: "github", dark: "github", lineNumbers: true },
+    false,
+    { annotator: () => sample },
+  )
+  assert.match(html, /^<pre data-highlighted data-docs-twoslash style="--docs-line-digits:1ch">/)
+  assert.deepEqual(html.match(/data-docs-line="\d*"/g), [
+    'data-docs-line="1"',
+    'data-docs-line="2"',
+    'data-docs-line=""',
+  ])
+  const code = /<code[^>]*>([^]*)<\/code>/.exec(html)![1]!
+  assert.equal(plain(withoutNotes(code)), "const a = 1\nconst b = a\n")
+})
+
+test("a Web publication carries code annotations that React renders without a compiler", async () => {
+  const text = "Sample:\n\n```ts twoslash\nconst a = 1\nconst b = a\n//    ^?\n```\n"
+  const compiler = createCompiler(async () => ({ text, revision: "1" }), undefined, undefined, {
+    renderPlan: true,
+  })
+  const page = await compiler.page({
+    scope: "guide",
+    id: "sample",
+    title: "Sample",
+    file: "sample.md",
+    text,
+  })
+  const [annotated] = annotateDocuments([page], annotate)
+  const artifact = annotated!.sections[0]!.artifacts[0]!
+  const offset = artifact.html.indexOf("<pre data-docs-twoslash")
+  assert.deepEqual(Object.keys(artifact.codeAnnotations ?? {}), [String(offset)])
+  assert.equal(artifact.codeAnnotations![offset]!.code, "const a = 1\nconst b = a")
+  assert.equal(page.sections[0]!.artifacts[0]!.codeAnnotations, undefined)
+
+  const context = {
+    document: {
+      route: "/guide/sample/",
+      title: "Sample",
+      identity: { scope: "guide", id: "sample", dimensions: {} },
+    },
+    section: { id: "body" },
+    source: undefined,
+    locale: "en",
+    surface: "page" as const,
+  }
+  const html = renderToStaticMarkup(createElement("div", null, renderArtifact(artifact, context)))
+  assert.match(html, /<pre[^>]*data-docs-twoslash=""[^>]*style="--docs-line-digits:1ch"/)
+  assert.match(html, /<span data-docs-type="const b: 1">b<\/span>/)
+  assert.match(html, /<span data-docs-code-annotation="" data-docs-code-note="query">/)
+  const code = /<code[^>]*>([^]*?)<\/code>/.exec(html)![1]!
+  assert.equal(plain(withoutNotes(code)), "const a = 1\nconst b = a\n")
+  assert.match(plain(code), /const b = a\n {6}\^ const b: 1\n$/)
+  // Without annotations the block renders as before.
+  assert.doesNotMatch(
+    renderToStaticMarkup(
+      createElement("div", null, renderArtifact(page.sections[0]!.artifacts[0]!, context)),
+    ),
+    /data-docs-type=/,
   )
 })

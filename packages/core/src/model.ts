@@ -298,6 +298,11 @@ export interface Artifact {
     preload?: import("./source-reference.js").IslandPreload
   }[]
   derivedFrom?: readonly string[]
+  /**
+   * Types for the artifact's `twoslash` code blocks, keyed by the offset of each block's `<pre>` in `html`. A Web
+   * publication adds them when its host annotates code, so renderers show types without running a compiler.
+   */
+  codeAnnotations?: Readonly<Record<number, import("./code-annotations.js").CodeAnnotations>>
 }
 export interface Section {
   access?: AccessRules

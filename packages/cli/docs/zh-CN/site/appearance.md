@@ -183,6 +183,22 @@ const config = defineConfig({ site: { title: "Acme" } })
 
 [Twoslash](https://twoslash.netlify.app/) 在构建时检查每个标记的代码块，页面不需要附带编译器。`// ^?` 注释会在所在行下方显示插入符所指标识符的类型。`// ---cut---` 会隐藏其上方的准备代码，`// @errors: 2322` 会显示示例有意产生的错误。如果代码块出现未声明的错误，构建会以 `DOCS_TWOSLASH` 失败，因此这些示例始终能通过类型检查。代码块从项目的 `node_modules` 导入包；安装了 `@types/node` 时，还能使用 Node 的类型。构建在其他目录运行时，请设置 `root`；所有代码块共用的编译选项用 `compilerOptions` 设置。发布的 Markdown 会保留代码块的原文，复制时只复制读者看到的代码，不包含类型。
 
+键盘用户也能查看类型。按 Tab 会移到代码块中第一个带类型的标识符，方向键、Home 和 End 在标识符之间移动；获得焦点的标识符会显示类型，按 Escape 隐藏。站点显示行号时，代码块会保留行号；代码行下方显示类型或错误的行，行号栏留空。
+
+React 和 Next 宿主从发布产物读取类型，因此不需要主题插件。把注解器传给 `buildPublication` 和 `buildNext`，Next 就能在服务端不运行 TypeScript 的情况下显示类型；`devNext` 接受同样的选项：
+
+```ts
+import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
+import { createTwoslashAnnotator } from "@docs-sdk-dev/typescript/twoslash"
+
+const output = ".docs-sdk/next-publication.json"
+const options = { annotateCode: createTwoslashAnnotator() }
+await buildPublication(process.cwd(), output, options)
+await buildNext(process.argv.slice(2), ".next", output, options)
+```
+
+在根布局中导入 `@docs-sdk-dev/react/twoslash.css`，为类型和提示框添加样式。
+
 所有选项见 [Twoslash 插件 API](../../reference/api/solid-twoslash.md)。
 
 ## 组合插件

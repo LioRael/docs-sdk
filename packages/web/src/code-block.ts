@@ -78,33 +78,101 @@ export function displayedCode(code: Element) {
   return copy.textContent ?? ""
 }
 
-/** A range of the shown code with a message, such as a type or an error. Offsets are UTF-16 code units. */
-export interface CodeAnnotation {
-  readonly start: number
-  readonly length: number
+import type { CodeAnnotations } from "@docs-sdk-dev/core"
+
+/** A run of one code token, with the type a reader can see for it and whether an expected error covers it. */
+export interface AnnotatedCodePiece<Token extends { text: string }> {
+  readonly token: Token
+  /** The part of the token's text in this run. */
   readonly text: string
+  readonly type?: { readonly text: string; readonly docs?: string }
+  readonly error?: true
 }
 
-/** Type information for one code block. Offsets index into `code`, the code readers see. */
-export interface CodeAnnotations {
-  /** The code to show. Setup lines an author cut and query markers are gone. */
-  readonly code: string
-  /** The type of each identifier, shown when a reader points at it. */
-  readonly hovers: readonly (CodeAnnotation & { readonly docs?: string })[]
-  /** Types the author asked to show under their line. */
-  readonly queries: readonly CodeAnnotation[]
-  /** Errors the author expects, underlined and shown under their line. */
-  readonly errors: readonly (CodeAnnotation & { readonly code?: number | string })[]
+/** A queried type or an expected error, shown under its line and indented to its column. */
+export interface AnnotatedCodeNote {
+  readonly kind: "query" | "error"
+  readonly lines: readonly string[]
 }
 
-/** A fenced code block a code annotator may annotate. `meta` is the rest of the fence's info string. */
-export interface CodeAnnotationInput {
-  readonly code: string
-  readonly language: string
-  readonly meta: string
-  /** The file the block comes from, for error messages. */
-  readonly source?: string
+export interface AnnotatedCodeLine<Token extends { text: string }> {
+  readonly pieces: readonly AnnotatedCodePiece<Token>[]
+  readonly notes: readonly AnnotatedCodeNote[]
 }
 
-/** Annotate a code block at build time, or return undefined to leave it as it is. */
-export type CodeAnnotator = (input: CodeAnnotationInput) => CodeAnnotations | undefined
+/**
+ * Split annotated code into lines of runs a renderer can wrap: each run has at most one type and one error state.
+ * `tokens` are the highlighted tokens of each line, whose text joins to that line; without them each line is one run.
+ */
+export function annotatedCodeLines<Token extends { text: string } = { text: string }>(
+  annotations: CodeAnnotations,
+  tokens?: readonly (readonly Token[])[],
+): AnnotatedCodeLine<Token>[] {
+  const source = annotations.code.split("\n")
+  const lines = tokens ?? source.map((text) => [{ text } as Token])
+  const { hovers, errors } = annotations
+  let lineStart = 0
+  return lines.map((line, index) => {
+    const start = lineStart
+    const end = start + source[index]!.length
+    lineStart = end + 1
+    const within = (range: { start: number; length: number }) =>
+      range.start < end && range.start + range.length > start
+    const cuts = [...hovers.filter(within), ...errors.filter(within)].flatMap((range) => [
+      range.start - start,
+      range.start + range.length - start,
+    ])
+    const pieces: AnnotatedCodePiece<Token>[] = []
+    let column = 0
+    for (const token of line) {
+      let at = 0
+      while (at < token.text.length) {
+        const next = Math.min(
+          token.text.length,
+          ...cuts.filter((cut) => cut > column + at).map((cut) => cut - column),
+        )
+        const offset = start + column + at
+        const covers = (range: { start: number; length: number }) =>
+          offset >= range.start && offset < range.start + range.length
+        const hover = hovers.find(covers)
+        pieces.push({
+          token,
+          text: token.text.slice(at, next),
+          ...(hover && {
+            type: { text: hover.text, ...(hover.docs !== undefined && { docs: hover.docs }) },
+          }),
+          ...(errors.some(covers) && { error: true as const }),
+        })
+        at = next
+      }
+      column += token.text.length
+    }
+    const notes = [
+      ...annotations.queries.map((query) => ({ ...query, kind: "query" as const, marker: "^ " })),
+      ...errors.map((error) => ({
+        ...error,
+        kind: "error" as const,
+        marker: "",
+        text: error.code === undefined ? error.text : `${error.text} (${error.code})`,
+      })),
+    ]
+      .filter((note) => note.start >= start && note.start <= end)
+      .map((note) => {
+        const indent = " ".repeat(note.start - start)
+        return {
+          kind: note.kind,
+          lines: (note.marker + note.text)
+            .split("\n")
+            .map((text, line) => indent + (line ? " ".repeat(note.marker.length) : "") + text),
+        }
+      })
+    return { pieces, notes }
+  })
+}
+
+export type {
+  CodeAnnotation,
+  CodeAnnotationInput,
+  CodeAnnotations,
+  CodeAnnotator,
+} from "@docs-sdk-dev/core"

@@ -139,6 +139,7 @@
         "@docs-sdk-dev/next": "workspace:*",
         "@docs-sdk-dev/react": "workspace:*",
         "@docs-sdk-dev/reader": "workspace:*",
+        "@docs-sdk-dev/typescript": "workspace:*",
         "@solidjs/web": "2.0.3",
         "next": "16.4.6",
         "react": "19.3.1",
