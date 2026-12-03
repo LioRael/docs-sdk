@@ -1,0 +1,126 @@
+apps/web/content/pages/site/@locale=zh-CN/metadata.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 149
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_265a9a37a10d20 1,3-148,150-158
+apps/web/content/get-started/@locale=zh-CN/choosing-an-approach.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 8
+packages/cli/docs/zh-CN/site/navigation.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-80
+apps/web/content/pages/site/composition.md
+  s_5b4c6886697135::t_9bab45da767c42 2
+apps/web/content/pages/site/authoring.md
+  s_5b4c6886697135::t_4032ecea6b9d84 2
+packages/cli/docs/zh-CN/site/content-components.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-44
+apps/web/content/pages/site/deploy.md
+  s_5b4c6886697135::t_9bab45da767c42 2
+packages/cli/docs/zh-CN/site/agent-quick-start.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-16
+packages/cli/docs/zh-CN/site/appearance.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-90,152-169
+  s_5b4c6886697135::t_29848190739b94 91-151
+apps/web/content/pages/site/@locale=zh-CN/content-components.md
+  s_5b4c6886697135::t_9bab45da767c42 1,3-25,27-49
+  s_5b4c6886697135::t_99e7b0c917cbd8 26
+  s_5b4c6886697135::t_8967f7355bb14d 2
+apps/web/content/pages/site/metadata.md
+  s_5b4c6886697135::t_265a9a37a10d20 2
+apps/web/content/pages/site/@locale=zh-CN/navigation.md
+  s_5b4c6886697135::t_4032ecea6b9d84 1,3-22,24-83
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_99e7b0c917cbd8 23,84-85
+packages/cli/docs/zh-CN/get-started/choosing-an-approach.md
+  s_5b4c6886697135::t_1705bb63a39d24 3
+packages/cli/docs/zh-CN/get-started/quick-start.md
+  s_5b4c6886697135::t_1705bb63a39d24 27
+packages/cli/docs/zh-CN/site/access.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-103
+packages/cli/docs/zh-CN/site/deployment-guides.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-17
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_5b4c6886697135::t_b4926ed78e42e2 2
+  s_5b4c6886697135::t_20e4d6611c670c 96-156
+  s_5b4c6886697135::t_265a9a37a10d20 1,3-95,157-174
+apps/web/content/pages/site/@locale=zh-CN/authoring.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 11,177-178
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_4032ecea6b9d84 1,3-10,12-176
+tests/official-navigation.spec.ts
+  s_5b4c6886697135::t_99e7b0c917cbd8 128,135,252-277,312
+apps/web/content/pages/site/agent-quick-start.md
+  s_5b4c6886697135::t_9bab45da767c42 2
+apps/web/content/pages/site/navigation.md
+  s_5b4c6886697135::t_4032ecea6b9d84 2
+packages/cli/docs/index.md
+  s_5b4c6886697135::t_1705bb63a39d24 40-42,44,46-52
+packages/cli/docs/zh-CN/site/development.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-30
+apps/web/content/evals/retrieval.json
+  s_5b4c6886697135::t_99e7b0c917cbd8 136-168
+apps/web/content/pages/site/@locale=zh-CN/agent-quick-start.md
+  s_5b4c6886697135::t_9bab45da767c42 1,3-21
+  s_5b4c6886697135::t_8967f7355bb14d 2
+apps/web/content/pages/site/content-components.md
+  s_5b4c6886697135::t_9bab45da767c42 2
+apps/web/content/pages/site/appearance.md
+  s_5b4c6886697135::t_265a9a37a10d20 2
+apps/web/content/pages/site/@locale=zh-CN/deploy.md
+  s_5b4c6886697135::t_9bab45da767c42 1,3-9,11-33,35-57
+  s_5b4c6886697135::t_99e7b0c917cbd8 10,34,58-59
+  s_5b4c6886697135::t_8967f7355bb14d 2
+apps/web/content/get-started/@locale=zh-CN/installation.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 28,34
+packages/cli/docs/zh-CN/get-started/installation.md
+  s_5b4c6886697135::t_1705bb63a39d24 23,29
+apps/web/content/get-started/@locale=zh-CN/project-structure.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 22
+apps/web/content/pages/site/deployment-guides.md
+  s_5b4c6886697135::t_9bab45da767c42 2
+packages/cli/docs/zh-CN/site/deploy.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-54
+apps/web/content/pages/site/@locale=zh-CN/composition.md
+  s_5b4c6886697135::t_9bab45da767c42 1,3-12,14-28
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_99e7b0c917cbd8 13
+apps/web/content/pages/site/access.md
+  s_5b4c6886697135::t_265a9a37a10d20 2
+apps/web/content/pages/site/@locale=zh-CN/access.md
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_265a9a37a10d20 1,3-108
+packages/cli/docs/zh-CN/site/composition.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-23
+packages/cli/docs/zh-CN/get-started/project-structure.md
+  s_5b4c6886697135::t_1705bb63a39d24 17
+packages/cli/docs/zh-CN/site/authoring.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-173
+apps/web/content/templates/agent-task-zh-cn.template.ts
+  s_5b4c6886697135::t_99e7b0c917cbd8 39
+apps/web/content/pages/site/development.md
+  s_5b4c6886697135::t_4032ecea6b9d84 2
+packages/cli/docs/zh-CN/site/metadata.md
+  s_5b4c6886697135::t_1705bb63a39d24 1-153
+apps/web/content/pages/site/@locale=zh-CN/development.md
+  s_5b4c6886697135::t_99e7b0c917cbd8 22,33-35
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_4032ecea6b9d84 1,3-21,23-32
+apps/web/content/pages/site/@locale=zh-CN/deployment-guides.md
+  s_5b4c6886697135::t_8967f7355bb14d 2
+  s_5b4c6886697135::t_99e7b0c917cbd8 10,22
+  s_5b4c6886697135::t_9bab45da767c42 1,3-9,11-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d1e300244021db39bc93a2b00f4247e260d3804",
+  "prompts": {},
+  "sessions": {
+    "s_5b4c6886697135": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ca5-6f0c-7461-a7bd-011a09f0f7df",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
