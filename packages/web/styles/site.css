@@ -114,6 +114,11 @@ button {
   border-radius: 4px;
   padding: 0 0.3rem;
 }
+@media (scripting: none) {
+  [data-docs-search] {
+    display: none;
+  }
+}
 /* A keyboard shortcut means nothing on a touch-only device, such as a phone. */
 @media not (any-pointer: fine) {
   .search [data-slot="dialog-shortcut"] {
@@ -540,6 +545,56 @@ tr:last-child td {
   > [data-docs-example-fallback] {
   display: none;
 }
+[data-docs-example-loading] {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  [data-docs-example-frame][data-docs-stable-example] {
+    position: relative;
+    block-size: min(15rem, 60dvh);
+    padding: 0;
+    overflow: auto;
+    border: var(--docs-shape-divider-width) solid var(--line);
+    border-radius: var(--docs-shape-panel-radius);
+    background: color-mix(in srgb, var(--bg) 72%, var(--subtle));
+  }
+  [data-docs-stable-example]:has(
+    > [data-docs-example] .example-playground[data-docs-example-view]
+  ) {
+    block-size: auto;
+  }
+  [data-docs-stable-example]:not(
+    :has([data-docs-example-ready], [data-docs-mounted], [data-docs-example-settled])
+  ) {
+    overflow: clip;
+
+    & > :not([data-docs-example-loading]) {
+      visibility: hidden;
+    }
+    & > [data-docs-example-fallback] {
+      display: none;
+    }
+    & > [data-docs-example-loading] {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--docs-typography-small-size);
+      pointer-events: none;
+    }
+  }
+  [data-docs-stable-example] .example-body,
+  [data-docs-stable-example] > [data-docs-example-fallback] {
+    padding: var(--docs-example-inset);
+  }
+  [data-docs-stable-example]:focus-visible {
+    outline: 2px solid var(--docs-color-focus);
+    outline-offset: 2px;
+  }
+}
 .example :where(.example-body button) {
   background: var(--subtle);
   border: var(--docs-shape-divider-width) solid var(--line);
@@ -783,15 +838,21 @@ tr:last-child td {
 [data-docs-example-frame]:has(.example-playground) > [data-docs-example-fallback] {
   padding: var(--docs-example-inset) var(--docs-example-inset) 0;
 }
-[data-docs-example-frame]:has(> [data-docs-example-variants] .example-playground) {
+[data-docs-example-frame]:not([data-docs-stable-example]):has(
+    > [data-docs-example-variants] .example-playground
+  ) {
   border: 0;
   background: transparent;
 }
-[data-docs-example-frame]:has(> [data-docs-example-variants] .example-playground)
+[data-docs-example-frame]:not([data-docs-stable-example]):has(
+    > [data-docs-example-variants] .example-playground
+  )
   > [data-docs-example-fallback] {
   padding: 0;
 }
-[data-docs-example-frame] > [data-docs-example-variants] .example-playground {
+[data-docs-example-frame]:not([data-docs-stable-example])
+  > [data-docs-example-variants]
+  .example-playground {
   min-inline-size: 0;
   border: var(--docs-shape-divider-width) solid var(--line);
   border-radius: var(--docs-shape-panel-radius);

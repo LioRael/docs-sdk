@@ -313,12 +313,13 @@ test("what a reader types while search is still loading reaches the search input
     await new Promise((resolve) => setTimeout(resolve, 600))
     await request.fallback()
   })
-  await page.getByRole("button", { name: /^Search/ }).waitFor()
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeEnabled()
   await page.keyboard.press("ControlOrMeta+k")
   await page.keyboard.type("filter componentz")
   await page.keyboard.press("Backspace")
   await page.keyboard.type("s by framework")
   const input = page.getByRole("combobox", { name: "Search query" })
+  const initialInput = await input.elementHandle()
   try {
     await expect.poll(() => commandRequests.length).toBe(1)
     await expect(input).toBeFocused()
@@ -328,6 +329,7 @@ test("what a reader types while search is still loading reaches the search input
     releaseCommand()
   }
   await expect(page.getByRole("option").first()).toContainText("List components › Parameters")
+  expect(await input.evaluate((element, original) => element === original, initialInput)).toBe(true)
   await expect(input).toBeFocused()
   await expect(input).toHaveValue("filter components by framework")
   expect(await input.evaluate((element) => (element as HTMLInputElement).selectionStart)).toBe(
@@ -344,7 +346,7 @@ test("the keyboard shortcut opens search, Escape closes it and returns focus to 
   page,
 }) => {
   await openSite(page, "", "/guide/getting-started/")
-  await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeEnabled()
   await page.keyboard.press("ControlOrMeta+k")
   const input = page.getByRole("combobox", { name: "Search query" })
   await expect(input).toBeFocused()

@@ -23,6 +23,68 @@ test.beforeEach(async ({ page }) => {
   await serveSite(page)
 })
 
+for (const width of [390, 1280]) {
+  test(`cold official pages keep their search and example frames stable at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    let releaseClient!: () => void
+    let releaseChrome!: () => void
+    let releaseExample!: () => void
+    const examplePaused = new Promise<void>((done) => {
+      releaseExample = done
+    })
+    const clientPaused = new Promise<void>((done) => {
+      releaseClient = done
+    })
+    const chromePaused = new Promise<void>((done) => {
+      releaseChrome = done
+    })
+    await page.route(/\/assets\/client-[^/]+\.js$/, async (route) => {
+      await clientPaused
+      await route.fallback()
+    })
+    await page.route(/\/assets\/(?:header-menu|outline)-[^/]+\.js$/, async (route) => {
+      await chromePaused
+      await route.fallback()
+    })
+    const sourceChunk = /\/assets\/steps\.solid-[^/]+\.js$/
+    await page.route(sourceChunk, async (route) => {
+      await examplePaused
+      await route.fallback()
+    })
+    try {
+      await page.goto(base + "/zh-CN" + components + "content/steps/", { waitUntil: "commit" })
+      const search = page.locator("[data-docs-search]").getByRole("button", { name: "搜索" })
+      await expect(search).toBeVisible()
+      await expect(search).toBeDisabled()
+      const firstPaint = await search.boundingBox()
+      const frame = page.locator("[data-docs-example-frame]")
+      const loading = frame.getByRole("status").filter({ hasText: "正在加载示例" })
+      await expect(loading).toBeVisible()
+      const frameBounds = await frame.boundingBox()
+      const nextHeading = page.locator("#usage-and-source-code")
+      const headingBounds = await nextHeading.boundingBox()
+      const sourceRequested = page.waitForRequest(sourceChunk)
+      releaseClient()
+      await expect(search).toBeEnabled()
+      expect(await search.boundingBox()).toEqual(firstPaint)
+      await sourceRequested
+      await expect(loading).toBeVisible()
+      expect(await frame.boundingBox()).toEqual(frameBounds)
+      releaseExample()
+      await expect(frame.getByRole("list").getByText("Capture", { exact: true })).toBeVisible()
+      await expect(loading).toBeHidden()
+      expect(await frame.boundingBox()).toEqual(frameBounds)
+      expect(await nextHeading.boundingBox()).toEqual(headingBounds)
+    } finally {
+      releaseClient()
+      releaseChrome()
+      releaseExample()
+    }
+  })
+}
+
 test("the official Navigation Tree has a dedicated, visible example at phone width", async ({
   page,
 }) => {

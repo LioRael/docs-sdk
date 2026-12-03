@@ -133,7 +133,10 @@ function ExampleWorkspace(props: {
   const [editing, setEditing] = createSignal(false)
   const hasCode = () => props.files.length > 0
   const workspace = () => (
-    <div class="example-playground">
+    <div
+      class="example-playground"
+      data-docs-example-view={view() === "code" ? "code" : editing() ? "props" : undefined}
+    >
       <div class="playground-toolbar">
         <Show when={hasCode()}>
           <TabsList aria-label={labels.exampleViews} class="playground-views">
@@ -371,6 +374,7 @@ function Playground(props: {
       class="example-body"
       data-agent-confirm={props.name}
       data-docs-example-ready={example() && !props.foreign ? "" : undefined}
+      data-docs-example-settled={error() ? "" : undefined}
       aria-live="polite"
       aria-busy={!example() && !error() ? "true" : "false"}
     >
@@ -407,10 +411,22 @@ function FrameworkExample(props: {
     void import("./components.tsx")
       .then((module) => {
         if (!controller.signal.aborted)
-          module.mount(controller.signal, surface, () => props.context)
+          module.mount(
+            controller.signal,
+            surface,
+            () => props.context,
+            undefined,
+            undefined,
+            () => {
+              surface.dataset.docsExampleSettled = ""
+            },
+          )
       })
       .catch((error) => {
-        if (!controller.signal.aborted) console.error("Could not load the example adapter.", error)
+        if (!controller.signal.aborted) {
+          surface.dataset.docsExampleSettled = ""
+          console.error("Could not load the example adapter.", error)
+        }
       })
   })
   return (
@@ -454,7 +470,10 @@ async function mountResource(
       preloader: scheduling?.preloader,
       context: bridge && ((name, _, lifetime) => bridge(name, undefined, lifetime)),
       agentConfirmation: (name) => name,
-      onError: (error) => console.error("Could not mount the resource preview.", error),
+      onError: (error) => {
+        surface.dataset.docsExampleSettled = ""
+        console.error("Could not mount the resource preview.", error)
+      },
     },
   )
 }
@@ -499,9 +518,10 @@ function mountVariants(
       .docsContextSection,
     example: element.dataset.docsExampleName,
   }
-  const fallback = element.previousElementSibling?.matches("[data-docs-example-fallback]")
-    ? (element.previousElementSibling as HTMLElement)
-    : undefined
+  const frame = element.parentElement?.closest("[data-docs-stable-example]")
+  const fallback = [element.previousElementSibling, frame?.previousElementSibling].find((sibling) =>
+    sibling?.matches("[data-docs-example-fallback]"),
+  ) as HTMLElement | undefined
   const initialFallback = fallback?.innerHTML
   // When returning to the server-selected variant keep the published anchors and renderer markup.
   const initial =
@@ -533,6 +553,7 @@ function mountVariants(
     if (!next) {
       const message = document.createElement("p")
       message.setAttribute("role", "status")
+      message.dataset.docsExampleSettled = ""
       message.textContent =
         result.status === "ambiguous"
           ? "Ambiguous example for this context."
@@ -574,7 +595,13 @@ function mountVariants(
             <div
               class="example-body"
               ref={(surface) => {
-                void mountResource(surface, next, controller.signal, localBridge, scheduling)
+                void mountResource(surface, next, controller.signal, localBridge, scheduling).catch(
+                  (error) => {
+                    if (controller.signal.aborted) return
+                    surface.dataset.docsExampleSettled = ""
+                    console.error("Could not load the resource preview.", error)
+                  },
+                )
               }}
             />
           </ExampleWorkspace>
@@ -725,7 +752,11 @@ export function mount(
         () => (
           <Show
             when={available()}
-            fallback={<p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>}
+            fallback={
+              <p data-docs-example-settled="">
+                {fill(readClientLabels().exampleRequires, { context: requirements })}
+              </p>
+            }
           >
             {availableExample()}
           </Show>
@@ -733,6 +764,8 @@ export function mount(
         element,
       )
       signal.addEventListener("abort", dispose, { once: true })
+    } else {
+      element.dataset.docsExampleSettled = ""
     }
   }
 }
