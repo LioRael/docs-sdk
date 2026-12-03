@@ -86,6 +86,8 @@ export async function testInstalledExtension({
       "--module",
       "nodenext",
       "--strict",
+      "--types",
+      "node",
       "--declaration",
       "--outDir",
       "dist",
