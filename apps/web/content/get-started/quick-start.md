@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 template: agent-task
 description: "Choose a task for a coding agent or follow the manual installation."
 ---

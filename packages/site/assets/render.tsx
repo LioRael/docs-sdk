@@ -192,14 +192,62 @@ function defaultHtmlPage(
     editionModels.set(documents, editionModel)
   }
   const editionState = editionModel.state(document)
-  const editions = editionParts(editionState, editionText(labels), site.dimensions)
+  const editionLabels = editionText(labels)
+  const editions = editionParts(editionState, editionLabels, site.dimensions)
   const manifest = site.dimensionManifest
   const runtime = manifest && editionModel.runtime
   const identity = document.identity
   const contextOptions = { edition: identity.dimensions }
   const state = runtime?.inspect(identity, contextOptions)
+  const localeAxis = site.editions?.axes?.locale
+  const headerLanguages =
+    localeAxis?.kind !== "preference" && localeAxis?.presentation?.regions.includes("header")
+      ? (localeAxis.values ?? site.editions?.locales ?? [])
+      : []
+  const languageControl = () => {
+    const entry = documents[0]
+    const current = identity.dimensions.locale ?? localeAxis?.default ?? lang
+    const routeIn = (page: Document, value: string) => {
+      const choice = editionModel!.switch(page, "locale", value)
+      return choice.via === "fallback" ? undefined : choice.route
+    }
+    const choices = headerLanguages.flatMap((value) => {
+      const route =
+        value === current
+          ? document.route
+          : (routeIn(document, value) ??
+            (entry && routeIn(entry, value)) ??
+            documents.find((page) => page.identity.dimensions.locale === value)?.route)
+      return route ? [{ value, route, label: editionLabels.value("locale", value) }] : []
+    })
+    return (
+      choices.length > 1 && (
+        <div class="docs-header-menu docs-language-picker" data-docs-nav="language">
+          <details data-docs-header-menu>
+            <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
+              {editionLabels.value("locale", current)}
+            </summary>
+            <nav class="docs-header-menu-panel" aria-label={labels.editionLocale}>
+              {choices.map(({ value, route, label }) => (
+                <a
+                  class="docs-header-menu-link"
+                  href={route}
+                  lang={value}
+                  hreflang={value}
+                  aria-current={value === current ? "true" : undefined}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </details>
+        </div>
+      )
+    )
+  }
   const dimensionControls = (placement: string) =>
     state?.definitions.map((axis) => {
+      if (axis.name === "locale" && placement === "header" && headerLanguages.length) return null
       const regions =
         axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
       if (!regions.includes(placement)) return null
@@ -300,7 +348,8 @@ function defaultHtmlPage(
   const edit = source
     ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/"))
     : undefined
-  const repository = site.editUrl?.match(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/edit\//)?.[1]
+  const repository =
+    site.githubUrl ?? site.editUrl?.match(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/edit\//)?.[1]
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find((group) => group.scope === document.identity.scope)?.label
   const link = (item: NavigationItem) => (
@@ -687,26 +736,25 @@ function defaultHtmlPage(
       : undefined
   const productBrand = () =>
     products && (
-      <div class="docs-product-brand" data-docs-nav="product">
+      <div class="docs-header-menu docs-product-brand" data-docs-nav="product">
         {products.prefix && (
           <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
             {products.prefix}
           </a>
         )}
-        <details data-docs-products-fallback>
+        <details data-docs-header-menu data-docs-products-fallback>
           <summary
-            class="docs-product-trigger"
+            class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
           >
             {products.prefix
               ? products.product.title.slice(products.prefix.length + 1)
               : products.product.title}
-            <span class="docs-product-chevron" aria-hidden="true" />
           </summary>
-          <div class="docs-product-menu">
+          <div class="docs-header-menu-panel">
             {products.products.map((option) => (
               <a
-                class="docs-product-option"
+                class="docs-header-menu-link"
                 href={option.route}
                 data-docs-product={option.id}
                 aria-current={option.id === products.product.id ? "true" : undefined}
@@ -777,6 +825,7 @@ function defaultHtmlPage(
               {labels.quickstart}
             </a>
           )}
+          {languageControl()}
           {!customLayout && searchControl()}
           {repository && (
             <a
@@ -800,6 +849,7 @@ function defaultHtmlPage(
         !customLayout && searchControl()
       )}
       {auth && !auth.status && <AccessActions auth={auth} theme={theme} labels={labels} />}
+      {!uiSdk && languageControl()}
       {fumadocs && sectionPicker(true)}
       {dimensionControls("header")}
     </>
@@ -911,10 +961,21 @@ function defaultHtmlPage(
       </div>
     </div>
   )
+  const editionList =
+    headerLanguages.length &&
+    editionState.dimensions.every(({ dimension }) => dimension === "locale")
+      ? undefined
+      : editions.list
+  const inlineEditionDimensions = state
+    ? []
+    : editions.dimensions.filter(
+        ({ attrs }) => !(headerLanguages.length && attrs["data-dimension"] === "locale"),
+      )
   const editionNavigation = () =>
-    editions.dimensions.length > 0 || editions.list ? (
+    (headerLanguages.length ? inlineEditionDimensions.length : editions.dimensions.length) ||
+    editionList ? (
       <div {...editions.root} class={fumadocs ? "edition-switchers" : undefined}>
-        {(state ? [] : editions.dimensions).map((dimension) => (
+        {inlineEditionDimensions.map((dimension) => (
           <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
             <span>{dimension.label}</span>
             <ul>
@@ -926,12 +987,12 @@ function defaultHtmlPage(
             </ul>
           </nav>
         ))}
-        {editions.list && (
-          <details {...editions.list.attrs} class={fumadocs ? "edition-list" : undefined}>
-            <summary>{editions.list.summary}</summary>
-            <nav aria-label={editions.list.summary}>
+        {editionList && (
+          <details {...editionList.attrs} class={fumadocs ? "edition-list" : undefined}>
+            <summary>{editionList.summary}</summary>
+            <nav aria-label={editionList.summary}>
               <ul>
-                {editions.list.items.map((item) => (
+                {editionList.items.map((item) => (
                   <li>
                     <EditionPart part={item} />
                   </li>

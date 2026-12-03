@@ -115,6 +115,7 @@ export function compileNavigationViews(
   index: SemanticIndex,
   extensions: readonly NavigationHook[] = [],
   titles?: Readonly<Record<string, LocalizedText>>,
+  defaultLocale?: string,
 ): PublishedNavigation[] {
   const subjects = new Map<string, Document[]>()
   const contexts = new Map<string, Context>()
@@ -150,11 +151,13 @@ export function compileNavigationViews(
       const reads = new Map<string, string>()
       const active = new Set<NavigationDefinition>()
       const placements = new Set<string>()
+      const readingContext =
+        defaultLocale && !context.locale ? { ...context, locale: defaultLocale } : context
       const selected = new Map<string, Document>()
       for (const [subject, versions] of subjects) {
         const result = resolveContext(
           versions.map((page) => ({ context: page.identity.dimensions, page })),
-          context,
+          readingContext,
         )
         if (result.status === "ambiguous") fail("Ambiguous navigation edition of " + subject)
         if (result.status === "exact") selected.set(subject, result.value.page)
@@ -173,7 +176,8 @@ export function compileNavigationViews(
           !Object.entries(node.context).every(([key, value]) => context[key] === value)
         )
           return []
-        const title = (label: LocalizedText) => localizedText(label, context.locale)
+        const title = (label: LocalizedText) =>
+          localizedText(label, readingContext.locale, defaultLocale)
         const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined
         const key =
           node.id ??
@@ -268,7 +272,7 @@ export function compileNavigationViews(
                 })),
               ),
             {
-              context,
+              context: readingContext,
               filter: (value) =>
                 Object.entries(node.where ?? {}).every(
                   ([key, expected]) =>
@@ -313,7 +317,7 @@ export function compileNavigationViews(
       if (directory) {
         const page = documents.find((item) => item.identity.dimensions === context)!
         tree = directory
-          .for(page, localizedTitles(titles, context.locale))
+          .for(page, localizedTitles(titles, readingContext.locale, defaultLocale))
           .sections.map(directoryGroup)
       }
       for (const extension of extensions) {

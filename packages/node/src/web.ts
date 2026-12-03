@@ -537,6 +537,20 @@ export function siteSettings(
     throw new DocsError("DOCS_SITE_INVALID", "Expected include or exclude for site.searchCode.", {
       field: "site.searchCode",
     })
+  const githubUrl = site?.githubUrl
+  if (
+    githubUrl !== undefined &&
+    (typeof githubUrl !== "string" ||
+      !/^https:\/\/github\.com\/[a-z\d-]+\/[a-z\d_.-]+\/?$/i.test(githubUrl) ||
+      !/^\/[^/]+\/[^/]+\/?$/.test(new URL(githubUrl).pathname))
+  )
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "site.githubUrl must be an HTTPS GitHub repository URL.",
+      {
+        field: "site.githubUrl",
+      },
+    )
   const root = site?.url !== undefined ? siteRoot(site.url) : undefined
   const sidebar = siteSidebar(site)
   const scopedByDefault =
@@ -546,6 +560,7 @@ export function siteSettings(
     root,
     title: siteTitle(site),
     editUrl: siteEditUrl(site),
+    githubUrl,
     image: siteImage(site, root, publicFiles),
     sidebar: scopedByDefault ? undefined : sidebar,
     titles: siteNavigationTitles(site),
@@ -659,7 +674,7 @@ export async function writeOutputs(
     if (publicFiles) checkPublic(publicFiles, documents, redirects)
   }
   const settings = siteSettings(site, publicFiles)
-  const { root, title, editUrl, sidebar } = settings
+  const { root, title, editUrl, githubUrl, sidebar } = settings
   const prefix = siteBasePath(root)
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
@@ -702,6 +717,7 @@ export async function writeOutputs(
       semantics.index,
       registry?.ordered,
       titles,
+      policy.defaultLocale,
     )
   if (accessDelivery?.view.navigationViews)
     manifest.navigationViews = accessDelivery.view.navigationViews
@@ -722,6 +738,7 @@ export async function writeOutputs(
         labels,
         preferences,
         editUrl,
+        githubUrl,
         sidebar,
         titles,
         auth: accessDelivery?.auth && {
@@ -1536,6 +1553,7 @@ export async function publish(
           image:
             site.image?.startsWith("/") && !view.allowsAsset(site.image) ? undefined : site.image,
           editUrl: site.editUrl,
+          githubUrl: site.githubUrl,
           navigation: navigation && {
             sidebar: navigation.sidebar,
             titles:

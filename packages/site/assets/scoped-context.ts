@@ -125,8 +125,10 @@ export async function loadScopedContext() {
     })
     if (result.document) url.pathname = root + result.document.route.replace(/^\//, "")
     for (const [name, value] of Object.entries(requested)) {
-      if (result.document?.identity.dimensions[name] !== value)
-        url.searchParams.set(contextParameter(name), value)
+      const editionValue = result.document?.identity.dimensions[name]
+      const routeValue =
+        editionValue ?? (name === "locale" ? manifest.dimensionPolicy?.defaultLocale : undefined)
+      if (routeValue !== value) url.searchParams.set(contextParameter(name), value)
     }
     return url.href
   }

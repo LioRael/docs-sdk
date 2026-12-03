@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose who owns the route, the rendering and the publication."
 ---
 

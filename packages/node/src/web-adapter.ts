@@ -63,6 +63,7 @@ export type SiteRender = (
     labels?: Record<string, Record<string, unknown>>
     search?: Record<string, string>
     editUrl?: string
+    githubUrl?: string
     image?: string
     metadata?: ResolvedMetadata
     sidebar?: "all" | "section" | "window" | "auto"

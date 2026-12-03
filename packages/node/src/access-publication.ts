@@ -247,6 +247,7 @@ export function populateAccessPresentation(
       index,
       definition.registry?.ordered,
       titles,
+      definition.editions?.defaultLocale,
     )
 }
 

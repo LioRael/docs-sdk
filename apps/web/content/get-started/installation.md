@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Create a documentation project or add one beside an existing application."
 ---
 
