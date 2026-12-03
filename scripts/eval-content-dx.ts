@@ -41,7 +41,7 @@ async function measure(
     (path) => before.get(path) !== after.get(path),
   ).sort()
   const globalConfiguration = files.filter((path) => /^(docs\.config\.|content\/project\.)/.test(path))
-  const dependencyFiles = files.filter((path) => path === "package.json" || path === "package-lock.json")
+  const dependencyFiles: string[] = files.filter((path) => path === "package.json" || path === "package-lock.json")
   const edits = files.filter((path) => !dependencyFiles.includes(path))
   assert.deepEqual(globalConfiguration, [], task)
   assert.deepEqual(edits, budget.edits, task)
