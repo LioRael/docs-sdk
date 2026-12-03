@@ -1,45 +1,8 @@
-"use client"
+import { ReadingMode, ReadingPreference, ReadingProgress } from "./reading-controls.js"
 
-import { createElement, useEffect, useRef, type ReactNode } from "react"
-import { createRoot } from "react-dom/client"
-import { Button } from "@ui-sdk/react/button"
-import { createAnchorNavigationBehavior, isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
-import { createScrollSpyBehavior } from "@docs-sdk-dev/web/scroll-spy"
-import { mountContentIslands, type IslandLoader, type IslandOptions } from "@docs-sdk-dev/web/islands"
+export { createReadingPreferences, observeReadingProgress, type ReadingPreferenceHost } from "@docs-sdk-dev/web/reading"
+export { useReadingProgress } from "./reading-controls.js"
+export { ScrollSpy } from "./outline-binding.js"
+export { useIslands } from "./island-effects.js"
 
-export function ScrollSpy({ scrollRoot }: { scrollRoot?: { current: HTMLElement | null } } = {}): ReactNode {
-  const marker = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const surface = marker.current?.closest<HTMLElement>("[data-docs-page]")
-    if (!surface) return
-    const scroller = scrollRoot?.current ?? undefined
-    const lifetime = new AbortController()
-    const anchors = createAnchorNavigationBehavior({ surface, scrollRoot: scroller })
-    createScrollSpyBehavior({ surface, scrollRoot: scroller, observeChanges: true, signal: lifetime.signal,
-      links: () => Array.from(surface.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']"))
-        .filter(link => link.closest("[data-docs-page]") === surface),
-    })
-    surface.addEventListener("click", event => {
-      if (event.defaultPrevented || !isPrimaryNavigation(event) || !(event.target instanceof Element)) return
-      const link = event.target.closest<HTMLAnchorElement>("[data-docs-toc] a[href^='#']")
-      if (!link || link.closest("[data-docs-page]") !== surface) return
-      if (anchors.openLocalFragment(link.hash)) event.preventDefault()
-    }, { signal: lifetime.signal })
-    return () => lifetime.abort()
-  }, [scrollRoot])
-  return createElement("span", { ref: marker, hidden: true })
-}
-
-export function useIslands(root: { current: ParentNode | null }, registry: Readonly<Record<string, IslandLoader>>,
-  options: Omit<IslandOptions, "signal">) {
-  useEffect(() => {
-    if (!root.current) return
-    const lifetime = new AbortController()
-    mountContentIslands(root.current, registry, { ...options, signal: lifetime.signal }, (host, label, activate) => {
-      const control = createRoot(host)
-      control.render(createElement(Button, { onClick: event => activate(event.currentTarget) }, label))
-      return () => control.unmount()
-    })
-    return () => lifetime.abort()
-  }, [root, registry, options])
-}
+export const Reading = { Progress: ReadingProgress, Mode: ReadingMode, Preference: ReadingPreference }

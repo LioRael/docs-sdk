@@ -5,7 +5,7 @@ import type { ContentScope, Context, ResourcePreview } from "@docs-sdk-dev/core"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { useIslandContext, useVariantContext } from "./context.js"
-import { useIslands } from "./reading.js"
+import { useIslands } from "./island-effects.js"
 
 const isolated = () => true
 
