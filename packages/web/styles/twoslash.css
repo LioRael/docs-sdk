@@ -1,0 +1,60 @@
+/* Types in Twoslash code blocks, shared by the Solid and React plugins. */
+pre[data-docs-twoslash] [data-docs-type] {
+  border-radius: 2px;
+  cursor: help;
+}
+pre[data-docs-twoslash] [data-docs-type]:hover,
+pre[data-docs-twoslash] [data-docs-type]:focus-visible {
+  background: var(--subtle);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+pre[data-docs-twoslash] [data-docs-type]:focus-visible {
+  outline: 2px solid var(--docs-color-focus, Highlight);
+  outline-offset: 1px;
+}
+pre[data-docs-twoslash] [data-docs-code-error] {
+  text-decoration: underline wavy var(--docs-color-danger, #d1242f);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.25em;
+}
+pre[data-docs-twoslash] [data-docs-code-note] {
+  font-style: italic;
+  color: var(--muted);
+}
+pre[data-docs-twoslash] [data-docs-code-note="error"] {
+  color: var(--docs-color-danger, #d1242f);
+}
+.docs-code-tooltip {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  max-inline-size: min(36rem, calc(100vw - 1rem));
+  max-block-size: min(20rem, 50vh);
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow: hidden;
+  border: var(--docs-shape-divider-width, 1px) solid var(--line);
+  border-radius: var(--docs-shape-panel-radius, 0.5rem);
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  font-size: var(--docs-typography-small-size);
+  pointer-events: none;
+}
+.docs-code-tooltip[hidden] {
+  display: none;
+}
+.docs-code-tooltip code {
+  display: block;
+  font-family: var(--docs-typography-code, ui-monospace, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs-code-tooltip p {
+  margin: 0.5rem 0 0;
+  padding-block-start: 0.5rem;
+  border-block-start: var(--docs-shape-divider-width, 1px) solid var(--line);
+  color: var(--muted);
+  white-space: pre-wrap;
+}

@@ -46,3 +46,5 @@ Host authors can also load `@docs-sdk-dev/web/site.css` and `@docs-sdk-dev/web/d
 The Solid theme plugins import `@docs-sdk-dev/solid/banner.css` and `@docs-sdk-dev/solid/page-actions.css` when enabled. See [the appearance guide](/site/appearance/#combine-plugins) for composition.
 
 Use `@docs-sdk-dev/solid/image-zoom.css` with the [Image Zoom theme plugin](/site/appearance/#let-readers-enlarge-images).
+
+Twoslash types use `@docs-sdk-dev/solid/twoslash.css` on the Site and `@docs-sdk-dev/react/twoslash.css` in React and Next hosts. Both import the shared `@docs-sdk-dev/web/twoslash.css`. See [types in code blocks](/site/appearance/#show-types-in-code-blocks).

@@ -94,7 +94,8 @@
       "default": "./dist/copy.js"
     },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
-    "./styles.css": "./styles/site.css"
+    "./styles.css": "./styles/site.css",
+    "./twoslash.css": "./styles/twoslash.css"
   },
   "dependencies": {
     "@docs-sdk-dev/web": "0.3.0",

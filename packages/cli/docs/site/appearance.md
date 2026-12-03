@@ -183,6 +183,22 @@ const config = defineConfig({ site: { title: "Acme" } })
 
 [Twoslash](https://twoslash.netlify.app/) checks each marked block at build time, so pages ship no compiler. A `// ^?` comment shows the type of the identifier its caret points at, under that line. A `// ---cut---` line hides the setup code above it, and `// @errors: 2322` shows an error the example means to make. A block with an error it does not declare fails the build with `DOCS_TWOSLASH`, so these examples always type-check. Blocks import packages from the project's `node_modules`, and see Node's types when `@types/node` is installed. Set `root` when the build runs from another folder, and `compilerOptions` for options every block shares. The published Markdown keeps each block as written, and copying copies the code readers see, without the types.
 
+Keyboard readers reach the types too. Tab moves to the first typed identifier in a block, the arrow keys, Home and End move between identifiers, and the focused identifier shows its type until Escape hides it. Blocks keep their line numbers when the site shows them, and the lines under a code line that show a type or error leave the gutter empty.
+
+React and Next hosts read the types from their publication, so they need no theme plugin. Pass the annotator to `buildPublication` and `buildNext`. Next then shows the types without running TypeScript on the server, and `devNext` takes the same options:
+
+```ts
+import { buildNext, buildPublication } from "@docs-sdk-dev/next/build"
+import { createTwoslashAnnotator } from "@docs-sdk-dev/typescript/twoslash"
+
+const output = ".docs-sdk/next-publication.json"
+const options = { annotateCode: createTwoslashAnnotator() }
+await buildPublication(process.cwd(), output, options)
+await buildNext(process.argv.slice(2), ".next", output, options)
+```
+
+Import `@docs-sdk-dev/react/twoslash.css` in the root layout to style the types and the tooltip.
+
 See the [Twoslash plugin API](../reference/api/solid-twoslash.md) for every option.
 
 ## Combine plugins

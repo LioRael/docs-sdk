@@ -36,13 +36,17 @@ import {
   type ContentRenderers,
 } from "@docs-sdk-dev/web/renderers"
 import {
+  annotatedCodeLines,
+  codeAnnotationAttribute,
   codeCopyPlacement,
   codeCopyText,
   codeFrameAttribute,
   defaultCodeLineNumbers,
   isPlainCode,
+  type CodeAnnotations,
 } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
+import { CodeTypes } from "./code-types.js"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
 import { ProgressiveAccordion, type Disclosure } from "./progressive-accordion.js"
 import { ProgressiveTabs } from "./progressive-tabs.js"
@@ -119,7 +123,13 @@ function AsyncIslandPreview({
 
 type RenderableArtifact = Pick<
   Artifact,
-  "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples" | "islands"
+  | "html"
+  | "renderPlan"
+  | "renderKinds"
+  | "derivedFrom"
+  | "embeddedExamples"
+  | "islands"
+  | "codeAnnotations"
 >
 type Renderers = ContentRenderers<ReactNode>
 
@@ -140,7 +150,12 @@ function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
   const attrs = { tabIndex: 0, "data-docs-code-text": isPlainCode(language) ? "" : undefined }
   if (!defaultCodeLineNumbers(language, text)) return cloneElement(pre, attrs)
   const code = pre.props.children
-  if (!isValidElement<{ children?: ReactNode }>(code) || code.type !== "code")
+  // Annotated code arrives already split into numbered lines.
+  if (
+    !isValidElement<{ children?: ReactNode }>(code) ||
+    code.type !== "code" ||
+    typeof code.props.children !== "string"
+  )
     return cloneElement(pre, attrs)
   const lines = text.split("\n")
   return cloneElement(
@@ -155,6 +170,37 @@ function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
       ]),
     ),
   )
+}
+
+/**
+ * The children of an annotated code block: identifiers carry their types for the client tooltip, expected errors are
+ * underlined, and queried types and error messages follow their line in spans that copying leaves out.
+ */
+function annotatedCode(annotations: CodeAnnotations, numbered: boolean): ReactNode[] {
+  const gutter = (line: number | "") =>
+    numbered ? createElement("span", { "aria-hidden": true, "data-docs-line": line }) : null
+  return annotatedCodeLines(annotations).flatMap(({ pieces, notes }, index) => [
+    ...(index ? ["\n"] : []),
+    gutter(index + 1),
+    ...pieces.map((piece) => {
+      let node: ReactNode = piece.text
+      if (piece.error) node = createElement("span", { "data-docs-code-error": "" }, node)
+      if (piece.type)
+        node = createElement(
+          "span",
+          { "data-docs-type": piece.type.text, "data-docs-type-docs": piece.type.docs },
+          node,
+        )
+      return node
+    }),
+    ...notes.map((note) =>
+      createElement(
+        "span",
+        { [codeAnnotationAttribute]: "", "data-docs-code-note": note.kind },
+        ...note.lines.flatMap((line) => ["\n", gutter(""), line]),
+      ),
+    ),
+  ])
 }
 
 const builtInCodeBlock: ContentRenderer<ReactNode> = ({ node, children, renderDefault }) => {
@@ -316,6 +362,7 @@ export function renderArtifact(
     !serverPreviews &&
     !artifact.html.includes('data-docs-widget="api-request"') &&
     !artifact.html.includes("data-docs-bound-") &&
+    !artifact.codeAnnotations &&
     (!artifact.renderPlan || artifact.renderKinds?.every((kind) => !renderers[kind]))
   )
     return undefined
@@ -502,7 +549,29 @@ export function renderArtifact(
           : previewContent(preview, inline, fallback)
       return [view, ...retained]
     }
-    const portable = renderChildren(fallbackNodes)
+    const annotations =
+      node.tagName === "pre" && Object.hasOwn(attrs, "data-docs-twoslash")
+        ? artifact.codeAnnotations?.[node.sourceCodeLocation?.startOffset ?? -1]
+        : undefined
+    const code = annotations && childNodes.find((child) => "tagName" in child)
+    const portable =
+      code && "tagName" in code
+        ? (() => {
+            const numbered = defaultCodeLineNumbers(segment?.variant, annotations.code)
+            if (numbered)
+              attrs.style = {
+                "--docs-line-digits": `${String(annotations.code.split("\n").length).length}ch`,
+              }
+            return [
+              createElement(
+                "code",
+                { ...properties(code), key: 0 },
+                ...annotatedCode(annotations, numbered),
+                "\n",
+              ),
+            ]
+          })()
+        : renderChildren(fallbackNodes)
     const retained =
       slotIndex < 0
         ? []
@@ -528,11 +597,13 @@ export function renderArtifact(
       return body
     }
     const children = withPreview(portable, retained)
+    const mounted = resourceBase ? mountSegment(segment, resourceBase) : segment
     return createElement(
       Fragment,
       { key },
       renderer({
-        node: resourceBase ? mountSegment(segment, resourceBase) : segment,
+        // Copying an annotated block copies the code readers see, without cut setup lines or query markers.
+        node: annotations ? { ...mounted, value: annotations.code } : mounted,
         context,
         children,
         renderDefault: () => element(children),
@@ -541,6 +612,7 @@ export function renderArtifact(
             element([replacement(portable), ...retained]),
         }),
       }),
+      annotations && createElement(CodeTypes),
     )
   }
   const children = renderChildren(root.childNodes)

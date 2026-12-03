@@ -1,5 +1,6 @@
 import { codeToTokens, isSupportedLanguage, type Theme } from "@pierre/highlights"
 import {
+  annotatedCodeLines,
   codeAnnotationAttribute,
   codeFrameAttribute,
   defaultCodeLineNumbers,
@@ -120,64 +121,32 @@ const attribute = (text: string) => encode(text).replaceAll('"', "&quot;")
 
 /**
  * Code with its annotations: each hovered range carries its type for the client's tooltip, each expected error is
- * underlined, and queried types and error messages follow their line inside a span that copying leaves out.
+ * underlined, and queried types and error messages follow their line inside a span that copying leaves out. Numbered
+ * blocks give note lines an empty gutter, so notes stay aligned with the code above them.
  */
-function annotatedHtml(annotations: CodeAnnotations, language: string, options: CodePresentation) {
-  const source = annotations.code.split("\n")
-  const lines = tokenize(annotations.code, language, options) ?? source.map((text) => [{ text }])
-  const { hovers, errors } = annotations
-  let lineStart = 0
-  return lines
-    .map((line, index) => {
-      const start = lineStart
-      const end = start + source[index]!.length
-      lineStart = end + 1
-      const within = (range: { start: number; length: number }) =>
-        range.start < end && range.start + range.length > start
-      const ranges = [...hovers.filter(within), ...errors.filter(within)]
-      const cuts = ranges.flatMap((range) => [
-        range.start - start,
-        range.start + range.length - start,
-      ])
-      let html = ""
-      let column = 0
-      for (const piece of line) {
-        let at = 0
-        while (at < piece.text.length) {
-          const next = Math.min(
-            piece.text.length,
-            ...cuts.filter((cut) => cut > column + at).map((cut) => cut - column),
-          )
-          const offset = start + column + at
-          const covers = (range: { start: number; length: number }) =>
-            offset >= range.start && offset < range.start + range.length
-          let out = pieceHtml(piece, piece.text.slice(at, next))
-          if (errors.some(covers)) out = `<span data-docs-code-error>${out}</span>`
-          const hover = hovers.find(covers)
-          if (hover)
-            out = `<span data-docs-type="${attribute(hover.text)}"${hover.docs ? ` data-docs-type-docs="${attribute(hover.docs)}"` : ""}>${out}</span>`
-          html += out
-          at = next
-        }
-        column += piece.text.length
+function annotatedHtml(
+  annotations: CodeAnnotations,
+  language: string,
+  options: CodePresentation,
+  numbered: boolean,
+) {
+  const tokens = tokenize(annotations.code, language, options) ?? undefined
+  const gutter = (line: number | "") =>
+    numbered ? `<span aria-hidden="true" data-docs-line="${line}"></span>` : ""
+  return annotatedCodeLines<Piece>(annotations, tokens)
+    .map(({ pieces, notes }, index) => {
+      let html = gutter(index + 1)
+      for (const piece of pieces) {
+        let out = pieceHtml(piece.token, piece.text)
+        if (piece.error) out = `<span data-docs-code-error>${out}</span>`
+        if (piece.type)
+          out = `<span data-docs-type="${attribute(piece.type.text)}"${piece.type.docs ? ` data-docs-type-docs="${attribute(piece.type.docs)}"` : ""}>${out}</span>`
+        html += out
       }
-      const notes = [
-        ...annotations.queries.map((query) => ({ ...query, kind: "query", marker: "^ " })),
-        ...errors.map((error) => ({
-          ...error,
-          kind: "error",
-          marker: "",
-          text: error.code === undefined ? error.text : `${error.text} (${error.code})`,
-        })),
-      ].filter((note) => note.start >= start && note.start <= end)
-      for (const note of notes) {
-        const indent = " ".repeat(note.start - start)
-        const text = (note.marker + note.text).replaceAll(
-          "\n",
-          "\n" + indent + " ".repeat(note.marker.length),
-        )
-        html += `<span ${codeAnnotationAttribute} data-docs-code-note="${note.kind}">${encode("\n" + indent + text)}</span>`
-      }
+      for (const note of notes)
+        html += `<span ${codeAnnotationAttribute} data-docs-code-note="${note.kind}">${note.lines
+          .map((line) => "\n" + gutter("") + encode(line))
+          .join("")}</span>`
       return html
     })
     .join("\n")
@@ -206,12 +175,19 @@ export function highlightHtml(
               ...(annotate.source && { source: annotate.source }),
             })
           : undefined
-      if (annotations)
-        return `<pre data-highlighted data-docs-twoslash><code class="language-${language}">${annotatedHtml(
-          { ...annotations, code: annotations.code.replace(/\n$/, "") },
+      if (annotations) {
+        const shown = annotations.code.replace(/\n$/, "")
+        const numbered = options.lineNumbers && (!uiSdk || defaultCodeLineNumbers(language, shown))
+        const gutter = numbered
+          ? ` style="--docs-line-digits:${String(shown.split("\n").length).length}ch"`
+          : ""
+        return `<pre data-highlighted data-docs-twoslash${gutter}><code class="language-${language}">${annotatedHtml(
+          { ...annotations, code: shown },
           language!,
           options,
+          numbered,
         )}${code.endsWith("\n") ? "\n" : ""}</code></pre>`
+      }
       if (language === "math" && renderMath) {
         const formula = renderMath(code.trimEnd())
         if (formula || !options.lineNumbers) return formula ?? block
