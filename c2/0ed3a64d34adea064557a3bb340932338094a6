@@ -1,0 +1,36 @@
+packages/site/src/dev.ts
+  s_30498ec8267900::t_dd097c36f76aa9 6
+  s_30498ec8267900::t_2e87359d08907b 79-82
+  s_30498ec8267900::t_7d36ffd6cc4b08 83-86
+packages/site/src/site-server.ts
+  s_30498ec8267900::t_dd097c36f76aa9 6
+  s_30498ec8267900::t_0d4ba1b07f7916 36-37,73,132-143
+  s_30498ec8267900::t_46a0a8369222d7 144-145
+packages/site/src/published-file.ts
+  s_30498ec8267900::t_0d4ba1b07f7916 30-48
+  s_30498ec8267900::t_a89d3804c87fb8 49-50
+.changeset/markdown-negotiation.md
+  s_30498ec8267900::t_75fc24e1ffeb17 1-5
+apps/web/content/pages/site/deploy.md
+  s_30498ec8267900::t_f41ad59b1f54f5 46-47
+packages/cli/docs/site/deploy.md
+  s_30498ec8267900::t_bd4269f1bc5f81 42-43
+tests/markdown-negotiation.test.ts
+  s_30498ec8267900::t_80f142ef8516ff 1-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c20ed3a64d34adea064557a3bb340932338094a6",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
