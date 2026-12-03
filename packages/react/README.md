@@ -19,3 +19,9 @@ Render `SearchDialog` from `@docs-sdk-dev/react/client` with your search endpoin
 `DocsPage` displays per-dimension edition links using the published options and their fallback labels. Use `DimensionPicker` from the client entry for a UI SDK Select backed by one of `page.navigation.switchers`. Pass the switcher as `dimension`, a descriptive `label`, and your own `navigate(route)`. To change a reading preference, use `DimensionSelect` with your own observable choices and `select(value)` callback.
 
 The default page includes a small-screen outline disclosure. For custom reading surfaces, render `TableOfContents` with the published `outline` and place the client `ScrollSpy` inside the same `data-docs-page` container. Pass a `scrollRoot` ref when the article scrolls in its own pane.
+
+### Island resources and server previews
+
+Use `createIslandLoader(adapter, load, { resources })` and `useIslands` for a host-owned island registry. A resource plan identifies the deployed revision and the ordered, static module and CSS closure. Pass only resources authorized for the current page. The shared Web scheduler can fetch the files early while the existing activation policy still controls mounting. `IslandResourceHints` passes a bounded public plan through React DOM resource hints during SSR. `DocsPage` supplies these hints for explicit eager Build Profile previews with a fixed published Context.
+
+For a real preview, pass `islandPreviews` to `DocsPage` with the adapter ID, the matching loader revision and a trusted server render callback. The callback emits passive HTML for that placement's literal props. The shared runtime checks the preview markup, adapter identity and revision before calling `hydrate`. Use the normal mount path in adapters for browsers that receive the portable fallback or different markup.

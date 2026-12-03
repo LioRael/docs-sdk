@@ -9,7 +9,7 @@ import { access } from "./lib/access"
 const runtime = { id: "runtime", default: "node", values: ["node", "bun"] }
 const style = { id: "exampleStyle", default: "plain", values: ["plain", "accent"] }
 const plain = esbuildBuildProfile({ id: "plain", kind: "example", version: "1", match: { exampleStyle: "plain" },
-  preview: resource => ({ markdown: "Activate the " + resource.context.exampleStyle + " profile to see the example." }) })
+  preview: resource => ({ markdown: "Activate the " + resource.context.exampleStyle + " profile to see the example.", preload: resource.context.exampleStyle === "plain" ? "eager" : "intent" }) })
 const example = defineTemplate({ id: "live-commands", source: "docs.config.ts", sections: [{ id: "body", build() {
   return [content.tabs({ bind: value.bind(value.context("runtime")), items: [
     { value: "node", label: "Node", content: content.code("node verify.mjs", "sh") },

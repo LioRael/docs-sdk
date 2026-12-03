@@ -45,6 +45,10 @@
       "types": "./dist/islands.d.ts",
       "default": "./dist/islands.js"
     },
+    "./island-preview": {
+      "types": "./dist/island-preview.d.ts",
+      "default": "./dist/island-preview.js"
+    },
     "./island-adapter": {
       "types": "./dist/island-adapter.d.ts",
       "default": "./dist/island-adapter.js"

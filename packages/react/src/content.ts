@@ -1,4 +1,4 @@
-import { Children, cloneElement, createElement, Fragment, isValidElement, type ReactNode } from "react"
+import { Children, cloneElement, createElement, Fragment, isValidElement, Suspense, use, type ReactNode } from "react"
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { find, html as htmlSchema, svg as svgSchema } from "property-information"
 import type { Artifact, ContentScope, Context, Document, ExampleVariant, RenderSegment } from "@docs-sdk-dev/core"
@@ -12,7 +12,19 @@ import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
 import { ResourcePreviewControl } from "./resource-preview.js"
 
-type RenderableArtifact = Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples">
+import { renderIslandPreview, type IslandPreview, type IslandPreviewSnapshot } from "@docs-sdk-dev/web/island-preview"
+
+export type IslandPreviews = Readonly<Record<string, IslandPreview>>
+
+function previewContent(snapshot: IslandPreviewSnapshot | undefined, inline: boolean, fallback: ReactNode) {
+  return snapshot ? createElement(inline ? "span" : "div", { key: "preview", ...snapshot.attributes, dangerouslySetInnerHTML: { __html: snapshot.html } }) : fallback
+}
+
+function AsyncIslandPreview({ preview, inline, fallback }: { preview: Promise<IslandPreviewSnapshot | undefined>; inline: boolean; fallback: ReactNode }) {
+  return previewContent(use(preview), inline, fallback)
+}
+
+type RenderableArtifact = Pick<Artifact, "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples" | "islands">
 type Renderers = ContentRenderers<ReactNode>
 
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
@@ -90,11 +102,12 @@ function authoredPanels(nodes: readonly Html.ChildNode[], render: (node: Html.Ch
 }
 
 export function renderArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers: Renderers = defaultRenderers,
-  resourceBase?: string): ReactNode | undefined {
+  resourceBase?: string, restricted?: true, previews?: IslandPreviews): ReactNode | undefined {
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
   const resources = resourceBase !== undefined && artifact.embeddedExamples?.some(example => example.variants?.some(variant => variant.resource))
-  if (!reference && !resources && !artifact.html.includes('data-docs-widget="api-request"') && !artifact.html.includes("data-docs-bound-") && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
+  const serverPreviews = !restricted && previews && artifact.islands?.some(({ name }) => Object.hasOwn(previews, name)) ? previews : undefined
+  if (!reference && !resources && !serverPreviews && !artifact.html.includes('data-docs-widget="api-request"') && !artifact.html.includes("data-docs-bound-") && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
   const plan = new Map<number, RenderSegment>()
   function index(segments: readonly RenderSegment[]) {
     for (const segment of segments) { plan.set(segment.start, segment); index(segment.children) }
@@ -110,7 +123,7 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     const initial = attributes["data-docs-example-context"]
     const scope = attributes["data-docs-example-scope"]
     const groupFallback = attributes["data-docs-example-group-fallback"]
-    return createElement(ResourcePreviewControl, { key, variants, base: resourceBase!, fallback,
+    return createElement(ResourcePreviewControl, { key, variants, base: resourceBase!, fallback, restricted,
       initial: typeof initial === "string" ? JSON.parse(initial) as Context : {},
       scope: typeof scope === "string" ? JSON.parse(scope) as ContentScope : undefined,
       groupFallback: typeof groupFallback === "string" ? groupFallback : undefined,
@@ -135,6 +148,7 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     if (!("tagName" in node)) return null
     const childNodes = "content" in node ? (node as Html.Template).content.childNodes : node.childNodes
     const attrs = properties(node)
+    const inline = node.tagName === "span"
     const element = (children: ReactNode[]) => createElement(node.tagName, { ...attrs, key }, ...children)
     const segment = plan.get(node.sourceCodeLocation?.startOffset ?? -1)
     const renderer = segment && rendererFor(renderers, segment)
@@ -154,18 +168,30 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     }
     if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
       return element([createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] })])
+    function withPreview(portable: ReactNode[], retained: ReactNode[]) {
+      const name = attrs["data-docs-component"]
+      const definition = typeof name === "string" && serverPreviews && Object.hasOwn(serverPreviews, name) ? serverPreviews[name] : undefined
+      if (!definition || !Object.hasOwn(attrs, "data-docs-island") || Object.hasOwn(attrs, "data-docs-bindings"))
+        return [...portable, ...retained]
+      const preview = renderIslandPreview(definition, typeof attrs["data-docs-props"] === "string" ? attrs["data-docs-props"] : undefined)
+      const fallback = createElement(Fragment, { key: "preview" }, ...portable)
+      const view = preview instanceof Promise
+        ? createElement(Suspense, { key: "preview", fallback }, createElement(AsyncIslandPreview, { preview, inline, fallback }))
+        : previewContent(preview, inline, fallback)
+      return [view, ...retained]
+    }
+    const slotIndex = childNodes.findIndex(child => "attrs" in child && child.attrs.some(attr => attr.name === "data-docs-children"))
+    const portable = renderChildren(slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex))
+    const retained = slotIndex < 0 ? [] : childNodes.slice(slotIndex).map((child, index) => render(child, slotIndex + index))
     if (!segment || !renderer) {
-      const body = element(renderChildren(childNodes))
+      const body = element(withPreview(portable, retained))
       if (node.tagName === "pre" && Object.hasOwn(attrs, "data-docs-bound-code") && renderers.codeBlock === builtInCodeBlock) {
         const button = createElement(CopyCode, { text: codeCopyText(contentText(node), true), icon: true })
         return createElement("div", { key, [codeFrameAttribute]: "" }, body, createElement("span", { className: codeCopyPlacement.floating }, button))
       }
       return body
     }
-    const slotIndex = segment.slot ? childNodes.findIndex(child => child.sourceCodeLocation?.startOffset === segment.slot!.start) : -1
-    const portable = renderChildren(slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex))
-    const retained = slotIndex < 0 ? [] : childNodes.slice(slotIndex).map((child, index) => render(child, slotIndex + index))
-    const children = [...portable, ...retained]
+    const children = withPreview(portable, retained)
     return createElement(Fragment, { key }, renderer({ node: segment, context, children, renderDefault: () => element(children),
       ...(segment.island && { renderIslandFallback: (replacement: (nodes: ReactNode) => ReactNode) => element([replacement(portable), ...retained]) }) }))
   }
@@ -173,8 +199,8 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
   return fragment && reference ? reference({ node: fragment, context, children, renderDefault: () => children }) : children
 }
 
-function contentArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers?: Renderers, resourceBase?: string, key?: number) {
-  const body = renderArtifact(artifact, context, renderers, resourceBase)
+function contentArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers?: Renderers, resourceBase?: string, key?: number, restricted?: true, previews?: IslandPreviews) {
+  const body = renderArtifact(artifact, context, renderers, resourceBase, restricted, previews)
   return body === undefined
     ? createElement("div", { key, className: "prose", dangerouslySetInnerHTML: { __html: artifact.html } })
     : createElement("div", { key, className: "prose" }, body)
@@ -203,8 +229,8 @@ export function Content({ content, document = { identity: { scope: "", id: "cont
     locale: context.locale ?? "en", surface: "page", profile }, mergeRenderers(defaultRenderers, renderers))
 }
 
-export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase, nativeBody }: {
-  document: Document; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string; nativeBody?: boolean
+export function DocumentContent({ document, renderers, locale = document.identity.dimensions.locale ?? "en", profile, surface = "page", resourceBase, nativeBody, restricted, previews }: {
+  document: Document; renderers?: Renderers; locale?: string; profile?: string; surface?: ContentRenderContext["surface"]; resourceBase?: string; nativeBody?: boolean; restricted?: true; previews?: IslandPreviews
 }): ReactNode {
   const custom = renderers && Object.entries(renderers).some(([kind, renderer]) => renderer && renderer !== defaultRenderers[kind as keyof Renderers])
   const sections = document.sections.map(section => createElement("section", { key: section.id, id: section.id,
@@ -213,6 +239,6 @@ export function DocumentContent({ document, renderers, locale = document.identit
     "aria-labelledby": section.title ? section.id + "-heading" : undefined },
   section.title && createElement("h2", { id: section.id + "-heading" }, section.title),
   ...section.artifacts.map((artifact, key) => contentArtifact(artifact,
-    { document, section, source: artifact.provenance[0], locale, surface, profile }, renderers, resourceBase, key))))
+    { document, section, source: artifact.provenance[0], locale, surface, profile }, renderers, resourceBase, key, restricted, previews))))
   return nativeBody ? createElement("div", { [nativeBodyAttribute]: "" }, sections) : sections
 }

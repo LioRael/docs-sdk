@@ -23,16 +23,34 @@ export interface IslandAdapter<Module> {
 type Mounted = IslandInstance | (() => void)
 export type IslandMountFunction = (input: IslandMount) => Mounted | Promise<Mounted>
 export type IslandLoader = (() => Promise<IslandMountFunction>) & {
+  resources?: import("./island-preload.js").IslandResource
+  /** Scoped styles need a connected host while their fallback remains readable. */
+  connectedHost?: true
   /** Registered trusted adapter identity, paired with real server markup by the host. */
   hydration?: { id: string; revision?: string; load(): Promise<IslandMountFunction> }
 }
 
 export function defineIslandAdapter<T>(adapter: IslandAdapter<T>): IslandAdapter<T> { return adapter }
 
-export function createIslandLoader<T>(adapter: IslandAdapter<T>, load: () => Promise<T>, options?: { revision: string }): IslandLoader {
+export function createIslandLoader<T>(adapter: IslandAdapter<T>, load: () => Promise<T>, options?: { revision?: string; resources?: IslandLoader["resources"] }): IslandLoader {
   const entry = (method: IslandAdapter<T>["mount"]) => async () => {
     const module = await load()
     return (input: IslandMount) => method({ ...input, module })
   }
-  return Object.assign(entry(adapter.mount), adapter.hydrate ? {hydration: {id: adapter.id, revision: options?.revision, load: entry(adapter.hydrate)}} : {})
+  return Object.assign(entry(adapter.mount), options?.resources && { resources: options.resources }, adapter.hydrate ? {hydration: {id: adapter.id, revision: options?.revision, load: entry(adapter.hydrate)}} : {})
+}
+
+// This detects changed markup or props. Trust still comes from the registered adapter and its revision.
+export function islandPreviewFingerprint(markup: string, rawProps: string): string {
+  const value = JSON.stringify([markup, rawProps])
+  let hash = 2166136261
+  for (let index = 0; index < value.length; index++) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619)
+  return (hash >>> 0).toString(36)
+}
+
+export function readIslandPreview(wrapper: HTMLElement) {
+  const host = wrapper.querySelector<HTMLElement>(":scope > [data-docs-ssr-markup]")
+  if (!host || !host.dataset.docsSsrAdapter || !host.dataset.docsSsrRevision) return
+  if (host.dataset.docsSsrMarkup !== islandPreviewFingerprint(host.innerHTML, wrapper.dataset.docsProps ?? "{}")) return
+  return { host, adapter: host.dataset.docsSsrAdapter, revision: host.dataset.docsSsrRevision }
 }

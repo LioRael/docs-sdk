@@ -47,8 +47,15 @@ try {
       assert.match(renderToStaticMarkup(createElement(ThemeSwitcher)), /aria-label="System"/)
       assert.equal(typeof Search.Item, "function")
       assert.match((await import("@docs-sdk-dev/react/theme")).appearanceScript, /docs-sdk:appearance/)
-      const { DocsPage } = await import("@docs-sdk-dev/react/server")
+      const { DocsPage, IslandResourceHints } = await import("@docs-sdk-dev/react/server")
       assert.equal(typeof DocsPage, "function")
+      const hint = { revision: "packed", files: [{ href: "/packed-preview.js", kind: "module", bytes: 42 }] }
+      const hints = renderToStaticMarkup(createElement("html", null, createElement("head"), createElement("body", null,
+        createElement(IslandResourceHints, { candidates: [hint, hint] }))))
+      assert.equal(hints.match(/rel="modulepreload" href="[/]packed-preview[.]js"/g)?.length, 1)
+      const { renderIslandPreview } = await import("@docs-sdk-dev/web/island-preview")
+      const preview = renderIslandPreview({ adapter: "example", revision: "packed", render: () => "<button>Example</button>" })
+      assert.equal(preview.html, "<button>Example</button>")
       ${framework === "next" ? 'assert.equal(typeof (await import("@docs-sdk-dev/next/build")).buildPublication, "function")' : ""}
     `], project)
     assert.ok(tarballs.has(framework))
