@@ -17,10 +17,10 @@ export {
   createReadingPreferences,
   useReadingProgress,
   observeReadingProgress,
+  RegisteredIslands,
   useIslands,
 } from "./reading.js"
 export { Feedback, createFeedbackBehavior } from "./feedback.js"
-export { RegisteredIslands } from "./island-effects.js"
 export {
   activateContentIsland,
   createIslandLoader,

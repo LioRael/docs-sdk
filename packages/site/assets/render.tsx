@@ -1202,10 +1202,10 @@ function defaultHtmlPage(
           {(["prev", "next"] as const).map((direction) => {
             const neighbor = direction === "prev" ? previous : next
             const label = direction === "prev" ? labels.previousPage : labels.nextPage
+            const Link = direction === "prev" ? PageNavigation.Previous : PageNavigation.Next
             return (
               neighbor?.route && (
-                <a
-                  rel={direction}
+                <Link
                   class={fumadocs && direction === "next" ? "next" : undefined}
                   href={neighbor.route}
                   data-docs-prefetch={
@@ -1242,7 +1242,7 @@ function defaultHtmlPage(
                       {uiSdk ? <span class="pager-title">{neighbor.title}</span> : neighbor.title}
                     </>
                   )}
-                </a>
+                </Link>
               )
             )
           })}

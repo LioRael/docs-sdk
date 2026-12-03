@@ -4,7 +4,6 @@ import { createElement, useEffect, useMemo, useRef } from "react"
 import { createRoot } from "react-dom/client"
 import { Button } from "@ui-sdk/react/button"
 import type { IslandLoader, IslandOptions } from "@docs-sdk-dev/web/islands"
-
 import { useIslandContext } from "./context.js"
 
 export function useIslands(

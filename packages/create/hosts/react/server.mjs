@@ -7,12 +7,12 @@ import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import { createPublishedDocumentPresenter, DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
-import { hasPackageIslands, isPublicationPath } from "@docs-sdk-dev/core"
-import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
+import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
+import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
 import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
 import { Page } from "./page.mjs"
 
@@ -97,7 +97,10 @@ async function openRuntime() {
     try {
       const parts = pathname.slice(1).split("/").map(decodeURIComponent)
       const name = parts.join("/")
-      if (parts.every((part) => !part.includes("/")) && isPublicationPath(name)) resourcePath = name
+      const valid = name.startsWith("resource-assets/")
+        ? isProviderAssetPath(name)
+        : isPublicationPath(name)
+      if (parts.every((part) => !part.includes("/")) && valid) resourcePath = name
     } catch {
       return response.writeHead(404).end()
     }

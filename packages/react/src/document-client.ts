@@ -43,7 +43,7 @@ function Root({
   fallback?(state: Exclude<DocumentState, Exact>): ReactNode
   anchorPrefix?: string
   scrollRoot?: RefObject<HTMLElement | null>
-}) {
+}): ReactNode {
   const state = useDocument(identity)
   if (state.status !== "exact") return fallback?.(state) ?? null
   return createElement(
@@ -86,7 +86,7 @@ function Content({
   missing?: ReactNode
   onError?(error: unknown): ReactNode
   render?(markdown: string, document: PublishedDocument): ReactNode
-}) {
+}): ReactNode {
   const document = useCurrentDocument()
   const prefix = useContext(AnchorPrefix)
   const [result, setResult] = useState<ReadState>()

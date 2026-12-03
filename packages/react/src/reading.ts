@@ -8,7 +8,7 @@ export {
 } from "@docs-sdk-dev/web/reading"
 export { useReadingProgress } from "./reading-controls.js"
 export { ScrollSpy } from "./outline-binding.js"
-export { useIslands } from "./island-effects.js"
+export { RegisteredIslands, useIslands } from "./island-effects.js"
 
 export const Reading = {
   Progress: ReadingProgress,

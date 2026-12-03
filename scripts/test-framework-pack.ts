@@ -194,13 +194,13 @@ const browser =
   process.env.DOCS_FRAMEWORK_BROWSER === "1"
     ? await (await import("@playwright/test")).chromium.launch()
     : undefined
-async function exerciseBrowser(origin: string, route: string) {
+async function exerciseBrowser(origin: string, route: string, base = "") {
   if (!browser) return
   const { expect } = await import("@playwright/test")
   const staticContext = await browser.newContext({ javaScriptEnabled: false })
   try {
     const page = await staticContext.newPage()
-    await page.goto(origin + route)
+    await page.goto(origin + base + route)
     const heading = page.getByRole("heading", { name: "Shared capability fixture", exact: true })
     await expect(heading).toBeVisible()
     await expect(
@@ -223,11 +223,10 @@ async function exerciseBrowser(origin: string, route: string) {
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
     await expect(page.locator("#stable-nested-anchor")).toBeVisible()
-    const download = await page.request.get(
-      origin +
-        (route.startsWith(mounted + "/") ? mounted : "") +
-        "/resource-assets/framework-parity/report.txt",
-    )
+    const report = page.getByRole("link", { name: "Download the fixture report", exact: true })
+    const href = await report.evaluate((link) => (link as HTMLAnchorElement).href)
+    assert.equal(new URL(href).pathname, base + "/resource-assets/framework-parity/report.txt")
+    const download = await page.request.get(href)
     assert.equal(download.status(), 200)
     assert.equal(await download.text(), "The same published asset for each host.\n")
   } finally {
@@ -236,7 +235,7 @@ async function exerciseBrowser(origin: string, route: string) {
   const context = await browser.newContext()
   try {
     const page = await context.newPage()
-    await page.goto(origin + route)
+    await page.goto(origin + base + route)
     await page.getByRole("tab", { name: "Second", exact: true }).click()
     await expect(page.getByText("The second panel remains addressable.")).toBeVisible()
     await expect(page.getByRole("tab", { name: "Second", exact: true })).toHaveAttribute(
@@ -405,7 +404,7 @@ try {
   const [packedExtension] = Object.values<{ filename: string }>(
     JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], extension)),
   )
-  for (const framework of ["react", "next"] as const) {
+  for (const framework of hosts.filter((framework) => framework !== "solid")) {
     const project = join(scratch, framework)
     await mkdir(project)
     await writeFile(
@@ -776,19 +775,21 @@ The second panel remains addressable.
       ],
       project,
     )
-    run(
-      "npm",
-      [
-        "install",
-        "--prefer-offline",
-        "--no-audit",
-        "--no-fund",
-        "--include=optional",
-        "@takumi-rs/core@2.22.1",
-      ],
-      project,
-    )
-    run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
+    if (framework !== "solid") {
+      run(
+        "npm",
+        [
+          "install",
+          "--prefer-offline",
+          "--no-audit",
+          "--no-fund",
+          "--include=optional",
+          "@takumi-rs/core@2.22.1",
+        ],
+        project,
+      )
+      run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
+    }
     run("npm", ["run", "typecheck"], project)
     const started = performance.now()
     const build = run(
@@ -882,7 +883,7 @@ The second panel remains addressable.
         project,
         ["node_modules/next/dist/bin/next", "start", "--port", "0"],
         async (origin) => {
-          await exerciseBrowser(origin, mounted + "/guide/capability")
+          await exerciseBrowser(origin, "/guide/capability/", mounted)
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
           const ssr = await fetch(origin + mounted + "/guide/ssr/", {
@@ -948,10 +949,10 @@ The second panel remains addressable.
           /"nativeChunk":"(\/manual\/_docs\/native\/view-\d+\.js)"/,
         )?.[1]
         assert.ok(routeChunk)
-        assert.doesNotMatch(interactive, /content\/pages\/guide\/author-interactive\.tsx/)
+        assert.doesNotMatch(interactive, /content\/guide\/author-interactive\.tsx/)
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
-        await exerciseBrowser(origin, mounted + "/guide/capability/")
+        await exerciseBrowser(origin, "/guide/capability/", mounted)
       })
     }
     const staticHtml =
@@ -970,7 +971,16 @@ The second panel remains addressable.
       const base = framework === "solid" ? "dist/site" : ".next"
       startupBytes += gzipSync(
         await readFile(
-          join(project, base, decodeURIComponent(path.replace(/^\/(?:manual\/)?(?:_next\/)?/, ""))),
+          join(
+            project,
+            base,
+            decodeURIComponent(
+              (framework === "next" ? path.slice(mounted.length) : path).replace(
+                /^\/(?:_next\/)?/,
+                "",
+              ),
+            ),
+          ),
         ),
       ).length
     }

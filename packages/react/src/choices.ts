@@ -10,7 +10,12 @@ import {
   createAccordionController,
 } from "@ui-sdk/react/accordion"
 
-export const ContentTabs = { Root: Tabs, List: TabsList, Trigger: TabsTab, Panel: TabsPanel }
+export const ContentTabs: {
+  Root: typeof Tabs
+  List: typeof TabsList
+  Trigger: typeof TabsTab
+  Panel: typeof TabsPanel
+} = { Root: Tabs, List: TabsList, Trigger: TabsTab, Panel: TabsPanel }
 export const CodeGroup = ContentTabs
 export const Accordion = {
   Root,

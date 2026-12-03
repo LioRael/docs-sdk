@@ -112,7 +112,12 @@ export const Breadcrumb = Object.assign(BreadcrumbTrail, {
 })
 
 function pageLink(direction: "prev" | "next") {
-  return (props: { href: string; class?: string; children: JSX.Element }) =>
+  return (props: {
+    href: string
+    class?: string
+    "data-docs-prefetch"?: string
+    children: JSX.Element
+  }) =>
     Link({
       rel: direction,
       get href() {
@@ -120,6 +125,9 @@ function pageLink(direction: "prev" | "next") {
       },
       get class() {
         return props.class
+      },
+      get "data-docs-prefetch"() {
+        return props["data-docs-prefetch"]
       },
       get children() {
         return props.children

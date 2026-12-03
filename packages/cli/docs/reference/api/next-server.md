@@ -227,7 +227,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
@@ -356,6 +356,28 @@ export declare function createDocs(settings: {
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<{
                 markdown: string;
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            } | {
+                markdown: string;
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -406,28 +428,6 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | {
                 heading: {
                     id: string;
                     text: string;
@@ -460,6 +460,29 @@ export declare function createDocs(settings: {
         getMetadata(slug: readonly string[]): Metadata;
         getRedirect(slug: readonly string[]): string | undefined;
         getAgentContext(slug: readonly string[], section?: string): Promise<{
+            buildRevision: string;
+            markdown: string;
+            id: string;
+            title?: string;
+            documentOffset?: number;
+            provenance: import("@docs-sdk-dev/core").Provenance[];
+            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+        } | {
             buildRevision: string;
             markdown: string;
             key: string;
@@ -511,29 +534,6 @@ export declare function createDocs(settings: {
             losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                 section: string;
             })[];
-        } | {
-            buildRevision: string;
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
         } | {
             buildRevision: string;
             heading: {
@@ -784,7 +784,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
@@ -913,6 +913,28 @@ export declare function createDocs(settings: {
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<{
                 markdown: string;
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            } | {
+                markdown: string;
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -963,28 +985,6 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("@docs-sdk-dev/core").Provenance[];
-                outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-            } | {
                 heading: {
                     id: string;
                     text: string;
@@ -1017,6 +1017,29 @@ export declare function createDocs(settings: {
         getMetadata(slug: readonly string[]): Metadata;
         getRedirect(slug: readonly string[]): string | undefined;
         getAgentContext(slug: readonly string[], section?: string): Promise<{
+            buildRevision: string;
+            markdown: string;
+            id: string;
+            title?: string;
+            documentOffset?: number;
+            provenance: import("@docs-sdk-dev/core").Provenance[];
+            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+            headings?: {
+                id: string;
+                text: string;
+                depth: number;
+            }[];
+            headingRanges?: readonly (readonly [
+                number,
+                number
+            ])[];
+            outlineRanges?: Record<string, readonly [
+                number,
+                number
+            ]>;
+            headingFiles?: Record<number, string>;
+            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+        } | {
             buildRevision: string;
             markdown: string;
             key: string;
@@ -1070,29 +1093,6 @@ export declare function createDocs(settings: {
             })[];
         } | {
             buildRevision: string;
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("@docs-sdk-dev/core").Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        } | {
-            buildRevision: string;
             heading: {
                 id: string;
                 text: string;
@@ -1144,6 +1144,29 @@ export declare function createDocs(settings: {
     getAgentContext(slug: readonly string[], section?: string): Promise<{
         buildRevision: string;
         markdown: string;
+        id: string;
+        title?: string;
+        documentOffset?: number;
+        provenance: import("@docs-sdk-dev/core").Provenance[];
+        outline?: import("@docs-sdk-dev/core").OutlineContribution[];
+        headings?: {
+            id: string;
+            text: string;
+            depth: number;
+        }[];
+        headingRanges?: readonly (readonly [
+            number,
+            number
+        ])[];
+        outlineRanges?: Record<string, readonly [
+            number,
+            number
+        ]>;
+        headingFiles?: Record<number, string>;
+        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+    } | {
+        buildRevision: string;
+        markdown: string;
         key: string;
         identity: import("@docs-sdk-dev/core").Identity & {
             dimensions: Record<string, string>;
@@ -1193,29 +1216,6 @@ export declare function createDocs(settings: {
         losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
             section: string;
         })[];
-    } | {
-        buildRevision: string;
-        markdown: string;
-        id: string;
-        title?: string;
-        documentOffset?: number;
-        provenance: import("@docs-sdk-dev/core").Provenance[];
-        outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        headingFiles?: Record<number, string>;
-        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
     } | {
         buildRevision: string;
         heading: {

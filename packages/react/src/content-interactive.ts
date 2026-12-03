@@ -54,24 +54,18 @@ export const Heading = {
   },
 }
 
-export const PackageInstall = {
+type InstallCommandProps = Omit<ComponentProps<"code">, "children"> & { value: string }
+type InstallCopyProps = CopyTriggerProps & { value: string; write?(value: string): Promise<void> }
+
+export const PackageInstall: typeof ContentTabs & {
+  Command(props: InstallCommandProps): ReactNode
+  CopyTrigger(props: InstallCopyProps): ReactNode
+} = {
   ...ContentTabs,
-  Command({
-    value,
-    ...props
-  }: Omit<ComponentProps<"code">, "children"> & { value: string }): ReactNode {
+  Command({ value, ...props }) {
     return createElement("code", props, value)
   },
-  CopyTrigger({
-    value,
-    write,
-    copied = "Copied",
-    failed = "Copy failed",
-    ...props
-  }: CopyTriggerProps & {
-    value: string
-    write?(value: string): Promise<void>
-  }): ReactNode {
+  CopyTrigger({ value, write, copied = "Copied", failed = "Copy failed", ...props }) {
     return createElement(CopyButton, { ...props, text: value, copied, failed, write })
   },
 }

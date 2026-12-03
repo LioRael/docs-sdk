@@ -15,29 +15,29 @@ export declare const Document: {
     Title({ document, level, ...props }: import("react").ComponentPropsWithoutRef<"h1"> & {
         document: Pick<Parts.DocumentDetails, "title">;
         level?: Parts.DocumentHeadingLevel;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"h1">>;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"h1">>;
     Description({ document, ...props }: import("react").ComponentPropsWithoutRef<"p"> & {
         document: Pick<Parts.DocumentDetails, "description">;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"p">> | null;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"p">> | null;
     Metadata({ document, render, ...props }: import("react").ComponentPropsWithoutRef<"dl"> & {
         document: Pick<Parts.DocumentDetails, "meta">;
         render?(key: string, value: unknown): ReactNode;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"dl">>;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"dl">>;
     Source<D extends Parts.DocumentDetails>({ document, section, href, label, ...props }: import("react").ComponentPropsWithoutRef<"ul"> & {
         document: D;
         section?: string;
         href?(source: import("@docs-sdk-dev/core").Provenance, document: D): string | undefined;
         label?(source: import("@docs-sdk-dev/core").Provenance): string;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"ul">>;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"ul">>;
     LastUpdated<D extends Parts.DocumentDetails>({ document, when, format, ...props }: import("react").ComponentPropsWithoutRef<"time"> & {
         document: D;
         when?(document: D): Date | string | undefined;
         format?(date: Date): string;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"time">> | null;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"time">> | null;
     EditLink<D extends Parts.DocumentDetails>({ document, href, ...props }: Omit<import("react").ComponentPropsWithoutRef<"a">, "href"> & {
         document: D;
         href(source: string, document: D): string | undefined;
-    }): import("react").ReactElement<import("react").ComponentPropsWithoutRef<"a">> | null;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"a">> | null;
 };
 ```
 
