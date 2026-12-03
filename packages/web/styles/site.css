@@ -870,6 +870,8 @@ tr:last-child td {
   margin: 0;
   max-block-size: 28rem;
   padding: var(--docs-example-inset);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   border: 0;
   border-radius: 0;
   background: transparent;
