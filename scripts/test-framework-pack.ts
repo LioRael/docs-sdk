@@ -209,6 +209,9 @@ async function exerciseBrowser(origin: string, route: string) {
           ),
       )
       .toBe("#527")
+    await page.getByRole("link", { name: "Verified field notes", exact: true }).first().click()
+    await expect(page).toHaveURL(/#verification$/)
+    await expect(page.locator("p#verification")).toBeVisible()
     const nested = page.getByRole("link", { name: "Stable nested anchor", exact: true }).first()
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
@@ -592,6 +595,27 @@ The second panel remains addressable.
       project,
     )
     const elapsed = Math.round(performance.now() - started)
+    const manifestPath =
+      framework === "solid" ? "dist/site/manifest.json" : ".docs-sdk/web-publication.json"
+    run(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import assert from "node:assert/strict"
+      import { readFile } from "node:fs/promises"
+      import { createReader, doc } from "@docs-sdk-dev/reader"
+      const output = JSON.parse(await readFile(${JSON.stringify(manifestPath)}, "utf8"))
+      const reader = createReader(output.manifest ?? output, () => { throw Error("Outline reads only the manifest.") })
+      assert.deepEqual(reader.outline(doc("guide/capability"), "field/evidence").map(({ anchor, parent }) => [anchor, parent]), [
+        ["measurement", undefined], ["verification", "measurement"]
+      ])
+    `,
+      ],
+      project,
+    )
+
     assert.match(build, new RegExp(`"documents": ${framework === "react" ? 7 : 6}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)

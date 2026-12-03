@@ -895,9 +895,18 @@ test("explicit partial overlays keep generated facts, follow unmodified fields a
         ...extra,
       }),
     )
-  await set({ upstreamRevision: first!.origin!.upstreamRevision })
+  await set({ upstreamRevision: first!.origin!.upstreamRevision, outline: "compact" })
   const [result] = await compile()
   assert.equal(result!.origin?.kind, "overlay")
+  assert.equal(result!.outlineName, "compact")
+  assert.deepEqual(
+    result!.defaultOrigins?.findLast(({ field }) => field === "outline"),
+    {
+      field: "outline",
+      source: "content/pages/blog/news.doc.json",
+      action: "set",
+    },
+  )
   assert.deepEqual(
     result!.sections[0]!.artifacts.map((a) => a.markdown),
     ["First revision.", "Editorial note."],

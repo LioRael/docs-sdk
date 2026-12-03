@@ -197,7 +197,15 @@ test("producer secret references redact credentialed failures and block raw cont
 
 test("outline views resolve through the resource registry and scoped defaults", async (t) => {
   const { root, put } = await fixture(t)
-  await put("docs.config.ts", 'export default { site: { outline: "full" } }')
+  await put(
+    "docs.config.ts",
+    `export default {
+    site: { outline: "full" },
+    pages: [{ scope: "guide", id: "declared", title: "Declared", file: "content/guide/declared.md",
+      outline: "full", text: "## Configuration" }],
+  }`,
+  )
+  await put("content/guide/declared.md", "# Declared\n\n## Configuration")
   await put(
     "content/outlines/topics.outline.ts",
     'import { defineOutline } from "@docs-sdk-dev/reader"\nexport default defineOutline({ include: ["heading"], depth: [2, 2], sort: "title", groupBy: "section" })',
@@ -219,6 +227,10 @@ test("outline views resolve through the resource registry and scoped defaults", 
     definition: "content/outlines/topics.outline.ts",
     extension: undefined,
   })
+  const declared = await explainProject(root, { target: "/guide/declared" })
+  assert.ok("outline" in declared)
+  assert.equal(declared.outline?.source, "content/guide/declared.md")
+  assert.equal(declared.outline?.name, "full")
   const cleared = await explainProject(root, { target: "/guide/reset" })
   assert.ok("outline" in cleared)
   assert.equal(cleared.outline?.view, null)

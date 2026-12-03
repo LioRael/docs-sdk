@@ -18,6 +18,8 @@ interface Overlay {
   access?: PageInput["access"]
   editionAccess?: PageInput["editionAccess"]
   sectionAccess?: PageInput["sectionAccess"]
+  outline?: PageInput["outline"]
+  outlineOrigins?: PageInput["defaultOrigins"]
   dimensionDeclarations: ReturnType<typeof documentDimensions>
   patch: TemplateConfig
   data?: Record<string, unknown>
@@ -60,6 +62,8 @@ export function entryOverlays(input: PageInput[]) {
       access: page.access,
       editionAccess: page.editionAccess,
       sectionAccess: page.sectionAccess,
+      outline: page.outline,
+      outlineOrigins: page.defaultOrigins?.filter(({ field }) => field === "outline"),
       dimensionDeclarations: documentDimensions(
         target.scope,
         { ...page, id: target.id },
@@ -153,6 +157,13 @@ export function generatedCompiler(
           const provenance = { source: overlay.file, layer: "entry" as const }
           return {
             ...result!,
+            ...(overlay.outline !== undefined && {
+              outline: overlay.outline,
+              defaultOrigins: [
+                ...(result!.defaultOrigins ?? []),
+                ...(overlay.outlineOrigins ?? []),
+              ],
+            }),
             ...(overlay.dimensionDeclarations.length && {
               dimensionDeclarations: [
                 ...(result!.dimensionDeclarations ?? []),

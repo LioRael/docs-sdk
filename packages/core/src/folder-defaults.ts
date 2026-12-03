@@ -225,7 +225,15 @@ export function applyFolderDefaults<
     references?: Document["references"]
   },
 >(record: T, defaults: ResolvedFolderDefaults, source: string, allowTemplate = false): T {
-  if (!defaults.origins.length) return record
+  const outlineOrigin: ScopedDefaultOrigin | undefined =
+    record.outline === undefined
+      ? undefined
+      : {
+          field: "outline",
+          source,
+          action: record.outline === null ? "clear" : "set",
+        }
+  if (!defaults.origins.length && !outlineOrigin) return record
   const { values, access } = defaults
   const context = record.contextScope
     ? resolveFolderDefaults([{ source, defaults: { context: record.contextScope } }], defaults)
@@ -266,6 +274,6 @@ export function applyFolderDefaults<
       },
     }),
     ...(access.length && { inheritedAccess: [...access, ...(record.inheritedAccess ?? [])] }),
-    defaultOrigins: defaults.origins,
+    defaultOrigins: outlineOrigin ? [...defaults.origins, outlineOrigin] : defaults.origins,
   }
 }
