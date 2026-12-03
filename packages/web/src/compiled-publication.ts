@@ -39,6 +39,7 @@ export function createCompiledPublication({ manifest, documents, search, semanti
   let searcher: ReturnType<typeof createSearch> | undefined
   let facts: ReturnType<typeof createSemanticReader> | undefined
   return { manifest, readDocument, readText, reader,
+    hasNativeView: (entry: { key: string }) => pages.get(entry.key)?.nativeView !== undefined,
     readContext: (page: { key: string }) => contexts && Object.hasOwn(contexts, page.key) ? contexts[page.key] : undefined,
     ...(resources && { readResource: (path: string) => Object.hasOwn(resources, path) ? resources[path] : undefined }),
     readMarkdown: (page: { key: string }) => documentMarkdown(readDocument(page)),

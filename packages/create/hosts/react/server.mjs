@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { createDocumentPresenter } from "@docs-sdk-dev/react/server"
+import { createPublishedDocumentPresenter } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
+import { isProviderAssetPath } from "@docs-sdk-dev/core"
+import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -18,12 +20,10 @@ const clients = new Set()
 const reload = "new EventSource('/_docs/events').addEventListener('change', () => location.reload())"
 
 async function openRuntime() {
-  const { manifest, documents, search, contexts } = JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
+  const { manifest, documents, search, contexts, resources } = JSON.parse(await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"))
   const pages = new Map(documents.map(page => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
-  const present = createDocumentPresenter(manifest.documents, {
-    views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy,
-  }, manifest.outlineView)
+  const present = createPublishedDocumentPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme())
   const contentTypes = new Map([[".js", "text/javascript"], [".css", "text/css"], [".woff", "font/woff"], [".woff2", "font/woff2"],
     [".svg", "image/svg+xml"], [".png", "image/png"], [".jpg", "image/jpeg"], [".webp", "image/webp"], [".avif", "image/avif"]])
@@ -47,6 +47,22 @@ async function openRuntime() {
       const hits = query.trim() ? (searcher ??= createSearch(search)).query(query, { limit: 12 }).results : []
       return response.writeHead(200, { "content-type": "application/json; charset=utf-8" }).end(JSON.stringify(hits))
     }
+    if (pathname.startsWith("/resource-assets/")) {
+      let parts
+      try { parts = pathname.slice(1).split("/").map(decodeURIComponent) }
+      catch { return response.writeHead(404).end() }
+      const name = parts.join("/")
+      const resource = resources && parts.every(part => !part.includes("/")) && isProviderAssetPath(name) &&
+        Object.hasOwn(resources, name) && resources[name]
+      if (!resource) return response.writeHead(404).end()
+      if (request.method !== "GET" && request.method !== "HEAD") return response.writeHead(405, { allow: "GET, HEAD" }).end()
+      const headers = new Headers()
+      const validator = request.headers["if-none-match"]
+      if (validator) headers.set("if-none-match", validator)
+      const resourceResponse = publicResourceAssetResponse(name, resource, new Request("http://localhost" + pathname, { headers, method: request.method }))
+      response.writeHead(resourceResponse.status, Object.fromEntries(resourceResponse.headers))
+      return response.end(resourceResponse.body ? Buffer.from(await resourceResponse.arrayBuffer()) : undefined)
+    }
     const asset = assets.get(pathname)
     if (asset) {
       const gzip = asset.gzip && request.headers["accept-encoding"]?.split(",").some(part => {
@@ -65,7 +81,7 @@ async function openRuntime() {
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
     const native = view && await import(new URL("server/" + view.server, bundleDirectory))
-    const page = { ...present(document), document, context: contexts?.[document.key] }
+    const page = { ...present(document), document, context: contexts?.[document.key], ...(resources && { resourceBase: "" }) }
     const activate = !view || document.nativeView.interactive
     const publicDocument = view ? { ...document, nativeView: { ...document.nativeView, module: undefined }, provenance: [], omitted: [],
       sections: document.nativeView.semantic ? document.sections.map(({ id, title, artifacts }) => ({ id, title,
