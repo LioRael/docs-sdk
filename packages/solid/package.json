@@ -114,6 +114,14 @@
       "types": "./dist/reading.d.ts",
       "default": "./dist/reading.js"
     },
+    "./image-zoom": {
+      "types": "./dist/image-zoom.d.ts",
+      "default": "./dist/image-zoom.js"
+    },
+    "./image-zoom.css": {
+      "types": "./styles/image-zoom.css.d.ts",
+      "default": "./styles/image-zoom.css"
+    },
     "./banner": {
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"

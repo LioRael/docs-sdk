@@ -146,6 +146,11 @@ async function mountPage(initial = false) {
     if (signal.aborted) return
     module.mount(signal, registerPlayground, context, document, scheduling)
   }
+  if (document.querySelector("[data-docs-image-zoom]")) {
+    const module = await import("./image-zoom.ts")
+    if (signal.aborted) return
+    module.mount(signal)
+  }
   if (document.querySelector("[data-docs-banner-dismiss]")) {
     const module = await import("./banner.ts")
     if (signal.aborted) return

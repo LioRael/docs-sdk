@@ -65,6 +65,29 @@ test("composed plugins add a dismissible banner and page actions while keeping s
   expect(await page.evaluate(() => localStorage.getItem("docs-banner:v2-launch"))).toBe("dismissed")
 })
 
+test("a content image opens enlarged in a dialog and returns focus when closed; linked images keep their link", async ({
+  page,
+}) => {
+  await open(page, "/guide/start/")
+  const trigger = page.getByRole("button", { name: "Enlarge image: Request flow diagram" })
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Request flow diagram" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator("img")).toHaveAttribute("src", /\/diagram\.svg$/)
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await dialog.getByRole("button", { name: "Close image" }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole("button", { name: /Linked logo/ })).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "Linked logo" })).toHaveAttribute(
+    "href",
+    "/guide/next/",
+  )
+})
+
 test("without scripts the banner shows without its dismiss control", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
@@ -73,5 +96,7 @@ test("without scripts the banner shows without its dismiss control", async ({ br
     "Version 2 is out.",
   )
   await expect(page.locator("[data-docs-banner-dismiss]")).toBeHidden()
+  await expect(page.getByRole("img", { name: "Request flow diagram" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Enlarge image/ })).toHaveCount(0)
   await context.close()
 })
