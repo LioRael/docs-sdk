@@ -193,7 +193,7 @@ try {
     const adapter = defineIslandAdapter({ id: extension.id, mount() { return { dispose() {} } } })
     export const install = (load, resources) => createIslandLoader(adapter, load, { resources })
   `)
-  const [packedExtension] = JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], extension))
+  const islandExtensionTarball = join(scratch, run("npm", ["pack", "--silent", "--pack-destination", scratch], extension).trim())
   for (const framework of hosts.filter(framework => framework !== "solid")) {
     const project = join(scratch, framework)
     await mkdir(project)
@@ -217,7 +217,7 @@ try {
       export const bound = <BoundDocument.Root identity="guide/author"><BoundDocument.Title /></BoundDocument.Root>
       export { Callout, Table, CodeBlock, MediaZoom, createMediaZoomBehavior, Feedback, Reading, Outline, Search, Navigation, Dimension }
     `)
-    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...packages.map(name => tarballs.get(name)!), join(scratch, packedExtension.filename),
+    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund", ...packages.map(name => tarballs.get(name)!), islandExtensionTarball,
       "react@19.3.1", "react-dom@19.3.1", "@types/react@19.3.3", "@types/react-dom@19.3.0",
       ...(framework === "next" ? ["next@16.4.6"] : [])], project)
     run(process.execPath, [resolve("node_modules/typescript/bin/tsc"), "--ignoreConfig", "--noEmit", "--strict", "--skipLibCheck",
