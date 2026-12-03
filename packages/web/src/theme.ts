@@ -3,6 +3,17 @@ import type { Navigation } from "@docs-sdk-dev/core/reader"
 import type { ThemeContent } from "./renderers.js"
 
 type RegionName = "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination"
+type AccessRegionName = "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
+
+export interface ThemeAccessProps<Node> {
+  login?: string
+  logout?: string
+  denied?: string
+  upgrade?: string
+  account?: { name?: string }
+  status?: "sign-in" | "denied" | "locked"
+  children: Node
+}
 
 export interface ThemeRegionProps<Node> {
   dimensionControls?(region: string): Node
@@ -26,4 +37,4 @@ export interface DocsLayoutProps<Node> {
 export type NativeDocsTheme<Node> = Partial<Record<RegionName, (props: ThemeRegionProps<Node>) => Node>> & ThemeContent<Node> & {
   Layout?(props: DocsLayoutProps<Node>): Node
   EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
-}
+} & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>

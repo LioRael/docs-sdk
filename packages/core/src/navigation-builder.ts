@@ -87,6 +87,8 @@ export function compileNavigationViews(definitions: Readonly<Record<string, Navi
     }
     function place(node: NavigationDefinition, parent: string): NavigationPlacement[] {
       if (!["document", "link", "group", "query", "collection"].includes(node.kind)) return fail("Unknown navigation node.")
+      if ("access" in node && node.access !== undefined)
+        throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the document or collection represented by this navigation item.", { field: "site.navigation" })
       if (node.context && !Object.entries(node.context).every(([key, value]) => context[key] === value)) return []
       const title = (label: LocalizedText) => localizedText(label, context.locale)
       const ref = node.kind === "document" ? node.ref.scope + "/" + node.ref.id : undefined

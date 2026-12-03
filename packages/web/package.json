@@ -25,9 +25,17 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./compiled-publication": {
+      "types": "./dist/compiled-publication.d.ts",
+      "default": "./dist/compiled-publication.js"
+    },
     "./runtime": {
       "types": "./dist/runtime.d.ts",
       "default": "./dist/runtime.js"
+    },
+    "./protected-history": {
+      "types": "./dist/protected-history.d.ts",
+      "default": "./dist/protected-history.js"
     },
     "./dimension": {
       "types": "./dist/dimension.d.ts",

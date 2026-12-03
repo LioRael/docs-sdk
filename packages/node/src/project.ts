@@ -13,7 +13,7 @@ import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
 import { packageIncludes } from "./package-includes.js"
 import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { mkdir, symlink, writeFile, readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
 import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
@@ -24,8 +24,10 @@ import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sec
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
+import { validateAccessRules } from "@docs-sdk-dev/core/access"
 
-export const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex")
+import { digest } from "./digest.js"
+export { digest } from "./digest.js"
 
 
 function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevision?: string) {
@@ -427,7 +429,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     id: provider.id, revision: provider.revision, inputs: provider.inputs, declaration: provider.declaration,
     collect: (read: ReadSource) => verifyResult(() => provider.collect(read)),
   }))
-  const { entities, relations, receipts, assets } = await runProviders(providers, extraction.read, digest, reuse, extraction)
+  const { entities, relations, receipts, assets, assetAccess } = await runProviders(providers, extraction.read, digest, reuse, extraction)
   for (const receipt of receipts) {
     const error = receipt.diagnostics.find(item => item.severity === "error")
     if (error) throw new DocsError(error.code, error.message, { source: error.source ?? receipt.id, line: error.line })
@@ -458,6 +460,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     if (assets.has(path)) throw new DocsError("DOCS_SOURCE_ASSET", "A provider already publishes " + path + ".")
     assets.set(path, bytes)
   }
+  for (const [path, rules] of prepared?.assetAccess ?? []) assetAccess.set(path, rules)
   const publicFacts = new Set(Object.values(definition.module?.exports ?? {}).flatMap(ref => "entity" in ref ? [ref.entity] : []))
   const discovered = (prepared?.examples ?? []).map(asset => groupExamples(asset.example.id, asset, [asset]))
   const resolved = { ...definition, ...((resourceExamples.length || discovered.length) && {examples:[...definition.examples ?? [], ...resourceExamples, ...discovered]}), entities: [...baseEntities, ...prepared?.entities ?? [], ...prepared?.privateFacts.filter(fact => publicFacts.has(fact.id)) ?? []], relations: [...definition.relations ?? [], ...relations],
@@ -471,7 +474,8 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }),
     ...(prepared?.navigationViews && { site: { ...definition.site, navigation: { ...definition.site?.navigation,
       views: { ...definition.site?.navigation?.views, ...prepared.navigationViews } } } }),
-    ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }) }
+    ...(prepared && { pages: [...definition.pages ?? [], ...prepared.pages], privateFacts: prepared.privateFacts }),
+    ...(assetAccess.size && { inheritedAssetAccess: assetAccess }) }
   collectionHost.set(resolved, host)
   return resolved
 }
@@ -598,7 +602,8 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
   }
   const hostRevision = collectionHost.get(definition)?.revision
   const sectionGeneration = assemblies && hostRevision ? { cache: assemblies.sections, revision: hostRevision } : undefined
-  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">, dimensionDefinitions?: NonNullable<Parameters<typeof createCompiler>[3]>["dimensionDefinitions"]) => createCompiler(read, fragments, resolveLink, { sectionGeneration, dimensionDefinitions, contextBridge: definition.site?.context, values: { ...definition.values, context: { ...Object.fromEntries((definition.site?.context?.keys ?? []).map(key => [key.id, key.default])), ...definition.values?.context } }, renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact })
+  const makeCompiler = (resolveDocumentInclude?: ResolveDocumentInclude, resolveFact?: ResolveMdxFact, facts?: Pick<ReturnType<typeof createSemanticReader>, "resolve">, dimensionDefinitions?: NonNullable<Parameters<typeof createCompiler>[3]>["dimensionDefinitions"]) => createCompiler(read, fragments, resolveLink, { sectionGeneration, dimensionDefinitions, contextBridge: definition.site?.context, values: { ...definition.values, context: { ...Object.fromEntries((definition.site?.context?.keys ?? []).map(key => [key.id, key.default])), ...definition.values?.context } }, renderPlan, dimensions, routes: { editions: style.editions, omit: style.omit }, linkRevision, facts, projections: definition.registry?.projections, components, componentsRevision, resolvePackageInclude, resolveDocumentInclude, resolveFact,
+    validateAccess: (rules, source) => validateAccessRules(rules, definition.access, source), recordAccessContexts: !!definition.access })
   const compiler = makeCompiler()
 
   async function binding(id: string) {
@@ -650,12 +655,19 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     if (draftPage) inputs.push(draftPage)
     const { pages: validated, overlays } = entryOverlays(inputs)
     const nativePages = validated.filter(page => "content" in page && page.content)
-    const nativeEntities = new Map(nativePages.map(page => [documentKey(page), {
-      id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const,
-      context: page.dimensions ?? {}, data: page.content,
-      ...(page.derivedFrom?.length && {relations:page.derivedFrom.map(target => ({type:"derivedFrom" as const,target}))}),
-      provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : ("sourceRevision" in page ? page.sourceRevision : undefined) ?? snapshot.files.get(page.file)?.revision }],
-    }]))
+    const nativeEntities = new Map(nativePages.map(page => {
+      const content = page.content!
+      const data = page.access === undefined && page.editionAccess === undefined && page.sectionAccess === undefined
+        && !content.blocks.some(block => block.access !== undefined) ? content : {
+          schemaVersion: content.schemaVersion, blocks: content.blocks.map(({ access: _access, ...block }) => block),
+          ...(content.parameters && { parameters: content.parameters }),
+        }
+      return [documentKey(page), {
+        id: "fragment:" + page.scope + "/" + page.id, type: "fragment" as const, context: page.dimensions ?? {}, data,
+        ...(page.derivedFrom?.length && {relations:page.derivedFrom.map(target => ({type:"derivedFrom" as const,target}))}),
+        provenance: [{ source: page.file, revision: candidate?.file === page.file ? digest(candidate.text) : ("sourceRevision" in page ? page.sourceRevision : undefined) ?? snapshot.files.get(page.file)?.revision }],
+      }] as const
+    }))
     // Collections can resolve captured provider and native facts before generated pages are assembled.
     let available: ReturnType<typeof createSemanticReader> | undefined
     let scoped: ReturnType<typeof createDimensionRegistry> | undefined
@@ -769,7 +781,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const owner = resolveContext(candidates.map(doc => ({ doc, context: doc.identity.dimensions })), context)
       const authored = owner.status === "exact" && validated.find(page => documentKey(page) === owner.value.doc.key)
       const url = owner.status === "exact" ? (authored && routeOfPage(authored)) || owner.value.doc.route : undefined
-      return { entity, text, provenance: value.provenance, ...(imported?.has(entity) && { reference: value.externalReferences?.[0] }), ...(selector === undefined && url && { url }) }
+      return { entity, text, context: value.context, provenance: value.provenance, ...(imported?.has(entity) && { reference: value.externalReferences?.[0] }), ...(selector === undefined && url && { url }) }
     }
     type Pending = DiscoveredEntry & { key: string; generated?: boolean; options: Parameters<ReturnType<typeof createCompiler>["collection"]>[2] }
     type Member = { page?: PageInput; generated?: Document; pending?: Pending }
@@ -800,7 +812,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         return { markdown: section ? sectionMarkdown(section) : documentMarkdown(doc), url: doc.route,
           references: artifacts.flatMap(item => item.externalReferences ?? []),
           provenance: [...doc.provenance, ...artifacts.flatMap(item => item.provenance)], losses: artifacts.flatMap(item => item.losses ?? []),
-          derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity) }
+          derivedFrom: section ? sectionEntityId(doc.identity, section.id) : documentEntityId(doc.identity), dependencyContext: doc.identity.dimensions }
       }, resolveFact, facts, scoped?.definitions)
     }
     async function compileEntry(entry: Pending, chain: readonly Node[] = []): Promise<Document> {
@@ -899,7 +911,15 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         const subjectType = collections[index]!.template.contract?.entityType
         for (const entity of page.entities ?? []) if (entity.type === subjectType && !references.some(ref => ref.object === entity.id))
           references.push({ object: entity.id })
-        documents[owner] = { ...authoredPage, ...(page.dimensionDeclarations && {dimensionDeclarations: [...page.dimensionDeclarations, ...authoredPage.dimensionDeclarations ?? []]}), ...(page.origin && { origin: { ...page.origin, kind: "authored", authored: authoredPage.provenance[0]?.source } }),
+        const access = [...authoredPage.access ?? [], ...page.access ?? []]
+        const accessOrigins = [...authoredPage.accessOrigins ?? [], ...page.accessOrigins ?? []]
+        for (const section of page.sections) {
+          if (section.access?.length) accessOrigins.push({ rules: section.access, resource: { kind: "section", identity: page.identity, route: page.route, section: section.id } })
+          for (const artifact of section.artifacts) if (artifact.access?.length)
+            accessOrigins.push({ rules: artifact.access, resource: { kind: "block", identity: page.identity, route: page.route, section: section.id, block: artifact.blockId } })
+        }
+        documents[owner] = { ...authoredPage, ...(access.length && { access }), ...(accessOrigins.length && { accessOrigins }),
+          ...(page.dimensionDeclarations && {dimensionDeclarations: [...page.dimensionDeclarations, ...authoredPage.dimensionDeclarations ?? []]}), ...(page.origin && { origin: { ...page.origin, kind: "authored", authored: authoredPage.provenance[0]?.source } }),
           ...(page.entities?.length && { entities: [...authoredPage.entities ?? [], ...page.entities] }),
           ...(references.length && { references }) }
       }

@@ -1,21 +1,25 @@
 import "server-only"
+import { headers } from "next/headers.js"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"
+import { cache } from "react"
 import type { Document } from "@docs-sdk-dev/core"
 import { localeAlternates, type SearchResult, type createSearch, type createSemanticReader } from "@docs-sdk-dev/core/reader"
 import type { Manifest, createReader } from "@docs-sdk-dev/reader"
 import type { PresentedPage } from "@docs-sdk-dev/react/server"
-import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication"
-import { isProviderAssetPath } from "@docs-sdk-dev/core"
+import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
+import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
+import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 
 type PageEntry = Manifest["documents"][number]
 type Awaitable<T> = T | Promise<T>
 
-export { openPublication, publicPublication } from "./publication.js"
+export { openAccessPublication, openPublication, publicPublication } from "./publication.js"
 
 export interface DocsPublication {
   manifest: Manifest
+  accessRequired?: boolean
   readDocument(page: PageEntry): Awaitable<Document>
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
@@ -23,6 +27,7 @@ export interface DocsPublication {
   reader?: ReturnType<typeof createReader>
   resolve?: ReturnType<typeof createSemanticReader>["resolve"]
   search?(text: string, options?: Parameters<ReturnType<typeof createSearch>["query"]>[1]): Awaitable<readonly SearchResult[]>
+  serveMcp?(request: Request): Awaitable<Response>
 }
 
 function route(slug: readonly string[]) {
@@ -55,8 +60,24 @@ function metadata(page: PageEntry | undefined, base: string, languages: ReturnTy
   } }
 }
 
+function privateResponse(body: BodyInit | null, init: ResponseInit = {}) {
+  const result = new Headers(init.headers)
+  result.set("cache-control", "private, no-store")
+  const vary = new Set(result.get("vary")?.toLowerCase().split(/\s*,\s*/))
+  if (!vary.has("*")) {
+    vary.add("authorization")
+    vary.add("cookie")
+    result.set("vary", [...vary].join(", "))
+  }
+  result.delete("etag")
+  result.delete("last-modified")
+  return new Response(body, { ...init, headers: result })
+}
+
 export function createDocs(settings: {
   publicPublication(): Awaitable<DocsPublication>
+  /** Open a filtered publication for a verified host request and the current public revision. */
+  accessPublication?(request: Request, publicRevision: string): Awaitable<DocsPublication>
   /** Authorize the current request and return a publication containing only the pages the caller can see. */
   authorizePrivate?(): Awaitable<DocsPublication | null>
   basePath?: string
@@ -72,16 +93,112 @@ export function createDocs(settings: {
     }
     return { publication, lookup, entry: lookup.routes.get(route(slug)) }
   }
-  async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined, isPublic = true): Promise<PresentedPage | null> {
+  async function present(publication: DocsPublication, lookup: ReturnType<typeof index>, entry: PageEntry | undefined,
+    options: { private?: true; resources?: false } = {}): Promise<PresentedPage | null> {
     if (!entry) return null
     const document = await publication.readDocument(entry)
     if (entry.route !== document.route || entry.key !== document.key)
       throw new Error("The rendered document does not match the selected publication entry.")
     const context = publication.readContext?.(entry)
-    return { document, ...lookup.present(entry), ...(context && { context }), ...(isPublic && publication.readResource && { resourceBase: base }) }
+    return { document, ...lookup.present(entry), ...(context && { context }), ...(options.private && { private: true }),
+      ...(options.resources !== false && publication.readResource && { resourceBase: base }) }
   }
 
+  async function contextFor(publication: DocsPublication, entry: PageEntry | undefined, section?: string) {
+    if (!entry || !publication.reader) return null
+    const excerpt = await publication.reader.read(entry.identity, section)
+    if (!excerpt) return null
+    return { ...excerpt, buildRevision: publication.manifest.buildRevision }
+  }
+
+  async function markdownFor(publication: DocsPublication, entry: PageEntry | undefined) {
+    return entry && publication.readMarkdown ? publication.readMarkdown(entry) : undefined
+  }
+
+  function resourcePath(path: readonly string[]) {
+    const name = ["resource-assets", ...path].join("/")
+    return path.length && path.every(part => !part.includes("/")) && isProviderAssetPath(name) ? name : undefined
+  }
+
+  async function assetFor(publication: DocsPublication, name: string | undefined, request: Request | undefined, isPrivate: boolean) {
+    const missing = () => isPrivate ? privateResponse(null, { status: 404 }) : new Response(null, { status: 404 })
+    if (!name || !isPublicationPath(name)) return missing()
+    const asset = await publication.readResource?.(name)
+    if (!asset) return missing()
+    const assetHeaders = { "x-content-type-options": "nosniff",
+      "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream" }
+    const body = request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64")
+    if (isPrivate) return privateResponse(body, { headers: { ...assetHeaders,
+      "content-security-policy": "sandbox; default-src 'none'" } })
+    const etag = '"' + asset.sha256 + '"'
+    const validators = request?.headers.get("if-none-match")?.split(",").map(tag => tag.trim().replace(/^W\//, ""))
+    const responseHeaders = { ...assetHeaders, etag, "cache-control": "public, max-age=0, must-revalidate" }
+    if (validators?.includes(etag) || validators?.includes("*")) return new Response(null, { status: 304, headers: responseHeaders })
+    return new Response(body, { headers: responseHeaders })
+  }
+
+  async function forRequest(request: Request) {
+    await connection()
+    const publicView = await settings.publicPublication()
+    const publication = isAccessPrefetch(request) || publicView.accessRequired === false || !settings.accessPublication
+      ? publicView : await settings.accessPublication(request, publicView.manifest.buildRevision)
+    if (publication.manifest.buildRevision !== publicView.manifest.buildRevision)
+      throw new Error("The request publication does not match the public build revision.")
+    let lookup: ReturnType<typeof index> | undefined
+    function entryFor(slug: readonly string[]) {
+      lookup ??= index(publication)
+      return { lookup, entry: lookup.routes.get(route(slug)) }
+    }
+    return {
+      manifest: publication.manifest,
+      reader: publication.reader,
+      async getPage(slug: readonly string[]) {
+        const { lookup, entry } = entryFor(slug)
+        return present(publication, lookup, entry, { private: true })
+      },
+      getMetadata(slug: readonly string[]) {
+        const { lookup, entry } = entryFor(slug)
+        return metadata(entry, base, lookup.languages)
+      },
+      getRedirect(slug: readonly string[]) {
+        if (!entryFor(slug).entry) return publication.manifest.redirects?.find(item => item.from === route(slug))?.to
+      },
+      getAgentContext(slug: readonly string[], section?: string) {
+        return contextFor(publication, entryFor(slug).entry, section)
+      },
+      getMarkdown(slug: readonly string[]) {
+        return markdownFor(publication, entryFor(slug).entry)
+      },
+      async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
+        return publication.resolve?.(...args) ?? { status: "not-found" as const }
+      },
+      async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
+        return await publication.search?.(text, options) ?? []
+      },
+      getResourceAsset(path: readonly string[]) {
+        return assetFor(publication, resourcePath(path), request, true)
+      },
+      getAsset(path: string) {
+        return assetFor(publication, path, request, true)
+      },
+      async mcp() {
+        const response = await publication.serveMcp?.(request)
+        if (!response || response.status === 304) return privateResponse(null, { status: 404 })
+        return privateResponse(response.body, { status: response.status, statusText: response.statusText, headers: response.headers })
+      },
+      response: privateResponse,
+    }
+  }
+
+  // React's server cache is request-local, so page metadata and body share an authorization decision.
+  const pageView = cache(async (href: string) => forRequest(new Request(href, { headers: await headers() })))
+
   return {
+    forRequest,
+    /** Use the incoming Next headers with a URL from the application's trusted origin. */
+    forPage(url: URL) {
+      return pageView(url.href)
+    },
     async getPage(slug: readonly string[]) {
       const { publication, lookup, entry } = await publicPage(slug)
       return present(publication, lookup, entry)
@@ -98,19 +215,10 @@ export function createDocs(settings: {
       const publication = await settings.authorizePrivate?.()
       if (!publication) return null
       const lookup = index(publication)
-      return present(publication, lookup, lookup.routes.get(route(slug)), false)
+      return present(publication, lookup, lookup.routes.get(route(slug)), { private: true, resources: false })
     },
     async getResourceAsset(path: readonly string[], request?: Request) {
-      const name = ["resource-assets", ...path].join("/")
-      if (!path.length || path.some(part => part.includes("/")) || !isProviderAssetPath(name)) return new Response(null, { status: 404 })
-      const asset = await (await settings.publicPublication()).readResource?.(name)
-      if (!asset) return new Response(null, { status: 404 })
-      const etag = '"' + asset.sha256 + '"'
-      const headers = { etag, "cache-control": "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff",
-        "content-type": assetTypes.get(name.split(".").at(-1) ?? "") ?? "application/octet-stream" }
-      const validators = request?.headers.get("if-none-match")?.split(",").map(tag => tag.trim().replace(/^W\//, ""))
-      if (validators?.includes(etag) || validators?.includes("*")) return new Response(null, { status: 304, headers })
-      return new Response(request?.method === "HEAD" ? null : Buffer.from(asset.base64, "base64"), { headers })
+      return assetFor(await settings.publicPublication(), resourcePath(path), request, false)
     },
     async getRedirect(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)
@@ -118,10 +226,7 @@ export function createDocs(settings: {
     },
     async getAgentContext(slug: readonly string[], section?: string) {
       const { publication, entry } = await publicPage(slug)
-      if (!entry || !publication.reader) return null
-      const excerpt = await publication.reader.read(entry.identity, section)
-      if (!excerpt) return null
-      return { ...excerpt, buildRevision: publication.manifest.buildRevision }
+      return contextFor(publication, entry, section)
     },
     async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
       return (await settings.publicPublication()).resolve?.(...args) ?? { status: "not-found" as const }
@@ -132,7 +237,7 @@ export function createDocs(settings: {
     },
     async getMarkdown(slug: readonly string[]) {
       const { publication, entry } = await publicPage(slug)
-      return entry && publication.readMarkdown ? publication.readMarkdown(entry) : undefined
+      return markdownFor(publication, entry)
     },
   }
 }

@@ -3,7 +3,9 @@ import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
 import { documentDimensions, createExtractionSession, isProviderAssetPath, canonicalJson, DocsError, type EntityInput, type PageInput, type ReadSource } from "@docs-sdk-dev/core"
-import type { SourceCollection, SourceContext, SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
+import { sourceDocumentAccess, type SourceCollection, type SourceContext, type SourceInstance, type SourceRecord } from "@docs-sdk-dev/core/authoring"
+import { accessRules, type AccessRules } from "@docs-sdk-dev/core/access"
+import { type AccessOrigin } from "@docs-sdk-dev/core"
 
 /** Producer-side evidence, excluding raw record values and credential values. */
 export interface SourceLoadReceipt {
@@ -61,7 +63,9 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
   const fileSet = new Set(files)
   const placements = new Map<SourceInstance<any>, string[]>()
   const scopes = new Map<SourceInstance<any>, Set<string>>()
+  const protectedCollections = new Map<SourceInstance<any>, { collection: SourceCollection<any>; origin: AccessOrigin }[]>()
   for (const collection of collections) {
+    const rules = accessRules(collection.access, collection.source ?? collection.id)
     for (const [index, source] of (typeof collection.from === "function" ? [collection.from] : collection.from).entries()) {
       const ids = placements.get(source) ?? []
       ids.push(collection.id + "#" + index)
@@ -69,7 +73,21 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       const values = scopes.get(source) ?? new Set()
       values.add(collection.scope ?? collection.id)
       scopes.set(source, values)
+      if (rules.length) {
+        const linked = protectedCollections.get(source) ?? []
+        linked.push({ collection, origin: { resource: { kind: "collection", id: collection.id, scope: collection.scope ?? collection.id }, rules } })
+        protectedCollections.set(source, linked)
+      }
     }
+  }
+  function collectionOrigins(source: SourceInstance<any>, record: SourceRecord<any>) {
+    return protectedCollections.get(source)?.flatMap(({ collection, origin }) =>
+      !collection.where || (typeof collection.where === "function" ? collection.where(record.data) : matchesFields(record.data, collection.where)) ? [origin] : []) ?? []
+  }
+  function ownRules(record: SourceRecord<any>, source: string): AccessRules {
+    return [...record.inheritedAccess ?? [], ...accessRules(record.access, source), ...accessRules(record.editionAccess, source),
+      ...Object.values(record.sectionAccess ?? {}).flatMap(rule => accessRules(rule, source)),
+      ...(record.document ? sourceDocumentAccess(record.document) : [])]
   }
   function load(source: SourceInstance<any>, scope: string, selection?: FieldSelection) {
     const key = canonicalJson(selection ?? null)
@@ -88,6 +106,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     let reliable = true
     const metadata = new Map<string, string>()
     const providerInputs = new Map<string, string>()
+    const inheritedOrigins: AccessOrigin[] = []
     function providerRevision(id: string) {
       const provider = extraction.providers.get(id)
       if (!provider?.captured || !portableData(provider.facts, true)) return undefined
@@ -128,15 +147,23 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         }
         if (observe) {
           receipt.providers = [...new Set([...(receipt.providers ?? []), id])].sort()
-
         }
+        for (const fact of resolved.facts) if (fact.access?.length)
+          inheritedOrigins.push({ resource: { kind: "fact", id: fact.id, context: fact.context ?? {} }, rules: fact.access })
         return structuredClone(resolved.facts)
       },
-      resolveSource(child) {
+      async resolveSource(child) {
         if (dependsOn(child, source)) throw new DocsError("DOCS_SOURCE_CYCLE", "Source dependency cycle from " +
           (source.sourceId ?? scope) + " to " + (child.sourceId ?? scope) + ".", { source: source.sourceId ?? scope })
         children.add(child)
-        return load(child, child.sourceId ?? scope).records
+        const upstream = load(child, child.sourceId ?? scope)
+        const records = await upstream.records
+        for (const record of records) {
+          inheritedOrigins.push(...collectionOrigins(child, record), ...record.accessOrigins ?? [], ...record.document?.accessOrigins ?? [])
+          const rules = ownRules(record, record.source ?? upstream.scope)
+          if (rules.length) inheritedOrigins.push({ resource: { kind: "fact", id: "record:" + upstream.scope + "/" + record.id, context: record.dimensions ?? {} }, rules })
+        }
+        return records
       },
       glob(pattern, options) {
         const exclude = options?.exclude ?? []
@@ -175,7 +202,12 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
           catch { cached = undefined }
         }
         return cached && structuredClone(cached.records)
-      }, () => source(context))
+      }, async () => {
+        const records = await source(context)
+        if (!inheritedOrigins.length) return records
+        const origins = [...new Map(inheritedOrigins.map(origin => [canonicalJson(origin), origin])).values()]
+        return records.map(record => ({ ...record, accessOrigins: [...record.accessOrigins ?? [], ...origins] }))
+      })
       if (!track) return records
       // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
       if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {
@@ -201,7 +233,7 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         receipt.globs = [...(cached?.globs ?? globs.values())].sort((a, b) => canonicalJson([a.pattern, a.exclude]).localeCompare(canonicalJson([b.pattern, b.exclude])))
         if (cached?.files) receipt.fileInventoryRevision = cached.files
         receipt.records = records.map(record => ({ id: record.id, context: record.dimensions ?? {}, revision: fingerprint(record.assets?.length
-          ? { ...record, assets: record.assets.map(asset => ({ path: asset.path, revision: createHash("sha256").update(asset.bytes).digest("hex") })) }
+          ? { ...record, assets: record.assets.map(asset => ({ path: asset.path, ...(asset.access !== undefined && { access: asset.access }), revision: createHash("sha256").update(asset.bytes).digest("hex") })) }
           : record) }))
       }
       return records
@@ -222,8 +254,11 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
       const loaded = load(source, sourceScope, push ? terms as FieldSelection : undefined)
       return (await loaded.records).map(record => {
         const document = record.document
-        return document ? { ...record, originScope: loaded.scope, document: { ...document, scope: document.scope === loaded.scope ? scope
-          : document.scope.startsWith(loaded.scope + "/") ? scope + document.scope.slice(loaded.scope.length) : document.scope } } : { ...record, originScope: loaded.scope }
+        const origins = [...record.accessOrigins ?? [], ...collectionOrigins(source, record)]
+        const inherited = collection.template && document ? [...record.inheritedAccess ?? [], ...sourceDocumentAccess(document)] : record.inheritedAccess
+        const placed = { ...record, originScope: loaded.scope, ...(origins.length && { accessOrigins: origins }), ...(inherited?.length && { inheritedAccess: inherited }) }
+        return document ? { ...placed, document: { ...document, scope: document.scope === loaded.scope ? scope
+          : document.scope.startsWith(loaded.scope + "/") ? scope + document.scope.slice(loaded.scope.length) : document.scope } } : placed
       })
     }))
     const seen = new Set<string>()
@@ -245,19 +280,29 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
     })
     return records
   }
+  function recordRules(record: SourceRecord<any>, source: string): AccessRules {
+    return [...ownRules(record, source), ...record.accessOrigins?.flatMap(origin => origin.rules) ?? [], ...record.document?.accessOrigins?.flatMap(origin => origin.rules) ?? []]
+  }
   async function collect(collections: readonly SourceCollection<any>[], publishMembership = true, selectRecord?: (record: SourceRecord<any>) => boolean) {
     const pages: PageInput[] = [], entities: EntityInput[] = []
     const assets = new Map<string, Uint8Array>()
+    const assetAccess = new Map<string, AccessRules>()
     for (const collection of collections) {
       const members = new Map<string, { type: "contains"; target: string; context?: Record<string, string>; order: number }>()
       const all = await select(collection)
       const selected = selectRecord ? all.filter(selectRecord) : all
       for (const record of selected) {
+        const source = record.source ?? collection.source ?? collection.id
+        const rules = recordRules(record, source)
         if (record.document && !collection.template) {
           const page = record.document
           const declarations = record.dimensionDefinitions && record.dimensionDefinitions !== page.dimensionDefinitions
             ? documentDimensions(page.scope, {id:page.id, dimensionDefinitions:record.dimensionDefinitions}, record.source ?? collection.source ?? page.file) : []
-          pages.push(declarations.length ? {...page, dimensionDeclarations: [...page.dimensionDeclarations ?? [], ...declarations]} : page)
+          const inherited = [...page.inheritedAccess ?? [], ...record.inheritedAccess ?? [],
+            ...accessRules(record.access, source), ...accessRules(record.editionAccess, source)]
+          const accessOrigins = [...page.accessOrigins ?? [], ...record.accessOrigins ?? []]
+          pages.push({ ...page, ...(declarations.length && { dimensionDeclarations: [...page.dimensionDeclarations ?? [], ...declarations] }),
+            ...(inherited.length && { inheritedAccess: inherited }), ...(accessOrigins.length && { accessOrigins }) })
         }
         for (const asset of record.assets ?? []) {
           if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
@@ -266,13 +311,15 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
           if (existing && !Buffer.from(existing).equals(asset.bytes))
             throw new DocsError("DOCS_SOURCE_ASSET", "Conflicting source asset " + asset.path, { source: collection.id })
           assets.set(asset.path, asset.bytes)
+          const access = [...assetAccess.get(asset.path) ?? [], ...rules, ...accessRules(asset.access, asset.path)]
+          if (access.length) assetAccess.set(asset.path, access)
         }
-        const contributed: EntityInput[] = [...record.entities ?? []]
+        const contributed = (record.entities ?? []).map(fact => rules.length ? { ...fact, access: [...fact.access ?? [], ...rules] } : fact)
         if (contributed.length) entities.push(...contributed)
         else if (!record.document && "data" in record) {
           const path = record.source ?? collection.source
           const fact: EntityInput = { id: "record:" + record.originScope + "/" + record.id, type: "record", context: record.dimensions,
-            data: record.data, provenance: [...path ? [{ source: path, revision: (await read(path)).revision }] : [], ...record.provenance ?? []] }
+            data: record.data, ...(rules.length && { access: rules }), provenance: [...path ? [{ source: path, revision: (await read(path)).revision }] : [], ...record.provenance ?? []] }
           entities.push(fact)
           contributed.push(fact)
         }
@@ -282,9 +329,10 @@ export function sourceSession(read: ReadSource, files: readonly string[], readDe
         }
       }
       if (publishMembership && (members.size || !selected.length)) entities.push({ id: "catalog:" + collection.id, type: "catalog",
-        data: { collection: collection.id }, provenance: [{ source: collection.source ?? "docs.config.ts" }], relations: [...members.values()] })
+        data: { collection: collection.id }, ...(collection.access !== undefined && { access: accessRules(collection.access, collection.source ?? collection.id) }),
+        provenance: [{ source: collection.source ?? "docs.config.ts" }], relations: [...members.values()] })
     }
-    return { pages, entities, assets }
+    return { pages, entities, assets, assetAccess }
   }
-  return { select, collect, receipts }
+  return { select, collect, receipts, recordRules }
 }

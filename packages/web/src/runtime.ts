@@ -19,7 +19,8 @@ export interface RuntimeReader {
   manifest: Manifest
   reader: DocsRuntime["reader"]
   readText(path: string): Promise<string>
-  resolve?(id: string, context?: Context): Promise<Resolution<EntityVariant>>
+  resolve?(id: string, context?: Context): Resolution<EntityVariant> | Promise<Resolution<EntityVariant>>
+  search?(text: string, options?: RuntimeSearchOptions): SearchResult[] | Promise<SearchResult[]>
 }
 
 export interface ReaderRuntimeOptions<R = undefined> {
@@ -29,11 +30,13 @@ export interface ReaderRuntimeOptions<R = undefined> {
   search?: DocsRuntime["search"]
 }
 
+type RuntimeFacts = { resolve(id: string, context?: Context): Promise<Resolution<EntityVariant>> }
+
 export function createDocsRuntime<R>(options: ReaderRuntimeOptions<R> & { registry: R }): DocsRuntime & {
-  registry: R; facts: Required<Pick<RuntimeReader, "resolve">>
+  registry: R; facts: RuntimeFacts
 }
 export function createDocsRuntime<R = undefined>(options: ReaderRuntimeOptions<R>): DocsRuntime & {
-  registry: R | undefined; facts: Required<Pick<RuntimeReader, "resolve">>
+  registry: R | undefined; facts: RuntimeFacts
 }
 export function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, navigation?: NavigationOptions): DocsRuntime
 export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>, readText?: (path: string) => Promise<string>, navigation?: NavigationOptions) {
@@ -42,6 +45,7 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
     manifest: source, reader: createReader(source, readText!), readText: readText!,
   }
   const { manifest } = publication
+  const search = options?.search ?? publication.search?.bind(publication)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   let facts: ReturnType<typeof createSemanticLoader> | undefined
   return {
@@ -56,8 +60,8 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
     present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
-      if (options?.search) {
-        const hits = await options.search(text, queryOptions)
+      if (search) {
+        const hits = await search(text, queryOptions)
         queryOptions?.signal?.throwIfAborted()
         return hits
       }

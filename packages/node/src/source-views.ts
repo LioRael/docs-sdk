@@ -1,4 +1,4 @@
-import { canonicalJson, DocsError, editionRoute, selectSourceView, type SourceNavigationView, type RouteStyle, type PageInput } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError, documentEntityId, editionRoute, resolveContext, selectSourceView, type SourceNavigationView, type RouteStyle, type PageInput } from "@docs-sdk-dev/core"
 import type { SourceCollection, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import { variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
@@ -18,7 +18,7 @@ export function isComposedView(value: unknown): value is ComposedView {
 
 export function viewPage(view: ComposedView, source: string): PageInput {
   return { id:view.id, scope:view.scope ?? "views", ...(view.dimensionDefinitions && {dimensionDefinitions:view.dimensionDefinitions}), title:view.title ?? view.id, file:source, parts:view.content,
-    dimensions:view.dimensions, placementRoute:view.route }
+    dimensions:view.dimensions, placementRoute:view.route, ...(view.access !== undefined && { access: view.access }) }
 }
 
 /** Retain the source's document identity when the same source is placed in multiple views. */
@@ -61,6 +61,8 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
       if (previous && !Buffer.from(previous).equals(bytes)) throw new DocsError("DOCS_SOURCE_ASSET", "Conflicting source view asset.", { source: path })
       direct.assets.set(path, bytes)
     }
+    for (const [path, rules] of output.assetAccess)
+      direct.assetAccess.set(path, [...direct.assetAccess.get(path) ?? [], ...rules])
     direct.entities.push(...output.entities)
   }
   merge(standalone)
@@ -68,6 +70,7 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
     const view = views[i]!
     merge(await session.collect([placement]))
     const records: SourceNavigationView["records"] = []
+    const sourcesByRecord = new Map<string, { context: Record<string, string>; dependencies: string[] }[]>()
     const contexts = new Map<string,Record<string,string>>()
     const parent = typeof view.from === "function" ? undefined : view.from
     const all = await session.select({...placement, where:parent?.where})
@@ -88,6 +91,18 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
         href:custom?.href ?? editionRoute(identity, (page ? page.slug : record.slug) ?? identity.id, style, page?.placementRoute),
         label:custom?.title ?? page?.title ?? record.title, groups:typeof groups === "string" ? [groups] : groups,
         ...(!custom && {document:ref}), order:placement.sortBy ? records.length : 0 } : null
+      if (item) {
+        const path = sources.get(view)!
+        const protectedRecord = session.recordRules(record, path).length || Object.keys(page?.sectionAccess ?? {}).length
+          || page?.text?.includes(":::restricted") || page?.content?.blocks.some(block => block.access !== undefined)
+        if (protectedRecord) {
+          const dependencies = page || placement.template ? [documentEntityId(identity)]
+            : record.entities?.length ? record.entities.map(fact => fact.id) : ["record:" + record.originScope + "/" + record.id]
+          const editions = sourcesByRecord.get(ref) ?? []
+          editions.push({ context, dependencies })
+          sourcesByRecord.set(ref, editions)
+        }
+      }
       records.push({id:ref, context, value:item, revision:canonicalJson(item)})
     }
     const prepared = navigation[view.id] = {records}
@@ -95,13 +110,19 @@ export async function placeSourceViews(session: ReturnType<typeof sourceSession>
       if (!contexts.size) contexts.set("{}", {})
       for (const dimensions of contexts.values()) {
         const blocks: import("@docs-sdk-dev/reader/content-schema").LiteralBlock[] = []
+        const derivedFrom = new Set<string>()
         for (const group of selectSourceView(prepared,dimensions)) {
           if (group.label !== undefined) blocks.push({type:"heading",depth:2,children:[{type:"text",value:group.label}]})
           if (group.links.length) blocks.push({type:"list",ordered:false,items:group.links.map(item => ({
             blocks:[{type:"paragraph",children:[{type:"link",url:item.href,children:[{type:"text",value:item.label}]}]}]
           }))})
+          for (const item of group.links) {
+            const matched = resolveContext(sourcesByRecord.get(item.id) ?? [], dimensions)
+            if (matched.status === "exact") for (const source of matched.value.dependencies) derivedFrom.add(source)
+          }
         }
-        direct.pages.push(viewPage({id:view.id,route:view.route,dimensions,dimensionDefinitions:view.dimensionDefinitions,content:[{schemaVersion:1,blocks}]},sources.get(view)!))
+        direct.pages.push(viewPage({id:view.id,route:view.route,dimensions,dimensionDefinitions:view.dimensionDefinitions,content:[{schemaVersion:1,blocks,
+          ...(derivedFrom.size && { derivedFrom: [...derivedFrom] }) }]},sources.get(view)!))
       }
     }
   }

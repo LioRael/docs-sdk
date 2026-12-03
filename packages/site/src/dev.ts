@@ -8,7 +8,9 @@ import { publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
 import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
+import type { openSiteRequestHandler } from "./site-server.js"
 
 /**
  * `docs dev`: build, serve the site, rebuild when a project file changes, and reload open pages. Each rebuild is the
@@ -24,7 +26,7 @@ export interface DevServer {
   settled(): Promise<void>
   close(): Promise<void>
 }
-export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; compiledExamples?: number; entities?: { reused: number; compiled: number }; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
+export interface DevEvent { type: "built"; documents: number; ms: number; webCache: string; accessAware?: boolean; compiledExamples?: number; entities?: { reused: number; compiled: number }; sources?: { reused: number; stored: number }; collections?: { reused: number; compiled: number }; pages?: { reused: number; compiled: number }; projections?: { reused: number; compiled: number } }
 export type DevMessage = DevEvent | { type: "failed"; code: string; message: string; source?: string; line?: number }
 
 /** Folders whose changes never affect the site. */
@@ -158,7 +160,10 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
     last = message
     for (const resolve of waiting) resolve(message)
     waiting = []
-    for (const response of clients) response.write(`data: ${JSON.stringify(message)}\n\n`)
+    if (message.type === "built" ? message.accessAware : message.code.startsWith("DOCS_ACCESS_")) {
+      for (const response of clients) response.end()
+      clients.clear()
+    } else for (const response of clients) response.write(`data: ${JSON.stringify(message)}\n\n`)
   }
 
   // Builds never overlap: a change during a build queues exactly one more.
@@ -260,17 +265,30 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
   }
 
   const workbench = options.workbench ? (await import("./workbench-http.js")).workbenchHandler(root) : undefined
-  let mount: { directory: string; basePath: string } | undefined
+  type Mount = { directory: string; basePath: string; handler?: Awaited<ReturnType<typeof openSiteRequestHandler>> }
+  let mount: { directory: string; pending: Promise<Mount> } | undefined
   async function activeMount() {
     const directory = await realpath(site)
-    if (mount?.directory === directory) return mount
-    const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Pick<Manifest, "basePath">
-    mount = { directory, basePath: manifest.basePath ?? "" }
-    return mount
+    if (mount?.directory === directory) return mount.pending
+    const pending = (async (): Promise<Mount> => {
+      const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8")) as Pick<Manifest, "basePath" | "buildRevision">
+      const server = /^[a-f0-9]{64}$/.test(manifest.buildRevision) && resolve(root, "dist/server", manifest.buildRevision)
+      const hasAccess = server && await stat(join(server, siteAccessFile)).then(() => true, () => false)
+      return { directory, basePath: manifest.basePath ?? "", ...(hasAccess && { handler: await (await import("./site-server.js")).openSiteRequestHandler(root, directory) }) }
+    })()
+    mount = { directory, pending }
+    return pending
   }
 
   async function respond(request: IncomingMessage, response: ServerResponse) {
+    if (last?.type === "failed" && last.code.startsWith("DOCS_ACCESS_")) {
+      response.writeHead(503, { "cache-control": "private, no-store" }).end("The documentation access configuration is unavailable.")
+      return
+    }
     const url = new URL(request.url ?? "/", "http://localhost")
+    // Resolve the pointer once so routing and file reads use the same publication.
+    const { directory: base, basePath, handler } = await activeMount()
+    if (handler) return handler(request, response)
     if (url.pathname === "/__docs/events") {
       response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" })
       response.write(": connected\n\n")
@@ -280,8 +298,6 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
       request.on("close", () => clients.delete(response))
       return
     }
-    // Resolve the pointer once so routing and file reads use the same publication.
-    const { directory: base, basePath } = await activeMount()
     if (workbench && (url.pathname === "/__docs/workbench" || url.pathname.startsWith("/__docs/workbench/")))
       return workbench(request, response, url, base)
     if (url.pathname === "/__docs/inspect") {

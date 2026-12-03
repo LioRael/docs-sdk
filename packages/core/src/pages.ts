@@ -4,6 +4,7 @@ import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { ContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
+import { accessRules, type AccessRule } from "./access.js"
 
 /**
  * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
@@ -17,6 +18,9 @@ import type { LocalizedText } from "./navigation.js"
  * lines in diagnostics and provenance still point into the file.
  */
 export interface DiscoveredPage {
+  access?: AccessRule
+  editionAccess?: AccessRule
+  sectionAccess?: Readonly<Record<string, AccessRule>>
   scope: string
   id: string
   /** The URL segment, when it differs from the ID. */
@@ -52,7 +56,7 @@ export interface PageDiscovery {
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
 /** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
-export const pageFields = ["title", "description", "order", "id", "slug", "dimensions", "dimensionDefinitions", "scope", "translatedFrom", "references"] as const
+export const pageFields = ["title", "description", "order", "id", "slug", "dimensions", "dimensionDefinitions", "scope", "translatedFrom", "references", "access", "editionAccess", "sectionAccess"] as const
 const fail = (message: string, source: string, extra: { field?: string; line?: number } = {}): never => {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, ...extra })
 }
@@ -130,6 +134,15 @@ export function readPage(path: string, content: string, source: string): Discove
   const lines = fields ? [] : content.split("\n")
   const { values, end, line } = fields ? { values: fields, end: 0, line: () => 1 } : parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
+  const access = accessRules(values.access, source)[0]
+  const editionAccess = accessRules(values.editionAccess, source)[0]
+  let sectionAccess: Record<string, AccessRule> | undefined
+  if (values.sectionAccess !== undefined) {
+    if (!values.sectionAccess || typeof values.sectionAccess !== "object" || Array.isArray(values.sectionAccess))
+      invalid("sectionAccess", "Map section IDs to access rules.")
+    sectionAccess = Object.fromEntries(Object.entries(values.sectionAccess as object).map(([id, value]) =>
+      [id, accessRules(value, source)[0] ?? invalid("sectionAccess", "A section needs an access rule.")]))
+  }
   for (const field of ["title", "description", "id", "slug", "translatedFrom"] as const)
     if (values[field] !== undefined && !text(values[field])) invalid(field, `${field} must be non-empty text.`)
   const id = (values.id as string | undefined)?.trim() ?? name
@@ -183,6 +196,7 @@ export function readPage(path: string, content: string, source: string): Discove
   if (!title && values.overlay === true) title = id
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   return { scope: scope as string, id, ...(dimensionDefinitions && {dimensionDefinitions}), ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
+    ...(access && { access }), ...(editionAccess && { editionAccess }), ...(sectionAccess && { sectionAccess }),
     title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
     ...values.description ? { description: (values.description as string).trim() } : {}, ...references ? { references } : {},
     ...Object.keys(meta).length ? { meta } : {},

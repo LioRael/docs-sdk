@@ -887,13 +887,14 @@ export const operations = [
   }),
   defineOperation({
     id: "docs.prepare-web", version: 1, reads: ["sources"], projectCode: "required",
-    summary: "Compile a private build input for a native Web host in .docs-sdk/web-publication.json.",
-    effect: "write", changes: ["host-state"], idempotent: true, input: snapshotPinInput,
+    summary: "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
+    effect: "write", changes: ["host-state"], idempotent: true,
+    input: { ...snapshotPinInput, properties: { ...snapshotPinInput.properties, privateOutput: text } },
     output: { type: "object", required: ["file", "documents", "buildRevision"],
       properties: { file: text, documents: offset, buildRevision: sha256 } },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
+    async run({ expectedSnapshot, privateOutput }: { expectedSnapshot?: string; privateOutput?: string }, { root }: Host) {
       const { writeWebPublication } = await import("@docs-sdk-dev/node/internal/web-publication")
-      return writeWebPublication(root, undefined, expectedSnapshot)
+      return writeWebPublication(root, undefined, expectedSnapshot, { privateOutput })
     },
   }),
   defineOperation({

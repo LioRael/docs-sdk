@@ -1,11 +1,17 @@
 import { expect, test } from "@playwright/test"
 import { createServer } from "vite"
 import { createHash } from "node:crypto"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createFetchServer } from "../examples/react/src/node-server.ts"
+import { renderNativePage } from "../examples/react/src/native-page.ts"
+import { openWebPublicationView } from "@docs-sdk-dev/node/publication"
+import { buildPublication } from "@docs-sdk-dev/next/build"
+import { createCompiledPublication } from "@docs-sdk-dev/solid/publication"
+import { createDocsRuntime } from "@docs-sdk-dev/react/server"
+import { access } from "../examples/next/lib/access.ts"
 
 test("a Solid app owns the help route and reads the selected publication without the Site shell", async ({ page }) => {
   const server = await createServer({ root: resolve("examples/embedded-solid"), server: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
@@ -114,6 +120,52 @@ test("an HTTP host mounts private Solid help and authorizes each request before 
     const listening = server
     if (listening) await new Promise<void>(done => listening.close(() => done()))
     await vite.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("embedded Solid and plain React reuse a request-authorized Reader and the host session", async () => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/embedded-access-"))
+  const host = await createServer({ root: resolve("examples/embedded-solid"), server: { middlewareMode: true }, logLevel: "error" })
+  const sessionStore = resolve(root, ".docs-sdk/sessions.json")
+  const previousStore = process.env.DOCS_FIXTURE_SESSIONS_FILE
+  try {
+    await mkdir(resolve(root, "lib"))
+    await cp("examples/next/lib/access.ts", resolve(root, "lib/access.ts"))
+    await writeFile(resolve(root, "docs.config.ts"), 'import { access } from "./lib/access.ts"; export default { access };')
+    await mkdir(resolve(root, "content/pages/private/north"), { recursive: true })
+    const page = resolve(root, "content/pages/private/north/handbook.md")
+    await writeFile(page, "---\naccess: { all: [member, organization] }\n---\n\n# North handbook\n\nGlacier readiness briefing.\n")
+    const build = await buildPublication(root, undefined, { privateOutput: ".docs-sdk/handbook.private.json" })
+    const file = resolve(root, ".docs-sdk/handbook.private.json")
+    process.env.DOCS_FIXTURE_SESSIONS_FILE = sessionStore
+    await writeFile(sessionStore, JSON.stringify({ help: { organization: "north", tier: "member" } }))
+    async function authorize(request: Request) {
+      return createCompiledPublication(await openWebPublicationView(file, access, request, build.buildRevision))
+    }
+    const { createPrivateHelpHandler } = await host.ssrLoadModule("/src/server.tsx") as typeof import("../examples/embedded-solid/src/server.tsx")
+    const identity = { scope: "private/north", id: "handbook" }
+    const route = (token?: string) => new Request("https://workspace.example/help", { headers: token ? { cookie: "docs-session=" + token } : {} })
+    const serve = createPrivateHelpHandler({ identity: () => identity, authorize, href: () => "/help", fallback: async () => new Response(null, { status: 404 }) })
+    const response = await serve(route("help"))
+    expect(response.headers.get("cache-control")).toBe("private, no-store")
+    expect(await response.text()).toContain("Glacier readiness briefing")
+    const publication = await authorize(route("help"))
+    const react = createDocsRuntime({ reader: publication })
+    expect(renderNativePage(publication.readDocument(publication.manifest.documents[0]!), publication.manifest)).toContain("Glacier readiness briefing")
+    expect(await react.search("Glacier")).toHaveLength(1)
+    expect((await react.facts.resolve("document:private/north/handbook")).status).toBe("exact")
+    expect((await serve(route())).status).toBe(404)
+    await writeFile(sessionStore, "{}")
+    expect((await serve(route("help"))).status).toBe(404)
+    const revoked = createDocsRuntime({ reader: await authorize(route("help")) })
+    expect(await revoked.search("Glacier")).toEqual([])
+    expect((await revoked.facts.resolve("document:private/north/handbook")).status).toBe("not-found")
+  } finally {
+    if (previousStore === undefined) delete process.env.DOCS_FIXTURE_SESSIONS_FILE
+    else process.env.DOCS_FIXTURE_SESSIONS_FILE = previousStore
+    await host.close()
     await rm(root, { recursive: true, force: true })
   }
 })

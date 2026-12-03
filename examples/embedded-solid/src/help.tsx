@@ -1,9 +1,8 @@
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import { createMemo, Loading, useContext } from "solid-js"
-import { DocsProvider, createDocsRuntime } from "@docs-sdk-dev/solid"
+import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { Document, useCurrentDocument } from "@docs-sdk-dev/solid/document"
 import type { Identity } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
 
 function HelpArticle(props: { href?: (route: string) => string | undefined }) {
   const current = useCurrentDocument()
@@ -26,8 +25,8 @@ function HelpArticle(props: { href?: (route: string) => string | undefined }) {
   </>
 }
 
-export function ProductHelp(props: { manifest: Manifest; readText: (path: string) => Promise<string>; identity: Identity; href?: (route: string) => string | undefined }) {
-  return <DocsProvider value={createDocsRuntime(props.manifest, props.readText)}>
+export function ProductHelp(props: { runtime: DocsRuntime; identity: Identity; href?: (route: string) => string | undefined }) {
+  return <DocsProvider value={props.runtime}>
     <aside aria-label="Product help"><Document.Root identity={props.identity} fallback={() => <p>Help unavailable for this edition.</p>}>
       <HelpArticle href={props.href} />
     </Document.Root></aside>

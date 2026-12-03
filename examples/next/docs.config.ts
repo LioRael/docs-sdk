@@ -4,6 +4,7 @@ import { content } from "@docs-sdk-dev/core/content"
 import { defineContext } from "@docs-sdk-dev/core/context"
 import { resourceProvider } from "@docs-sdk-dev/core/resources"
 import { defineBuildProfile, esbuildBuildProfile } from "@docs-sdk-dev/next/build-profile"
+import { access } from "./lib/access"
 
 const runtime = { id: "runtime", default: "node", values: ["node", "bun"] }
 const style = { id: "exampleStyle", default: "plain", values: ["plain", "accent"] }
@@ -19,6 +20,8 @@ const example = defineTemplate({ id: "live-commands", source: "docs.config.ts", 
 } }] })
 
 export default defineConfig({
+  access,
+  assetAccess: { "/protected-assets/release-window.txt": access.rule("pro") },
   site: { title: "Docs SDK integration" },
   context: defineContext({ keys: [runtime, style], preferences: [runtime, style], grants: {
     Tabs: { read: ["runtime", style.id], write: ["runtime", style.id] }, Dynamic: { read: ["runtime"] },

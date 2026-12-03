@@ -32,6 +32,18 @@ Register resource profiles in `resourceProvider({ buildProfiles })`. Use `esbuil
 </Tab>
 </Tabs>
 
-Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. For a private Next.js route, authorize the current request and return only its visible publication from `authorizePrivate`. The public loader supplies static generation, search and Markdown.
+Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. The public loader supplies static generation, search and Markdown.
 
 Use `defineTheme()` from the native adapter for layout and renderer overrides. The host sets response headers and cache policy and handles routing for the controls it adds.
+
+## Reuse a host session
+
+Use the same [access definition](/site/access/) that a Docs Site uses. Compile the public and server-only inputs before building the application.
+
+```sh
+docs prepare-web --private-output .docs-sdk/private-publication.json
+```
+
+Pass the server-only file to `openAccessPublication(file, access)` in `@docs-sdk-dev/next/server`, then pass the resulting loader as `accessPublication` to `createDocs`. The public loader continues to power static parameters and public metadata. Call `docs.forRequest(request)` on a dynamic route before reading protected pages, metadata, search, facts, Markdown, Agent context or assets. Return API responses with the request view’s response helper so both allowed and denied results carry private cache headers. Keep the server file in the deployment’s function trace and outside any public asset path. A static export cannot host the protected routes.
+
+In a Node-hosted Solid or React app, call `openWebPublicationView(file, access, request, buildRevision)` from `@docs-sdk-dev/node/publication`. Pass the result to `createCompiledPublication` and use that publication with `createDocsRuntime`. The Solid publication entry and React server entry expose the same adapter. Keep the access module, the raw server file and the request runtime behind a server boundary. A standalone Reader consumes the authorized publication data with its usual API.

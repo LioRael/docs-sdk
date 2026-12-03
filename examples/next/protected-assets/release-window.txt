@@ -1,0 +1,1 @@
+Canary readiness checklist for paid release customers.

@@ -8,10 +8,13 @@ import { DocumentContent, defaultRenderers } from "./content.js"
 import { AdjacentPages, EditionNavigation, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type ReactDocsTheme } from "./theme.js"
 import { ContextSurface } from "./context.js"
+import { ProtectedPage } from "./protected-page.js"
+import { DocsAccess, type DocsAccessProps } from "./access-status.js"
 
 export * from "./content.js"
 export * from "./navigation.js"
 export * from "./theme.js"
+export { DocsAccess, type DocsAccessProps } from "./access-status.js"
 export { createDocsRuntime, createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 
 export interface PresentedPage {
@@ -20,20 +23,21 @@ export interface PresentedPage {
   outline: readonly OutlineItem[]
   context?: PublishedContext
   resourceBase?: string
+  private?: true
 }
 
 const empty = () => null
 
-export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Documentation", link, search, footer, surface = "page" }: {
+export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Documentation", link, search, footer, access, surface = "page" }: {
   page: PresentedPage; theme?: ReactDocsTheme; profile?: string; siteTitle?: string; link?: DocsLink; search?: ReactNode; footer?: ReactNode
-  surface?: "page" | "embedded"
+  access?: Omit<DocsAccessProps, "theme">; surface?: "page" | "embedded"
 }): ReactNode {
   const { document, navigation, outline } = page
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize = navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
   const locale = document.identity.dimensions.locale ?? "en"
   const region = { document, navigation, locale, siteTitle }
-  const slot = (component: keyof Omit<ReactDocsTheme, "Layout" | "EmbeddedLayout" | "renderers" | "profiles">, children: ReactNode) => {
+  const slot = (component: "Header" | "Sidebar" | "Outline" | "Footer" | "ArticleHeader" | "Pagination", children: ReactNode) => {
     const Region = theme[component]
     return Region ? createElement(Region, { ...region, children }) : children
   }
@@ -48,7 +52,8 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
   const layout = createElement("div", { className: "docs-ui-panel", "data-docs-page": "" }, createElement(Layout, {
     ...region, regions: {
       header: surface === "embedded" ? empty : () => slot("Header", createElement("header",
-        { className: "bar", "data-slot": "docs-header" }, createElement("a", { href: "/", className: "brand" }, siteTitle), search)),
+        { className: "bar", "data-slot": "docs-header" }, createElement("a", { href: "/", className: "brand" }, siteTitle), search,
+        access && createElement(DocsAccess, { ...access, theme }))),
       search: surface === "embedded" ? () => search : empty,
       footer: () => slot("Footer", footer), pagination, content, articleHeader,
       article: () => createElement("main", null, createElement("article", null, articleHeader(),
@@ -57,6 +62,9 @@ export function DocsPage({ page, theme = uiSdkTheme, profile, siteTitle = "Docum
       outline: () => slot("Outline", createElement(TableOfContents, { items: outline })),
     },
   }), outline.length > 0 && createElement(ScrollSpy))
-  return page.context ? createElement(ContextSurface, { key: document.key, contract: page.context,
+  const view = page.context ? createElement(ContextSurface, { key: document.key, contract: page.context,
     edition: document.identity.dimensions, children: layout }) : layout
+  return page.private ? createElement(ProtectedPage, { children: view }) : view
 }
+
+export { createCompiledPublication, type CompiledPublication } from "@docs-sdk-dev/web/compiled-publication"

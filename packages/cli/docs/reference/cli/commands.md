@@ -38,7 +38,7 @@
 | `docs module publish [--expected-snapshot <sha256>]` | Publish declared public document exports to a local content-addressed release in dist/docs. |
 | `docs build [--ssr] [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer. |
 | `docs build --isolated [--expected-snapshot <sha256>]` | Build an independently pinned publication and caches in a fresh private run directory for verification. |
-| `docs prepare-web [--expected-snapshot <sha256>]` | Compile a private build input for a native Web host in .docs-sdk/web-publication.json. |
+| `docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>]` | Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization. |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers. |
 | `docs diff-page <request-json>` | Read one page of publication changes. A continuation pins both verified inventories and the selected section. |
 | `docs history [<request-json>]` | List locally recorded static publications, the active revision and any recorded lock owner. For a bounded page, supply limit and continue with nextOffset and expectedHistoryRevision. |

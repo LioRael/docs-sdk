@@ -50,6 +50,10 @@
       "types": "./dist/legacy-site.d.ts",
       "default": "./dist/legacy-site.js"
     },
+    "./publication": {
+      "types": "./dist/publication.d.ts",
+      "default": "./dist/publication.js"
+    },
     "./render": {
       "types": "./dist/render.d.ts",
       "default": "./dist/render.js"

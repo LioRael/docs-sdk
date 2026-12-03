@@ -11,11 +11,11 @@ export declare function createDocsRuntime<R>(options: ReaderRuntimeOptions<R> & 
     registry: R;
 }): DocsRuntime & {
     registry: R;
-    facts: Required<Pick<RuntimeReader, "resolve">>;
+    facts: RuntimeFacts;
 };
 export declare function createDocsRuntime<R = undefined>(options: ReaderRuntimeOptions<R>): DocsRuntime & {
     registry: R | undefined;
-    facts: Required<Pick<RuntimeReader, "resolve">>;
+    facts: RuntimeFacts;
 };
 export declare function createDocsRuntime(manifest: Manifest, readText: (path: string) => Promise<string>, navigation?: NavigationOptions): DocsRuntime;
 ```

@@ -49,6 +49,6 @@ For a container, run `docs build --ssr` during the build and `docs start --host 
 - The `serverDirectory` printed by the SSR build, at `dist/server/<buildRevision>/`.
 - The matching Site CLI and its installed runtime dependencies.
 
-Start from the project directory containing `dist/`. The static publication produced by the SSR build can also be uploaded to a static host.
+Start from the project directory containing `dist/`. An SSR build can also supply the public files for a static origin. For a project with [Access control](/site/access/), keep its matching server directory private and route requests for protected content to the Site server.
 
-If an existing application must authenticate a request or wrap the article in its own layout, use its [Framework SSR route](/framework/rendering/#render-a-guide-on-the-server).
+To render documentation inside an existing application, use its [Framework SSR route](/framework/rendering/#render-a-guide-on-the-server). The application can reuse the same access definition and session store.

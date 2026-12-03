@@ -76,6 +76,10 @@
       "types": "./dist/authoring.d.ts",
       "default": "./dist/authoring.js"
     },
+    "./access": {
+      "types": "./dist/access.d.ts",
+      "default": "./dist/access.js"
+    },
     "./context": {
       "types": "./dist/context.d.ts",
       "default": "./dist/context.js"

@@ -9,7 +9,7 @@ const vueLoader = require.resolve("./lib/vue-loader.cjs")
 const config = {
   output: "standalone",
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
-  outputFileTracingIncludes: { "/**": [publication] },
+  outputFileTracingIncludes: { "/**": [publication, "./.docs-sdk/next-private.json"] },
   turbopack: { rules: { "*.svelte": { loaders: [svelteLoader], as: "*.js" }, "*.vue": { loaders: [vueLoader], as: "*.js" } } },
   webpack(config) {
     config.module.rules.push({ test: /\.svelte$/, use: [svelteLoader] }, { test: /\.vue$/, use: [vueLoader] })

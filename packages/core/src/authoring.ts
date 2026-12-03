@@ -5,12 +5,29 @@ import type { PageInput } from "./template.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { readPage } from "./pages.js"
 import { resolveOrder } from "./template.js"
+import { accessRules, type AccessRule } from "./access.js"
+import { contentAccessSegments, markdownAccessSegments } from "./access-content.js"
 export { defineContext, defineContextKey } from "./context.js"
 export { doc, entity, packageDoc, include, reference, type DocumentExport } from "@docs-sdk-dev/reader"
 export { defineView } from "@docs-sdk-dev/reader/collection"
-export { markdown } from "./template.js"
+export { defineDocument, markdown } from "./template.js"
 export type { Collection, Entry, Template }
 export type { ExampleVerification } from "./model.js"
+
+/** Carry the restrictions of every part when a producer consumes the whole source document. */
+export function sourceDocumentAccess(page: PageInput) {
+  const rules = [...accessRules(page.access, page.file), ...accessRules(page.editionAccess, page.file), ...page.inheritedAccess ?? [],
+    ...Object.values(page.sectionAccess ?? {}).flatMap(rule => accessRules(rule, page.file))]
+  if (page.text !== undefined) for (const part of markdownAccessSegments(page.text, page.file) ?? []) rules.push(...part.access)
+  if (page.content) for (const part of contentAccessSegments(page.content, page.file) ?? []) rules.push(...part.access)
+  for (const part of page.parts ?? []) {
+    const source = "file" in part ? part.file : part.source ?? page.file
+    rules.push(...accessRules(part.access, source))
+    if ("markdown" in part) for (const segment of markdownAccessSegments(part.markdown, source) ?? []) rules.push(...segment.access)
+    if ("blocks" in part) for (const segment of contentAccessSegments(part, source) ?? []) rules.push(...segment.access)
+  }
+  return rules
+}
 
 export { enrichSource } from "./enrich-source.js"
 
@@ -37,6 +54,7 @@ export interface SourceCachePolicy { version: string; inputs: "context"; permiss
 export type SourceInstance<Data> = ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>) & { readonly sourceId?: string; readonly documentScope?: string; readonly acceptsSelection?: boolean; readonly cache?: SourceCachePolicy & { options?: unknown } }
 
 export interface SourceCollection<Data> {
+  access?: AccessRule
   id: string
   scope?: string
   source?: string
@@ -180,7 +198,11 @@ export function extendTemplate<Data>(base: Template<Data>, extension: {
     if (new Set(group.map(section => section.id)).size !== group.length)
       throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated section in template definition.", { source: extension.source })
   }
-  for (const section of extension.sections) sections.set(section.id, section)
+  for (const section of extension.sections) {
+    const previous = sections.get(section.id)
+    const inheritedAccess = [...previous?.inheritedAccess ?? [], ...accessRules(previous?.access, base.source), ...section.inheritedAccess ?? []]
+    sections.set(section.id, inheritedAccess.length ? { ...section, inheritedAccess } : section)
+  }
   const order = resolveOrder([...sections.keys()], extension.order ?? [], extension.source)
   return { ...base, ancestors, id: extension.id ?? base.id, source: extension.source, revision: extension.revision,
     sections: order.map(id => sections.get(id)!) }

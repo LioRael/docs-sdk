@@ -32,7 +32,7 @@ export const commands: readonly Command[] = [
   { name: "module", arguments: "publish [--expected-snapshot <sha256>]", operation: "module.publish" },
   { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
   { name: "build", arguments: "--isolated [--expected-snapshot <sha256>]", operation: "docs.build.isolated" },
-  { name: "prepare-web", arguments: "[--expected-snapshot <sha256>]", operation: "docs.prepare-web" },
+  { name: "prepare-web", arguments: "[--expected-snapshot <sha256>] [--private-output <path>]", operation: "docs.prepare-web" },
   { name: "diff", arguments: "<baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]", operation: "docs.diff" },
   { name: "diff-page", arguments: "<request-json>", operation: "docs.diff.page" },
   { name: "history", arguments: "[<request-json>]", operation: "docs.history" },
@@ -239,10 +239,19 @@ export function parseCommand(name: string | undefined, args: readonly string[]):
         input: { ...(ssr && { ssr: true }), ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }) },
       } : {}) }
     }
-    case "prepare-web":
-      if (!args.length) return { operation: "docs.prepare-web" }
-      if (args.length === 2 && args[0] === "--expected-snapshot") return { operation: "docs.prepare-web", input: { expectedSnapshot: args[1] } }
-      throw new Error("Expected docs prepare-web [--expected-snapshot <sha256>].")
+    case "prepare-web": {
+      const input: { expectedSnapshot?: string; privateOutput?: string } = {}
+      const fields = { "--expected-snapshot": "expectedSnapshot", "--private-output": "privateOutput" } as const
+      for (let i = 0; i < args.length; i += 2) {
+        const flag = args[i]!
+        const field = Object.hasOwn(fields, flag) && fields[flag as keyof typeof fields]
+        const value = args[i + 1]
+        if (!field || !value || value.startsWith("--") || input[field] !== undefined)
+          throw new Error("Expected docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>].")
+        input[field] = value
+      }
+      return { operation: "docs.prepare-web", ...(args.length && { input }) }
+    }
     case "diagnostics":
     case "validate": {
       const pin = args.indexOf("--expected-snapshot")

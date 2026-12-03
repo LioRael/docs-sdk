@@ -15,6 +15,8 @@ export declare function defineConfig(config: DocsConfigFactory): DocsConfigFacto
 
 ```typescript
 export interface DocsConfig {
+    access?: AccessDefinition;
+    assetAccess?: Readonly<Record<string, AccessRule>>;
     views?: readonly (SourceView | ComposedView)[];
     context?: import("@docs-sdk-dev/core/context").ProjectContext;
     /** Trusted values and providers for static publication projections. */
@@ -79,6 +81,14 @@ export interface DocsConfig {
         title?: string;
         searchCode?: "include" | "exclude";
         labels?: Record<string, Record<string, string>>;
+        access?: AccessRule;
+        auth?: {
+            login?: string;
+            denied?: string;
+            upgrade?: string;
+            logout?: string;
+            routes?: readonly string[];
+        };
         /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
         editUrl?: string;
         /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */

@@ -13,11 +13,12 @@ export interface BuildOptions {
   stateRoot?: string
   sourceHost?: SourceHostOptions
   ssr?: boolean
+  accessSsr?: boolean
   withWeb?: WithWeb
 }
 
 export async function buildSnapshot(root: string, snapshot: Snapshot, {
-  projections, providers, assemblies, builders = {}, stateRoot = root, sourceHost = {}, ssr, withWeb,
+  projections, providers, assemblies, builders = {}, stateRoot = root, sourceHost = {}, ssr, accessSsr, withWeb,
 }: BuildOptions = {}) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
@@ -40,7 +41,7 @@ export async function buildSnapshot(root: string, snapshot: Snapshot, {
   const definition = await loadProject(root, snapshot, undefined, staged, false, { sourceCache, ...sourceHost })
   const documents = await project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   if (sourceHost.signal?.aborted) throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(root, snapshot, documents, { ...publicationOptions(definition), ...(ssr && { ssr }) }, outputBuilders, stateRoot, withWeb)
+  const result = await publish(root, snapshot, documents, { ...publicationOptions(definition), ssr }, outputBuilders, stateRoot, withWeb, accessSsr)
   await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
   if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
   sourceCache?.commit()

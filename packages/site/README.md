@@ -4,6 +4,8 @@ Install `@docs-sdk-dev/site` and `@docs-sdk-dev/cli`, write a page in `content/p
 
 For request-time rendering, build with `npx docs build --ssr` and run `npx docs start`. The server uses the same routes, navigation and theme as the static site. Set `PORT` or pass `--port` to choose the listening port.
 
+For a private or mixed Site, define host session policies with `defineAccess` from `@docs-sdk-dev/core/access` and register the definition in `docs.config.ts`. Publish `dist/site` as the public build and keep the matching `dist/server/<buildRevision>` in server-only storage. The Node host applies the request’s policies to pages, attachments, search, Markdown and agent tools. `docs dev` uses the same authorization when previewing a protected Site.
+
 A Node host can call `await buildSite(root)` for the same atomic publication, or `await serveSite(root, { port: 0 })` for a development server. Import both functions from `@docs-sdk-dev/site`.
 
 Existing `docs-site` scripts forward to the installed CLI. Change them to `docs` when you update your project. Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles.
