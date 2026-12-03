@@ -1,4 +1,5 @@
 import { createContextStore } from "./context-store.js"
+import type { ContextPersistenceBinding, PersistenceRuntime } from "./persistence.js"
 import {
   defineDimensions,
   validateContext,
@@ -252,6 +253,8 @@ export function createDimensionRegistry<D extends Edition>(
 export interface DimensionRequest {
   requested?: Context
   edition?: Context
+  /** Host constraints take precedence over both the requested URL and the reading preference. */
+  locked?: Context
 }
 export type DimensionReason = {
   key: string
@@ -264,6 +267,7 @@ export type DimensionStatus =
 export interface DimensionInspection<D extends Edition> {
   status: DimensionStatus
   requested: Context
+  persisted?: Context
   effective: Context
   resolved: Context
   definitions: readonly RegisteredDimension[]
@@ -324,7 +328,14 @@ export function createDimensionInspector<D extends Edition>(publication: Dimensi
         .filter((axis) => axis.default !== undefined)
         .map((axis) => [axis.name, axis.default!]),
     )
-    const effective: Context = { ...defaults, ...requested, ...input.edition }
+    const edition =
+      input.edition &&
+      Object.entries(input.locked ?? {}).every(
+        ([name, value]) => !Object.hasOwn(input.edition!, name) || input.edition![name] === value,
+      )
+        ? input.edition
+        : undefined
+    const effective: Context = { ...defaults, ...requested, ...edition, ...input.locked }
     const rules = registry.policyFor(identity)
     const reasons: DimensionReason[] = validateContext(rules, effective).reasons.map(
       ({ key, reason, value }) => ({ key, reason, requested: value }),
@@ -354,8 +365,8 @@ export function createDimensionInspector<D extends Edition>(publication: Dimensi
         resolved: { ...preferences, ...document.identity.dimensions },
       }
     }
-    if (input.edition !== undefined) {
-      const editionKey = canonicalJson(input.edition)
+    if (edition !== undefined) {
+      const editionKey = canonicalJson(edition)
       const selected = pages.find((page) => canonicalJson(page.identity.dimensions) === editionKey)
       if (!selected) return { ...base, status: "unavailable" }
       // The URL fixes the delivered edition. Keep a rejected preference in requested and
@@ -376,7 +387,7 @@ export function createDimensionInspector<D extends Edition>(publication: Dimensi
           if (reason.key === axis.name && Object.hasOwn(effective, axis.name))
             reason.resolved = effective[axis.name]
       }
-      for (const [key, value] of Object.entries(input.edition)) {
+      for (const [key, value] of Object.entries(edition)) {
         if (Object.hasOwn(requested, key) && requested[key] !== value)
           reasons.push({
             key,
@@ -466,13 +477,37 @@ export function createDimensionInspector<D extends Edition>(publication: Dimensi
   return { registry, inspect }
 }
 
+/** Address a Context key explicitly bound to this Dimension's semantic selection. */
+export function dimensionPersistenceBinding(axis: RegisteredDimension): ContextPersistenceBinding {
+  const { owner } = axis
+  return {
+    id: axis.id,
+    scope: owner.kind,
+    policy: axis.persistence,
+    identity:
+      owner.kind === "project"
+        ? undefined
+        : {
+            scope: owner.scope,
+            ...(owner.kind === "document" && { document: { scope: owner.scope, id: owner.id } }),
+          },
+    legacy: [
+      { kind: "dimension", id: axis.id },
+      ...(owner.kind === "project" && axis.contextKey
+        ? [{ kind: "context" as const, id: axis.contextKey }]
+        : []),
+    ],
+  }
+}
+
 export function createDimensionRuntime<D extends Edition>(
   publication: DimensionPublication<D>,
-  options: { storage?: Record<string, DimensionStorage> } = {},
+  options: { storage?: Record<string, DimensionStorage>; persistence?: PersistenceRuntime } = {},
 ) {
   const reader = createDimensionInspector(publication)
   const { registry } = reader
-  const axes = new Map(registry.all.map((axis) => [axis.id, axis]))
+  const selectable = registry.all.filter((axis) => axis.values.length)
+  const axes = new Map(selectable.map((axis) => [axis.id, axis]))
   const storage = Object.fromEntries(
     Object.entries(options.storage ?? {}).map(([name, adapter]) => [
       name,
@@ -489,34 +524,53 @@ export function createDimensionRuntime<D extends Edition>(
       },
     ]),
   )
-  // A null slot means no explicit request. Applying an edition or a fallback never writes to this store.
+  const bindings = Object.fromEntries(
+    selectable.map((axis) => [axis.id, dimensionPersistenceBinding(axis)]),
+  )
+  // Applying an edition or a fallback never writes to these selection slots.
   const selections = createContextStore(
-    registry.all.map((axis) => ({
+    selectable.map((axis) => ({
       id: axis.id,
-      default: null,
+      default: axis.default ?? axis.values[0]!,
+      values: axis.values,
       persistence: axis.persistence,
-      validate: (value) =>
-        value === null || (typeof value === "string" && axis.values.includes(value)),
     })),
-    { storage },
+    { storage: options.storage && storage, bindings, persistence: options.persistence },
   )
   const listeners = new Set<() => void>()
   let revision = 0
+  selections.subscribeResolution(
+    selectable.map((axis) => axis.id),
+    () => {
+      revision++
+      for (const listener of [...listeners]) listener()
+    },
+  )
   function inspect(identity: Identity, input: DimensionRequest = {}) {
     const definitions = registry.definitions(identity)
     const remembered = Object.fromEntries(
       definitions.flatMap((axis) => {
-        const value = selections.get(axis.id)
+        const value = axes.has(axis.id) ? selections.resolution(axis.id).requested : undefined
         return typeof value === "string" ? [[axis.name, value]] : []
       }),
     )
     const requested: Context = { ...remembered, ...input.requested }
-    return reader.inspect(identity, { ...input, requested })
+    const persisted: Context = Object.fromEntries(
+      definitions.flatMap((axis) => {
+        const value = axes.has(axis.id) ? selections.resolution(axis.id).persisted : undefined
+        return typeof value === "string" ? [[axis.name, value]] : []
+      }),
+    )
+    return { ...reader.inspect(identity, { ...input, requested }), persisted }
   }
   return {
     registry,
     inspect,
     revision: () => revision,
+    dispose() {
+      selections.dispose()
+      listeners.clear()
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
@@ -530,6 +584,8 @@ export function createDimensionRuntime<D extends Edition>(
       input: DimensionRequest = {},
     ) {
       const axis = registry.definitions(identity).find((axis) => axis.name === name)
+      if (input.locked && Object.hasOwn(input.locked, name))
+        throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Dimension is locked.", { field: name })
       if (!axis || (value !== undefined && !axis.values.includes(value)))
         throw new DocsError(
           "DOCS_CONTEXT_UNAVAILABLE",
@@ -540,24 +596,28 @@ export function createDimensionRuntime<D extends Edition>(
         value !== undefined &&
         !inspect(identity, {
           requested: { ...inspect(identity, input).effective, [name]: value },
+          locked: input.locked,
         }).reasons.every((reason) => reason.reason === "fallback")
       )
         throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
           field: name,
         })
-      if (selections.get(axis.id) === (value ?? null)) return
+      if (!axes.has(axis.id)) return
       if (value === undefined) selections.reset(axis.id)
       else selections.set(axis.id, value)
-      revision++
-      for (const listener of listeners) listener()
     },
     choices(identity: Identity, name: string, input: DimensionRequest = {}) {
       const state = inspect(identity, input)
       const axis = state.definitions.find((axis) => axis.name === name)
       return (axis?.values ?? []).map((value) => {
-        const next = inspect(identity, { requested: { ...state.effective, [name]: value } })
+        const next = inspect(identity, {
+          requested: { ...state.effective, [name]: value },
+          locked: input.locked,
+        })
         const available =
-          !!next.document && (axis!.kind === "preference" || next.resolved[name] === value)
+          (!input.locked || !Object.hasOwn(input.locked, name) || input.locked[name] === value) &&
+          !!next.document &&
+          (axis!.kind === "preference" || next.resolved[name] === value)
         return {
           value,
           current: state.resolved[name] === value,

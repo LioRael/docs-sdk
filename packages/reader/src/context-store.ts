@@ -1,5 +1,18 @@
 import { DocsError } from "./model.js"
 import type { JsonValue } from "./content-schema.js"
+import {
+  contextScopeAddress,
+  createPersistenceRuntime,
+  validPersistencePolicy,
+  type ContextPersistenceBinding,
+  type ContextScopeIdentity,
+  type ContextScopeKind,
+  type PersistenceAdapter,
+  type PersistencePolicy,
+  type PersistenceRuntime,
+  type PersistenceSlot,
+  type PublishedPersistencePolicy,
+} from "./persistence.js"
 
 type Json = JsonValue
 export interface ContextKey<T extends Json = Json> {
@@ -7,11 +20,11 @@ export interface ContextKey<T extends Json = Json> {
   default: T
   values?: readonly T[]
   writable?: boolean
-  scope?: "project" | "scope" | "document" | "section" | "example"
+  scope?: ContextScopeKind
   validate?: (value: unknown) => boolean
   /** Disable URL synchronization for this key on a Site host. */
   url?: boolean
-  persistence?: string
+  persistence?: PersistencePolicy<T>
 }
 export interface DerivedContextKey<T extends Json = Json> {
   id: string
@@ -27,9 +40,18 @@ type Widen<T> = T extends number
     : T extends boolean
       ? boolean
       : T
+type PortableContextKey<T extends Json> = Omit<ContextKey<T>, "persistence"> & {
+  persistence?: PublishedPersistencePolicy
+}
+export function defineContextKey<const T extends Json>(
+  definition: PortableContextKey<T> & { values: readonly T[] },
+): PortableContextKey<T>
 export function defineContextKey<const T extends Json>(
   definition: ContextKey<T> & { values: readonly T[] },
 ): ContextKey<T>
+export function defineContextKey<T extends Json>(
+  definition: PortableContextKey<T>,
+): PortableContextKey<Widen<T>>
 export function defineContextKey<T extends Json>(definition: ContextKey<T>): ContextKey<Widen<T>>
 export function defineContextKey(definition: ContextKey): ContextKey {
   return definition
@@ -61,9 +83,31 @@ export interface ContextController extends ContextRead {
   batch(work: () => void): void
 }
 export interface ContextScope extends ContextController {
-  scope(options?: { values?: Record<string, Json>; locked?: readonly string[] }): ContextScope
+  scope(options?: ContextScopeOptions): ContextScope
+  /** Replace transient host input such as an explicit URL. Does not persist or signal a user selection. */
+  setRequested(values: Record<string, Json>): void
+  resolution(key: string | ContextDefinition): {
+    requested: Json | undefined
+    resolved: Json
+    persisted: Json | undefined
+  }
+  subscribeResolution(keys: readonly string[], listener: () => void): () => void
   bridge(access: { read: readonly string[]; write?: readonly string[] }): ContextController
   dispose(): void
+}
+export interface ContextScopeOptions {
+  values?: Record<string, Json>
+  locked?: readonly string[]
+  identity?: ContextScopeIdentity
+  /** Let an authorized placement write through inherited keys. Explicit overrides stay local. */
+  inheritWrites?: boolean
+}
+export interface ContextStoreOptions extends ContextScopeOptions {
+  requested?: Record<string, Json>
+  persistence?: PersistenceRuntime
+  bindings?: Readonly<Record<string, ContextPersistenceBinding>>
+  storage?: Record<string, ContextStorage>
+  onSelect?(id: string, value: Json | undefined): void
 }
 export interface ContextStorage {
   read(key: string): Json | undefined
@@ -104,16 +148,34 @@ function snapshot(value: Json): Json {
 
 export function createContextStore(
   definitions: readonly ContextDefinition[],
-  options: {
-    values?: Record<string, Json>
-    storage?: Record<string, ContextStorage>
-  } = {},
+  options: ContextStoreOptions = {},
 ): ContextScope {
   const registry = new Map<string, ContextDefinition>()
   const defaults = new Map<string, Json>()
   const observers = new Set<() => void>()
+  const persistence =
+    options.persistence ??
+    ((options.storage || options.bindings) &&
+      createPersistenceRuntime({
+        projectId: "legacy-context",
+        adapters: Object.entries(options.storage ?? {}).map(([id, storage]): PersistenceAdapter => {
+          const legacyKey = (key: string) =>
+            (JSON.parse(key.slice("docs:v1:".length)) as string[]).at(-1)!
+          return {
+            id,
+            read(key) {
+              const value = storage.read(legacyKey(key))
+              if (value !== undefined) return JSON.stringify({ version: 1, value })
+            },
+            write: (key, record) => storage.write(legacyKey(key), JSON.parse(record).value),
+            remove: (key) => storage.write(legacyKey(key), undefined),
+          }
+        }),
+      }))
+  let committing = false
   let journal: (() => void)[] | undefined
   let effects = new Map<string, () => void>()
+  let selectionEffects = new Map<string, () => void>()
   let computing = 0
   let notifying = false
   function definition(id: string) {
@@ -134,7 +196,11 @@ export function createContextStore(
   for (const key of definitions) {
     if (!key.id || registry.has(key.id)) fail("DUPLICATE_KEY", key.id)
     registry.set(key.id, key)
-    if ("default" in key) defaults.set(key.id, validate(key, key.default))
+    if ("default" in key) {
+      if (key.persistence !== undefined && !validPersistencePolicy(key.persistence))
+        fail("INVALID_PERSISTENCE", key.id)
+      defaults.set(key.id, validate(key, key.default))
+    }
   }
   const checked = new Set<string>()
   function visit(id: string, path: Set<string>) {
@@ -157,28 +223,47 @@ export function createContextStore(
     } catch (error) {
       for (const undo of journal.reverse()) undo()
       effects.clear()
+      selectionEffects.clear()
       throw error
     } finally {
       journal = undefined
     }
     const writes = effects
+    const actions = selectionEffects
     effects = new Map()
+    selectionEffects = new Map()
+    committing = true
     try {
-      for (const persist of writes.values()) persist()
-    } finally {
-      notifying = true
-      try {
-        for (const notify of [...observers]) notify()
-      } finally {
-        notifying = false
+      const commit = () => {
+        for (const persist of writes.values()) persist()
       }
+      if (persistence) persistence.batch(commit)
+      else commit()
+    } finally {
+      committing = false
+      notify()
+    }
+    for (const action of actions.values()) action()
+  }
+  function notify() {
+    if (committing || notifying || journal) return
+    notifying = true
+    try {
+      for (const observer of [...observers]) observer()
+    } finally {
+      notifying = false
     }
   }
+  let nextScopeIndex = 0
   function build(
     parent?: ContextScope,
     values: Record<string, Json> = {},
     locks: readonly string[] = [],
+    identity?: ContextScopeIdentity,
+    parentIdentity?: ContextScopeIdentity,
+    inheritWrites = false,
   ): ContextScope {
+    const scopeIndex = nextScopeIndex++
     const local = new Map<string, Json>()
     const locked = new Set(locks)
     const cleanup = new Set<() => void>()
@@ -194,12 +279,74 @@ export function createContextStore(
       local.set(id, validate(key, value))
     }
     const initial = new Map(local)
+    let requested = new Map<string, Json>()
+    const slots = new Map<string, PersistenceSlot>()
+    const detached = new Set<string>()
+    const pending = new Map<string, Json | undefined>()
+    for (const key of definitions) {
+      if (!("default" in key) || key.writable === false || locked.has(key.id)) continue
+      const alias =
+        options.bindings && Object.hasOwn(options.bindings, key.id)
+          ? options.bindings[key.id]
+          : undefined
+      const kind = alias?.scope ?? key.scope ?? "project"
+      if (parent) {
+        const previousOwner = contextScopeAddress(kind, parentIdentity)
+        const currentOwner = contextScopeAddress(kind, identity)
+        if (!currentOwner && previousOwner) detached.add(key.id)
+        if (
+          !currentOwner ||
+          initial.has(key.id) ||
+          JSON.stringify(previousOwner) === JSON.stringify(currentOwner)
+        )
+          continue
+        detached.add(key.id)
+      }
+      if (!persistence || (!key.persistence && !alias && !key.scope)) continue
+      const slot = persistence.bind({
+        id: alias?.id ?? key.id,
+        scope: kind,
+        identity: parent ? identity : (alias?.identity ?? identity),
+        legacy: alias?.legacy ?? (kind === "project" ? [{ kind: "context", id: key.id }] : []),
+        policy: alias?.policy ?? key.persistence,
+        validate: (value) => validate(key, value),
+      })
+      slots.set(key.id, slot)
+      cleanup.add(slot.subscribe(notify))
+    }
+    function replaceRequested(values: Record<string, Json>) {
+      const next = new Map<string, Json>()
+      for (const [id, value] of Object.entries(values)) {
+        const key = definition(id)
+        if ("compute" in key || locked.has(id)) continue
+        try {
+          next.set(id, validate(key, value))
+        } catch {
+          /* Ignore invalid external input. */
+        }
+      }
+      requested = next
+    }
+    if (!parent && options.requested) replaceRequested(options.requested)
     function get(keyOrId: string | ContextDefinition): any {
       active()
       const id = name(keyOrId)
       const key = definition(id)
-      if (!("compute" in key))
-        return local.has(id) ? local.get(id) : parent ? parent.get(id) : defaults.get(id)
+      if (!("compute" in key)) {
+        if (requested.has(id)) return requested.get(id)
+        if (pending.has(id)) {
+          const selected = pending.get(id)
+          if (selected !== undefined) return selected
+        } else {
+          const selected = slots.get(id)?.value()
+          if (selected !== undefined) return selected
+        }
+        return local.has(id)
+          ? local.get(id)
+          : parent && !slots.has(id) && !detached.has(id)
+            ? parent.get(id)
+            : defaults.get(id)
+      }
       const inputs = key.dependencies.map(get)
       const cache = derived.get(id)
       if (cache && inputs.every((v, i) => Object.is(v, cache.inputs[i]))) return cache.output
@@ -222,16 +369,41 @@ export function createContextStore(
     function write(id: string, value: Json | undefined) {
       const key = definition(id)
       if ("compute" in key || key.writable === false || locked.has(id)) fail("READ_ONLY", id)
-      const next = value === undefined ? initial.get(id) : validate(key, value)
-      const previous = local.get(id)
+      const slot = slots.get(id)
+      if (parent && inheritWrites && !slot && !initial.has(id) && !detached.has(id)) {
+        if (value === undefined) parent.reset(id)
+        else parent.set(id, value)
+        return
+      }
+      const next = value === undefined ? undefined : validate(key, value)
+      const previousRequest = requested.get(id)
+      requested.delete(id)
       journal!.push(() => {
-        if (previous === undefined) local.delete(id)
-        else local.set(id, previous)
+        if (previousRequest !== undefined) requested.set(id, previousRequest)
       })
-      if (next === undefined) local.delete(id)
-      else local.set(id, next)
-      const storage = !parent && key.persistence && options.storage?.[key.persistence]
-      if (storage) effects.set(id, () => storage.write(id, value === undefined ? undefined : next))
+      if (slot) {
+        const hadPending = pending.has(id)
+        const previousPending = pending.get(id)
+        journal!.push(() => {
+          if (hadPending) pending.set(id, previousPending)
+          else pending.delete(id)
+        })
+        pending.set(id, next)
+        effects.set(JSON.stringify([scopeIndex, id]), () => {
+          pending.delete(id)
+          slot.set(next)
+        })
+      } else {
+        const previous = local.get(id)
+        journal!.push(() => {
+          if (previous === undefined) local.delete(id)
+          else local.set(id, previous)
+        })
+        const effective = next === undefined ? initial.get(id) : next
+        if (effective === undefined) local.delete(id)
+        else local.set(id, effective)
+      }
+      if (!parent && options.onSelect) selectionEffects.set(id, () => options.onSelect?.(id, next))
     }
     function controller(access?: {
       read: readonly string[]
@@ -343,12 +515,76 @@ export function createContextStore(
     const scope: ContextScope = {
       ...controller(),
       bridge: controller,
+      setRequested(values) {
+        active()
+        batch(() => {
+          const previous = requested
+          journal!.push(() => {
+            requested = previous
+          })
+          replaceRequested(values)
+        })
+      },
+      resolution(key) {
+        const id = name(key)
+        const slot = slots.get(id)
+        const inherited =
+          parent && !slot && !local.has(id) && !detached.has(id) ? parent.resolution(id) : undefined
+        return {
+          requested: requested.has(id)
+            ? requested.get(id)
+            : pending.has(id)
+              ? pending.get(id)
+              : slot
+                ? slot.value()
+                : inherited?.requested,
+          resolved: get(id),
+          persisted: slot ? slot.persisted() : inherited?.persisted,
+        }
+      },
+      subscribeResolution(keys, listener) {
+        active()
+        const read = () => JSON.stringify(keys.map((key) => scope.resolution(key)))
+        let previous = read()
+        function update() {
+          if (!observers.has(update)) return
+          const next = read()
+          if (next !== previous) {
+            previous = next
+            listener()
+          }
+        }
+        const stop = () => {
+          observers.delete(update)
+          cleanup.delete(stop)
+        }
+        observers.add(update)
+        cleanup.add(stop)
+        return stop
+      },
       scope(options) {
         active()
         // Locked values apply throughout their subtree.
         for (const id of Object.keys(options?.values ?? {}))
           if (locked.has(id)) fail("READ_ONLY", id)
-        const child = build(scope, options?.values, [...locked, ...(options?.locked ?? [])])
+        const placement = options?.identity
+        const inherited = placement?.document
+          ? { scope: placement.document.scope, ...placement }
+          : placement?.scope && placement.scope !== identity?.scope
+            ? placement
+            : {
+                ...identity,
+                ...placement,
+                ...(placement?.section && { example: placement.example }),
+              }
+        const child = build(
+          scope,
+          options?.values,
+          [...locked, ...(options?.locked ?? [])],
+          inherited,
+          identity,
+          options?.inheritWrites,
+        )
         cleanup.add(child.dispose)
         return {
           ...child,
@@ -367,12 +603,17 @@ export function createContextStore(
     }
     return scope
   }
-  const root = build(undefined, options.values)
-  for (const key of definitions) {
-    if ("default" in key && key.persistence && key.writable !== false) {
-      const restored = options.storage?.[key.persistence]?.read(key.id)
-      if (restored !== undefined) root.set(key.id, restored)
+  const identity = options.identity?.document
+    ? { scope: options.identity.document.scope, ...options.identity }
+    : options.identity
+  const root = build(undefined, options.values, options.locked, identity)
+  if (!options.persistence && persistence)
+    return {
+      ...root,
+      dispose() {
+        root.dispose()
+        persistence.dispose()
+      },
     }
-  }
   return root
 }

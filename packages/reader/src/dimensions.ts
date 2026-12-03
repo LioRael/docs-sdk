@@ -1,4 +1,5 @@
 import { DocsError } from "./model.js"
+import { validPersistencePolicy, type PublishedPersistencePolicy } from "./persistence.js"
 
 export type ReadingPreferences = Readonly<
   Record<string, { values: readonly string[]; default?: string }>
@@ -36,7 +37,11 @@ export interface Dimension {
   values?: readonly string[]
   default?: string
   fallback?: string
-  persistence?: string
+  persistence?: PublishedPersistencePolicy
+  /** Explicitly disable URL synchronization for a reading choice. */
+  url?: boolean
+  /** Explicit Context binding published by the authoring contract. */
+  contextKey?: string
   presentation?: { regions: readonly string[] }
   label?: string
 }
@@ -75,14 +80,19 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
             "label",
             "kind",
             "persistence",
+            "url",
+            "contextKey",
             "presentation",
           ].includes(key),
       )
     )
       invalid(name)
+    if (axis.persistence !== undefined && !validPersistencePolicy(axis.persistence, true))
+      invalid(name)
+    if (axis.url !== undefined && typeof axis.url !== "boolean") invalid(name)
     if (
-      axis.persistence !== undefined &&
-      (typeof axis.persistence !== "string" || !axis.persistence.trim())
+      axis.contextKey !== undefined &&
+      (axis.kind !== "preference" || typeof axis.contextKey !== "string" || !axis.contextKey.trim())
     )
       invalid(name)
     if (

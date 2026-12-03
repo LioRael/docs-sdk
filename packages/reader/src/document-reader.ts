@@ -90,6 +90,8 @@ import {
 } from "./dimension-runtime.js"
 export { resolveDocumentContext } from "./dimension-runtime.js"
 export interface Manifest {
+  /** Stable project namespace for preference records, independent of publication URLs. */
+  persistenceId?: string
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
   navigationTitles?: Record<string, LocalizedText>
@@ -468,6 +470,15 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
       "Manifest and inventory name different builds.",
       { source: "manifest.json" },
     )
+  if (
+    manifest.persistenceId !== undefined &&
+    (typeof manifest.persistenceId !== "string" ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$/.test(manifest.persistenceId))
+  )
+    throw new DocsError("DOCS_ARTIFACT_INTEGRITY", "Manifest has an invalid persistence ID.", {
+      source: "manifest.json",
+      field: "persistenceId",
+    })
   return manifest
 }
 
