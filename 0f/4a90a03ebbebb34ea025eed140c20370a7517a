@@ -1,0 +1,57 @@
+.changeset/page-actions.md
+  s_30498ec8267900::t_e95fa854e44e5b 1-7
+packages/node/src/web.ts
+  s_30498ec8267900::t_2ba109d7cc8612 171-181,266,313,342,662
+packages/node/src/config.ts
+  s_30498ec8267900::t_ebba1106b55aa5 101-105
+apps/web/content/pages/agent/documentation.md
+  s_30498ec8267900::t_e95fa854e44e5b 27-30
+packages/site/assets/render.tsx
+  s_30498ec8267900::t_b45f786d637495 2,312-321,409
+apps/web/content/pages/reference/configuration.md
+  s_30498ec8267900::t_e95fa854e44e5b 26
+packages/node/src/web-adapter.ts
+  s_30498ec8267900::t_b741a23f3a37ec 29
+tests/site.spec.ts
+  s_30498ec8267900::t_d7b055c3d05913 455-458,462-481
+  s_30498ec8267900::t_0fae2e2ebbb303 459-461
+packages/web/src/page-actions.ts
+  s_30498ec8267900::t_0c48d0acbb4111 1-52
+packages/site/assets/labels.ts
+  s_30498ec8267900::t_b45f786d637495 20-22,95-97,167
+packages/cli/docs/reference/api/site-config.md
+  s_30498ec8267900::t_e95fa854e44e5b 102-106
+packages/web/package.json
+  s_30498ec8267900::t_ebba1106b55aa5 104-107
+packages/site/assets/client.tsx
+  s_30498ec8267900::t_1c96516b799a0d 122-126
+packages/web/styles/site.css
+  s_30498ec8267900::t_4a09636bba2be1 956-974,976-984
+  s_30498ec8267900::t_2c2adef0e38088 975
+packages/site/assets/page-copy.tsx
+  s_30498ec8267900::t_1c96516b799a0d 1-22
+packages/cli/docs/reference/configuration.md
+  s_30498ec8267900::t_e95fa854e44e5b 22
+packages/cli/docs/agent/documentation.md
+  s_30498ec8267900::t_e95fa854e44e5b 23-26
+packages/web/styles/default-theme.css
+  s_30498ec8267900::t_4a09636bba2be1 298
+tests/page-actions.test.ts
+  s_30498ec8267900::t_00a85138b9585b 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f4a90a03ebbebb34ea025eed140c20370a7517a",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
