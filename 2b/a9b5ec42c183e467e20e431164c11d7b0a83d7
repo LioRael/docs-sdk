@@ -1,0 +1,19 @@
+docs/island-resource-benchmark.md
+  s_9af15ee1996904::t_e06117829757b2 98-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ba9b5ec42c183e467e20e431164c11d7b0a83d7",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
