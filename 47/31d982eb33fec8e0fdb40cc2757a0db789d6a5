@@ -1,0 +1,40 @@
+packages/web/styles/site.css
+  s_734dcfc9ba62e7::t_2a33b23a927edb 994,1349-1351
+  s_734dcfc9ba62e7::t_f5d35d5439142f 914,917,924,931,934,937,963,968,971,1464-1465
+  s_734dcfc9ba62e7::t_76dee7e4ec5371 949,970
+  s_734dcfc9ba62e7::t_c86430504fcbac 920,926-928,938-947,950-962,967,1392,1402-1406,1451,1459-1463,1470,1473
+  s_734dcfc9ba62e7::t_5b85255c4e1d98 903,909-913,915-916,918-919,921-923,925,929-930,932-933,935-936,948,964-966,969,1411,1438,1452-1454,1458,1471-1472
+tests/official-ui-reference.spec.ts
+  s_734dcfc9ba62e7::t_c86430504fcbac 103,111-121
+  s_734dcfc9ba62e7::t_28014c9163c7ab 90
+  s_734dcfc9ba62e7::t_f5d35d5439142f 104-110,122-142
+  s_734dcfc9ba62e7::t_af27b8fef9f10f 82,85
+  s_734dcfc9ba62e7::t_7fc792bff2f553 64,72-77,81,83-84,86-89,91-100
+  s_734dcfc9ba62e7::t_76dee7e4ec5371 169-184
+  s_734dcfc9ba62e7::t_039dbe8d933cf8 78-80
+  s_734dcfc9ba62e7::t_b32918d39a8824 101-102
+apps/web/content/examples/_components/framework/playground.solid.tsx
+  s_734dcfc9ba62e7::t_7fc792bff2f553 1-20
+apps/web/content/extensions/framework-examples.extension.ts
+  s_734dcfc9ba62e7::t_7fc792bff2f553 203,206-207,209-214
+packages/site/assets/examples.tsx
+  s_734dcfc9ba62e7::t_fc95809298c8f8 190,192-196,206
+  s_734dcfc9ba62e7::t_c86430504fcbac 201
+  s_734dcfc9ba62e7::t_0ce5b00b1e4f58 18,177-186,197-200,202-205,207-215,219-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4731d982eb33fec8e0fdb40cc2757a0db789d6a5",
+  "prompts": {},
+  "sessions": {
+    "s_734dcfc9ba62e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d8d-fe9c-7810-be8c-f999ab040dff",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
