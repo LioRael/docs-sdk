@@ -85,6 +85,10 @@
       "types": "./dist/content-anchors.d.ts",
       "default": "./dist/content-anchors.js"
     },
+    "./code-block": {
+      "types": "./dist/code-block.d.ts",
+      "default": "./dist/code-block.js"
+    },
     "./copy": {
       "types": "./dist/copy.d.ts",
       "default": "./dist/copy.js"
@@ -113,6 +117,10 @@
     "./agent": {
       "types": "./dist/agent.d.ts",
       "default": "./dist/agent.js"
+    },
+    "./appearance": {
+      "types": "./dist/appearance.d.ts",
+      "default": "./dist/appearance.js"
     },
     "./theme": {
       "types": "./dist/theme.d.ts",

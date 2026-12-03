@@ -16,11 +16,12 @@ async function mountPage(initial = false) {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
-  if (scoped) {
+  if (scoped && document.querySelector("[data-docs-switcher]")) {
     const {mount} = await import("./dimension-controls.tsx")
     if (signal.aborted) return
-    mount(scoped, signal)
+    await mount(scoped, signal)
   }
+  if (signal.aborted) return
   const bridge = document.querySelector("[data-docs-context-bridge]") && (await import("./context-bridge.ts")).createPageBridge
   if (signal.aborted) return
   const context = bridge ? bridge(signal) : undefined

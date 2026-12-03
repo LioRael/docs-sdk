@@ -1,31 +1,73 @@
+/** Let the browser handle modified clicks and non-primary buttons on real links. */
+export function isPrimaryNavigation(event: Event) {
+  return !("button" in event && event.button !== 0) &&
+    !("ctrlKey" in event && event.ctrlKey) && !("metaKey" in event && event.metaKey) &&
+    !("shiftKey" in event && event.shiftKey) && !("altKey" in event && event.altKey)
+}
+
+export function anchorHref(anchor: string) {
+  return "#" + encodeURIComponent(anchor)
+}
+
+export function fragmentAnchor(hash: string) {
+  if (hash[0] !== "#") return
+  try { return decodeURIComponent(hash.slice(1)) } catch { return }
+}
+
+/** Resolve the target inside this document surface even when another embedded document uses the same ID. */
+export function findSurfaceAnchor(surface: Document | HTMLElement, anchor: string): HTMLElement | null {
+  if (!anchor) return null
+  if (surface.nodeType === 9) return (surface as Document).getElementById(anchor)
+  const element = surface as HTMLElement
+  if (element.id === anchor) return element
+  const css = element.ownerDocument.defaultView?.CSS
+  return css ? element.querySelector<HTMLElement>("#" + css.escape(anchor)) : null
+}
+
 /** Navigate an exact heading on this surface. Its host owns URL/history and can opt into moving focus. */
 export function createAnchorNavigationBehavior(options: {
   surface: Document | HTMLElement
   scrollRoot?: HTMLElement
-  target(anchor: string): HTMLElement | null
+  target?(anchor: string): HTMLElement | null
   navigated?(anchor: string): void
 }) {
   const { surface, scrollRoot } = options
   const document = surface.nodeType === 9 ? surface as Document : surface.ownerDocument!
+  function target(anchor: string) {
+    const element = options.target ? options.target(anchor) : findSurfaceAnchor(scrollRoot ?? surface, anchor)
+    return element && surface.contains(element) && (!scrollRoot || scrollRoot.contains(element)) ? element : null
+  }
+  function scroll(element: HTMLElement, intent: { smooth?: boolean; focus?: boolean }) {
+    const win = document.defaultView!
+    const behavior = intent.smooth && !win.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"
+    if (scrollRoot) {
+      const margin = parseFloat(win.getComputedStyle(element).scrollMarginTop) || 0
+      const padding = parseFloat(win.getComputedStyle(scrollRoot).scrollPaddingTop) || 0
+      const top = scrollRoot.scrollTop + element.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top - scrollRoot.clientTop - margin - padding
+      scrollRoot.scrollTo({ top, behavior })
+    } else element.scrollIntoView({ block: "start", behavior })
+    if (intent.focus) {
+      const temporary = !element.hasAttribute("tabindex") && element.tabIndex < 0
+      if (temporary) element.setAttribute("tabindex", "-1")
+      element.focus({ preventScroll: true })
+      if (temporary) element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true })
+    }
+  }
   return {
-    href: (anchor: string) => "#" + encodeURIComponent(anchor),
+    href: anchorHref,
     open(anchor: string, intent: { smooth?: boolean; focus?: boolean } = {}) {
-      const element = options.target(anchor)
-      if (!element || !surface.contains(element) || scrollRoot && !scrollRoot.contains(element)) return false
-      const win = document.defaultView!
-      const behavior = intent.smooth && !win.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"
-      if (scrollRoot) {
-        const margin = parseFloat(win.getComputedStyle(element).scrollMarginTop) || 0
-        const padding = parseFloat(win.getComputedStyle(scrollRoot).scrollPaddingTop) || 0
-        const top = scrollRoot.scrollTop + element.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top - scrollRoot.clientTop - margin - padding
-        scrollRoot.scrollTo({ top, behavior })
-      } else element.scrollIntoView({ block: "start", behavior })
-      if (intent.focus) {
-        const temporary = !element.hasAttribute("tabindex") && element.tabIndex < 0
-        if (temporary) element.setAttribute("tabindex", "-1")
-        element.focus({ preventScroll: true })
-        if (temporary) element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true })
-      }
+      const element = target(anchor)
+      if (!element) return false
+      scroll(element, intent)
+      options.navigated?.(anchor)
+      return true
+    },
+    openLocalFragment(hash: string) {
+      const anchor = fragmentAnchor(hash)
+      if (!anchor) return false
+      const element = target(anchor)
+      if (!element || !scrollRoot && element === document.getElementById(anchor)) return false
+      scroll(element, { focus: true })
       options.navigated?.(anchor)
       return true
     },

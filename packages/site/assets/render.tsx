@@ -1,6 +1,9 @@
+import { docsChrome } from "@docs-sdk-dev/web/theme"
+import { appearanceScript } from "@docs-sdk-dev/web/appearance"
 import { webExampleVariants } from "@docs-sdk-dev/core"
 import { documentRendererProfile, nativeViewAnchorContractAttribute } from "@docs-sdk-dev/web/renderers"
 import { checkRenderedContent, checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
+import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { renderArtifact } from "@docs-sdk-dev/solid/render"
 import { createDocumentPresenter } from "@docs-sdk-dev/solid"
@@ -155,7 +158,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const links = (items: readonly NavigationItem[], desktop = false) => siblings(items, item => !!item.current, item => <>
     {link(item)}
     {uiSdk && desktop && !home && item.current && sectionOutline.length > 1 && <ul class="sidebar-contents" data-docs-toc>
-      {sectionOutline.map(heading => <li><a href={`#${heading.anchor}`}>{heading.text}</a></li>)}
+      {sectionOutline.map(heading => <li><a href={anchorHref(heading.anchor)}>{heading.text}</a></li>)}
     </ul>}
   </>)
   const sectionOutline = outline.filter(item => item.level === 1)
@@ -260,7 +263,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const quickstartActions: unknown = uiSdk && homePage?.meta?.layout === "home" ? homePage.meta.actions : undefined
   const quickstartHref = Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string" ? quickstartActions[0].href : undefined
   const headerContents = () => <>
-    <a class="brand" href="/">{site.title}</a>
+    <a class={docsChrome.brand.className} href={docsChrome.brand.href}>{site.title}</a>
     {fumadocs && <button type="button" class="rail-toggle fumadocs-sidebar-toggle" data-docs-rail-toggle hidden aria-label={labels.toggleSidebar}
       aria-controls="docs-sidebar" aria-expanded="true">{sidebarIcon()}</button>}
     {fumadocs && <button type="button" class="drawer-toggle fumadocs-drawer-toggle" hidden aria-label={labels.menu}
@@ -281,7 +284,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {fumadocs && sectionPicker(true)}
     {dimensionControls("header")}
   </>
-  const header = () => <Header {...region}><header class={fumadocs ? "topbar" : "bar"} data-slot="docs-header">
+  const header = () => <Header {...region}><header class={fumadocs ? "topbar" : docsChrome.header.className} data-slot={docsChrome.header["data-slot"]}>
     {fumadocs ? <div class="topbar-inner">{headerContents()}</div> : headerContents()}
   </header></Header>
   const sidebar = () => <Sidebar {...region}>{dimensionControls("sidebar")}{fumadocs ? <div id="docs-fumadocs-sidebar" class="sidebar" data-slot="docs-sidebar">
@@ -310,7 +313,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const fumaHeadings = fumadocs && !home ? semanticOutline(document, site.outlineView ?? { depth: [2, 6] })
     .map(item => ({ id: item.anchor, text: item.text, depth: item.level })) : []
   const fumaLinks = () => <div class="fumadocs-toc-scroll"><div class="fumadocs-toc-list"><ul>
-    {fumaHeadings.map(heading => <li><a data-depth={heading.depth} href={`#${encodeURIComponent(heading.id)}`}>{heading.text}</a></li>)}
+    {fumaHeadings.map(heading => <li><a data-depth={heading.depth} href={anchorHref(heading.id)}>{heading.text}</a></li>)}
   </ul></div></div>
   const editionNavigation = () => editions.dimensions.length > 0 || editions.list ? <div {...editions.root} class={fumadocs ? "edition-switchers" : undefined}>
     {(state ? [] : editions.dimensions).map(dimension => <nav {...dimension.attrs} class={fumadocs ? "edition-dimension" : undefined}>
@@ -376,7 +379,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
         </Breadcrumb.Item>)}</Breadcrumb.List>
       </Breadcrumb.Root>}
       {!fumadocs && scope && (!uiSdk || editions.dimensions.length > 0) && <p class="scope">{scope}</p>}
-      {uiSdk ? <div class="article-title">
+      {uiSdk ? <div class={docsChrome.articleTitle.className}>
         <h1>{document.title}</h1>
         {(previous || next) && <div class="article-neighbors">
           {([["prev", previous, labels.previousPage], ["next", next, labels.nextPage]] as const).map(([direction, neighbor, label]) =>
@@ -491,7 +494,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     {!fumadocs && markdownHref && <a class="download" href={markdownHref}>{labels.readAsMarkdown}</a>}
     {!fumadocs && edit && <a class="edit" href={edit}>{labels.editPage}</a>}
   </aside>}</Outline>
-  const footer = () => (!fumadocs || theme.Footer || customLayout) && <Footer {...region}><footer class="site-footer" data-slot="docs-footer">
+  const footer = () => (!fumadocs || theme.Footer || customLayout) && <Footer {...region}><footer class={docsChrome.footer.className} data-slot={docsChrome.footer["data-slot"]}>
     {uiSdk ? <>
       <nav class="footer-agent-links" data-docs-nav="footer" aria-label={labels.forAgents}>
         {agentLinks()}{edit && <a class="footer-edit" href={edit}>{labels.editPage}</a>}
@@ -532,7 +535,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       <meta name="twitter:card" content={site.image ? "summary_large_image" : "summary"} />
       {siteRoot && (alternates?.get(document.key) ?? []).map(link =>
         <link rel="alternate" hreflang={link.locale} href={siteRoot + link.route} />)}
-      <script innerHTML={'try{const p=localStorage.getItem("docs-sdk:appearance"),r=document.documentElement;if(p==="system")r.removeAttribute("data-docs-theme");else if(p==="light"||p==="dark")r.dataset.docsTheme=p}catch{}'}></script>
+      <script innerHTML={appearanceScript}></script>
       {assets.styles.map(style => <link rel="stylesheet" href={style} />)}
       {native && assets.nativeStyles?.[native.view.module]?.map(style => <link rel="stylesheet" data-docs-native-style href={style} />)}
       {nativeView && ssr(nativeView.head)}

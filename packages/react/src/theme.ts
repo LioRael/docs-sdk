@@ -1,4 +1,5 @@
-import type { DocsLayoutProps as LayoutProps, DocsRegions as Regions, NativeDocsTheme, ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
+export { appearanceScript } from "@docs-sdk-dev/web/appearance"
+import { docsChrome, docsLayoutMode, docsPageRegions, type DocsLayoutProps as LayoutProps, type DocsRegions as Regions, type NativeDocsTheme, type ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
 import { createElement, Fragment, type ReactNode } from "react"
 import { composeTheme, type ContentRenderers, type RendererProfile } from "@docs-sdk-dev/web/renderers"
 export { themeRenderers } from "@docs-sdk-dev/web/renderers"
@@ -17,9 +18,10 @@ export function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & 
 }
 
 function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
-  return createElement(Fragment, null, regions.header(), regions.search(),
-    createElement("div", { className: "layout", "data-docs-layout": "", "data-layout": full ? "full" : document.meta?.layout === "home" ? "home" : undefined },
-      regions.navigation(), regions.article(), regions.outline()), regions.footer())
+  return createElement(Fragment, null, ...docsPageRegions.before.map(region => regions[region]()),
+    createElement("div", { ...docsChrome.grid, "data-layout": docsLayoutMode(document.meta?.layout === "home", full) },
+      ...docsPageRegions.grid.map(region => regions[region]())),
+    ...docsPageRegions.after.map(region => regions[region]()))
 }
 
 export const uiSdkTheme = defineTheme({ Layout: props => pageLayout(props), FullLayout: props => pageLayout(props, true) })

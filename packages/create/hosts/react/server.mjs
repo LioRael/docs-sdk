@@ -10,6 +10,7 @@ import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
 import { createSearch } from "@docs-sdk-dev/core/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+import { appearanceScript } from "@docs-sdk-dev/react/theme"
 import { Page } from "./page.mjs"
 
 const dev = process.argv.includes("--dev")
@@ -75,6 +76,7 @@ async function openRuntime() {
       createElement("head", null, createElement("meta", { charSet: "utf-8" }),
         createElement("meta", { name: "viewport", content: "width=device-width, initial-scale=1" }),
         createElement("title", null, document.title), document.description && createElement("meta", { name: "description", content: document.description }),
+        createElement("script", { dangerouslySetInnerHTML: { __html: appearanceScript } }),
         createElement("style", null, styles), createElement("link", { rel: "stylesheet", href: "/_docs/client.css" }),
         view?.css && createElement("link", { rel: "stylesheet", href: view.css })),
       createElement("body", null, createElement("div", { id: "docs-root" }, createElement(Page, { page: { ...page, native, document: activate ? publicDocument : document } })),

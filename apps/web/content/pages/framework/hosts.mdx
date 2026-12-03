@@ -36,7 +36,13 @@ Register resource profiles in `resourceProvider({ buildProfiles })`. Use `esbuil
 
 Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. The public loader supplies static generation, search and Markdown.
 
-Use `defineTheme()` from the native adapter for layout and renderer overrides. The host sets response headers and cache policy and handles routing for the controls it adds.
+## Share a theme across hosts
+
+Use the same theme tokens and styles across hosts. Call `defineTheme()` from the native adapter when you need to override a region, layout, or content renderer. The layout receives named regions such as `header`, `navigation`, `article`, `outline` and `footer`. A custom layout can compose these with the host's own navigation and controls. Shared Web models resolve navigation, search results and context-dependent choices, while each adapter renders native components. Next.js uses the React adapter.
+
+For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` and `Search.Footer`. Solid exposes these through `@docs-sdk-dev/solid/search`; React exposes them through `@docs-sdk-dev/react/client`. Use the built-in search experience when you only need an endpoint. For a custom code view, the Solid content entry and React client entry both provide `CodeBlock` and `createCodeBlockBehavior`. Code stays readable before controls hydrate.
+
+Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy.
 
 ## Reuse a host session
 

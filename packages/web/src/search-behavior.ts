@@ -1,3 +1,89 @@
+import { matchedRanges, type SearchResult } from "@docs-sdk-dev/core/reader"
+
+export type SectionSearchHit = Pick<SearchResult, "route" | "title" | "heading" | "subheading" | "snippet">
+
+export interface SectionSearchResult {
+  readonly hit: SectionSearchHit
+  readonly value: string
+  readonly label: string
+  readonly section: string
+}
+
+export interface SectionSearchOptions {
+  search(text: string, signal: AbortSignal): Promise<readonly SectionSearchHit[]>
+  navigate(route: string): void
+  label?: string
+  placeholder?: string
+  initialQuery?: string
+  inputId?: string
+  inputRef?(input: HTMLInputElement): void
+  empty?(query: string): string
+  loading?: string
+  failure?: string
+  listClass?: string
+  emptyClass?: string
+  groupLabel?(hit: SectionSearchHit): string | undefined
+}
+
+export interface SectionSearchSlots<Node, Query> {
+  renderInput?(input: Node, query: Query, clear: () => void): Node
+  renderResult?(hit: SectionSearchHit, result: SectionSearchResult, query: Query): Node
+  renderFooter?(query: Query, refresh: () => void): Node
+}
+
+export function sectionSearchResults(hits: readonly SectionSearchHit[]) {
+  const values = new Set(hits.map(hit => hit.route))
+  const routeCounts = new Map<string, number>()
+  return hits.map(hit => {
+    let occurrence = routeCounts.get(hit.route) ?? 0
+    // The Agent Bridge exposes the primary result value as a route.
+    let value = hit.route
+    while (occurrence > 0 && values.has(value)) value = JSON.stringify([hit.route, occurrence++])
+    routeCounts.set(hit.route, occurrence || 1)
+    values.add(value)
+    const section = [hit.heading, hit.subheading].filter(Boolean).join(" › ")
+    return {
+      hit,
+      value,
+      label: [hit.title, section].filter(Boolean).join(" › "),
+      section,
+    }
+  })
+}
+
+export function groupSectionSearchResults(results: readonly SectionSearchResult[], label?: SectionSearchOptions["groupLabel"]) {
+  const groups: { label?: string; results: SectionSearchResult[] }[] = []
+  for (const result of results) {
+    const name = label?.(result.hit)
+    const previous = groups.at(-1)
+    if (previous && previous.label === name) previous.results.push(result)
+    else groups.push({ label: name, results: [result] })
+  }
+  return groups
+}
+
+export function searchHighlightParts(text: string, query: string, locale?: string) {
+  const parts: (string | { start: number; mark: string })[] = []
+  let position = 0
+  for (const [start, end] of matchedRanges(text, query, locale)) {
+    if (start > position) parts.push(text.slice(position, start))
+    parts.push({ start, mark: text.slice(start, end) })
+    position = end
+  }
+  if (position < text.length) parts.push(text.slice(position))
+  return parts
+}
+
+export const sectionSearchLabel = "Search documentation"
+
+export function sectionSearchMessage(status: SearchSnapshot<unknown, unknown>["status"], query: string,
+  messages: Pick<SectionSearchOptions, "loading" | "failure" | "empty">) {
+  if (status === "error") return messages.failure ?? "Search failed"
+  if (status === "loading" && messages.loading !== undefined) return messages.loading
+  if (status === "ready") return ""
+  return messages.empty?.(query) ?? (status === "loading" ? "Searching…" : query.trim() ? "No results" : "Enter a search term")
+}
+
 export interface SearchBehaviorOptions<Hit, Filters> {
   search(text: string, request: { signal: AbortSignal; filters: Filters | undefined }): Promise<readonly Hit[]>
   initialQuery?: string

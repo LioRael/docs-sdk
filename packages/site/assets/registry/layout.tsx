@@ -1,3 +1,4 @@
+import { docsChrome, docsLayoutMode } from "@docs-sdk-dev/web/theme"
 import type { JSX } from "@solidjs/web"
 
 export interface SiteLayoutProps {
@@ -18,7 +19,7 @@ export default function SiteLayout(props: SiteLayoutProps) {
   if (props.themeLayout) return props.themeLayout()
   return <>
     {!props.fumadocs && props.header()}
-    <div class={props.fumadocs ? "docs-grid" : "layout"} data-docs-layout data-layout={props.full ? "full" : props.home ? "home" : undefined}>
+    <div class={props.fumadocs ? "docs-grid" : docsChrome.grid.className} data-docs-layout data-layout={docsLayoutMode(props.home, props.full)}>
       {props.navigation()}{props.mobileOutline()}{props.article()}{props.desktopOutline()}
     </div>
     {props.footer()}

@@ -1,4 +1,6 @@
+import type { TreeItemData } from "@ui-sdk/core/tree"
 import { navigationPath, type NavigationNode, type PublishedNavigation, type NavigationPlacement } from "@docs-sdk-dev/core/reader"
+import { isPrimaryNavigation } from "./anchor-navigation.js"
 
 export function firstDirectoryRoute(node: NavigationNode): string | undefined {
   if (node.items[0]) return node.items[0].route
@@ -33,6 +35,37 @@ export function createNavigationBehavior(view: PublishedNavigation, documentKey:
   }
   return { ...path, canWindow, nodes: view.nodes, expanded: path.breadcrumbs.filter(node => node.children).map(node => node.id),
     isActive: (node: NavigationPlacement) => active.has(node.id) }
+}
+
+export function visibleNavigationSiblings<T extends NavigationPlacement>(
+  state: ReturnType<typeof createNavigationBehavior>, nodes: readonly T[], size?: number,
+): readonly (T | null)[] {
+  return size !== undefined && nodes.length > size && state.canWindow(nodes)
+    ? navigationWindow(nodes, state.isActive, size)
+    : nodes
+}
+
+export type NavigationTreeInput =
+  { state: ReturnType<typeof createNavigationBehavior> } |
+  { view: PublishedNavigation; documentKey: string; placement?: string }
+
+export function createNavigationTreeModel(input: NavigationTreeInput) {
+  const state = "state" in input ? input.state : createNavigationBehavior(input.view, input.documentKey, input.placement)
+  const routes = new Map<string, string>()
+  function item(node: NavigationPlacement): TreeItemData {
+    if (node.route) routes.set(node.id, node.route)
+    return { value: node.id, label: node.title, href: node.route, children: node.children?.map(item) }
+  }
+  return {
+    items: state.nodes.map(item), current: state.current?.id, expanded: state.expanded,
+    route: (placement: string) => routes.get(placement),
+    activate(placement: string, event: Event | undefined, navigate?: (route: string, placement: string) => void) {
+      const route = routes.get(placement)
+      if (!navigate || !route || event && !isPrimaryNavigation(event)) return
+      event?.preventDefault()
+      navigate(route, placement)
+    },
+  }
 }
 
 /** A window keeps the first and last siblings and the links into adjacent windows reachable without JavaScript. */

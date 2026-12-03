@@ -4,8 +4,11 @@ import { find, html as htmlSchema, svg as svgSchema } from "property-information
 import type { Artifact, ContentScope, Context, Document, ExampleVariant, RenderSegment } from "@docs-sdk-dev/core"
 import { composeContent, projectContent, type ContentBlock, type ContentTree } from "@docs-sdk-dev/core/content"
 import { anchorContractAttribute, artifactAnchors, mergeRenderers, nativeBodyAttribute, referenceFragment, rendererFor, type ContentRenderContext, type ContentRenderer, type ContentRenderers } from "@docs-sdk-dev/web/renderers"
+import { codeCopyPlacement, codeCopyText, codeFrameAttribute, defaultCodeLineNumbers, isPlainCode } from "@docs-sdk-dev/web/code-block"
 import { CopyCode } from "./copy.js"
+import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
 import { ProgressiveTabs } from "./progressive-tabs.js"
+import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
 import { ResourcePreviewControl } from "./resource-preview.js"
 
@@ -14,21 +17,36 @@ type Renderers = ContentRenderers<ReactNode>
 
 const builtInTabs: ContentRenderer<ReactNode> = ({ renderDefault }) => renderDefault()
 
+function frameCode(pre: ReactNode, text: string, language?: string): ReactNode {
+  if (!isValidElement<{ children?: ReactNode; tabIndex?: number; "data-docs-code-text"?: string; style?: object }>(pre) || pre.type !== "pre") return pre
+  const attrs = { tabIndex: 0, "data-docs-code-text": isPlainCode(language) ? "" : undefined }
+  if (!defaultCodeLineNumbers(language, text)) return cloneElement(pre, attrs)
+  const code = pre.props.children
+  if (!isValidElement<{ children?: ReactNode }>(code) || code.type !== "code") return cloneElement(pre, attrs)
+  const lines = text.split("\n")
+  return cloneElement(pre, { ...attrs, style: { "--docs-line-digits": `${String(lines.length).length}ch` } },
+    cloneElement(code, undefined, ...lines.flatMap((line, index) => [
+      createElement("span", { key: index, "aria-hidden": true, "data-docs-line": index + 1 }), line + "\n",
+    ])))
+}
+
 const builtInCodeBlock: ContentRenderer<ReactNode> = ({ node, children, renderDefault }) => {
   const body = renderDefault()
-  if (node.value === undefined) return body
-  const button = createElement(CopyCode, { text: node.value, icon: true })
-  const floating = createElement("span", { className: "code-copy-float" }, button)
+  const text = node.value
+  if (text === undefined) return body
+  const button = createElement(CopyCode, { text, icon: !(node.tag === "figure" && isPlainCode(node.variant)) })
+  const floating = createElement("span", { className: codeCopyPlacement.floating }, button)
   if (node.tag !== "figure" || !isValidElement<{ "data-docs-code-frame"?: string }>(body))
-    return createElement("div", { "data-docs-code-frame": "" }, body, floating)
+    return createElement("div", { [codeFrameAttribute]: "" }, frameCode(body, text, node.variant), floating)
 
   let hasCaption = false
   const framed = Children.map(children, child => {
+    if (isValidElement(child) && child.type === "pre") return frameCode(child, text, node.variant)
     if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== "figcaption") return child
     hasCaption = true
-    return cloneElement(child, undefined, child.props.children, createElement("span", { className: "code-copy-caption" }, button))
+    return cloneElement(child, undefined, child.props.children, createElement("span", { className: codeCopyPlacement.caption }, button))
   })
-  return cloneElement(body, { "data-docs-code-frame": "" }, framed, hasCaption ? null : floating)
+  return cloneElement(body, { [codeFrameAttribute]: "" }, framed, hasCaption ? null : floating)
 }
 
 export const defaultRenderers: Renderers = {
@@ -57,18 +75,18 @@ function contentText(node: Html.ChildNode): string {
   return "childNodes" in node ? node.childNodes.map(contentText).join("") : ""
 }
 
-function authoredPanels(nodes: readonly Html.ChildNode[], render: (node: Html.ChildNode, key: number) => ReactNode, packageInstall: boolean) {
+function authoredPanels(nodes: readonly Html.ChildNode[], render: (node: Html.ChildNode, key: number) => ReactNode,
+  options: { install: boolean; preference?: string }) {
   const panels = nodes.flatMap((node, index) => {
     if (!("tagName" in node) || node.tagName !== "li") return []
-    const first = node.childNodes.findIndex(child => "tagName" in child)
-    const heading = node.childNodes[first]
-    const label = heading && contentText(heading).trim()
-    return [{ label, hidden: node.attrs.some(attr => attr.name === "hidden"), value: node.attrs.find(attr => attr.name === "data-docs-tab-value")?.value ??
-      (packageInstall && label ? label.toLowerCase() : String(index)),
-      content: node.childNodes.filter(child => child !== heading).map(render) }]
+    const heading = node.childNodes.find(child => "tagName" in child)
+    const label = heading ? contentText(heading).trim() : ""
+    const value = contentTabValue(index, label, { ...options, value: node.attrs.find(attr => attr.name === "data-docs-tab-value")?.value })
+    const content = node.childNodes.filter(child => child !== heading).map(render)
+    return [{ label, value, content, fallback: createElement("li", { ...properties(node), "data-docs-tab-value": value, key: index },
+      heading && render(heading, -1), ...content) }]
   })
-  if (!panels.length || panels.some(panel => !panel.label) || new Set(panels.map(panel => panel.value)).size !== panels.length) return
-  return panels as { label: string; value: string; content: ReactNode; hidden?: boolean }[]
+  if (createContentTabsModel(panels)) return panels
 }
 
 export function renderArtifact(artifact: RenderableArtifact, context: ContentRenderContext, renderers: Renderers = defaultRenderers,
@@ -76,7 +94,7 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
   const resources = resourceBase !== undefined && artifact.embeddedExamples?.some(example => example.variants?.some(variant => variant.resource))
-  if (!reference && !resources && !artifact.html.includes("data-docs-bound-") && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
+  if (!reference && !resources && !artifact.html.includes('data-docs-widget="api-request"') && !artifact.html.includes("data-docs-bound-") && (!artifact.renderPlan || artifact.renderKinds?.every(kind => !renderers[kind]))) return undefined
   const plan = new Map<number, RenderSegment>()
   function index(segments: readonly RenderSegment[]) {
     for (const segment of segments) { plan.set(segment.start, segment); index(segment.children) }
@@ -121,19 +139,26 @@ export function renderArtifact(artifact: RenderableArtifact, context: ContentRen
     const segment = plan.get(node.sourceCodeLocation?.startOffset ?? -1)
     const renderer = segment && rendererFor(renderers, segment)
     const scope = typeof attrs["data-docs-bound-scope"] === "string" ? JSON.parse(attrs["data-docs-bound-scope"]) as ContentScope : undefined
-    const packageInstall = Object.hasOwn(attrs, "data-docs-package-install")
-    const binding = attrs["data-docs-bound-key"] ?? attrs["data-docs-preference"] ?? (packageInstall ? "packageManager" : undefined)
+    const install = Object.hasOwn(attrs, "data-docs-package-install")
+    const preference = install ? "packageManager" : typeof attrs["data-docs-preference"] === "string" ? attrs["data-docs-preference"] : undefined
+    const binding = attrs["data-docs-bound-key"] ?? preference
     if (typeof attrs["data-docs-bound-case"] === "string") return createElement(BoundCase, { key, attributes: attrs, scope,
       grant: String(attrs["data-docs-bound-grant"] ?? "Tabs"), when: JSON.parse(attrs["data-docs-bound-case"]), children: renderChildren(childNodes) })
     if (renderer === builtInTabs || node.tagName === "ul" && typeof attrs["data-docs-bound-key"] === "string") {
-      const panels = authoredPanels(childNodes, render, packageInstall)
-      if (panels) return createElement(ProgressiveTabs, { key, panels, scope, binding: typeof binding === "string" ? binding : undefined })
+      const panels = authoredPanels(childNodes, render, { install, preference })
+      if (panels) return createElement(ProgressiveTabs, { key, scope, code: install || Object.hasOwn(attrs, "data-docs-code-tabs"),
+        binding: typeof binding === "string" ? binding : undefined,
+        panels: panels.map(({ label, value, content }) => ({ label, value, content })),
+        fallback: element(panels.map(panel => panel.fallback)),
+      })
     }
+    if (attrs["data-docs-widget"] === "api-request" && typeof attrs["data-docs-props"] === "string")
+      return element([createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] })])
     if (!segment || !renderer) {
       const body = element(renderChildren(childNodes))
       if (node.tagName === "pre" && Object.hasOwn(attrs, "data-docs-bound-code") && renderers.codeBlock === builtInCodeBlock) {
-        const button = createElement(CopyCode, { text: contentText(node).replace(/\n$/, ""), icon: true })
-        return createElement("div", { key, "data-docs-code-frame": "" }, body, createElement("span", { className: "code-copy-float" }, button))
+        const button = createElement(CopyCode, { text: codeCopyText(contentText(node), true), icon: true })
+        return createElement("div", { key, [codeFrameAttribute]: "" }, body, createElement("span", { className: codeCopyPlacement.floating }, button))
       }
       return body
     }

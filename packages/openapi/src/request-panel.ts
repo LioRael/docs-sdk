@@ -1,6 +1,6 @@
 /**
  * The props of the web-only request panel ("Try it") on an API reference page, written from the operation's facts.
- * The Site mounts the panel by its widget name and sends requests from the reader's browser. Nothing here is entity
+ * The Web host mounts the panel by its widget name and sends requests from the reader's browser. Nothing here is entity
  * data: the panel's props live only in the web projection.
  */
 export const requestPanelWidget = "api-request"

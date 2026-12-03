@@ -52,11 +52,16 @@ export async function searchFilters(baseUrl: string) {
   return (await load(baseUrl)).filters
 }
 
-export async function search(text: string, context: Record<string, string>, baseUrl: string, filter: SearchFilter = {}) {
+export async function search(text: string, context: Record<string, string>, baseUrl: string, filter: SearchFilter = {}, signal?: AbortSignal) {
   // The words that carry the question, as agent search ranks them: "how do I" and "the" do not count.
   const term = queryTerms(text, context.locale).join(" ")
   const { client, filters } = await load(baseUrl)
-  const find = async (limit: number) => (await client.search<Hit>({ term, properties: fields, boost, limit })).hits
+  const find = async (limit: number) => {
+    signal?.throwIfAborted()
+    const result = await client.search<Hit>({ term, properties: fields, boost, limit })
+    signal?.throwIfAborted()
+    return result.hits
+  }
   // Filters this index does not offer, such as a section kept from another language's index, do not apply.
   const section = filter.section && filters.sections.some(item => item.value === filter.section) ? filter.section : undefined
   const tags = (filter.tags ?? []).filter(tag => filters.tags.includes(tag))

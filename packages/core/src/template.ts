@@ -250,7 +250,7 @@ function checkWidget(widget: Widget, markdown: string, source: string, section?:
   if (!markdown.trim()) throw new DocsError("DOCS_PROJECTION_MISSING", `The ${widget.name} widget needs Markdown text around it.`, location)
 }
 const attribute = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-/** The empty element the Site mounts a widget into. Its props are JSON in an attribute, so the page's text never holds them. */
+/** The empty element a Web host mounts a widget into. Its props are JSON in an attribute, so the page's text never holds them. */
 const widgetHtml = (widget: Widget) =>
   `\n<div data-docs-widget="${widget.name}" data-docs-props="${attribute(JSON.stringify(widget.props))}"></div>`
 

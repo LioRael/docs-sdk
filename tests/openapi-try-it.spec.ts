@@ -45,6 +45,20 @@ test("readers send an API request from a reference page and read the response", 
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await writeFile(resolve(root, "package.json"), '{"type":"module"}')
     await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start\n\nRead the [API](/reference/update-order/).\n")
+    await writeFile(resolve(root, "content/pages/guide/reading.mdx"), `# Reading
+
+<Tabs>
+<Tab title="Summary">
+The first panel remains readable.
+</Tab>
+<Tab title="Details">
+
+## Linked detail
+
+The second panel can be linked to directly.
+</Tab>
+</Tabs>
+`)
     await writeFile(resolve(root, "content/api/shop.json"), JSON.stringify({ openapi: "3.1.0", info: { title: "Shop", version: "1" },
       servers: [{ url: server }], components: { securitySchemes: { token: { type: "http", scheme: "bearer" } } },
       paths: {
@@ -118,6 +132,9 @@ export default defineConfig({ site: { title: "Shop" },
     await page.getByRole("button", { name: "Try it" }).click()
     await page.getByRole("button", { name: "GET Send request" }).click()
     await expect(page.locator(".api-request").getByRole("status")).toHaveText(/The request failed/)
+    await page.goto(`${origin}/guide/reading/#linked-detail`)
+    await expect(page.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true")
+    await expect(page.getByRole("tabpanel", { name: "Details" }).locator("h2#linked-detail")).toBeVisible()
     expect(errors).toEqual([])
   } finally {
     await site?.close()

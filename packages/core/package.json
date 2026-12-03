@@ -4,6 +4,7 @@
   "description": "Framework-independent Docs SDK compiler and artifact reader",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=22.12.0"
   },

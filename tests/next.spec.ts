@@ -248,17 +248,36 @@ test("the shared Copy primitive and UI SDK command palette work from the keyboar
 
   const trigger = page.getByRole("button", { name: "Search documentation" })
   await trigger.focus()
-  await page.keyboard.press("Enter")
+  await page.keyboard.press("ControlOrMeta+k")
   const dialog = page.getByRole("dialog", { name: "Search documentation" })
   await expect(dialog).toBeVisible()
   const search = dialog.getByRole("combobox")
   await expect(search).toBeFocused()
   await search.fill("settings")
-  await expect(dialog.getByRole("option", { name: /Reference.*Settings/ })).toBeVisible()
+  const result = dialog.getByRole("option", { name: /Reference.*Settings/ })
+  await expect(result).toBeVisible()
+  await expect(result.locator('[data-search="section"] mark')).toHaveText("Settings")
   await search.press("Escape")
   await expect(search).toHaveValue("")
   await search.press("Escape")
   await expect(trigger).toBeFocused()
+})
+
+test("Next hydrates the shared appearance control with a saved preference", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", error => errors.push(error.message))
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.goto(origin + "/guide/start")
+  const group = page.getByRole("group", { name: "Appearance" })
+  const dark = group.getByRole("button", { name: "Dark" })
+  await dark.press("Space")
+  await expect(dark).toHaveAttribute("aria-pressed", "true")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)")
+  await page.reload()
+  await expect(dark).toHaveAttribute("aria-pressed", "true")
+  await group.getByRole("button", { name: "System" }).press("Enter")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(246, 246, 246)")
+  expect(errors).toEqual([])
 })
 
 test("a registered Solid island mounts from a Next RSC document after activation", async ({ page }) => {

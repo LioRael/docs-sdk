@@ -3,20 +3,30 @@
 import { createElement, useEffect, useRef, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import { Button } from "@ui-sdk/react/button"
+import { createAnchorNavigationBehavior, isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
 import { createScrollSpyBehavior } from "@docs-sdk-dev/web/scroll-spy"
 import { mountContentIslands, type IslandLoader, type IslandOptions } from "@docs-sdk-dev/web/islands"
 
-export function ScrollSpy(): ReactNode {
+export function ScrollSpy({ scrollRoot }: { scrollRoot?: { current: HTMLElement | null } } = {}): ReactNode {
   const marker = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const surface = marker.current?.closest<HTMLElement>("[data-docs-page]")
     if (!surface) return
-    const spy = createScrollSpyBehavior({ surface, observeChanges: true,
-      links: () => Array.from(surface.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']")),
-      target: anchor => surface.ownerDocument.getElementById(anchor),
+    const scroller = scrollRoot?.current ?? undefined
+    const lifetime = new AbortController()
+    const anchors = createAnchorNavigationBehavior({ surface, scrollRoot: scroller })
+    createScrollSpyBehavior({ surface, scrollRoot: scroller, observeChanges: true, signal: lifetime.signal,
+      links: () => Array.from(surface.querySelectorAll<HTMLAnchorElement>("[data-docs-toc] a[href^='#']"))
+        .filter(link => link.closest("[data-docs-page]") === surface),
     })
-    return spy.destroy
-  }, [])
+    surface.addEventListener("click", event => {
+      if (event.defaultPrevented || !isPrimaryNavigation(event) || !(event.target instanceof Element)) return
+      const link = event.target.closest<HTMLAnchorElement>("[data-docs-toc] a[href^='#']")
+      if (!link || link.closest("[data-docs-page]") !== surface) return
+      if (anchors.openLocalFragment(link.hash)) event.preventDefault()
+    }, { signal: lifetime.signal })
+    return () => lifetime.abort()
+  }, [scrollRoot])
   return createElement("span", { ref: marker, hidden: true })
 }
 
