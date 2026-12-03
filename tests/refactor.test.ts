@@ -57,11 +57,18 @@ test("document move explains precise link edits and preserves identity", async (
     (await applyRefactor(root, { ...request, review: preview.review })).status,
     "already_current",
   )
+  await assert.rejects(applyRefactor(root, { ...request, to: "another", review: preview.review }), {
+    code: "DOCS_PLAN_STALE",
+  })
   await assert.rejects(readFile(join(root, "content/guide/install.md")))
   assert.equal((await revertRefactor(root, preview.review)).status, "reverted")
   assert.match(
     await readFile(join(root, "content/guide/install.md"), "utf8"),
     /\[Setup\]\(\.\/setup\.md\)/,
+  )
+  assert.equal(
+    (await applyRefactor(root, { ...request, review: preview.review })).status,
+    "applied",
   )
 })
 

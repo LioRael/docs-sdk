@@ -121,7 +121,11 @@ export async function writeRefactor(
   const log = join(directory, journal.review + ".json")
   await mkdir(directory, { recursive: true })
   const previous = await readFile(log, "utf8").catch(missing)
-  if (previous && !revert)
+  if (
+    previous &&
+    !revert &&
+    (await readRefactorJournal(root, journal.review))?.state !== "reverted"
+  )
     throw new DocsError(
       "DOCS_WRITE_CONFLICT",
       "Inspect or revert the previous attempt before retrying.",

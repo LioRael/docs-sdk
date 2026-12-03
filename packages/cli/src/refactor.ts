@@ -827,17 +827,7 @@ export async function previewRefactor(root: string, input: RefactorInput) {
     navigation: semantic.navigation,
   }
   await captureExpected(root, snapshot.revision)
-  const review = digest(
-    canonicalJson([
-      snapshot.revision,
-      input.kind,
-      input.from,
-      input.to,
-      input.dimension ?? null,
-      input.redirect ?? false,
-      files,
-    ]),
-  )
+  const review = refactorReview(snapshot.revision, input, files)
   return {
     kind: input.kind,
     snapshot: snapshot.revision,
@@ -850,6 +840,20 @@ export async function previewRefactor(root: string, input: RefactorInput) {
   }
 }
 
+function refactorReview(snapshot: string, input: RefactorInput, files: readonly RefactorFile[]) {
+  return digest(
+    canonicalJson([
+      snapshot,
+      input.kind,
+      input.from,
+      input.to,
+      input.dimension ?? null,
+      input.redirect ?? false,
+      files,
+    ]),
+  )
+}
+
 export async function applyRefactor(
   root: string,
   input: RefactorInput & { review: string; expectedSnapshot?: string },
@@ -858,16 +862,22 @@ export async function applyRefactor(
   return withSourceLock(root, async () => {
     const previous = await readRefactorJournal(root, review)
     if (previous) {
+      if (review !== refactorReview(previous.snapshot, request, previous.files))
+        throw new DocsError(
+          "DOCS_PLAN_STALE",
+          "The refactor request differs from the reviewed operation.",
+        )
       if (previous.state === "applied" && (await allBytesMatch(root, previous.files, "after")))
         return {
           status: "already_current" as const,
           review,
           files: previous.files.map(({ file }) => file),
         }
-      throw new DocsError(
-        "DOCS_WRITE_CONFLICT",
-        "The previous refactor changed or needs recovery. Preview the current project.",
-      )
+      if (previous.state !== "reverted")
+        throw new DocsError(
+          "DOCS_WRITE_CONFLICT",
+          "The previous refactor changed or needs recovery. Preview the current project.",
+        )
     }
     await captureExpected(root, expectedSnapshot)
     const candidate = await previewRefactor(root, request)
