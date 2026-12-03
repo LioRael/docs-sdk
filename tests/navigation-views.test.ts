@@ -27,6 +27,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { anchoredMarkdown } from "@docs-sdk-dev/web/document"
 import { buildSite } from "../packages/cli/src/operations.ts"
+import { productNavigation } from "../packages/site/assets/product-navigation.ts"
 
 function page(id: string, locale: string, version = "v1"): Document {
   const identity = { scope: "guide", id, dimensions: { locale, version } }
@@ -123,6 +124,59 @@ test("named views resolve collections, semantic queries and repeated placements 
       code: "DOCS_NAVIGATION_INVALID",
     })
   }
+})
+
+test("product chrome derives its links and sidebar from the localized placement path", () => {
+  const site = page("start", "fr")
+  const sdk = page("sdk", "fr")
+  const sdkGuide = page("reader", "fr")
+  const skipped = page("private", "en")
+  const products = [
+    nav.group(
+      "Docs Site",
+      [
+        nav.group("Overview", [nav.document("guide/start")], { role: "section" }),
+        nav.group("Unavailable", [nav.document("guide/private")], { role: "section" }),
+      ],
+      { id: "site", role: "product", description: { en: "Publish a site", fr: "Publier un site" } },
+    ),
+    nav.group(
+      "Docs SDK",
+      [
+        nav.group(
+          "Overview",
+          [
+            nav.group("Start", [nav.document("guide/sdk")]),
+            nav.group("Reader", [nav.document("guide/reader")]),
+          ],
+          { role: "section" },
+        ),
+      ],
+      { id: "sdk", role: "product" },
+    ),
+  ]
+  const views = compileNavigationViews({ products }, [site, sdk, sdkGuide, skipped], {
+    schemaVersion: 1,
+    entities: [],
+    relations: [],
+  })
+  const view = views.find(({ context }) => context.locale === "fr")!
+  const active = productNavigation(view, sdkGuide.key)!
+  assert.equal(active.prefix, "Docs")
+  assert.equal(active.products[0]?.description, "Publier un site")
+  assert.equal(active.product.title, "Docs SDK")
+  assert.deepEqual(
+    active.state.nodes.map((node) => node.title),
+    ["Start", "Reader"],
+  )
+  assert.equal(active.state.previous?.route, sdk.route)
+  assert.equal(active.breadcrumbs[0]?.route, sdk.route)
+  const fallback = productNavigation(view, "unknown-document")!
+  assert.equal(fallback.product.title, "Docs Site")
+  assert.deepEqual(
+    fallback.sections.map(({ route }) => route),
+    [site.route],
+  )
 })
 
 test("zero-config Reader uses the same localized directory and edition routes as Site", () => {

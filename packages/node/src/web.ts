@@ -6,7 +6,7 @@ import { relative } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
 import { publishDimensions } from "./published-dimensions.js"
-import { isPublicationPath } from "@docs-sdk-dev/reader"
+import { isPublicationPath, type NavigationPlacement } from "@docs-sdk-dev/reader"
 import {
   dimensionContext,
   scopedContext,
@@ -1018,11 +1018,32 @@ export async function writeOutputs(
       : records
     if (searchText !== undefined)
       await write("search.json", (nativeHeadings.size ? searchOutput(indexed) : searchText) + "\n")
+    const routeProducts = new Map<string, Set<string>>()
+    function placeProduct(node: NavigationPlacement, product: string) {
+      if (node.route && node.document) {
+        const route = node.route.split("#")[0]!
+        const products = routeProducts.get(route) ?? new Set<string>()
+        products.add(product)
+        routeProducts.set(route, products)
+      }
+      for (const child of node.children ?? []) placeProduct(child, product)
+    }
+    for (const view of manifest.navigationViews ?? []) {
+      if (view.name !== "products") continue
+      for (const node of view.nodes) if (node.kind === "product") placeProduct(node, node.id)
+    }
     const siteRecords =
-      prefix || pageTags.size
+      prefix || pageTags.size || routeProducts.size
         ? indexed.map((record) => {
-            const tags = pageTags.get(record.route.split("#")[0]!)
-            return { ...record, route: prefix + record.route, ...(tags ? { tags } : {}) }
+            const route = record.route.split("#")[0]!
+            const tags = pageTags.get(route)
+            const products = routeProducts.get(route)
+            return {
+              ...record,
+              route: prefix + record.route,
+              ...(tags && { tags }),
+              ...(products && { products: [...products] }),
+            }
           })
         : indexed
     const searchSets: [string, typeof records][] = locales.length
