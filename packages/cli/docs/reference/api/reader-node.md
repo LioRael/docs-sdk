@@ -78,6 +78,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -127,6 +128,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -176,6 +178,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -225,6 +228,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -277,6 +281,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -399,6 +404,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -482,6 +488,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -644,6 +651,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -693,6 +701,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -742,6 +751,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -791,6 +801,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -843,6 +854,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -965,6 +977,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1048,6 +1061,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {

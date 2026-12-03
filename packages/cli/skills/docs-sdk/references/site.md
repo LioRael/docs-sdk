@@ -1,6 +1,6 @@
 # Maintain a site
 
-Find a neighboring page and follow its scope, frontmatter and link conventions. Ordinary prose belongs in Markdown. Use a supported MDX block or structured JSON when it improves the published result. For a configured project, the conventional source layout is `content/pages/<scope>/<id>.md`; plain Markdown folders can also be used as project roots. Relative links should still lead to their intended sections after the build.
+Find a neighboring page and follow its scope, frontmatter and link conventions. Ordinary prose belongs in Markdown. Use a supported MDX block or structured JSON when it improves the published result. Start with `content/<scope>/<id>.md`. Existing projects can keep pages under `content/pages/`. Relative links should still lead to their intended sections after the build.
 
 For TypeScript authoring, open the installed `docs/site/authoring.md` from the Docs SDK guide index. A semantic `.ts` page default-exports Content API data. A native `.tsx` page default-exports a component for the actual host. A hybrid page exports the canonical `body` and renders it through that host's Content renderer. Use the host's native TSX and put helper files in an underscore-prefixed directory. Match registered content types to the same project extension in every format.
 

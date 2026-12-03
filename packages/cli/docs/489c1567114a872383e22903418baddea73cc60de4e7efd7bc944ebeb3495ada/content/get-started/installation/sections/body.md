@@ -1,5 +1,3 @@
-# Installation
-
 Use Node.js 22.12 or later. In a workspace that uses another package manager, install dependencies with that manager and keep its lockfile.
 
 ## Create a site
@@ -13,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the address printed in the terminal. Edit the introduction under `content/pages/guide/` and save. Run these checks from the same directory:
+Open the address printed in the terminal. Edit the introduction under `content/guide/` and save. Run these checks from the same directory:
 
 ```sh
 npm run check
@@ -26,7 +24,7 @@ For static hosting, deploy the contents of `dist/site/`. For request-time render
 
 From the repository root, run the same creator with a **new or empty** destination such as `apps/handbook`. Register that directory in the existing workspace if its glob does not already cover it. Install dependencies through the workspace root and run the handbook's scripts from the handbook directory. Keep the application's existing entry point, routes and build scripts.
 
-Move one real guide into `content/pages/guide/`, preserve its title, then build and open its route. When moving an existing public page, add a redirect from its old address. See [deployment](https://docs-sdk.dev/site/deploy/) before moving the rest.
+Move one real guide into `content/guide/`, preserve its title, then build and open its route. When moving an existing public page, add a redirect from its old address. See [deployment](https://docs-sdk.dev/site/deploy/) before moving the rest.
 
 ## Check which instructions apply
 

@@ -8,4 +8,4 @@ For an existing app, identify who owns the route and build. A separate Site fits
 
 Check that the package which owns the docs build declares the Site dependency even if its binary is already available from a hoisted or preinstalled toolchain. A clean install must be able to reproduce the build.
 
-A site that already has the Site dependency and build command can start with a single page under `content/pages/<scope>/<id>.md`. Its first heading supplies the title. Configuration becomes useful when there is an actual setting to change. Verify the first real guide at its published URL. A successful install alone cannot verify the route.
+A site that already has the Site dependency and build command can start with a single page under `content/<scope>/<id>.md`. Its first heading supplies the title. Configuration becomes useful when there is an actual setting to change. Verify the first real guide at its published URL. A successful install alone cannot verify the route.

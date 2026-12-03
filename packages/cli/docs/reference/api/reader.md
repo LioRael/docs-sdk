@@ -27,6 +27,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -79,6 +80,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -126,6 +128,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -228,6 +231,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -311,6 +315,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -396,6 +401,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -448,6 +454,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -495,6 +502,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -591,6 +599,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -643,6 +652,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -690,6 +700,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -791,6 +802,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -874,6 +886,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -955,6 +968,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1000,6 +1014,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1045,6 +1060,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1090,6 +1106,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1136,6 +1153,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1199,6 +1217,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 };
                 route: string;
                 title: string;
+                navigationHidden?: boolean;
                 description?: string;
                 meta?: Record<string, unknown>;
                 origin?: {
@@ -1248,6 +1267,7 @@ export declare function openDocs({ revision, host, packages, }: {
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             meta?: Record<string, unknown>;
             origin?: {
@@ -1360,6 +1380,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
         description?: string;
         /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
         meta?: Record<string, unknown>;
@@ -1411,6 +1432,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
         description?: string;
         /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
         meta?: Record<string, unknown>;
@@ -1463,6 +1485,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
         description?: string;
         /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
         meta?: Record<string, unknown>;
@@ -1514,6 +1537,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
             meta?: Record<string, unknown>;
@@ -1566,6 +1590,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
         description?: string;
         /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
         meta?: Record<string, unknown>;
@@ -1636,6 +1661,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             route: string;
             title: string;
+            navigationHidden?: boolean;
             description?: string;
             /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
             meta?: Record<string, unknown>;
@@ -1696,6 +1722,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        navigationHidden?: boolean;
         description?: string;
         /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
         meta?: Record<string, unknown>;

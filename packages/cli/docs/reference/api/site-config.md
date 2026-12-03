@@ -55,7 +55,7 @@ export interface DocsConfig {
     relations?: readonly RelationContribution[];
     providers?: readonly ContentProvider[];
     /**
-     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/pages`.
+     * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/`.
      */
     pages?: readonly PageInput[];
     /** Match local project-relative paths; map changes their logical placement under the content root. */
@@ -77,6 +77,8 @@ export interface DocsConfig {
      * by scope, ID or edition. Fields Docs SDK does not read become the page's `meta`, with the schema's defaults.
      */
     frontmatter?: FrontmatterSchema;
+    /** Standard schemas selected explicitly by directory or page metadata. */
+    metadataSchemas?: Readonly<Record<string, FrontmatterSchema>>;
     /** Severity overrides and reasoned exceptions for documentation contracts. */
     contracts?: ContractConfig;
     /** Additional deterministic checks over the compiled graph. */

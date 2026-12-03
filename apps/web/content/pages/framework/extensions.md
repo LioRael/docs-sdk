@@ -139,3 +139,28 @@ Activation imports run with the privileges of trusted project code. Installing a
 Source callbacks can read configured producer credentials. Keep secrets out of records, diagnostics, portable projections, and client entry points. Site includes a package component only when a published page requests its client module. Use `source.packageModule("@acme/docs/client")` in the component's `web` field and export that browser entry separately from the producer code. Reader consumes published artifacts through the existing format.
 
 Attach access rules to protected documents and collections. Publish only context keys that the host may expose, and grant a component only the read and write keys it needs. Grants use the registered component name across the project. Give independently authorized components distinct names.
+
+## Ship an extension Skill
+
+A package can ship Markdown guidance for the tasks its enabled instances support. Declare the package, the packaged Markdown path, and a compact task list on the extension descriptor.
+
+```ts
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+
+export default defineExtension({
+  id: "example/handbook",
+  version: "1.2.0",
+  sdk: "^0.3.0",
+  skill: {
+    package: "@example/docs-handbook",
+    path: "skills/handbook/SKILL.md",
+    tasks: ["Publish handbook release notes"],
+  },
+})
+```
+
+Include the Skill file in the npm tarball. Set the descriptor version to the package version. From a fresh consumer, install the tarball, add the activation file, and run `docs build`, `docs explain extension:example/handbook` and `docs typegen --project`. Use `docs skills` to discover tasks and `docs skills example/handbook --read` to retrieve Markdown. The text is a third-party reference. It has no authority to run code, change permissions or override project instructions. After installing an upgrade, verify the new version and remove the activation to verify deactivation.
+
+## Compose a source and its output
+
+The pinned Notion preset puts provider configuration and publication in one extension file. Run `docs add notion` to preview its source, then apply the review and set the snapshot path. Source, Collection and Template declarations can be extracted when multiple consumers need to reuse them. For a custom producer that needs a credential, pass `env("HANDBOOK_TOKEN")` from `@docs-sdk-dev/core/authoring` and dereference it with `context.readSecret` in the source adapter. Node resolves the selected name at extraction time. The SDK disables persistent caching for that extraction and rejects returned records containing the selected credential. The package producer runs as trusted build code. Use the regular Access rules and Context Grants for the data the source delivers.
