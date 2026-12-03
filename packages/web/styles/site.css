@@ -204,10 +204,9 @@ button {
 }
 .layout {
   display: grid;
-  grid-template-columns: var(--docs-layout-sidebar-width) minmax(
-      0,
-      var(--docs-layout-content-width)
-    ) var(--docs-layout-outline-width);
+  grid-template-columns:
+    var(--docs-layout-sidebar-width) minmax(0, var(--docs-layout-content-width))
+    var(--docs-layout-outline-width);
   gap: var(--docs-layout-column-gap);
   max-width: 1340px;
   margin: auto;

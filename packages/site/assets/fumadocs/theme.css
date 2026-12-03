@@ -1045,10 +1045,9 @@
     }
     @media (width >= 80rem) {
       .docs-grid:not(.without-toc) {
-        grid-template-columns: var(--fumadocs-sidebar-col, var(--fumadocs-sidebar)) minmax(
-            0,
-            1fr
-          ) var(--fumadocs-toc);
+        grid-template-columns:
+          var(--fumadocs-sidebar-col, var(--fumadocs-sidebar)) minmax(0, 1fr)
+          var(--fumadocs-toc);
       }
       .docs-grid > main {
         display: flex;

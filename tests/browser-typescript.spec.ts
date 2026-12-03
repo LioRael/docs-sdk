@@ -32,15 +32,13 @@ test("a browser reads a selected TSX file and extracts public prop evidence on d
       route.fulfill({ contentType: "text/javascript", path: bundle }),
     )
     await page.goto("https://editor.test/")
-    await page
-      .locator("input")
-      .setInputFiles({
-        name: "badge.tsx",
-        mimeType: "text/plain",
-        buffer: Buffer.from(
-          "interface Props {\n  /** Badge text. */\n  label: string\n}\nexport function Badge(props: Props) { return props.label }",
-        ),
-      })
+    await page.locator("input").setInputFiles({
+      name: "badge.tsx",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "interface Props {\n  /** Badge text. */\n  label: string\n}\nexport function Badge(props: Props) { return props.label }",
+      ),
+    })
     const prop = await page.evaluate(async (moduleUrl) => {
       const file = document.querySelector("input")!.files![0]!
       const provider: typeof import("@docs-sdk-dev/typescript") = await import(moduleUrl)
