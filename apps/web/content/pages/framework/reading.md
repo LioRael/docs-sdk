@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Compose semantic outlines, reading preferences, progress, and feedback in Solid or React."
 outline: reading
 ---

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Resolve documentation against installed dependencies, inspect integration gaps and compare upgrade locks."
 ---
 

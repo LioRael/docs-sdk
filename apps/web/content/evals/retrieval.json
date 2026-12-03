@@ -166,6 +166,72 @@
         "section": "section:site/deploy#body",
         "source": "content/pages/site/@locale=zh-CN/deploy.md"
       }
+    },
+    {
+      "id": "framework-host-zh-cn",
+      "question": "现有 Next.js App Router 怎么接入已构建的文档发布物？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/hosts#body",
+        "source": "content/pages/framework/@locale=zh-CN/hosts.mdx"
+      }
+    },
+    {
+      "id": "framework-render-zh-cn",
+      "question": "怎样在 Solid 应用的服务端渲染嵌入的帮助文章？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/rendering#body",
+        "source": "content/pages/framework/@locale=zh-CN/rendering.mdx"
+      }
+    },
+    {
+      "id": "framework-layout-zh-cn",
+      "question": "如何构建自定义文档布局，并在嵌套滚动区域接入目录？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:framework/custom-layout#body",
+        "source": "content/pages/framework/@locale=zh-CN/custom-layout.md"
+      }
+    },
+    {
+      "id": "sdk-reader-zh-cn",
+      "question": "如何用 Reader 读取固定修订版发布物里的单个章节？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:sdk/reader#body",
+        "source": "content/pages/sdk/@locale=zh-CN/reader.md"
+      }
+    },
+    {
+      "id": "agent-docs-zh-cn",
+      "question": "Agent 在哪里可以读取已发布站点的 Markdown？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:agent/documentation#body",
+        "source": "content/pages/agent/@locale=zh-CN/documentation.md"
+      }
+    },
+    {
+      "id": "reference-config-zh-cn",
+      "question": "怎么配置 site.githubUrl 给默认主题顶栏添加 GitHub 仓库链接？",
+      "context": {
+        "locale": "zh-CN"
+      },
+      "expect": {
+        "section": "section:reference/configuration#body",
+        "source": "content/pages/reference/@locale=zh-CN/configuration.md"
+      }
     }
   ]
 }

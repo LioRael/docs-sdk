@@ -281,6 +281,31 @@ test("the Chinese Docs Site workflow stays localized from authoring to deploymen
   await expect(main.locator("#serve-the-site-at-request-time")).toHaveText("在请求时渲染站点")
 })
 
+test("the Chinese Framework workflow keeps host setup, rendering and layout in Chinese", async ({
+  page,
+}) => {
+  await openSite(page, "/zh-CN/framework/overview/")
+  const main = page.getByRole("main")
+  await main.getByRole("link", { name: "选择 Web 宿主", exact: true }).first().click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("选择 Web 宿主")
+  await main.getByRole("tab", { name: "Next.js", exact: true }).click()
+  await expect(main.getByRole("tabpanel", { name: "Next.js" })).toContainText(
+    "docs init handbook --framework next",
+  )
+  await main.getByRole("tab", { name: "Solid", exact: true }).click()
+  await main.getByRole("link", { name: "在服务端渲染指南", exact: true }).click()
+  await expect(page).toHaveURL(/\/zh-CN\/framework\/rendering\/.*#render-a-guide-on-the-server$/)
+  await expect(main.locator("#render-a-guide-on-the-server")).toHaveText("在服务端渲染指南")
+  await main.getByRole("link", { name: "构建自定义文档布局", exact: true }).click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("构建自定义文档布局")
+  await expect(main.locator("#attach-an-outline")).toHaveText("接入页内目录")
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    "https://docs-sdk.dev/framework/custom-layout/",
+  )
+})
+
 test("the mobile language switcher opens the English edition from Chinese quick start", async ({
   page,
 }) => {
@@ -312,25 +337,43 @@ test("the mobile language switcher opens the English edition from Chinese quick 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
 })
 
-test("the site header offers the Chinese introduction on pages without a translation", async ({
+test("the official configuration reference switches to the matching Chinese page", async ({
   page,
 }) => {
   await openSite(page, "/reference/configuration/")
   const picker = page.getByRole("banner").locator('[data-docs-nav="language"]')
-  await expect(picker.getByRole("button", { name: "Language" })).toBeVisible()
-  await expect(picker.locator('a[hreflang="zh-CN"]')).toHaveAttribute(
-    "href",
-    "/zh-CN/get-started/introduction/",
-  )
+  await picker.getByRole("button", { name: "Language" }).click()
+  const chinese = picker.getByRole("link", { name: /中文/ })
+  await expect(chinese).toHaveAttribute("href", "/zh-CN/reference/configuration/")
+  await chinese.click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("项目配置")
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+})
 
-  await page.getByRole("banner").getByRole("link", { name: "Overview", exact: true }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
-  await page.locator("main").getByRole("link", { name: "manual installation" }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
-  await expect(picker.locator('a[hreflang="zh-CN"]')).toHaveAttribute(
-    "href",
-    "/zh-CN/get-started/installation/",
+test("Chinese SDK, agent, and generated references link to matching editions", async ({ page }) => {
+  await openSite(page, "/zh-CN/sdk/overview/")
+  const main = page.getByRole("main")
+  await main.getByRole("link", { name: "读取固定修订版" }).click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("读取固定修订版的发布物")
+  await main.getByRole("link", { name: "Node 适配器" }).click()
+  await expect(page).toHaveURL(/\/zh-CN\/reference\/api\/reader-node\/$/)
+  await expect(main.getByRole("heading", { name: "导出", exact: true })).toHaveAttribute(
+    "id",
+    "exports-heading",
   )
+  await expect(main.locator("#exports")).toBeVisible()
+  await expect(main.getByText("从 @docs-sdk-dev/reader/node 导入。")).toBeVisible()
+
+  await page.goto(origin + "/zh-CN/agent/documentation/")
+  await main.getByRole("link", { name: "CLI 参考" }).click()
+  await main.getByRole("link", { name: "查看完整命令目录" }).click()
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("命令目录")
+  await expect(main.getByRole("columnheader", { name: "用途" })).toBeVisible()
+  await expect(main.getByRole("cell", { name: "编译项目，不写入输出。" })).toBeVisible()
+
+  await page.goto(origin + "/zh-CN/reference/backup-api/list-backups/")
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("列出备份")
+  await expect(main.getByRole("cell", { name: "返回的备份数量上限。" })).toBeVisible()
 })
 
 test("the default header keeps desktop controls and uses a compact mobile toolbar", async ({

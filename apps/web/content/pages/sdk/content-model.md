@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Build structured blocks, parse Markdown or MDX, and interpret loss across projection targets."
 ---
 

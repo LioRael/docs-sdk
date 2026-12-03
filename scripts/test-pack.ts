@@ -101,8 +101,20 @@ try {
           manual.every((file) => /\.(md|json)$/.test(file.path)),
           "Ship text and the Reader inventory only",
         )
-        const bytes = manual.reduce((sum, file) => sum + file.size, 0)
-        assert.ok(bytes < 1024 * 1024, `Installed manual and skills exceed 1 MiB: ${bytes}`)
+        assert.ok(paths.includes("docs/zh-CN/index.md"), "Ship the Simplified Chinese manual index")
+        const manualBudget = 1024 * 1024
+        const chineseBytes = manual
+          .filter((file) => file.path.startsWith("docs/zh-CN/"))
+          .reduce((sum, file) => sum + file.size, 0)
+        const defaultBytes = manual.reduce((sum, file) => sum + file.size, 0) - chineseBytes
+        assert.ok(
+          defaultBytes < manualBudget,
+          `Installed English manual, shared metadata and skills exceed 1 MiB: ${defaultBytes}`,
+        )
+        assert.ok(
+          chineseBytes < manualBudget,
+          `Installed Simplified Chinese manual exceeds 1 MiB: ${chineseBytes}`,
+        )
       }
       for (const path of [
         "LICENSE",

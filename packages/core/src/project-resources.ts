@@ -1,6 +1,7 @@
 import type { AccessRule } from "./access.js"
 import type { SourceCollection, SourceCollectionDefinition, SourceInstance } from "./authoring.js"
 import type { Content } from "./model.js"
+import type { LocalizedText } from "./navigation.js"
 import type { PageInput } from "./template.js"
 import type { DimensionDefinitions } from "@docs-sdk-dev/reader"
 
@@ -21,7 +22,7 @@ export function defineConnection<
 export interface SourceView {
   dimensionDefinitions?: DimensionDefinitions
   id: string
-  title?: string
+  title?: LocalizedText
   from: SourceInstance<any> | SourceCollection<any>
   where?: Readonly<Record<string, string | number | boolean | null>>
   sortBy?: string

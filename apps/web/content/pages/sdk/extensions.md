@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Choose an extension contribution, preserve projection and import boundaries, and verify a versioned installation."
 ---
 

@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Package navigation changes, content types and other reusable behavior in a versioned extension."
 ---
 

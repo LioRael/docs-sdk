@@ -17,9 +17,9 @@ export default defineConfig({
 
 在浅色和深色模式下，分别检查链接、焦点指示和激活状态。用键盘和指针分别操作移动端菜单。
 
-要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。独立 Site 使用 Solid。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/reference/api/site-config/)。
+要复用一组令牌，可以用 `defineTokens` 导出预设。要调整页面结构，从宿主的 Solid 或 React 主题入口调用 `defineTheme`。独立 Site 使用 Solid。自定义主题可以提供渲染器并替换布局，同时继续使用同一份清单、导航数据、搜索和 Markdown 输出。预设与完整主题的定义见[配置声明](/zh-CN/reference/api/site-config/)。
 
-如果应用已有页面框架，可使用对应的[原生适配器](/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
+如果应用已有页面框架，可使用对应的[原生适配器](/zh-CN/framework/hosts/)。要提供外观切换控件，从 `@docs-sdk-dev/solid/appearance` 或 `@docs-sdk-dev/react/client` 导入 `ThemeSwitcher`。读者选择浅色或深色前，控件会跟随系统设置，并与 Site 共用保存的偏好。从适配器的 `/theme` 入口导入 `appearanceScript`，将其作为内联脚本放在文档头部的样式表之前。脚本会在首次绘制前应用已保存的选择。如果 React 宿主会在 `html` 根元素上执行 hydration，请在该元素上设置 `suppressHydrationWarning`，因为脚本可能会更新主题属性。
 
 ## 本地化站点界面
 
@@ -27,7 +27,7 @@ export default defineConfig({
 
 ## 替换布局区域
 
-设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](/framework/custom-layout/)。
+设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](/zh-CN/framework/custom-layout/)。
 
 ## 添加页面操作
 
@@ -91,7 +91,7 @@ export default defineTheme({ extends: verifiedExamplesTheme() })
 
 如果一个示例有多个变体，例如每种框架各一个，所有变体都通过才算通过。默认只展示通过的示例。设置 `show: ["passed", "failed", "stale"]` 还可以标记失败的检查，以及在示例或其环境变更前运行的检查，方便读者辨识过期结果。徽标读取已记录的验证事实，改动使记录过期时，默认会隐藏徽标。
 
-插件选项以及如何根据检查记录解析徽标状态，见[已验证示例 API](/reference/api/solid-verified-examples/)。
+插件选项以及如何根据检查记录解析徽标状态，见[已验证示例 API](/zh-CN/reference/api/solid-verified-examples/)。
 
 ## 使用 AI 回答问题 [#answer-questions-with-ai]
 
@@ -152,7 +152,7 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
 
 处理器接受 `POST` 请求，适用于支持标准 `Request` 和 `Response` 对象的服务，例如 Next.js 路由处理器或 Hono。返回的引用只包含章节链接，不包含章节正文。处理器只读取发布物中的公开章节，访问规则保护的内容不会发给模型。读者在对话框提交问题时，页面语言等阅读上下文也会随请求发送，搜索据此筛选章节。`limit` 控制传给回答函数的章节数，默认是 5。`maxQuestionLength` 限制问题长度，默认是 500 个字符。回答以纯文本呈现。需要启用 JavaScript 才会显示按钮。
 
-完整选项见 [Ask AI 插件 API](/reference/api/solid-ask-ai/)和[问答处理器 API](/reference/api/reader-ask/)。
+完整选项见 [Ask AI 插件 API](/zh-CN/reference/api/solid-ask-ai/)和[问答处理器 API](/zh-CN/reference/api/reader-ask/)。
 
 ## 组合插件
 

@@ -1132,6 +1132,7 @@ export async function loadConfig(
           urlPolicy(config.urls, editionPolicy(policy)),
           editionPolicy(policy),
         ),
+        policy?.defaultLocale,
       )
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
       for (const collection of [...inputs, ...independent, ...placements]) {

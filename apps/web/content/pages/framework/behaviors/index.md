@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 route: "/framework/behaviors/"
 description: "Compose the shared behaviors behind navigation, finding sections, code, reading and live documentation."
 ---

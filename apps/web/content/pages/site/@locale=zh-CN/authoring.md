@@ -72,7 +72,7 @@ export default content.group([
 ])
 ```
 
-默认导出可以是单个块、块数组或组。可以用普通 TypeScript 从有类型的记录构建内容块，或导入共享片段。如果项目[注册了内容类型](/framework/extensions/)，请导入作用域内的 `content` 构建器。它的校验模式、投影和渲染器与其他编写格式共享。某个引用需要在正文编辑后仍然有效时，应为块声明稳定的 ID。同一语义文件可用于 Solid、React 和 Next.js。
+默认导出可以是单个块、块数组或组。可以用普通 TypeScript 从有类型的记录构建内容块，或导入共享片段。如果项目[注册了内容类型](/zh-CN/framework/extensions/)，请导入作用域内的 `content` 构建器。它的校验模式、投影和渲染器与其他编写格式共享。某个引用需要在正文编辑后仍然有效时，应为块声明稳定的 ID。同一语义文件可用于 Solid、React 和 Next.js。
 
 ## 渲染原生页面
 
@@ -97,7 +97,7 @@ export default function RetryPlayground() {
 }
 ```
 
-导出 `layout = "full"` 可使用主题的全宽布局，导出 `layout = false` 可使用自己的页面框架。也可以通过名为 `Layout` 的导出组合宿主现有的布局区域。React 宿主使用 React 编写视图。在 Next.js App Router 中，尽量将页面保留为服务端组件，把交互界面放入单独的 `"use client"` 组件。宿主配置和请求边界见 [Web 宿主](/framework/hosts/)。
+导出 `layout = "full"` 可使用主题的全宽布局，导出 `layout = false` 可使用自己的页面框架。也可以通过名为 `Layout` 的导出组合宿主现有的布局区域。React 宿主使用 React 编写视图。在 Next.js App Router 中，尽量将页面保留为服务端组件，把交互界面放入单独的 `"use client"` 组件。宿主配置和请求边界见 [Web 宿主](/zh-CN/framework/hosts/)。
 
 ## 在视图中渲染语义内容
 
@@ -155,7 +155,7 @@ export default defineConfig({
 
 完全由原生视图渲染的页面，可用 `projection.markdown` 提供可移植的说明。需要在不同输出中保持一致的事实或步骤，应写在 `body` 中。发布的投影描述编写时定义的内容，浏览器可以随读者操作显示额外状态。如果静态 Solid 页面没有可移植内容，Site 搜索可索引渲染后 HTML 中带有显式且唯一 ID 的可见标题。此类结果会标记为来自网页的观测内容。要发布可移植的 Markdown，仍须编写投影。
 
-受访问控制的内容应保留语义 `body` 或可移植投影。独立的 Solid Site 会为受保护的路由渲染已授权的投影。Next.js 也可以通过[请求级加载器](/framework/hosts/#reuse-a-host-session)渲染受保护的服务端组件。
+受访问控制的内容应保留语义 `body` 或可移植投影。独立的 Solid Site 会为受保护的路由渲染已授权的投影。Next.js 也可以通过[请求级加载器](/zh-CN/framework/hosts/#reuse-a-host-session)渲染受保护的服务端组件。
 
 编辑后运行 `docs check` 和 `docs build`。打开页面，检查链接与交互控件，再与 `docs read` 或 `docs context` 的结果比较。TypeScript 编写流程会在构建时执行受信任的项目代码。请将密钥和仅供服务端使用的导入放在浏览器组件之外。Reader 和 Agent 可以查询发布数据，无需加载项目源文件。
 

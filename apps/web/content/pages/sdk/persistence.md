@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Remember reading choices, isolate them by semantic scope, and connect custom preference storage."
 ---
 

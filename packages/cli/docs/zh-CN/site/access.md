@@ -100,4 +100,4 @@ Site 根据公开视图生成公开导航、目录、Markdown、搜索和语义�
 
 受保护的 HTTP 端点位于 `/api/docs/` 下。调用 `manifest`、`search?q=…`、`semantic?id=…`、`markdown?route=…`、`agent?route=…`、`llms.txt`、`llms-full.txt` 或通过 POST 调用 `mcp` 时，使用调用方平常使用的 Cookie 或 Bearer Token。HTTP MCP 端点提供文档的 Context、Check 和可见资源。Check 评估调用方可见的发布视图。本地 CLI 检查使用开发者的文件系统权限分析工作项目。对受保护的项目运行 `docs dev` 时，请求仍需授权，浏览器中的编写和检查路由会停用。
 
-要在应用里复用访问定义，参阅 [Framework 宿主](../../framework/hosts.md)。服务端发布物的目录结构见[部署站点](deploy.md)。
+要在应用里复用访问定义，参阅 [Framework 宿主](../framework/hosts.md)。服务端发布物的目录结构见[部署站点](deploy.md)。

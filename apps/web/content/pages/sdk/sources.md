@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Connect captured inputs, discover source records and compose native Sources with compilation Providers."
 ---
 
