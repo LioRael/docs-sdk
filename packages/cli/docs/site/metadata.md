@@ -89,15 +89,14 @@ Historical pages remain readable with their own canonical URL and a `noindex` di
 
 An extension package can expose a social-card layout and a default metadata layer together. For example, publish this file as the package's default export.
 
-```ts
-// @acme/docs-brand/index.ts
-import { defineMetadata, defineOgTemplate } from "@docs-sdk-dev/core"
+```ts title="extensions/acme-brand/index.ts"
+import { defineMetadata, defineOgTemplate, type OgNode } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 const card = defineOgTemplate({
   id: "acme-card",
   revision: "1",
-  render({ document, width, height }) {
+  render({ document, width, height }): OgNode {
     return {
       type: "container",
       style: {
@@ -127,12 +126,13 @@ export default defineExtension({
 })
 ```
 
-After installing the package, enable it from the project's content directory.
+Enable the local extension from the project’s content directory.
 
-```ts
-// content/extensions/brand.extension.ts
-export { default } from "@acme/docs-brand"
+```ts title="content/extensions/brand.extension.ts"
+export { default } from "../../extensions/acme-brand/index.js"
 ```
+
+If you publish and install the same extension as `@acme/docs-brand`, import that package name in the activation file.
 
 For a project-owned template, place its definition in `*.og-template.ts` and select its ID in `openGraph.image.generate`. A renderer registered with `defineOgRenderer` can be discovered from `*.og-renderer.ts` or contributed through the extension's `ogRenderers`. Select it with `openGraph.image.renderer`. Renderers return PNG bytes, receive the captured assets and cancellation signal, and should supply a new revision whenever published renderer behavior changes. Add relative local image paths in `props.assets` to capture additional assets for a custom card. The built-in renderer uses assets captured from the project.
 
