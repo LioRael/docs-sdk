@@ -79,15 +79,12 @@ export default {preferences:{framework:{values:["react","vue","solid"],default:"
       await page.goto(address("/guide/table/?ctx.framework=" + framework))
       await page.getByRole("button", { name: label + " 0" }).click()
       await expect(page.getByRole("button", { name: label + " 1" })).toBeVisible()
-      const summaries = page.locator("[data-docs-example-variants] summary")
-      await expect(summaries).toHaveText([
-        "variants/" + framework + "/" + entry,
-        "variants/" + framework + "/label.ts",
-      ])
-      await summaries.nth(1).click()
-      await expect(page.locator("details[open] code")).toContainText(
-        'export const label = "' + label + '"',
-      )
+      await page.getByRole("tab", { name: "Code", exact: true }).click()
+      const source = page.getByRole("tabpanel", { name: "Code", exact: true })
+      await expect(source.locator("figcaption > span")).toHaveText([entry, "label.ts"])
+      await expect(
+        source.locator("figure").filter({ hasText: "label.ts" }).locator("code"),
+      ).toContainText('export const label = "' + label + '"')
     }
     await page.goto(address("/guide/other/"))
     await expect(page.getByText("Conventional preview", { exact: true })).toBeVisible()
