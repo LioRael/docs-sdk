@@ -1,0 +1,23 @@
+packages/react/src/island-resources.ts
+  s_9af15ee1996904::t_75268f9e0b5d1c 1-2,7-8
+packages/react/src/island-head.ts
+  s_9af15ee1996904::t_75268f9e0b5d1c 1-14
+tests/next.spec.ts
+  s_9af15ee1996904::t_75268f9e0b5d1c 404-405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd108c4260f90c6efb96e80a2fb630a8d49e7d48",
+  "prompts": {},
+  "sessions": {
+    "s_9af15ee1996904": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e0-d9d9-7851-8447-b2adbc902065",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
