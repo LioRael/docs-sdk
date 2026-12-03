@@ -631,11 +631,22 @@ openGraph:
       const density = defineContextKey({
         id: "readingDensity", default: "full", values: ["full", "compact"], persistence: "cookie",
       })
+      ${
+        framework === "react"
+          ? `
+      const preview = defineContextKey({
+        id: "exampleDensity", default: "full", values: ["full", "compact"], scope: "example",
+        persistence: "local",
+      })
+      `
+          : ""
+      }
       export default defineContext({
-        keys: [density],
+        keys: [density${framework === "react" ? ", preview" : ""}],
         grants: {
           Tabs: { read: ["readingDensity"], write: ["readingDensity"] },
           "/guide/author/": { read: ["readingDensity"] },
+          ${framework === "react" ? 'ExampleFixture: { read: ["exampleDensity"], write: ["exampleDensity"] },' : ""}
         },
       })
     `,
@@ -796,11 +807,37 @@ The second panel remains addressable.
         join(guide, "author-interactive.tsx"),
         `
       import { useState } from "react"
+      import { Button } from "@ui-sdk/react/button"
+      import { useBoundContext, VariantPlayground } from "@docs-sdk-dev/react/client"
       export const interactive = true
       export const projection = { markdown: "A portable description of the counter." }
+
+      const full = () => <output>Full scoped preview</output>
+      const compact = () => <output>Compact scoped preview</output>
+      const controls = { source: "author-interactive", export: "default", props: [] }
+      const variants = [
+        { id: "full-preview", controls, context: { exampleDensity: "full" }, load: async () => full },
+        { id: "compact-preview", controls, context: { exampleDensity: "compact" }, load: async () => compact },
+      ]
+      const placements = [
+        { section: "body", example: "first-preview" },
+        { section: "body", example: "second-preview" },
+      ]
+      function ScopedExample({ identity }: { identity: (typeof placements)[number] }) {
+        const controller = useBoundContext("ExampleFixture", undefined, identity)
+        return <div data-example-placement={identity.example}>
+          <Button disabled={!controller} onClick={() => controller?.set("exampleDensity", "compact")}>
+            Select compact preview
+          </Button>
+          <VariantPlayground name="scoped preview" variants={variants} identity={identity} />
+        </div>
+      }
       export default function Counter() {
         const [count, setCount] = useState(0)
-        return <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
+        return <>
+          <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
+          {placements.map((identity) => <ScopedExample key={identity.example} identity={identity} />)}
+        </>
       }
     `,
       )
@@ -1108,6 +1145,27 @@ The second panel remains addressable.
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
         await exerciseBrowser(origin, "/guide/capability/", mounted)
+        if (browser) {
+          const { expect } = await import("@playwright/test")
+          const context = await browser.newContext()
+          try {
+            const page = await context.newPage()
+            const errors: string[] = []
+            page.on("pageerror", (error) => errors.push(error.message))
+            await page.goto(origin + mounted + "/guide/author-interactive/")
+            const first = page.locator('[data-example-placement="first-preview"]')
+            const second = page.locator('[data-example-placement="second-preview"]')
+            await first.getByRole("button", { name: "Select compact preview" }).click()
+            await page.reload()
+            for (const preview of [first, second])
+              await preview.getByRole("button", { name: "Run scoped preview" }).click()
+            await expect(first.getByText("Compact scoped preview")).toBeVisible()
+            await expect(second.getByText("Full scoped preview")).toBeVisible()
+            assert.deepEqual(errors, [])
+          } finally {
+            await context.close()
+          }
+        }
       })
     }
     const staticHtml =

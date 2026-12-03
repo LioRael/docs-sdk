@@ -310,7 +310,7 @@ function observeExampleContext(
   },
 ) {
   let values: Record<string, string> = {}
-  const refresh = () => publish({ ...pageContext(), ...values })
+  const refresh = () => publish({ ...pageContext(), ...placement?.placement?.values, ...values })
   if (bridge?.observeSelectors) {
     const stop = bridge.observeSelectors(
       ids,
@@ -352,7 +352,7 @@ function mountVariants(
   let current: WebVariant | undefined
   let lifetime: AbortController | undefined
   function select(context: Record<string, string>) {
-    const result = resolveContext(variants, { ...context, ...placement?.values })
+    const result = resolveContext(variants, context)
     const next = result.status === "exact" ? result.value : undefined
     if (lifetime && next === current) return
     lifetime?.abort()

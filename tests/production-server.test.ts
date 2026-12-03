@@ -8,6 +8,7 @@ import { createInterface } from "node:readline"
 import test from "node:test"
 import { promisify } from "node:util"
 import { serveSite } from "../packages/cli/src/site-server.ts"
+import { openSiteSsr } from "../packages/site/src/server-renderer.ts"
 
 const cli = resolve("packages/cli/dist/cli.js")
 const run = promisify(execFile)
@@ -161,13 +162,14 @@ test("Site SSR initializes native Context from each request without caching pref
     join(root, "docs.config.ts"),
     `import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
     const density = defineContextKey({
-      id: "density", default: "full", values: ["full", "compact"], persistence: "cookie",
+      id: "density", default: "full", values: ["full", "compact"], persistence: "cookie", url: true,
     })
+    const layout = defineContextKey({ id: "layout", default: "stack", values: ["stack", "columns"] })
     export default {
       site: {
         url: "https://example.com/handbook",
         persistenceId: "test.site.preferences",
-        context: defineContext({ keys: [density], grants: { "/guide/read/": { read: ["density"] } } }),
+        context: defineContext({ keys: [density, layout], grants: { "/guide/read/": { read: ["density", "layout"] } } }),
       },
     }`,
   )
@@ -176,10 +178,16 @@ test("Site SSR initializes native Context from each request without caching pref
     `export const meta = { title: "Reading preferences" }
     export const projection = { markdown: "This page can use a request preference." }
     export default function ReadingPage({ docsContext }) {
-      return <p data-preference={docsContext.get("density")}>Reading density</p>
+      return <p data-preference={docsContext.get("density")} data-reading-layout={docsContext.get("layout")}>Reading density</p>
     }`,
   )
-  await run(process.execPath, [cli, "build", "--ssr", "--root", root])
+  const { stdout } = await run(process.execPath, [cli, "build", "--ssr", "--root", root])
+  const { serverDirectory, buildRevision } = JSON.parse(stdout)
+  const renderer = await openSiteSsr(join(root, serverDirectory), buildRevision)
+  const unchanged = renderer("/guide/read/", false)
+  assert.ok(unchanged)
+  assert.match(unchanged, /data-preference="full"/)
+  assert.equal(renderer("/missing/", false), undefined)
   const staticHtml = await readFile(join(root, "dist/site/guide/read/index.html"), "utf8")
   assert.match(staticHtml, /data-preference="full"/)
   assert.doesNotMatch(staticHtml, /data-docs-context-snapshot/)
@@ -207,7 +215,7 @@ test("Site SSR initializes native Context from each request without caching pref
   const [personal, anonymous, explicit, corrupted] = await Promise.all([
     fetch(path, { headers: { cookie } }),
     fetch(path),
-    fetch(path + "?ctx.density=full", { headers: { cookie } }),
+    fetch(path + "?ctx.density=full&ctx.layout=columns", { headers: { cookie } }),
     fetch(path, { headers: { cookie: cookie.replace(/=.*/, "=%zz") } }),
   ])
   for (const response of [personal, anonymous, explicit, corrupted]) {
@@ -220,8 +228,11 @@ test("Site SSR initializes native Context from each request without caching pref
   assert.match(html, /data-preference="compact"/)
   assert.match(html, /data-docs-context-snapshot=/)
   assert.match(html, /rel="canonical" href="https:\/\/example\.com\/handbook\/guide\/read\/"/)
-  for (const response of [anonymous, explicit, corrupted])
-    assert.match(await response.text(), /data-preference="full"/)
+  for (const response of [anonymous, explicit, corrupted]) {
+    const result = await response.text()
+    assert.match(result, /data-preference="full"/)
+    assert.match(result, /data-reading-layout="stack"/)
+  }
   assert.match(
     await (await fetch(path, { headers: { cookie } })).text(),
     /data-preference="compact"/,

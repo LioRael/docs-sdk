@@ -19,6 +19,7 @@ import {
 type Site = SitePageRenderInput["site"]
 type Assets = SitePageRenderInput["assets"]
 type RequestPreferences = { url: URL; cookie?: string; account?: string; signal?: AbortSignal }
+type RequestRender = { html: string; personalized: boolean }
 export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
@@ -228,8 +229,11 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     ReturnType<typeof createDimensionInspector>["registry"]
   >()
   async function resolveSnapshot(document: Document, site: Site, request?: RequestPreferences) {
-    const contract = site.context
-    if (!contract || !request) return
+    if (!site.context || !request) return
+    const contract = {
+      ...site.context,
+      keys: site.context.keys.map((key) => (key.url === undefined ? { ...key, url: false } : key)),
+    }
     const identity = document.identity
     const manifest = site.dimensionManifest
     let registry = manifest && registries.get(manifest)
@@ -282,32 +286,56 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     visible: Document[],
     assets: Omit<Assets, "script"> & { script?: string },
     site: Site,
-    request?: RequestPreferences,
-  ) {
+    request: RequestPreferences,
+  ): Promise<RequestRender> {
     const { personalized, snapshot } = (await resolveSnapshot(document, site, request)) ?? {}
     return {
       personalized: personalized === true,
       html: htmlPage(document, visible, stored.buildRevision, assets, site, snapshot),
     }
   }
-  const render = async (route: string, saveData?: boolean, request?: RequestPreferences) => {
+
+  function render(route: string, saveData?: boolean): string | undefined
+  function render(
+    route: string,
+    saveData: boolean,
+    request: RequestPreferences,
+  ): Promise<RequestRender | undefined>
+  function render(
+    route: string,
+    saveData?: boolean,
+    request?: RequestPreferences,
+  ): string | undefined | Promise<RequestRender | undefined> {
     const page = pages.get(route)
-    return (
-      page &&
-      renderPage(
-        page.document,
-        documents,
-        stored.assets,
-        saveData ? { ...page.site, saveData } : page.site,
-        request,
-      )
-    )
+    if (!page) return request ? Promise.resolve(undefined) : undefined
+    const site = saveData ? { ...page.site, saveData } : page.site
+    return request
+      ? renderPage(page.document, documents, stored.assets, site, request)
+      : htmlPage(page.document, documents, stored.buildRevision, stored.assets, site)
   }
+
+  function request(document: Document, visible: Document[], site: Site): string
+  function request(
+    document: Document,
+    visible: Document[],
+    site: Site,
+    input: RequestPreferences,
+  ): Promise<RequestRender>
+  function request(
+    document: Document,
+    visible: Document[],
+    site: Site,
+    input?: RequestPreferences,
+  ) {
+    const assets = { ...stored.assets, script: undefined }
+    return input
+      ? renderPage(document, visible, assets, site, input)
+      : htmlPage(document, visible, stored.buildRevision, assets, site)
+  }
+
   return Object.assign(render, {
     protected: stored.protected === true,
     og: stored.og,
-    request(document: Document, visible: Document[], site: Site, request?: RequestPreferences) {
-      return renderPage(document, visible, { ...stored.assets, script: undefined }, site, request)
-    },
+    request,
   })
 }

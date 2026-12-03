@@ -29,6 +29,7 @@ import type {
   IslandPreload,
   IslandResource,
 } from "@docs-sdk-dev/core"
+import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
 import { useVariantSelection } from "./context.js"
@@ -48,13 +49,15 @@ export function VariantPlayground({
   variants,
   initialContext,
   scope,
+  identity,
 }: {
   name: string
   variants: readonly PlaygroundVariant[]
   initialContext?: Context
   scope?: ContentScope
+  identity?: ContextScopeIdentity
 }) {
-  const { context, ready } = useVariantSelection(variants, initialContext, scope)
+  const { context, ready } = useVariantSelection(variants, initialContext, scope, identity)
   const selected = resolveContext(variants, context)
   if (selected.status !== "exact")
     return createElement(

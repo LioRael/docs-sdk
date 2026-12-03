@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 import type { ContentScope, Context, IslandPreload, ResourcePreview } from "@docs-sdk-dev/core"
+import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
 import { resolveContext } from "@docs-sdk-dev/core/document-reader"
 import { resourceIsland, resourcePreviewUrl } from "@docs-sdk-dev/web/resource-preview"
 import { useIslandContext, useVariantSelection } from "./context.js"
@@ -21,11 +22,13 @@ function ResourceIsland({
   resource,
   base,
   scope,
+  identity,
   preload,
 }: {
   resource: ResourcePreview
   base: string
   scope?: ContentScope
+  identity?: ContextScopeIdentity
   preload?: IslandPreload
 }) {
   const surface = useRef<HTMLDivElement>(null)
@@ -38,10 +41,10 @@ function ResourceIsland({
       [resource.id]: resourceIsland(
         resource,
         url,
-        bridge && ((signal) => bridge(resource.id, scope, signal)),
+        bridge && ((signal) => bridge(resource.id, scope, signal, identity)),
       ),
     }),
-    [resource, url, bridge, scope],
+    [resource, url, bridge, scope, identity],
   )
   const options = useMemo(
     () => ({
@@ -92,6 +95,7 @@ export function ResourcePreviewControl({
   variants,
   initial,
   scope,
+  identity,
   base,
   fallback,
   groupFallback,
@@ -105,12 +109,13 @@ export function ResourcePreviewControl({
   }[]
   initial: Context
   scope?: ContentScope
+  identity?: ContextScopeIdentity
   base: string
   fallback?: ReactNode
   groupFallback?: string
   restricted?: true
 }) {
-  const { context, ready } = useVariantSelection(variants, initial, scope)
+  const { context, ready } = useVariantSelection(variants, initial, scope, identity)
   const selected = resolveContext(variants, context)
   const original = resolveContext(variants, { ...initial, ...scope?.values })
   const variant = selected.status === "exact" ? selected.value : undefined
@@ -134,6 +139,7 @@ export function ResourcePreviewControl({
         key: resource.revision ?? resource.entry,
         resource,
         scope,
+        identity,
         base,
         preload: restricted || !ready ? "none" : variant?.preload,
       }),

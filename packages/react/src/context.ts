@@ -161,18 +161,29 @@ export function useVariantSelection(
   const [observed, setObserved] = useState<{
     bridge: typeof bridge
     keys: typeof keys
+    scope: typeof scope
+    identity: typeof identity
     values: Context
   }>()
   useEffect(
     () =>
-      bridge?.observeSelectors?.(keys, (values) => setObserved({ bridge, keys, values }), {
-        placement: scope,
-        identity,
-      }),
+      bridge?.observeSelectors?.(
+        keys,
+        (values) => setObserved({ bridge, keys, scope, identity, values }),
+        {
+          placement: scope,
+          identity,
+        },
+      ),
     [bridge, keys, scope, identity],
   )
   const values =
-    observed?.bridge === bridge && observed?.keys === keys ? observed.values : undefined
+    observed?.bridge === bridge &&
+    observed?.keys === keys &&
+    observed.scope === scope &&
+    observed.identity === identity
+      ? observed.values
+      : undefined
   const selection =
     values ??
     (surface &&
@@ -183,8 +194,11 @@ export function useVariantSelection(
           return typeof value === "string" ? [[key, value]] : []
         }),
       ))
+  const scopedFallback = Object.fromEntries(
+    Object.entries(scope?.values ?? {}).filter(([key]) => !surface?.contract.locked?.includes(key)),
+  )
   return {
-    context: { ...initial, ...selection, ...scope?.values },
+    context: { ...initial, ...selection, ...scopedFallback, ...values },
     ready: surface === undefined || !!selection || !keys.length,
   }
 }

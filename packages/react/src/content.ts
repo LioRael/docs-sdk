@@ -338,6 +338,7 @@ export function renderArtifact(
     const initial = attributes["data-docs-example-context"]
     const scope = attributes["data-docs-example-scope"]
     const groupFallback = attributes["data-docs-example-group-fallback"]
+    const example = attributes["data-docs-example-name"]
     return createElement(ResourcePreviewControl, {
       key,
       variants: resourceBase
@@ -352,6 +353,10 @@ export function renderArtifact(
       restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
       scope: typeof scope === "string" ? (JSON.parse(scope) as ContentScope) : undefined,
+      identity: {
+        section: context.section.id,
+        example: typeof example === "string" ? example : undefined,
+      },
       groupFallback:
         typeof groupFallback === "string"
           ? mountArtifactHtml(groupFallback, resourceBase)
