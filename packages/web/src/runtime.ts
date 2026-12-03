@@ -1,9 +1,28 @@
 import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
-import { doc, createNavigation, createReader, createSearch, createSemanticLoader, type SearchResult, type SearchIndex, documentParts, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
+import { doc, createNavigation, createReader, createSearch, createSemanticLoader, type SearchResult, type SearchIndex, documentParts, localizedTitles, type Manifest, type NavigableDocument, type NavigationOptions, type Resolution } from "@docs-sdk-dev/core/reader"
 
 export function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]) {
   const navigation = createNavigation(documents, options)
   return (document: Parameters<typeof documentParts>[0]) => documentParts(document, navigation, outline)
+}
+
+export function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions) {
+  const presenters = new Map<string, ReturnType<typeof createDocumentPresenter>>()
+  return (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
+    const locale = document.identity.dimensions.locale
+    const key = locale ?? ""
+    let present = presenters.get(key)
+    if (!present) {
+      present = createDocumentPresenter(manifest.documents, {
+        views: manifest.navigationViews, declarations: manifest.dimensionDeclarations,
+        editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order,
+        labels: localizedTitles(manifest.navigationTitles, locale, manifest.dimensionPolicy?.defaultLocale),
+        ...options,
+      }, manifest.outlineView)
+      presenters.set(key, present)
+    }
+    return present(document)
+  }
 }
 
 export type RuntimeSearchOptions = NonNullable<Parameters<ReturnType<typeof createSearch>["query"]>[1]> & { signal?: AbortSignal }
@@ -57,7 +76,7 @@ export function createDocsRuntime<R>(source: Manifest | ReaderRuntimeOptions<R>,
       facts ??= createSemanticLoader(manifest.semantic, path => publication.readText(path))
       return facts.resolve(id, context)
     } },
-    present: createDocumentPresenter(manifest.documents, { views: manifest.navigationViews, declarations: manifest.dimensionDeclarations, editions: manifest.dimensionPolicy, dimensions: manifest.dimensionPolicy?.order, ...options?.navigation ?? navigation }, manifest.outlineView),
+    present: createPublishedDocumentPresenter(manifest, options?.navigation ?? navigation),
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
       if (search) {

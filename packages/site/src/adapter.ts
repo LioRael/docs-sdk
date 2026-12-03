@@ -1,7 +1,7 @@
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
-import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
+import { resolveTheme, type ThemeConfig, type ThemeTokens } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
@@ -492,7 +492,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; themeConfig?: ThemeConfig; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -635,13 +635,13 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       }
     }
   }
-  const { htmlPage }: { htmlPage: Render } = await import(pathToFileURL(join(server, "render.mjs")).href)
+  const { htmlPage, nativeThemeTokens }: { htmlPage: Render; nativeThemeTokens?: ThemeTokens } = await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
   const nativeScript = hydrateNative ? await readFile(join(server, "native-client.txt"), "utf8") : undefined
 
-  const design = options.resolvedTheme ?? resolveTheme()
+  const design = resolveTheme(options.themeConfig, nativeThemeTokens)
   const styles = new Set<string>()
   async function stylesheet(source: string) {
     const href = `/assets/docs-${digest(source).slice(0, 12)}.css`

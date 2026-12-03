@@ -1,8 +1,11 @@
 export { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { docsChrome, docsLayoutMode, docsPageRegions, type DocsLayoutProps as LayoutProps, type DocsRegions as Regions, type NativeDocsTheme, type ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
+import { completeDocsRegions, composeNativeTheme, docsChrome, docsLayoutMode, docsPageRegions, resolveDocsLayout, type DocsLayoutProps as LayoutProps, type DocsRegions as Regions, type NativeDocsTheme, type ThemeRegionProps as RegionProps } from "@docs-sdk-dev/web/theme"
 import { createElement, Fragment, type ReactNode } from "react"
-import { composeTheme, type ContentRenderers, type RendererProfile } from "@docs-sdk-dev/web/renderers"
+import type { ContentRenderers, RendererProfile } from "@docs-sdk-dev/web/renderers"
 export { themeRenderers } from "@docs-sdk-dev/web/renderers"
+export { defineTokens, resolveTheme } from "@docs-sdk-dev/core/theme"
+export { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
+export type { ContentRendererProps, ContentRenderers } from "@docs-sdk-dev/web/renderers"
 
 export type { ContentRenderContext } from "@docs-sdk-dev/web/renderers"
 export type DocsLayoutProps = LayoutProps<ReactNode>
@@ -14,7 +17,7 @@ export const defineRenderers = (renderers: ContentRenderers<ReactNode>): Content
 export const defineThemeProfile = (profile: RendererProfile<ReactNode>): RendererProfile<ReactNode> => profile
 
 export function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & { extends?: ReactDocsTheme }): ReactDocsTheme {
-  return composeTheme<ReactNode, ReactDocsTheme>(parent, overrides)
+  return composeNativeTheme<ReactNode>(parent, overrides)
 }
 
 function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
@@ -25,3 +28,12 @@ function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
 }
 
 export const uiSdkTheme = defineTheme({ Layout: props => pageLayout(props), FullLayout: props => pageLayout(props, true) })
+
+export function DocsLayout({ theme, surface = "embedded", regions, ...props }: Omit<DocsLayoutProps, "regions"> & {
+  theme?: ReactDocsTheme
+  surface?: "page" | "embedded"
+  regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>
+}): ReactNode {
+  const Layout = resolveDocsLayout(theme, surface)
+  return Layout ? createElement(Layout, { ...props, regions: completeDocsRegions(regions) }) : regions.article()
+}

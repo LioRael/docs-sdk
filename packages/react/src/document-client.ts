@@ -1,0 +1,91 @@
+"use client"
+
+import { createContext, createElement, Fragment, useContext, useEffect, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
+import type { Identity } from "@docs-sdk-dev/core"
+import type { DocumentState } from "@docs-sdk-dev/web/runtime"
+import * as Parts from "./document-parts.js"
+import { ScrollSpy } from "./outline-binding.js"
+import { useDocument } from "./runtime.js"
+
+type Exact = Extract<DocumentState, { status: "exact" }>
+export type PublishedDocument = Exact["document"]
+const Current = createContext<Exact | null>(null)
+
+export function useCurrentDocument() {
+  const current = useContext(Current)
+  if (!current) throw new Error("Wrap this component in Document.Root.")
+  return current
+}
+
+function Root({ identity, fallback, children, scrollRoot, ...props }: ComponentProps<typeof Parts.Root> & {
+  identity: Identity | string
+  fallback?(state: Exclude<DocumentState, Exact>): ReactNode
+  scrollRoot?: RefObject<HTMLElement | null>
+}) {
+  const state = useDocument(identity)
+  if (state.status !== "exact") return fallback?.(state) ?? null
+  return createElement(Current, { value: state },
+    createElement(Parts.Root, { ...props, "data-docs-page": "" }, children, createElement(ScrollSpy, { scrollRoot })))
+}
+
+function Title(props: Omit<ComponentProps<typeof Parts.Title>, "document">) {
+  return createElement(Parts.Title, { ...props, document: useCurrentDocument().document })
+}
+
+function Description(props: Omit<ComponentProps<typeof Parts.Description>, "document">) {
+  return createElement(Parts.Description, { ...props, document: useCurrentDocument().document })
+}
+
+type ReadState = { document: Exact; section?: string } & ({ status: "read"; markdown?: string } | { status: "error"; error: unknown })
+
+function Content({ section, loading, missing, onError, render }: {
+  section?: string
+  loading?: ReactNode
+  missing?: ReactNode
+  onError?(error: unknown): ReactNode
+  render?(markdown: string, document: PublishedDocument): ReactNode
+}) {
+  const document = useCurrentDocument()
+  const [result, setResult] = useState<ReadState>()
+  useEffect(() => {
+    let active = true
+    void document.read(section).then(value => {
+      if (active) setResult({ document, section, status: "read", markdown: value?.markdown })
+    }, (error: unknown) => {
+      if (active) setResult({ document, section, status: "error", error })
+    })
+    return () => { active = false }
+  }, [document, section])
+  if (!result || result.document !== document || result.section !== section) return loading ?? null
+  if (result.status === "error") {
+    if (onError) return onError(result.error)
+    throw result.error
+  }
+  if (result.markdown === undefined) return missing ?? null
+  return render ? render(result.markdown, document.document) : createElement("pre", null, result.markdown)
+}
+
+function Section({ children, ...props }: Omit<ComponentProps<typeof Parts.Section<PublishedDocument>>, "document">) {
+  const { document } = useCurrentDocument()
+  return createElement(Parts.Section<PublishedDocument>, { ...props, document,
+    children: children ?? (section => createElement(Fragment, null, section.title && createElement("h2", { id: section.id + "-heading" }, section.title), createElement(Content, { section: section.id }))),
+  })
+}
+
+function Metadata(props: Omit<ComponentProps<typeof Parts.Metadata>, "document">) {
+  return createElement(Parts.Metadata, { ...props, document: useCurrentDocument().document })
+}
+
+function Source(props: Omit<ComponentProps<typeof Parts.Source<PublishedDocument>>, "document">) {
+  return createElement(Parts.Source<PublishedDocument>, { ...props, document: useCurrentDocument().document })
+}
+
+function LastUpdated(props: Omit<ComponentProps<typeof Parts.LastUpdated<PublishedDocument>>, "document">) {
+  return createElement(Parts.LastUpdated<PublishedDocument>, { ...props, document: useCurrentDocument().document })
+}
+
+function EditLink(props: Omit<ComponentProps<typeof Parts.EditLink<PublishedDocument>>, "document">) {
+  return createElement(Parts.EditLink<PublishedDocument>, { ...props, document: useCurrentDocument().document })
+}
+
+export const Document = { Root, Title, Description, Content, Section, Metadata, Source, LastUpdated, EditLink }

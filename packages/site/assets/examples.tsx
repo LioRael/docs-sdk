@@ -13,7 +13,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
 import type { ExampleControls } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
-import { fill, readClientLabels } from "./labels.ts"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
 type Example = (props?: { docsContext?: import("@docs-sdk-dev/core/context").ContextController }) => JSX.Element

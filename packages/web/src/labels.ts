@@ -1,3 +1,5 @@
+import { englishEditionText, type EditionText } from "@docs-sdk-dev/core/reader"
+
 /** Interface text of the default site, per locale. `{query}` and `{name}` are filled in where they appear. */
 export const englishLabels = {
   skipToContent: "Skip to content",
@@ -155,6 +157,14 @@ export function labelsFor(locale: string, overrides: Record<string, Partial<Reco
 }
 
 export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+
+export const editionTextFor = (labels: Labels): EditionText => ({
+  ...englishEditionText,
+  dimension: name => name === "version" ? labels.editionVersion : name === "locale" ? labels.editionLocale : englishEditionText.dimension(name),
+  unavailable: value => fill(labels.editionUnavailable, { value }),
+  fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
+  allEditions: labels.allEditions,
+})
 
 /** The labels the browser needs, embedded on each page so search and examples speak the page's language. */
 export const clientLabelKeys = ["appearance", "systemTheme", "darkTheme", "lightTheme", "search", "searchDocs", "closeSearch", "clearSearch", "searchTitle", "searchQuery", "searchLanguage", "searchPlaceholder", "searchHint", "searchNoResults",

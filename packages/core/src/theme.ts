@@ -162,7 +162,7 @@ export function defineTokens(preset: ThemePreset): ThemePreset {
   return preset
 }
 
-export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
+export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens): ResolvedTheme {
   checkFields(config, "site.theme", ["preset", "presets", "appearance", "density", "contrast", "tokens", "cssMode", "module", "clientModule"])
   for (const field of ["module", "clientModule"] as const) {
     const entry = config[field]
@@ -180,12 +180,13 @@ export function resolveTheme(config: ThemeConfig = {}): ResolvedTheme {
   if (!builtInPresets.has(preset) && !presets.has(preset)) invalid("site.theme.preset", "unknown preset " + String(preset))
   const density = choice(config.density, ["comfortable", "compact"], "density")
   const contrast = choice(config.contrast, ["standard", "increased"], "contrast")
+  validateTokens(themeTokens, "theme.tokens")
   validateTokens(config.tokens, "site.theme.tokens")
   const layers: (ThemeTokens | undefined)[] = [
     builtInPresets.get(preset),
     density === "compact" ? { spacing: { pageInset: "1.25rem", sectionGap: "1.4rem", navigationInset: ".12rem", codeInset: ".75rem" } } : undefined,
     contrast === "increased" ? { colors: { muted: { light: "#333333", dark: "#dddddd" }, border: { light: "#707070", dark: "#999999" } } } : undefined,
-    presets.get(preset), config.tokens,
+    presets.get(preset), themeTokens, config.tokens,
   ]
   function resolve(scheme: Scheme): Values {
     const values = Object.fromEntries(Object.entries(schema).map(([domain, entries]) => [domain,

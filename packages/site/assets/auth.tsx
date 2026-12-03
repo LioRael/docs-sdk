@@ -3,7 +3,7 @@ import { input } from "@ui-sdk/core/input"
 import { createParts } from "@ui-sdk/solid/primitive"
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
-import type { Labels } from "./labels.ts"
+import type { Labels } from "@docs-sdk-dev/web/labels"
 
 // The Solid Input adapter reads client-only text composition state at module initialization.
 const SearchInput = createParts(input, { root: "input" }).Root

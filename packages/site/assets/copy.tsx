@@ -2,7 +2,7 @@ import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 import { codeCopyPlacement, codeCopyText, codeFrameAttribute } from "@docs-sdk-dev/web/code-block"
 import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
 import { render } from "@solidjs/web"
-import { readClientLabels } from "./labels.ts"
+import { readClientLabels } from "@docs-sdk-dev/web/labels"
 
 export function mount(signal: AbortSignal, source?: HTMLElement) {
   const labels = readClientLabels()

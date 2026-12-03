@@ -1,4 +1,3 @@
-import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { canonicalJson, DocsError, exampleModuleKey } from "@docs-sdk-dev/core"
 import { ignoredInput, inputConfig, webEnvironmentInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
@@ -54,7 +53,6 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
     const hasFence = (language: string) => documents.some(doc => doc.sections.some(section =>
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const projectRoot = await realpath(root)
-    const resolvedTheme = resolveTheme(theme)
     const names = [...new Set([theme?.module, theme?.clientModule].flatMap(entry => entry ? [themePackageName(entry)] : []))]
     const packages = await Promise.all(names.map(async name => {
       const captured = await captureThemePackage(root, name)
@@ -67,7 +65,7 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
     for (const { nativeView } of documents) if (nativeView)
       nativePages.set(nativeView.module, !!nativeView.interactive || nativePages.get(nativeView.module) === true)
     const web = await buildSite(root, stage, snapshot.files.get("site/style.css")?.text, examples, cache && packages.length ? { ...cache, toolchain: digest(canonicalJson([cache.toolchain, packageRevisions, packages.map(pkg => pkg.dependencies)])) } : cache,
-      { resolvedTheme, components, nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)), exampleSources: declaredExamples.flatMap(asset => asset.variants?.filter(variant => !variant.resource).flatMap(variant => variant.files ?? [variant.source]) ?? []), local: { layout: snapshot.files.has("site/layout.tsx"), page: snapshot.files.has("site/render-page.ts"), renderers: snapshot.files.has("site/renderers.tsx") }, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
+      { themeConfig: theme, components, nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)), exampleSources: declaredExamples.flatMap(asset => asset.variants?.filter(variant => !variant.resource).flatMap(variant => variant.files ?? [variant.source]) ?? []), local: { layout: snapshot.files.has("site/layout.tsx"), page: snapshot.files.has("site/render-page.ts"), renderers: snapshot.files.has("site/renderers.tsx") }, themePackage: theme?.module, themeClientPackage: theme?.clientModule, theme: !theme?.module && snapshot.files.has("site/theme.tsx") ? "site/theme.tsx" : undefined,
         async prepareSourceRoot(directory) {
           // Vite and its CSS processors use filesystem APIs for nested imports and URL assets.
           await Promise.all(packages.map(pkg => pkg.stage(directory)))

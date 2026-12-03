@@ -13,16 +13,18 @@ import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/core/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import { DocsError, exampleModuleKey, type Artifact, type Document, type Section } from "@docs-sdk-dev/core"
-import { createEditions, editionParts, editSource, englishEditionText, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type EditionText, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
+import { createEditions, editionParts, editSource, localeAlternates, localizedTitles, scopeBreadcrumbs, type Editions, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/core/reader"
 import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
 import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import renderMath from "virtual:docs-math"
 import { frameCodeHtml, highlightHtml } from "./highlight.ts"
-import { clientLabelKeys, fill, labelsFor, type Labels } from "./labels.ts"
+import { clientLabelKeys, editionTextFor as editionText, fill, labelsFor } from "@docs-sdk-dev/web/labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
+
+export const nativeThemeTokens = theme.tokens
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
@@ -50,15 +52,6 @@ export function scrollableTables(html: string, label: string, typeRows = false) 
   })
 }
 
-/** A scope's first page: its own, or the first one nested in it. */
-/** The words of edition parts in the page's language: the site's labels, with languages named in their own language. */
-const editionText = (labels: Labels): EditionText => ({
-  ...englishEditionText,
-  dimension: name => name === "version" ? labels.editionVersion : name === "locale" ? labels.editionLocale : englishEditionText.dimension(name),
-  unavailable: value => fill(labels.editionUnavailable, { value }),
-  fallback: (value, original) => fill(labels.editionFallback, { value, target: original }),
-  allEditions: labels.allEditions,
-})
 const homePages = new WeakMap<readonly Document[], Document | null>()
 const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
@@ -139,7 +132,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
   const full = native?.view.layout === "full"
   const bare = native?.view.layout === false
   const customLayout = native?.view.layout === "custom" ? native.page.Layout
-    : full ? theme.FullLayout
+    : full ? theme.FullLayout === uiSdkTheme.FullLayout ? undefined : theme.FullLayout
     : theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default" ? undefined : theme.Layout
   const home = document.meta?.layout === "home"
   const actions = home && Array.isArray(document.meta?.actions) ? (document.meta.actions as unknown[]).flatMap(item =>
@@ -268,11 +261,11 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       aria-controls="docs-sidebar" aria-expanded="true">{sidebarIcon()}</button>}
     {fumadocs && <button type="button" class="drawer-toggle fumadocs-drawer-toggle" hidden aria-label={labels.menu}
       aria-haspopup="dialog" aria-controls="docs-fumadocs-drawer">{sidebarIcon()}</button>}
-    {headerView ? <nav aria-label={labels.primaryNavigation} data-docs-nav="primary"><NavigationTree state={headerView} /></nav> : !fumadocs && <nav aria-label={labels.primaryNavigation} data-docs-nav="primary">
+    {headerView ? <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}><NavigationTree state={headerView} /></nav> : !fumadocs && <nav aria-label={labels.primaryNavigation} {...docsChrome.primaryNavigation}>
       {siblings(navigation.sections, activeNode, section => <a aria-current={section.active ? "true" : undefined}
         href={firstRoute(section)}>{section.label}</a>)}
     </nav>}
-    {uiSdk ? <div class="ui-header-actions">
+    {uiSdk ? <div class={docsChrome.headerActions.className}>
       {quickstartHref && <a class="ui-quickstart" href={quickstartHref}>{labels.quickstart}</a>}
       {!customLayout && searchControl()}
       {repository && <a class="ui-repository" href={repository} target="_blank" rel="noreferrer" aria-label="GitHub">
@@ -391,7 +384,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
             </a>)}
         </div>}
       </div> : <h1>{document.title}</h1>}
-      {builtIn && document.description && <p class={fumadocs ? "intro" : "article-lead"}>{document.description}</p>}
+      {builtIn && document.description && <p class={fumadocs ? "intro" : docsChrome.articleDescription.className}>{document.description}</p>}
     </Heading>}</ArticleHeader>
     {!fumadocs && editionNavigation()}
     {dimensionControls("document-header")}
@@ -439,7 +432,7 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
       {edit && <a href={edit}>{labels.editPage}</a>}
     </div>}
   </>
-  const pagination = () => (previous || next) && <Pagination {...region}><PageNavigation.Root class={fumadocs ? "adjacent fumadocs-adjacent" : "pager"} aria-label={labels.pagination}>
+  const pagination = () => (previous || next) && <Pagination {...region}><PageNavigation.Root class={fumadocs ? "adjacent fumadocs-adjacent" : docsChrome.pagination.className} aria-label={labels.pagination}>
       {(["prev", "next"] as const).map((direction) => {
         const neighbor = direction === "prev" ? previous : next
         const label = direction === "prev" ? labels.previousPage : labels.nextPage
@@ -459,10 +452,10 @@ function defaultHtmlPage(document: Document, documents: Document[], revision: st
     "data-docs-edition": Object.keys(document.identity.dimensions).length ? JSON.stringify(document.identity.dimensions) : undefined,
     "data-docs-edition-manager": document.identity.dimensions.packageManager,
   }
-  const article = () => <main id="main" data-docs-page-region="article" {...(!customLayout && articleMetadata)}>
+  const article = () => <main id="main" {...docsChrome.article} {...(!customLayout && articleMetadata)}>
     {native ? <>{editionNavigation()}{dimensionControls("document-header")}</> : articleHeader()}{content()}{pagination()}
   </main>
-  const desktopOutline = () => !home && <Outline {...region}>{uiSdk ? <div class="ui-outline-rail" data-docs-page-region="outline">
+  const desktopOutline = () => !home && <Outline {...region}>{uiSdk ? <div class={docsChrome.outlineRail.className} data-docs-page-region={docsChrome.outlineRail["data-docs-page-region"]}>
     <aside class="outline" data-slot="docs-outline">
       {outline.length > 1 && <nav aria-label={labels.onThisPage} data-docs-toc>
         <p>{labels.onThisPage}</p>

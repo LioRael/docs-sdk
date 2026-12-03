@@ -1,4 +1,4 @@
-import { readClientLabels, fill } from "./labels.ts"
+import { readClientLabels, fill } from "@docs-sdk-dev/web/labels"
 import { render } from "@solidjs/web"
 import { createSignal } from "solid-js"
 import { mountContentIslands, type IslandLoader } from "@docs-sdk-dev/solid/islands"

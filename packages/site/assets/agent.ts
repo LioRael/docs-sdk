@@ -1,6 +1,6 @@
 import { createDocsAgent, createDocumentNavigationActions, createPlaygroundActions, readingAction, type DocumentTarget } from "@docs-sdk-dev/solid/agent"
 import { pageContext, scoped } from "./package-manager.ts"
-import { readClientLabels } from "./labels.ts"
+import { readClientLabels } from "@docs-sdk-dev/web/labels"
 
 function targets() {
   const siteRoot = document.documentElement.dataset.docsRoot ?? "/"
