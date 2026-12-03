@@ -142,6 +142,8 @@ export interface DocsConfig {
     }
     /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */
     editUrl?: string
+    /** Optional HTTPS GitHub repository URL for the default theme header. */
+    githubUrl?: string
     /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */
     image?: string
     /**

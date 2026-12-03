@@ -3,6 +3,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { documentMarkdown, type Document } from "@docs-sdk-dev/core"
+import { localizedTitles } from "@docs-sdk-dev/core/reader"
 import { documentMarkdownTitle } from "@docs-sdk-dev/core/document-reader"
 import { type SdkExport } from "@docs-sdk-dev/typescript"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
@@ -56,7 +57,8 @@ ${fence}`,
 export async function packagedDocs(root: string) {
   const web = resolve(root, "apps/web")
   const snapshot = await capture(web)
-  const documents = await project(snapshot, await loadProject(web, snapshot)).compile()
+  const definition = await loadProject(web, snapshot)
+  const documents = await project(snapshot, definition).compile()
   const paths = new Map(documents.map((doc) => [doc.route, doc.route.slice(1, -1) + ".md"]))
   const files = new Map<string, string>()
   const index = [
@@ -65,7 +67,7 @@ export async function packagedDocs(root: string) {
     "Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.",
     "",
   ]
-  const titles = pageTitles(snapshot)
+  const titles = localizedTitles(pageTitles(snapshot), definition.editions?.defaultLocale)
   let currentGroup = ""
   for (const doc of documents) {
     const path = paths.get(doc.route)!
@@ -81,7 +83,7 @@ export async function packagedDocs(root: string) {
     files.set(path, local)
     const group = doc.identity.scope.split("/")[0]!
     if (group !== currentGroup) {
-      index.push("", `## ${titles[group] ?? group}`, "")
+      index.push("", `## ${titles?.[group] ?? group}`, "")
       currentGroup = group
     }
     index.push(`- [${doc.title}](./${path})`)

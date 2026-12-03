@@ -86,6 +86,8 @@ export default defineTheme({ extends: verifiedExamplesTheme() })
 
 An example with several variants, such as one per framework, passes only when every variant does. By default readers see only passed examples. Set `show: ["passed", "failed", "stale"]` to also flag failed checks and checks made before the example or its environment changed. Readers then never take an outdated check for a current one. The badge reads the recorded facts, so it disappears when a change makes the record stale.
 
+See the [verified examples API](../reference/api/solid-verified-examples.md) for the plugin options and the helper that resolves a badge outcome from recorded checks.
+
 ## Answer questions with AI
 
 `askAiTheme` adds an Ask AI button to the corner of every page. It opens a dialog where readers ask a question about your documentation. Give it the endpoint that answers:
@@ -144,6 +146,8 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
 ```
 
 The handler accepts `POST` requests and works in any server that uses the standard `Request` and `Response` objects, such as a Next.js route handler or Hono. It cites sections without their text. It reads only the publication's public sections, so content behind access rules never reaches the model. A dialog question carries the page's reading context, such as its language, and search uses it to choose sections. `limit` sets how many sections the handler passes (5 by default), and `maxQuestionLength` caps the question (500 characters by default). Answers appear as plain text, never as HTML. Readers without JavaScript don't see the button.
+
+See the [Ask AI plugin API](../reference/api/solid-ask-ai.md) and the [Ask handler API](../reference/api/reader-ask.md) for every option.
 
 ## Combine plugins
 

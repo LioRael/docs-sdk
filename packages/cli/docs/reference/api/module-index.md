@@ -66,6 +66,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/react/theme`](react-theme.md) |
 | [`@docs-sdk-dev/react/validation`](react-validation.md) |
 | [`@docs-sdk-dev/reader`](reader.md) |
+| [`@docs-sdk-dev/reader/ask`](reader-ask.md) |
 | [`@docs-sdk-dev/reader/annotation-projection`](reader-annotation-projection.md) |
 | [`@docs-sdk-dev/reader/collection`](reader-collection.md) |
 | [`@docs-sdk-dev/reader/composition`](reader-composition.md) |
@@ -85,6 +86,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid`](solid.md) |
 | [`@docs-sdk-dev/solid/agent`](solid-agent.md) |
 | [`@docs-sdk-dev/solid/anchor-navigation`](solid-anchor-navigation.md) |
+| [`@docs-sdk-dev/solid/ask-ai`](solid-ask-ai.md) |
 | [`@docs-sdk-dev/solid/image-zoom`](solid-image-zoom.md) |
 | [`@docs-sdk-dev/solid/banner`](solid-banner.md) |
 | [`@docs-sdk-dev/solid/appearance`](solid-appearance.md) |
@@ -120,6 +122,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/solid/search-ui`](solid-search-ui.md) |
 | [`@docs-sdk-dev/solid/theme`](solid-theme.md) |
 | [`@docs-sdk-dev/solid/theme-definition`](solid-theme-definition.md) |
+| [`@docs-sdk-dev/solid/verified-examples`](solid-verified-examples.md) |
 | [`@docs-sdk-dev/solid/workbench`](solid-workbench.md) |
 | [`@docs-sdk-dev/typescript`](typescript.md) |
 | [`@docs-sdk-dev/typescript/upgrade`](typescript-upgrade.md) |

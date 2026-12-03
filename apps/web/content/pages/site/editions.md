@@ -1,4 +1,5 @@
 ---
+dimensions: { locale: en }
 description: "Give readers a separate canonical route for each supported translation or release."
 ---
 
