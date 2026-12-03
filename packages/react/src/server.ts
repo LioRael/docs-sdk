@@ -57,7 +57,7 @@ export interface NativePageModule {
 const empty = () => null
 
 function pageLayout(page: PresentedPage, theme: ReactDocsTheme, surface: "page" | "embedded") {
-  const layout = page.native && page.document.nativeView?.layout
+  const layout = (page.native && page.document.nativeView?.layout) ?? page.document.meta?.layout
   if (layout === "custom") {
     if (!page.native?.Layout) throw new Error(`Missing native Layout for ${page.document.route}.`)
     return page.native.Layout
@@ -94,7 +94,7 @@ function documentShell({
 }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
   const { document, navigation } = page
   const { native } = page
-  const nativeLayout = native && document.nativeView?.layout
+  const nativeLayout = (native && document.nativeView?.layout) ?? document.meta?.layout
   const outline = native && !document.nativeView?.semantic ? [] : page.outline
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =

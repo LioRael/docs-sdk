@@ -34,6 +34,8 @@ type Key<T extends Json> = ContextKey<T> | DerivedContextKey<T>
 
 /** Serializable contract explicitly published by a Site host for trusted, direct-DOM content. */
 export interface PublishedContext {
+  /** Placement locks supplied by the compiler. */
+  locked?: readonly string[]
   keys: readonly Omit<ContextKey, "validate">[]
   grants: Readonly<
     Record<

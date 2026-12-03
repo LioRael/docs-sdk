@@ -7,6 +7,7 @@ import { publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import {
   dimensionContext,
+  scopedContext,
   documentKey,
   compileNavigationViews,
   defineOutline,
@@ -711,9 +712,11 @@ export async function writeOutputs(
           login: accessDelivery.auth.login,
           logout: accessDelivery.auth.logout,
         },
-        context: scoped
-          ? dimensionContext(scoped.definitions(document.identity), site?.context)
-          : site?.context,
+        context: scopedContext(
+          dimensionContext(scoped?.definitions(document.identity) ?? [], site?.context),
+          document.contextScope,
+          document.provenance[0]?.source,
+        ),
         ...(scoped && document.key !== "404" && { dimensionManifest: manifest }),
         navigationViews: manifest.navigationViews,
         outlineView: manifest.outlineView,

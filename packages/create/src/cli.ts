@@ -16,7 +16,7 @@ try {
         ? "  npm run dev        serves the documentation in the selected host"
         : "  npx docs dev       serves the site and rebuilds on save",
       "",
-      "Pages are the Markdown files in content/pages. AGENTS.md tells your agent where the docs are.",
+      "Pages are the Markdown files in content/. AGENTS.md tells your agent where the docs are.",
       "",
     ].join("\n"),
   )

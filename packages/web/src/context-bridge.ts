@@ -46,7 +46,18 @@ export function createContextBridge(
   contract: PublishedContext,
   options: StoreOptions & { signal: AbortSignal },
 ) {
-  const root = createContextStore(contract.keys, options)
+  const locked = new Set(contract.locked)
+  const root = createContextStore(
+    contract.keys,
+    locked.size
+      ? {
+          ...options,
+          values: Object.fromEntries(
+            Object.entries(options.values ?? {}).filter(([id]) => !locked.has(id)),
+          ),
+        }
+      : options,
+  )
   const keys = new Set(contract.keys.map((key) => key.id))
   if (options.signal.aborted) root.dispose()
   else options.signal.addEventListener("abort", () => root.dispose(), { once: true })
@@ -54,7 +65,16 @@ export function createContextBridge(
     if (options.signal.aborted || lifetime?.aborted || !Object.hasOwn(contract.grants, name)) return
     const grant = contract.grants[name]!
     const scope = grant.scope ? root.scope(grant.scope) : root
-    const effective = placement ? scope.scope(placement) : scope
+    const scopedPlacement =
+      placement && locked.size
+        ? {
+            ...placement,
+            values: Object.fromEntries(
+              Object.entries(placement.values ?? {}).filter(([id]) => !locked.has(id)),
+            ),
+          }
+        : placement
+    const effective = scopedPlacement ? scope.scope(scopedPlacement) : scope
     const owner = scope === root ? effective : scope
     if (owner !== root) lifetime?.addEventListener("abort", () => owner.dispose(), { once: true })
     return effective.bridge(grant)

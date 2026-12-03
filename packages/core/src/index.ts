@@ -37,7 +37,7 @@ export * from "./diagnostics.js"
 export * from "./source-reference.js"
 
 export * from "./navigation-builder.js"
-export { dimensionContext, documentDimensions } from "./dimension-context.js"
+export { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
 export {
   defineDimensions,
   type DimensionDefinitions,

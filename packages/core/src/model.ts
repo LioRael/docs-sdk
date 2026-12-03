@@ -175,6 +175,13 @@ interface EntryMetadata {
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
+  contextScope?: ContentScope
+  navigationHidden?: boolean
+  scopedComponents?: readonly string[]
+  metadataSchema?: string
+  defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
+  meta?: Document["meta"]
+  references?: Document["references"]
   accessOrigins?: readonly AccessOrigin[]
   sectionAccess?: Readonly<Record<string, AccessRule>>
   id: string
@@ -275,7 +282,10 @@ export interface NativePageView {
 }
 
 export interface Document {
+  defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
   access?: AccessRules
+  contextScope?: ContentScope
+  navigationHidden?: boolean
   accessOrigins?: readonly AccessOrigin[]
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]

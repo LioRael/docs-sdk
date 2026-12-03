@@ -5,7 +5,21 @@ import type { Content, NativePageView, Provenance } from "./model.js"
 import type { ContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
-import { accessRules, type AccessRule } from "./access.js"
+import { accessRules, type AccessRule, type AccessRules } from "./access.js"
+import {
+  resolveFolderDefaults,
+  validateFolderDefaults,
+  type FolderMetadata,
+  type ResolvedFolderDefaults,
+  type ScopedDefaultOrigin,
+} from "./folder-defaults.js"
+export type {
+  FolderMetadata,
+  FolderDefaults,
+  ResolvedFolderDefaults,
+  ScopedDefaultOrigin,
+} from "./folder-defaults.js"
+export { applyFolderDefaults } from "./folder-defaults.js"
 
 /**
  * Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
@@ -20,6 +34,12 @@ import { accessRules, type AccessRule } from "./access.js"
  */
 export interface DiscoveredPage {
   access?: AccessRule
+  inheritedAccess?: AccessRules
+  defaultOrigins?: readonly ScopedDefaultOrigin[]
+  contextScope?: import("./model.js").ContentScope
+  navigationHidden?: boolean
+  scopedComponents?: readonly string[]
+  metadataSchema?: string
   editionAccess?: AccessRule
   sectionAccess?: Readonly<Record<string, AccessRule>>
   scope: string
@@ -80,6 +100,10 @@ export interface PageDiscovery {
   pages: DiscoveredPage[]
   /** Folder titles from `_meta.json`, by scope, for the navigation: plain text, or text per locale. */
   titles: Record<string, LocalizedText>
+  defaultsFor(scope: string, file?: string): ResolvedFolderDefaults
+  documentOrder(
+    documents: readonly import("./model.js").Document[],
+  ): import("./model.js").Document[]
 }
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
@@ -91,6 +115,7 @@ export const pageFields = [
   "order",
   "id",
   "slug",
+  "route",
   "dimensions",
   "dimensionDefinitions",
   "scope",
@@ -99,6 +124,10 @@ export const pageFields = [
   "access",
   "editionAccess",
   "sectionAccess",
+  "context",
+  "navigation",
+  "components",
+  "metadataSchema",
 ] as const
 const fail = (
   message: string,
@@ -119,6 +148,12 @@ export function parsePageFrontmatter(lines: string[], source: string) {
       end: 0,
       line: () => undefined,
       withTitle: (title: string) => `---\ntitle: ${JSON.stringify(title)}\n---`,
+      withFields: (fields: Readonly<Record<string, string>>) =>
+        "---\n" +
+        Object.entries(fields)
+          .map(([key, value]) => key + ": " + JSON.stringify(value))
+          .join("\n") +
+        "\n---",
     }
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---")
   if (end === -1) fail("Frontmatter is not closed with ---.", source, { line: 1 })
@@ -146,6 +181,10 @@ export function parsePageFrontmatter(lines: string[], source: string) {
     line,
     withTitle(title: string) {
       document.set("title", title)
+      return "---\n" + document.toString() + "---"
+    },
+    withFields(fields: Readonly<Record<string, string>>) {
+      for (const [key, value] of Object.entries(fields)) document.set(key, value)
       return "---\n" + document.toString() + "---"
     },
   }
@@ -202,6 +241,7 @@ export function readPage(
   source: string,
   authored?: AuthoredPageData,
   flat = false,
+  inheritedDefaults?: ResolvedFolderDefaults | ((scope: string) => ResolvedFolderDefaults),
 ): DiscoveredPage & { order: number } {
   const parts = path.replace(pageSuffix, "").split("/")
   const name = parts.pop()!
@@ -230,11 +270,56 @@ export function readPage(
       ? parseContentJson(content, source).content
       : undefined
   const lines = authored?.markdown?.split("\n") ?? (fields ? [] : content.split("\n"))
-  const { values, end, line } = fields
+  const {
+    values: own,
+    end,
+    line,
+  } = fields
     ? { values: fields, end: 0, line: authored?.line ?? (() => 1) }
     : parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never =>
     fail(message, source, { field, line: line(field) })
+  const inherited =
+    typeof inheritedDefaults === "function"
+      ? inheritedDefaults(typeof own.scope === "string" ? own.scope : scopeParts.join("/"))
+      : inheritedDefaults
+  const explicit = Object.fromEntries(
+    Object.entries(own).filter(([key]) =>
+      [
+        "template",
+        "dimensions",
+        "dimensionDefinitions",
+        "layout",
+        "context",
+        "navigation",
+        "components",
+        "references",
+        "metadataSchema",
+      ].includes(key),
+    ),
+  )
+  for (const field of ["context", "navigation", "components", "metadataSchema"] as const)
+    if (Object.hasOwn(explicit, field)) validateFolderDefaults({ [field]: explicit[field] }, source)
+  if (
+    explicit.dimensions !== undefined &&
+    explicit.dimensions !== null &&
+    (typeof explicit.dimensions !== "object" || Array.isArray(explicit.dimensions))
+  )
+    invalid("dimensions", "dimensions maps names to values, such as { locale: fr }.")
+  const hasDefaults =
+    !!inherited?.origins.length ||
+    ["context", "navigation", "components", "metadataSchema"].some((key) =>
+      Object.hasOwn(explicit, key),
+    )
+  const merged = hasDefaults
+    ? resolveFolderDefaults([{ source, defaults: explicit }], inherited)
+    : undefined
+  const effective = merged?.values
+  const values = { ...own }
+  for (const [key, setting] of Object.entries(effective ?? {})) {
+    if (setting === null) delete values[key]
+    else values[key] = setting
+  }
   const access = accessRules(values.access, source)[0]
   const editionAccess = accessRules(values.editionAccess, source)[0]
   let sectionAccess: Record<string, AccessRule> | undefined
@@ -270,6 +355,11 @@ export function readPage(
     if (typeof given !== "object" || given === null || Array.isArray(given))
       invalid("dimensions", "dimensions maps names to values, such as { locale: fr }.")
     for (const [key, value] of Object.entries(given as Record<string, unknown>)) {
+      if (
+        !Object.hasOwn((own.dimensions as object | undefined) ?? {}, key) &&
+        Object.hasOwn(dimensions, key)
+      )
+        continue
       if (!identifier.test(key) || typeof value !== "string" || !dimensionValue.test(value))
         invalid("dimensions", `dimensions.${key} must be a value such as v2 or fr.`)
       if (Object.hasOwn(dimensions, key) && dimensions[key] !== value)
@@ -340,13 +430,31 @@ export function readPage(
     blank.add(first)
   }
   if (!title && values.overlay === true) title = id
-  if (!title && authored)
+  if (!title && (authored || flat))
     title = name.replace(
       /(^|[.-])([a-z0-9])/g,
       (_part, separator: string, char: string) => (separator ? " " : "") + char.toUpperCase(),
     )
   const segments = [...scopeParts, ...(name === "index" && !slug ? [] : [slug ?? id])]
-  const placementRoute = flat ? (segments.length ? "/" + segments.join("/") + "/" : "/") : undefined
+  const authoredRoute = values.route
+  if (
+    authoredRoute !== undefined &&
+    (typeof authoredRoute !== "string" ||
+      (authoredRoute !== "/" &&
+        (!authoredRoute.startsWith("/") ||
+          !authoredRoute.endsWith("/") ||
+          !authoredRoute
+            .slice(1, -1)
+            .split("/")
+            .every((segment) => identifier.test(segment)))))
+  )
+    invalid(
+      "route",
+      "Expected an absolute directory route such as /guide/start/. Edition segments are added automatically.",
+    )
+  const placementRoute =
+    (authoredRoute as string | undefined) ??
+    (flat ? (segments.length ? "/" + segments.join("/") + "/" : "/") : undefined)
   if (!title?.trim())
     fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   return {
@@ -356,6 +464,21 @@ export function readPage(
     ...(slug && slug !== id ? { slug } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     ...(access && { access }),
+    ...(inherited?.access.length && { inheritedAccess: inherited.access }),
+    ...(merged?.origins.length && { defaultOrigins: merged.origins }),
+    ...(effective?.components && { scopedComponents: effective.components }),
+    ...(effective?.metadataSchema && { metadataSchema: effective.metadataSchema }),
+    ...(effective?.navigation?.hidden && { navigationHidden: true }),
+    ...(effective?.context && {
+      contextScope: {
+        values: Object.fromEntries(
+          Object.entries(effective.context.values ?? {}).filter(
+            (item): item is [string, string] => item[1] !== null,
+          ),
+        ),
+        locked: effective.context.locked,
+      },
+    }),
     ...(editionAccess && { editionAccess }),
     ...(sectionAccess && { sectionAccess }),
     title: title!.trim(),
@@ -395,13 +518,9 @@ const trimText = (text: LocalizedText): LocalizedText =>
     ? text.trim()
     : Object.fromEntries(Object.entries(text).map(([key, value]) => [key, value.trim()]))
 
-export interface FolderMetadata {
-  title?: LocalizedText
-  pages?: readonly string[]
-}
 export const defineMeta = (metadata: FolderMetadata): FolderMetadata => metadata
 type Meta = FolderMetadata
-function readMeta(text: string, source: string): Meta {
+export function readFolderMetadata(text: string, source: string): Meta {
   const filename = source.split("/").at(-1)
   let value: unknown
   try {
@@ -413,8 +532,10 @@ function readMeta(text: string, source: string): Meta {
     fail(`${filename} holds an object.`, source)
   const meta = value as Record<string, unknown>
   for (const key of Object.keys(meta))
-    if (key !== "title" && key !== "pages")
-      fail(`Unknown ${filename} field ${key}; it takes title and pages.`, source, { field: key })
+    if (!["title", "pages", "defaults"].includes(key))
+      fail(`Unknown ${filename} field ${key}; it takes title, pages and defaults.`, source, {
+        field: key,
+      })
   if (meta.title !== undefined && !localized(meta.title))
     fail(
       'title is non-empty text, or text per locale such as {"en": "Guides", "fr": "Guides pratiques"}.',
@@ -423,9 +544,21 @@ function readMeta(text: string, source: string): Meta {
     )
   if (
     meta.pages !== undefined &&
-    (!Array.isArray(meta.pages) || meta.pages.some((item) => typeof item !== "string"))
+    (!Array.isArray(meta.pages) ||
+      meta.pages.some(
+        (item) =>
+          typeof item !== "string" &&
+          (!item ||
+            typeof item !== "object" ||
+            item.kind !== "auto" ||
+            (item.sort !== undefined && !["title", "order", "path"].includes(item.sort)) ||
+            Object.keys(item).some((key) => key !== "kind" && key !== "sort")),
+      ))
   )
-    fail("pages lists file IDs and folder names.", source, { field: "pages" })
+    fail("pages lists file IDs, folder names and one optional automatic segment.", source, {
+      field: "pages",
+    })
+  if (meta.defaults !== undefined) validateFolderDefaults(meta.defaults, source)
   return meta as Meta
 }
 
@@ -436,28 +569,65 @@ function readMeta(text: string, source: string): Meta {
 export function discoverPages(
   files: Iterable<PageDiscoveryInput>,
   directory: string,
+  options: { generated?: boolean } = {},
 ): PageDiscovery {
   const prefix = `${directory}/`
   const pages: (DiscoveredPage & { order: number; folder: string; name: string })[] = []
   const metas = new Map<string, Meta & { source: string }>()
-  for (const { path, source = path, text, authored, flat, navName } of files) {
+  const inputs = [...files]
+  const foldersByFile = new Map<string, string>()
+  for (const { path, source = path, text } of inputs) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
-    if (/(?:^|\/)_?meta\.json$/.test(local)) {
-      const previous = metas.get(folder)
-      if (previous)
-        fail(
-          "Conflicting folder metadata: " + [previous.source, source].sort().join(", "),
-          [previous.source, source].sort()[0]!,
-        )
-      metas.set(folder, { ...readMeta(text, source), source })
-    } else if (authored || /(?:\.mdx?|\.doc\.json)$/.test(local))
-      pages.push({
-        ...readPage(local, text, source, authored, flat),
-        folder,
-        name: navName ?? local.slice(folder.length ? folder.length + 1 : 0).replace(pageSuffix, ""),
-      })
+    foldersByFile.set(source, folder)
+    if (!/(?:^|\/)_?meta\.json$/.test(local)) continue
+    const previous = metas.get(folder)
+    if (previous)
+      fail(
+        "Conflicting folder metadata: " + [previous.source, source].sort().join(", "),
+        [previous.source, source].sort()[0]!,
+      )
+    metas.set(folder, { ...readFolderMetadata(text, source), source })
+  }
+  const defaultsCache = new Map<string, ResolvedFolderDefaults>()
+  function defaultsFor(scope: string, file?: string) {
+    const folder = file && foldersByFile.get(file)
+    const layers = new Set<string>([""])
+    for (const path of [folder ?? "", scope]) {
+      let key = ""
+      for (const segment of path.split("/").filter(Boolean)) {
+        key = key ? key + "/" + segment : segment
+        layers.add(key)
+      }
+    }
+    const cacheKey = JSON.stringify([...layers])
+    let result = defaultsCache.get(cacheKey)
+    if (!result) {
+      result = resolveFolderDefaults(
+        [...layers].flatMap((key) => {
+          const meta = metas.get(key)
+          return meta?.defaults ? [{ source: meta.source, defaults: meta.defaults }] : []
+        }),
+      )
+      defaultsCache.set(cacheKey, result)
+    }
+    return result
+  }
+  for (const { path, source = path, text, authored, flat, navName } of inputs) {
+    if (!path.startsWith(prefix)) continue
+    const local = path.slice(prefix.length)
+    if (
+      /(?:^|\/)_?meta\.json$/.test(local) ||
+      (!authored && !/(?:\.mdx?|\.doc\.json)$/.test(local))
+    )
+      continue
+    const folder = foldersByFile.get(source)!
+    pages.push({
+      ...readPage(local, text, source, authored, flat, (scope) => defaultsFor(scope, source)),
+      folder,
+      name: navName ?? local.slice(folder.length ? folder.length + 1 : 0).replace(pageSuffix, ""),
+    })
   }
   const seen = new Map<string, string>()
   const edition = (page: DiscoveredPage) =>
@@ -512,26 +682,7 @@ export function discoverPages(
         })),
     ]
     const meta = metas.get(folder)
-    const listed = meta?.pages ?? []
-    if (new Set(listed).size !== listed.length)
-      fail("Duplicate name in folder navigation.", meta!.source, { field: "pages" })
-    for (const name of listed)
-      if (name !== "..." && !items.some((item) => item.name === name))
-        fail(
-          `${meta!.source.split("/").at(-1)} lists ${name}, which is neither a page nor a folder here.`,
-          meta!.source,
-          { field: "pages" },
-        )
-    const rank = (item: Item) => {
-      const index = listed.indexOf(item.name)
-      return index === -1 ? (listed.includes("...") ? listed.indexOf("...") : listed.length) : index
-    }
-    items.sort(
-      (left, right) =>
-        rank(left) - rank(right) ||
-        left.order - right.order ||
-        (left.title < right.title ? -1 : left.title > right.title ? 1 : 0),
-    )
+    sortItems(items, meta)
     for (const item of items) {
       if (item.kind === "page") {
         const {
@@ -546,7 +697,7 @@ export function discoverPages(
   }
   visit("")
   for (const folder of metas.keys())
-    if (folder && !folders.has(folder))
+    if (!options.generated && folder && !folders.has(folder))
       fail(
         `${metas.get(folder)!.source.split("/").at(-1)} is in a folder without pages.`,
         metas.get(folder)!.source,
@@ -566,5 +717,93 @@ export function discoverPages(
   for (const [folder, meta] of ranked)
     if (scopeOf(folder) && meta.title && !Object.hasOwn(titles, scopeOf(folder)))
       titles[scopeOf(folder)] = trimText(meta.title)
-  return { pages: ordered, titles }
+  function sortItems<T extends { name: string; order: number; title: string }>(
+    items: T[],
+    meta?: Meta & { source: string },
+    final = false,
+  ) {
+    if (!meta?.pages?.length) {
+      if (!final)
+        items.sort((left, right) => left.order - right.order || ascending(left.title, right.title))
+      return
+    }
+    const listed = meta.pages.map((item) => (typeof item === "string" ? item : "..."))
+    if (new Set(listed).size !== listed.length)
+      fail("Duplicate name or automatic segment in folder navigation.", meta.source, {
+        field: "pages",
+      })
+    if (!options.generated || final)
+      for (const name of listed)
+        if (name !== "..." && !items.some((item) => item.name === name))
+          fail(
+            `${meta.source.split("/").at(-1)} lists ${name}, which is neither a page nor a folder here.`,
+            meta.source,
+            { field: "pages" },
+          )
+    const auto = listed.indexOf("...")
+    const rank = (item: T) => {
+      const index = listed.indexOf(item.name)
+      return index === -1 ? (auto === -1 ? listed.length : auto) : index
+    }
+    const segment = meta.pages[auto]
+    const sort = typeof segment === "object" ? segment.sort : undefined
+    items.sort(
+      (left, right) =>
+        rank(left) - rank(right) ||
+        (sort === "path"
+          ? ascending(left.name, right.name)
+          : (sort === "title" ? 0 : left.order - right.order) ||
+            ascending(left.title, right.title)),
+    )
+  }
+  function documentOrder(documents: readonly import("./model.js").Document[]) {
+    const navigations = [...metas].filter(([, meta]) => meta.pages?.length)
+    if (!navigations.length) return [...documents]
+    const result = [...documents]
+    const files = new Map(pages.map((page) => [page.file, page]))
+    for (const [folder, meta] of navigations) {
+      const nodes = new Map<
+        string,
+        { name: string; order: number; title: string; entries: typeof result }
+      >()
+      const positions: number[] = []
+      for (const [index, document] of result.entries()) {
+        const source = document.provenance[0]?.source ?? ""
+        const authored = files.get(source)
+        const actual = authored?.folder ?? document.identity.scope
+        const relative =
+          folder && actual === folder
+            ? ""
+            : folder
+              ? actual.startsWith(folder + "/")
+                ? actual.slice(folder.length + 1)
+                : undefined
+              : actual
+        if (relative === undefined) continue
+        const name = relative.split("/")[0] || authored?.name || document.identity.id
+        let node = nodes.get(name)
+        if (!node) {
+          node = {
+            name,
+            order: authored?.order ?? 0,
+            title: relative ? name : document.title,
+            entries: [],
+          }
+          nodes.set(name, node)
+        }
+        positions.push(index)
+        node.entries.push(document)
+      }
+      const order = [...nodes.values()]
+      sortItems(order, meta, true)
+      const sorted = order.flatMap((node) => node.entries)
+      positions.forEach((index, offset) => {
+        result[index] = sorted[offset]!
+      })
+    }
+    return result
+  }
+  return { pages: ordered, titles, defaultsFor, documentOrder }
 }
+
+const ascending = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)

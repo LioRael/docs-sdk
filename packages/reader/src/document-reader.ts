@@ -139,6 +139,7 @@ export interface Manifest {
     identity: Identity & { dimensions: Record<string, string> }
     route: string
     title: string
+    navigationHidden?: boolean
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>

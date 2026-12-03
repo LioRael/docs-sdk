@@ -253,7 +253,7 @@ function defaultHtmlPage(
   const profile = documentRendererProfile(document)
   const renderers = themeRenderers(theme, profile)
   const native = auth?.dynamic ? undefined : nativePage(document)
-  const full = native?.view.layout === "full"
+  const full = (native?.view.layout ?? document.meta?.layout) === "full"
   const bare = native?.view.layout === false
   const customLayout =
     native?.view.layout === "custom"

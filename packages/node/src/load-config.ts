@@ -72,19 +72,26 @@ export function registerCollection<Data>(
     async discover(compiler: Compilation, options: Options): Promise<DiscoveredEntry[]> {
       const entries = await collection.load()
       if (!entries.length) await compiler.collection(collection, [], options)
-      return entries.map((entry) => ({
-        dimensionDeclarations: documentDimensions(
-          collection.scope,
-          entry,
-          entry.source ?? collection.source ?? collection.template.source,
-        ),
-        identity: { scope: collection.scope, id: entry.id, dimensions: entry.dimensions ?? {} },
-        slug: entry.slug,
-        entities: entry.entities,
-        async compile(compiler, options) {
-          return (await compiler.collection(collection, [entry], options))[0]!
-        },
-      }))
+      return entries.map((entry) => {
+        const resolved = compiler.entryDefaults(collection.scope, entry)
+        return {
+          dimensionDeclarations: documentDimensions(
+            collection.scope,
+            resolved,
+            resolved.source ?? collection.source ?? collection.template.source,
+          ),
+          identity: {
+            scope: collection.scope,
+            id: resolved.id,
+            dimensions: resolved.dimensions ?? {},
+          },
+          slug: resolved.slug,
+          entities: resolved.entities,
+          async compile(compiler, options) {
+            return (await compiler.collection(collection, [entry], options))[0]!
+          },
+        }
+      })
     },
     async compile(compiler: Compilation, options: Options) {
       return compiler.collection(collection, await collection.load(), options)

@@ -1,10 +1,6 @@
----
-description: "Add a page, order a section, and check the site before publishing."
----
-
 # Writing pages
 
-Create a Markdown file in a folder under `content/pages`. Its folder is its section, its file name its URL, and its first `#` heading its title. Frontmatter is optional:
+Create a Markdown file in a folder under `content`. Its folder is its section, its file name its URL, and its first `#` heading its title. Frontmatter is optional:
 
 ```md
 ---
@@ -16,7 +12,7 @@ description: One sentence for search results and link previews.
 Publish this guide with your application.
 ```
 
-`_meta.json` in a folder sets the section's name and the order of its pages. Pages it does not list follow by title.
+Add optional `_meta.json` or `_meta.ts` in a folder to set its navigation label, order and defaults. Pages it does not list follow by title.
 
 Use the Content API in `.ts` to build semantic content from typed records. Use `.tsx` for a native page or hybrid view. The installed authoring guide, `node_modules/@docs-sdk-dev/cli/docs/site/authoring.md`, shows the export conventions for Solid, React and Next.js.
 

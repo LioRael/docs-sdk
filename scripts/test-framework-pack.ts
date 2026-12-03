@@ -147,7 +147,7 @@ try {
       join(extensions, "notes.extension.ts"),
       'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
     )
-    const guide = join(project, "content/pages/guide")
+    const guide = join(project, "content/guide")
     await writeFile(join(guide, "package-counter.mdx"), "# Package counter\n\n<ReleaseCounter />\n")
     await writeFile(
       join(guide, "author.tsx"),

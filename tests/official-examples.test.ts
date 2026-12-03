@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
 
 test("official examples compile as consumers of the public packages", async () => {
-  const pages = resolve("apps/web/content/pages")
+  const pages = resolve("apps/web/content")
   const project = await mkdtemp(join(tmpdir(), "official-docs-examples-"))
   try {
     await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")

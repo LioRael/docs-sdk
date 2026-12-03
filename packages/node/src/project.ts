@@ -75,7 +75,7 @@ import {
   resolveRedirects,
   createCompiler,
   discoverPages,
-  readPage,
+  applyFolderDefaults,
   type BrokenLink,
   type DiscoveredPage,
   DocsError,
@@ -279,32 +279,20 @@ export const pagesDirectory = "content/pages"
 const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
 const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
 const contentDeclarations =
-  /^(?:collections|components|connections|contexts|contracts|extensions|providers|sources|templates|views|resources|assets)\//
+  /^(?:collections|components|connections|contexts|contracts|extensions|providers|sources|templates|views|resources|assets|evals|profiles)\//
 function localPageInputs(
   snapshot: Snapshot,
   config?: ProjectDefinition["pageDiscovery"],
 ): PageDiscoveryInput[] {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
-  const files = [...snapshot.files]
-  const { entry } = discoverConfig(snapshot.files)
-  const fallback =
-    !entry &&
-    !files.some(
-      ([path, file]) =>
-        path.startsWith(pagesDirectory + "/") && !file.git && !projectResourceFile(path),
-    )
-  return files.flatMap(([source, file]) => {
+  return [...snapshot.files].flatMap(([source, file]) => {
     const standard = source.startsWith(pagesDirectory + "/")
     const direct =
       source.startsWith("content/") &&
       !standard &&
       !contentDeclarations.test(source.slice("content/".length))
-    if (
-      includes?.length
-        ? !includes.some((pattern) => pattern.test(source))
-        : !standard && !(direct && fallback)
-    )
+    if (includes?.length ? !includes.some((pattern) => pattern.test(source)) : !standard && !direct)
       return []
     if (excludes?.some((pattern) => pattern.test(source))) return []
     const original = source.slice(
@@ -314,8 +302,11 @@ function localPageInputs(
       original
         .split("/")
         .slice(0, -1)
-        .some((part) => /^[._]/.test(part)) ||
-      (/^[._]/.test(posix.basename(original)) && !/(?:^|\/)_meta\.json$/.test(original))
+        .some(
+          (part) =>
+            /^[._]/.test(part) || ["fixtures", "test-results", "playwright-report"].includes(part),
+        ) ||
+      (/^[._]/.test(posix.basename(original)) && !/(?:^|\/)_meta\.(?:json|ts)$/.test(original))
     )
       return []
     if (
@@ -395,6 +386,7 @@ function discoveredProjectPages(
   snapshot: Snapshot,
   candidate?: { file: string; text: string },
   allowDirectory = false,
+  config?: ProjectDefinition["pageDiscovery"],
 ) {
   const standard = snapshotFiles(snapshot)
   let files: PageDiscoveryInput[] = standard
@@ -412,7 +404,7 @@ function discoveredProjectPages(
         /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/i.test(source)
       )
         return []
-      if (!/\.mdx?$/i.test(source) && !/(?:^|\/)(?:_?meta\.json|meta\.ts)$/.test(source)) return []
+      if (!/\.mdx?$/i.test(source) && !/(?:^|\/)_?meta\.(?:json|ts)$/.test(source)) return []
       const parts = source.split("/")
       const filename = parts.pop()!
       const normalized = (name: string) =>
@@ -422,12 +414,24 @@ function discoveredProjectPages(
           .replace(/^-+|-+$/g, "")
       const name = /^readme\.mdx?$/i.test(filename)
         ? "index.md"
-        : /^(?:_?meta\.json|meta\.ts)$/.test(filename)
+        : /^_?meta\.(?:json|ts)$/.test(filename)
           ? filename
           : normalized(filename)
       const path = [pagesDirectory, "guide", ...parts.map(normalized), name].join("/")
       return [{ ...folderInput(path, file, source), navName: filename.replace(/\.mdx?$/i, "") }]
     })
+  }
+  if (candidate && !files.some((input) => input.source === candidate.file)) {
+    const candidateInput = localPageInputs(
+      {
+        ...snapshot,
+        files: new Map([
+          [candidate.file, { text: candidate.text, revision: digest(candidate.text) }],
+        ]),
+      },
+      config,
+    )
+    files = [...files, ...candidateInput]
   }
   return discoverPages(
     files.map((file) =>
@@ -436,6 +440,7 @@ function discoveredProjectPages(
         : file,
     ),
     pagesDirectory,
+    { generated: true },
   )
 }
 export const pageTitles = (snapshot: Snapshot) =>
@@ -1304,15 +1309,25 @@ export function project(
     const git = snapshot.files.get(page.file)?.git
     return git ? { ...page, git } : page
   }
+  const discovery = discoveredProjectPages(
+    snapshot,
+    candidate,
+    plainDirectoryProjects.has(definition),
+    definition.pageDiscovery,
+  )
   const authoredPages = [
-    ...discoveredProjectPages(
-      snapshot,
-      candidate,
-      plainDirectoryProjects.has(definition),
-    ).pages.map(pageInput),
-    ...(definition.pages ?? []),
-    ...(definition.federation?.pages ?? []),
+    ...discovery.pages.map(pageInput),
+    ...[...(definition.pages ?? []), ...(definition.federation?.pages ?? [])].map((page) =>
+      applyFolderDefaults(page, discovery.defaultsFor(page.scope, page.file), page.file, true),
+    ),
   ]
+  const requiredScopeRevision = digest(
+    canonicalJson(
+      snapshotFiles(snapshot)
+        .filter(({ path }) => /(?:^|\/)_?meta\.json$/.test(path))
+        .map(({ source, text }) => [source, text]),
+    ),
+  )
   const pages =
     definition.pageViews?.length || authoredPages.some((page) => page.nativeView)
       ? bindPageViews(
@@ -1403,6 +1418,17 @@ export function project(
   const hostRevision = collectionHost.get(definition)?.revision
   const sectionGeneration =
     assemblies && hostRevision ? { cache: assemblies.sections, revision: hostRevision } : undefined
+  function namedMetadataSchema(name: string, source: string) {
+    const schema = Object.hasOwn(definition.metadataSchemas ?? {}, name)
+      ? definition.metadataSchemas![name]
+      : undefined
+    if (!schema)
+      throw new DocsError("DOCS_PAGE_INVALID", "Unknown metadata schema " + name + ".", {
+        source,
+        field: "metadataSchema",
+      })
+    return schema
+  }
   const makeCompiler = (
     resolveDocumentInclude?: ResolveDocumentInclude,
     resolveFact?: ResolveMdxFact,
@@ -1414,6 +1440,34 @@ export function project(
     createCompiler(read, fragments, resolveLink, {
       sectionGeneration,
       dimensionDefinitions,
+      entryDefaults(scope, entry) {
+        if ("file" in entry) return entry
+        return applyFolderDefaults(
+          entry,
+          discovery.defaultsFor(scope, entry.source),
+          entry.source ?? scope,
+        )
+      },
+      async validateEntryMetadata(scope, entry) {
+        if (!entry.metadataSchema || "file" in entry) return entry
+        const file = entry.source ?? scope + "/" + entry.id
+        const effective = entry.meta ?? {}
+        const meta = await validateFrontmatter(
+          namedMetadataSchema(entry.metadataSchema, file),
+          { scope, id: entry.id, dimensions: entry.dimensions ?? {}, file },
+          "",
+          { fields: effective },
+        )
+        return meta === undefined
+          ? entry
+          : {
+              ...entry,
+              meta: {
+                ...(effective.layout !== undefined && { layout: effective.layout }),
+                ...meta,
+              },
+            }
+      },
       contextBridge: definition.site?.context,
       values: {
         ...definition.values,
@@ -1512,21 +1566,37 @@ export function project(
     page: P,
     text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text,
   ): Promise<P> {
-    const schema = definition.frontmatter
+    const schema = page.metadataSchema
+      ? namedMetadataSchema(page.metadataSchema, page.file)
+      : definition.frontmatter
     const source = discoveredByFile.get(page.file)
     const authored = source?.authored
-    if (!schema || (!source && !page.file.startsWith(pagesDirectory + "/")) || text === undefined)
-      return page
+    if (!schema || (!source && !page.file.startsWith("content/")) || text === undefined) return page
     const meta = await validateFrontmatter(
       schema,
       { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file },
       text,
       authored,
       (source?.path ?? page.file).endsWith(".doc.json"),
+      page.defaultOrigins
+        ? {
+            template: page.meta?.template,
+            layout: page.meta?.layout,
+            dimensions: page.dimensions,
+            references: page.references,
+          }
+        : undefined,
     )
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
-    return (Object.keys(meta).length ? { ...rest, meta } : rest) as P
+    const effectiveMeta = page.defaultOrigins
+      ? {
+          ...(page.meta?.template !== undefined && { template: page.meta.template }),
+          ...(page.meta?.layout !== undefined && { layout: page.meta.layout }),
+          ...meta,
+        }
+      : meta
+    return (Object.keys(effectiveMeta).length ? { ...rest, meta: effectiveMeta } : rest) as P
   }
 
   async function compile(
@@ -1547,6 +1617,7 @@ export function project(
         const data =
           page.access === undefined &&
           page.editionAccess === undefined &&
+          !page.inheritedAccess?.length &&
           page.sectionAccess === undefined &&
           !content.blocks.some((block) => block.access !== undefined)
             ? content
@@ -1667,6 +1738,7 @@ export function project(
                 JSON.stringify([
                   producer,
                   cache!.revision,
+                  requiredScopeRevision,
                   captured,
                   style,
                   linkRevision,
@@ -2241,7 +2313,7 @@ export function project(
           line: broken.line,
         },
       )
-    return documents
+    return discovery.documentOrder(documents)
   }
 
   /**
@@ -2289,22 +2361,24 @@ export function project(
    * link resolution, and nothing else. Frontmatter, projection and component errors throw with their line.
    */
   async function draft(file: string, text: string) {
-    if (!file.startsWith(pagesDirectory + "/") || !/\.mdx?$/.test(file))
-      throw new DocsError(
-        "DOCS_PAGE_INVALID",
-        `Expected a Markdown or MDX page under ${pagesDirectory}/.`,
-        { source: file },
-      )
-    const { order: _order, ...discovered } = readPage(
-      file.slice(pagesDirectory.length + 1),
-      text,
-      file,
-    )
+    const discovered =
+      /\.mdx?$/.test(file) &&
+      discoveredProjectPages(
+        snapshot,
+        { file, text },
+        plainDirectoryProjects.has(definition),
+        definition.pageDiscovery,
+      ).pages.find((page) => page.file === file)
+    if (!discovered)
+      throw new DocsError("DOCS_PAGE_INVALID", "Expected a discoverable Markdown or MDX page.", {
+        source: file,
+      })
     const page = await validatePage(pageInput(discovered), text)
     const reads = markdownDependencies(page.text ?? text, file)
     const composed =
       page.translatedFrom ||
       page.dimensionDefinitions ||
+      page.contextScope ||
       definition.dimensionDeclarations?.length ||
       /\{\{context[.:]|bind:/.test(text) ||
       page.meta?.template ||
@@ -2321,6 +2395,7 @@ export function project(
     compile,
     compileEach,
     draft,
+    defaultsFor: discovery.defaultsFor,
     siteLinks,
     resolveLink,
     components,

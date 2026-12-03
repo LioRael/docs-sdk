@@ -20,6 +20,7 @@ const pageFieldNames = [
   "order",
   "id",
   "slug",
+  "route",
   "dimensions",
   "dimensionDefinitions",
   "scope",
@@ -28,6 +29,10 @@ const pageFieldNames = [
   "access",
   "editionAccess",
   "sectionAccess",
+  "context",
+  "navigation",
+  "components",
+  "metadataSchema",
 ]
 /** Edit distance between two short words. */
 function distance(left: string, right: string) {

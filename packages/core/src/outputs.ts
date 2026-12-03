@@ -115,6 +115,7 @@ function assembleManifest(
         identity: document.identity,
         route: document.route,
         title: document.title,
+        ...(document.navigationHidden && { navigationHidden: true }),
         ...(document.description ? { description: document.description } : {}),
         ...(document.meta ? { meta: document.meta } : {}),
         mode: document.mode,

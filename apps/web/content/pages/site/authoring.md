@@ -4,7 +4,7 @@ description: "Publish Markdown, MDX, JSON and TypeScript pages, or use Solid, Re
 
 # Write a page
 
-Put a file in your documentation content folder. For example, `content/pages/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
+Put a file in your documentation content folder. For example, `content/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
 
 | Format      | Use it for                                                                |
 | ----------- | ------------------------------------------------------------------------- |
@@ -14,7 +14,29 @@ Put a file in your documentation content folder. For example, `content/pages/gui
 | `.ts`       | Type-safe semantic content built from data or shared fragments            |
 | `.tsx`      | A native component page, a semantic module, or both                       |
 
-Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/pages/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
+Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
+
+## Share defaults in a folder
+
+Add `_meta.ts` or `_meta.json` beside related pages. Its `defaults` apply to the folder and each descendant. A page can still set its own template, layout, dimensions, references, visible components, metadata schema, and navigation visibility.
+
+```ts title="content/reference/_meta.ts"
+import { defineMeta } from "@docs-sdk-dev/site/config"
+
+export default defineMeta({
+  defaults: {
+    layout: "full",
+    navigation: { hidden: false },
+    dimensionDefinitions: {
+      channel: { kind: "preference", values: ["stable", "preview"], default: "stable" },
+    },
+  },
+})
+```
+
+Values from the closest folder win. Dimensions and context values merge by key. Use `null` to clear an inherited ordinary setting, or to remove one dimension or context value by key. Edition folders retain the version or locale in their path. Lists of references or allowed components replace the inherited list. A named `metadataSchema` selects a Standard Schema from `metadataSchemas` in the project config.
+
+Access rules from every enclosing scope must pass. A context default uses a declared key, and `locked` keeps descendants from changing that value. Folder metadata can narrow existing grants and never creates new grants. Use `docs explain /reference/recovery/` to see which source contributed a default.
 
 ## Write prose
 
@@ -32,7 +54,7 @@ The second heading links to `/guide/recovery/#check-the-archive`. Add a `descrip
 
 ## Build a semantic page in TypeScript
 
-Save this as `content/pages/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.
+Save this as `content/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.
 
 ```ts
 import { content } from "@docs-sdk-dev/core/content"
@@ -124,7 +146,7 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
   views: [{
-    file: "content/pages/guide/recovery.md",
+    file: "content/guide/recovery.md",
     view: { module: "site/recovery-view.tsx", layout: "full" },
   }],
 })

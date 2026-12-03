@@ -54,6 +54,7 @@ export async function validateFrontmatter(
   text: string,
   authored?: AuthoredPageData,
   json = page.file.endsWith(".doc.json"),
+  defaults?: Readonly<Record<string, unknown>>,
 ) {
   const selected = typeof schema === "function" ? schema(page) : schema
   if (selected === undefined) return undefined
@@ -68,7 +69,16 @@ export async function validateFrontmatter(
     : json
       ? { values: contentPageFields(text, page.file), line: () => 1 }
       : parsePageFrontmatter(text.split("\n"), page.file)
-  const result = await selected["~standard"].validate(values)
+  const result = await selected["~standard"].validate(
+    defaults === undefined
+      ? values
+      : {
+          ...Object.fromEntries(
+            Object.entries(defaults).filter(([, value]) => value !== undefined),
+          ),
+          ...values,
+        },
+  )
   if (result.issues) {
     const [first] = result.issues
     const describe = (issue: StandardSchemaV1.Issue) => {
