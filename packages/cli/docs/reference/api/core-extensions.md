@@ -177,8 +177,8 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         target: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
             name: Name;
         }>["to"]}:${string}`;
-        order?: number | undefined;
         provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
+        order?: number | undefined;
         sourceContext?: Context | undefined;
         targetContext?: Context | undefined;
     };

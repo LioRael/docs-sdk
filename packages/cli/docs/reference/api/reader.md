@@ -2042,10 +2042,10 @@ export declare function packageDoc(name: string, exported: string): {
 
 ### semanticOutline
 
-Select entries from the canonical outline. A hidden parent promotes its children.
+Validate and select entries from the canonical outline. A hidden parent promotes its children.
 
 ```typescript
-/** Select entries from the canonical outline. A hidden parent promotes its children. */
+/** Validate and select entries from the canonical outline. A hidden parent promotes its children. */
 export declare function semanticOutline(document: OutlineDocument, view?: OutlineProjection): OutlineEntry[];
 ```
 
@@ -2098,6 +2098,10 @@ export interface OutlineProjection extends OutlineDefinition {
 export declare const outlineViews: {
     readonly compact: {
         readonly mode: "compact";
+        readonly exclude: readonly [
+            "api-parameter",
+            "api-response"
+        ];
     };
     readonly full: {
         readonly mode: "full";
