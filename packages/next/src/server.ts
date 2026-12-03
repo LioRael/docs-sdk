@@ -15,6 +15,9 @@ import type { NativePageModule, PresentedPage } from "@docs-sdk-dev/react/server
 import type { WebResourceAsset } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import { isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
+import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
+import { type IslandResource } from "@docs-sdk-dev/web/islands"
+import { resourcePreviewCandidates } from "@docs-sdk-dev/web/resource-preview"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { toNextMetadata } from "./metadata.js"
 
@@ -393,6 +396,22 @@ export function createDocs(settings: {
         routeView,
         metadata: entry && pageMetadata(publication, entry),
       })
+    },
+    /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */
+    async getIslandPreloadPlan(slug: readonly string[]): Promise<IslandResource | null> {
+      const { publication, entry } = await publicPage(slug)
+      if (!entry || !publication.readResource) return null
+      const document = await publication.readDocument(entry)
+      if (entry.route !== document.route || entry.key !== document.key)
+        throw new Error("The rendered document does not match the selected publication entry.")
+      const files = selectIslandPreloads(
+        resourcePreviewCandidates(document, basePath(publication), true),
+        {
+          bytes: 64 * 1024,
+          requests: 6,
+        },
+      )
+      return files.length ? { revision: publication.manifest.buildRevision, files } : null
     },
     async getMetadata(slug: readonly string[]) {
       const { publication, entry, lookup } = await publicPage(slug)

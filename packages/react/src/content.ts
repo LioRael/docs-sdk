@@ -4,6 +4,8 @@ import {
   createElement,
   Fragment,
   isValidElement,
+  Suspense,
+  use,
   type ReactNode,
 } from "react"
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5"
@@ -47,9 +49,43 @@ import { ApiRequestWidget } from "./api-request-widget.js"
 import { BoundCase } from "./context.js"
 import { ResourcePreviewControl } from "./resource-preview.js"
 
+import {
+  renderIslandPreview,
+  type IslandPreview,
+  type IslandPreviewSnapshot,
+} from "@docs-sdk-dev/web/island-preview"
+
+export type IslandPreviews = Readonly<Record<string, IslandPreview>>
+
+function previewContent(
+  snapshot: IslandPreviewSnapshot | undefined,
+  inline: boolean,
+  fallback: ReactNode,
+) {
+  return snapshot
+    ? createElement(inline ? "span" : "div", {
+        key: "preview",
+        ...snapshot.attributes,
+        dangerouslySetInnerHTML: { __html: snapshot.html },
+      })
+    : fallback
+}
+
+function AsyncIslandPreview({
+  preview,
+  inline,
+  fallback,
+}: {
+  preview: Promise<IslandPreviewSnapshot | undefined>
+  inline: boolean
+  fallback: ReactNode
+}) {
+  return previewContent(use(preview), inline, fallback)
+}
+
 type RenderableArtifact = Pick<
   Artifact,
-  "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples"
+  "html" | "renderPlan" | "renderKinds" | "derivedFrom" | "embeddedExamples" | "islands"
 >
 type Renderers = ContentRenderers<ReactNode>
 
@@ -142,6 +178,16 @@ function properties(node: Html.Element) {
   return props
 }
 
+function ownsIslandBoundary(node: Html.ChildNode): boolean {
+  return (
+    "tagName" in node &&
+    (node.attrs.some(
+      ({ name }) => name === "id" || name === "data-docs-island" || name === "data-docs-example",
+    ) ||
+      node.childNodes.some(ownsIslandBoundary))
+  )
+}
+
 function contentText(node: Html.ChildNode): string {
   if ("value" in node) return node.value
   return "childNodes" in node ? node.childNodes.map(contentText).join("") : ""
@@ -183,6 +229,8 @@ export function renderArtifact(
   context: ContentRenderContext,
   renderers: Renderers = defaultRenderers,
   resourceBase?: string,
+  restricted?: true,
+  previews?: IslandPreviews,
 ): ReactNode | undefined {
   const fragment = referenceFragment(artifact, context)
   const reference = fragment && rendererFor(renderers, fragment)
@@ -191,9 +239,14 @@ export function renderArtifact(
     artifact.embeddedExamples?.some((example) =>
       example.variants?.some((variant) => variant.resource),
     )
+  const serverPreviews =
+    !restricted && previews && artifact.islands?.some(({ name }) => Object.hasOwn(previews, name))
+      ? previews
+      : undefined
   if (
     !reference &&
     !resources &&
+    !serverPreviews &&
     !artifact.html.includes('data-docs-widget="api-request"') &&
     !artifact.html.includes("data-docs-bound-") &&
     (!artifact.renderPlan || artifact.renderKinds?.every((kind) => !renderers[kind]))
@@ -222,6 +275,7 @@ export function renderArtifact(
       variants,
       base: resourceBase!,
       fallback,
+      restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
       scope: typeof scope === "string" ? (JSON.parse(scope) as ContentScope) : undefined,
       groupFallback: typeof groupFallback === "string" ? groupFallback : undefined,
@@ -250,6 +304,7 @@ export function renderArtifact(
     const childNodes =
       "content" in node ? (node as Html.Template).content.childNodes : node.childNodes
     const attrs = properties(node)
+    const inline = node.tagName === "span"
     const element = (children: ReactNode[]) =>
       createElement(node.tagName, { ...attrs, key }, ...children)
     const segment = plan.get(node.sourceCodeLocation?.startOffset ?? -1)
@@ -293,8 +348,45 @@ export function renderArtifact(
       return element([
         createElement(ApiRequestWidget, { key: "request", raw: attrs["data-docs-props"] }),
       ])
+    const slotIndex = childNodes.findIndex(
+      (child) => "attrs" in child && child.attrs.some((attr) => attr.name === "data-docs-children"),
+    )
+    const fallbackNodes = slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex)
+    function withPreview(portable: ReactNode[], retained: ReactNode[]) {
+      const name = attrs["data-docs-component"]
+      const definition =
+        typeof name === "string" && serverPreviews && Object.hasOwn(serverPreviews, name)
+          ? serverPreviews[name]
+          : undefined
+      if (
+        !definition ||
+        !Object.hasOwn(attrs, "data-docs-island") ||
+        Object.hasOwn(attrs, "data-docs-bindings") ||
+        fallbackNodes.some(ownsIslandBoundary)
+      )
+        return [...portable, ...retained]
+      const preview = renderIslandPreview(
+        definition,
+        typeof attrs["data-docs-props"] === "string" ? attrs["data-docs-props"] : undefined,
+      )
+      const fallback = createElement(Fragment, { key: "preview" }, ...portable)
+      const view =
+        preview instanceof Promise
+          ? createElement(
+              Suspense,
+              { key: "preview", fallback },
+              createElement(AsyncIslandPreview, { preview, inline, fallback }),
+            )
+          : previewContent(preview, inline, fallback)
+      return [view, ...retained]
+    }
+    const portable = renderChildren(fallbackNodes)
+    const retained =
+      slotIndex < 0
+        ? []
+        : childNodes.slice(slotIndex).map((child, index) => render(child, slotIndex + index))
     if (!segment || !renderer) {
-      const body = element(renderChildren(childNodes))
+      const body = element(withPreview(portable, retained))
       if (
         node.tagName === "pre" &&
         Object.hasOwn(attrs, "data-docs-bound-code") &&
@@ -313,17 +405,7 @@ export function renderArtifact(
       }
       return body
     }
-    const slotIndex = segment.slot
-      ? childNodes.findIndex(
-          (child) => child.sourceCodeLocation?.startOffset === segment.slot!.start,
-        )
-      : -1
-    const portable = renderChildren(slotIndex < 0 ? childNodes : childNodes.slice(0, slotIndex))
-    const retained =
-      slotIndex < 0
-        ? []
-        : childNodes.slice(slotIndex).map((child, index) => render(child, slotIndex + index))
-    const children = [...portable, ...retained]
+    const children = withPreview(portable, retained)
     return createElement(
       Fragment,
       { key },
@@ -351,8 +433,10 @@ function contentArtifact(
   renderers?: Renderers,
   resourceBase?: string,
   key?: number,
+  restricted?: true,
+  previews?: IslandPreviews,
 ) {
-  const body = renderArtifact(artifact, context, renderers, resourceBase)
+  const body = renderArtifact(artifact, context, renderers, resourceBase, restricted, previews)
   return body === undefined
     ? createElement("div", {
         key,
@@ -420,6 +504,8 @@ export function DocumentContent({
   surface = "page",
   resourceBase,
   nativeBody,
+  restricted,
+  previews,
 }: {
   document: Document
   renderers?: Renderers
@@ -428,6 +514,8 @@ export function DocumentContent({
   surface?: ContentRenderContext["surface"]
   resourceBase?: string
   nativeBody?: boolean
+  restricted?: true
+  previews?: IslandPreviews
 }): ReactNode {
   const custom =
     renderers &&
@@ -459,6 +547,8 @@ export function DocumentContent({
           renderers,
           resourceBase,
           key,
+          restricted,
+          previews,
         ),
       ),
     ),

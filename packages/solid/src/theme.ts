@@ -22,7 +22,12 @@ import {
 export type ThemeRegionProps = RegionProps<JSX.Element>
 export type DocsRegions = Regions<JSX.Element>
 export type DocsLayoutProps = LayoutProps<JSX.Element>
-export type SolidDocsTheme = NativeDocsTheme<JSX.Element>
+export type SolidDocsTheme = NativeDocsTheme<JSX.Element> & {
+  /** Explicit, synchronous server previews keyed by their existing authored component names. */
+  islandPreviews?: Readonly<
+    Record<string, import("@docs-sdk-dev/web/island-preview").IslandPreview>
+  >
+}
 type Layout = NonNullable<SolidDocsTheme["Layout"]>
 
 /** The first-party Site shell. Each host supplies its own region contents. */

@@ -37,7 +37,7 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
     /<div data-docs-children="" hidden>[^]*<strong>here<\/strong>/,
     "an island receives its compiled children",
   )
-  assert.deepEqual(block.islands, [{ name: "Counter", module: "site/counter.tsx" }])
+  assert.deepEqual(block.islands, [{ name: "Counter", module: "site/counter.tsx", offset: 8 }])
   const react = componentRegistry([
     defineComponent({
       name: "Chart",
@@ -48,7 +48,7 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
   ])
   assert.deepEqual(
     compileMarkdown("<Chart />\n", "c.mdx", undefined, 1, undefined, undefined, react).islands,
-    [{ name: "Chart", module: "site/chart.tsx", framework: "react" }],
+    [{ name: "Chart", module: "site/chart.tsx", framework: "react", offset: 0 }],
   )
   const frameworks = componentRegistry([
     defineComponent({
@@ -81,9 +81,9 @@ test("a declared component becomes its Markdown projection in Markdown and a wra
       frameworks,
     ).islands,
     [
-      { name: "Plain", module: "site/plain.tsx" },
-      { name: "Poll", module: "site/poll.vue", framework: "vue" },
-      { name: "Quiz", module: "site/quiz.svelte", framework: "svelte" },
+      { name: "Plain", module: "site/plain.tsx", offset: 20 },
+      { name: "Poll", module: "site/poll.vue", framework: "vue", offset: 10 },
+      { name: "Quiz", module: "site/quiz.svelte", framework: "svelte", offset: 0 },
     ],
     "an explicit solid framework is the default",
   )

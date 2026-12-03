@@ -1,6 +1,6 @@
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import type { OgImagesManifest } from "./og-images.js"
-import type { Document, SearchRecord } from "@docs-sdk-dev/core"
+import type { Document, IslandResource, SearchRecord } from "@docs-sdk-dev/core"
 import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { Snapshot } from "./project.js"
 
@@ -16,6 +16,11 @@ export type SiteRenderTheme = Pick<
 > & { code: CodePresentation }
 
 export type SiteAssets = {
+  islandResources?: {
+    revision: string
+    components: Record<string, IslandResource>
+    examples: Record<string, IslandResource>
+  }
   theme?: SiteRenderTheme
   script: string
   styles: string[]
@@ -47,6 +52,7 @@ export type SiteRender = (
   assets: SiteAssets,
   site: {
     auth?: SiteAuthPresentation
+    saveData?: boolean
     dimensionManifest?: import("@docs-sdk-dev/reader").Manifest
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]

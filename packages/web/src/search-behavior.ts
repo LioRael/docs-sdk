@@ -1,6 +1,9 @@
 import { matchedRanges, type SearchResult } from "@docs-sdk-dev/core/reader"
 
-export type SectionSearchHit = Pick<SearchResult, "route" | "title" | "heading" | "subheading" | "snippet">
+export type SectionSearchHit = Pick<
+  SearchResult,
+  "route" | "title" | "heading" | "subheading" | "snippet"
+>
 
 export interface SectionSearchResult {
   readonly hit: SectionSearchHit
@@ -32,9 +35,9 @@ export interface SectionSearchSlots<Node, Query> {
 }
 
 export function sectionSearchResults(hits: readonly SectionSearchHit[]) {
-  const values = new Set(hits.map(hit => hit.route))
+  const values = new Set(hits.map((hit) => hit.route))
   const routeCounts = new Map<string, number>()
-  return hits.map(hit => {
+  return hits.map((hit) => {
     let occurrence = routeCounts.get(hit.route) ?? 0
     // The Agent Bridge exposes the primary result value as a route.
     let value = hit.route
@@ -51,7 +54,10 @@ export function sectionSearchResults(hits: readonly SectionSearchHit[]) {
   })
 }
 
-export function groupSectionSearchResults(results: readonly SectionSearchResult[], label?: SectionSearchOptions["groupLabel"]) {
+export function groupSectionSearchResults(
+  results: readonly SectionSearchResult[],
+  label?: SectionSearchOptions["groupLabel"],
+) {
   const groups: { label?: string; results: SectionSearchResult[] }[] = []
   for (const result of results) {
     const name = label?.(result.hit)
@@ -76,12 +82,18 @@ export function searchHighlightParts(text: string, query: string, locale?: strin
 
 export const sectionSearchLabel = "Search documentation"
 
-export function sectionSearchMessage(status: SearchSnapshot<unknown, unknown>["status"], query: string,
-  messages: Pick<SectionSearchOptions, "loading" | "failure" | "empty">) {
+export function sectionSearchMessage(
+  status: SearchSnapshot<unknown, unknown>["status"],
+  query: string,
+  messages: Pick<SectionSearchOptions, "loading" | "failure" | "empty">,
+) {
   if (status === "error") return messages.failure ?? "Search failed"
   if (status === "loading" && messages.loading !== undefined) return messages.loading
   if (status === "ready") return ""
-  return messages.empty?.(query) ?? (status === "loading" ? "Searching…" : query.trim() ? "No results" : "Enter a search term")
+  return (
+    messages.empty?.(query) ??
+    (status === "loading" ? "Searching…" : query.trim() ? "No results" : "Enter a search term")
+  )
 }
 
 export interface SearchBehaviorOptions<Hit, Filters> {

@@ -125,3 +125,24 @@ test("the same guide switches between native Web host instructions", async ({ pa
     ).toBeVisible()
   }
 })
+
+test("the official rendering guide preloads the calculator on keyboard intent and mounts on activation", async ({
+  page,
+}) => {
+  await page.goto("http://localhost/framework/rendering/")
+  const calculator = page.locator('[data-docs-component="StorageEstimate"]')
+  await expect(calculator).toContainText("For seven daily backups, allocate 56 GB.")
+  const open = calculator.getByRole("button")
+  await expect(open).toBeEnabled()
+  const requested = page.waitForRequest((request) =>
+    /storage-estimate[^/]*\.js(?:\?|$)/.test(request.url()),
+  )
+  await open.focus()
+  await requested
+  await expect(calculator.getByRole("spinbutton")).toHaveCount(0)
+  await open.press("Enter")
+  const days = calculator.getByRole("spinbutton", { name: /Days to retain/ })
+  await expect(days).toBeFocused()
+  await days.fill("3")
+  await expect(calculator.locator("output")).toHaveText("24 GB")
+})

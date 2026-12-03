@@ -139,6 +139,7 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
             attribute("data-docs-component"),
             attribute("data-docs-props"),
             attribute("data-docs-activation"),
+            attribute("data-docs-preload"),
             slots,
           ]),
         )

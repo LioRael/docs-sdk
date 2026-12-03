@@ -60,7 +60,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     if (base && (url.pathname === "/" || url.pathname === base) && reading)
       return redirect(302, base + "/" + url.search)
     function html(route: string, status: number) {
-      const rendered = render(route)
+      const rendered = render(route, request.headers["save-data"] === "on")
       if (rendered === undefined) throw new Error("No renderer for the published route " + route)
       const body = base ? mountHtml(rendered, base) : rendered
       const protectedMiss = access && status === 404
@@ -68,7 +68,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         "content-type": "text/html; charset=utf-8",
         "content-length": Buffer.byteLength(body),
         "cache-control": protectedMiss ? "private, no-store" : "no-cache",
-        ...(protectedMiss && { vary: "Authorization, Cookie" }),
+        vary: protectedMiss ? "Authorization, Cookie, Save-Data" : "Save-Data",
       })
       response.end(request.method === "HEAD" ? undefined : body)
     }

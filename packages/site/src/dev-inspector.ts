@@ -9,8 +9,10 @@ import {
   documentationDiagnostics,
   projectionDiagnostic,
   sortDocumentationDiagnostics,
+  type IslandResourceFile,
 } from "@docs-sdk-dev/core"
 import { readFile } from "node:fs/promises"
+import { parse, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { basename, join } from "node:path"
 import { analyzeImpact, type ContractReport, type SourceIndex } from "@docs-sdk-dev/core/reader"
 import {
@@ -35,6 +37,124 @@ const list = (rows: string[], empty: string) =>
   rows.length
     ? "<ul>" + rows.map((row) => "<li>" + escape(row) + "</li>").join("") + "</ul>"
     : "<p>" + empty + "</p>"
+
+async function inspectIslands(directory: string, route: string) {
+  const text = await readFile(join(directory, route.slice(1), "index.html"), "utf8").catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return ""
+      throw error
+    },
+  )
+  const html = parse(text)
+  const attr = (node: Html.Element, name: string) =>
+    node.attrs.find((attribute) => attribute.name === name)?.value
+  const entries: Html.Element[] = []
+  const hints = new Set<string>()
+  let serialized: string | undefined
+  function visit(node: Html.ParentNode) {
+    for (const child of node.childNodes) {
+      if (!("tagName" in child)) continue
+      if (
+        attr(child, "data-docs-island") !== undefined ||
+        attr(child, "data-docs-example") !== undefined
+      )
+        entries.push(child)
+      if (attr(child, "data-docs-island-hint") !== undefined)
+        hints.add((attr(child, "href") ?? "").replace(/^\//, ""))
+      if (attr(child, "data-docs-island-resources") !== undefined)
+        serialized = child.childNodes.find(
+          (node): node is Html.TextNode => node.nodeName === "#text",
+        )?.value
+      visit(child)
+    }
+  }
+  visit(html)
+  if (!entries.length) return ""
+  const resources:
+    | {
+        revision: string
+        files: IslandResourceFile[]
+        components: Record<string, number[]>
+        examples: Record<string, number[]>
+      }
+    | undefined = serialized ? JSON.parse(serialized) : undefined
+  function files(indices: number[] | undefined) {
+    if (!indices?.length || !resources) return "activation loads the module"
+    return indices
+      .map((index) => resources.files[index]!)
+      .map(
+        (file) =>
+          file.kind +
+          " " +
+          file.href +
+          (file.bytes === undefined ? "" : " (" + file.bytes + " B)") +
+          (hints.has(file.href) ? " · head hint" : ""),
+      )
+      .join(" → ")
+  }
+  const rows = new Set<string>()
+  for (const entry of entries) {
+    const name = attr(entry, "data-docs-component") ?? attr(entry, "data-docs-example-name")
+    const foreign = attr(entry, "data-docs-example-island")
+    const source = attr(entry, "data-docs-example")
+    const variants = attr(entry, "data-docs-example-variants")
+    if (variants) {
+      const items: {
+        context: Record<string, string>
+        source: string
+        island?: string
+        preload?: string
+        controls?: { source: string }
+        resource?: { files?: { path: string; bytes: number }[] }
+      }[] = JSON.parse(variants)
+      for (const item of items)
+        rows.add(
+          [
+            name,
+            item.source,
+            item.preload ?? "auto (default)",
+            Object.entries(item.context)
+              .map(([key, value]) => key + "=" + value)
+              .join(", "),
+            item.resource?.files
+              ?.map((file) => file.path + " (" + file.bytes + " B)")
+              .join(" → ") ??
+              files(
+                item.island
+                  ? resources?.components[item.island]
+                  : resources?.examples[item.controls?.source ?? item.source],
+              ),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )
+      continue
+    }
+    const graph = foreign
+      ? resources?.components[foreign]
+      : source
+        ? resources?.examples[source]
+        : name
+          ? resources?.components[name]
+          : undefined
+    rows.add(
+      [
+        name,
+        source,
+        attr(entry, "data-docs-preload") ?? "auto (default)",
+        attr(entry, "data-docs-activation") ?? (source ? undefined : "visible"),
+        files(graph),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    )
+  }
+  return (
+    "<h2>Island resources</h2>" +
+    (resources ? "<small>Resource revision " + escape(resources.revision) + "</small>" : "") +
+    list([...rows], "No executable islands in the publication.")
+  )
+}
 
 /** Dev requests only. All observations come from the directory captured when the request arrived. */
 const ogStatus: Record<OgCacheObservation, string> = {
@@ -184,6 +304,7 @@ export async function inspectPage(
       roles: manifest.snapshot?.roles,
       semantic: reader,
     }))
+  const islands = await inspectIslands(directory, doc.route)
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inspect · ${escape(doc.title)}</title><style>
 :root{color-scheme:light dark;font:1rem/1.55 system-ui}body{max-width:55rem;margin:auto;padding:2rem 1rem 4rem}h1{line-height:1.15}h2{margin-top:2rem;font-size:1.2rem}code,li{overflow-wrap:anywhere}li{margin:.35rem 0}small{display:block}figure{margin:0;max-width:37rem}figure img{display:block;width:100%;height:auto}figcaption{font-weight:650;margin-block:.5rem}pre{overflow:auto}a{color:LinkText}
@@ -247,6 +368,7 @@ ${list(publicationMetadata.diagnostics?.map(({ code, message }) => code + " · "
     consumers.map((e) => e.source + " → " + e.type + " → " + e.target),
     "No external uses in this publication.",
   )}
+${islands}
 <h2>Recorded evidence</h2>${list(checks.flat(), "No recorded facts.")}
 <h2>Diagnostics</h2>${list(
     diagnostics.map((f) =>

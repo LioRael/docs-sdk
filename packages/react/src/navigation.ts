@@ -22,6 +22,7 @@ export type DocsLink = (props: {
   children: ReactNode
   "aria-current"?: "page"
   hrefLang?: string
+  rel?: "prev" | "next"
 }) => ReactNode
 const anchor: DocsLink = (props) => createElement("a", props)
 
@@ -189,8 +190,9 @@ export function AdjacentPages({
   return createElement(
     "nav",
     { "aria-label": "Adjacent pages", className: "page-nav" },
-    previous && createElement(Link, { href: previous.route, children: previous.title }),
-    next && createElement(Link, { href: next.route, children: next.title }),
+    previous &&
+      createElement(Link, { href: previous.route, rel: "prev", children: previous.title }),
+    next && createElement(Link, { href: next.route, rel: "next", children: next.title }),
   )
 }
 

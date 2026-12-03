@@ -17,8 +17,9 @@ import {
   SelectValue,
 } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
-import type { ExampleControls } from "@docs-sdk-dev/core"
+import type { ExampleControls, IslandPreload } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
+import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import { fill, readClientLabels } from "./labels.ts"
 
@@ -275,11 +276,13 @@ async function mountResource(
   variant: WebVariant,
   signal: AbortSignal,
   bridge?: ContextBridge,
+  scheduling?: IslandScheduling,
 ) {
   const resource = variant.resource!
   const surface = document.createElement("div")
   surface.dataset.docsIsland = ""
   surface.dataset.docsComponent = variant.id
+  if (variant.preload) surface.dataset.docsPreload = variant.preload
   host.append(surface)
   const { mountContentIslands } = await import("@docs-sdk-dev/solid/islands")
   if (signal.aborted) return
@@ -288,6 +291,7 @@ async function mountResource(
     { [variant.id]: resourceIsland(resource, assetUrl) },
     {
       signal,
+      preloader: scheduling?.preloader,
       context: bridge,
       agentConfirmation: (name) => name,
       onError: (error) => console.error("Could not mount the resource preview.", error),
@@ -318,6 +322,7 @@ function mountVariants(
   signal: AbortSignal,
   register?: RegisterPlayground,
   bridge?: ContextBridge,
+  scheduling?: IslandScheduling,
 ) {
   const placement: import("@docs-sdk-dev/core").ContentScope | undefined =
     element.dataset.docsExampleScope && JSON.parse(element.dataset.docsExampleScope)
@@ -373,6 +378,7 @@ function mountVariants(
       { once: true },
     )
     if (next.export) host.dataset.docsExampleExport = next.export
+    if (next.preload) host.dataset.docsPreload = next.preload
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
     element.append(host)
@@ -412,8 +418,8 @@ function mountVariants(
       )
       element.append(source)
     }
-    if (next.resource) void mountResource(host, next, controller.signal, localBridge)
-    else mount(controller.signal, register, localBridge, element)
+    if (next.resource) void mountResource(host, next, controller.signal, localBridge, scheduling)
+    else mount(controller.signal, register, localBridge, element, scheduling)
   }
   signal.addEventListener(
     "abort",
@@ -433,6 +439,7 @@ export function mount(
   register?: RegisterPlayground,
   bridge?: ContextBridge,
   root: ParentNode = document,
+  scheduling?: IslandScheduling,
 ) {
   const inline = document.documentElement.dataset.docsPreset === "fumadocs"
   for (const element of root.querySelectorAll<HTMLElement>("[data-docs-example]")) {
@@ -443,6 +450,7 @@ export function mount(
         signal,
         register,
         bridge,
+        scheduling,
       )
       continue
     }
@@ -483,26 +491,47 @@ export function mount(
       const requirements = Object.entries(required ?? {})
         .map(([key, value]) => key + "=" + value)
         .join(", ")
+      function availableExample() {
+        if (scheduling) {
+          const inventory = foreign
+            ? scheduling.resources.components
+            : scheduling.resources.examples
+          const key = foreign ?? (component ? (controls?.source ?? file!) : file!)
+          const resource = Object.hasOwn(inventory, key) ? inventory[key] : undefined
+          if (resource) {
+            const lifetime = new AbortController()
+            onCleanup(() => lifetime.abort())
+            scheduling.preloader.watch(
+              element,
+              mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/", resource),
+              element.dataset.docsPreload as IslandPreload | undefined,
+              inline || (foreign && !controls) ? "visible" : "interaction",
+              lifetime.signal,
+            )
+          }
+        }
+        return foreign && !controls ? (
+          <FrameworkExample moduleKey={foreign} context={context} />
+        ) : (
+          <Playground
+            context={context}
+            register={register}
+            name={name!}
+            foreign={foreign}
+            load={load}
+            inline={inline}
+            controls={foreign || component ? controls : undefined}
+            component={component}
+          />
+        )
+      }
       const dispose = render(
         () => (
           <Show
             when={available()}
             fallback={<p>{fill(readClientLabels().exampleRequires, { context: requirements })}</p>}
           >
-            {foreign && !controls ? (
-              <FrameworkExample moduleKey={foreign} context={context} />
-            ) : (
-              <Playground
-                context={context}
-                register={register}
-                name={name}
-                foreign={foreign}
-                load={load}
-                inline={inline}
-                controls={foreign || component ? controls : undefined}
-                component={component}
-              />
-            )}
+            {availableExample()}
           </Show>
         ),
         element,

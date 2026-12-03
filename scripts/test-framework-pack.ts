@@ -155,6 +155,33 @@ try {
       ),
     ),
   )
+  const extension = join(scratch, "island-extension")
+  await mkdir(extension)
+  await writeFile(
+    join(extension, "package.json"),
+    JSON.stringify({
+      name: "docs-island-fixture",
+      version: "1.0.0",
+      type: "module",
+      exports: "./index.js",
+    }),
+  )
+  await writeFile(
+    join(extension, "index.js"),
+    `
+    import { defineComponent } from "@docs-sdk-dev/core"
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    import { createIslandLoader, defineIslandAdapter } from "@docs-sdk-dev/web/island-adapter"
+    export const extension = defineExtension({ id: "fixture/island", version: "1", components: [defineComponent({
+      name: "ExternalPreview", web: "site/preview.js", activation: "manual", preload: "intent", markdown: () => "Portable preview.",
+    })] })
+    const adapter = defineIslandAdapter({ id: extension.id, mount() { return { dispose() {} } } })
+    export const install = (load, resources) => createIslandLoader(adapter, load, { resources })
+  `,
+  )
+  const [packedExtension] = JSON.parse(
+    run("npm", ["pack", "--json", "--pack-destination", scratch], extension),
+  )
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
     await mkdir(project)
@@ -180,6 +207,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...packages.map((name) => tarballs.get(name)!),
+        join(scratch, packedExtension.filename),
         "react@19.3.1",
         "react-dom@19.3.1",
         "@types/react@19.3.3",
@@ -232,8 +260,26 @@ try {
       assert.match(renderToStaticMarkup(createElement(ThemeSwitcher)), /aria-label="System"/)
       assert.equal(typeof Search.Item, "function")
       assert.match((await import("@docs-sdk-dev/react/theme")).appearanceScript, /docs-sdk:appearance/)
-      const { DocsPage } = await import("@docs-sdk-dev/react/server")
+      const { DocsPage, IslandResourceHints } = await import("@docs-sdk-dev/react/server")
       assert.equal(typeof DocsPage, "function")
+      const hint = { revision: "packed", files: [{ href: "/packed-preview.js", kind: "module", bytes: 42 }] }
+      const { createRegistry } = await import("@docs-sdk-dev/core/extensions")
+      const { extension, install } = await import("docs-island-fixture")
+      const [component] = createRegistry({ extensions: [extension] }).components
+      assert.equal(component.preload, "intent")
+      assert.equal(component.activation, "manual")
+      let evaluations = 0
+      const loader = install(async () => { evaluations++; return {} }, hint)
+      assert.equal(loader.resources, hint)
+      assert.equal(evaluations, 0)
+      assert.equal(typeof await loader(), "function")
+      assert.equal(evaluations, 1)
+      const hints = renderToStaticMarkup(createElement("html", null, createElement("head"), createElement("body", null,
+        createElement(IslandResourceHints, { candidates: [hint, hint] }))))
+      assert.equal(hints.match(/rel="modulepreload" href="[/]packed-preview[.]js"/g)?.length, 1)
+      const { renderIslandPreview } = await import("@docs-sdk-dev/web/island-preview")
+      const preview = renderIslandPreview({ adapter: "example", revision: "packed", render: () => "<button>Example</button>" })
+      assert.equal(preview.html, "<button>Example</button>")
       ${framework === "next" ? 'assert.equal(typeof (await import("@docs-sdk-dev/next/build")).buildPublication, "function")' : ""}
     `,
       ],

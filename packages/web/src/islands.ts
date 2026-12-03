@@ -1,29 +1,25 @@
-import type { IslandActivation } from "@docs-sdk-dev/core"
+import type { IslandActivation, IslandPreload } from "@docs-sdk-dev/core"
 
 export * from "./island-adapter.js"
-import type {
-  IslandLoader,
-  IslandMount,
-  IslandMountFunction,
-  IslandInstance,
+export * from "./island-preload.js"
+import {
+  createIslandPreloader,
+  type IslandResource,
+  type IslandPreloadBudget,
+  type IslandPreloadEvent,
+} from "./island-preload.js"
+import {
+  readIslandPreview,
+  type IslandLoader,
+  type IslandMount,
+  type IslandMountFunction,
+  type IslandInstance,
 } from "./island-adapter.js"
 
 const claimed = new WeakSet<HTMLElement>()
 
-/** Request an explicitly manual island from a host control, including across separately bundled host modules. */
-export function activateContentIsland(wrapper: HTMLElement): Promise<void> | undefined {
-  let result: Promise<void> | undefined
-  wrapper.dispatchEvent(
-    new CustomEvent("docs-activate-island", {
-      detail: {
-        respondWith(promise: Promise<void>) {
-          result = promise
-        },
-      },
-    }),
-  )
-  return result
-}
+export type IslandState =
+  "preparing" | "prepared" | "activating" | "mounted" | "hydrated" | "failed" | "disposed"
 
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export interface IslandOptions {
@@ -35,7 +31,14 @@ export interface IslandOptions {
     name: string,
   ): { host: HTMLElement; adapter: string; revision?: string } | undefined
   shadow?(name: string): boolean
+  /** Legacy explicit opt-in to module evaluation on hover. Prefer resource-only preload policies. */
   prefetchOnHover?(name: string): boolean
+  resources?(name: string, wrapper: HTMLElement): IslandResource | undefined
+  preloader?: ReturnType<typeof createIslandPreloader>
+  defaultPreload?: IslandPreload
+  preloadBudget?: Partial<IslandPreloadBudget>
+  onPreload?(event: IslandPreloadEvent): void
+  onState?(name: string, state: IslandState): void
   portalRoot?(wrapper: HTMLElement): Element | ShadowRoot
   activateLabel?(name: string): string
   agentConfirmation?(name: string): string
@@ -55,10 +58,18 @@ export function mountContentIslands(
   renderTrigger: IslandTrigger,
 ) {
   const { signal } = options
-  const activators = new Map<HTMLElement, () => Promise<void> | undefined>()
+  const islands = new Map<
+    HTMLElement,
+    {
+      activate(): Promise<void> | undefined
+      prepare(): Promise<void> | undefined
+    }
+  >()
   const instances = new Map<HTMLElement, IslandInstance>()
   const controls = {
-    activate: (wrapper: HTMLElement) => activators.get(wrapper)?.(),
+    activate: (wrapper: HTMLElement) => islands.get(wrapper)?.activate(),
+    /** Explicitly evaluate a trusted island module without creating an instance. */
+    prepare: (wrapper: HTMLElement) => islands.get(wrapper)?.prepare(),
     update(wrapper: HTMLElement, props: IslandMount["props"]) {
       const instance = instances.get(wrapper)
       if (!instance?.update) return false
@@ -87,11 +98,13 @@ export function mountContentIslands(
     () => {
       observer?.disconnect()
       visible.clear()
-      activators.clear()
+      islands.clear()
       instances.clear()
     },
     { once: true },
   )
+  const prepared = new WeakMap<() => Promise<IslandMountFunction>, Promise<IslandMountFunction>>()
+  let preloader = options.preloader
   for (const wrapper of root.querySelectorAll<HTMLElement>("[data-docs-island]")) {
     const name = wrapper.dataset.docsComponent ?? ""
     if (!Object.hasOwn(registry, name) || wrapper.hasAttribute("data-docs-mounted")) continue
@@ -102,59 +115,106 @@ export function mountContentIslands(
     const fallback = Array.from(wrapper.childNodes)
     let pending: Promise<void> | undefined
     const entry = registry[name]!
-    const ssr = options.hydration?.(wrapper, name)
-    const hydration =
-      ssr?.revision &&
-      entry.hydration &&
-      ssr.revision === entry.hydration.revision &&
-      ssr.adapter === entry.hydration.id &&
-      ssr.host.parentNode === wrapper
-        ? ssr
-        : undefined
-    // Hydration owns the original subtree. Keep its server snapshot for a failed or canceled mount.
-    const serverFallback = hydration && fallback.map((node) => node.cloneNode(true))
-    const restoreServer = () => {
-      if (serverFallback)
-        wrapper.replaceChildren(...serverFallback.map((node) => node.cloneNode(true)))
+    function hydrationTarget() {
+      if (!entry.hydration || (!options.hydration && options.shadow?.(name))) return
+      const ssr = options.hydration ? options.hydration(wrapper, name) : readIslandPreview(wrapper)
+      if (
+        ssr?.revision &&
+        ssr.revision === entry.hydration.revision &&
+        ssr.adapter === entry.hydration.id &&
+        ssr.host.parentNode === wrapper
+      )
+        return ssr.host
     }
-    const load = hydration ? entry.hydration!.load : entry
-    let module: Promise<IslandMountFunction> | undefined
-    function prefetch() {
-      return (module ??= load().catch((error) => {
-        module = undefined
-        throw error
-      }))
+    const preload =
+      (wrapper.dataset.docsPreload as IslandPreload | undefined) ?? options.defaultPreload
+    // The resolver, when supplied, controls eligibility for this view.
+    const resource = options.resources ? options.resources(name, wrapper) : entry.resources
+    if (resource && preload !== "none") {
+      preloader ??= createIslandPreloader(wrapper.ownerDocument, {
+        signal,
+        budget: options.preloadBudget,
+        onEvent: options.onPreload,
+      })
+      preloader.watch(wrapper, resource, preload, policy)
     }
-    if (options.prefetchOnHover?.(name))
+    function reportState(state: IslandState) {
+      const report = options.onState
+      if (report) queueMicrotask(() => report(name, state))
+    }
+    function prepareModule(load = entry) {
+      const cached = prepared.get(load)
+      if (cached) return cached
+      reportState("preparing")
+      const pending = Promise.resolve()
+        .then(() => {
+          signal.throwIfAborted()
+          return load()
+        })
+        .then((mount) => {
+          if (!signal.aborted) reportState("prepared")
+          return mount
+        })
+        .catch((error) => {
+          prepared.delete(load)
+          throw error
+        })
+      prepared.set(load, pending)
+      return pending
+    }
+    if (preload !== "none" && options.prefetchOnHover?.(name))
       wrapper.addEventListener(
         "pointerenter",
         () => {
-          void prefetch().catch(() => {})
+          void prepareModule().catch(reportError)
         },
         { signal },
       )
 
     async function start(trigger?: HTMLElement) {
+      if (signal.aborted || !root.contains(wrapper)) return
       const inline = wrapper.tagName === "SPAN"
+      let restoreServer: (() => void) | undefined
+      let candidate: HTMLElement | undefined
       try {
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
         const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings
           ? JSON.parse(wrapper.dataset.docsBindings)
           : undefined
-        const mount = await prefetch()
+        let hydration = hydrationTarget()
+        let mount = await prepareModule(hydration ? entry.hydration!.load : entry)
+        if (hydration && hydration !== hydrationTarget()) {
+          hydration = undefined
+          mount = await prepareModule()
+        }
         if (signal.aborted || !root.contains(wrapper)) return
         const doc = wrapper.ownerDocument
-        const container = hydration?.host ?? doc.createElement(inline ? "span" : "div")
+        const container = hydration ?? doc.createElement(inline ? "span" : "div")
+        if (hydration) {
+          const serverHost = hydration
+          const children = Array.from(serverHost.childNodes, (node) => node.cloneNode(true))
+          restoreServer = () => {
+            serverHost.replaceChildren(...children.map((node) => node.cloneNode(true)))
+            delete serverHost.dataset.docsComponentRoot
+            if (options.agentConfirmation) delete serverHost.dataset.agentConfirm
+          }
+        }
         const shadow =
           !hydration && options.shadow?.(name)
             ? container.attachShadow({ mode: "open" })
             : undefined
         const host = shadow ? doc.createElement(inline ? "span" : "div") : container
         shadow?.append(host)
+        if (!hydration && entry.connectedHost) {
+          candidate = container
+          candidate.hidden = true
+          wrapper.append(candidate)
+        }
         host.dataset.docsComponentRoot = ""
         if (options.agentConfirmation) host.dataset.agentConfirm = options.agentConfirmation(name)
         const slot = wrapper.querySelector(":scope > [data-docs-children]")
         const children = Array.from(slot?.childNodes ?? [])
+        reportState("activating")
         const mounted = await mount({
           host,
           props,
@@ -168,7 +228,8 @@ export function mountContentIslands(
         const instance = typeof mounted === "function" ? { dispose: mounted } : mounted
         if (signal.aborted || !root.contains(wrapper)) {
           instance.dispose()
-          restoreServer()
+          candidate?.remove()
+          restoreServer?.()
           return
         }
         instances.set(wrapper, instance)
@@ -178,14 +239,22 @@ export function mountContentIslands(
           () => {
             instance.dispose()
             slot?.replaceChildren(...children)
-            if (hydration) restoreServer()
+            if (restoreServer) restoreServer()
             else wrapper.replaceChildren(...fallback)
+            if (trigger?.parentElement?.parentElement === wrapper)
+              trigger.parentElement.hidden = false
             delete wrapper.dataset.docsMounted
+            reportState("disposed")
           },
           { once: true },
         )
-        if (!hydration) wrapper.replaceChildren(container)
+        if (!hydration) {
+          if (candidate) candidate.hidden = false
+          wrapper.replaceChildren(container)
+        } else if (trigger?.parentElement?.parentElement === wrapper)
+          trigger.parentElement.hidden = true
         wrapper.dataset.docsMounted = ""
+        reportState(hydration ? "hydrated" : "mounted")
         if (returnFocus) {
           const target = host.querySelector<HTMLElement>(
             'button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]',
@@ -197,9 +266,15 @@ export function mountContentIslands(
           }
         }
       } catch (error) {
-        restoreServer()
-        if (!signal.aborted) options.onError?.(error, name)
+        candidate?.remove()
+        restoreServer?.()
+        reportError(error)
       }
+    }
+    function reportError(error: unknown) {
+      if (signal.aborted) return
+      reportState("failed")
+      options.onError?.(error, name)
     }
     function activate(trigger?: HTMLElement) {
       if (!wrapper.hasAttribute("data-docs-mounted"))
@@ -208,7 +283,19 @@ export function mountContentIslands(
         })
       return pending
     }
-    activators.set(wrapper, activate)
+    islands.set(wrapper, {
+      activate,
+      prepare() {
+        if (!signal.aborted && root.contains(wrapper))
+          return prepareModule(hydrationTarget() ? entry.hydration!.load : entry).then(
+            () => undefined,
+            (error) => {
+              if (!signal.aborted) reportState("failed")
+              throw error
+            },
+          )
+      },
+    })
     if (policy === "manual") {
       wrapper.addEventListener(
         "docs-activate-island",

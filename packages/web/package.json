@@ -41,9 +41,17 @@
       "types": "./dist/dimension.d.ts",
       "default": "./dist/dimension.js"
     },
+    "./island-plan": {
+      "types": "./dist/island-plan.d.ts",
+      "default": "./dist/island-plan.js"
+    },
     "./islands": {
       "types": "./dist/islands.d.ts",
       "default": "./dist/islands.js"
+    },
+    "./island-preview": {
+      "types": "./dist/island-preview.d.ts",
+      "default": "./dist/island-preview.js"
     },
     "./island-adapter": {
       "types": "./dist/island-adapter.d.ts",

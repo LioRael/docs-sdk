@@ -15,6 +15,7 @@ const plain = esbuildBuildProfile({
   match: { exampleStyle: "plain" },
   preview: (resource) => ({
     markdown: "Activate the " + resource.context.exampleStyle + " profile to see the example.",
+    preload: resource.context.exampleStyle === "plain" ? "eager" : "intent",
   }),
 })
 const example = defineTemplate({

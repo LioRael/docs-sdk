@@ -85,22 +85,26 @@ The publisher evaluates the branch content. Grant write access to the component 
 
 ### Mount a small island
 
-For a retention guide, let readers calculate storage for their own number of days. Register a portable calculation example in `docs.config.ts`:
+For a retention guide, let readers calculate storage for their own number of days. This live example keeps the seven-day estimate visible until you open the calculator.
+
+<StorageEstimate dailyGB={8} />
+
+Declare the calculation beside its browser module, then include that declaration in the project’s existing components list.
 
 ```ts
-import { defineComponent, defineConfig } from "@docs-sdk-dev/site/config"
+import { defineComponent } from "@docs-sdk-dev/core"
 
-export default defineConfig({
-  components: [defineComponent({
-    name: "StorageEstimate",
-    props: { dailyGB: { type: "number", required: true } },
-    markdown: ({ props }) => `For seven daily backups, allocate ${7 * props.dailyGB} GB.`,
-    web: "site/storage-estimate.tsx",
-  })],
+export default defineComponent({
+  name: "StorageEstimate",
+  props: { dailyGB: { type: "number", required: true } },
+  markdown: ({ props }) => `For seven daily backups, allocate ${7 * props.dailyGB} GB.`,
+  web: "content/examples/storage-estimate.tsx",
+  preload: "intent",
+  activation: "interaction",
 })
 ```
 
-Place the interactive control in `site/storage-estimate.tsx`:
+Place the interactive control in `content/examples/storage-estimate.tsx`.
 
 ```tsx
 import { createSignal } from "solid-js"
@@ -108,11 +112,28 @@ import { createSignal } from "solid-js"
 export default function StorageEstimate(props: { dailyGB: number }) {
   const [days, setDays] = createSignal(7)
   return <label>
-    Days to retain
-    <input type="number" min="1" value={days()} onInput={event => setDays(Math.max(1, event.currentTarget.valueAsNumber || 1))} />
+    Days to retain{" "}
+    <input type="number" min="1" value={days()} onInput={event => setDays(Math.max(1, event.currentTarget.valueAsNumber || 1))} />{" "}
     <output>{days() * props.dailyGB} GB</output>
   </label>
 }
 ```
 
-Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test it with JavaScript disabled: the seven-day estimate should still read “56 GB”. Enable JavaScript and set the number of days to three; the control should show “24 GB”.
+Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test it with JavaScript disabled: the seven-day estimate should still read “56 GB”. Enable JavaScript, open the calculator, and set the number of days to three. The control should show “24 GB”.
+
+### Schedule island resources
+
+An island first publishes its portable content. **Preload** sends browser hints for the published JS and CSS. **Prepare** imports the module when the activation path needs it. **Activate** mounts the instance or hydrates a compatible server preview. The example above downloads on pointer, keyboard or touch intent and evaluates when you open it.
+
+| `preload`       | When the browser receives hints                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`          | Follows the activation pattern. Visible islands warm near the viewport, idle islands warm in idle time, and interactive or manual islands warm on intent. |
+| `eager`         | Starts at the earliest point the host can supply the published resources.                                                                                 |
+| `near-viewport` | Watches ahead of the visible activation threshold.                                                                                                        |
+| `idle`          | Uses browser idle time where available.                                                                                                                   |
+| `intent`        | Starts on pointer entry, focus or touch.                                                                                                                  |
+| `none`          | Loads through the normal activation path only.                                                                                                            |
+
+Set `preload` on `defineComponent`, `defineExample`, or an individual example variant. A group policy supplies the default for its variants. Start with `auto` and use `eager` for a small, measured first-screen interaction. Static and never-activated components keep their portable output. A browser can skip speculation when data saving or a slow connection is detected. Activation still works.
+
+For a custom host or adapter, pass the ordered static dependency closure through `createIslandLoader(adapter, load, { resources })` from `@docs-sdk-dev/web/islands`. Supply the publication revision and each resource’s final browser URL, kind and byte estimate. Resolve resources from the authorized view for each route or context. A loader without a published graph still activates normally. A trusted host can explicitly evaluate the module without mounting by calling `prepare(wrapper)` on the controls returned by `mountContentIslands`. Use `onPreload` and `onState` to observe scheduling, preparation and activation. Serve content-addressed assets with consistent CORS and cache headers. Keep dynamic branches and sandbox internals behind their existing activation boundary.

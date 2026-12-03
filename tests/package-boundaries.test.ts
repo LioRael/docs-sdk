@@ -57,9 +57,10 @@ test("package dependency edges preserve the standalone and framework boundaries"
 
 test("Web entry points contain no framework runtime imports", async () => {
   const directory = "packages/web/dist"
-  const frameworkImport = /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["'](?:solid-js|@solidjs\/web|react(?:-dom)?|next|@ui-sdk\/(?:solid|react))(?=\/|["'])/
+  const frameworkImport =
+    /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["'](?:solid-js|@solidjs\/web|react(?:-dom)?|next|@ui-sdk\/(?:solid|react))(?=\/|["'])/
   const entries = await readdir(directory)
-  for (const entry of entries.filter(name => name.endsWith(".js"))) {
+  for (const entry of entries.filter((name) => name.endsWith(".js"))) {
     assert.doesNotMatch(await readFile(directory + "/" + entry, "utf8"), frameworkImport, entry)
   }
 })

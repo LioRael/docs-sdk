@@ -12,7 +12,7 @@ const mime = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
 }
-export async function serve(directory) {
+export async function serve(directory, { cacheControl = () => "no-store" } = {}) {
   const root = resolve(directory)
   const assets = new Map()
   const server = createServer(async (request, response) => {
@@ -42,7 +42,7 @@ export async function serve(directory) {
         .writeHead(200, {
           "Content-Type": type,
           "Content-Length": bytes.length,
-          "Cache-Control": "no-store",
+          "Cache-Control": cacheControl(path),
           ...(gzip && { "Content-Encoding": "gzip" }),
         })
         .end(bytes)

@@ -39,7 +39,9 @@ export type DocsRegions<Node> = Record<
 >
 
 export const docsPageRegions = {
-  before: ["header", "search"], grid: ["navigation", "article", "outline"], after: ["footer"],
+  before: ["header", "search"],
+  grid: ["navigation", "article", "outline"],
+  after: ["footer"],
 } as const satisfies Record<string, readonly (keyof DocsRegions<unknown>)[]>
 
 export const docsChrome = {

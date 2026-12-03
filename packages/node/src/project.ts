@@ -1084,7 +1084,12 @@ export async function loadProject(
     )
     const files = new Set(owner?.assets?.map((asset) => asset.path))
     if (
-      ![bundle.entry, bundle.preview.source, ...(bundle.css ?? [])].every((path) => files.has(path))
+      ![
+        bundle.entry,
+        bundle.preview.source,
+        ...(bundle.css ?? []),
+        ...(bundle.imports ?? []),
+      ].every((path) => files.has(path))
     )
       throw new DocsError(
         "DOCS_EXAMPLE_INVALID",
@@ -1093,12 +1098,30 @@ export async function loadProject(
       )
     const id = entity.id.slice("example:".length)
     const markdown = bundle.preview.markdown
+    const css = bundle.css ?? []
+    const imports = bundle.imports && [...new Set([bundle.entry, ...bundle.imports])]
+    const preloadFiles = imports && [
+      ...imports.map((path) => ({
+        path,
+        kind: "module" as const,
+        bytes: assets.get(path)!.byteLength,
+      })),
+      ...[...new Set(css)].map((path) => ({
+        path,
+        kind: "style" as const,
+        bytes: assets.get(path)!.byteLength,
+      })),
+    ]
+    const revision =
+      preloadFiles &&
+      digest(JSON.stringify(preloadFiles.map(({ path }) => [path, digest(assets.get(path)!)])))
     const resource = {
       id: entity.id,
       entry: bundle.entry,
       source: bundle.preview.source,
-      css: bundle.css ?? [],
+      css,
       export: bundle.preview.export ?? "mount",
+      ...(preloadFiles && { files: preloadFiles, revision }),
     }
     const asset = {
       markdown,
@@ -1107,6 +1130,7 @@ export async function loadProject(
         source: bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source,
         context: entity.context ?? {},
         resource,
+        ...(bundle.preview.preload && { preload: bundle.preview.preload }),
       },
     }
     resourceExamples.push(groupExamples(id, markdown, [asset]))
