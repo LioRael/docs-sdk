@@ -7,6 +7,10 @@ import { createManifest, planAccessView, publicAccessView, scopedContext } from 
 import { createDirectoryNavigation } from "@docs-sdk-dev/reader"
 import { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { workbenchSource } from "../packages/node/src/workbench.ts"
+import { inspectBlocks } from "../packages/cli/src/block-edit.ts"
+import { previewMdx } from "../packages/cli/src/mdx-preview.ts"
+import { previewNavigation } from "../packages/cli/src/navigation-edit.ts"
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-progressive-"))
@@ -158,7 +162,7 @@ test("folder context cannot introduce grants, change a parent lock or replace a 
   })
   assert.equal(browser.root.get("channel"), "public")
   assert.equal(browser.bridge("Tabs", { values: { channel: "preview" } })?.get("channel"), "local")
-  assert.throws(() => browser.bridge("Other")?.get("channel"), /DENIED/)
+  assert.throws(() => browser.bridge("Other")?.get("channel"), /Context unauthorized/)
 
   await write(
     "content/deep/_meta.json",
@@ -178,6 +182,10 @@ test("generated documents and authored pages use the same folder authorization",
     '{"defaults":{"access":"member","layout":"full","metadataSchema":"handbook","template":"generated"}}',
   )
   await write("content/internal/handbook.md", "# Handbook")
+  await write(
+    "content/internal/supplement.md",
+    "---\ntemplate: null\nlayout: null\n---\n# Supplement\n\nOriginal text.",
+  )
   await write("content/index.md", "# Introduction")
   await write(
     "docs.config.ts",
@@ -195,8 +203,8 @@ test("generated documents and authored pages use the same folder authorization",
         handbook: {
           "~standard": {
             version: 1, vendor: "test",
-            validate: (fields) => fields.layout === "full" ?
-              { value: { class: "handbook" } } : { issues: [{ message: "Missing inherited layout" }] },
+            validate: (fields) => fields.layout === "full" || fields.layout === undefined ?
+              { value: { ...fields, class: "handbook" } } : { issues: [{ message: "Invalid inherited layout" }] },
           },
         },
       },
@@ -224,6 +232,7 @@ test("generated documents and authored pages use the same folder authorization",
       ]),
     [
       ["handbook", ["member"], { layout: "full", class: "handbook" }, "Shared handbook text."],
+      ["supplement", ["member"], { class: "handbook" }, "Original text."],
       ["summary", ["member"], { layout: "full", class: "handbook" }, "Shared handbook text."],
     ],
   )
@@ -242,4 +251,25 @@ test("folder metadata modules are literal declarations", async (t) => {
     code: "DOCS_PAGE_INVALID",
     message: /Expected a literal metadata value/,
   })
+})
+
+test("existing editing operations recognize the flat content convention", async (t) => {
+  const { root, write } = await fixture(t)
+  const markdown = "content/guide/start.md"
+  const mdx = "content/pages/guide/recover.mdx"
+  const metadata = "content/guide/_meta.json"
+  await write(markdown, "---\ndescription: Hello\n---\n# Start\n\nOnly this block is editable.")
+  await write(mdx, '# Recover\n\n<Callout type="info">\n\nRestore from a backup.\n\n</Callout>')
+  await write(metadata, '{"pages":["start","recover"]}')
+  assert.equal((await workbenchSource(root, markdown)).file, markdown)
+  const blocks = await inspectBlocks(root, { file: markdown })
+  assert.equal(blocks.total, 2)
+  assert.equal(blocks.blocks[0]?.start, "---\ndescription: Hello\n---\n".length)
+  const flatMdx = "content/guide/verify.mdx"
+  await write(flatMdx, '# Verify\n\n<Callout type="info">\n\nReview the result.\n\n</Callout>')
+  assert.equal((await previewMdx(root, { file: flatMdx })).preview.title, "Verify")
+  assert.deepEqual(
+    (await previewNavigation(root, { file: metadata, pages: ["recover", "start"] })).after,
+    [mdx, markdown, flatMdx],
+  )
 })

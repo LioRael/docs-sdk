@@ -1589,14 +1589,12 @@ export function project(
     )
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
-    const effectiveMeta = page.defaultOrigins
-      ? {
-          ...(page.meta?.template !== undefined && { template: page.meta.template }),
-          ...(page.meta?.layout !== undefined && { layout: page.meta.layout }),
-          ...meta,
-        }
-      : meta
-    return (Object.keys(effectiveMeta).length ? { ...rest, meta: effectiveMeta } : rest) as P
+    for (const field of ["template", "layout"] as const) {
+      if (!page.defaultOrigins?.some((origin) => origin.field === field)) continue
+      if (page.meta?.[field] === undefined) delete meta[field]
+      else meta[field] = page.meta[field]
+    }
+    return (Object.keys(meta).length ? { ...rest, meta } : rest) as P
   }
 
   async function compile(
@@ -2357,7 +2355,7 @@ export function project(
   }
 
   /**
-   * Compile one page under `content/pages` from text that may be unsaved, with the project's compiler, components and
+   * Compile one discovered page from text that may be unsaved, with the project's compiler, components and
    * link resolution, and nothing else. Frontmatter, projection and component errors throw with their line.
    */
   async function draft(file: string, text: string) {

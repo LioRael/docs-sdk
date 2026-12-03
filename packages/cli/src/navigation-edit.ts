@@ -15,7 +15,7 @@ export interface NavigationEdit {
 }
 async function localNavigation(root: string, { file, pages }: NavigationEdit) {
   if (
-    !file.startsWith(pagesDirectory + "/") ||
+    !file.startsWith("content/") ||
     !/\/_?meta\.json$/.test(file) ||
     new Set(pages).size !== pages.length
   )
@@ -44,14 +44,22 @@ async function review(
   { source, snapshot, candidate, candidateRevision }: Awaited<ReturnType<typeof localNavigation>>,
 ) {
   const files = await navigationFiles(snapshot)
-  const folder = file.slice(0, file.lastIndexOf("/") + 1)
+  const target = files.find((input) => input.source === file)
+  if (!target)
+    throw new DocsError("DOCS_PAGE_INVALID", "Expected discoverable folder metadata.", {
+      source: file,
+    })
+  const folder = target.path.slice(0, target.path.lastIndexOf("/") + 1)
+  const inFolder = new Set(
+    files.filter((input) => input.path.startsWith(folder)).map((input) => input.source),
+  )
   const order = (inputs: typeof files) =>
     discoverPages(inputs, pagesDirectory)
-      .pages.filter((page) => page.file.startsWith(folder))
+      .pages.filter((page) => inFolder.has(page.file))
       .map((page) => page.file)
   const before = order(files)
   const after = order(
-    files.map((input) => (input.path === file ? { ...input, text: candidate } : input)),
+    files.map((input) => (input.source === file ? { ...input, text: candidate } : input)),
   )
   return {
     file,
