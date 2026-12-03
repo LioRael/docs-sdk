@@ -22,8 +22,9 @@ const historyGuard = `<script>(${revalidateProtectedHistory.toString()})(${hideP
 const safePath = (path: string) => path.startsWith("/") && !path.startsWith("//") && !/[\\\u0000-\u001f]|%(?:2f|5c)/i.test(path)
 
 function webRequest(request: IncomingMessage, response: ServerResponse, target: string, origin?: string) {
-  const hostname = request.socket.localAddress ?? "localhost"
-  const trustedOrigin = origin ?? `http://${hostname.includes(":") ? "[" + hostname + "]" : hostname}:${request.socket.localPort}`
+  const { localAddress: hostname = "localhost", localPort } = request.socket
+  const authority = hostname.includes(":") ? `[${hostname}]` : hostname
+  const trustedOrigin = origin ?? `http://${authority}${localPort === undefined ? "" : ":" + localPort}`
   const headers = new Headers()
   for (const [key, values] of Object.entries(request.headers)) for (const value of Array.isArray(values) ? values : values === undefined ? [] : [values])
     headers.append(key, value)
@@ -110,6 +111,7 @@ export async function openSiteRequestAccess(directory: string, published: Manife
     const readMethod = method === "GET" || method === "HEAD"
     if (!endpoint && (operation === "mcp" ? method !== "POST" : !readMethod))
       return send(null, 405, undefined, { allow: operation === "mcp" ? "POST" : "GET, HEAD" })
+    if (response.destroyed) return true
     const input = webRequest(request, response, url.pathname + url.search, stored.origin)
     if (endpoint) {
       const result = await access.handle?.(input)
