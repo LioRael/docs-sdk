@@ -21,7 +21,7 @@ function Root({ identity, fallback, children, scrollRoot, ...props }: ComponentP
   identity: Identity | string
   fallback?(state: Exclude<DocumentState, Exact>): ReactNode
   scrollRoot?: RefObject<HTMLElement | null>
-}) {
+}): ReactNode {
   const state = useDocument(identity)
   if (state.status !== "exact") return fallback?.(state) ?? null
   return createElement(Current, { value: state },
@@ -44,7 +44,7 @@ function Content({ section, loading, missing, onError, render }: {
   missing?: ReactNode
   onError?(error: unknown): ReactNode
   render?(markdown: string, document: PublishedDocument): ReactNode
-}) {
+}): ReactNode {
   const document = useCurrentDocument()
   const [result, setResult] = useState<ReadState>()
   useEffect(() => {

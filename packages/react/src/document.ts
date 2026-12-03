@@ -1,4 +1,4 @@
-import { createElement, type ComponentProps, type ReactNode } from "react"
+import { createElement, type ComponentProps, type ReactElement, type ReactNode } from "react"
 import type { Document as CompiledDocument, Identity } from "@docs-sdk-dev/core"
 import { resolveDocument, type DocsRuntime, type DocumentState } from "@docs-sdk-dev/web/runtime"
 import { DocumentContent } from "./content.js"
@@ -16,12 +16,12 @@ type ResolvedRootProps = Omit<RootProps, "children"> & {
   fallback?(state: Exclude<DocumentState, Exact>): ReactNode
 }
 
-function article({ trackOutline, children, ...props }: RootProps) {
+function article({ trackOutline, children, ...props }: RootProps): ReactElement {
   return createElement(Parts.Root, { ...props, ...(trackOutline && { "data-docs-page": "" as const }) },
     children, trackOutline && createElement(ScrollSpy))
 }
 
-function Root(props: RootProps | ResolvedRootProps) {
+function Root(props: RootProps | ResolvedRootProps): ReactNode {
   if (!("runtime" in props)) return article(props)
   const { runtime, identity, children, fallback, ...attributes } = props
   const state = resolveDocument(runtime, identity)
@@ -36,7 +36,7 @@ type ReaderContentProps = {
   render?(markdown: string, document: Exact["document"]): ReactNode
 }
 
-async function ReaderContent({ reader, section, missing, onError, render }: ReaderContentProps) {
+async function ReaderContent({ reader, section, missing, onError, render }: ReaderContentProps): Promise<ReactNode> {
   let markdown: string | undefined
   try { markdown = (await reader.read(section))?.markdown }
   catch (error) {
@@ -47,14 +47,14 @@ async function ReaderContent({ reader, section, missing, onError, render }: Read
   return render ? render(markdown, reader.document) : createElement("pre", null, markdown)
 }
 
-function Content(props: ComponentProps<typeof DocumentContent> | ReaderContentProps) {
+function Content(props: ComponentProps<typeof DocumentContent> | ReaderContentProps): ReactElement {
   return "reader" in props ? createElement(ReaderContent, props) : createElement(DocumentContent, props)
 }
 
 function Section({ id, children, ...props }: Omit<ComponentProps<typeof DocumentContent>, "section"> & {
   id: string
   children?: ReactNode | ((section: CompiledDocument["sections"][number]) => ReactNode)
-}) {
+}): ReactElement {
   return children === undefined
     ? createElement(DocumentContent, { ...props, section: id })
     : createElement(Parts.Section<CompiledDocument>, { document: props.document, id, children })
