@@ -1,0 +1,29 @@
+packages/web/src/anchor-navigation.ts
+  s_3431c88dbb6dee::t_3699c0ef9e52e0 119
+packages/web/src/scroll-spy.ts
+  s_3431c88dbb6dee::t_880d4dc608b870 18,90,104-107,190-211,218,241-253
+tests/outline-reading-feedback.spec.ts
+  s_3431c88dbb6dee::t_e911ec759b14a4 173-175
+packages/cli/docs/reference/api/react-document.md
+  s_3431c88dbb6dee::t_5e493020ca9ac7 31,34,40,76,80,91,94,96,98,105-107,113,115,121,316,319,325,361,365,376,379,381,383,390-392,398,400,406,602,605,611,647,651,662,665,667,669,676-678,684,686,692,890,893,899,935,939,950,953,955,957,964-966,972,974,980,1178,1181,1187,1223,1227,1238,1241,1243,1245,1252-1254,1260,1262,1268,1457-1463,1472,1475,1481,1517,1521,1532,1535,1537,1539,1546-1548,1554,1556,1562
+packages/cli/docs/reference/api/react-outline.md
+  s_3431c88dbb6dee::t_fa681fa20a5089 63
+packages/cli/docs/reference/api/solid-outline.md
+  s_3431c88dbb6dee::t_5b345bc3e9d56b 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef99a0b3304a0fc44c2b92ee9a9e9a4d95ebb3c8",
+  "prompts": {},
+  "sessions": {
+    "s_3431c88dbb6dee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2399d-b52b-7b51-8a98-fa1a4cb0cee2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
