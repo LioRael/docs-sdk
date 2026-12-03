@@ -19,7 +19,7 @@ export function projectContent(content: { schemaVersion: 1; blocks: readonly Lit
   return { ...result, losses: [...result.losses, ...losses, ...(content.losses ?? content.blocks.flatMap(blockLosses))] }
 }
 
-export { content, createContent, defineContentType, type ContentType } from "./content-registry.js"
+export { content, createContent, defineContentType, type ContentOutlineContribution, type ContentType } from "./content-registry.js"
 
 type ProjectionTarget = "markdown" | "html" | "search"
 type ResolvedContent = Parameters<typeof projectContent>[0]

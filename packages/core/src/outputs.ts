@@ -1,4 +1,4 @@
-import { semanticOutline } from "@docs-sdk-dev/reader"
+import { semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "./reader.js"
@@ -35,6 +35,34 @@ function publishedHeadings(section: Section, projectMarkdown: (markdown: string)
     headingRanges: headingRanges(markdown, { title: section.title, headings, headingIndexes },
       projection?.text === markdown ? () => projection.positions : locate) }
 }
+function publishedOutline(section: Section, projectMarkdown: (text: string) => string) {
+  if (!section.artifacts.some(artifact => artifact.outline?.length)) return undefined
+  const outline: OutlineContribution[] = []
+  const outlineRanges: [string, readonly [number, number]][] = []
+  let priorHeadings = 0
+  const source = sectionMarkdown(section)
+  let offset = source.length - section.artifacts.reduce((length, artifact) => length + artifact.markdown.length + 2, 0) + 1
+  const projected = section.artifacts.some(artifact => artifact.outlineRanges?.length) ? projectMarkdown(source) : source
+  for (const artifact of section.artifacts) {
+    for (const item of artifact.outline ?? []) outline.push(item.position
+      ? { ...item, position: { ...item.position, index: priorHeadings + item.position.index } } : item)
+    for (const [anchor, [from, through]] of artifact.outlineRanges ?? []) {
+      const start = offset + from
+      const end = offset + through
+      if (source === projected) outlineRanges.push([anchor, [start, end]])
+      else {
+        const before = projectMarkdown(source.slice(0, start))
+        const after = projectMarkdown(source.slice(0, end))
+        if (!after.startsWith(before) || !projected.startsWith(after))
+          throw new DocsError("DOCS_OUTLINE_INVALID", "The publication transform changes an outline block boundary.", { section: section.id, field: anchor })
+        outlineRanges.push([anchor, [before.length, after.length]])
+      }
+    }
+    priorHeadings += artifact.headings?.length ?? 0
+    offset += artifact.markdown.length + 2
+  }
+  return { outline, ...(outlineRanges.length && { outlineRanges: Object.fromEntries(outlineRanges) }) }
+}
 /** Retain parses for only the last successful manifest. Anchors and section titles are remapped on every build. */
 export function createManifestBuilder() {
   let previous = new Map<string, ReturnType<typeof headingPositions>>()
@@ -64,7 +92,7 @@ function assembleManifest(documents: Document[], buildRevision: string, projectM
       sections: document.sections.map(section => ({
         id: section.id, title: section.title, markdown: `${base}sections/${section.id}.md`,
         provenance: section.artifacts.flatMap(artifact => artifact.provenance),
-        ...(section.artifacts.some(artifact => artifact.outline?.length) && { outline: section.artifacts.flatMap(artifact => artifact.outline ?? []) }),
+        ...publishedOutline(section, projectMarkdown),
         ...publishedHeadings(section, projectMarkdown, locate),
       })),
       ...(() => {

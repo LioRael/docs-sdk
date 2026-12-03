@@ -517,7 +517,7 @@ export function createCompiler(read: ReadSource,
     const { losses: _losses, ...output } = rendered
     const exact = receipts.flatMap(({ derivedFrom, dependencyContext }) => derivedFrom && dependencyContext ? [[derivedFrom, dependencyContext] as const] : [])
     return {
-      ...output, ...("outline" in content && content.outline && { outline: content.outline }), ...(widget && { html: output.html + widgetHtml(widget) }),
+      ...output, ...("outline" in content && content.outline && { outline: [...content.outline, ...output.outline ?? []] }), ...(widget && { html: output.html + widgetHtml(widget) }),
       ...(values.reads.length && {valueReads:values.reads}),
       example: "example" in content ? content.example : undefined, ...(losses.length ? { losses } : {}),
       ...(derivedFrom.length && { derivedFrom }), ...(externalReferences.length && { externalReferences }),

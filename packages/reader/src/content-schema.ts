@@ -45,11 +45,12 @@ export function isMediaBlock(value: unknown): value is MediaBlock {
     && validMediaLink(value) && (value.transcript === undefined || record(value.transcript) && validMediaLink(value.transcript))
 }
 
-export type LiteralBlock = MediaBlock | { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock
+export type LiteralBlock = (MediaBlock | { type: "markdown"; value: string; losses?: ProjectionLoss[] } | StructuredBlock)
+  & { outline?: import("./outline.js").ProjectedOutline }
 type StructuredBlock = (
   | ParagraphBlock
   | ListBlock
-  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[]; outline?: Omit<import("./outline.js").OutlineContribution, "anchor"> }
+  | { type: "heading"; depth: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "codeBlock"; value: string; language?: string; meta?: string }
   | { type: "blockquote"; blocks: StructuredBlock[] }
   | { type: "table"; align: TableAlignment[]; rows: Inline[][][] }) & { losses?: ProjectionLoss[] }

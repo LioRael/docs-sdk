@@ -184,8 +184,13 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   assert.deepEqual(release.manifest.extensions?.map(e => e.id), ["field-notes", "lab"])
   for (const id of ["native", "mdx", "typescript", "from-template"]) {
     const page = await release.reader.read({ scope: "guide", id }, "body")
-    const outline = release.manifest.documents.find(doc => doc.identity.id === id)!.sections.flatMap(section => section.outline ?? [])
-    assert.deepEqual(outline, [{ anchor: "results", text: "Field: Results", kind: "field/note" }])
+    const identity = { scope: "guide", id }
+    const outline = release.reader.outline(identity)!
+    assert.deepEqual(outline.map(({ anchor, kind, parent }) => [anchor, kind, parent]), [
+      ["results", "field/note", undefined], ["measurement", "field/measurement", "results"], ["verification", "verification", "measurement"],
+    ], id)
+    assert.equal((await release.reader.read(identity, "body", "measurement"))?.markdown, "Amber\n")
+    assert.equal((await release.reader.read(identity, "body", "verification"))?.markdown, "Verified in the field.\n")
     if (id === "from-template") assert.match(page!.markdown, /source-owned measurement record/)
     assert.match(page!.markdown, /## Results/)
     assert.match(page!.markdown, /Amber/)
@@ -198,6 +203,8 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     assert.match(html.toString(), /data-field-value="Amber"/)
     assert.match(html.toString(), /data-field-observed="verified"/)
     assert.match(html.toString(), /<strong>Confirmed<\/strong>/)
+    assert.match(html.toString(), /<p id="measurement">Amber<\/p>/)
+    assert.match(html.toString(), /href="#verification"/)
   }
   const reader = await openDocs({ revision: inventoryRevision, host: { readBytes, sha256: digest } })
   const runtime = createDocsRuntime({ reader, registry, search: async query => {
