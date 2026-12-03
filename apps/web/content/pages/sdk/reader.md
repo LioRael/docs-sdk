@@ -7,7 +7,7 @@ description: "Open documentation with a byte reader, select an edition, and retr
 
 Use `openDocs` from `@docs-sdk-dev/reader` to open a publication. For earlier Reader entry points, see [package compatibility](/reference/compatibility/). The host supplies file access and SHA-256. In Node, use a publication directory and the inventory revision recorded at build or deployment time.
 
-```ts
+```ts twoslash
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -35,7 +35,7 @@ A browser host can fetch the bytes and supply Web Crypto for hashing. Pin the in
 
 The following script runs against this manual's publication. Save it as `inspect.mts` in a project with the standalone Reader and a TypeScript runner. Pass the published directory and the inventory revision returned by its build. Both reads then describe the same release.
 
-```ts
+```ts twoslash
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"

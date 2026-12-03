@@ -7,7 +7,7 @@ description: "Find the project settings that affect discovery, navigation, publi
 
 A project containing only `content/pages` can build without a configuration file. Add `docs.config.ts` at the project root for the first setting that differs from the default. Use `defineConfig` from `@docs-sdk-dev/site/config` to check settings in your editor.
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
@@ -86,7 +86,7 @@ By default the producer discovers project inputs. If an unrelated application in
 
 The following config factory reads the origin captured by the build. Set it in the deployment environment before validation. A changed captured input requires a new snapshot.
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig(({ environment }) => ({

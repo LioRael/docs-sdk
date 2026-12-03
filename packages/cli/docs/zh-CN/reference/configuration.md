@@ -2,7 +2,7 @@
 
 只有 `content/pages` 的项目无需配置文件即可构建。需要修改默认设置时，在项目根目录添加 `docs.config.ts`。使用 `@docs-sdk-dev/site/config` 的 `defineConfig`，编辑器就能检查配置。
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
@@ -81,7 +81,7 @@ const section = "body" satisfies SectionId<typeof document>
 
 下面的配置工厂从构建捕获的输入读取公开源站。验证前在部署环境中设置它。已捕获输入变化后，需要创建新快照。
 
-```ts
+```ts twoslash
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig(({ environment }) => ({

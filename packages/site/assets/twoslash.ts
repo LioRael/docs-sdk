@@ -1,7 +1,7 @@
 /**
  * Show the type of a code identifier from twoslashTheme while a reader points at it. The type travels in the
  * identifier's `data-docs-type` attribute, so the tooltip needs no request; it ignores the pointer and closes on
- * Escape, scrolling or leaving the identifier.
+ * Escape, scrolling or leaving the identifier. Moving the pointer again after a scroll shows it again.
  */
 export function mount(signal: AbortSignal) {
   const tooltip = document.createElement("div")
@@ -42,7 +42,7 @@ export function mount(signal: AbortSignal) {
   }
 
   document.addEventListener(
-    "pointerover",
+    "pointermove",
     (event) => {
       const element =
         event.target instanceof Element
