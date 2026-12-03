@@ -471,18 +471,18 @@ try {
       `,
       )
       const pageFile = join(project, framework === "react" ? "page.mjs" : "lib/docs-page.js")
-      await writeFile(
-        pageFile,
-        'import { theme } from "' +
-          (framework === "react" ? "." : "..") +
-          '/theme.mjs"\n' +
-          (await readFile(pageFile, "utf8")).replace(
-            framework === "react" ? "page, siteTitle:" : "<DocsPage page={page}",
-            framework === "react"
-              ? "page, theme, siteTitle:"
-              : "<DocsPage page={page} theme={theme}",
-          ),
+      const pageSource = await readFile(pageFile, "utf8")
+      const themed =
+        framework === "react"
+          ? pageSource.replace(/(createElement\(DocsPage, \{\s*page,)/, "$1 theme,")
+          : pageSource.replace("page={page}", "page={page} theme={theme}")
+      assert.notEqual(
+        themed,
+        pageSource,
+        "The fixture installs its renderer on the starter's document component.",
       )
+      const themeImport = framework === "react" ? "./theme.mjs" : "../theme.mjs"
+      await writeFile(pageFile, `import { theme } from "${themeImport}"\n` + themed)
       const htmlFile = join(project, framework === "react" ? "server.mjs" : "app/layout.js")
       await writeFile(
         htmlFile,
