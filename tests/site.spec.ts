@@ -627,6 +627,50 @@ test("a code block's Copy button copies its code and says so", async ({ page, br
   expect(await readClipboard()).toBe(await block.locator("code").textContent())
 })
 
+test("Copy page copies the page's Markdown, and assistant links ask about its absolute Markdown URL", async ({
+  page,
+  browserName,
+}) => {
+  const readClipboard = await clipboardReader(page, browserName)
+  await openSite(page, "", "/guide/getting-started/")
+  const actions = page.locator("[data-docs-page-actions]")
+  // The button's name changes from "Copy page" to "Copied", so hold it by its place, not its name.
+  const copy = actions.locator("button")
+  await expect(copy).toHaveAccessibleName("Copy page")
+  await copy.click()
+  await expect(copy).toHaveText("Copied")
+  const markdown = await readFile(
+    resolve(".docs-sdk/playground-tests/dist/site/content/guide/getting-started/index.md"),
+    "utf8",
+  )
+  expect(await readClipboard()).toBe(markdown)
+  const assistant = (name: string) => actions.getByRole("link", { name })
+  const prompt =
+    "Read https://docs-sdk.dev/content/guide/getting-started/index.md so I can ask questions about it."
+  await expect(assistant("Open in ChatGPT")).toHaveAttribute(
+    "href",
+    "https://chatgpt.com/?hints=search&q=" + encodeURIComponent(prompt),
+  )
+  await expect(assistant("Open in Claude")).toHaveAttribute(
+    "href",
+    "https://claude.ai/new?q=" + encodeURIComponent(prompt),
+  )
+  await expect(assistant("Open in Claude")).toHaveAttribute("target", "_blank")
+})
+
+test("without scripts, a page keeps its assistant links and hides Copy page, which needs one", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await openSite(page, "", "/guide/getting-started/")
+  await expect(page.locator("[data-docs-page-actions] [data-docs-copy-page]")).toBeHidden()
+  await expect(
+    page.locator("[data-docs-page-actions]").getByRole("link", { name: "Open in ChatGPT" }),
+  ).toBeVisible()
+  await context.close()
+})
+
 test("on a phone, a wide table scrolls in its own named, focusable box instead of widening the page", async ({
   page,
 }) => {

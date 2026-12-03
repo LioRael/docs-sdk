@@ -101,6 +101,10 @@
       "types": "./dist/copy.d.ts",
       "default": "./dist/copy.js"
     },
+    "./page-actions": {
+      "types": "./dist/page-actions.d.ts",
+      "default": "./dist/page-actions.js"
+    },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
     "./context-bridge": {
       "types": "./dist/context-bridge.d.ts",

@@ -1141,3 +1141,36 @@ tr:last-child td {
   max-block-size: 24rem;
   margin-block: 0.5rem 0;
 }
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 2rem;
+}
+.page-action {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: var(--docs-shape-divider-width, 1px) solid var(--line);
+  border-radius: var(--docs-shape-panel-radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--docs-typography-small-size);
+  cursor: pointer;
+}
+.page-action[hidden] {
+  display: none;
+}
+.page-action:hover {
+  color: var(--fg);
+  text-decoration: none;
+}
+.page-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.page-action[data-copy-status="copied"] {
+  color: var(--fg);
+}

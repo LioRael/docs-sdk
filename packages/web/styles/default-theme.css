@@ -459,6 +459,9 @@ body {
   color: var(--muted);
   text-wrap: pretty;
 }
+.article-lead:has(+ .page-actions) {
+  margin-block-end: 16px;
+}
 main h2 {
   margin-block: 56px 16px;
   color: var(--fg);

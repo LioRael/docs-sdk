@@ -24,6 +24,10 @@ docs context --package @docs-sdk-dev/cli --export installation --from .
 
 The package must declare that export. Earlier releases without a declaration still have their installed files.
 
+## Bring a page to an assistant
+
+Every public page has page actions under its title. **Copy page** copies the page's published Markdown. **Open in ChatGPT** and **Open in Claude** start a conversation that asks the assistant to read that Markdown. The assistant fetches it from the site's address, so these two need an absolute `site.url`. Pages behind [access control](/site/access/) offer no actions, so their address never reaches an assistant. Choose the actions with `site.pageActions`, such as `["copy"]`, or turn them off with `false`. Native hosts get the same actions from `pageActions` in `@docs-sdk-dev/web/page-actions`.
+
 ## Connect an agent client
 
 Configure an MCP client to launch the installed `docs` executable with `mcp --root /absolute/path/to/project`. Its default tools provide Context and Check. Check can evaluate trusted local project code. Read the [CLI reference](/reference/cli/) for the available modes. A deployed publication can also be served with `docs mcp --remote <site-url>` when that version supports remote reads.
