@@ -251,10 +251,6 @@ export async function loadConfig(
       Object.create(null) as Record<string, NonNullable<DocsConfig["preferences"]>[string]>,
       config.preferences,
     )
-    const contextDimensions = Object.create(null) as Record<
-      string,
-      NonNullable<DimensionDefinitions[string]>
-    >
     for (const { value, file } of contextParts)
       for (const [component, grant] of Object.entries(value.grants)) {
         if (Object.hasOwn(grants, component))
@@ -273,30 +269,9 @@ export async function loadConfig(
           })
         preferences[id] = preference
       }
-      for (const [id, dimension] of Object.entries(value.dimensions)) {
-        if (
-          Object.hasOwn(contextDimensions, id) ||
-          (config.dimensions && Object.hasOwn(config.dimensions, id))
-        )
-          throw new DocsError("DOCS_CONTEXT_INVALID", "Declare this document dimension once.", {
-            source: file,
-            field: id,
-          })
-        contextDimensions[id] = { ...dimension, kind: "edition" }
-      }
     }
-    if (Object.keys(contextDimensions).length && Array.isArray(config.dimensions))
-      throw new DocsError(
-        "DOCS_CONTEXT_INVALID",
-        "Use named dimension definitions when a context declares edition keys.",
-        { source },
-      )
-    const dimensions = Object.keys(contextDimensions).length
-      ? { ...contextDimensions, ...config.dimensions }
-      : config.dimensions
     config = {
       ...config,
-      dimensions,
       preferences,
       site: {
         ...config.site,

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { discoverProjectResources } from "@docs-sdk-dev/core/resources"
 import { createRegistry, defineExtension, selectExtension } from "@docs-sdk-dev/core/extensions"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
+import { buildSite } from "../packages/site/src/build.ts"
+import { serveSite } from "../packages/site/src/site-server.ts"
 
 test("project resource discovery classifies exact suffixes and preserves the selected project boundary", () => {
   const files = [
@@ -174,4 +176,48 @@ test("colocated resources, trusted activation and imported declarations share th
     code: "DOCS_RESOURCE_INVALID",
     location: { source: "content/extra/mislabeled.extension.ts" },
   })
+})
+
+test("an activated extension uses the host's publication and request access policy", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/extension-access-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await mkdir(join(root, "content", "extensions"), { recursive: true })
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
+    import { defineAccess } from "@docs-sdk-dev/core/access"
+    export default { access: defineAccess({
+      context: request => request.headers.has("x-docs-member"),
+      policies: { member: allowed => allowed },
+    }) }
+  `,
+  )
+  await writeFile(
+    join(root, "content", "extensions", "member.extension.ts"),
+    `
+    import { defineExtension } from "@docs-sdk-dev/core/extensions"
+    export default defineExtension({
+      id: "acme/member", version: "1.0.0",
+      views: [{ id: "member", title: "Member guide", access: "member",
+        content: [{ markdown: "Extension member-only proof." }] }],
+    })
+  `,
+  )
+  await assert.rejects(buildSite(root), { code: "DOCS_ACCESS_DELIVERY" })
+  await buildSite(root, { ssr: true })
+  await assert.doesNotMatch(
+    await readFile(join(root, "dist/site/manifest.json"), "utf8"),
+    /views\/member|Member guide/,
+  )
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(server.close)
+  const url = new URL("/views/member/", server.url)
+  const anonymous = await fetch(url)
+  assert.equal(anonymous.status, 404)
+  assert.doesNotMatch(await anonymous.text(), /Extension member-only proof/)
+  const member = await fetch(url, { headers: { "x-docs-member": "test" } })
+  assert.equal(member.status, 200)
+  assert.match(await member.text(), /Extension member-only proof/)
 })

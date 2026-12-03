@@ -173,7 +173,10 @@ export function componentRegistry(
             path.startsWith("/") ||
             path.split("/").includes("..")))
     )
-      invalid(index, `${name}.web needs a project module or an installed public package export.`)
+      invalid(
+        index,
+        `${name}.web needs a project-relative module or an installed public package export.`,
+      )
     if (
       definition.activation !== undefined &&
       (!definition.web ||

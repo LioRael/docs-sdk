@@ -6,12 +6,12 @@ description: "Package navigation changes, content types and other reusable behav
 
 ## Enable an installed extension
 
-Install a trusted package with your package manager. Add one activation file under `content/`, such as `content/extensions/github.extension.ts`.
+Install a trusted package with your package manager. Add one activation file under `content/`, such as `content/extensions/api.extension.ts`.
 
 ```ts
-import { githubDocs } from "@example/docs-github"
+import { sdkReference } from "@docs-sdk-dev/typescript"
 
-export default githubDocs({ repository: "org/repo" })
+export default sdkReference({ modules: ["@docs-sdk-dev/core/authoring"] })
 ```
 
 Build the project. Check the generated page in the browser and in its Markdown edition. To disable the extension, remove the activation file and rebuild. Remove the npm dependency separately if no other resource imports it. Commit the package-manager lockfile when upgrading.
