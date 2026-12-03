@@ -72,6 +72,20 @@ export default defineTheme({ extends: imageZoomTheme() })
 
 Readers open an image with a click, Enter or Space, and close it with Escape, a click or the close button. Focus then returns to the image. Its alternative text names the control and the dialog, so write alternative text for every image. An image inside a link keeps its link instead. Without JavaScript, images stay as they are.
 
+## Show verified examples
+
+When `docs verify-examples` has recorded checks for your examples, `verifiedExamplesTheme` shows a badge after each example that passed. The badge names the checks and the exact software versions they ran with:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { verifiedExamplesTheme } from "@docs-sdk-dev/solid/verified-examples"
+import "@docs-sdk-dev/solid/verified-examples.css"
+
+export default defineTheme({ extends: verifiedExamplesTheme() })
+```
+
+An example with several variants, such as one per framework, passes only when every variant does. By default readers see only passed examples. Set `show: ["passed", "failed", "stale"]` to also flag failed checks and checks made before the example or its environment changed. Readers then never take an outdated check for a current one. The badge reads the recorded facts, so it disappears when a change makes the record stale.
+
 ## Combine plugins
 
 Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:

@@ -78,6 +78,19 @@ export interface ResourcePreview {
 }
 /** Requested producer checks. A declaration carries no verifier result. */
 export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "render", boolean>>>
+/**
+ * What a verifier recorded for one context variant of an example: its overall status, each check's outcome and the
+ * exact software versions it ran with. A Site passes these to a theme that shows them.
+ */
+export interface ExampleVerificationSummary {
+  readonly context: Readonly<Record<string, string>>
+  readonly status: "passed" | "failed" | "stale" | "unverified"
+  readonly checks: readonly {
+    readonly kind: string
+    readonly status: "passed" | "failed" | "skipped"
+  }[]
+  readonly software?: Readonly<Record<string, string>>
+}
 export interface ExampleModule {
   preload?: import("./source-reference.js").IslandPreload
   verify?: ExampleVerification

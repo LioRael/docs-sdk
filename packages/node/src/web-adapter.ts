@@ -64,6 +64,10 @@ export type SiteRender = (
     search?: Record<string, string>
     editUrl?: string
     githubUrl?: string
+    /** Recorded example verification by example ID, for the examples on this page. */
+    exampleVerifications?: Readonly<
+      Record<string, readonly import("@docs-sdk-dev/core").ExampleVerificationSummary[]>
+    >
     image?: string
     metadata?: ResolvedMetadata
     sidebar?: "all" | "section" | "window" | "auto"
