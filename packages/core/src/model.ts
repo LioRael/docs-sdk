@@ -65,7 +65,7 @@ export type ExampleVerification = Readonly<Partial<Record<"types" | "build" | "r
 export interface ExampleModule { preload?: import("./source-reference.js").IslandPreload; verify?: ExampleVerification; files?: readonly string[]; resource?: ResourcePreview; id: string; source: string; export?: string; framework?: "react" | "vue" | "svelte"; context?: Context; controls?: ExampleControls }
 export interface ExampleVariant extends ExampleModule { context: Context; markdown: string; fallbackBlocks?: readonly import("./content-schema.js").LiteralBlock[]; fallbackHtml?: string }
 export interface ContentScope { values: Record<string,string>; locked?: readonly string[] }
-export interface ExampleAsset extends ExampleModule { groupFallbackHtml?: string; contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
+export interface ExampleAsset extends ExampleModule { offset?: number; groupFallbackHtml?: string; contextScope?: ContentScope; projectionContext?: Record<string,string>; variants?: readonly ExampleVariant[] }
 export interface Fragment {
   access?: AccessRule
   /** A registered example placement authored in a template. */
@@ -195,7 +195,7 @@ export interface Artifact {
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
   embeddedExamples?: NonNullable<Fragment["example"]>[]
   islands?: { name: string; module: string; export?: string; framework?: "react" | "vue" | "svelte";
-    activation?: import("./components.js").IslandActivation; preload?: import("./source-reference.js").IslandPreload }[]
+    offset?: number; activation?: import("./components.js").IslandActivation; preload?: import("./source-reference.js").IslandPreload }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {

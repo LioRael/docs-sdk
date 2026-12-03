@@ -1227,11 +1227,12 @@ export function compileMarkdown(text: string, source: string, section?: string, 
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx || preparedTree !== undefined, origins })
   const islands = new Map<string, Omit<NonNullable<Artifact["islands"]>[number], "name">>()
   const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
-  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; children?: unknown }) => {
-    if (node.example) embeddedExamples.push(node.example)
-    if (node.type === "docsComponent" && node.island) {
+  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; position?: Node["position"]; children?: unknown }) => {
+    const offset = node.position?.start.offset
+    if (node.example) embeddedExamples.push({ ...node.example, ...(offset !== undefined && { offset }) })
+    if (node.type === "docsComponent" && node.island && !islands.has(node.name!)) {
       const { web, framework, activation, preload } = components!.get(node.name!)!
-      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }), ...(activation && { activation }), ...(preload && { preload }) })
+      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }), ...(offset !== undefined && { offset }), ...(activation && { activation }), ...(preload && { preload }) })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
