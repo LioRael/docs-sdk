@@ -179,8 +179,8 @@ try {
     export const install = (load, resources) => createIslandLoader(adapter, load, { resources })
   `,
   )
-  const [packedExtension] = JSON.parse(
-    run("npm", ["pack", "--json", "--pack-destination", scratch], extension),
+  const [packedExtension] = Object.values<{ filename: string }>(
+    JSON.parse(run("npm", ["pack", "--json", "--pack-destination", scratch], extension)),
   )
   for (const framework of ["react", "next"] as const) {
     const project = join(scratch, framework)
@@ -207,7 +207,7 @@ try {
         "--no-audit",
         "--no-fund",
         ...packages.map((name) => tarballs.get(name)!),
-        join(scratch, packedExtension.filename),
+        join(scratch, packedExtension!.filename),
         "react@19.3.1",
         "react-dom@19.3.1",
         "@types/react@19.3.3",
