@@ -401,8 +401,8 @@ test("Next ships only selected profile scripts, styles and source with the trace
     const path = new URL(event.url()).pathname
     if (path.startsWith("/resource-assets/")) loaded.add(path)
   })
-  const response = await page.goto(origin + "/guide/profile-variants")
-  expect(await response!.text()).not.toMatch(/<link[^>]*rel="modulepreload"[^>]*\/resource-assets\//)
+  const navigation = await page.goto(origin + "/guide/profile-variants")
+  expect(await navigation!.text()).not.toMatch(/<link[^>]*rel="modulepreload"[^>]*\/resource-assets\//)
   const activate = page.getByRole("button", { name: "Run example", exact: true })
   await expect(page.getByText("Activate the plain profile to see the example.")).toBeVisible()
   await expect(activate).toBeVisible()
