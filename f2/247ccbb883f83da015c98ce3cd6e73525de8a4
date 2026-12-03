@@ -1,0 +1,19 @@
+tests/editions.test.ts
+  s_fabd2d71682cd2::t_891e49c0a15811 87-92,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f2247ccbb883f83da015c98ce3cd6e73525de8a4",
+  "prompts": {},
+  "sessions": {
+    "s_fabd2d71682cd2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cd6-b50d-7a70-a461-3c5768fef198",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
