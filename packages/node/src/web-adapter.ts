@@ -10,7 +10,7 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
-export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string }
+export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
 export interface SiteAuthPresentation {
   login?: string
   logout?: string
@@ -46,6 +46,7 @@ export interface SiteSsrInput {
 
 export interface WebBuild {
   render: SiteRender
+  staticNativeHeadings?(html: string): NonNullable<SearchRecord["subheadings"]>
   assets: SiteAssets
   prepareSsrBundle(directory: string): Promise<string>
   prepareSsr(directory: string, input: SiteSsrInput): Promise<void>

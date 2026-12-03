@@ -75,3 +75,17 @@ test("typed and JSON metadata share folder order, conflict diagnostics and local
   await writeFile(join(root, nested), 'throw Error("executed"); export default {}')
   await assert.rejects(previewNavigation(root,request), /Expected a default metadata declaration/)
 })
+
+test("navigation reviews typed source without executing page code", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-typed-navigation-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const folder = "content/pages/guide"
+  const file = folder + "/_meta.json"
+  await mkdir(join(root, folder), { recursive: true })
+  await writeFile(join(root, file), '{"pages":["alpha","beta"]}')
+  await writeFile(join(root, folder, "alpha.md"), "# Alpha")
+  await writeFile(join(root, folder, "beta.tsx"), 'throw Error("Native page code ran"); export const meta = { title: "Beta" }; export default () => <main />')
+  const preview = await previewNavigation(root, { file, pages: ["beta", "alpha"] })
+  assert.deepEqual(preview.before, [folder + "/alpha.md", folder + "/beta.tsx"])
+  assert.deepEqual(preview.after, [folder + "/beta.tsx", folder + "/alpha.md"])
+})

@@ -1,6 +1,18 @@
 # Write a page
 
-Create `content/pages/guide/recovery.md`. The folder supplies the scope, the filename supplies the document ID, and the first heading names the page. Run `docs dev` and open `/guide/recovery/`.
+Put a file in your documentation content folder. For example, `content/pages/guide/recovery.md` becomes `/guide/recovery/`. Run `docs dev` to preview a Docs Site.
+
+| Format | Use it for |
+| --- | --- |
+| `.md` | Prose, code samples, links and images |
+| `.mdx` | Prose with supported content components, such as callouts, tabs and steps |
+| `.doc.json` | Structured content written by an editor, integration or generator |
+| `.ts` | Type-safe semantic content built from data or shared fragments |
+| `.tsx` | A native component page, a semantic module, or both |
+
+Use `pageDiscovery` in a configured project to include, exclude or map project-relative paths. Keep helpers inside an underscore-prefixed folder such as `content/pages/_components/`. Give each document and edition one owning source file. If two authored files resolve to the same route, fix the collision in the source tree.
+
+## Write prose
 
 ```markdown
 # Restore a backup
@@ -12,20 +24,110 @@ Download the archive for the release you want to restore.
 Compare its SHA-256 digest with the checksum in the release notes.
 ```
 
-The second heading gives readers a shareable anchor. Link to it as `/guide/recovery/#check-the-archive`. Add a `description` in frontmatter when the first sentence alone would be a poor search result.
+The second heading links to `/guide/recovery/#check-the-archive`. Add a `description` in frontmatter to supply a search summary. Use a supported MDX block when readers need a callout or a set of steps. Keep shared assets in `public/` and link to them with site-root paths such as `/images/restore.png`.
 
-## Include a warning
+## Build a semantic page in TypeScript
 
-Rename the file to `.mdx` when it needs a built-in content component. Docs SDK can project a callout to both the web and a plain Markdown warning. A reader using the CLI gets the instruction too.
+Save this as `content/pages/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.
 
-```mdx
-<Callout type="warn" title="Before restoring">
+```ts
+import { content } from "@docs-sdk-dev/core/content"
 
-Save a copy of the current archive.
+export const meta = {
+  title: "Install the CLI",
+  description: "Create and build your first documentation site.",
+}
 
-</Callout>
+export default content.group([
+  content.heading("Create a project"),
+  content.code("npm create docs-sdk@latest", "sh"),
+  content.paragraph("Run the generated project's development command."),
+])
 ```
 
-Keep images and downloads in `public/`. For `public/images/restore.png`, write `![The restore dialog with an archive selected](/images/restore.png)`. Write site paths from the root even when deploying under a prefix.
+A single block, an array of blocks or a group can be the default export. Use ordinary TypeScript to build blocks from typed records or import a shared fragment. Import a scoped `content` builder if your project has [registered content types](../framework/extensions.md). Its schema, projection and renderer are shared with other authoring formats. Declare stable block IDs when a reference must survive text edits. The same semantic file works in Solid, React and Next.js.
 
-Use the [content syntax reference](../reference/syntax.md) for structured documents and custom components. Run `docs validate` after moving pages or renaming headings.
+## Render a native page
+
+Save a default component in a `.tsx` file. This Solid example inherits the default Docs Site shell. Set `interactive` when a Solid view needs hydration. A static view renders on the server and its component does not enter the browser's page-module bundle.
+
+```tsx
+import { createSignal } from "solid-js"
+
+export const meta = { title: "Retry playground" }
+export const interactive = true
+export const projection = {
+  markdown: "Try changing the retry limit in the web playground.",
+}
+
+export default function RetryPlayground() {
+  const [limit, setLimit] = createSignal(3)
+  return (
+    <button type="button" onClick={() => setLimit(limit() + 1)}>
+      Retry limit: {limit()}
+    </button>
+  )
+}
+```
+
+Export `layout = "full"` for the theme's full-width page or `layout = false` for your own page shell. A named `Layout` export can compose the host's existing layout regions. In a React host, write the view in React. With Next.js App Router, keep the page as a Server Component where possible and put interactive UI in a separate `"use client"` component. See [web hosts](../framework/hosts.md) for the host setup and request boundaries.
+
+## Combine a view with semantic content
+
+Export `body` for the canonical content and render it through the host's `Content` component. The compiled body supplies the same heading anchors and projections to the reader, search and Agent tools. Keep section order and anchor visibility consistent in the view.
+
+```tsx
+import { content } from "@docs-sdk-dev/core/content"
+import { Content } from "@docs-sdk-dev/solid"
+
+export const meta = { title: "Retry a request" }
+export const body = content.group([
+  content.heading("Set the limit"),
+  content.paragraph("Start with three retries and increase the delay after each failure."),
+])
+
+function RetryExample() {
+  return <aside>Try a request with your project's retry settings.</aside>
+}
+
+export default function RetryGuide() {
+  return (
+    <div>
+      <Content content={body} />
+      <RetryExample />
+    </div>
+  )
+}
+```
+
+In React and Next.js, the view receives the compiled body as its `children`. Type the props with `NativePageProps` from `@docs-sdk-dev/react`. The `document` prop supplies the public title, route and identity. Use the host's `Content` renderer for additional semantic fragments. Pass a scoped registry's `projections` when a detached fragment uses registered content types.
+
+```tsx
+/** @jsxImportSource react */
+import type { NativePageProps } from "@docs-sdk-dev/react"
+
+export default function RetryGuide({ children }: NativePageProps) {
+  return <div className="retry-guide">{children}</div>
+}
+```
+
+## Give an existing page a custom view
+
+Attach a view to an existing source in `docs.config.ts`. The source keeps its route, title, editions and semantic body. The view renders the original body using `<Content />` in Solid or `children` in React.
+
+```ts
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  views: [{
+    file: "content/pages/guide/recovery.md",
+    view: { module: "site/recovery-view.tsx", layout: "full" },
+  }],
+})
+```
+
+For a wholly native view, use `projection.markdown` to give readers a portable description. Use `body` for facts or instructions that should appear consistently across outputs. Published projections describe the authored content. The browser may show additional state as the reader interacts with the view. When a static Solid page has no portable content, Site search can index visible headings with explicit, unique IDs from its rendered HTML. These results are marked as Web observations. Portable Markdown still needs an authored projection.
+
+For access-controlled content, keep a semantic `body` or portable projection. The standalone Solid Site renders that authorized projection for protected routes. Next.js can also render a protected Server Component through its [request-scoped loader](../framework/hosts.md#reuse-a-host-session).
+
+Run `docs check` and `docs build` after editing. Open the page and test its links and interactive controls, then compare the result with `docs read` or `docs context`. TypeScript authoring executes trusted project code during the build. Keep secrets and server-only imports outside browser-bound components. Reader and Agent lookups can use published data without loading the project source.

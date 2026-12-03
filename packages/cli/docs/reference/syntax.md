@@ -28,3 +28,7 @@ Name a structured page `*.doc.json`. Stable block IDs allow an editor to review 
 ```
 
 Choose JSON when an editor, generator or integration needs to address individual blocks. An author writing the same sentence by hand can use a Markdown file. For referring to a document or semantic fact across outputs, see [document identity](../sdk/identity.md).
+
+## TypeScript and TSX
+
+Use the framework-independent Content API from `@docs-sdk-dev/core/content` to build headings, paragraphs, code blocks, references and registered content types. A content module can default-export semantic content. A native TSX page can also export a semantic `body` or a Markdown projection. See [Write a page](../site/authoring.md) for file discovery, layouts and examples.

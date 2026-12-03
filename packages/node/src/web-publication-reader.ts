@@ -27,6 +27,7 @@ export interface PrivateWebPublication {
   documents: Document[]
   resources: Record<string, WebResourceAsset>
   presentation: AccessPresentation
+  nativeInputs?: Record<string, string>
 }
 
 export type AccessPresentation = { searchCode?: "include" | "exclude"; outline?: Manifest["outlineView"]; context?: PublishedContext;

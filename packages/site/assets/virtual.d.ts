@@ -22,6 +22,35 @@ declare module "virtual:docs-theme-client" {
   export const loadThemeClient: undefined | (() => Promise<{ mountTheme: import("@docs-sdk-dev/solid/theme").MountTheme }>)
 }
 
+declare module "virtual:docs-native-pages" {
+  import type { NativeContent, NativePageProps } from "@docs-sdk-dev/solid"
+  import type { DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
+  import type { JSX } from "@solidjs/web"
+  const entries: Record<string, { key: string; page: {
+    default: (props: NativePageProps) => JSX.Element
+    body?: NativeContent
+    Layout?: (props: DocsLayoutProps) => JSX.Element
+  } }>
+  export default entries
+}
+
+declare module "virtual:docs-native-client" {
+  const load: ((source: string) => Promise<typeof import("./native-client.tsx")>) | undefined
+  export default load
+}
+
+declare module "virtual:docs-native-renderer" {
+  export const nativePage: typeof import("./native-view.tsx").nativePage
+  export const renderNativeView: typeof import("./native-view.tsx").renderNativeView
+}
+
+declare module "virtual:docs-native-loaders" {
+  import type { NativeContent, NativePageProps } from "@docs-sdk-dev/solid"
+  import type { JSX } from "@solidjs/web"
+  const loaders: Record<string, () => Promise<{ default: (props: NativePageProps) => JSX.Element; body?: NativeContent }>>
+  export default loaders
+}
+
 declare module "virtual:docs-components" {
   /** Project component names mapped to their on-demand modules and, for React, Vue or Svelte, a mount runtime; generated per build. */
   type Island = { load: () => Promise<{ default: any }> } & ({ framework?: undefined } | {

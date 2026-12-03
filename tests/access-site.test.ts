@@ -74,9 +74,21 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   process.env.DOCS_DEMO_PASSWORD = "test-session-key"
   t.after(() => { if (secret === undefined) delete process.env.DOCS_DEMO_PASSWORD; else process.env.DOCS_DEMO_PASSWORD = secret })
   await writeFile(join(root, "content/pages/guide/composed.mdx"), '# Linked private guide\n\n<Include ref="guide/handbook" />\n')
+  await writeFile(join(root, "content/pages/guide/native-public.tsx"), `
+    export const meta = { title: "Public native" }
+    export const interactive = true
+    export const projection = { markdown: "Public portable projection." }
+    export default function Page() { return <h1>Public native view.</h1> }
+  `)
+  await writeFile(join(root, "content/pages/guide/native-private.tsx"), `
+    export const meta = { title: "Private native", access: "pro" }
+    export const interactive = true
+    export const projection = { markdown: "authorized-native-portable-731" }
+    export default function Page() { return <h1>hidden-only-native-source-731</h1> }
+  `)
   const build = await buildSite(root, { ssr: true })
   const publicPath = join(root, "dist/site")
-  const forbidden = /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\//
+  const forbidden = /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\/|authorized-native-portable-731|hidden-only-native-source-731|\/guide\/native-private\//
   for (const file of await readdir(publicPath, { recursive: true, withFileTypes: true })) if (file.isFile())
     assert.doesNotMatch(await readFile(join(file.parentPath, file.name), "utf8"), forbidden, file.name)
 
@@ -100,8 +112,13 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const publicHtml = await anonymous.text()
   assert.match(publicHtml, /plan a visit/)
   assert.doesNotMatch(publicHtml, /revalidateProtectedHistory/)
+  const publicNative = await get("/guide/native-public/")
+  assert.equal(publicNative.status, 200)
+  const publicNativeHtml = await publicNative.text()
+  assert.match(publicNativeHtml, /Public native view\./)
+  assert.match(publicNativeHtml, /data-docs-native-module=/)
   for (const path of ["/guide/pro/", "/guide/pro/index.html", "/content/guide/pro/index.md", "/content/guide/pro/sections/body.md",
-    "/protected-assets/calibration.txt", "/api/docs/markdown?route=/guide/pro/", "/api/docs/agent?route=/guide/pro/"]) {
+    "/protected-assets/calibration.txt", "/api/docs/markdown?route=/guide/pro/", "/api/docs/agent?route=/guide/pro/", "/guide/native-private/"]) {
     const denied = await get(path)
     assert.equal(denied.status, 404, path)
     noStore(denied)
@@ -111,6 +128,12 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const pro = await login("pro")
   const staff = await login("internal")
   const orchid = await login("orchid")
+  const protectedNative = await get("/guide/native-private/", pro)
+  assert.equal(protectedNative.status, 200)
+  noStore(protectedNative)
+  const protectedNativeHtml = await protectedNative.text()
+  assert.match(protectedNativeHtml, /authorized-native-portable-731/)
+  assert.doesNotMatch(protectedNativeHtml, /data-docs-native-module=|data-docs-native-client|hidden-only-native-source-731/)
   for (const [path, allowed, denied, marker] of [
     ["/guide/member/", member, undefined, "eldermap"],
     ["/guide/pro/", pro, member, "moonspanner"],

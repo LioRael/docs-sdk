@@ -566,6 +566,32 @@ try {
   assert.ok(byId.get(2).tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint))
   assert.match(JSON.parse(byId.get(3).content[0].text).markdown, /Serve the generated static files/)
   assert.deepEqual(byId.get(4).contents, [{ uri: pinnedUri, mimeType: "text/markdown", text: publishedMarkdown }])
+  const semanticOnly = join(headless, "semantic-author")
+  await mkdir(join(semanticOnly, "content/pages/guide"), { recursive: true })
+  await writeFile(join(semanticOnly, "package.json"), '{"name":"semantic-author","version":"1.0.0","type":"module"}')
+  await writeFile(join(semanticOnly, "docs.config.ts"),
+    'export default { module: { exports: { setup: { scope: "guide", id: "installation" } } } }')
+  const semanticFile = join(semanticOnly, "content/pages/guide/installation.ts")
+  await writeFile(semanticFile, `
+    import { content } from "@docs-sdk-dev/core/content"
+    export default content.group([content.heading("Configure the service"), content.paragraph("Headless TypeScript publication.")])
+  `)
+  const moduleRelease = JSON.parse(run(join(headless, "node_modules/.bin/docs"), ["module", "publish"], semanticOnly))
+  await writeFile(semanticFile, 'throw new Error("A Reader must not execute this file")')
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    import { createHash } from "node:crypto"
+    import { readFile } from "node:fs/promises"
+    import { join } from "node:path"
+    import { openPinnedReader } from "@docs-sdk-dev/reader"
+    const reader = await openPinnedReader(${JSON.stringify(moduleRelease.inventoryRevision)}, {
+      readBytes: path => readFile(join(${JSON.stringify(moduleRelease.directory)}, path)),
+      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    })
+    assert.match((await reader.reader.read({ scope: "guide", id: "installation" })).markdown, /Headless TypeScript publication/)
+    for (const name of ["solid-js", "react", "next", "vite"])
+      assert.throws(() => import.meta.resolve(name), {code: "ERR_MODULE_NOT_FOUND"})
+  `], semanticOnly)
   // create-docs-sdk, as a user runs it once the packages are published: its own binary makes a project, which then
   // installs the packed Docs SDK packages and builds.
   const creating = join(scratch, "creating")
@@ -575,13 +601,16 @@ try {
   const created = join(scratch, "created-docs")
   assert.match(run(join(creating, "node_modules/.bin/create-docs-sdk"), [created], scratch), /npx docs dev/)
   const createdPackage = JSON.parse(await readFile(join(created, "package.json"), "utf8")) as { dependencies: Record<string, string> }
-  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/site"])
+  assert.deepEqual(Object.keys(createdPackage.dependencies).sort(), ["@docs-sdk-dev/cli", "@docs-sdk-dev/core", "@docs-sdk-dev/site",
+    "@docs-sdk-dev/solid", "@solidjs/web", "solid-js"])
   // Resolve unreleased transitive SDK packages from their tarballs as a registry would.
-  await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage, dependencies: {
-    "@docs-sdk-dev/site": "file:" + tarballs.get("site"),
-    "@docs-sdk-dev/cli": "file:" + tarballs.get("cli"),
-  }, overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
-    ...Object.fromEntries([...tarballs].filter(([name]) => name !== "site" && name !== "cli").map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) } }))
+  await writeFile(join(created, "package.json"), JSON.stringify({ ...createdPackage,
+    dependencies: Object.fromEntries(Object.entries(createdPackage.dependencies).map(([name, version]) =>
+      [name, name.startsWith("@docs-sdk-dev/") ? "file:" + tarballs.get(name.split("/")[1]!) : version])),
+    overrides: { "create-docs-sdk": "file:" + join(scratch, creator!.filename),
+      ...Object.fromEntries([...tarballs].filter(([name]) => !Object.hasOwn(createdPackage.dependencies, "@docs-sdk-dev/" + name))
+        .map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path])) },
+  }))
   run("npm", ["install", "--no-audit", "--no-fund"], created)
   const installedMs = Math.round(performance.now() - started)
   const dev = spawn(join(created, "node_modules/.bin/docs"), ["dev", "--port", "0"], { cwd: created, stdio: ["ignore", "ignore", "pipe"] })
@@ -725,6 +754,47 @@ try {
   assert.equal(plain.documents, 2)
   assert.match(await readFile(join(markdownOnly, "dist/site/index.html"), "utf8"), /Introduction · Documentation/)
   assert.match(await readFile(join(created, "node_modules/@docs-sdk-dev/cli/docs/index.md"), "utf8"), /^# Docs SDK guides/, "AGENTS.md's paths exist")
+
+  const authored = join(created, "content/pages/guide")
+  await mkdir(join(authored, "_components"))
+  await writeFile(join(authored, "_components/unused.ts"), 'throw new Error("An undiscovered helper ran"); export default 1')
+  await writeFile(join(authored, "structured.doc.json"), JSON.stringify({
+    kind: "document", schemaVersion: 2, title: "Structured document",
+    blocks: [{ blockId: "example", type: "markdown", value: "Authored in JSON." }],
+  }))
+  await writeFile(join(authored, "supported.mdx"), '# Supported MDX\n\n<Callout>Authored in MDX.</Callout>\n')
+  await writeFile(join(authored, "semantic.ts"), `
+    import { content } from "@docs-sdk-dev/core/content"
+    export const meta = { title: "Semantic TypeScript" }
+    export default content.group([content.heading("Installation"), content.paragraph("Installed semantic authoring.")])
+  `)
+  await writeFile(join(authored, "native.tsx"), `
+    import { content } from "@docs-sdk-dev/core/content"
+    import { Content } from "@docs-sdk-dev/solid"
+    export const meta = { title: "Native Site authoring", description: "A packed Solid consumer." }
+    export const body = content.group([content.heading("Installation"), content.paragraph("Installed native authoring.")])
+    export default function Page() { return <section data-installed-native><Content content={body} /></section> }
+  `)
+  const universal = docs(created, "build")
+  assert.equal(universal.documents, 6)
+  const universalPath = join(created, "dist/site")
+  const universalHtml = await readFile(join(universalPath, "guide/native/index.html"), "utf8")
+  assert.match(universalHtml, /data-installed-native/)
+  assert.match(universalHtml, /id="installation"/)
+  assert.match(universalHtml, /Installed native authoring/)
+  assert.match(universalHtml, /A packed Solid consumer/)
+  for (const [id, expected] of [["native", /Installed native authoring/], ["semantic", /Installed semantic authoring/]] as const) {
+    const document = docs(created, "read", JSON.stringify({ scope: "guide", id }))
+    assert.match(document.markdown, expected)
+  }
+  run(process.execPath, ["--input-type=module", "-e", `
+    import assert from "node:assert/strict"
+    for (const name of ["react", "react-dom", "next", "@docs-sdk-dev/react", "@docs-sdk-dev/next"]) {
+      assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
+    }
+  `], created)
+  run("npm", ["run", "typecheck"], created)
+  console.log("Built and typechecked all five authoring formats in the installed default Site without React or Next.js.")
 
   console.log("Packed Core, TypeScript, OpenAPI, CLI, Solid, Site and create-docs-sdk. Verified installed declarations, a four-document build, a two-document Agent move, an exact MDX edit and pinned MCP attachment, headless reads, semantic queries, framework-free TypeScript and OpenAPI extraction, the operation contract, the agent guide, the shipped guides and skill, the missing Web adapter error, and a project made by create-docs-sdk that installs, checks and builds.")
 } finally {

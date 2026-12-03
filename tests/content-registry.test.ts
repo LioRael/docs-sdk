@@ -167,13 +167,22 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
   ] }]
   await writeFile(resolve(root, "content/pages/guide/native.doc.json"), JSON.stringify({ kind: "document", schemaVersion: 1, title: "Native", blocks }))
   await writeFile(resolve(root, "content/pages/guide/mdx.mdx"), '# MDX\n\n<FieldNote label="Results">\n<Measurement label="Amber" />\n\n<Observed>Confirmed</Observed>\n</FieldNote>')
+  await writeFile(resolve(root, "content/pages/guide/typescript.ts"), `
+    import notes from "field-notes-extension"
+    import { createRegistry } from "@docs-sdk-dev/core/extensions"
+    const { content } = createRegistry({ extensions: [notes] })
+    export const meta = { title: "TypeScript" }
+    export default content.group([content.note({ label: "Results" }, [
+      content.measurement({ label: "Amber" }), content.paragraph(content.observed({}, "Confirmed")),
+    ])])
+  `)
   const { inventoryRevision } = await buildSite(root)
   assert.equal((await buildSite(root)).inventoryRevision, inventoryRevision)
   await rm(resolve(root, "node_modules/field-notes-extension"), { recursive: true })
   const readBytes = (path: string) => readFile(resolve(root, "dist/site", path))
   const release = await openPinnedReader(inventoryRevision, { readBytes, sha256: digest })
   assert.deepEqual(release.manifest.extensions?.map(e => e.id), ["field-notes", "lab"])
-  for (const id of ["native", "mdx", "from-template"]) {
+  for (const id of ["native", "mdx", "typescript", "from-template"]) {
     const page = await release.reader.read({ scope: "guide", id }, "body")
     const outline = release.manifest.documents.find(doc => doc.identity.id === id)!.sections.flatMap(section => section.outline ?? [])
     assert.deepEqual(outline, [{ anchor: "results", text: "Field: Results", kind: "field/note" }])

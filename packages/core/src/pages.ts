@@ -1,13 +1,14 @@
 import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
+import type { Content, NativePageView, Provenance } from "./model.js"
 import type { ContentTree } from "./content-schema.js"
 import { DocsError } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
 import { accessRules, type AccessRule } from "./access.js"
 
 /**
- * Pages from files, as Lenso Docs finds them: every `.md` and `.mdx` file under the pages directory is a page. Its
+ * Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
  * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
  * is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
  * `slug`, `scope`, `dimensionDefinitions`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
@@ -44,6 +45,31 @@ export interface DiscoveredPage {
   /** The file's text with frontmatter and the title heading blanked out, line for line. */
   text: string
   content?: ContentTree
+  parts?: readonly Content[]
+  placementRoute?: string
+  nativeView?: NativePageView
+  provenance?: readonly Provenance[]
+  sourceRevision?: string
+}
+
+export interface AuthoredPageData {
+  fields: Readonly<Record<string, unknown>>
+  content?: ContentTree
+  parts?: readonly Content[]
+  markdown?: string
+  nativeView?: NativePageView
+  provenance?: readonly Provenance[]
+  sourceRevision?: string
+  line?(field: string): number | undefined
+}
+export interface PageDiscoveryInput {
+  path: string
+  source?: string
+  text: string
+  authored?: AuthoredPageData
+  navName?: string
+  /** Place documents by file path while using a stable semantic scope for top-level documents. */
+  flat?: boolean
 }
 /** A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against. */
 export interface PageReference { object: string; revision?: string }
@@ -114,9 +140,11 @@ export function contentPageFields(text: string, source: string): Record<string, 
   return fields
 }
 
+const pageSuffix = /(?:\.mdx?|\.doc\.json|\.tsx?)$/
+
 /** Read one page file. `path` is relative to the pages directory; `source` is its project path. */
-export function readPage(path: string, content: string, source: string): DiscoveredPage & { order: number } {
-  const parts = path.replace(/(?:\.mdx?|\.doc\.json)$/, "").split("/")
+export function readPage(path: string, content: string, source: string, authored?: AuthoredPageData, flat = false): DiscoveredPage & { order: number } {
+  const parts = path.replace(pageSuffix, "").split("/")
   const name = parts.pop()!
   // `@name=value` folders give the page an edition; the other folders are its scope.
   const dimensions: Record<string, string> = {}
@@ -129,10 +157,10 @@ export function readPage(path: string, content: string, source: string): Discove
   const scopeParts = parts.filter(item => !item.startsWith("@"))
   for (const part of [...scopeParts, name]) if (!identifier.test(part))
     fail(`${part} is not a valid folder or file name; use lowercase letters, digits, dots and dashes.`, source)
-  const fields = path.endsWith(".doc.json") ? contentPageFields(content, source) : undefined
-  const native = fields && fields.template === undefined && fields.overlay !== true ? parseContentJson(content, source).content : undefined
-  const lines = fields ? [] : content.split("\n")
-  const { values, end, line } = fields ? { values: fields, end: 0, line: () => 1 } : parsePageFrontmatter(lines, source)
+  const fields = authored?.fields ?? (path.endsWith(".doc.json") ? contentPageFields(content, source) : undefined)
+  const native = authored ? authored.content : fields && fields.template === undefined && fields.overlay !== true ? parseContentJson(content, source).content : undefined
+  const lines = authored?.markdown?.split("\n") ?? (fields ? [] : content.split("\n"))
+  const { values, end, line } = fields ? { values: fields, end: 0, line: authored?.line ?? (() => 1) } : parsePageFrontmatter(lines, source)
   const invalid = (field: string, message: string): never => fail(message, source, { field, line: line(field) })
   const access = accessRules(values.access, source)[0]
   const editionAccess = accessRules(values.editionAccess, source)[0]
@@ -161,8 +189,8 @@ export function readPage(path: string, content: string, source: string): Discove
       dimensions[key] = value as string
     }
   }
-  if (values.scope === undefined && !scopeParts.length) fail("Put the page in a folder or declare its semantic scope.", source)
-  const scope = values.scope ?? scopeParts.join("/")
+  if (values.scope === undefined && !scopeParts.length && !flat) fail("Put the page in a folder or declare its semantic scope.", source)
+  const scope = values.scope ?? (scopeParts.join("/") || "guide")
   if (typeof scope !== "string" || scope.split("/").some(part => !identifier.test(part))) invalid("scope", "Expected a semantic document scope, such as guide or reference/components.")
   let dimensionDefinitions: DimensionDefinitions | undefined
   if (values.dimensionDefinitions !== undefined) {
@@ -194,13 +222,19 @@ export function readPage(path: string, content: string, source: string): Discove
     blank.add(first)
   }
   if (!title && values.overlay === true) title = id
+  if (!title && authored) title = name.replace(/(^|[.-])([a-z0-9])/g, (_part, separator: string, char: string) => (separator ? " " : "") + char.toUpperCase())
+  const segments = [...scopeParts, ...(name === "index" && !slug ? [] : [slug ?? id])]
+  const placementRoute = flat ? (segments.length ? "/" + segments.join("/") + "/" : "/") : undefined
   if (!title?.trim()) fail("Start the page with a # heading, or set title in frontmatter.", source, { line: end + 1 })
   return { scope: scope as string, id, ...(dimensionDefinitions && {dimensionDefinitions}), ...slug && slug !== id ? { slug } : {}, ...Object.keys(dimensions).length ? { dimensions } : {},
     ...(access && { access }), ...(editionAccess && { editionAccess }), ...(sectionAccess && { sectionAccess }),
     title: title!.trim(), ...translatedFrom ? { translatedFrom } : {},
     ...values.description ? { description: (values.description as string).trim() } : {}, ...references ? { references } : {},
     ...Object.keys(meta).length ? { meta } : {},
-    file: source, ...(native && { content: native }), text: lines.map((item, index) => blank.has(index) ? "" : item).join("\n"), order: order as number }
+    file: source, ...(native && { content: native }), ...(placementRoute && { placementRoute }),
+    ...(authored?.parts && { parts: authored.parts }), ...(authored?.nativeView && { nativeView: authored.nativeView }),
+    ...(authored?.provenance && { provenance: authored.provenance }), ...(authored?.sourceRevision && { sourceRevision: authored.sourceRevision }),
+    text: lines.map((item, index) => blank.has(index) ? "" : item).join("\n"), order: order as number }
 }
 
 /** Whether a value is text, or text per locale with locale tags as keys. */
@@ -238,11 +272,11 @@ function readMeta(text: string, source: string): Meta {
  * Discover the pages under `directory` (a project path such as `content/pages`) from the project's files, in navigation
  * order: each folder's `_meta.json` order first, then by `order` and title, folders after their listed position.
  */
-export function discoverPages(files: Iterable<{ path: string; source?: string; text: string }>, directory: string): PageDiscovery {
+export function discoverPages(files: Iterable<PageDiscoveryInput>, directory: string): PageDiscovery {
   const prefix = `${directory}/`
-  const pages: (DiscoveredPage & { order: number; folder: string })[] = []
+  const pages: (DiscoveredPage & { order: number; folder: string; name: string })[] = []
   const metas = new Map<string, Meta & { source: string }>()
-  for (const { path, source = path, text } of files) {
+  for (const { path, source = path, text, authored, flat, navName } of files) {
     if (!path.startsWith(prefix)) continue
     const local = path.slice(prefix.length)
     const folder = local.includes("/") ? local.slice(0, local.lastIndexOf("/")) : ""
@@ -251,7 +285,7 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
       if (previous) fail("Conflicting folder metadata: " + [previous.source, source].sort().join(", "), [previous.source, source].sort()[0]!)
       metas.set(folder, { ...readMeta(text, source), source })
     }
-    else if (/(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, source), folder })
+    else if (authored || /(?:\.mdx?|\.doc\.json)$/.test(local)) pages.push({ ...readPage(local, text, source, authored, flat), folder, name: navName ?? local.slice(folder.length ? folder.length + 1 : 0).replace(pageSuffix, "") })
   }
   const seen = new Map<string, string>()
   const edition = (page: DiscoveredPage) => Object.entries(page.dimensions ?? {}).sort().map(([key, value]) => `@${key}=${value}`).join("/")
@@ -267,7 +301,7 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
   function visit(folder: string) {
     type Item = { kind: "page"; name: string; order: number; title: string; page: DiscoveredPage } | { kind: "folder"; name: string; order: number; title: string }
     const items: Item[] = [
-      ...pages.filter(page => page.folder === folder).map(page => ({ kind: "page" as const, name: page.file.slice(page.file.lastIndexOf("/") + 1).replace(/(?:\.mdx?|\.doc\.json)$/, ""),
+      ...pages.filter(page => page.folder === folder).map(page => ({ kind: "page" as const, name: page.name,
         order: page.order, title: page.title, page })),
       ...[...folders].filter(path => path && (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === folder)
         .map(path => ({ kind: "folder" as const, name: path.slice(path.lastIndexOf("/") + 1), order: 0, title: path.slice(path.lastIndexOf("/") + 1) })),
@@ -282,7 +316,7 @@ export function discoverPages(files: Iterable<{ path: string; source?: string; t
       || (left.title < right.title ? -1 : left.title > right.title ? 1 : 0))
     for (const item of items) {
       if (item.kind === "page") {
-        const { order: _order, folder: _folder, ...page } = item.page as DiscoveredPage & { order: number; folder: string }
+        const { order: _order, folder: _folder, name: _name, ...page } = item.page as DiscoveredPage & { order: number; folder: string; name: string }
         ordered.push(page)
       } else visit(folder ? `${folder}/${item.name}` : item.name)
     }

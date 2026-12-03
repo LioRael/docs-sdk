@@ -12,6 +12,8 @@ export interface SearchEntry {
   context: Context
   /** Sources of the section's content, for citation checks. */
   sources: string[]
+  /** Limited observations from published static Web markup. */
+  origin?: "native-ssr-headings"
   length: number
   terms: Record<string, number>
   snippet: string

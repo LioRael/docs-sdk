@@ -1,5 +1,6 @@
 import {loadDimensions, scoped} from "./package-manager.ts"
 import { loadThemeClient } from "virtual:docs-theme-client"
+import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
 import { mountSearch } from "./search.tsx"
@@ -11,7 +12,7 @@ let search: Awaited<ReturnType<typeof mountSearch>> | undefined
 let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
 
-async function mountPage() {
+async function mountPage(initial = false) {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
@@ -23,6 +24,16 @@ async function mountPage() {
   const bridge = document.querySelector("[data-docs-context-bridge]") && (await import("./context-bridge.ts")).createPageBridge
   if (signal.aborted) return
   const context = bridge ? bridge(signal) : undefined
+  if (loadNativeClient) {
+    const native = document.querySelector<HTMLElement>("[data-docs-native-module]")
+    const entry = native && document.head.querySelector<HTMLLinkElement>("link[data-docs-native-client]")
+    if (entry) {
+      await loadNativeClient(entry.href).then(module => {
+        if (!signal.aborted) return module.mount(native, signal, initial, context)
+      }).catch(report)
+    }
+    if (signal.aborted) return
+  }
   if (loadThemeClient) void loadThemeClient().then(({ mountTheme }) => {
     if (!signal.aborted) mountTheme(document, signal)
   }).catch(report)
@@ -111,7 +122,7 @@ async function start() {
     search = await mountSearch(container, navigate, agentMode || document.documentElement.dataset.docsPreset !== "default")
     container.hidden = false
   }
-  await mountPage()
+  await mountPage(true)
 }
 
 syncAppearance()

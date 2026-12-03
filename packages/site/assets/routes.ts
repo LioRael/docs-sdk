@@ -4,11 +4,11 @@ import { patchChildren } from "./navigation-tree.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) => Array.from(page.querySelectorAll("[data-docs-switcher]")).some(node => !node.closest("main"))
-const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"]'
+const metadata = 'title, meta[name="description"], meta[property^="og:"], meta[name="twitter:card"], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client]'
 const identity = (page: Document) => JSON.stringify([
   page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
   page.querySelector("script[data-docs-client]")?.getAttribute("src"),
-  ...Array.from(page.querySelectorAll('link[rel="stylesheet"]'), link => link.getAttribute("href")),
+  ...Array.from(page.querySelectorAll('link[rel="stylesheet"]:not([data-docs-native-style])'), link => link.getAttribute("href")),
 ])
 
 export function mountRoutes(options: {
@@ -119,6 +119,8 @@ export function mountRoutes(options: {
       else layout!.setAttribute("data-layout", layoutName)
       for (const node of document.head.querySelectorAll(metadata)) node.remove()
       document.head.append(...next.head.querySelectorAll(metadata))
+      for (const node of document.head.querySelectorAll("[data-docs-native-style]")) node.remove()
+      document.head.append(...next.head.querySelectorAll("[data-docs-native-style]"))
       const diagram = next.head.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
       if (diagram && !document.head.querySelector("script[data-docs-mermaid]")) {
         const script = document.createElement("script")

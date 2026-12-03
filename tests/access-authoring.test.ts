@@ -1,13 +1,13 @@
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import test from "node:test"
-import { buildSemanticIndex, createCompiler, defineAccess, defineDocument, readPage } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, createCompiler, defineAccess, defineDocument, planAccessView, publicAccessView, readPage, requestAccessView } from "@docs-sdk-dev/core"
 import { defineCollection, defineTemplate, extendTemplate } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { loadConfig } from "../packages/node/src/load-config.ts"
-import { capture, digest, project } from "../packages/node/src/project.ts"
+import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 
 const access = defineAccess({ context: () => ({ member: true }), policies: {
   member: context => context.member,
@@ -143,4 +143,70 @@ test("local MDX inclusion records its exact edition and native output keeps poli
   const native = documents.find(page => page.identity.id === "native")!
   assert.deepEqual(native.sections[0]?.artifacts[0]?.access, ["member"])
   assert.doesNotMatch(JSON.stringify(native.entities), /member/)
+})
+
+test("native access follows protected body, aliased modules, facts and captured assets", async t => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/native-access-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  async function put(path: string, contents: string) {
+    const target = join(root, path)
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, contents)
+  }
+  const guide = "content/pages/guide/"
+  const restricted = guide + "restricted.tsx"
+  const asset = "protected-assets/favicon.svg"
+  const assetModule = "site/asset.tsx"
+  const factModule = "site/fact.tsx"
+  await put("package.json", '{"type":"module"}')
+  await put("docs.config.ts", `
+    import { defineAccess } from "@docs-sdk-dev/core"
+    export default {
+      access: defineAccess({
+        context: request => ({ member: request.headers.has("member") }),
+        policies: { member: context => context.member },
+      }),
+      views: [
+        { file: "${guide}alias.md", view: { module: "${restricted}" } },
+        { file: "${guide}asset.md", view: { module: "${assetModule}" } },
+        { file: "${guide}fact.md", view: { module: "${factModule}" } },
+      ],
+    }
+  `)
+  await put(restricted, `
+    import { content } from "@docs-sdk-dev/core/content"
+    export const body = content.group([
+      content.paragraph("Visible procedure."),
+      content.restrict(content.paragraph("Private procedure."), "member"),
+    ])
+    export default function Page() { return <article /> }
+  `)
+  await put(guide + "alias.md", "# Alias\n\nPortable alias.")
+  await put(guide + "asset.md", "# Asset\n\nPortable asset fallback.")
+  await put(guide + "fact.md", "# Fact\n\nPortable fact fallback.")
+  await put(asset, '<svg xmlns="http://www.w3.org/2000/svg"/>')
+  await put(assetModule, `import favicon from "../${asset}"; export default () => <img src={favicon} />`)
+  await put(factModule, "export default () => <article />")
+  const snapshot = await capture(root)
+  const definition = await loadProject(root, snapshot)
+  const documents = await project(snapshot, definition).compile()
+  assert.ok(documents.find(page => page.identity.id === "asset")?.provenance.some(item => item.source === asset))
+  const fact = documents.find(page => page.identity.id === "fact")!
+  fact.entities = [{ id: "fragment:guide/fact", type: "fragment", provenance: [], data: {}, access: ["member"] }]
+  const plan = planAccessView(documents, { access: definition.access, assets: new Map([["/" + asset, ["member"]]]) })!
+  assert.deepEqual(plan.protectedNativeModules, [restricted, assetModule, factModule].sort())
+  assert.ok(plan.privateSources.includes(restricted))
+  const publicView = publicAccessView(plan, documents)
+  assert.equal(publicView.documents.length, 4)
+  assert.ok(publicView.documents.every(page => page.nativeView === undefined))
+  assert.equal(publicView.documents.find(page => page.identity.id === "restricted")?.sections[0]?.artifacts.length, 1)
+  assert.equal(publicView.allowsAsset("/" + asset), false)
+  const deny = await requestAccessView(plan, documents, definition.access!, new Request("https://docs.invalid"))
+  assert.ok(deny.documents.every(page => page.nativeView === undefined))
+  const accept = await requestAccessView(plan, documents, definition.access!, new Request("https://docs.invalid", { headers: { member: "yes" } }))
+  assert.equal(accept.account, undefined)
+  assert.ok(accept.documents.every(page => page.nativeView !== undefined))
+  assert.equal(accept.documents.find(page => page.identity.id === "restricted")?.sections[0]?.artifacts.length, 2)
+  assert.equal(accept.allowsAsset("/" + asset), true)
 })

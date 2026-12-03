@@ -1,4 +1,3 @@
-import { lstatSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, relative, resolve, sep } from "node:path"
@@ -9,6 +8,7 @@ import { DocsError } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
+import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { createDevBuilder, devBuildFailure, type DevBuildReply } from "./dev-builder.js"
 import type { openSiteRequestHandler } from "./site-server.js"
 
@@ -172,9 +172,9 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
   const buildLocal = createDevBuilder(root)
   let worker: ReturnType<typeof workerBuilder> | undefined
   let selection: Awaited<ReturnType<typeof snapshotSelection>>
-  const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
   let closed = false
   const watches = (path: string) => !ignored(path) && (!selection || selection.includes(path.split(sep).join("/")))
+  const watcher = watchInputs(root, watches, schedule)
   async function nextBuild() {
     try {
       const reply = await (worker ? worker.build() : buildLocal())
@@ -194,7 +194,7 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
       try { selection = await snapshotSelection(root) }
       finally {
         // Keep watching the prior selection if an invalid edit prevents a new one from loading.
-        if (!closed) refreshWatchers()
+        watcher.refresh()
       }
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
@@ -222,37 +222,6 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
     })().finally(() => { running = undefined })
   }
 
-  let timer: NodeJS.Timeout | undefined
-  // Native recursive watching on Linux can race the publisher deleting private staging folders.
-  // Subscribe to each source directory individually, pruning generated output before entering it.
-  function refreshWatchers() {
-    const seen = new Set<string>()
-    function visit(directory: string) {
-      const path = resolve(root, directory)
-      const stat = lstatSync(path, { throwIfNoEntry: false })
-      if (!stat?.isDirectory()) return
-      seen.add(directory)
-      if (watchers.get(directory)?.inode !== stat.ino) {
-        watchers.get(directory)?.watcher.close()
-        const watcher = watch(path, (_kind, name) => {
-          if (closed || (name && !watches(join(directory, name.toString())))) return
-          clearTimeout(timer)
-          timer = setTimeout(schedule, 80)
-        })
-        watchers.set(directory, { watcher, inode: stat.ino })
-      }
-      for (const entry of readdirSync(path, { withFileTypes: true })) {
-        const child = join(directory, entry.name)
-        if (entry.isDirectory() && watches(child)) visit(child)
-      }
-    }
-    try { visit("") } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
-      // A concurrent rename removed an entry after enumeration. Its parent is already watched.
-      return
-    }
-    for (const [directory, { watcher }] of watchers) if (!seen.has(directory)) { watcher.close(); watchers.delete(directory) }
-  }
   const site = resolve(root, "dist/site")
   schedule()
   await running
@@ -318,9 +287,8 @@ export async function serveDev(root: string, options: { workbench?: boolean; por
     })
   })
   function stopWatching() {
-    clearTimeout(timer)
     closed = true
-    for (const { watcher } of watchers.values()) watcher.close()
+    watcher.close()
   }
   try {
     await new Promise<void>((done, fail) => {

@@ -1,4 +1,4 @@
-export { defineMeta, type FolderMetadata, defineConfig, defineTokens, defineComponent, type ThemeConfig, type ThemeTokens, type ThemePreset, type DocsConfig, type DocsConfigFactory,
+export { defineMeta, type FolderMetadata, defineConfig, defineTokens, defineComponent, type ThemeConfig, type ThemeTokens, type ThemePreset, type DocsConfig, type DocsConfigFactory, type PageView, type ViewModule,
   type ComponentDefinition, type ComponentProp, type FrontmatterSchema, type StandardSchemaV1 } from "@docs-sdk-dev/node/config"
 
 import { defineTokens, type ThemePreset } from "@docs-sdk-dev/node/config"

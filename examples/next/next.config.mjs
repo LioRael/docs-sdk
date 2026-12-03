@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url)
 const svelteLoader = require.resolve("./lib/svelte-loader.cjs")
 const vueLoader = require.resolve("./lib/vue-loader.cjs")
 const config = {
+  agentRules: false,
   output: "standalone",
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   outputFileTracingIncludes: { "/**": [publication, "./.docs-sdk/next-private.json"] },

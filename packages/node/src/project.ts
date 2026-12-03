@@ -1,8 +1,9 @@
+import { bindPageViews } from "./source-views.js"
 import { createDimensionRegistry, dimensionDeclarationsFor, type DimensionDeclaration } from "@docs-sdk-dev/reader"
 import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
 import {folderInput} from "./folder-metadata.js"
-import {markdownDependencies, groupExamples, variantId, type DefinedExample} from "@docs-sdk-dev/core"
+import {markdownDependencies, groupExamples, hasValueToken, variantId, type DefinedExample} from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
@@ -16,15 +17,17 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { randomUUID } from "node:crypto"
 import { mkdir, symlink, writeFile, readFile, readdir, realpath, lstat } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
-import { setModuleInputs, forgetModuleInputs, readModuleInput } from "../config-inputs.mjs"
+import { setModuleInputs, forgetModuleInputs, readModuleInput, checkModuleResolution } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
 import { dirname, resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sectionMarkdown, sectionEntityId, documentEntityId, type ResolveDocumentInclude, canonicalJson, documentDimensions, buildSemanticIndex, createSemanticReader, validateFrontmatter, componentRegistry, semanticComponents, cloneCompiledDocument, createGenerationCache, prepareProviders, createExtractionSession, runProviders, brokenLinks, defaultEditionRedirects, scopeRootRedirects, resolveRedirects, createCompiler, discoverPages, readPage, type BrokenLink, type DiscoveredPage, DocsError, editionPolicy, editionRoute, checkEditionRoutes, routeStyle, urlPolicy, validateConfig, type PageInput, type EditionPolicy, type Document } from "@docs-sdk-dev/core"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
-import type { ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
+import { filePattern } from "@docs-sdk-dev/core/resources"
+import { authorModule, inspectPageModules, pageModuleData } from "./page-modules.js"
+import type { AuthoredPageData, PageDiscoveryInput, ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
 
 import { digest } from "./digest.js"
 export { digest } from "./digest.js"
@@ -136,15 +139,63 @@ export function toolchainState(inputs: ReadonlyMap<string, { revision: string }>
 
 export type Snapshot = Awaited<ReturnType<typeof capture>>
 
-/** Markdown and MDX files under this directory are pages; folders are scopes, `_meta.json` orders and names them. */
+/** The scoped content root. The flat content convention uses the same discovery and navigation pipeline. */
 export const pagesDirectory = "content/pages"
-export const snapshotFiles = (snapshot: Snapshot) => [...snapshot.files].filter(([path]) => path.startsWith(pagesDirectory + "/")).map(([path, file]) => folderInput(path, file))
+const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
+const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
+const contentDeclarations = /^(?:collections|contracts|extensions|providers|sources|templates|views|resources|assets)\//
+function localPageInputs(snapshot: Snapshot, config?: ProjectDefinition["pageDiscovery"]): PageDiscoveryInput[] {
+  const includes = config?.include?.map(filePattern)
+  const excludes = config?.exclude?.map(filePattern)
+  const files = [...snapshot.files]
+  const { entry, extensions } = discoverConfig(snapshot.files)
+  const fallback = !entry && !extensions.length && !files.some(([path, file]) => path.startsWith(pagesDirectory + "/") && !file.git)
+  return files.flatMap(([source, file]) => {
+    const standard = source.startsWith(pagesDirectory + "/")
+    const direct = source.startsWith("content/") && !standard && !contentDeclarations.test(source.slice("content/".length))
+    if (includes?.length ? !includes.some(pattern => pattern.test(source)) : !standard && !(direct && fallback)) return []
+    if (excludes?.some(pattern => pattern.test(source))) return []
+    const original = source.slice(standard ? pagesDirectory.length + 1 : direct ? "content/".length : 0)
+    if (original.split("/").slice(0, -1).some(part => /^[._]/.test(part))
+      || /^[._]/.test(posix.basename(original)) && !/(?:^|\/)_meta\.json$/.test(original)) return []
+    if (source === "content/project.ts" || source === "content/documentation.module.ts"
+      || !/\.(?:mdx?|json|tsx?)$/.test(source)) return []
+    let local = config?.map ? config.map({ file: source, path: original }) : original
+    if (local === undefined) return []
+    if (!local || local.split("/").some(part => !part || part === "." || part === "..") || /[\\\x00-\x1f]/.test(local))
+      throw new DocsError("DOCS_PAGE_INVALID", "A discovery mapping needs a relative page path.", { source })
+    if (/(?<!\.doc)\.json$/.test(local) && !/(?:^|\/)_?meta\.json$/.test(local)) {
+      let value
+      try { value = JSON.parse(file.text) } catch { return [] }
+      if (!["document", "template", "overlay"].includes(value?.kind)) return []
+      local = local.replace(/\.json$/, ".doc.json")
+    }
+    const path = pagesDirectory + "/" + local
+    return [{ ...folderInput(path, file, source), flat: !standard || original.split("/").slice(0, -1).every(part => part.startsWith("@")) }]
+  })
+}
+export const snapshotFiles = (snapshot: Snapshot) => sourceInputs.get(snapshot) ?? localPageInputs(snapshot)
+
+/** Navigation edits inspect file declarations without running either project configuration or author modules. */
+export async function navigationFiles(snapshot: Snapshot) {
+  const inputs = localPageInputs(snapshot)
+  const modules = await inspectPageModules(snapshot.files, localAuthorCandidates(snapshot, inputs), false)
+  return inputs.flatMap(input => {
+    const module = modules.get(input.source!)
+    return module ? [{ ...input, authored: { fields: module.staticFields, line: module.line } }] : /\.tsx?$/.test(input.path) ? [] : [input]
+  })
+}
+
+function localAuthorCandidates(snapshot: Snapshot, inputs: readonly PageDiscoveryInput[]) {
+  return inputs.flatMap(({ source, path }) => source && !snapshot.files.get(source)?.git && authorModule(source) && authorModule(path) ? [source] : [])
+}
+
 /** Folder titles from `_meta.json` files, by scope. */
 const plainDirectoryProjects = new WeakSet<ProjectDefinition>()
 const plainDirectorySnapshots = new WeakSet<Snapshot>()
 function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; text: string }, allowDirectory = false) {
   const standard = snapshotFiles(snapshot)
-  let files: { path: string; text: string; source?: string }[] = standard
+  let files: PageDiscoveryInput[] = standard
   if (allowDirectory && !standard.length && !snapshot.files.has("docs.config.ts") && !snapshot.files.has("content/project.ts") && !snapshot.files.has("package.json")) {
     // A plain documentation directory has no project manifest. Its original paths remain the link/provenance identities.
     files = [...snapshot.files].flatMap(([source, file]) => {
@@ -155,7 +206,7 @@ function discoveredProjectPages(snapshot: Snapshot, candidate?: { file: string; 
       const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "")
       const name = /^readme\.mdx?$/i.test(filename) ? "index.md" : /^(?:_?meta\.json|meta\.ts)$/.test(filename) ? filename : normalized(filename)
       const path = [pagesDirectory, "guide", ...parts.map(normalized), name].join("/")
-      return [folderInput(path, file, source)]
+      return [{ ...folderInput(path, file, source), navName: filename.replace(/\.mdx?$/i, "") }]
     })
   }
   return discoverPages(files.map(file => candidate && candidate.file === (file.source ?? file.path) ? { ...file, text: candidate.text } : file), pagesDirectory)
@@ -225,12 +276,20 @@ function hasTypeScriptPreload() {
   return imports.some(file => /\.(?:[cm]?ts|tsx)(?:[?#].*)?$/.test(file))
 }
 
-async function trackModuleInputs(namespace: string, root: string, files: ReadonlyMap<string, string>) {
-  const inputs = { root, files, scoped: files.has(inputConfig), ignored: reservedInputs }
+async function trackModuleInputs(namespace: string, root: string, files: ReadonlyMap<string, string>, pageModules?: ReadonlyMap<string, string>) {
+  const inputs = { root, files, scoped: files.has(inputConfig), ignored: reservedInputs, pageModules }
   // Match tsx's hook order when a TypeScript preload forces its asynchronous loader.
   if (Number(process.versions.node.split(".")[0]) >= 26 && nodeModule.registerHooks && !hasTypeScriptPreload()) {
     if (!syncInputHookInstalled) {
-      nodeModule.registerHooks({ load: (url, context, next) => readModuleInput(url, context, true) ?? next(url, context) })
+      nodeModule.registerHooks({
+        resolve: (specifier, context, next) => {
+          checkModuleResolution(specifier, context.parentURL)
+          const result = next(specifier, context)
+          if (result.url.startsWith("file:")) checkModuleResolution(specifier, context.parentURL, result.url)
+          return result
+        },
+        load: (url, context, next) => readModuleInput(url, context, true) ?? next(url, context),
+      })
       syncInputHookInstalled = true
     }
     setModuleInputs(namespace, inputs)
@@ -251,7 +310,7 @@ async function trackModuleInputs(namespace: string, root: string, files: Readonl
   })
 }
 
-function createLoaderScope(key: string, namespace: string, moduleRoot: string, files: ReadonlyMap<string, string>): LoaderScope {
+function createLoaderScope(key: string, namespace: string, moduleRoot: string, files: ReadonlyMap<string, string>, pageModules?: ReadonlyMap<string, string>): LoaderScope {
   const imports = new Set<string>()
   const commonJs = [...files.keys()].some(path => /\.c[jt]s$/.test(path)) ? createCommonJsScope(moduleRoot, files, imports) : undefined
   let loader: Promise<NamespacedUnregister> | undefined
@@ -265,7 +324,7 @@ function createLoaderScope(key: string, namespace: string, moduleRoot: string, f
     async use(run, verify) {
       check()
       // A project definition can outlive the recent-loader cache. Its lazy imports still use the original namespace.
-      const current = loader ??= trackModuleInputs(namespace, moduleRoot, files).then(() => register({ namespace, onImport(url: string) {
+      const current = loader ??= trackModuleInputs(namespace, moduleRoot, files, pageModules).then(() => register({ namespace, onImport(url: string) {
         if (!url.startsWith("file:")) return
         const local = relative(moduleRoot, fileURLToPath(url)).split(sep).join("/")
         if (!local.startsWith("../") && !isAbsolute(local) && !local.split("/").some(ignoredInput)) imports.add(local)
@@ -312,6 +371,71 @@ const collectionHost = new WeakMap<ProjectDefinition, {
   verifyResult<T>(run: () => T | Promise<T>): Promise<T>
 }>()
 
+async function loaderFor(root: string, snapshot: Snapshot, namespace: string, pageModules?: ReadonlyMap<string, string>) {
+  const key = digest(JSON.stringify([namespace, root, snapshot.revision, pageModules && [...pageModules.keys()]]))
+  const cached = loaders.get(key)
+  if (cached) return cached
+  const inputs = new Map([...snapshot.files].map(([path, file]) => [path, file.revision]))
+  const scope = createLoaderScope(key, namespace + randomUUID(), root, inputs, pageModules)
+  loaders.set(key, scope)
+  for (const [revision, old] of [...loaders].slice(0, -4)) {
+    loaders.delete(revision)
+    await old.closeIfUnused()
+  }
+  return scope
+}
+
+async function verifyModuleInputs(scope: LoaderScope, root: string, snapshot: Snapshot) {
+  for (const source of scope.imports) {
+    const expected = snapshot.files.get(source)
+    if (!expected && snapshot.files.has(inputConfig))
+      throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
+    const bytes = expected && await readFile(resolve(root, source)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR" && error.code !== "EISDIR") throw error
+    })
+    if (!bytes || !expected || digest(bytes) !== expected.revision)
+      throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
+  }
+}
+
+async function discoveredCodePages(snapshot: Snapshot, definition: ProjectDefinition, moduleDirectory: string) {
+  const inputs = localPageInputs(snapshot, definition.pageDiscovery)
+  const paths = localAuthorCandidates(snapshot, inputs)
+  const views = [...definition.pageViews?.map(page => page.view?.module) ?? [],
+    ...definition.pages?.map(page => page.nativeView?.module) ?? []].filter((path): path is string => typeof path === "string")
+  const moduleRoot = paths.length || views.length ? await realpath(moduleDirectory) : moduleDirectory
+  const receipts = new Map<string, readonly Provenance[]>()
+  const modules = await inspectPageModules(snapshot.files, paths, true, { root: moduleRoot, modules: views, receipts })
+  if (receipts.size) nativeViewInputs.set(snapshot, receipts)
+  if (!modules.size) {
+    sourceInputs.set(snapshot, inputs.filter(input => !/\.tsx?$/.test(input.path)))
+    return
+  }
+  if (JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
+  const replacements = new Map([...modules].map(([path, module]) => [path, module.code]))
+  const scope = await loaderFor(moduleRoot, snapshot, "docs-config-pages-", replacements)
+  const authored = new Map<string, AuthoredPageData>()
+  await scope.use(async loader => {
+    for (const [path, module] of modules) {
+      const file = snapshot.files.get(path)!
+      let data = {}
+      if (module.code) {
+        try {
+          data = await loader.import(pathToFileURL(resolve(moduleRoot, path)).href + "?docs-page-data=1", import.meta.url + "?docs-config-entry")
+        } catch (error) {
+          if (error && typeof error === "object" && "docsModuleSource" in error) throw error
+          throw new DocsError("DOCS_PAGE_INVALID", error instanceof Error ? error.message : String(error), { source: path, line: module.range.start })
+        }
+      }
+      authored.set(path, pageModuleData(path, file, module, data))
+    }
+  }, () => verifyModuleInputs(scope, moduleRoot, snapshot))
+  sourceInputs.set(snapshot, inputs.flatMap(input => {
+    const data = authored.get(input.source!)
+    return data ? [{ ...input, authored: data }] : /\.tsx?$/.test(input.path) ? [] : [input]
+  }))
+}
+
 export interface SourceHostOptions { sourceAccess?: SourceAccess; signal?: AbortSignal }
 
 export async function loadProject(root: string, snapshot: Snapshot, candidate?: { file: string; text: string },
@@ -324,36 +448,14 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     const definition: ProjectDefinition = { collections: () => ({}) }
     plainDirectoryProjects.add(definition)
     plainDirectorySnapshots.add(snapshot)
+    await discoveredCodePages(snapshot, definition, moduleDirectory)
     return definition
   }
   if (!legacy && JSON.parse(snapshot.files.get("package.json")?.text ?? "{}").type !== "module") enableConfigModules()
   const moduleRoot = await realpath(moduleDirectory)
-  const key = digest(JSON.stringify([moduleRoot, snapshot.revision]))
-  let scope = loaders.get(key)
-  if (!scope) {
-    const inputs = new Map([...snapshot.files].map(([path, file]) => [path, file.revision]))
-    scope = createLoaderScope(key, `docs-${legacy ? "sdk" : "config"}-${randomUUID()}`, moduleRoot, inputs)
-    loaders.set(key, scope)
-    for (const [revision, old] of [...loaders].slice(0, -4)) {
-      loaders.delete(revision)
-      await old.closeIfUnused()
-    }
-  }
-  const currentScope = scope
-  async function verifyImports() {
-    for (const source of currentScope.imports) {
-      const captured = snapshot.files.get(source)
-      if (!captured && snapshot.files.has(inputConfig))
-        throw new DocsError("DOCS_SNAPSHOT_INPUT", "Declare this project module in docs.inputs.json.", { source })
-      const current = captured && await readFile(resolve(moduleRoot, source)).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT" && error.code !== "ENOTDIR" && error.code !== "EISDIR") throw error
-      })
-      if (!current || digest(current) !== captured?.revision)
-        throw new DocsError("DOCS_PLAN_STALE", "A project module changed after the snapshot was captured.", { source })
-    }
-  }
+  const currentScope = await loaderFor(moduleRoot, snapshot, legacy ? "docs-sdk-" : "docs-config-")
   function verifyResult<T>(run: (loader: NamespacedUnregister) => T | Promise<T>): Promise<T> {
-    return currentScope.use(run, verifyImports)
+    return currentScope.use(run, () => verifyModuleInputs(currentScope, moduleRoot, snapshot))
   }
   let definition = await verifyResult<ProjectDefinition>(async loader => {
     const importFile = async (path: string) => path.endsWith(".template.json")
@@ -421,6 +523,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }, extraction)) }
   }
   collectionHost.set(definition, host)
+  await discoveredCodePages(snapshot, definition, moduleDirectory)
   if (declarationsOnly) return definition
   if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
@@ -562,7 +665,9 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const git = snapshot.files.get(page.file)?.git
     return git ? { ...page, git } : page
   }
-  const pages = [...discoveredProjectPages(snapshot, candidate, plainDirectoryProjects.has(definition)).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
+  const authoredPages = [...discoveredProjectPages(snapshot, candidate, plainDirectoryProjects.has(definition)).pages.map(pageInput), ...definition.pages ?? [], ...definition.federation?.pages ?? []]
+  const pages = definition.pageViews?.length || authoredPages.some(page => page.nativeView)
+    ? bindPageViews(authoredPages, definition.pageViews ?? [], snapshot.files, nativeViewInputs.get(snapshot)) : authoredPages
   const dimensions = projectDimensions(definition.dimensions, discoverConfig(snapshot.files).entry)
   const style = projectRouteStyle(definition, discoverConfig(snapshot.files).entry)
   const routeOfPage = (page: PageInput) => editionRoute({ scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
@@ -596,7 +701,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         if (!route && git) route = mountedAssets.get(`${git.source}:${posix.join(posix.dirname(git.path), decoded)}`)
       }
     }
-    if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.mdx?$/.test(path) ? `No published route for ${url}.`
+    if (!route) throw new DocsError("DOCS_REFERENCE_UNKNOWN", /\.(?:mdx?|json|tsx?)$/.test(path) ? `No published route for ${url}.`
       : `${url} is a relative file link. Put the file in public/ and link it by its site path, such as /${posix.basename(path)}.`, { source })
     return route + suffix
   }
@@ -639,11 +744,14 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       assetPaths, undefined, { checkImages: false, check })
   }
 
+  const discoveredByFile = new Map(snapshotFiles(snapshot).map(input => [input.source ?? input.path, input]))
   /** The project's frontmatter schema checks a discovered page and supplies its meta, defaults applied. */
   async function validatePage<P extends (typeof pages)[number]>(page: P, text = candidate?.file === page.file ? candidate.text : snapshot.files.get(page.file)?.text): Promise<P> {
     const schema = definition.frontmatter
-    if (!schema || !page.file.startsWith(pagesDirectory + "/") || text === undefined) return page
-    const meta = await validateFrontmatter(schema, { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file }, text)
+    const source = discoveredByFile.get(page.file)
+    const authored = source?.authored
+    if (!schema || !source && !page.file.startsWith(pagesDirectory + "/") || text === undefined) return page
+    const meta = await validateFrontmatter(schema, { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {}, file: page.file }, text, authored, (source?.path ?? page.file).endsWith(".doc.json"))
     if (meta === undefined) return page
     const { meta: _previous, ...rest } = page as P & { meta?: unknown }
     return (Object.keys(meta).length ? { ...rest, meta } : rest) as P
@@ -743,7 +851,7 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const owners = [...outputs.flat(), ...discovered.flatMap(entries => entries ?? [])]
     const pageReads = validated.map(page => markdownDependencies(page.text ?? snapshot.files.get(page.file)?.text ?? "", page.file))
     const bindings = pageReads.some(reads => reads.facts)
-    const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
+    const factIndex = nativeEntities.size || bindings || discovered.some(entries => entries?.length) || validated.some(page => page.meta?.template || page.parts?.length) ? buildSemanticIndex([], { digest, registry: definition.registry, entities: [
       ...definition.entities ?? [], ...definition.privateFacts ?? [], ...owners.flatMap(page => page.entities ?? []), ...nativeEntities.values(),
     ] }) : undefined
     if (factIndex?.diagnostics.length) {
@@ -871,17 +979,17 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
         if (!template) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, { source: page.file })
         const config = validateConfig(template.sections.map(section => section.id), { sections, order: sectionOrder }, page.file)
         const body = page.text?.trim()
-        if (body) {
+        if (body || page.content || page.parts?.length) {
           if (!template.sections.some(section => section.id === "body") || config.sections?.body)
             throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Page prose needs a body section without a conflicting override.", { source: page.file })
-          config.sections = { ...config.sections, body: { replace: { markdown: page.text!, source: page.file } } }
+          config.sections = { ...config.sections, body: page.parts?.length ? { replace: false, after: page.parts } : { replace: page.content ?? { markdown: page.text!, source: page.file } } }
         }
         const definitionRevision = await templateRevision(template)
         const build = () => compiler.collection({ id: template.id, scope: page.scope, template, load: () => [] },
           [{ ...page, source: page.file, data }], { config, definitionRevision })
         const host = collectionHost.get(definition)
         const [document] = await (host ? host.verifyResult(build) : build())
-        return { ...document!, meta, references: page.references }
+        return compiler.withNativeView({ ...document!, meta, references: page.references }, page)
       }
       const compiled = await compiler.page(page, native ? facts : undefined)
       return native ? { ...compiled, entities: [native] } : compiled
@@ -893,10 +1001,16 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
     const applied = new Set(outputs.flat().filter(page => page.origin?.kind === "overlay").map(page => page.key))
     for (const [identity, overlay] of overlays) if (!applied.has(identity)) throw new DocsError("DOCS_OVERLAY_ORPHAN",
       "No generated entry matches " + identity + ".", { source: overlay.file })
-    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !nativeEntities.size && !bindings && !pageReads.some(reads => reads.includes) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
+    let factsRevision: string | undefined
+    const standalone = assemblies && !validated.some(page => "parts" in page) && !definition.values && !definition.site?.context && !resolvePackageInclude && componentsRevision !== undefined && !bindings && !pageReads.some(reads => reads.includes) && !validated.some(page => page.meta && Object.hasOwn(page.meta, "template"))
       ? await assemblies.assemble(validated, compilePage, page => {
         const sourceRevision = candidate?.file === page.file ? digest(candidate.text) : snapshot.files.get(page.file)?.revision
-        return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision, scoped?.definitions(page)])
+        const content = page.content
+        const readsFacts = page.derivedFrom?.length || content && (content.blocks.some(block =>
+          block.type === "reference" || block.type === "include" || block.type === "custom" || block.type === "slot" || block.type === "value")
+          || hasValueToken(JSON.stringify(content)))
+        const projectionFacts = readsFacts && factIndex ? factsRevision ??= digest(canonicalJson(factIndex.index)) : undefined
+        return JSON.stringify([style, linkRevision, page, sourceRevision, componentsRevision, scoped?.definitions(page), projectionFacts])
       })
       : await Promise.all(validated.map(page => compilePage(page)))
     const documents = [...standalone]

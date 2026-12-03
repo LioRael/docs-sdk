@@ -274,6 +274,7 @@
         "esbuild": "0.28.2",
         "parse5": "8.1.1",
         "tsx": "4.23.15",
+        "typescript": "6.0.3",
       },
     },
     "packages/openapi": {

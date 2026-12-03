@@ -185,9 +185,19 @@ export interface Section {
 }
 export interface Translation { from: Record<string, string>; revision: string }
 
+/** A trusted producer-side module. Native hosts compile it with their own JSX and server/client rules. */
+export interface NativePageView {
+  module: string
+  layout?: "docs" | "full" | "custom" | false
+  interactive?: boolean
+  /** A body is the canonical portable content and must agree with its rendered headings. */
+  semantic?: boolean
+}
+
 export interface Document {
   access?: AccessRules
   accessOrigins?: readonly AccessOrigin[]
+  nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   placementRoute?: string
   identity: Identity & { dimensions: Record<string, string> }

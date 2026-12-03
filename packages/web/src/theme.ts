@@ -36,5 +36,6 @@ export interface DocsLayoutProps<Node> {
 
 export type NativeDocsTheme<Node> = Partial<Record<RegionName, (props: ThemeRegionProps<Node>) => Node>> & ThemeContent<Node> & {
   Layout?(props: DocsLayoutProps<Node>): Node
+  FullLayout?(props: DocsLayoutProps<Node>): Node
   EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
 } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>

@@ -5,7 +5,7 @@ import { resolveTheme, type ResolvedTheme } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
 import { createHash, randomUUID } from "node:crypto"
 import { cp, mkdir, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
-import { createRequire } from "node:module"
+import { createRequire, isBuiltin } from "node:module"
 import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { componentModules, scopeLabel, segmentSearchText, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
@@ -19,6 +19,71 @@ import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/i
 export type { SitePageRenderInput, SiteRenderTheme, CodePresentation } from "@docs-sdk-dev/node/internal/web-adapter"
 const virtualExamples = "virtual:docs-examples"
 const virtualTheme = "virtual:docs-theme"
+const virtualNativePages = "virtual:docs-native-pages"
+const virtualNativeRenderer = "virtual:docs-native-renderer"
+const virtualNativeClient = "virtual:docs-native-client"
+const virtualNativeLoaders = "virtual:docs-native-loaders"
+
+type NativeModule = [module: string, interactive: boolean]
+
+function nativePagePlugin(pages: readonly NativeModule[], target: "server" | "client" | "activation", staged?: ReadonlyMap<string, string>): Plugin {
+  const browser = target === "activation"
+  const nativeRenderer = fileURLToPath(new URL("../assets/native-view.tsx", import.meta.url))
+  const routes = new Map(pages.filter(([, interactive]) => target === "server" || interactive)
+    .map(([module]) => ["/" + module, digest(module).slice(0, 16)]))
+  const clientGraph = new Set<string>()
+  for (const module of routes.keys()) {
+    if (!module.endsWith(".ts") && !module.endsWith(".tsx") || /[\\?#:]/.test(module) ||
+        module.slice(1).split("/").some(part => !part || part === "." || part === ".."))
+      throw new DocsError("DOCS_NATIVE_PAGE_INVALID", "Expected a project-relative TypeScript view module.", { source: module.slice(1) })
+  }
+  const privateModule = /(?:^|\/)server-only(?:\/|$)|(?:^|\/)\.env(?:[.\/]|$)|\.server(?:\.[cm]?[jt]sx?)?(?:\?|$)/
+  return {
+    name: "docs-sdk-native-pages",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (target === "server" && source === virtualNativeRenderer) return routes.size ? nativeRenderer : "\0" + source
+      if (target === "server" && source === virtualNativePages || target === "client" && source === virtualNativeClient ||
+          browser && source === virtualNativeLoaders) return "\0" + source
+      if (!browser || !importer) return
+      const entry = importer === "\0" + virtualNativeLoaders && routes.has(source)
+      if (!entry && !clientGraph.has(importer)) return
+      if (isBuiltin(source) || privateModule.test(source))
+        throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a server-only module. Keep this import in a static view or server boundary.", { source: importer })
+      const local = source.startsWith(".") || source.startsWith("/")
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
+      if (resolved && !resolved.external) {
+        const file = resolved.id.split("?")[0]!
+        const inside = file.startsWith(this.environment.getTopLevelConfig().root + sep)
+        if (local && !inside && !staged?.has(file))
+          throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a local file outside its project.", { source: importer })
+        if (inside && !file.includes(sep + "node_modules" + sep)) {
+          if (privateModule.test(file))
+            throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "An interactive native page imports a server-only module.", { source: importer })
+          clientGraph.add(resolved.id)
+        }
+      }
+      return resolved
+    },
+    transform(code, id) {
+      if (clientGraph.has(id) && /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*["']use server["']\s*;?/.test(code))
+        throw new DocsError("DOCS_NATIVE_PAGE_CLIENT", "A server module cannot be bundled for an interactive native page.", { source: id })
+    },
+    load(id) {
+      if (id === "\0" + virtualNativeRenderer) return "export const nativePage = () => undefined; export const renderNativeView = () => undefined"
+      if (id === "\0" + virtualNativePages) {
+        const entries = [...routes].map(([path, key]) =>
+          `import(${JSON.stringify(path)}).then(page => [${JSON.stringify(path.slice(1))}, { page, key: ${JSON.stringify(key)} }])`)
+        return entries.length ? `export default Object.fromEntries(await Promise.all([${entries.join(",\n")}]))` : "export default {}"
+      }
+      if (id === "\0" + virtualNativeClient) return routes.size
+        ? "export default source => import(/* @vite-ignore */ source)"
+        : "export default undefined"
+      if (id === "\0" + virtualNativeLoaders) return `export default {${[...routes].map(([path, key]) =>
+        `${JSON.stringify(key)}: () => import(${JSON.stringify(path)}).then(({default: Page, body}) => ({default: Page, body}))`).join(",\n")}}`
+    },
+  }
+}
 
 /**
  * Bundle exactly the examples that documents declare, each as its own on-demand chunk. Paths are project-relative;
@@ -267,7 +332,8 @@ function capturedModules(source: ModuleSource | undefined, revisions: Map<string
     name: "docs-sdk-captured-modules", enforce: "pre",
     async resolveId(specifier, importer) {
       if (!source || !importer) return
-      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme || importer === "\0" + virtualComponents
+      const entry = importer === "\0" + virtualExamples || importer === "\0" + virtualTheme || importer === "\0" + virtualComponents ||
+        importer === "\0" + virtualNativePages || importer === "\0" + virtualNativeLoaders
       if (!entry && !revisions.has(importer)) return
       const config = this.environment.getTopLevelConfig()
       const name = specifier.split("?")[0]!
@@ -426,7 +492,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; resolvedTheme?: ResolvedTheme; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -447,10 +513,14 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
+  const nativePages = options.nativePages ?? []
+  const nativePaths = new Set(nativePages.map(([file]) => file))
+  const hydrateNative = nativePages.some(([, interactive]) => interactive)
   const key = cache && digest(JSON.stringify({ format: 3, capturedModules: !!options.moduleSource, sourceRoot: !!options.prepareSourceRoot, adapter: adapterRevision, toolchain: cache.toolchain, theme: options.theme, local: options.local, themePackage: options.themePackage, themeClientPackage: options.themeClientPackage, math: !!options.math, root,
     runtime: [process.versions.node, process.platform, process.arch, process.env.NODE_ENV ?? "production"],
     environment: Object.entries(environment!).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), examples: [...new Set(examples)].sort(), exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
     components: Object.entries(options.components ?? {}).sort(([a], [b]) => a < b ? -1 : 1),
+    nativePages,
     compilers: compilers.map(compiler => [compiler.framework, compiler.revision]) }))
   const slot = cache && key ? join(cache.directory, key) : undefined
   let status: "hit" | "miss" | "off" = cache ? "miss" : "off"
@@ -467,6 +537,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     const { default: solid } = await import("@solidjs/vite-plugin")
     // Keep .cts in Vite’s CommonJS pipeline so module.exports is available to default imports.
     const solidOptions = { exclude: /\.cts$/ }
+    const trackCss = !!slot || !!options.prepareSourceRoot
     const modules = new Set<string>()
     const captured = new Map<string, string>()
     const probes = new Map<string, string | null>()
@@ -488,13 +559,28 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       experimental: { renderBuiltUrl(file, { hostType }) {
         if (hostType === "css") return "./" + posix.relative("assets", file)
       } },
-      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), inputPlugin, solid(solidOptions), themePlugin(options.theme, options.themePackage, false, options.local), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
+      ssr: { noExternal: ["katex", "@docs-sdk-dev/solid", ...(options.themePackage ? [options.themePackage.split("/").slice(0, options.themePackage.startsWith("@") ? 2 : 1).join("/")] : [])] }, plugins: [trackCss && cssDependencies(modules), inputPlugin, nativePagePlugin(nativePages, "server"), solid({ ...solidOptions, ssr: hydrateNative }), themePlugin(options.theme, options.themePackage, false, options.local), mathPlugin(!!options.math), modulesPlugin(modules, captured, staged)], build: {
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [(!!slot || !!options.prepareSourceRoot) && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
+    if (hydrateNative) {
+      // Solid's hydration exports share a module with its DOM runtime. A separate entry build keeps their bytes out of ordinary routes.
+      const outDir = join(stage, "native-public")
+      const input = fileURLToPath(new URL("../assets/native-client.tsx", import.meta.url))
+      await build({ ...common, base: "./",
+        plugins: [trackCss && cssDependencies(modules), nativePagePlugin(nativePages, "activation", staged), inputPlugin,
+          solid({ ...solidOptions, ssr: true }), modulesPlugin(modules, captured, staged)],
+        build: { outDir, manifest: true, rolldownOptions: { input, preserveEntrySignatures: "strict" } },
+      })
+      const nativeManifest: Manifest = JSON.parse(await readFile(join(outDir, ".vite/manifest.json"), "utf8"))
+      const entry = Object.values(nativeManifest).find(chunk => chunk.isEntry)
+      if (!entry) throw new Error("Missing Solid native client entry in the Vite manifest.")
+      await cp(join(outDir, "assets"), join(output, "assets"), { recursive: true })
+      await writeFile(join(server, "native-client.txt"), "/" + entry.file)
+    }
     // Theme styles, fonts and images are emitted by the server build alongside the private renderer.
     for (const bundle of Array.isArray(ssr) ? ssr : [ssr]) {
       if (!("output" in bundle)) continue
@@ -553,6 +639,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find(chunk => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
+  const nativeScript = hydrateNative ? await readFile(join(server, "native-client.txt"), "utf8") : undefined
 
   const design = options.resolvedTheme ?? resolveTheme()
   const styles = new Set<string>()
@@ -586,16 +673,22 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     }
   }
   const serverManifest: Manifest = JSON.parse(await readFile(join(server, ".vite/manifest.json"), "utf8"))
-  const visited = new Set<string>()
-  function addRendererStyles(key: string) {
-    if (visited.has(key)) return
+  function rendererStyles(key: string, styles: Set<string>, visited: Set<string>, routes: boolean) {
+    if (visited.has(key) || (!routes && nativePaths.has(key))) return
     visited.add(key)
     const chunk = serverManifest[key]!
-    for (const dependency of chunk.imports ?? []) addRendererStyles(dependency)
+    for (const dependency of chunk.imports ?? []) rendererStyles(dependency, styles, visited, routes)
     for (const file of chunk.css ?? []) styles.add("/" + file)
-    for (const dependency of chunk.dynamicImports ?? []) addRendererStyles(dependency)
+    for (const dependency of chunk.dynamicImports ?? []) rendererStyles(dependency, styles, visited, routes)
   }
-  for (const [key, chunk] of Object.entries(serverManifest)) if (chunk.isEntry) addRendererStyles(key)
+  const visited = new Set<string>()
+  for (const [key, chunk] of Object.entries(serverManifest)) if (chunk.isEntry) rendererStyles(key, styles, visited, false)
+  const nativeStyles = Object.fromEntries(nativePages.flatMap(([file]) => {
+    if (!serverManifest[file]) return []
+    const local = new Set<string>()
+    rendererStyles(file, local, new Set(visited), true)
+    return local.size ? [[file, [...local]]] : []
+  }))
   if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
   const built = new Set(Object.entries(manifest).filter(([, chunk]) => chunk.isDynamicEntry).map(([file]) => file))
   // What this build ships besides the content: the page renderer, every client chunk (named by its hash) and the
@@ -607,7 +700,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
     .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
   const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
-  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript }
+  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript, ...(nativePages.length && { nativeStyles, nativeScript }) }
   return { render: htmlPage, assets,
     prepareSsrBundle: (directory: string) => prepareSiteSsrBundle(directory, join(server, "render.mjs")),
     prepareSsr: (directory: string, input: SiteSsrInput) => prepareSiteSsr(directory, input, assets),

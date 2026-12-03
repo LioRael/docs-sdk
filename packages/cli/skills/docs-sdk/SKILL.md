@@ -1,6 +1,6 @@
 ---
 name: docs-sdk
-description: Create, maintain, migrate or extend a Docs SDK documentation project. Use for Docs Site authoring, a Solid documentation host, or an application that reads a Docs SDK publication.
+description: Create, maintain, migrate or extend a Docs SDK documentation project. Use for Markdown, MDX, JSON and TS/TSX authoring, Solid or React/Next.js hosting, or reading a Docs SDK publication.
 ---
 
 # Work with Docs SDK
@@ -24,7 +24,7 @@ When only a Reader or Framework package is installed, use its public exports and
 | Bring in external records, generate references or share an extension | [Connect and extend](references/extension.md) |
 | Move a site from another documentation system | [Review a migration](references/migrate.md) |
 
-Most site edits need one Markdown file. Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source before changing a generated page.
+Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source before changing a generated page.
 
 ## Verify the result
 
