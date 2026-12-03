@@ -1,0 +1,21 @@
+packages/site/assets/context-bridge.ts
+  s_4ac0698afcb5f8::t_6f8dada1d0ef5d 37-42
+packages/site/assets/package-manager.ts
+  s_4ac0698afcb5f8::t_c749c9f0142632 79,118-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f95ae5c1a12c142b1e8bc07c97e3ac1aae20485d",
+  "prompts": {},
+  "sessions": {
+    "s_4ac0698afcb5f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23cbd-6af2-7022-bcae-20c67d1bdb3f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
