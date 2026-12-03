@@ -1089,9 +1089,10 @@ export async function buildSite(
     await stylesheet(new TextDecoder().decode(compact))
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
-  const { appearance, density, contrast, preset } = design
+  const { appearance, density, contrast, preset, cssMode } = design
   const theme: SiteRenderTheme = {
     appearance,
+    cssMode,
     density,
     contrast,
     preset,

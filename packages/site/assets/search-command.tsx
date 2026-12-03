@@ -72,8 +72,6 @@ export function SearchFilterControls(props: {
   )
 }
 
-export { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
-
 export function SearchLanguage(props: {
   locales: readonly string[]
   value?: string

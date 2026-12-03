@@ -231,3 +231,7 @@
     scroll-margin-top: calc(var(--header) + var(--docs-layout-scroll-offset));
   }
 }
+
+[data-lenso-docs] .search-shortcut-placeholder {
+  visibility: hidden;
+}

@@ -1,10 +1,7 @@
 import { scoped, pageContext } from "./package-manager.ts"
-import type {
-  Marked,
-  SectionSearch,
-  SearchFilterControls,
-  SearchLanguage,
-} from "./search-command.tsx"
+import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
+import type { Marked, SearchFilterControls, SearchLanguage } from "./search-command.tsx"
+import { SearchIcon, SearchTriggerContent } from "./search-trigger.tsx"
 import type { SearchFilters } from "./search-index.ts"
 import {
   Dialog,
@@ -26,7 +23,6 @@ const loadCommand = () => import("./search-command.tsx")
 let searchIndex: typeof import("./search-index.ts") | undefined
 const loadIndex = async () => (searchIndex = await import("./search-index.ts"))
 type SearchCommand = {
-  SectionSearch: typeof SectionSearch
   SearchLanguage: typeof SearchLanguage
   SearchFilterControls: typeof SearchFilterControls
   Marked: typeof Marked
@@ -58,38 +54,14 @@ function Search(props: {
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context.locale
   const [command, setCommand] = createSignal(props.command)
-  const [loadFailed, setLoadFailed] = createSignal(false)
-  let input: HTMLInputElement | undefined
-  let loaded = props.command
   let loading = false
-  let composing = false
-  let selection: [number | null, number | null, "forward" | "backward" | "none" | null] | undefined
-
-  function installCommand() {
-    if (!loaded || composing) return
-    if (input && open() && document.activeElement === input)
-      selection = [input.selectionStart, input.selectionEnd, input.selectionDirection]
-    setCommand(loaded)
-    flush()
-  }
 
   function changeOpen(next: boolean) {
     setOpen(next)
-    if (!next) {
-      composing = false
-      selection = undefined
-      if (!command()) installCommand()
-    } else if (!loaded && !loading) {
+    if (next && !command() && !loading) {
       loading = true
-      setLoadFailed(false)
       void loadCommand()
-        .then(
-          (module) => {
-            loaded = module
-            installCommand()
-          },
-          () => setLoadFailed(true),
-        )
+        .then(setCommand, () => {})
         .finally(() => {
           loading = false
         })
@@ -111,22 +83,6 @@ function Search(props: {
     event.stopPropagation()
     changeOpen(false)
   }
-  const icon = (className: string) => (
-    <svg
-      class={className}
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <path d="m21 21-4.35-4.35" />
-    </svg>
-  )
   return (
     <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger
@@ -134,24 +90,22 @@ function Search(props: {
         class={fumadocs ? "search-trigger" : undefined}
         aria-label={fumadocs || uiSdk ? labels.search : undefined}
       >
-        {(fumadocs || preset === "default") &&
-          icon(fumadocs ? "fumadocs-search-icon" : "search-icon")}
-        <span class={fumadocs ? "search-trigger-label" : "search-label"}>{labels.search}</span>
-        {uiSdk && <span class="search-label-wide">{labels.searchDocs}</span>}
-        {fumadocs ? (
-          <DialogShortcut class="shortcut" aria-hidden="true">
-            {({ text }) =>
-              text && (
-                <>
-                  <kbd>{text.slice(0, -1).replace(/\+$/, "")}</kbd>
-                  <kbd>{text.at(-1)}</kbd>
-                </>
-              )
-            }
-          </DialogShortcut>
-        ) : (
-          <DialogShortcut />
-        )}
+        <SearchTriggerContent search={labels.search} searchDocs={labels.searchDocs} preset={preset}>
+          {fumadocs ? (
+            <DialogShortcut class="shortcut" aria-hidden="true">
+              {({ text }) =>
+                text && (
+                  <>
+                    <kbd>{text.slice(0, -1).replace(/\+$/, "")}</kbd>
+                    <kbd>{text.at(-1)}</kbd>
+                  </>
+                )
+              }
+            </DialogShortcut>
+          ) : (
+            <DialogShortcut />
+          )}
+        </SearchTriggerContent>
       </DialogTrigger>
       <DialogBackdrop
         class={fumadocs ? "search-backdrop" : uiSdk ? "ui-search-backdrop" : undefined}
@@ -176,284 +130,243 @@ function Search(props: {
             </svg>
           </DialogClose>
         )}
-        <Show
-          when={command()}
-          keyed
-          fallback={
-            <div data-slot="command">
-              <input
-                ref={(element) => {
-                  input = element
-                  if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
-                }}
-                data-slot="command-input"
-                role="combobox"
-                aria-label={labels.searchQuery}
-                aria-expanded="false"
-                placeholder={labels.searchPlaceholder}
-                autocomplete="off"
-                onCompositionStart={() => {
-                  composing = true
-                }}
-                onCompositionEnd={() => {
-                  composing = false
-                  requestAnimationFrame(() => {
-                    if (!command()) installCommand()
-                  })
-                }}
-                onInput={() => {
-                  void loadIndex().catch(() => {})
-                }}
-              />
-              <div data-slot="command-empty" data-empty="" role="status">
-                {loadFailed() ? labels.searchFailed : labels.searchLoading}
-              </div>
-            </div>
-          }
-        >
-          {(module) => (
-            <module.SectionSearch
-              label={labels.searchQuery}
-              placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
-              initialQuery={input?.value}
-              inputRef={(element) => {
-                if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
-                const saved = selection
-                selection = undefined
-                if (saved)
-                  queueMicrotask(() => {
-                    if (!open() || !element.isConnected) return
-                    element.focus()
-                    element.setSelectionRange(saved[0], saved[1], saved[2] ?? undefined)
-                  })
-              }}
-              loading={labels.searchLoading}
-              renderInput={
-                fumadocs
-                  ? (input, text, clear) => (
-                      <div
-                        class="search-heading"
-                        ref={(element) => {
-                          element.addEventListener(
-                            "keydown",
-                            (event) => {
-                              if (event.key !== "Escape" || event.isComposing) return
-                              event.preventDefault()
-                              event.stopPropagation()
-                              setOpen(false)
-                            },
-                            { capture: true },
-                          )
-                        }}
+        <SectionSearch
+          label={labels.searchQuery}
+          placeholder={fumadocs ? labels.search : labels.searchPlaceholder}
+          inputRef={(element) => {
+            if (uiSdk) element.addEventListener("keydown", closeFromInput, { capture: true })
+          }}
+          loading={labels.searchLoading}
+          renderInput={
+            fumadocs
+              ? (input, text, clear) => (
+                  <div
+                    class="search-heading"
+                    ref={(element) => {
+                      element.addEventListener(
+                        "keydown",
+                        (event) => {
+                          if (event.key !== "Escape" || event.isComposing) return
+                          event.preventDefault()
+                          event.stopPropagation()
+                          setOpen(false)
+                        },
+                        { capture: true },
+                      )
+                    }}
+                  >
+                    <DialogTitle>{labels.searchTitle}</DialogTitle>
+                    <SearchIcon class="search-field-icon" />
+                    {input}
+                    <button
+                      type="button"
+                      class="search-clear"
+                      aria-label={labels.clearSearch}
+                      hidden={!text()}
+                      onClick={(event) => {
+                        clear()
+                        event.currentTarget.parentElement?.querySelector("input")?.focus()
+                      }}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
                       >
-                        <DialogTitle>{labels.searchTitle}</DialogTitle>
-                        {icon("search-field-icon")}
-                        {input}
-                        <button
-                          type="button"
-                          class="search-clear"
-                          aria-label={labels.clearSearch}
-                          hidden={!text()}
-                          onClick={(event) => {
-                            clear()
-                            event.currentTarget.parentElement?.querySelector("input")?.focus()
-                          }}
-                        >
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            aria-hidden="true"
-                          >
-                            <path d="m3 3 10 10M13 3 3 13" />
-                          </svg>
-                        </button>
-                        <DialogClose class="close-search" aria-label={labels.closeSearch}>
-                          ×
-                        </DialogClose>
-                      </div>
-                    )
-                  : undefined
+                        <path d="m3 3 10 10M13 3 3 13" />
+                      </svg>
+                    </button>
+                    <DialogClose class="close-search" aria-label={labels.closeSearch}>
+                      ×
+                    </DialogClose>
+                  </div>
+                )
+              : undefined
+          }
+          renderFooter={(text, refresh) => (
+            <div
+              class={fumadocs ? "search-footer search-filters" : "search-filters"}
+              hidden={
+                !(
+                  props.product ||
+                  props.locales.length > 1 ||
+                  (fumadocs && props.scope) ||
+                  filterable()
+                ) ||
+                (!props.product &&
+                  props.locales.length < 2 &&
+                  !text().trim() &&
+                  !contextOnly() &&
+                  !section() &&
+                  !tags().length)
               }
-              renderFooter={(text, refresh) => (
-                <div
-                  class={fumadocs ? "search-footer search-filters" : "search-filters"}
-                  hidden={
-                    !(
-                      props.product ||
-                      props.locales.length > 1 ||
-                      (fumadocs && props.scope) ||
-                      filterable()
-                    ) ||
-                    (!props.product &&
-                      props.locales.length < 2 &&
-                      !text().trim() &&
-                      !contextOnly() &&
-                      !section() &&
-                      !tags().length)
-                  }
+            >
+              {props.product && (
+                <Toggle
+                  class="docs-search-product"
+                  pressed={productOnly()}
+                  onPressedChange={(pressed) => {
+                    setProductOnly(pressed)
+                    flush()
+                    refresh()
+                  }}
                 >
-                  {props.product && (
-                    <Toggle
-                      class="docs-search-product"
-                      pressed={productOnly()}
-                      onPressedChange={(pressed) => {
-                        setProductOnly(pressed)
-                        flush()
-                        refresh()
-                      }}
-                    >
-                      {props.productTitle}
-                    </Toggle>
-                  )}
-                  {props.locales.length > 1 && (
-                    <module.SearchLanguage
-                      locales={props.locales}
-                      value={locale()}
-                      label={labels.searchLanguage}
-                      onChange={(value) => {
-                        setSelectedLocale(value ?? undefined)
-                        // Search reruns synchronously and needs the committed locale.
-                        flush()
-                        refresh()
-                      }}
-                    />
-                  )}
-                  {fumadocs && props.scope && (
-                    <Toggle
-                      class="search-context-toggle"
-                      pressed={contextOnly()}
-                      onPressedChange={(pressed) => {
-                        setContextOnly(pressed)
-                        refresh()
-                      }}
-                    >
-                      {labels.searchCurrentContext}
-                    </Toggle>
-                  )}
-                  {filterable() && (
-                    <module.SearchFilterControls
-                      filters={filters()!}
-                      section={section()}
-                      tags={tags()}
-                      labels={{
-                        section: labels.searchSection,
-                        allSections: labels.searchAllSections,
-                        tags: labels.searchTags,
-                      }}
-                      onSectionChange={(value) => {
-                        setSection(value)
-                        flush()
-                        refresh()
-                      }}
-                      onTagsChange={(value) => {
-                        setTags(value)
-                        flush()
-                        refresh()
-                      }}
-                    />
-                  )}
-                </div>
+                  {props.productTitle}
+                </Toggle>
               )}
-              listClass={fumadocs ? "search-results" : undefined}
-              emptyClass={fumadocs ? "search-status" : undefined}
-              empty={(query) =>
-                query.trim()
-                  ? fill(labels.searchNoResults, { query })
-                  : fumadocs
-                    ? ""
-                    : labels.searchHint
-              }
-              failure={labels.searchFailed}
-              search={async (text, signal) => {
-                const language = locale()
-                setQuery(text)
-                setQueryLocale(language)
-                const context = {
-                  ...props.context,
-                  ...pageContext(),
-                  ...(language && { locale: language }),
-                }
-                const baseUrl =
-                  scoped && !selectedLocale()
-                    ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname
-                    : language &&
-                        !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") &&
-                        props.locales.includes(language)
-                      ? new URL(
-                          `../${encodeURIComponent(language)}/`,
-                          new URL(props.baseUrl, document.baseURI),
-                        ).pathname
-                      : props.baseUrl
-                const index = await loadIndex()
-                signal.throwIfAborted()
-                const results = await index.search(
-                  text,
-                  context,
-                  baseUrl,
-                  {
-                    acceptRoute: scoped?.searchFilter(context),
-                    ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
-                    product: productOnly() ? props.product : undefined,
-                    section: section(),
-                    tags: tags(),
-                  },
-                  signal,
-                )
-                // The index's filters arrive with its manifest, which the query has just read.
-                const filters = await index.searchFilters(baseUrl)
-                signal.throwIfAborted()
-                setFilters(filters)
-                return results
-              }}
-              navigate={(route) => {
-                const context = pageContext()
-                const language = selectedLocale()
-                if (language) context.locale = language
-                setOpen(false)
-                props.navigate(route, context)
-              }}
-              renderResult={(result, model) => {
-                const marked = (text: string) => (
-                  <module.Marked text={text} query={query()} locale={queryLocale()} />
-                )
-                return fumadocs ? (
-                  <>
-                    <strong data-search="title">{marked(result.title)}</strong>
-                    {result.heading && <span data-search="heading">{marked(model.section)}</span>}
-                    <span data-search="snippet">{marked(result.snippet)}</span>
-                  </>
-                ) : uiSdk ? (
-                  <span data-search="result">
-                    <span data-search="title">
-                      {marked(result.title)}
-                      {result.heading && (
-                        <span data-search="section">
-                          {" › "}
-                          {marked(model.section)}
-                        </span>
-                      )}
-                    </span>
-                    {result.snippet && (
-                      <span data-search="snippet">
-                        {" — "}
-                        {marked(result.snippet)}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <>
-                    <span data-search="title">{marked(model.label)}</span>
-                    <span data-search="snippet">{marked(result.snippet)}</span>
-                  </>
-                )
-              }}
-            />
+              <Show when={props.locales.length > 1 && command()} keyed>
+                {(module) => (
+                  <module.SearchLanguage
+                    locales={props.locales}
+                    value={locale()}
+                    label={labels.searchLanguage}
+                    onChange={(value) => {
+                      setSelectedLocale(value ?? undefined)
+                      // Search reruns synchronously and needs the committed locale.
+                      flush()
+                      refresh()
+                    }}
+                  />
+                )}
+              </Show>
+              {fumadocs && props.scope && (
+                <Toggle
+                  class="search-context-toggle"
+                  pressed={contextOnly()}
+                  onPressedChange={(pressed) => {
+                    setContextOnly(pressed)
+                    refresh()
+                  }}
+                >
+                  {labels.searchCurrentContext}
+                </Toggle>
+              )}
+              <Show when={filterable() && command()} keyed>
+                {(module) => (
+                  <module.SearchFilterControls
+                    filters={filters()!}
+                    section={section()}
+                    tags={tags()}
+                    labels={{
+                      section: labels.searchSection,
+                      allSections: labels.searchAllSections,
+                      tags: labels.searchTags,
+                    }}
+                    onSectionChange={(value) => {
+                      setSection(value)
+                      flush()
+                      refresh()
+                    }}
+                    onTagsChange={(value) => {
+                      setTags(value)
+                      flush()
+                      refresh()
+                    }}
+                  />
+                )}
+              </Show>
+            </div>
           )}
-        </Show>
+          listClass={fumadocs ? "search-results" : undefined}
+          emptyClass={fumadocs ? "search-status" : undefined}
+          empty={(query) =>
+            query.trim()
+              ? fill(labels.searchNoResults, { query })
+              : fumadocs
+                ? ""
+                : labels.searchHint
+          }
+          failure={labels.searchFailed}
+          search={async (text, signal) => {
+            const language = locale()
+            setQuery(text)
+            setQueryLocale(language)
+            const context = {
+              ...props.context,
+              ...pageContext(),
+              ...(language && { locale: language }),
+            }
+            const baseUrl =
+              scoped && !selectedLocale()
+                ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname
+                : language &&
+                    !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") &&
+                    props.locales.includes(language)
+                  ? new URL(
+                      `../${encodeURIComponent(language)}/`,
+                      new URL(props.baseUrl, document.baseURI),
+                    ).pathname
+                  : props.baseUrl
+            const index = await loadIndex()
+            signal.throwIfAborted()
+            const results = await index.search(
+              text,
+              context,
+              baseUrl,
+              {
+                acceptRoute: scoped?.searchFilter(context),
+                ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
+                product: productOnly() ? props.product : undefined,
+                section: section(),
+                tags: tags(),
+              },
+              signal,
+            )
+            // The index's filters arrive with its manifest, which the query has just read.
+            const filters = await index.searchFilters(baseUrl)
+            signal.throwIfAborted()
+            setFilters(filters)
+            return results
+          }}
+          navigate={(route) => {
+            const context = pageContext()
+            const language = selectedLocale()
+            if (language) context.locale = language
+            setOpen(false)
+            props.navigate(route, context)
+          }}
+          renderResult={(result, model) => {
+            const marked = (text: string) => (
+              <Show when={command()} keyed fallback={text}>
+                {(module) => <module.Marked text={text} query={query()} locale={queryLocale()} />}
+              </Show>
+            )
+            return fumadocs ? (
+              <>
+                <strong data-search="title">{marked(result.title)}</strong>
+                {result.heading && <span data-search="heading">{marked(model.section)}</span>}
+                <span data-search="snippet">{marked(result.snippet)}</span>
+              </>
+            ) : uiSdk ? (
+              <span data-search="result">
+                <span data-search="title">
+                  {marked(result.title)}
+                  {result.heading && (
+                    <span data-search="section">
+                      {" › "}
+                      {marked(model.section)}
+                    </span>
+                  )}
+                </span>
+                {result.snippet && (
+                  <span data-search="snippet">
+                    {" — "}
+                    {marked(result.snippet)}
+                  </span>
+                )}
+              </span>
+            ) : (
+              <>
+                <span data-search="title">{marked(model.label)}</span>
+                <span data-search="snippet">{marked(result.snippet)}</span>
+              </>
+            )
+          }}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -464,7 +377,7 @@ export async function mountSearch(
   navigate: (route: string, context?: Record<string, string>) => void,
   eager: boolean,
 ) {
-  const command = eager ? await loadCommand() : undefined
+  const command = eager ? await loadCommand().catch(() => undefined) : undefined
   function readContext() {
     const context = pageContext()
     const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]

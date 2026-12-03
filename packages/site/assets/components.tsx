@@ -41,6 +41,7 @@ export function mount(
   context?: import("./context-bridge.ts").IslandContext,
   scheduling?: IslandScheduling,
   custom?: Readonly<Record<string, IslandLoader>>,
+  onError?: () => void,
 ) {
   const entries = custom ? { ...registry } : registry
   if (custom)
@@ -73,7 +74,9 @@ export function mount(
         })),
     agentConfirmation: (name) => name,
     activateLabel: (name) => fill(readClientLabels().activateComponent, { name }),
-    onError: (error, name) =>
-      console.error(`Could not load the ${name} component; showing its text.`, error),
+    onError: (error, name) => {
+      onError?.()
+      console.error(`Could not load the ${name} component; showing its text.`, error)
+    },
   })
 }

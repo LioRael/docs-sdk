@@ -12,6 +12,10 @@ test("the Solid Site renders and safely hydrates an opt-in React preview", async
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/site-island-preview-"))
   let server: Awaited<ReturnType<typeof serveSite>> | undefined
+  let releaseClient!: () => void
+  const clientPaused = new Promise<void>((done) => {
+    releaseClient = done
+  })
   try {
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     await mkdir(resolve(root, "site"))
@@ -82,19 +86,23 @@ export const islandLoaders = { Counter: createIslandLoader({
     const saveData = await request.get(url, { headers: { "Save-Data": "on" } })
     expect(saveData.headers().vary).toContain("Save-Data")
     expect(await saveData.text()).not.toContain("data-docs-island-hint")
-    await page.goto(new URL("guide/start/", server.url).href)
+    await page.route("**/assets/client-*.js", async (route) => {
+      await clientPaused
+      await route.continue()
+    })
+    await page.goto(new URL("guide/start/", server.url).href, { waitUntil: "commit" })
     const next = page.locator("a[data-docs-prefetch]")
     await expect(next).toHaveAttribute("href", "/guide/preview/")
     await expect(page.getByRole("button", { name: "Search" })).toBeVisible()
     const path = (
       JSON.parse((await next.getAttribute("data-docs-prefetch"))!) as { files: { href: string }[] }
     ).files[0]!.href
-    await Promise.all([
-      page.waitForRequest((asset) => new URL(asset.url()).pathname === "/" + path, {
-        timeout: 10_000,
-      }),
-      next.focus(),
-    ])
+    const prefetch = page.waitForRequest((asset) => new URL(asset.url()).pathname === "/" + path, {
+      timeout: 10_000,
+    })
+    await next.focus()
+    releaseClient()
+    await prefetch
     await expect(page).toHaveURL(/\/guide\/start\/$/)
     await next.press("Enter")
     const counter = page.getByRole("button", { name: "Server counter 0" })
@@ -105,6 +113,7 @@ export const islandLoaders = { Counter: createIslandLoader({
     await counter.click()
     await expect(page.getByRole("button", { name: "Server counter 1" })).toBeVisible()
   } finally {
+    releaseClient()
     await server?.close()
     await rm(root, { recursive: true, force: true })
   }

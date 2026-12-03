@@ -1,3 +1,4 @@
+import { SearchTriggerContent } from "./search-trigger.tsx"
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
@@ -124,6 +125,37 @@ function insertExampleStatus(html: string, statuses: ReadonlyMap<string, string>
   }
   visit(fragment)
   return changed ? serialize(fragment) : html
+}
+
+function prepareExampleFrames(html: string, loading: string) {
+  if (!html.includes("data-docs-example-frame")) return html
+  const fragment = parseFragment(html)
+  const visit = (parent: DefaultTreeAdapterTypes.ParentNode) => {
+    for (const node of parent.childNodes) {
+      if (!("tagName" in node)) continue
+      const hasHost = node.childNodes.some(
+        (child) =>
+          "tagName" in child && child.attrs.some(({ name }) => name === "data-docs-example"),
+      )
+      if (
+        node.tagName === "div" &&
+        hasHost &&
+        node.attrs.some(({ name }) => name === "data-docs-example-frame")
+      ) {
+        node.attrs.push(
+          { name: "data-docs-stable-example", value: "" },
+          { name: "tabindex", value: "0" },
+        )
+        const [status] = parseFragment(
+          `<p data-docs-example-loading role="status">${escapeAttribute(loading)}</p>`,
+        ).childNodes
+        status!.parentNode = node
+        node.childNodes.unshift(status!)
+      } else visit(node)
+    }
+  }
+  visit(fragment)
+  return serialize(fragment)
 }
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
@@ -760,6 +792,7 @@ function defaultHtmlPage(
     : sidebarView
       ? sidebarView.next
       : withinSection(navigation.next)
+  const useBuiltInStyles = assets.theme?.cssMode !== "replace"
   const searchLocales = Object.keys(site.search ?? {}).filter((locale) => locale !== "all")
   const searchControl = () =>
     auth?.dynamic ? (
@@ -781,8 +814,35 @@ function defaultHtmlPage(
           site.search?.[searchLocales[0]!] ??
           "/search/all/"
         }
-        hidden
-      />
+        hidden={!assets.script || !useBuiltInStyles}
+      >
+        {assets.script && useBuiltInStyles && (
+          <button
+            type="button"
+            class={fumadocs ? "search-trigger" : undefined}
+            data-slot="dialog-trigger"
+            aria-label={labels.search}
+            disabled
+          >
+            <SearchTriggerContent
+              search={labels.search}
+              searchDocs={labels.searchDocs}
+              preset={assets.theme?.preset}
+            >
+              {fumadocs && (
+                <span
+                  class="shortcut search-shortcut-placeholder"
+                  data-slot="dialog-shortcut"
+                  aria-hidden="true"
+                >
+                  <kbd>⌘</kbd>
+                  <kbd>K</kbd>
+                </span>
+              )}
+            </SearchTriggerContent>
+          </button>
+        )}
+      </div>
     )
   if (!homePages.has(documents))
     homePages.set(documents, documents.find((page) => page.meta?.layout === "home") ?? null)
@@ -1292,6 +1352,7 @@ function defaultHtmlPage(
     </>
   )
   const islandPreviews = assets.script && !auth?.dynamic ? theme.islandPreviews : undefined
+  const stableExampleFrames = !!assets.script && useBuiltInStyles
   const formatArtifact = (
     artifact: Artifact,
     section: Pick<Section, "id" | "title">,
@@ -1340,8 +1401,44 @@ function defaultHtmlPage(
           })
         : [],
     )
-    const placed = statuses.size ? insertExampleStatus(html, statuses) : html
+    const examples = stableExampleFrames ? prepareExampleFrames(html, labels.exampleLoading) : html
+    const placed = statuses.size ? insertExampleStatus(examples, statuses) : examples
     return scrollableTables(uiSdk ? frameCodeHtml(placed) : placed, labels.table, uiSdk)
+  }
+  const renderExample = (example: NonNullable<Artifact["example"]>) => {
+    const frame = {
+      class: fumadocs ? "doc-preview-surface" : "example",
+      "data-docs-example-frame": "",
+      "data-slot": fumadocs ? "docs-preview-surface" : undefined,
+    }
+    const host = {
+      "data-docs-example-island": example.framework && exampleModuleKey(example),
+      "data-docs-example-group-fallback": example.groupFallbackHtml,
+      "data-docs-example-scope": example.contextScope && JSON.stringify(example.contextScope),
+      "data-docs-example-variants":
+        example.variants && JSON.stringify(webExampleVariants(example.variants)),
+      "data-docs-example-context": JSON.stringify(example.projectionContext ?? example.context),
+      "data-docs-preload": example.preload,
+      "data-docs-example": example.source,
+      "data-docs-example-name": example.id,
+      "data-docs-example-export": example.export,
+      "data-docs-example-files":
+        !example.variants && example.files ? JSON.stringify(example.files) : undefined,
+      "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
+    }
+    const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
+    return stableExampleFrames ? (
+      <div {...frame} data-docs-stable-example="" tabindex="0">
+        <p data-docs-example-loading="" role="status">
+          {labels.exampleLoading}
+        </p>
+        <div {...host}>{fallback()}</div>
+      </div>
+    ) : (
+      <div {...frame} {...host}>
+        {fallback()}
+      </div>
+    )
   }
   const semanticBody = () => (
     <>
@@ -1364,45 +1461,7 @@ function defaultHtmlPage(
                 data-docs-example-fallback={artifact.example?.variants ? "" : undefined}
                 innerHTML={formatArtifact(artifact, section, index)}
               ></div>
-              {assets.script && artifact.example && (
-                <>
-                  <div
-                    class={fumadocs ? "doc-preview-surface" : "example"}
-                    data-docs-example-frame=""
-                    data-slot={fumadocs ? "docs-preview-surface" : undefined}
-                    data-docs-example-island={
-                      artifact.example.framework && exampleModuleKey(artifact.example)
-                    }
-                    data-docs-example-group-fallback={artifact.example.groupFallbackHtml}
-                    data-docs-example-scope={
-                      artifact.example.contextScope && JSON.stringify(artifact.example.contextScope)
-                    }
-                    data-docs-example-variants={
-                      artifact.example.variants &&
-                      JSON.stringify(webExampleVariants(artifact.example.variants))
-                    }
-                    data-docs-example-context={JSON.stringify(
-                      artifact.example.projectionContext ?? artifact.example.context,
-                    )}
-                    data-docs-preload={artifact.example.preload}
-                    data-docs-example={artifact.example.source}
-                    data-docs-example-name={artifact.example.id}
-                    data-docs-example-export={artifact.example.export}
-                    data-docs-example-files={
-                      !artifact.example.variants && artifact.example.files
-                        ? JSON.stringify(artifact.example.files)
-                        : undefined
-                    }
-                    data-docs-controls={
-                      artifact.example.controls
-                        ? JSON.stringify(artifact.example.controls)
-                        : undefined
-                    }
-                  >
-                    {fumadocs && <p>{labels.exampleNoScript}</p>}
-                  </div>
-                </>
-              )}
+              {assets.script && artifact.example && renderExample(artifact.example)}
               {artifact.example &&
                 theme.ExampleStatus &&
                 site.exampleVerifications?.[artifact.example.id] &&

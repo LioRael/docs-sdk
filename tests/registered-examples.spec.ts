@@ -61,6 +61,9 @@ test("MDX and template examples load the named exports and dispose each framewor
           await expect(page.locator("html")).toHaveAttribute("data-disposed-" + framework, "")
       }
       for (const framework of frameworks) {
+        await page
+          .locator(`[data-docs-example-name="${framework}-counter"]`)
+          .scrollIntoViewIfNeeded()
         const label = framework === "react" && route === routes[1] ? "react-template" : framework
         const counter = page.getByRole("button", { name: label + " 0", exact: true })
         await counter.scrollIntoViewIfNeeded()
@@ -77,10 +80,14 @@ test("MDX and template examples load the named exports and dispose each framewor
             document.documentElement.removeAttribute("data-disposed-" + kind)
         }, frameworks)
         await page.getByRole("tab", { name: "Bun", exact: true }).click()
-        for (const framework of frameworks)
+        for (const framework of frameworks) {
+          await page
+            .locator(`[data-docs-example-name="${framework}-counter"]`)
+            .scrollIntoViewIfNeeded()
           await expect(
             page.getByRole("button", { name: framework + " 0", exact: true }),
           ).toBeVisible()
+        }
       }
       await expect(page.getByText(/Wrong (Solid|React|Vue|Svelte) export/)).toHaveCount(0)
     }
