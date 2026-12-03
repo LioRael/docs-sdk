@@ -122,6 +122,14 @@
       "types": "./styles/image-zoom.css.d.ts",
       "default": "./styles/image-zoom.css"
     },
+    "./ask-ai": {
+      "types": "./dist/ask-ai.d.ts",
+      "default": "./dist/ask-ai.js"
+    },
+    "./ask-ai.css": {
+      "types": "./styles/ask-ai.css.d.ts",
+      "default": "./styles/ask-ai.css"
+    },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
       "default": "./dist/verified-examples.js"

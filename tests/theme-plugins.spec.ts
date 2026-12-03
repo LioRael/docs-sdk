@@ -88,6 +88,65 @@ test("a content image opens enlarged in a dialog and returns focus when closed; 
   )
 })
 
+test("Ask AI sends the question with the reading context and shows the answer with its sources", async ({
+  page,
+}) => {
+  await open(page, "/guide/start/")
+  const requests: unknown[] = []
+  let answer: () => void = () => {}
+  const answered = new Promise<void>((done) => (answer = done))
+  await page.route("http://localhost/api/ask", async (request) => {
+    requests.push(request.request().postDataJSON())
+    await answered
+    await request.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        answer: "Read the next page.\n\n<b>Not markup</b>",
+        sources: [{ title: "Next", route: "/guide/next/" }],
+      }),
+    })
+  })
+  const button = page.getByRole("button", { name: "Ask AI" })
+  await button.click()
+  const dialog = page.getByRole("dialog", { name: "Ask the documentation" })
+  await expect(dialog).toBeVisible()
+  const question = dialog.getByRole("textbox", { name: "Your question" })
+  await expect(question).toBeFocused()
+  await question.fill("Where next?")
+  await page.keyboard.press("Enter")
+  await expect(dialog.getByText("Reading the documentation…")).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Ask", exact: true })).toBeDisabled()
+  answer()
+  await expect(dialog.getByText("Read the next page.")).toBeVisible()
+  await expect(dialog.getByText("<b>Not markup</b>")).toBeVisible()
+  expect(requests).toEqual([{ question: "Where next?", context: expect.any(Object) }])
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(button).toBeFocused()
+
+  await button.click()
+  await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1))
+  await dialog.getByRole("link", { name: "Next" }).click()
+  await expect(page).toHaveURL(/\/guide\/next\/$/)
+  await expect(dialog).toBeHidden()
+  expect(
+    await page.evaluate(() => (window as unknown as { marker?: number }).marker),
+    "a source link keeps soft navigation",
+  ).toBe(1)
+  await expect(page.getByRole("button", { name: "Ask AI" })).toBeVisible()
+})
+
+test("Ask AI reports a failed answer", async ({ page }) => {
+  await open(page, "/guide/start/")
+  await page.route("http://localhost/api/ask", (request) => request.fulfill({ status: 502 }))
+  await page.getByRole("button", { name: "Ask AI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Ask the documentation" })
+  await dialog.getByRole("textbox", { name: "Your question" }).fill("Anything?")
+  await dialog.getByRole("button", { name: "Ask", exact: true }).click()
+  await expect(dialog.getByRole("alert")).toHaveText("No answer this time. Try again in a moment.")
+  await expect(dialog.getByRole("button", { name: "Ask", exact: true })).toBeEnabled()
+})
+
 test("without scripts the banner shows without its dismiss control", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()
@@ -98,5 +157,6 @@ test("without scripts the banner shows without its dismiss control", async ({ br
   await expect(page.locator("[data-docs-banner-dismiss]")).toBeHidden()
   await expect(page.getByRole("img", { name: "Request flow diagram" })).toBeVisible()
   await expect(page.getByRole("button", { name: /Enlarge image/ })).toHaveCount(0)
+  await expect(page.locator("[data-docs-ask-ai-open]")).toBeHidden()
   await context.close()
 })
