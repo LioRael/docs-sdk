@@ -1225,13 +1225,16 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     }, components))
   }
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx || preparedTree !== undefined, origins })
-  const islands = new Map<string, { module: string; export?: string; framework?: Exclude<ComponentFramework, "solid"> }>()
+  const islands = new Map<string, { module: string; packageModule?: true; export?: string; framework?: Exclude<ComponentFramework, "solid"> }>()
   const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
   const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; children?: unknown }) => {
     if (node.example) embeddedExamples.push(node.example)
     if (node.type === "docsComponent" && node.island) {
       const { web, framework } = components!.get(node.name!)!
-      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }) })
+      if (!web) return
+      const executable = typeof web === "string" ? { module: web } : web.kind === "package-module"
+        ? { module: web.specifier, packageModule: true as const, export: web.export } : { module: web.path, export: web.export }
+      islands.set(node.name!, { ...executable, ...(framework && framework !== "solid" && { framework }) })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)

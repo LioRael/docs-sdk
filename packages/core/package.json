@@ -109,6 +109,9 @@
     "unified": "11.0.5",
     "yaml": "2.9.1"
   },
+  "devDependencies": {
+    "@types/semver": "7.8.0"
+  },
   "docsSdkTemplates": {
     "tutorial": {
       "id": "tutorial",

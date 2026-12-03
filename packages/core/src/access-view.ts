@@ -349,7 +349,7 @@ export function planAccessView(documents: readonly Document[], options: PlanOpti
   for (const [source, facts] of factSources) if (facts.some(id => denied.has(id))) privateSources.add(source)
   documents.forEach((document, i) => document.sections.forEach((section, j) => section.artifacts.forEach((artifact, k) => {
     if (!denied.has(blockNode(i, j, k))) return
-    for (const island of artifact.islands ?? []) privateSources.add(island.module)
+    for (const island of artifact.islands ?? []) if (!island.packageModule) privateSources.add(island.module)
     for (const example of [artifact.example, ...artifact.embeddedExamples ?? []]) {
       if (!example) continue
       for (const variant of example.variants ?? [example]) {

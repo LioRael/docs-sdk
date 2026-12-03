@@ -1,10 +1,14 @@
 import { isComposedView, isPageView, isSourceView, placeSourceViews, viewCollections, viewPage } from "./source-views.js"
 import type { SourceReuse } from "./source-cache.js"
 import { sourceSession } from "./source-session.js"
-import { createRegistry } from "@docs-sdk-dev/core/extensions"
+import { createRegistry, type Extension } from "@docs-sdk-dev/core/extensions"
+import { discoverProjectResources, type ProjectResourceDiscovery } from "@docs-sdk-dev/core/resources"
+import type { ProjectContext } from "@docs-sdk-dev/core/context"
+import { indexResources, loadProjectResources, type Located, type ResourceCandidate } from "./project-resources.js"
+import type { Connection, ProjectView, CollectionDefinition, SourceCollectionDefinition } from "@docs-sdk-dev/core/authoring"
 import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
-import type { SourceCollection, SourceContext } from "@docs-sdk-dev/core/authoring"
-import { DocsError, documentDimensions, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
+import type { SourceCollection, SourceContext, SourceInstance } from "@docs-sdk-dev/core/authoring"
+import { DocsError, resolveTemplateDefinition, documentDimensions, routeStyle, urlPolicy, editionPolicy, type createCompiler, type Collection, type ReadSource, type EntityInput, type Template, type TemplateDefinition, type Document, type Entry, type ProviderReceipt } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 import { accessRules, validateAccessRules, type AccessRules } from "@docs-sdk-dev/core/access"
 
@@ -36,7 +40,9 @@ export function registerCollection<Data>(collection: Collection<Data>, cache?: {
     },
   }
 }
-export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions"> & {
+export type ProjectDefinition = Omit<DocsConfig, "collections" | "dimensions" | "templates" | "connections"> & {
+  connections?: ReadonlyMap<string, Connection>
+  componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
   registry?: ReturnType<typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>>
@@ -64,9 +70,8 @@ export type ProjectFactory = (inputs: { environment: Readonly<Record<string, str
 export function discoverConfig(files: ReadonlyMap<string, unknown>) {
   const entry = files.has("docs.config.ts") ? "docs.config.ts"
     : files.has("content/project.ts") ? "content/project.ts" : undefined
-  const extensions = entry === "content/project.ts" ? [] : [...files.keys()].filter(path =>
-    /^content\/(collections\/[^/]+\.collection|providers\/[^/]+\.provider|templates\/[^/]+\.template|sources\/[^/]+\.source|views\/[^/]+\.view)\.ts$/.test(path)
-    || /^content\/templates\/[^/]+\.template\.json$/.test(path))
+  const extensions = entry === "content/project.ts" ? [] : discoverProjectResources([...files].flatMap(([path, file]) =>
+    file && typeof file === "object" && "git" in file && file.git ? [] : [path]))
   return { entry, extensions, legacy: entry === "content/project.ts" }
 }
 
@@ -76,28 +81,58 @@ export function configMigration(files: ReadonlyMap<string, unknown>) {
     message: "Named exports remain supported. To migrate, default-export defineConfig() from docs.config.ts and return collections directly." }
 }
 
-export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry: string | undefined, extensions: string[],
-  importFile: (path: string) => Promise<{ default: any }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
-  readDeclaration?: SourceContext["readDeclaration"]): Promise<ProjectDefinition> {
+export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry: string | undefined, extensions: readonly (ResourceCandidate | string)[],
+  importFile: (path: string) => Promise<{ default: unknown }>, environment: Parameters<DocsConfigFactory>[0]["environment"],
+  readDeclaration?: SourceContext["readDeclaration"], discover?: (options: ProjectResourceDiscovery) => ResourceCandidate[],
+  sdkVersion?: () => Promise<string>): Promise<ProjectDefinition> {
   const declaration = typeof exported === "function" ? await exported({ environment }) : exported
   let config: DocsConfig = isSourceView(declaration) || isComposedView(declaration) || isPageView(declaration) ? { views: [declaration] } : declaration
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new DocsError("DOCS_PROJECT_INVALID", "Export a configuration object as the default export.", { source: entry })
-  if (config.context) {
-    if (config.site?.context) throw new DocsError("DOCS_CONTEXT_INVALID", "Specify the project context once.", { source: entry })
-    const { keys, grants, preferences } = config.context
-    for (const id of Object.keys(preferences)) if (config.preferences && Object.hasOwn(config.preferences, id))
-      throw new DocsError("DOCS_CONTEXT_INVALID", "Duplicate project reading preference.", { field: id })
-    config = { ...config, site: { ...config.site, context: { keys, grants } }, preferences: { ...preferences, ...config.preferences } }
+  const source = entry ?? "docs.config.ts"
+  const local = await loadProjectResources(config.resourceDiscovery && discover ? discover(config.resourceDiscovery) : extensions, importFile)
+  const origins = new Map<Extension, string>(local.extensions.map(({ value, file }) => [value, file]))
+  for (const extension of [...config.presets ?? [], ...config.extensions ?? []]) if (!origins.has(extension)) origins.set(extension, source)
+  const bundles = [...config.presets ?? [], ...config.extensions ?? [], ...local.extensions.map(({ value }) => value)]
+  const registry = bundles.length ? createRegistry({ extensions: bundles, origins, sdkVersion: await sdkVersion?.() }) : undefined
+  const extensionList = registry?.ordered ?? []
+  const locate = <T>(values: readonly T[] = [], file = source): Located<T>[] => values.map(value => ({ value, file }))
+  const contributions = <T>(get: (extension: Extension) => readonly T[] | undefined): Located<T>[] =>
+    extensionList.flatMap(extension => locate(get(extension), registry!.origins.get(extension) ?? source))
+  const contexts = [...new Map([
+    ...locate(config.context ? [config.context] : []), ...contributions(extension => extension.contexts), ...local.contexts,
+  ].map(item => [item.value, item])).values()]
+  if (contexts.length) {
+    const existing = config.site?.context ? locate([config.site.context]) : []
+    const contextParts: readonly Located<Pick<ProjectContext, "keys" | "grants">>[] = [...contexts, ...existing]
+    const keys = indexResources("context key", contextParts.flatMap(({ value, file }) => locate(value.keys, file)), ({ value }) => value.id)
+    const grants = Object.create(null) as Record<string, ProjectContext["grants"][string]>
+    const preferences = Object.assign(Object.create(null) as Record<string, NonNullable<DocsConfig["preferences"]>[string]>, config.preferences)
+    const contextDimensions = Object.create(null) as Record<string, NonNullable<DimensionDefinitions[string]>>
+    for (const { value, file } of contextParts) for (const [component, grant] of Object.entries(value.grants)) {
+      if (Object.hasOwn(grants, component)) throw new DocsError("DOCS_CONTEXT_INVALID", "Declare grants for this component once.", { source: file, field: component })
+      grants[component] = grant
+    }
+    for (const { value, file } of contexts) {
+      for (const [id, preference] of Object.entries(value.preferences)) {
+        if (Object.hasOwn(preferences, id)) throw new DocsError("DOCS_CONTEXT_INVALID", "Declare this reading preference once.", { source: file, field: id })
+        preferences[id] = preference
+      }
+      for (const [id, dimension] of Object.entries(value.dimensions)) {
+        if (Object.hasOwn(contextDimensions, id) || config.dimensions && Object.hasOwn(config.dimensions, id))
+          throw new DocsError("DOCS_CONTEXT_INVALID", "Declare this document dimension once.", { source: file, field: id })
+        contextDimensions[id] = { ...dimension, kind: "edition" }
+      }
+    }
+    if (Object.keys(contextDimensions).length && Array.isArray(config.dimensions))
+      throw new DocsError("DOCS_CONTEXT_INVALID", "Use named dimension definitions when a context declares edition keys.", { source })
+    const dimensions = Object.keys(contextDimensions).length ? { ...contextDimensions, ...config.dimensions } : config.dimensions
+    config = { ...config, dimensions, preferences, site: { ...config.site, context: { keys: [...keys.values()].map(({ value }) => value), grants } } }
   }
   if (config.preferences !== undefined) defineContext(config.preferences)
-  const bundles = [...config.presets ?? [], ...config.extensions ?? []]
-  const registry = bundles.length ? createRegistry({ extensions: bundles }) : undefined
-  const extensionList = registry?.ordered ?? []
   const { dimensions, editions } = config
   const declarations = dimensions !== undefined && !Array.isArray(dimensions) ? defineDimensions(dimensions as DimensionDefinitions) : undefined
   const dimensionDeclarations: import("@docs-sdk-dev/reader").DimensionDeclaration[] = []
-  const source = entry ?? "docs.config.ts"
   for (const [field, rule] of [["site.access", config.site?.access], ["publication.access", config.publication?.access]] as const)
     validateAccessRules(accessRules(rule, field), config.access, field)
   const navigationNodes = new Set<import("@docs-sdk-dev/core").NavigationDefinition>()
@@ -134,53 +169,52 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     ? defineContext({ ...registry?.dimensions, ...config.preferences, ...choices }) : config.preferences
   if (registry) for (const name of Object.keys({ ...config.preferences, ...choices }))
     if (Object.hasOwn(registry.dimensions, name)) throw new DocsError("DOCS_EXTENSION_CONFLICT", `Conflicting project dimension ${name}.`, { source: entry })
-  const declared = [...new Set([...extensionList.flatMap(item => item.sources ?? []), ...config.sources ?? []])]
-  const sources = declared.filter(source => typeof source === "function")
-  const providers: NonNullable<DocsConfig["providers"]>[number][] = []
-  const collections: (Collection<any> | SourceCollection<any>)[] = []
-  const templates = byId(extensionList.flatMap(e => e.templates ?? []), "template")
-  const views = (config.views ?? []).filter((view): view is import("./config.js").SourceView => "from" in view)
-  const viewSources = new Map(views.map(view => [view, entry ?? "docs.config.ts"]))
-  const composed = (config.views ?? []).filter(isComposedView).map(view => viewPage(view, entry ?? "docs.config.ts"))
-  const pageViews = (config.views ?? []).filter(isPageView)
-  for (const path of extensions) {
-    const value = (await importFile(path)).default
-    if (path.startsWith("content/views/")) {
-      if (isComposedView(value)) { composed.push(viewPage(value, path)); continue }
-      if (isPageView(value)) { pageViews.push(value); continue }
-      if (!isSourceView(value)) throw new DocsError("DOCS_PROJECT_INVALID", "Expected a source-backed, composed or native page view.", { source: path })
-      views.push(value)
-      viewSources.set(value,path)
-      continue
-    }
-    if (path.startsWith("content/sources/")) {
-      if (value?.id && typeof value.collect === "function") { providers.push(value); continue }
-      if (typeof value !== "function" || !value.sourceId) throw new DocsError("DOCS_SOURCE_INVALID", "Default-export a named source instance.", { source: path })
-      if (!sources.includes(value)) sources.push(value)
-      continue
-    }
-    if (path.startsWith("content/templates/")) {
-      if (!value?.id || !Array.isArray(value.sections) || templates.has(value.id))
-        throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Expected a template with a distinct ID and sections.", { source: path })
-      templates.set(value.id, { source: path, ...value })
-      continue
-    }
-    const provider = path.startsWith("content/providers/")
-    if (!value?.id || (provider ? typeof value.collect !== "function" : typeof value.load !== "function" && typeof value.from !== "function" && !Array.isArray(value.from)))
-      throw new DocsError("DOCS_PROJECT_INVALID", "Expected a default export defining this extension.", { source: path })
-    if (provider) providers.push(value)
-    else collections.push("from" in value ? { source: path, ...value } : value)
+  const sourceNames = indexResources("source", [
+    ...local.sources.map(({ value, id, file }) => ({ value, file, id: value.sourceId ?? id })),
+    ...extensionList.flatMap(extension => (extension.sources ?? []).flatMap(value => typeof value === "function" ? [{
+      value, file: registry!.origins.get(extension) ?? source,
+      id: extension.instance && value.sourceId ? [extension.id, extension.instance, value.sourceId].join("/") : value.sourceId,
+    }] : [])),
+    ...locate(config.sources?.filter((value): value is SourceInstance<any> => typeof value === "function")),
+  ], ({ value, id }) => id ?? value.sourceId)
+  const connections = new Map([...indexResources("connection", [
+    ...local.connections, ...contributions(extension => extension.connections), ...locate(config.connections),
+  ], ({ value, id }) => value.id ?? id)].map(([id, { value }]) => [id, value]))
+  const templateEntries = indexResources("template", [
+    ...local.templates, ...contributions(extension => extension.templates), ...locate(config.templates),
+  ], ({ value, id }) => value.id ?? id)
+  const templateOrigins = new Map([...templateEntries].map(([id, { value, file }]) => [value, { id, source: file }]))
+  const resolvedTemplates = new Map<TemplateDefinition<any>, Template<any>>()
+  const resolvingTemplates = new Set<TemplateDefinition<any>>()
+  function resolveTemplate(template: TemplateDefinition<any>): Template<any> {
+    const resolved = resolvedTemplates.get(template)
+    if (resolved) return resolved
+    const origin = templateOrigins.get(template)
+    if (!origin && (!template.id || !template.source))
+      throw new DocsError("DOCS_TEMPLATE_UNKNOWN", "Add this template under content or supply its ID and source.", { source: template.source ?? source })
+    if (resolvingTemplates.has(template))
+      throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Template inheritance cycle.", { source: origin?.source ?? template.source })
+    resolvingTemplates.add(template)
+    const value = resolveTemplateDefinition(template, origin ?? { id: template.id!, source: template.source! }, resolveTemplate)
+    resolvingTemplates.delete(template)
+    resolvedTemplates.set(template, value)
+    return value
   }
-  function byId<T extends { id: string }>(values: readonly T[], kind: string) {
-    const result = new Map<string, T>()
-    for (const value of values) {
-      if (result.has(value.id)) throw new DocsError("DOCS_PROJECT_INVALID", `Duplicate ${kind} ${value.id}.`, { source: entry })
-      result.set(value.id, value)
-    }
-    return result
+  const templates = new Map([...templateEntries].map(([id, { value }]) => [id, resolveTemplate(value)]))
+  const viewLocations = [...local.views, ...contributions(extension => extension.views), ...locate(config.views)]
+  const views: import("./config.js").SourceView[] = []
+  const viewSources = new Map<import("./config.js").SourceView, string>()
+  const composed: import("@docs-sdk-dev/core").PageInput[] = []
+  const pageViews: import("./config.js").PageView[] = []
+  const seenViews = new Set<ProjectView>()
+  for (const { value, file } of viewLocations) {
+    if (seenViews.has(value)) continue
+    seenViews.add(value)
+    if (isSourceView(value)) { views.push(value); viewSources.set(value, file) }
+    else if (isComposedView(value)) composed.push(viewPage(value, file))
+    else if (isPageView(value)) pageViews.push(value)
   }
-  // Explicit project declarations replace preset recommendations. Distinct recommendations still conflict.
-  const namedQueries = byId(views, "view")
+  const namedQueries = indexResources("view", views.map(value => ({ value, file: viewSources.get(value)! })), ({ value }) => value.id)
   for (const view of views) if ("access" in view && view.access !== undefined)
     throw new DocsError("DOCS_ACCESS_UNSUPPORTED", "Apply access to the source collection used by this view.", { source: viewSources.get(view) })
   const placed = new Set<string>()
@@ -192,10 +226,20 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
   for (const view of views) if (config.site?.navigation?.views && Object.hasOwn(config.site.navigation.views, view.id))
     throw new DocsError("DOCS_PROJECT_INVALID", "Duplicate navigation view " + view.id, { source: entry })
   const presets = new Set(config.presets ?? [])
-  function configuredItems<T extends { id: string }>(get: (extension: typeof extensionList[number]) => readonly T[], explicit: readonly T[], kind: string) {
-    byId(explicit, kind)
-    const configured = byId([...new Set([...extensionList.filter(e => !presets.has(e)).flatMap(get), ...explicit])], kind)
-    const defaults = byId(extensionList.filter(e => presets.has(e)).flatMap(get).filter(item => !configured.has(item.id)), kind)
+  function configuredItems<T extends { id?: string }>(
+    get: (extension: Extension) => readonly T[] | undefined, explicit: readonly Located<T>[],
+    kind: string, discovered: readonly Located<T>[] = [],
+  ) {
+    const key = ({ value, id }: Located<T>) => value.id ?? id
+    indexResources(kind, explicit, key, false)
+    const configured = indexResources(kind, [
+      ...discovered.filter(item => !item.legacy || !explicit.some(entry => key(entry) === key(item))),
+      ...extensionList.filter(extension => !presets.has(extension)).flatMap(extension =>
+        locate(get(extension), registry!.origins.get(extension) ?? source)),
+      ...explicit,
+    ], key)
+    const defaults = indexResources(kind, extensionList.filter(extension => presets.has(extension)).flatMap(extension =>
+      locate(get(extension), registry!.origins.get(extension) ?? source)).filter(item => (!item.value.id || !configured.has(item.value.id))), key)
     return new Map([...defaults, ...configured])
   }
   const qualified = (value: { source: string; id: string }) => JSON.stringify([value.source, value.id])
@@ -221,40 +265,68 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
     return template
   }
   const authoredTemplates = replacements.size ? new Map(Array.from(templates, ([id, template]) => [id, effectiveTemplate(template)])) : templates
-  const discoveredProviders = byId(providers, "provider")
-  const explicitProviders = configuredItems(e => [...e.providers ?? [], ...(e.sources ?? []).filter(source => typeof source !== "function")], [...new Set([...config.providers ?? [], ...(config.sources ?? []).filter(source => typeof source !== "function")])], "provider")
-  const discoveredCollections = byId(collections, "collection")
-  const contractRules = [...extensionList.flatMap(e => e.contracts ?? []), ...config.contractRules ?? []]
-  byId(contractRules, "contract")
+  const providers = configuredItems(e => [...e.providers ?? [], ...(e.sources ?? []).filter(source => typeof source !== "function")],
+    locate([...new Set([...config.providers ?? [], ...(config.sources ?? []).filter(source => typeof source !== "function")])]), "provider", local.providers)
+  const contractRules = [...indexResources("contract", [...contributions(extension => extension.contracts), ...locate(config.contractRules)],
+    ({ value }) => value.id).values()].map(({ value }) => value)
+  const registeredComponents = indexResources("component", [
+    ...local.components, ...contributions(extension => extension.components), ...locate(registry?.components), ...locate(config.components),
+  ], ({ value }) => value.name)
+  const components = [...registeredComponents.values()].map(({ value }) => value)
+  const componentSources = new Map([...registeredComponents].map(([name, { file }]) => [name, file]))
   const policy = Object.keys(axes).length ? { ...editions, axes,
     defaultLocale: axes.locale?.default ?? editions?.defaultLocale,
     defaultVersion: axes.version?.default ?? editions?.defaultVersion,
     locales: axes.locale?.values ?? editions?.locales,
   } : editions
+  function resolveCollection(value: CollectionDefinition<any> | SourceCollectionDefinition<any>, id: string, file: string): Collection<any> | SourceCollection<any> {
+    if ("from" in value) {
+      const template = value.template && resolveTemplate(value.template)
+      return { ...value, id, source: value.source ?? file, template }
+    }
+    return { ...value, id, scope: value.scope ?? id, template: resolveTemplate(value.template) }
+  }
   const groups = (read: ReadSource, entities: readonly EntityInput[]) => {
     const configured = typeof config.collections === "function" ? config.collections(read, entities) : config.collections
-    const groups = new Map([...discoveredCollections, ...configuredItems(e => e.collections ?? [], configured ?? [], "collection")])
-    for (const { from } of views) if (typeof from !== "function" && from.template && !groups.has(from.id)) groups.set(from.id, from)
+    const declared = configuredItems<CollectionDefinition<any> | SourceCollectionDefinition<any>>(
+      e => e.collections, locate(configured), "collection", local.collections,
+    )
+    const known = new Map([...declared].map(([id, { value, file }]) => [value, resolveCollection(value, id, file)]))
+    const groups = new Map([...known.values()].map(value => [value.id, value]))
+    const queryViews = views.map(view => {
+      if (typeof view.from === "function" || !known.has(view.from)) {
+        if (typeof view.from !== "function" && !view.from.id)
+          throw new DocsError("DOCS_RESOURCE_INVALID", "Discover the collection used by this view, or supply its ID.", { source: viewSources.get(view) })
+        if (typeof view.from !== "function" && view.from.template) {
+          const collection = resolveCollection(view.from, view.from.id, viewSources.get(view)!) as SourceCollection<any>
+          if (!groups.has(collection.id)) groups.set(collection.id, collection)
+          return { ...view, from: collection }
+        }
+        return view
+      }
+      const collection = known.get(view.from)!
+      if (!("from" in collection)) return view
+      return { ...view, from: collection }
+    })
     for (const collection of groups.values()) validateAccessRules(accessRules(collection.access, collection.source ?? collection.id), config.access, collection.source ?? collection.id)
-    return groups
+    return { groups, queryViews, queryPaths: new Map(queryViews.map((view, index) => [view, viewSources.get(views[index]!)!])) }
   }
   let prepared: { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
-  return { ...config, ...(dimensionDeclarations.length && {dimensionDeclarations}), ...(pageViews.length && { pageViews }), pages: [...config.pages ?? [], ...composed], dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
-    ...(registry && { registry, components: [...registry.components, ...config.components ?? []], contractRules }),
-    templates: authoredTemplates, providers: [...explicitProviders.values(), ...[...discoveredProviders.values()].filter(p => !explicitProviders.has(p.id))],
+  return { ...config, ...(dimensionDeclarations.length && {dimensionDeclarations}), ...(pageViews.length && { pageViews }),
+    pages: [...new Set([...config.pages ?? [], ...extensionList.flatMap(extension => extension.pages ?? [])]), ...composed],
+    examples: [...new Set([...config.examples ?? [], ...extensionList.flatMap(extension => extension.examples ?? [])])],
+    redirects: [...new Set([...config.redirects ?? [], ...extensionList.flatMap(extension => extension.redirects ?? [])])],
+    dimensions: declarations ? (Object.keys(axes).length ? Object.keys(axes) : undefined) : dimensions as readonly string[] | undefined, editions: policy, preferences,
+    ...(registry && { registry }), components, componentSources, contractRules, connections,
+    templates: authoredTemplates, providers: [...providers.values()].map(({ value }) => value),
     sourceReceipts: () => prepared?.session.receipts ?? [],
     async prepareSources(read, entities, files, inspect, reuse, extraction, readModule) {
       const effective = groups(read, entities)
-      const inputs = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item)
-      const direct = [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item && !item.template)
-      const names = new Set<string>()
-      const independent = sources.map(from => {
-        if (!from.sourceId || names.has(from.sourceId)) throw new DocsError("DOCS_SOURCE_CONFLICT", "An independent source needs a distinct sourceId.", { source: from.sourceId })
-        names.add(from.sourceId)
-        return { id: from.sourceId, from }
-      })
-      const placements = viewCollections(views, inputs)
-      const viewParents = views.flatMap(view => typeof view.from === "function" || view.from.access === undefined ? [] : [view.from])
+      const inputs = [...effective.groups.values()].filter((item): item is SourceCollection<any> => "from" in item)
+      const direct = [...effective.groups.values()].filter((item): item is SourceCollection<any> => "from" in item && !item.template)
+      const independent = [...sourceNames].map(([id, { value: from }]) => ({ id, from }))
+      const placements = viewCollections(effective.queryViews, inputs)
+      const viewParents = effective.queryViews.flatMap(view => typeof view.from === "function" || view.from.access === undefined ? [] : [view.from])
       for (const collection of viewParents) validateAccessRules(accessRules(collection.access, collection.source ?? collection.id), config.access, collection.source ?? collection.id)
       const session = sourceSession(read, files, readDeclaration, [...new Set([...inputs, ...viewParents]), ...independent,
         ...placements.map(placement => {
@@ -266,7 +338,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       const collected = await session.collect(direct)
       const standalone = await session.collect(independent, false, record => !!record.document)
       const templatedAssets = await session.collect(inputs.filter(collection => collection.template), false, record => !!record.assets?.length)
-      const navigationViews = await placeSourceViews(session, views, placements, collected, standalone, viewSources,
+      const navigationViews = await placeSourceViews(session, effective.queryViews, placements, collected, standalone, effective.queryPaths,
         routeStyle(declarations ? Object.keys(axes) : dimensions as readonly string[] | undefined, urlPolicy(config.urls, editionPolicy(policy)), editionPolicy(policy)))
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
       for (const collection of [...inputs, ...independent, ...placements]) {
@@ -285,7 +357,7 @@ export async function loadConfig(exported: DocsConfig | DocsConfigFactory, entry
       return { ...collected, privateFacts, navigationViews, examples: [...examples.values()] }
     },
     collections(read, entities, files = []) {
-      const effective = prepared?.groups ?? groups(read, entities)
+      const effective = (prepared?.groups ?? groups(read, entities)).groups
       const session = prepared?.session ?? sourceSession(read, files, readDeclaration, [...effective.values()].filter((item): item is SourceCollection<any> => "from" in item))
       const registry: ReturnType<ProjectDefinition["collections"]> = Object.create(null)
       if (replacements.size) {

@@ -11,40 +11,16 @@ type Collections = readonly (Collection<any> | SourceCollection<any>)[]
 
 export { definePublication, publish, type DeliveryAdapter, type PublicationConfig } from "./publication-targets.js"
 
-/** Producer-side placement of captured records or a named source collection. */
-export interface SourceView {
-  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
-  id: string
-  from: import("@docs-sdk-dev/core/authoring").SourceInstance<any> | SourceCollection<any>
-  where?: Readonly<Record<string, string | number | boolean | null>>
-  sortBy?: string
-  groupBy?: string
-  route?: string
-  link?: (record: {id:string; value:any; variant:string}) => {href:string; title:string}
-}
-export type ViewModule = Omit<NonNullable<PageInput["nativeView"]>, "semantic">
+import type { Connection, ProjectView } from "@docs-sdk-dev/core/authoring"
+export type { ComposedView, PageView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
 
-/** Render an existing authored document with a trusted native module. */
-export interface PageView {
-  file: string
-  view: ViewModule
-}
-
-export interface ComposedView {
-  access?: AccessRule
-  scope?: string
-  dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
-  id: string
-  title?: string
-  route?: string
-  dimensions?: Record<string,string>
-  content: readonly import("@docs-sdk-dev/core").Content[]
-  view?: ViewModule
-}
 export interface DocsConfig {
   access?: AccessDefinition
   assetAccess?: Readonly<Record<string, AccessRule>>
-  views?: readonly (SourceView | ComposedView | PageView)[]
+  views?: readonly ProjectView[]
+  connections?: readonly Connection[]
+  templates?: readonly import("@docs-sdk-dev/core").Template<any>[]
+  resourceDiscovery?: import("@docs-sdk-dev/core/resources").ProjectResourceDiscovery
   context?: import("@docs-sdk-dev/core/context").ProjectContext
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment

@@ -25,7 +25,7 @@ import { type ResolveMdxFact, resolveContext, documentKey, documentMarkdown, sec
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
-import { filePattern } from "@docs-sdk-dev/core/resources"
+import { discoverProjectResources, filePattern, projectResourceFile } from "@docs-sdk-dev/core/resources"
 import { authorModule, inspectPageModules, pageModuleData } from "./page-modules.js"
 import type { AuthoredPageData, PageDiscoveryInput, ProviderCacheStore, Provenance, ReadSource, Redirect } from "@docs-sdk-dev/core"
 
@@ -143,13 +143,13 @@ export type Snapshot = Awaited<ReturnType<typeof capture>>
 export const pagesDirectory = "content/pages"
 const sourceInputs = new WeakMap<Snapshot, PageDiscoveryInput[]>()
 const nativeViewInputs = new WeakMap<Snapshot, ReadonlyMap<string, readonly Provenance[]>>()
-const contentDeclarations = /^(?:collections|contracts|extensions|providers|sources|templates|views|resources|assets)\//
+const contentDeclarations = /^(?:collections|components|connections|contexts|contracts|extensions|providers|sources|templates|views|resources|assets)\//
 function localPageInputs(snapshot: Snapshot, config?: ProjectDefinition["pageDiscovery"]): PageDiscoveryInput[] {
   const includes = config?.include?.map(filePattern)
   const excludes = config?.exclude?.map(filePattern)
   const files = [...snapshot.files]
-  const { entry, extensions } = discoverConfig(snapshot.files)
-  const fallback = !entry && !extensions.length && !files.some(([path, file]) => path.startsWith(pagesDirectory + "/") && !file.git)
+  const { entry } = discoverConfig(snapshot.files)
+  const fallback = !entry && !files.some(([path, file]) => path.startsWith(pagesDirectory + "/") && !file.git && !projectResourceFile(path))
   return files.flatMap(([source, file]) => {
     const standard = source.startsWith(pagesDirectory + "/")
     const direct = source.startsWith("content/") && !standard && !contentDeclarations.test(source.slice("content/".length))
@@ -158,7 +158,7 @@ function localPageInputs(snapshot: Snapshot, config?: ProjectDefinition["pageDis
     const original = source.slice(standard ? pagesDirectory.length + 1 : direct ? "content/".length : 0)
     if (original.split("/").slice(0, -1).some(part => /^[._]/.test(part))
       || /^[._]/.test(posix.basename(original)) && !/(?:^|\/)_meta\.json$/.test(original)) return []
-    if (source === "content/project.ts" || source === "content/documentation.module.ts"
+    if (projectResourceFile(source) || source === "content/project.ts" || source === "content/documentation.module.ts"
       || !/\.(?:mdx?|json|tsx?)$/.test(source)) return []
     let local = config?.map ? config.map({ file: source, path: original }) : original
     if (local === undefined) return []
@@ -472,7 +472,10 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
       : loader.import(pathToFileURL(resolve(moduleRoot, path)).href, legacy ? import.meta.url : import.meta.url + "?docs-config-entry")
     const module = entry ? await importFile(entry) : {}
     if (!legacy) {
-      const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile, snapshot.environment?.values ?? {}, declarationHost(root))
+      const definition = await loadConfig(entry ? module.default : {}, entry, extensions, importFile,
+        snapshot.environment?.values ?? {}, declarationHost(root),
+        options => discoverProjectResources([...snapshot.files].flatMap(([file, value]) => value.git ? [] : [file]), options),
+        async () => JSON.parse(await readFile(new URL("../package.json", import.meta.resolve("@docs-sdk-dev/core")), "utf8")).version)
       if (moduleFile && !definition.module) definition.module = (await importFile(moduleFile)).default
       return definition
     }
@@ -486,6 +489,7 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     }
     return module
   })
+  if (declarationsOnly) return definition
   // Include importable local files even before a provider's first lazy import in this namespace.
   // Project code can declare other inputs through the provider read contract.
   const imported = currentScope.imports
@@ -533,7 +537,6 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
   }
   collectionHost.set(definition, host)
   await discoveredCodePages(snapshot, definition, moduleDirectory)
-  if (declarationsOnly) return definition
   if (definition.modules?.length) definition.federation = await (await import("./federation.js")).discoverFederation(root, snapshot, definition.modules)
   const reuse = providerCache && hostRevision ? { cache: providerCache, hostRevision } : undefined
   if (!definition.providers?.length && !definition.prepareSources) return definition

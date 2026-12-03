@@ -67,3 +67,44 @@ export const discover = {
     }
   },
 }
+
+const projectResourcePattern = /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension)\.(ts|mts|js|mjs|json)$/
+type ProjectResourceKind = "template" | "source" | "provider" | "connection" | "view" | "collection" | "component" | "context" | "extension"
+
+export interface ProjectResourceDiscovery {
+  /** Project-relative directories to scan. Defaults to content. */
+  roots?: readonly string[]
+  /** Project-relative patterns, applied within the selected roots. */
+  include?: readonly string[]
+  exclude?: readonly string[]
+}
+
+const privateDirectories = new Set(["dist", "node_modules", "fixtures", "test-results", "playwright-report"])
+
+export function projectResourceFile(file: string, root = "content") {
+  const path = file.startsWith(root + "/") ? file.slice(root.length + 1) : file
+  const match = projectResourcePattern.exec(path)
+  if (!match || match[3] === "json" && match[2] !== "template") return
+  const kind = match[2] as ProjectResourceKind
+  const parts = match[1]!.split("/")
+  if (parts[0] === kind + "s" || parts[0] === "pages") parts.shift()
+  return { file, kind, id: parts.join("/") }
+}
+
+/** Discover project authoring modules from a captured inventory without loading them. */
+export function discoverProjectResources(files: Iterable<string>, options: ProjectResourceDiscovery = {}) {
+  const roots = [...new Set(options.roots ?? ["content"])].sort((a, b) => b.length - a.length)
+  for (const root of roots) {
+    if (!isProviderAssetPath(root) || root.split("/").some(part => /^[._]/.test(part) || privateDirectories.has(part)))
+      throw new DocsError("DOCS_DISCOVERY_ROOT", "Use a visible, project-relative resource directory.", { source: root })
+  }
+  const include = options.include?.map(filePattern)
+  const exclude = options.exclude?.map(filePattern) ?? []
+  return [...files].sort().flatMap(file => {
+    const root = roots.find(root => file.startsWith(root + "/"))
+    if (!root || !isProviderAssetPath(file) || file.split("/").some(part => /^[._]/.test(part) || privateDirectories.has(part))) return []
+    if (include && !include.some(pattern => pattern.test(file)) || exclude.some(pattern => pattern.test(file))) return []
+    const resource = projectResourceFile(file, root)
+    return resource ? [resource] : []
+  })
+}

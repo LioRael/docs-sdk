@@ -173,7 +173,7 @@ export interface Artifact {
   example?: Fragment["example"]
   /** Project components the web mounts in place of their projection: the component name and its project-relative module. */
   embeddedExamples?: NonNullable<Fragment["example"]>[]
-  islands?: { name: string; module: string; export?: string; framework?: "react" | "vue" | "svelte" }[]
+  islands?: { name: string; module: string; packageModule?: true; export?: string; framework?: "react" | "vue" | "svelte" }[]
   derivedFrom?: readonly string[]
 }
 export interface Section {

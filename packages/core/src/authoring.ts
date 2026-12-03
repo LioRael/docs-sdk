@@ -1,3 +1,4 @@
+export { defineConnection, type Connection, type ComposedView, type PageView, type SourceView, type ViewModule, type ProjectView } from "./project-resources.js"
 export { defineDerivedSection } from "./generation.js"
 import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"

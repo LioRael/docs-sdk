@@ -42,7 +42,7 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
     const assets = declaredExamples.flatMap((asset): readonly import("@docs-sdk-dev/core").ExampleModule[] => asset.variants ?? [asset])
     const examples = assets.filter(asset => !asset.framework && !asset.resource).flatMap(asset => [asset.source, ...(asset.controls ? [asset.controls.source] : [])])
     // Project components the pages mount on the web, by name; every page agrees on a name's module.
-    const components: Record<string, { module: string; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
+    const components: Record<string, { module: string; packageModule?: true; export?: string; framework?: "react" | "vue" | "svelte" }> = Object.create(null)
     for (const document of documents) for (const section of document.sections) for (const artifact of section.artifacts)
       for (const { name, ...island } of artifact.islands ?? []) components[name] = island
     for (const asset of assets) if (asset.framework) components[exampleModuleKey(asset)] = {
@@ -55,10 +55,11 @@ export const withWeb: WithWeb = async (root, snapshot, documents, callback, them
       section.artifacts.some(artifact => artifact.html.includes(`<pre><code class="language-${language}">`))))
     const projectRoot = await realpath(root)
     const resolvedTheme = resolveTheme(theme)
-    const names = [...new Set([theme?.module, theme?.clientModule].flatMap(entry => entry ? [themePackageName(entry)] : []))]
+    const moduleEntries = Object.values(components).flatMap(component => component.packageModule ? [component.module] : [])
+    const names = [...new Set([theme?.module, theme?.clientModule, ...moduleEntries].flatMap(entry => entry ? [themePackageName(entry)] : []))]
     const packages = await Promise.all(names.map(async name => {
       const captured = await captureThemePackage(root, name)
-      if (!captured) throw new DocsError("DOCS_SITE_INVALID", `Install the configured theme package ${name} in this project.`)
+      if (!captured) throw new DocsError("DOCS_SITE_INVALID", `Install the configured Web package ${name} in this project.`)
       return captured
     }))
     const packageRevisions = Object.fromEntries(packages.map(pkg => [themePackagePrefix + pkg.name, pkg.revision]))

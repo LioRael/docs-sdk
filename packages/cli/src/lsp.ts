@@ -98,8 +98,10 @@ function componentMarkdown(name: string, definition?: ComponentDefinition) {
   if (!definition) return `**<${name}>** · built-in component\n\nA Docs SDK component with a built-in text projection.`
   const props = Object.entries(definition.props ?? {}).map(([prop, spec]) =>
     `- \`${prop}\`: ${spec.type}${spec.required ? ", required" : ""}${spec.values ? ` (${spec.values.map(value => JSON.stringify(value)).join(" | ")})` : ""}${spec.description ? ` — ${spec.description}` : ""}`)
+  const web = definition.web
+  const module = typeof web === "string" ? web : web && (web.kind === "package-module" ? web.specifier : web.path) + "#" + web.export
   return [`**<${name}>** · project component`, definition.description, props.length ? `Props:\n\n${props.join("\n")}` : "No props.",
-    definition.web ? `Interactive on the web: \`${typeof definition.web === "string" ? definition.web : definition.web.path + "#" + definition.web.export}\`${definition.framework === "react" ? " (React)" : ""}.` : undefined]
+    module ? `Interactive on the web: \`${module}\`${definition.framework === "react" ? " (React)" : ""}.` : undefined]
     .filter(Boolean).join("\n\n")
 }
 
@@ -556,14 +558,15 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const component = open.file.endsWith(".mdx") ? componentAt(open.text, offset) : undefined
     const declared = component && project.model?.components.get(component.name)
     if (!declared || !project.snapshot) return null
-    const entry = discoverConfig(project.snapshot.files).entry
+    const entry = project.definition?.componentSources?.get(declared.name) ?? discoverConfig(project.snapshot.files).entry
     const locations = []
     if (entry) {
       const text = project.snapshot.files.get(entry)?.text ?? ""
       const pattern = new RegExp(`name\\s*:\\s*["'\`]${declared.name}["'\`]`)
       locations.push(location(entry, Math.max(0, text.split("\n").findIndex(line => pattern.test(line)))))
     }
-    if (declared.web) locations.push(location(typeof declared.web === "string" ? declared.web : declared.web.path))
+    if (typeof declared.web === "string") locations.push(location(declared.web))
+    else if (declared.web?.kind === "module") locations.push(location(declared.web.path))
     return locations
   }
 

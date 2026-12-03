@@ -27,11 +27,13 @@ export default defineConfig({
 | `site.navigation` | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`. |
 | `dimensions`, `scopes` | Declare editions globally or in a specific scope. |
 | `preferences` | Declare choices that select instructions within an edition. |
-| `collections`, `sources`, `views` | Bring in records or place them in the site. A collection can omit its template. |
+| `resourceDiscovery` | Override the roots, include patterns or exclude patterns used to find resource files. Patterns use project-relative paths. |
 | `components` | Register named MDX components with portable output. |
 | `contracts` | Set check severities and justified exceptions. |
 | `redirects` | Map an old route to its current destination. |
 | `publication` | Select delivery targets. The default builds a full website. |
+
+Use files under `content/` for resources. The default discovery recognizes `.template`, `.source`, `.connection`, `.view`, `.collection`, `.component`, `.context` and `.extension` files ending in `.ts`, `.mts`, `.js` or `.mjs`. These files can sit beside pages. Use `resourceDiscovery.roots` to choose other directories inside the project and `exclude` to omit a matching file. A project with `docs.inputs.json` must capture any custom directories outside the standard inputs. Embedded hosts can pass resource arrays directly. See [project structure](/get-started/project-structure/) and [extension activation](/framework/extensions/).
 
 Run `docs validate` from the project root to compile the configuration and check links. Use `docs lsp` with a compatible editor for located authoring diagnostics. Consult the generated [DocsConfig declaration](/reference/api/site-config/) for field types and additional options.
 

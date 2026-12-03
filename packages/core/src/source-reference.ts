@@ -5,6 +5,7 @@ import type { Fragment, ExampleControl, ExampleControls, ExampleVariant, Example
 
 export interface FileSource { kind: "file"; path: string }
 export interface ModuleSource { kind: "module"; path: string; export: string }
+export interface PackageModuleSource { kind: "package-module"; specifier: string; export: string }
 export interface PackageSource { kind: "package"; package: string; version: string; export: string }
 export type SourceReference = FileSource | ModuleSource | PackageSource
 
@@ -12,6 +13,11 @@ function localPath(value: string) {
   const path = value.replace(/^\.\//, "")
   if (!isPublicationPath(path) || /[?#]/.test(path)) throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected a project-relative source path.", { source: value })
   return path
+}
+export function isPackageModuleSpecifier(specifier: string): boolean {
+  const parts = specifier.split("/")
+  const name = parts.splice(0, specifier.startsWith("@") ? 2 : 1).join("/")
+  return isSoftwarePackageName(name) && parts.every(part => /^[a-z0-9_-][a-z0-9._-]*$/i.test(part))
 }
 function exportName(name: string) {
   if (!name?.trim()) throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected an exported name.")
@@ -22,6 +28,11 @@ export const source = {
   file(path: string): FileSource { return { kind: "file", path: localPath(path) } },
   module(path: string, options: { export: string }): ModuleSource {
     return { kind: "module", path: localPath(path), export: exportName(options.export) }
+  },
+  packageModule(specifier: string, options: { export?: string } = {}): PackageModuleSource {
+    if (!isPackageModuleSpecifier(specifier))
+      throw new DocsError("DOCS_SOURCE_REFERENCE", "Expected an installed package or public module subpath.", { source: specifier })
+    return { kind: "package-module", specifier, export: exportName(options.export ?? "default") }
   },
   package(name: string, options: { version: string; export: string }): PackageSource {
     if (!isSoftwarePackageName(name) || !options.version?.trim())

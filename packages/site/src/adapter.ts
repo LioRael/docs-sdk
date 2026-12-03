@@ -109,7 +109,7 @@ export default {${[...new Set(examples)].sort()
 const virtualComponents = "virtual:docs-components"
 /** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
 type IslandFramework = "react" | "vue" | "svelte"
-type ComponentModules = Readonly<Record<string, { module: string; export?: string; framework?: IslandFramework }>>
+type ComponentModules = Readonly<Record<string, { module: string; packageModule?: true; export?: string; framework?: IslandFramework }>>
 const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
@@ -117,9 +117,9 @@ const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}
  * framework's mount runtime.
  */
 function componentsPlugin(components: ComponentModules): Plugin {
-  for (const [name, { module, framework }] of Object.entries(components)) {
+  for (const [name, { module, packageModule, framework }] of Object.entries(components)) {
     const allowed = componentModules[framework ?? "solid"]
-    if (!allowed || module.startsWith("/") || module.split("/").includes("..") || !allowed.pattern.test(module))
+    if (!allowed || module.startsWith("/") || module.split("/").includes("..") || !packageModule && !allowed.pattern.test(module))
       throw new DocsError("DOCS_COMPONENT_INVALID", `${name}.web must be a project-relative module: ${allowed?.label ?? "one for solid, react, vue or svelte"}.`, { source: module })
   }
   const resolved = "\0" + virtualComponents
@@ -127,7 +127,7 @@ function componentsPlugin(components: ComponentModules): Plugin {
     name: "docs-sdk-components",
     resolveId: source => source === virtualComponents ? resolved : undefined,
     load: id => id === resolved ? `export default {${Object.entries(components).sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([name, { module, framework, export: symbol }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify("/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${framework
+      .map(([name, { module, packageModule, framework, export: symbol }]) => `${JSON.stringify(name)}: { load: () => import(${JSON.stringify(packageModule ? module : "/" + module)})${symbol && symbol !== "default" ? `.then(m => ({default: m[${JSON.stringify(symbol)}]}))` : ""}${framework
         ? `, framework: ${JSON.stringify(framework)}, runtime: () => import(${JSON.stringify(islandRuntime(framework))})` : ""} }`).join(",\n")}}` : undefined,
   }
 }

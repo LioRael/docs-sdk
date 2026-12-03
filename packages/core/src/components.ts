@@ -1,5 +1,5 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
-import { groupExamples, type DefinedExample } from "./source-reference.js"
+import { isPackageModuleSpecifier, groupExamples, type DefinedExample } from "./source-reference.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
 import { DocsError } from "./model.js"
@@ -46,7 +46,7 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   }
   markdown?(input: { props: Props; children: string }): string
   /** A project-relative module whose default export renders the component on the web. */
-  web?: string | import("./source-reference.js").ModuleSource
+  web?: string | import("./source-reference.js").ModuleSource | import("./source-reference.js").PackageModuleSource
   /** Site keeps the portable projection until this mount policy runs. Defaults to visible. */
   activation?: IslandActivation
   /**
@@ -98,10 +98,12 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
       || definition.decorative && (definition.projection || definition.markdown)) invalid(index, `${name} must select a single authoritative projection.`)
     if (!definition.decorative && !definition.projection?.semantic && !definition.projection?.markdown && typeof definition.markdown !== "function") invalid(index, `${name} needs a markdown projection, the text agents and Markdown read.`)
     const web = definition.web
-    const path = typeof web === "string" ? web : web?.path
-    if (web !== undefined && (typeof web !== "string" && (web?.kind !== "module" || typeof web.export !== "string" || !web.export.trim())
-      || typeof path !== "string" || !path || path.startsWith("/") || path.split("/").includes("..")))
-      invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
+    const packageModule = typeof web === "object" && web?.kind === "package-module"
+    const path = typeof web === "string" ? web : !packageModule ? web?.path : undefined
+    if (web !== undefined && (typeof web !== "string" && (typeof web?.export !== "string" || !web.export.trim())
+      || (packageModule ? !isPackageModuleSpecifier(web.specifier)
+        : typeof path !== "string" || !path || path.startsWith("/") || path.split("/").includes(".."))))
+      invalid(index, `${name}.web needs a project module or an installed public package export.`)
     if (definition.activation !== undefined && (!definition.web || !["static", "never", "visible", "idle", "interaction", "manual", "eager", "immediate"].includes(definition.activation)))
       invalid(index, `${name}.activation requires a web module and a supported activation policy.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))

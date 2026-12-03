@@ -1,3 +1,6 @@
+import satisfies from "semver/functions/satisfies.js"
+import type { Connection, ProjectView } from "./project-resources.js"
+import type { ProjectContext } from "./context.js"
 import { defineContext, readingContext, type ReadingPreferences, type Context, type EntityInput, type EntityVariant, type Resolution, isEntityId } from "@docs-sdk-dev/reader"
 import { isJsonValue } from "./content-schema.js"
 import { contentProjections, createContent, projectRegisteredBlock, type ContentType } from "./content-registry.js"
@@ -26,8 +29,19 @@ export function defineRelationType<const R extends RelationDefinition>(relation:
 export interface Extension {
   id: string
   version: string
+  /** A stable local name when the same extension is enabled more than once. */
+  instance?: string
+  /** Supported versions of @docs-sdk-dev/core. Use an npm peer dependency as well. */
+  sdk?: string
   extends?: readonly Extension[]
   requires?: Readonly<Record<string, string>>
+  optionalRequires?: Readonly<Record<string, string>>
+  views?: readonly ProjectView[]
+  contexts?: readonly ProjectContext[]
+  connections?: readonly Connection[]
+  examples?: readonly import("./source-reference.js").DefinedExample[]
+  pages?: readonly import("./template.js").PageInput[]
+  redirects?: readonly import("./outputs.js").Redirect[]
   dimensions?: ReadingPreferences
   operations?: readonly Operation<any, any, any>[]
   contentTypes?: readonly ContentType[]
@@ -43,10 +57,15 @@ export interface Extension {
 }
 export function defineExtension<const E extends Extension>(extension: E): E { return extension }
 
+type ExtensionIdentity = "id" | "version" | "instance" | "sdk" | "extends" | "requires" | "optionalRequires"
+
 /** Select optional capabilities explicitly while retaining identity and dependency declarations. */
-export function selectExtension<const E extends Extension, const K extends Exclude<keyof E, "id" | "version" | "requires" | "extends">>(extension: E, keys: readonly K[]): Pick<E, K | "id" | "version"> & Pick<E, Extract<keyof E, "extends" | "requires">> {
-  const { id, version, extends: parents, requires } = extension
-  return Object.assign({ id, version, extends: parents, requires }, Object.fromEntries(keys.map(key => [key, extension[key]]))) as Pick<E, K | "id" | "version"> & Pick<E, Extract<keyof E, "extends" | "requires">>
+export function selectExtension<const E extends Extension, const K extends Exclude<keyof E, ExtensionIdentity>>(
+  extension: E, keys: readonly K[],
+): Pick<E, K | Extract<keyof E, ExtensionIdentity>> {
+  const { id, version, instance, sdk, extends: parents, requires, optionalRequires } = extension
+  return Object.assign({ id, version, instance, sdk, extends: parents, requires, optionalRequires },
+    Object.fromEntries(keys.map(key => [key, extension[key]]))) as Pick<E, K | Extract<keyof E, ExtensionIdentity>>
 }
 
 export function configureExtension<S extends DataSchema, E extends Extension>(schema: S, configure: (options: OutputOf<S>) => E) {
@@ -68,36 +87,61 @@ type EntityBuilders<D extends EntityDefinition> = { [E in D as E["name"]]: Entit
 type DataOfRef<D, Ref> = D extends EntityDefinition<infer N, infer S> ? Ref extends `${N}:${string}` ? OutputOf<S> : never : never
 type Resolve = (id: string, context: Context) => Resolution<EntityVariant> | Promise<Resolution<EntityVariant>>
 
+export function extensionIdentity(extension: Pick<Extension, "id" | "instance">) {
+  return extension.instance === undefined ? extension.id : `${extension.id}#${extension.instance}`
+}
+
 /** Resolve trusted producer definitions without installing anything or importing a UI/runtime adapter. */
-export function createRegistry<const E extends readonly Extension[]>({ extensions }: { extensions: E }) {
+export function createRegistry<const E extends readonly Extension[]>({
+  extensions, origins, sdkVersion,
+}: { extensions: E; origins?: ReadonlyMap<Extension, string>; sdkVersion?: string }) {
   const definitions = new Map<string, Extension>()
-  const fail = (message: string): never => { throw new DocsError("DOCS_EXTENSION_CONFLICT", message) }
-  function collect(extension: Extension) {
-    if (!/^[a-z][a-z0-9./-]*$/.test(extension.id) || !extension.version?.trim()) fail("Expected a stable extension ID and version.")
-    if (extension.navigation && typeof extension.navigation.transform !== "function") fail("Invalid navigation transform on " + extension.id + ".")
-    const existing = definitions.get(extension.id)
+  const sources = new Map(origins)
+  const fail = (message: string, extension?: Extension): never => {
+    throw new DocsError("DOCS_EXTENSION_CONFLICT", message, { source: extension && sources.get(extension) })
+  }
+  function collect(extension: Extension, parent?: Extension) {
+    const origin = parent && sources.get(parent)
+    if (origin && !sources.has(extension)) sources.set(extension, origin)
+    if (typeof extension?.id !== "string" || !/^[a-z][a-z0-9./-]*$/.test(extension.id)
+      || typeof extension.version !== "string" || !extension.version.trim()
+      || extension.instance !== undefined && !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(extension.instance))
+      fail("Expected a stable extension ID, version and optional instance name.", extension)
+    const id = extensionIdentity(extension)
+    if (sdkVersion && extension.sdk !== undefined && !satisfies(sdkVersion, extension.sdk))
+      fail(`Extension ${id} requires Docs SDK ${extension.sdk}. Installed version is ${sdkVersion}.`, extension)
+    if (extension.navigation && typeof extension.navigation.transform !== "function") fail("Invalid navigation transform on " + id + ".", extension)
+    const existing = definitions.get(id)
     if (existing) {
-      if (existing !== extension) fail(`Conflicting definitions of extension ${extension.id}.`)
+      if (existing !== extension) fail(`Conflicting definitions of extension ${id}. Reference the same descriptor or give each instance a distinct name.`, extension)
       return
     }
-    definitions.set(extension.id, extension)
-    extension.extends?.forEach(collect)
+    definitions.set(id, extension)
+    extension.extends?.forEach(dependency => collect(dependency, extension))
   }
-  extensions.forEach(collect)
+  extensions.forEach(extension => collect(extension))
   const visiting = new Set<string>()
   const installed = new Map<string, Extension>()
   function visit(extension: Extension) {
-    if (visiting.has(extension.id)) fail(`Extension cycle through ${extension.id}.`)
-    if (installed.has(extension.id)) return
-    visiting.add(extension.id)
+    const id = extensionIdentity(extension)
+    if (visiting.has(id)) fail(`Extension cycle: ${[...visiting, id].join(" → ")}.`, extension)
+    if (installed.has(id)) return
+    visiting.add(id)
     extension.extends?.forEach(visit)
-    for (const [id, version] of Object.entries(extension.requires ?? {}).sort(([a], [b]) => a < b ? -1 : 1)) {
-      const dependency = definitions.get(id)
-      if (!dependency || dependency.version !== version) throw new DocsError("DOCS_EXTENSION_CONFLICT", `${extension.id} requires ${id} at ${version}.`)
-      visit(dependency)
+    for (const [dependencies, optional] of [[extension.requires, false], [extension.optionalRequires, true]] as const) {
+      for (const [name, version] of Object.entries(dependencies ?? {}).sort(([a], [b]) => a < b ? -1 : 1)) {
+        const dependency = definitions.get(name)
+        if (!dependency) {
+          if (!optional) fail(`Extension ${id} requires ${name} at ${version}. Enable a compatible extension.`, extension)
+          continue
+        }
+        if (dependency.version !== version && !satisfies(dependency.version, version))
+          fail(`Extension ${id} requires ${name} at ${version}. Enabled version is ${dependency.version}.`, extension)
+        visit(dependency)
+      }
     }
-    visiting.delete(extension.id)
-    installed.set(extension.id, extension)
+    visiting.delete(id)
+    installed.set(id, extension)
   }
   extensions.forEach(visit)
   const ordered = [...installed.values()]
@@ -162,7 +206,9 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
     return { ...options, type: name, source: from.entity, target: to.entity }
   }
   const descriptor = ordered.map(e => ({
-    id: e.id, version: e.version, dependencies: [...new Set([...(e.extends ?? []).map(d => d.id), ...Object.keys(e.requires ?? {}).sort()])], ...(e.requires && { requires: e.requires }),
+    id: e.id, version: e.version, ...(e.instance && { instance: e.instance }),
+    ...(e.sdk && { sdk: e.sdk }), ...(e.optionalRequires && { optionalRequires: e.optionalRequires }),
+    dependencies: [...new Set([...(e.extends ?? []).map(extensionIdentity), ...Object.keys(e.requires ?? {}).sort()])], ...(e.requires && { requires: e.requires }),
     ...(e.navigation && { hooks: ["navigation.transform"] }),
     components: (e.components ?? []).map(c => c.name),
     contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({ id, name, version, kind, ...(mdx && { mdx }), ...schemaDescriptor(schema, id) })),
@@ -171,9 +217,12 @@ export function createRegistry<const E extends readonly Extension[]>({ extension
     dimensions: e.dimensions, operations: describeOperations(e.operations ?? []),
     providers: (e.providers ?? []).map(p => p.id), collections: (e.collections ?? []).map(c => c.id),
     templates: (e.templates ?? []).map(t => t.id), contracts: (e.contracts ?? []).map(c => c.id),
+    ...(e.views?.length && { views: e.views.flatMap(view => "id" in view ? [view.id] : []) }),
+    ...(e.connections?.length && { connections: e.connections.flatMap(connection => connection.id ? [connection.id] : []) }),
+    ...(e.contexts?.length && { contexts: e.contexts.flatMap(context => context.keys.map(key => key.id)) }),
   }))
   return {
-    descriptor, content, projections, components, ordered, entities, relations, relation, dimensions: dimensions as Choices,
+    descriptor, content, projections, components, ordered, origins: sources, entities, relations, relation, dimensions: dimensions as Choices,
     context(request: ContextChoices<Choices> = {}): ContextChoices<Choices> {
       for (const key of Object.keys(request)) if (!Object.hasOwn(dimensions, key))
         throw new DocsError("DOCS_CONTEXT_INVALID", `Unknown registered reading choice ${key}.`)

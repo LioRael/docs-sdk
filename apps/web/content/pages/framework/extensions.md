@@ -4,37 +4,51 @@ description: "Package navigation changes, content types and other reusable behav
 
 # Share an extension across projects
 
-This guide uses the extension registry in the source distribution. Check your installed export map for `@docs-sdk-dev/core/extensions`.
+## Enable an installed extension
 
-An extension is useful when several projects need to install the same capability. For example, several product manuals might share a support link at the end of their navigation. Declare the transformation once.
+Install a trusted package with your package manager. Add one activation file under `content/`, such as `content/extensions/github.extension.ts`.
+
+```ts
+import { githubDocs } from "@example/docs-github"
+
+export default githubDocs({ repository: "org/repo" })
+```
+
+Build the project. Check the generated page in the browser and in its Markdown edition. To disable the extension, remove the activation file and rebuild. Remove the npm dependency separately if no other resource imports it. Commit the package-manager lockfile when upgrading.
+
+The filename suffix identifies a resource anywhere under `content/`. This also works for a local descriptor and for resources kept beside an individual feature. An embedded host can pass the same descriptor in the `extensions` array of programmatic configuration.
+
+## Publish an extension
+
+Export a descriptor or a typed factory. This example adds a support link and can be used directly as a local `.extension.ts` file.
 
 ```ts
 import { nav } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
-import { defineConfig } from "@docs-sdk-dev/site/config"
 
-const support = defineExtension({
+export default defineExtension({
   id: "acme/support",
-  version: "1",
+  version: "1.0.0",
+  sdk: "^0.3.0",
   navigation: {
     transform: tree => [...tree, nav.link("Contact support", "https://support.example.org")],
   },
 })
-
-export default defineConfig({ extensions: [support] })
 ```
 
-A single site's navigation can be configured directly with `defineNavigation` and `nav`. Use an extension when that behavior needs an owner, a version, or reuse.
+Publish the SDK peer range in `package.json`. Give configurable instances stable names with `instance` and scope the IDs of their contributions to avoid collisions. Reference a specific instance as `acme/support#helpdesk` in `requires` or `optionalRequires`. Include an explicitly composed descriptor in `extends` when the extension itself supplies the dependency. Build errors identify an activation file for duplicate identities, missing dependencies, cycles, and incompatible versions.
+
+A single site's navigation can use `defineNavigation` and `nav` directly.
 
 ## Choose the contribution
 
-An extension can register content types, entity types, relations, operations, contracts or source collections. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
+An extension can contribute templates, sources, connections, views, collections, components, contexts, examples, redirects, content types, entity types, relations, operations, and contracts. A content type needs a projection for each target you intend readers to use. An entity type is appropriate for facts a consumer will query or reference. A write operation declares every state it changes so read-only callers can identify it.
 
 Give public contributions stable names. Exercise the extension in a consumer project that installs it, builds a page and reads the result as Markdown. The [extension contract](/reference/api/core-extensions/) lists accepted contributions and the registry constructor.
 
 ## Share a typed content builder
 
-Define the content type in a module shared by site configuration and authors. Register its extension in `docs.config.ts`, and import its scoped builder from a semantic `.ts` page or hybrid body.
+Export the content type and its scoped builder from the extension package. Activate the descriptor in a `.extension.ts` file and import the builder from a semantic `.ts` page or hybrid body.
 
 ```ts
 import { schema } from "@docs-sdk-dev/core"
@@ -65,3 +79,11 @@ export const installation = docsContent.group([
 ```
 
 The builder infers the input type from the schema. The same registration recognizes `<PackageNotice name="@acme/ui" />` in MDX and `acme/package-notice` nodes in structured JSON. A host theme can supply its own renderer for the block. Reader and Agent tools use the packaged projection.
+
+## Keep client and producer imports separate
+
+Activation imports run with the privileges of trusted project code. Installing a dependency alone grants it no automatic activation. Use the installed CLI's `--no-project-code` mode for supported reads from an existing publication when working with an untrusted project.
+
+Source callbacks can read configured producer credentials. Keep secrets out of records, diagnostics, portable projections, and client entry points. Site includes a package component only when a published page requests its client module. Use `source.packageModule("@acme/docs/client")` in the component's `web` field and export that browser entry separately from the producer code. Reader consumes published artifacts through the existing format.
+
+Attach access rules to protected documents and collections. Publish only context keys that the host may expose, and grant a component only the read and write keys it needs. Grants use the registered component name across the project. Give independently authorized components distinct names.

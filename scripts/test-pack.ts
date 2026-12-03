@@ -10,6 +10,7 @@ import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import type { Manifest } from "@docs-sdk-dev/core/reader"
 
+import { testInstalledExtension } from "./test-installed-extension.ts"
 import { checkLensoDocs } from "./check-lenso-docs.ts"
 
 type Chunk = { entryPoint?: string; imports: { path: string; kind: string }[]; inputs: Record<string, { bytesInOutput: number }> }
@@ -61,6 +62,7 @@ try {
     "npm", ["install", "--no-audit", "--no-fund", ...new Set([...names, ...(names.includes("cli") ? ["node"] : [])].map(name => tarballs.get(name)!)), ...(names.includes("cli") ? [join(scratch, creator!.filename)] : [])], root,
   )
 
+  await testInstalledExtension({ scratch, compiler: join(checkout, "node_modules/typescript/bin/tsc"), installSdk: install, run })
   if (process.env.DOCS_SDK_LENSO_BIN) {
     const project = join(scratch, "lenso")
     await cp(join(checkout, "examples/lenso-cli/project"), project, { recursive: true })

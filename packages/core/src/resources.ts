@@ -4,7 +4,7 @@ import { createGenerationCache, generationKey, type GenerationRevision, type Gen
 import { validateContext, type ContextPolicy } from "@docs-sdk-dev/reader"
 import { canonicalJson, contextKey, isEntityId, resolveContext, variantId, type Context, type EntityInput } from "./semantic.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
-export { discover, filePattern, type ResourceDiscovery } from "./resource-discovery.js"
+export { discover, filePattern, discoverProjectResources, projectResourceFile, type ProjectResourceDiscovery, type ResourceDiscovery } from "./resource-discovery.js"
 import type { ResourceDiscovery } from "./resource-discovery.js"
 import type { JsonValue } from "./content-schema.js"
 import {isProviderAssetPath, type ContentProvider} from "./providers.js"

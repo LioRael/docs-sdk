@@ -12,6 +12,6 @@ const articles = defineSource({
   extract(row) { return { title: row.title, body: row.body } },
 })
 const template = defineTemplate<{ title: string; body: string }>({
-  id: "article", source: "docs.config.ts", sections: { body: ({ data }) => ({ markdown: data.body }) },
+  id: "article", source: "content/collections/articles.collection.ts", sections: { body: ({ data }) => data.body },
 })
-export default { collections: [defineCollection({ id: "articles", from: articles, template })] }
+export default defineCollection({ from: articles, template })
