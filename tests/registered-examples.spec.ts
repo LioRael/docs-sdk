@@ -36,6 +36,9 @@ test("MDX and template examples load the named exports and dispose each framewor
     })
     const errors: string[] = []
     page.on("pageerror", (error) => errors.push(error.message))
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text())
+    })
     await page.goto(new URL(routes[0] + "?pm=npm", server.url).href)
     await expect(page.getByText(/packageManager=bun/)).toHaveCount(frameworks.length)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)

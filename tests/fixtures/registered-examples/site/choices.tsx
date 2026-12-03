@@ -1,4 +1,4 @@
-import {createSignal, onCleanup, For} from "solid-js"
+import {createSignal, onSettled, For} from "solid-js"
 import {dynamicContent, type ContextController} from "@docs-sdk-dev/core/context"
 import type {ContentTree} from "@docs-sdk-dev/reader/content-schema"
 
@@ -9,12 +9,12 @@ const commands = dynamicContent(context => {
 })
 export function Command({docsContext}: {docsContext: ContextController}) {
   const [tree, setTree] = createSignal<ContentTree>()
-  onCleanup(commands.subscribe(docsContext, setTree))
+  onSettled(() => commands.subscribe(docsContext, setTree))
   return <output>{tree()?.blocks.flatMap(block => block.type === "codeBlock" ? [block.value] : []).join("\n")}</output>
 }
 export function Choice({docsContext, field}: {docsContext: ContextController; field: string}) {
   const [value, setValue] = createSignal(docsContext.get(field))
-  onCleanup(docsContext.subscribe(field, next => setValue(() => next)))
+  onSettled(() => docsContext.subscribe(field, next => setValue(() => next)))
   return <label>{field}<select value={String(value())} onChange={e => docsContext.set(field, e.currentTarget.value)}>
     <For each={docsContext.options(field)?.map(String)}>{item => <option value={item}>{item}</option>}</For>
   </select></label>

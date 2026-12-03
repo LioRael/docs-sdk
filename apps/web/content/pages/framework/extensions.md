@@ -140,6 +140,8 @@ Source callbacks can read configured producer credentials. Keep secrets out of r
 
 Attach access rules to protected documents and collections. Publish only context keys that the host may expose, and grant a component only the read and write keys it needs. Grants use the registered component name across the project. Give independently authorized components distinct names.
 
+`dynamicContent().subscribe()` delivers the initial content synchronously. In a Solid 2 component, establish the subscription in `onSettled` and return its disposer when the callback updates a signal.
+
 ## Ship an extension Skill
 
 A package can ship Markdown guidance for the tasks its enabled instances support. Declare the package, the packaged Markdown path, and a compact task list on the extension descriptor.
