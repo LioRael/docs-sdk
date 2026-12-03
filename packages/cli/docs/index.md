@@ -203,6 +203,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Solid runtime](./reference/api/solid.md)
 - [@docs-sdk-dev/solid/agent](./reference/api/solid-agent.md)
 - [@docs-sdk-dev/solid/anchor-navigation](./reference/api/solid-anchor-navigation.md)
+- [@docs-sdk-dev/solid/image-zoom](./reference/api/solid-image-zoom.md)
 - [@docs-sdk-dev/solid/banner](./reference/api/solid-banner.md)
 - [@docs-sdk-dev/solid/appearance](./reference/api/solid-appearance.md)
 - [@docs-sdk-dev/solid/component-reference](./reference/api/solid-component-reference.md)

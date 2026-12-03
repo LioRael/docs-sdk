@@ -39,3 +39,5 @@ For an application that uses React document components, import `@docs-sdk-dev/re
 Host authors can also load `@docs-sdk-dev/web/site.css` and `@docs-sdk-dev/web/default-theme.css` directly. `@docs-sdk-dev/web/ui-sdk-layout.css` supplies the shared interaction styles. `@docs-sdk-dev/web/fonts.css` defines the bundled font faces and refers to the assets under `@docs-sdk-dev/web/fonts/*`. Use the host theme's imports when you already load the complete theme.
 
 The Solid theme plugins import `@docs-sdk-dev/solid/banner.css` and `@docs-sdk-dev/solid/page-actions.css` when enabled. See [the appearance guide](../site/appearance.md#combine-plugins) for composition.
+
+Use `@docs-sdk-dev/solid/image-zoom.css` with the [Image Zoom theme plugin](../site/appearance.md#let-readers-enlarge-images).
