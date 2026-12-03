@@ -8,4 +8,4 @@
 
 ### pageActionsTheme
 
-页面标题下的操作。Copy page 复制发布的 Markdown，Open in ChatGPT 或 Claude 会让相应助手读取它。用 `defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })` 接入项目主题。带访问规则的页面隐藏这些操作，避免把地址发送给助手。
+可选的页面操作，供读者复制已发布的 Markdown，或在 ChatGPT 或 Claude 中打开页面。设置 `placement: "outline"` 可将操作加入默认 Site 主题的桌面端目录下方。带访问规则的页面会隐藏这些操作。

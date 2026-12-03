@@ -12,20 +12,36 @@ export function mount(signal: AbortSignal) {
   )) {
     const url = placeholder.closest<HTMLElement>("[data-docs-page-actions]")?.dataset.docsMarkdown
     if (!url) continue
+    const label = placeholder.textContent || labels.copyPage
+    const inOutline = placeholder.classList.contains("outline-action")
     const host = document.createElement("span")
     host.dataset.docsCopyPage = ""
     placeholder.replaceWith(host)
     const dispose = render(
       () => (
         <CopyButton
-          class="page-action"
+          class={placeholder.className}
           text={url}
           copied={labels.copied}
           failed={labels.copyFailed}
           write={() => copyPageMarkdown(url)}
           render={(props, state) => (
             <button {...props}>
-              {copyFeedback(state.status, labels.copyPage, labels.copied, labels.copyFailed)}
+              {inOutline && (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <rect x="8" y="8" width="12" height="12" rx="2" />
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+              )}
+              <span>{copyFeedback(state.status, label, labels.copied, labels.copyFailed)}</span>
             </button>
           )}
         />

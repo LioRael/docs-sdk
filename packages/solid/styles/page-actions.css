@@ -11,6 +11,7 @@
 .page-action {
   display: inline-flex;
   align-items: center;
+  gap: 0.375rem;
   min-block-size: 2rem;
   padding: 0.25rem 0.75rem;
   border: var(--docs-shape-divider-width, 1px) solid var(--line);
@@ -20,6 +21,9 @@
   font: inherit;
   font-size: var(--docs-typography-small-size);
   cursor: pointer;
+}
+.page-action svg {
+  flex: none;
 }
 .page-action[hidden] {
   display: none;
@@ -34,4 +38,9 @@
 }
 .page-action[data-copy-status="copied"] {
   color: var(--fg);
+}
+
+.outline-page-actions,
+.outline-page-actions span[data-docs-copy-page] {
+  display: contents;
 }
