@@ -984,16 +984,19 @@ export function project(snapshot: Snapshot, definition: ProjectDefinition,
       const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {
         const { template: id, data, sections, sectionOrder, ...meta } = page.meta
-        const template = typeof id === "string" && definition.templates?.get(id)
-        if (!template) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, { source: page.file })
+        const registered = typeof id === "string" && definition.templates?.get(id)
+        if (!registered) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, { source: page.file })
+        const hasBody = Boolean(page.text?.trim() || page.content || page.parts?.length)
+        const template = hasBody && !registered.sections.some(section => section.id === "body")
+          ? { ...registered, sections: [{ id: "body", build: () => null }, ...registered.sections] }
+          : registered
         const config = validateConfig(template.sections.map(section => section.id), { sections, order: sectionOrder }, page.file)
-        const body = page.text?.trim()
-        if (body || page.content || page.parts?.length) {
-          if (!template.sections.some(section => section.id === "body") || config.sections?.body)
-            throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Page prose needs a body section without a conflicting override.", { source: page.file })
+        if (hasBody) {
+          if (config.sections?.body)
+            throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Page prose conflicts with the body section override.", { source: page.file })
           config.sections = { ...config.sections, body: page.parts?.length ? { replace: false, after: page.parts } : { replace: page.content ?? { markdown: page.text!, source: page.file } } }
         }
-        const definitionRevision = await templateRevision(template)
+        const definitionRevision = await templateRevision(registered)
         const build = () => compiler.collection({ id: template.id, scope: page.scope, template, load: () => [] },
           [{ ...page, source: page.file, data }], { config, definitionRevision })
         const host = collectionHost.get(definition)

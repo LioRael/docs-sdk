@@ -1,6 +1,6 @@
-import { defineTemplate, markdown, value } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
-import { defineContextKey } from "@docs-sdk-dev/core/context"
+import { goal, goalChoices, project } from "../contexts/quick-start.context.ts"
 
 const goals = {
   Site: {
@@ -24,15 +24,7 @@ const goals = {
     task: "Read one section of a published document from a small program. Verify its content and how a missing section is reported.",
   },
 }
-const goal = defineContextKey({ id: "goal", values: Object.keys(goals), default: "Site", writable: true })
-const project = defineContextKey({ id: "project", values: ["New project", "Existing project"], default: "New project", writable: true })
-
-export const promptContext = {
-  keys: [goal, project],
-  grants: { Tabs: { read: [goal.id, project.id], write: [goal.id, project.id] } },
-}
-
-function prompt(layer: keyof typeof goals, existing: boolean) {
+function prompt(layer: typeof goal.default, existing: boolean) {
   return [
     goals[layer].task,
     existing
@@ -45,18 +37,33 @@ function prompt(layer: keyof typeof goals, existing: boolean) {
 }
 
 export default defineTemplate({
-  id: "agent-task", source: "content/templates/quick-start.template.ts", sections: [
-    { id: "body", build: () => markdown("") },
-    { id: "goal", title: "What are you building?", build: () => content.tabs({
-      bind: value.bind(value.context(goal)),
-      items: () => Object.entries(goals).map(([value, goal]) => ({ value, label: goal.label, content: content.paragraph(goal.summary) })),
-    }) },
-    { id: "task", title: "Copy the task", build: () => content.tabs({
-      bind: value.bind(value.context(project)),
-      items: ({ context }) => context.options(project).map(label => ({
-        value: label, label, content: content.code(prompt(context.get(goal) as keyof typeof goals, label === "Existing project"), "text"),
-      })),
-    }) },
-    { id: "manual", title: "Set up manually", build: () => markdown("Follow [Installation](/get-started/installation/) for setup, [Deploy a site](/site/deploy/) for static hosting or Site SSR, or [Render a guide on the server](/framework/rendering/#render-a-guide-on-the-server) for an application-owned route.") },
-  ],
+  id: "agent-task",
+  sections: {
+    goal: {
+      title: "What are you building?",
+      content: content.tabs({
+        bind: goal,
+        items: goalChoices.map(value => ({
+          value,
+          label: goals[value].label,
+          content: content.paragraph(goals[value].summary),
+        })),
+      }),
+    },
+    task: {
+      title: "Copy the task",
+      content: content.tabs({
+        bind: project,
+        items: ({ context }) => context.options(project).map(label => ({
+          value: label,
+          label,
+          content: content.code(prompt(context.get(goal), label === "Existing project"), "text"),
+        })),
+      }),
+    },
+    manual: {
+      title: "Set up manually",
+      content: "Follow [Installation](/get-started/installation/) for setup, [Deploy a site](/site/deploy/) for static hosting or Site SSR, or [Render a guide on the server](/framework/rendering/#render-a-guide-on-the-server) for an application-owned route.",
+    },
+  },
 })

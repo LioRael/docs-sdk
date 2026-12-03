@@ -102,17 +102,17 @@ test("project templates bind Markdown, MDX and JSON without a collection", async
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/templates"), { recursive: true })
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
-  await writeFile(join(root, "content/templates/topic.template.ts"), `export default {
-    id: "topic",
-    schema: { "~standard": { version: 1, vendor: "fixture", validate(data) {
-      return typeof data?.summary === "string" ? { value: { ...data, summary: data.summary.toUpperCase() } }
-        : { issues: [{ path: ["summary"], message: "Expected a summary." }] }
-    } } },
-    sections: [
-      { id: "summary", build: ({ data }) => ({ markdown: data.summary }) },
-      { id: "body", build: () => null }
-    ]
-  }`)
+  await writeFile(join(root, "content/templates/topic.template.ts"), `import { defineTemplate } from "@docs-sdk-dev/core"
+    export default defineTemplate({
+      schema: { "~standard": { version: 1, vendor: "fixture", validate(data) {
+        return typeof data?.summary === "string" ? { value: { ...data, summary: data.summary.toUpperCase() } }
+          : { issues: [{ path: ["summary"], message: "Expected a summary." }] }
+      } } },
+      sections: {
+        summary: ({ data }) => data.summary,
+        next: { title: "Next", content: "Then publish." },
+      },
+    })`)
   for (const extension of ["md", "mdx"]) await writeFile(join(root, "content/pages/guide", extension + "." + extension),
     "---\ntitle: Topic\ntemplate: topic\ndata: { summary: Shared summary }\n---\nMy body.")
   await writeFile(join(root, "content/pages/guide/json.doc.json"), JSON.stringify({
@@ -123,8 +123,12 @@ test("project templates bind Markdown, MDX and JSON without a collection", async
   assert.equal(pages.length, 3)
   for (const page of pages) {
     assert.equal(page.template?.id, "topic")
-    assert.match(page.sections[0].artifacts[0].markdown, /SHARED SUMMARY/)
-    if (page.identity.id !== "json") assert.match(page.sections[1].artifacts[0].markdown, /My body/)
+    const authored = page.identity.id !== "json"
+    assert.deepEqual(page.sections.map(section => section.id), [...(authored ? ["body"] : []), "summary", "next"])
+    assert.match(page.sections.find(section => section.id === "summary")!.artifacts[0].markdown, /SHARED SUMMARY/)
+    assert.match(page.sections.find(section => section.id === "next")!.artifacts[0].markdown, /Then publish/)
+    if (authored) assert.match(page.sections[0].artifacts[0].markdown, /My body/)
+    assert.ok(page.provenance.some(item => item.layer === "template" && item.source === "content/templates/topic.template.ts"))
   }
   await writeFile(join(root, "content/pages/guide/json.doc.json"), JSON.stringify({
     kind: "template", template: "topic", title: "Missing summary", data: {},
@@ -199,6 +203,59 @@ test("named template parts and explicit inheritance preserve definition lineage"
   await writeFile(join(root, "base.ts"), "second definition")
   assert.notEqual((await compile()).template?.revision, page.template?.revision)
   assert.throws(() => defineTemplate({ ...base, extends: template }), /inheritance repeats/)
+})
+
+test("a convention-discovered template inherits another by typed import", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-discovered-template-inheritance-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/templates"), { recursive: true })
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "content/templates/base.template.ts"), `
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    export default defineTemplate({ sections: { intro: "Welcome", use: "Default guidance" } })
+  `)
+  await writeFile(join(root, "content/templates/child.template.ts"), `
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    import base from "./base.template.js"
+    export default defineTemplate({
+      extends: base,
+      order: ["use", "intro"],
+      sections: { use: "Child guidance" },
+    })
+  `)
+  await writeFile(join(root, "content/pages/guide/setup.md"), "---\ntemplate: child\n---\n# Setup\n")
+  const snapshot = await capture(root)
+  const [page] = await project(snapshot, await loadProject(root, snapshot)).compile()
+  assert.equal(page?.template?.id, "child")
+  assert.deepEqual(page?.sections.map(section => section.id), ["use", "intro"])
+  assert.match(page!.sections[0]!.artifacts[0]!.markdown, /Child guidance/)
+  assert.ok(page?.provenance.some(item => item.layer === "template" && item.source === "content/templates/base.template.ts"))
+})
+
+test("a discovered collection can import a template that has no explicit ID or source", async t => {
+  const root = await mkdtemp(join(tmpdir(), "docs-discovered-collection-template-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/collections"), { recursive: true })
+  await mkdir(join(root, "content/templates"), { recursive: true })
+  await writeFile(join(root, "content/templates/release.template.ts"), `
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+    export default defineTemplate<{ changes: string }>({ sections: { changes: ({ data }) => data.changes } })
+  `)
+  await writeFile(join(root, "content/collections/releases.collection.ts"), `
+    import { defineCollection } from "@docs-sdk-dev/core/authoring"
+    import release from "../templates/release.template.js"
+    export default defineCollection({
+      scope: "releases",
+      template: release,
+      from: () => [{ id: "v1", title: "First release", data: { changes: "Markdown support" } }],
+    })
+  `)
+  const snapshot = await capture(root)
+  const [page] = await project(snapshot, await loadProject(root, snapshot)).compile()
+  assert.equal(page?.template?.id, "release")
+  assert.equal(page?.binding, "releases")
+  assert.equal(page?.route, "/releases/v1/")
+  assert.match(page!.sections[0]!.artifacts[0]!.markdown, /Markdown support/)
 })
 
 test("generated template bindings resolve later collections, authored takeovers and cycles", async t => {

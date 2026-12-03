@@ -81,7 +81,100 @@ export function inlineCode(text: string) {
   const pad = text.startsWith("`") || text.endsWith("`") ? " " : ""
   return `${fence}${pad}${text}${pad}${fence}`
 }
-export const defineTemplate = <Data>(template: Template<Data>) => template
+type TemplateSection<Data> = Template<Data>["sections"][number]
+type SectionInput<Data> = Parameters<TemplateSection<Data>["build"]>[0]
+type SectionValue = Contents | string | null
+type SectionContent<Data> = SectionValue | ((input: SectionInput<Data>) => SectionValue)
+type ContentSection<Data> = Omit<TemplateSection<Data>, "build" | "prepare"> & {
+  content: SectionContent<Data>
+}
+type OpenSection<Data> = TemplateSection<Data> | ContentSection<Data>
+
+type TemplateSource = string | import("./source-reference.js").FileSource
+export type TemplateDefinition<Data> = Omit<Template<Data>, "id" | "source"> & {
+  id?: string
+  source?: string
+  extends?: TemplateDefinition<Data>
+  order?: readonly string[]
+}
+type TemplateDeclaration<Data> = Omit<TemplateDefinition<Data>, "sections" | "source"> & {
+  source?: TemplateSource
+  sections: readonly OpenSection<Data>[] | Readonly<Record<string, SectionContent<Data> | Omit<TemplateSection<Data>, "id"> | Omit<ContentSection<Data>, "id">>>
+}
+
+function sectionBody<Data>(part: SectionContent<Data>): TemplateSection<Data>["build"] {
+  const project = (value: SectionValue) => typeof value === "string" ? markdown(value) : value
+  return typeof part === "function" ? input => project(part(input)) : () => project(part)
+}
+
+function normalizeSection<Data>(section: OpenSection<Data>): TemplateSection<Data> {
+  if ("build" in section) return section
+  const { content, ...metadata } = section
+  return { ...metadata, build: sectionBody(content) }
+}
+
+function hasTemplateIdentity<Data>(template: TemplateDefinition<Data>): template is Template<Data> {
+  return template.id !== undefined && template.source !== undefined && template.extends === undefined && template.order === undefined
+}
+
+/** Declare sections by name, with static content, a callback, or the full section contract. */
+export function defineTemplate<Data>(declaration: TemplateDeclaration<Data> & { id: string; source: TemplateSource; extends?: Template<Data> }): Template<Data>
+export function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): TemplateDefinition<Data>
+export function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): TemplateDefinition<Data> {
+  const { sections: parts, source, ...metadata } = declaration
+  const sections = Array.isArray(parts) ? parts.map((part: OpenSection<Data>) => normalizeSection(part))
+    : Object.entries(parts).map(([id, part]) => {
+      if (part && typeof part === "object" && ("build" in part || "content" in part))
+        return normalizeSection<Data>({ ...part, id })
+      return { id, build: sectionBody<Data>(part) }
+    })
+  const definition = { ...metadata, source: typeof source === "string" ? source : source?.path, sections }
+  return definition.id !== undefined && definition.source !== undefined && (!definition.extends || hasTemplateIdentity(definition.extends))
+    ? resolveTemplateDefinition(definition, { id: definition.id, source: definition.source })
+    : definition
+}
+
+/** Supply the identity and provenance of a convention-discovered definition. */
+export function resolveTemplateDefinition<Data>(
+  definition: TemplateDefinition<Data>,
+  inferred: { id: string; source: string },
+  resolveBase?: (base: TemplateDefinition<Data>) => Template<Data>,
+): Template<Data> {
+  const { extends: base, order, sections, ...metadata } = definition
+  const info = { ...metadata, id: metadata.id ?? inferred.id, source: metadata.source ?? inferred.source }
+  if (base) {
+    const parent = hasTemplateIdentity(base) ? base : resolveBase?.(base)
+    if (!parent) throw new DocsError("DOCS_TEMPLATE_UNKNOWN", "Discover the base template or declare its ID and source.", { source: info.source })
+    return { ...extendTemplate(parent, { ...info, sections, order }), ...info }
+  }
+  const ids = sections.map(section => section.id)
+  if (new Set(ids).size !== ids.length) throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated section in template definition.", { source: info.source })
+  const byId = new Map(sections.map(section => [section.id, section]))
+  return { ...info, sections: order ? resolveOrder(ids, order, info.source).map(id => byId.get(id)!) : sections }
+}
+
+/** Replace named sections in place and append new sections, with the same ordering rules as template configuration. */
+export function extendTemplate<Data>(base: Template<Data>, extension: {
+  id?: string; source: string; revision?: string; sections: Template<Data>["sections"]; order?: readonly string[]
+}): Template<Data> {
+  const ancestors = [...base.ancestors ?? [], { id: base.id, source: base.source, revision: base.revision }]
+  if (ancestors.some(parent => parent.id === extension.id && parent.source === extension.source))
+    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Template inheritance repeats the same definition.", { source: extension.source })
+  const sections = new Map(base.sections.map(section => [section.id, section]))
+  for (const group of [base.sections, extension.sections]) {
+    if (new Set(group.map(section => section.id)).size !== group.length)
+      throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated section in template definition.", { source: extension.source })
+  }
+  for (const section of extension.sections) {
+    const previous = sections.get(section.id)
+    const inheritedAccess = [...previous?.inheritedAccess ?? [], ...accessRules(previous?.access, base.source), ...section.inheritedAccess ?? []]
+    sections.set(section.id, inheritedAccess.length ? { ...section, inheritedAccess } : section)
+  }
+  const order = resolveOrder([...sections.keys()], extension.order ?? [], extension.source)
+  return { ...base, ancestors, id: extension.id ?? base.id, source: extension.source, revision: extension.revision,
+    sections: order.map(id => sections.get(id)!) }
+}
+
 export const defineCollection = <Data>(collection: Collection<Data>) => collection
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/

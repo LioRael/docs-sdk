@@ -1,16 +1,15 @@
 export { defineDerivedSection } from "./generation.js"
 import type { DocumentModule } from "@docs-sdk-dev/reader"
 import { DocsError, type Collection, type Entry, type ReadSource, type Template } from "./model.js"
-import type { PageInput } from "./template.js"
+import type { PageInput, TemplateDefinition } from "./template.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { readPage } from "./pages.js"
-import { resolveOrder } from "./template.js"
 import { accessRules, type AccessRule } from "./access.js"
 import { contentAccessSegments, markdownAccessSegments } from "./access-content.js"
 export { defineContext, defineContextKey } from "./context.js"
 export { doc, entity, packageDoc, include, reference, type DocumentExport } from "@docs-sdk-dev/reader"
 export { defineView } from "@docs-sdk-dev/reader/collection"
-export { defineDocument, markdown } from "./template.js"
+export { defineDocument, defineTemplate, extendTemplate, markdown, type TemplateDefinition } from "./template.js"
 export type { Collection, Entry, Template }
 export type { ExampleVerification } from "./model.js"
 
@@ -161,52 +160,23 @@ export function postTemplate(): Template<{ body: string }> {
     sections: [{ id: "body", build: ({ data, source }) => ({ markdown: data.body, source }) }] }
 }
 
+/** A convention can supply the ID and resolve a referenced template's origin. */
+export type SourceCollectionDefinition<Data> = Omit<SourceCollection<Data>, "id" | "template"> & {
+  id?: string
+  template?: TemplateDefinition<Data>
+}
+export type CollectionDefinition<Data> = Omit<Collection<Data>, "id" | "template"> & {
+  id?: string
+  template: TemplateDefinition<Data>
+}
+
 export function defineCollection<Data>(collection: Omit<SourceCollection<NoInfer<Data>>, "template"> & { template: Template<Data> }): SourceCollection<Data> & { template: Template<Data> }
 export function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>
 export function defineCollection<Data>(collection: Collection<Data>): Collection<Data>
-export function defineCollection<Data>(collection: SourceCollection<Data> | Collection<Data>) { return collection }
-
-type TemplateSection<Data> = Template<Data>["sections"][number]
-type SectionParts<Data> = Readonly<Record<string, TemplateSection<Data>["build"] | Omit<TemplateSection<Data>, "id">>>
-type TemplateDeclaration<Data> = Omit<Template<Data>, "sections" | "source"> & {
-  source: string | import("./source-reference.js").FileSource
-  extends?: Template<Data>; order?: readonly string[]; sections: Template<Data>["sections"] | SectionParts<Data>
-}
-
-/** Declare named sections or reuse an explicit base with the same compiler and ordering semantics. */
-export function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): Template<Data> {
-  const { extends: base, order, sections: parts, source, ...rest } = declaration
-  const metadata = { ...rest, source: typeof source === "string" ? source : source.path }
-  const sections: Template<Data>["sections"] = Array.isArray(parts) ? parts : Object.entries(parts).map(([id, part]) =>
-    typeof part === "function" ? { id, build: part } : { ...part, id })
-  if (base) return { ...extendTemplate(base, { ...metadata, sections, order }), ...metadata }
-  const ids = sections.map(section => section.id)
-  if (new Set(ids).size !== ids.length) throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated section in template definition.", { source: metadata.source })
-  const byId = new Map(sections.map(section => [section.id, section]))
-  return { ...metadata, sections: order ? resolveOrder(ids, order, metadata.source).map(id => byId.get(id)!) : sections }
-}
-
-/** Replace named sections in place and append new sections, with the same ordering rules as template configuration. */
-export function extendTemplate<Data>(base: Template<Data>, extension: {
-  id?: string; source: string; revision?: string; sections: Template<Data>["sections"]; order?: readonly string[]
-}): Template<Data> {
-  const ancestors = [...base.ancestors ?? [], { id: base.id, source: base.source, revision: base.revision }]
-  if (ancestors.some(parent => parent.id === extension.id && parent.source === extension.source))
-    throw new DocsError("DOCS_TEMPLATE_INVALID_CONFIG", "Template inheritance repeats the same definition.", { source: extension.source })
-  const sections = new Map(base.sections.map(section => [section.id, section]))
-  for (const group of [base.sections, extension.sections]) {
-    if (new Set(group.map(section => section.id)).size !== group.length)
-      throw new DocsError("DOCS_SECTION_DUPLICATE", "Repeated section in template definition.", { source: extension.source })
-  }
-  for (const section of extension.sections) {
-    const previous = sections.get(section.id)
-    const inheritedAccess = [...previous?.inheritedAccess ?? [], ...accessRules(previous?.access, base.source), ...section.inheritedAccess ?? []]
-    sections.set(section.id, inheritedAccess.length ? { ...section, inheritedAccess } : section)
-  }
-  const order = resolveOrder([...sections.keys()], extension.order ?? [], extension.source)
-  return { ...base, ancestors, id: extension.id ?? base.id, source: extension.source, revision: extension.revision,
-    sections: order.map(id => sections.get(id)!) }
-}
+export function defineCollection<Data>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template"> & { template: TemplateDefinition<Data> }): SourceCollectionDefinition<Data> & { template: TemplateDefinition<Data> }
+export function defineCollection<Data>(collection: SourceCollectionDefinition<Data>): SourceCollectionDefinition<Data>
+export function defineCollection<Data>(collection: CollectionDefinition<Data>): CollectionDefinition<Data>
+export function defineCollection<Data>(collection: SourceCollectionDefinition<Data> | CollectionDefinition<Data>) { return collection }
 
 export type ModuleDefinition = Pick<DocumentModule, "exports" | "imports">
 

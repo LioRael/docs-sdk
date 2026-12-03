@@ -1,16 +1,16 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createCompiler, value, resolveValue } from "@docs-sdk-dev/core"
+import { createCompiler, defineContextKey, value, resolveValue } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 
 test("bound panels project an authorized finite context and retain nested read receipts", async () => {
-  const pm = value.context("pm"),
-    pkg = value.data("package")
+  const pm = defineContextKey({ id: "pm", default: "npm", values: ["npm", "pnpm"] })
+  const pkg = value.data("package")
   const tabs = content.tabs({
-    bind: value.bind(pm),
+    bind: pm,
     items: ({ context }) =>
       context
-        .options("pm")
+        .options(pm)
         .map((manager) => ({
           value: manager,
           label: "<" + manager + ">",
@@ -21,7 +21,7 @@ test("bound panels project an authorized finite context and retain nested read r
     const compiler = createCompiler(async () => ({ text: "", revision: "test" }), undefined, undefined, {
       contextBridge: {
         keys: [
-          { id: "pm", default: "npm", values: ["npm", "pnpm"] },
+          pm,
           { id: "framework", default: "react", values: ["react", "vue"] },
         ],
         grants: { Tabs: { read, write } },
@@ -44,6 +44,7 @@ test("bound panels project an authorized finite context and retain nested read r
     )
     return doc!.sections[0]!.artifacts[0]!
   }
+  assert.deepEqual(tabs.boundTabs.bind, value.bind(value.context(pm)))
   assert.throws(() => value.bind(pkg), { code: "DOCS_CONTEXT_UNAUTHORIZED" })
   await assert.rejects(compile(["pm", "framework"], []), {
     code: "DOCS_CONTEXT_UNAUTHORIZED",

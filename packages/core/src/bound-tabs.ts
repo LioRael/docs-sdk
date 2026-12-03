@@ -1,21 +1,30 @@
 import type { ContentTree, JsonValue, LiteralBlock } from "./content-schema.js"
-import type { CallbackRead, dynamicContent, PublishedContext } from "./context.js"
+import type { CallbackRead, ContextKey, ContextRead, dynamicContent, PublishedContext } from "./context.js"
 import { DocsError, type Artifact, type ContentScope, type Provenance } from "./model.js"
-import type { ValueBinding, ValueObservation } from "./values.js"
+import { value, type ValueBinding, type ValueObservation } from "./values.js"
 
 type Key = string | { id: string }
-type Item = { value: string; label: string; content: LiteralBlock }
-type Context = { get(key: Key): JsonValue; options(key: Key): readonly string[] }
-type Declaration = {
-  bind: ValueBinding
-  items: readonly Item[] | ((host: { context: Context; read: CallbackRead }) => readonly Item[])
+type Item<Choice extends string> = { value: Choice; label: string; content: LiteralBlock }
+type Context = ContextRead & {
+  get(key: Key): JsonValue
+  options<Choice extends string>(key: ContextKey<Choice>): readonly Choice[]
+  options(key: Key): readonly string[]
 }
+type Items<Choice extends string> =
+  | readonly Item<Choice>[]
+  | ((host: { context: Context; read: CallbackRead }) => readonly Item<Choice>[])
+
 export interface BoundTabs {
-  boundTabs: Declaration
+  boundTabs: { bind: ValueBinding; items: Items<string> }
   source?: string
 }
 export type CallbackContent = BoundTabs | (ReturnType<typeof dynamicContent> & { source?: string })
-export const boundTabs = (boundTabs: Declaration): BoundTabs => ({ boundTabs })
+export function boundTabs<Choice extends string>({
+  bind,
+  items,
+}: { bind: ValueBinding | ContextKey<Choice>; items: Items<NoInfer<Choice>> }): BoundTabs {
+  return { boundTabs: { bind: "kind" in bind ? bind : value.bind(value.context(bind)), items } }
+}
 const escape = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 type Observations = {
@@ -73,7 +82,9 @@ export async function projectCallbackContent(
   )
     denied(key ?? "binding")
   const values = { ...effective, ...grant?.scope?.values, ...placement?.values }
-  const optionsFor = (key: Key) => {
+  function optionsFor<Choice extends string>(key: ContextKey<Choice>): readonly Choice[]
+  function optionsFor(key: Key): readonly string[]
+  function optionsFor(key: Key) {
     const field = definition(key)
     if (!field.values?.every((v): v is string => typeof v === "string"))
       throw new DocsError("DOCS_TABS_INVALID", "Expected finite string choices for " + field.id, { source })
