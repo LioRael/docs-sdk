@@ -16,8 +16,19 @@ export declare function defineExtension<const E extends Extension>(extension: E)
 export interface Extension {
     id: string;
     version: string;
+    /** A stable local name when the same extension is enabled more than once. */
+    instance?: string;
+    /** Supported versions of @docs-sdk-dev/core. Use an npm peer dependency as well. */
+    sdk?: string;
     extends?: readonly Extension[];
     requires?: Readonly<Record<string, string>>;
+    optionalRequires?: Readonly<Record<string, string>>;
+    views?: readonly ProjectView[];
+    contexts?: readonly ProjectContext[];
+    connections?: readonly Connection[];
+    examples?: readonly import("./source-reference.js").DefinedExample[];
+    pages?: readonly import("./template.js").PageInput[];
+    redirects?: readonly import("./outputs.js").Redirect[];
     dimensions?: ReadingPreferences;
     operations?: readonly Operation<any, any, any>[];
     contentTypes?: readonly ContentType[];
@@ -63,8 +74,117 @@ export declare function defineRelationType<const R extends RelationDefinition>(r
 Resolve trusted producer definitions without installing anything or importing a UI/runtime adapter.
 
 ```typescript
-type CreateRegistryResult = ReturnType<typeof import("@docs-sdk-dev/core/extensions").createRegistry>
-export declare function createRegistry<const E extends readonly Extension[]>({ extensions }: {
+/** Resolve trusted producer definitions without installing anything or importing a UI/runtime adapter. */
+export declare function createRegistry<const E extends readonly Extension[]>({ extensions, origins, sdkVersion, }: {
     extensions: E;
-}): CreateRegistryResult
+    origins?: ReadonlyMap<Extension, string>;
+    sdkVersion?: string;
+}): {
+    descriptor: {
+        contexts?: string[] | undefined;
+        connections?: string[] | undefined;
+        views?: string[] | undefined;
+        components: string[];
+        contentTypes: {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            } | undefined;
+            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            };
+            mdx?: string | undefined;
+            id: string;
+            name: string;
+            version: number;
+            kind: "block" | "container" | "inline";
+        }[];
+        entityTypes: {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            } | undefined;
+            schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+                [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
+            };
+            name: string;
+            version: number;
+        }[];
+        relations: {
+            name: `${string}/${string}`;
+            from: string;
+            to: string;
+            context: "compatible" | "explicit";
+            impact: "none" | "dependants";
+            cardinality: "one" | "many" | undefined;
+            ordered: boolean | undefined;
+        }[];
+        dimensions: Readonly<Record<string, {
+            values: readonly string[];
+            default?: string;
+        }>> | undefined;
+        operations: {
+            id: string;
+            version: number;
+            summary: string;
+            effect: import("./operations.js").OperationEffect;
+            changes: readonly import("./operations.js").OperationState[];
+            reads?: readonly (import("./operations.js").OperationState | "upstream")[];
+            projectCode?: "none" | "required";
+            idempotent: boolean;
+            input: import("./operations.js").JsonSchema;
+            output: import("./operations.js").JsonSchema;
+        }[];
+        providers: string[];
+        collections: string[];
+        templates: string[];
+        contracts: string[];
+        hooks?: string[] | undefined;
+        requires?: Readonly<Record<string, string>> | undefined;
+        dependencies: string[];
+        optionalRequires?: Readonly<Record<string, string>> | undefined;
+        sdk?: string | undefined;
+        instance?: string | undefined;
+        id: string;
+        version: string;
+    }[];
+    content: import("./content-registry.js").ContentBuilders<Extract<Declarations<Dependencies<E[number]>, "contentTypes">, ContentType>[]>;
+    projections: {
+        blocks: Map<string, import("@docs-sdk-dev/reader/composition").BlockProjection>;
+        annotations: Map<string, import("@docs-sdk-dev/reader/composition").AnnotationProjection>;
+    };
+    components: ComponentDefinition<any, import("./components.js").ComponentProps<any>>[];
+    ordered: Extension[];
+    origins: Map<Extension, string>;
+    entities: Map<string, EntityDefinition<string, DataSchema<any, any>>>;
+    relations: Map<string, RelationDefinition>;
+    relation: <Name extends Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>["name"]>(name: Name, from: {
+        entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["from"]}:${string}`;
+    }, to: {
+        entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["to"]}:${string}`;
+    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => {
+        type: Name;
+        source: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["from"]}:${string}`;
+        target: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
+            name: Name;
+        }>["to"]}:${string}`;
+        order?: number | undefined;
+        provenance: readonly import("@docs-sdk-dev/reader").Provenance[];
+        sourceContext?: Context | undefined;
+        targetContext?: Context | undefined;
+    };
+    dimensions: RegisteredDimensions<Dimensions<Dependencies<E[number]>>>;
+    context(request?: ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>): ContextChoices<RegisteredDimensions<Dimensions<Dependencies<E[number]>>>>;
+    operations: Extract<Registered<E[number], "operations">, Operation<any, any, any>>[];
+    entity: EntityBuilders<Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>>;
+    read<const Id extends `${Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>["name"]}:${string}`>(reader: {
+        resolve: Resolve;
+    }, ref: {
+        entity: Id;
+    }, context?: Context): Promise<Resolution<EntityVariant<DataOfRef<Extract<Declarations<Dependencies<E[number]>, "entityTypes">, EntityDefinition<string, DataSchema<any, any>>>, Id>>>>;
+};
 ```

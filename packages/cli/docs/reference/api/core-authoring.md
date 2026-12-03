@@ -76,6 +76,13 @@ export declare function defineCollection<Data>(collection: Omit<SourceCollection
 };
 export declare function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>;
 export declare function defineCollection<Data>(collection: Collection<Data>): Collection<Data>;
+export declare function defineCollection<Data>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template"> & {
+    template: TemplateDefinition<Data>;
+}): SourceCollectionDefinition<Data> & {
+    template: TemplateDefinition<Data>;
+};
+export declare function defineCollection<Data>(collection: SourceCollectionDefinition<Data>): SourceCollectionDefinition<Data>;
+export declare function defineCollection<Data>(collection: CollectionDefinition<Data>): CollectionDefinition<Data>;
 ```
 
 ### defineView
@@ -92,11 +99,16 @@ export declare function defineView<From extends object>(definition: QueryDefinit
 
 ### defineTemplate
 
-Declare named sections or reuse an explicit base with the same compiler and ordering semantics.
+Declare sections by name, with static content, a callback, or the full section contract.
 
 ```typescript
-/** Declare named sections or reuse an explicit base with the same compiler and ordering semantics. */
-export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): Template<Data>;
+/** Declare sections by name, with static content, a callback, or the full section contract. */
+export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data> & {
+    id: string;
+    source: TemplateSource;
+    extends?: Template<Data>;
+}): Template<Data>;
+export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Data>): TemplateDefinition<Data>;
 ```
 
 ### extendTemplate

@@ -51,14 +51,19 @@ export declare function componentLibrary({ scope, ...options }: ComponentOptions
 
 ### sdkReference
 
+Generate public declarations from a project entry or from installed package exports.
+
 ```typescript
-export declare function sdkReference(options: {
-    entry: string;
-    scope?: string;
-    exports?: readonly string[];
-    tsconfig?: string;
-    id?: (name: string) => string;
-}): {
+/** Generate public declarations from a project entry or from installed package exports. */
+export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModuleReferenceOptions): {
+    readonly id: string;
+    readonly version: "1";
+    readonly collections: readonly [
+        import("@docs-sdk-dev/core/authoring").SourceCollection<import("./module-reference.js").SdkReferenceModuleData> & {
+            template: import("@docs-sdk-dev/core/authoring").Template<import("./module-reference.js").SdkReferenceModuleData>;
+        }
+    ];
+} | {
     readonly id: string;
     readonly version: "1";
     readonly collections: readonly [

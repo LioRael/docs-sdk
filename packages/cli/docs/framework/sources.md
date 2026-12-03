@@ -8,17 +8,15 @@ If a team already writes a handbook in Markdown, leave those files where the tea
 import { defineCollection, files } from "@docs-sdk-dev/core/authoring"
 
 export default defineCollection({
-  id: "handbook",
-  scope: "handbook",
   from: files("handbook/**/*.md", { exclude: ["handbook/drafts/**"] }),
 })
 ```
 
-Each matching file supplies a document. Its title, body and frontmatter are already sufficient to publish it. A collection describes which records belong together. A view can filter, sort and group those records for a different audience without changing their source identities.
+The collection gets its ID and scope from `handbook.collection.ts`. Each matching file supplies a document. Its title, body and frontmatter are already sufficient to publish it. A collection describes which records belong together. A view can filter, sort and group those records for a different audience without changing their source identities.
 
 ## Choose an adapter
 
-Use the TypeScript adapter to discover exports from a library entry, or the OpenAPI adapter to read a service description. Both can create documentation from the same artifacts that ship to consumers. For external content such as Notion, establish the connection on the producer, restrict the records eligible for publication, and give the build a reproducible input. Credentials belong in the build environment.
+Use the TypeScript adapter to discover exports from a library entry, or the OpenAPI adapter to read a service description. Both can create documentation from the same artifacts that ship to consumers. For external content such as Notion, establish the connection on the producer, restrict the records eligible for publication, and give the build a reproducible input. Credentials belong in the build environment. Share typed connection settings between sources by exporting `defineConnection({ ... })` from a `.connection.ts` file and importing it in the source modules. A connection declaration can carry options for an adapter. I/O happens when the adapter runs.
 
 Use `defineSource` for a format the existing adapters cannot read. Split discovery from extraction when enumerating records is cheaper than reading them. Return stable IDs that survive title changes. Track the files and revisions on which each record depends so changes can invalidate the right pages. The [authoring declarations](../reference/api/core-authoring.md) describe the capture context and collection options.
 
