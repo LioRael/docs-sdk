@@ -9,12 +9,13 @@ import {
 } from "@ui-sdk/solid/progress"
 import {
   createReadingPreferences,
-  observeDocumentReadingProgress,
+  createReadingProgressBehavior,
   observeReadingProgress,
   readingProgressValue,
 } from "@docs-sdk-dev/web/reading"
 
 export { createReadingPreferences, observeReadingProgress }
+export { createReadingProgressBehavior }
 
 type PreferenceProps = {
   behavior: ReturnType<typeof createReadingPreferences>
@@ -111,13 +112,11 @@ function ReadingProgress(props: {
     () => [root(), props.value, props.article, props.viewport] as const,
     ([element, value, article, viewport]) => {
       if (!element || value !== undefined) return
-      const lifetime = new AbortController()
-      observeDocumentReadingProgress(element, setProgress, {
-        signal: lifetime.signal,
+      const behavior = createReadingProgressBehavior(element, setProgress, {
         article: () => article,
         viewport: () => viewport,
       })
-      return () => lifetime.abort()
+      return behavior.destroy
     },
   )
   return createComponent(Progress, {

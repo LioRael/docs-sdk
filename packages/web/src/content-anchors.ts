@@ -55,7 +55,7 @@ export function checkRenderedDocumentAnchors(html: string) {
     hidden = false,
     authoredBody = false,
   ) {
-    hidden ||= hiddenMarkup(node)
+    hidden ||= hiddenMarkup(node) && findAttribute(node, "role") !== "tabpanel"
     const nativeContract = findAttribute(node, nativeViewAnchorContractAttribute)
     if (nativeContract !== undefined) {
       view = { ...JSON.parse(nativeContract), seen: [], visible: !hidden, bodies: 0 }
@@ -73,7 +73,7 @@ export function checkRenderedDocumentAnchors(html: string) {
     const id = findAttribute(node, "id")
     if (id) {
       counts.set(id, (counts.get(id) ?? 0) + 1)
-      local?.set(id, (local.get(id) ?? 0) + 1)
+      if (!hidden) local?.set(id, (local.get(id) ?? 0) + 1)
       if (view && (!hidden || authoredBody)) view.seen.push(id)
     }
     if ("childNodes" in node)
@@ -113,10 +113,15 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
   const interactive = !!(artifact.islands?.length || artifact.embeddedExamples?.length)
   if (!anchors.length && !interactive) return
   const counts = new Map(anchors.map((anchor) => [anchor, 0]))
-  function visit(node: HTML.Node, islands: string[], collectAnchors: boolean) {
+  const visible = new Set<string>()
+  function visit(node: HTML.Node, islands: string[], collectAnchors: boolean, hidden = false) {
+    hidden ||= hiddenMarkup(node) && findAttribute(node, "role") !== "tabpanel"
     if ("attrs" in node) {
       const id = node.attrs.find((attr) => attr.name === "id")?.value
-      if (collectAnchors && id && counts.has(id)) counts.set(id, counts.get(id)! + 1)
+      if (collectAnchors && id && counts.has(id)) {
+        counts.set(id, counts.get(id)! + 1)
+        if (!hidden) visible.add(id)
+      }
       if (node.attrs.some((attr) => attr.name === "data-docs-example")) {
         const data = node.attrs
           .filter(
@@ -145,7 +150,7 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
       }
     }
     if ("childNodes" in node)
-      node.childNodes.forEach((child) => visit(child, islands, collectAnchors))
+      node.childNodes.forEach((child) => visit(child, islands, collectAnchors, hidden))
   }
   const rendered: string[] = []
   visit(parseFragment(html), rendered, true)
@@ -159,7 +164,13 @@ export function checkRenderedContent(artifact: Artifact, html: string) {
         { source: artifact.provenance[0]?.source },
       )
   }
-  for (const [anchor, count] of counts) assertAnchor(anchor, count, artifact.provenance[0]?.source)
+  for (const [anchor, count] of counts) {
+    assertAnchor(anchor, count, artifact.provenance[0]?.source)
+    if (!visible.has(anchor))
+      throw new DocsError("DOCS_RENDERER_ANCHOR", `Rendered anchor #${anchor} is hidden.`, {
+        source: artifact.provenance[0]?.source,
+      })
+  }
 }
 
 /** Search may cite visible, explicitly anchored headings from a static native view. */

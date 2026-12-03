@@ -114,6 +114,8 @@ export function projectSymbols(
       })
     }
   }
+  put({ kind: "outline", id: "compact" })
+  put({ kind: "outline", id: "full" })
   const hiddenContexts = new Set<string>()
   for (const { restricted, ...record } of definition.resourceOrigins?.() ?? []) {
     if (publicOnly && (restricted || privateSources.has(record.file))) {
@@ -271,6 +273,7 @@ export async function generateProjectDeclarations(root: string): Promise<string>
     "}",
     "export type DocumentId = keyof DocumentSections",
     "export type SectionId<Id extends DocumentId> = DocumentSections[Id]",
+    `export type OutlineViewId = ${union(ids("outline").map(({ id }) => id))}`,
     ...categories.map(
       ([name, kind]) => `export type ${name} = ${union(ids(kind).map(({ id }) => id))}`,
     ),

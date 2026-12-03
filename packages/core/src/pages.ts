@@ -38,6 +38,7 @@ export interface DiscoveredPage {
   defaultOrigins?: readonly ScopedDefaultOrigin[]
   contextScope?: import("./model.js").ContentScope
   navigationHidden?: boolean
+  outline?: import("@docs-sdk-dev/reader").OutlineSetting
   scopedComponents?: readonly string[]
   metadataSchema?: string
   editionAccess?: AccessRule
@@ -110,6 +111,7 @@ const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
 /** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
 export const pageFields = [
+  "outline",
   "title",
   "description",
   "order",
@@ -295,10 +297,11 @@ export function readPage(
         "components",
         "references",
         "metadataSchema",
+        "outline",
       ].includes(key),
     ),
   )
-  for (const field of ["context", "navigation", "components", "metadataSchema"] as const)
+  for (const field of ["context", "navigation", "components", "metadataSchema", "outline"] as const)
     if (Object.hasOwn(explicit, field)) validateFolderDefaults({ [field]: explicit[field] }, source)
   if (
     explicit.dimensions !== undefined &&
@@ -308,7 +311,7 @@ export function readPage(
     invalid("dimensions", "dimensions maps names to values, such as { locale: fr }.")
   const hasDefaults =
     !!inherited?.origins.length ||
-    ["context", "navigation", "components", "metadataSchema"].some((key) =>
+    ["context", "navigation", "components", "metadataSchema", "outline"].some((key) =>
       Object.hasOwn(explicit, key),
     )
   const merged = hasDefaults
@@ -468,6 +471,7 @@ export function readPage(
     ...(merged?.origins.length && { defaultOrigins: merged.origins }),
     ...(effective?.components && { scopedComponents: effective.components }),
     ...(effective?.metadataSchema && { metadataSchema: effective.metadataSchema }),
+    ...(effective?.outline !== undefined && { outline: effective.outline }),
     ...(effective?.navigation?.hidden && { navigationHidden: true }),
     ...(effective?.context && {
       contextScope: {

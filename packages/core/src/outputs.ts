@@ -132,18 +132,14 @@ function assembleManifest(
     buildRevision,
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
     documents: documents.map((document) => {
-      if (
-        document.sections.some((section) =>
-          section.artifacts.some((artifact) => artifact.outline?.length),
-        )
-      )
-        semanticOutline(document)
+      semanticOutline(document)
       const base = `content${document.route}`
       return {
         key: document.key,
         identity: document.identity,
         route: document.route,
         title: document.title,
+        ...(document.outlineView !== undefined && { outlineView: document.outlineView }),
         ...(document.navigationHidden && { navigationHidden: true }),
         ...(document.description ? { description: document.description } : {}),
         ...(document.meta ? { meta: document.meta } : {}),

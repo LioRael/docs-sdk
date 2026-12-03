@@ -1,3 +1,4 @@
+import { type OutlineDefinition } from "@docs-sdk-dev/reader"
 import { DocsError, type ContentProvider, type TemplateDefinition } from "@docs-sdk-dev/core"
 import type {
   Connection,
@@ -24,6 +25,7 @@ export async function loadProjectResources(
     components: [] as Located<ComponentDefinition<any>>[],
     connections: [] as Located<Connection>[],
     contexts: [] as Located<ProjectContext>[],
+    outlines: [] as Located<OutlineDefinition>[],
     extensions: [] as Located<Extension>[],
     providers: [] as Located<ContentProvider>[],
     sources: [] as Located<SourceInstance<any>>[],
@@ -125,6 +127,10 @@ export async function loadProjectResources(
         )
           throw invalid("a connection from defineConnection()")
         resources.connections.push({ value: object as Connection, file, id })
+        break
+      case "outline":
+        if (!object) throw invalid("an outline view from defineOutline()")
+        resources.outlines.push({ value: object as OutlineDefinition, file, id })
         break
       case "extension":
         if (!object || typeof object.id !== "string" || typeof object.version !== "string")

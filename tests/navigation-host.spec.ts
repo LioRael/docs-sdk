@@ -89,7 +89,7 @@ test("an independent host navigates the public tree by keyboard and tracks async
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     )
-    await expect(three).toHaveAttribute("aria-current", "location")
+    await expect(three).not.toHaveAttribute("aria-current", "location")
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

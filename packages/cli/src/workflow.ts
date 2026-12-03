@@ -217,6 +217,13 @@ export async function explainProject(
     : page.provenance.find(({ source }) => publicSource(source))?.source
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
   const layout = page.nativeView?.layout ?? page.meta?.layout
+  const outlineName =
+    page.outlineView === undefined ? state.definition.outlineDefault : page.outlineName
+  const outlineResource =
+    outlineName &&
+    state.definition
+      .resourceOrigins?.()
+      .find(({ kind, id, file }) => kind === "outline" && id === outlineName && publicSource(file))
   return {
     status: "exact",
     kind: "document",
@@ -243,6 +250,29 @@ export async function explainProject(
     },
     binding: page.binding,
     defaults,
+    outline: {
+      selection:
+        page.outlineView === null
+          ? "host-default"
+          : page.outlineView
+            ? "scoped"
+            : state.definition.site?.outline
+              ? "project"
+              : "host-default",
+      view: page.outlineView === undefined ? state.definition.site?.outline : page.outlineView,
+      ...(outlineName && { name: outlineName }),
+      ...(outlineResource && {
+        definition: outlineResource.file,
+        extension: outlineResource.extension,
+      }),
+      source:
+        defaults.findLast(({ field }) => field === "outline")?.source ??
+        (page.outlineView === undefined &&
+        state.definition.site?.outline &&
+        publicSource("docs.config.ts")
+          ? "docs.config.ts"
+          : undefined),
+    },
     context: {
       dimensions: page.identity.dimensions,
       defaults: Object.keys(page.contextScope?.values ?? {}),

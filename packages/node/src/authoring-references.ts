@@ -7,6 +7,7 @@ export interface AuthoringReference {
     | "section"
     | "entity"
     | "template"
+    | "outline"
     | "context"
     | "dimension"
     | "dimension-value"
@@ -108,6 +109,7 @@ function literals(file: string, text: string): AuthoringReference[] {
   }
   const fields = (object: ts.Node | undefined) => {
     add("template", property(object, "template"))
+    add("outline", property(object, "outline"))
     const context = property(object, "context")
     if (context && ts.isObjectLiteralExpression(context))
       for (const field of context.properties) {
@@ -290,9 +292,10 @@ export function authoringReferences(
       const top = /^(\w+):(?:[ \t]*([\s\S]*))$/.exec(line)
       if (top) {
         group = top[1]
-        if (group === "template") {
-          const pair = /^template:[ \t]*["']?([^\s"'#]*)/.exec(line)
-          if (pair) add("template", pair[1]!, pair[0].length - pair[1]!.length)
+        if (group === "template" || group === "outline") {
+          const pair = /^\w+:[ \t]*["']?([\w./-]*)/.exec(line)
+          if (pair && (group !== "outline" || pair[1] !== "null"))
+            add(group, pair[1]!, pair[0].length - pair[1]!.length)
         }
       } else if (group === "references") {
         const pair = /^[ \t]*(?:-[ \t]*)?(?:object:[ \t]*)?["']?([a-z][\w-]*:[^\s"',#]*)/.exec(line)

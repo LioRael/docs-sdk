@@ -3,6 +3,7 @@ import {
   findSurfaceAnchor,
   fragmentAnchor,
   isPrimaryNavigation,
+  readingScrollRoot,
 } from "./anchor-navigation.js"
 
 /** Observe one host surface, sharing one frame and one listener across all its TOC copies. */
@@ -98,6 +99,11 @@ export function createScrollSpyBehavior(options: {
   function destroy() {
     if (signal.aborted) return
     controller.abort()
+    for (const { link } of entries) link.removeAttribute("aria-current")
+    entries = []
+    ordered = []
+    active = undefined
+    activeAnchor = undefined
     observer.disconnect()
     resize?.disconnect()
     win.cancelAnimationFrame(frame)
@@ -132,6 +138,20 @@ type DocumentOutlineOptions = {
   signal: AbortSignal
   onChange?(anchor: string | undefined): void
   navigated?(anchor: string): void
+}
+
+/** Bind behavior to the closest document surface, including an embedded document. */
+export function createOutlineBehavior(
+  element: HTMLElement,
+  options: Omit<DocumentOutlineOptions, "signal"> & { signal?: AbortSignal } = {},
+) {
+  const signal = options.signal ?? new element.ownerDocument.defaultView!.AbortController().signal
+  const surface = element.closest<HTMLElement>(pageSelector) ?? element
+  return mountDocumentOutline(surface, {
+    ...options,
+    signal,
+    scrollRoot: options.scrollRoot ?? readingScrollRoot(surface),
+  })
 }
 
 function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptions) {

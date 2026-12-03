@@ -20,6 +20,7 @@ import * as nodeModule from "node:module"
 import {
   discoverConfig,
   loadConfig,
+  resolveOutlineSetting,
   type ProjectDefinition,
   type DiscoveredEntry,
 } from "./load-config.js"
@@ -2159,7 +2160,20 @@ export function project(
     for (const [index, entries] of discovered.entries()) {
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
     }
-    if (draftPage) return [await compilePage(draftPage)]
+    function withOutline(document: Document): Document {
+      if (document.outline === undefined) return document
+      const { outline, ...compiled } = document
+      const source =
+        document.defaultOrigins?.findLast(({ field }) => field === "outline")?.source ??
+        document.provenance[0]?.source ??
+        document.key
+      return {
+        ...compiled,
+        outlineView: resolveOutlineSetting(outline, definition.outlineViews, source),
+        ...(typeof outline === "string" && { outlineName: outline }),
+      }
+    }
+    if (draftPage) return [withOutline(await compilePage(draftPage))]
     const applied = new Set(
       outputs
         .flat()
@@ -2326,7 +2340,7 @@ export function project(
           line: broken.line,
         },
       )
-    return discovery.documentOrder(documents)
+    return discovery.documentOrder(documents.map(withOutline))
   }
 
   /**

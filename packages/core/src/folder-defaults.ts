@@ -1,4 +1,9 @@
-import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import {
+  defineDimensions,
+  validateOutlineSetting,
+  type OutlineSetting,
+  type DimensionDefinitions,
+} from "@docs-sdk-dev/reader"
 import { accessRules, type AccessRule, type AccessRules } from "./access.js"
 import { DocsError, type ContentScope, type Document } from "./model.js"
 import type { LocalizedText } from "./navigation.js"
@@ -11,6 +16,7 @@ export interface AutomaticPages {
 
 export interface FolderDefaults {
   template?: string | null
+  outline?: OutlineSetting
   dimensions?: Readonly<Record<string, string | null>> | null
   dimensionDefinitions?: DimensionDefinitions | null
   layout?: "home" | "docs" | "full" | null
@@ -43,6 +49,7 @@ export interface ResolvedFolderDefaults {
 
 const fields = new Set<ScopedDefaultField>([
   "template",
+  "outline",
   "dimensions",
   "dimensionDefinitions",
   "layout",
@@ -91,6 +98,8 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
     if (setting === null || setting === undefined) continue
     const valid = (() => {
       switch (field as ScopedDefaultField) {
+        case "outline":
+          return validateOutlineSetting(setting)
         case "template":
         case "metadataSchema":
           return text(setting)
@@ -208,6 +217,7 @@ export function applyFolderDefaults<
     dimensions?: Record<string, string>
     dimensionDefinitions?: DimensionDefinitions
     navigationHidden?: boolean
+    outline?: OutlineSetting
     scopedComponents?: readonly string[]
     metadataSchema?: string
     defaultOrigins?: readonly ScopedDefaultOrigin[]
@@ -228,6 +238,8 @@ export function applyFolderDefaults<
   }
   return {
     ...record,
+    ...(record.outline === undefined &&
+      values.outline !== undefined && { outline: values.outline }),
     ...(Object.keys(meta).length && { meta }),
     ...(values.dimensions && {
       dimensions: { ...mergeChoices({}, values.dimensions), ...record.dimensions },

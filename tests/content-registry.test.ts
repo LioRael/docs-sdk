@@ -472,6 +472,15 @@ export default { extensions: [defineExtension({id: "lab", version: "1", extends:
     const identity = { scope: "guide", id }
     const outline = release.reader.outline(identity)!
     assert.deepEqual(
+      release.reader
+        .outline(identity, "field/evidence")
+        ?.map(({ anchor, parent }) => [anchor, parent]),
+      [
+        ["measurement", undefined],
+        ["verification", "measurement"],
+      ],
+    )
+    assert.deepEqual(
       outline.map(({ anchor, kind, parent }) => [anchor, kind, parent]),
       [
         ["results", "field/note", undefined],

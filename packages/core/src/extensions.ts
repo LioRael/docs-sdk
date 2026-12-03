@@ -76,6 +76,7 @@ export interface Extension {
   requires?: Readonly<Record<string, string>>
   optionalRequires?: Readonly<Record<string, string>>
   views?: readonly ProjectViewDefinition[]
+  outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & { id: string })[]
   contexts?: readonly ProjectContext[]
   connections?: readonly Connection[]
   examples?: readonly import("./source-reference.js").DefinedExample[]
@@ -415,6 +416,7 @@ export function createRegistry<const E extends readonly Extension[]>({
     collections: (e.collections ?? []).flatMap(({ id }) => (id ? [id] : [])),
     templates: (e.templates ?? []).flatMap(({ id }) => (id ? [id] : [])),
     contracts: (e.contracts ?? []).map((c) => c.id),
+    ...(e.outlines?.length && { outlines: e.outlines.map(({ id }) => id) }),
     ...(e.views?.length && {
       views: e.views.flatMap((view) => ("id" in view && view.id ? [view.id] : [])),
     }),

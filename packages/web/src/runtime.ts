@@ -10,6 +10,7 @@ import {
   documentParts,
   localizedTitles,
   type Manifest,
+  type OutlineProjection,
   type NavigableDocument,
   type NavigationOptions,
   type Resolution,
@@ -161,6 +162,11 @@ export type DocumentState =
   | (ReturnType<typeof documentParts> & {
       status: "exact"
       document: Page
+      selectOutline(
+        view?: OutlineProjection | string,
+      ):
+        | NonNullable<ReturnType<DocsRuntime["reader"]["outline"]>>
+        | ReturnType<typeof documentParts>["outline"]
       read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
     })
 
@@ -168,10 +174,15 @@ export function resolveDocument(runtime: DocsRuntime, target: Identity | string)
   const result = runtime.reader.resolve(typeof target === "string" ? doc(target) : target)
   if (result.status !== "exact") return result
   const document = result.value
+  const presented = runtime.present(document)
   return {
     status: "exact",
     document,
-    ...runtime.present(document),
+    ...presented,
+    selectOutline: (view) =>
+      view === undefined
+        ? presented.outline
+        : (runtime.reader.outline(document.identity, view) ?? []),
     read: (section?: string) => runtime.reader.read(document.identity, section),
   }
 }

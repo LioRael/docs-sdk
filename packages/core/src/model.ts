@@ -177,6 +177,7 @@ interface EntryMetadata {
   inheritedAccess?: AccessRules
   contextScope?: ContentScope
   navigationHidden?: boolean
+  outline?: import("@docs-sdk-dev/reader").OutlineSetting
   scopedComponents?: readonly string[]
   metadataSchema?: string
   defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
@@ -210,8 +211,8 @@ export type Entry<Data> = EntryMetadata &
         sections?: Record<string, SectionOverride>
         replace?: never
       }
-  | { replace: Content; data?: never; order?: never; sections?: never }
-)
+    | { replace: Content; data?: never; order?: never; sections?: never }
+  )
 export interface Collection<Data> {
   access?: AccessRule
   id: string
@@ -236,7 +237,10 @@ export interface Artifact {
   renderKinds?: readonly import("./render-plan.js").RenderKind[]
 
   outline?: readonly import("@docs-sdk-dev/reader").OutlineContribution[]
-  outlineRanges?: readonly (readonly [anchor: string, range: readonly [start: number, end: number]])[]
+  outlineRanges?: readonly (readonly [
+    anchor: string,
+    range: readonly [start: number, end: number],
+  ])[]
   externalReferences?: readonly import("./semantic.js").ExternalReference[]
   markdown: string
   html: string
@@ -283,10 +287,13 @@ export interface NativePageView {
 }
 
 export interface Document {
+  outlineView?: import("@docs-sdk-dev/reader").OutlineView | null
+  outlineName?: string
   defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
   access?: AccessRules
   contextScope?: ContentScope
   navigationHidden?: boolean
+  outline?: import("@docs-sdk-dev/reader").OutlineSetting
   accessOrigins?: readonly AccessOrigin[]
   nativeView?: NativePageView
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]

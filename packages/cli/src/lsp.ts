@@ -16,7 +16,7 @@ import {
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts, createSemanticReader, semanticOutline } from "@docs-sdk-dev/core/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
 import {
   capture,
@@ -101,7 +101,7 @@ const ignored = (path: string) =>
 const isPage = (file: string) =>
   file.startsWith("content/") &&
   /\.mdx?$/.test(file) &&
-  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|providers|resources|sources|templates|views)\//.test(
+  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|outlines|providers|resources|sources|templates|views)\//.test(
     file,
   )
 const isAuthoring = (file: string) =>
@@ -202,12 +202,10 @@ function propSnippet(name: string, type: string) {
 
 /** Anchors a page offers, with the heading text when there is one. */
 function anchorsOf(document: Document) {
-  const anchors = new Map<string, string>()
+  const anchors = new Map(semanticOutline(document).map(({ anchor, text }) => [anchor, text]))
   for (const section of document.sections) {
-    anchors.set(section.id, (section as { title?: string }).title ?? `${section.id} section`)
+    if (!anchors.has(section.id)) anchors.set(section.id, section.title ?? `${section.id} section`)
     for (const artifact of section.artifacts) {
-      for (const heading of artifact.headings ?? [])
-        if (!anchors.has(heading.id)) anchors.set(heading.id, heading.text)
       for (const anchor of artifact.anchors ?? [])
         if (!anchors.has(anchor)) anchors.set(anchor, anchor)
     }
@@ -1241,7 +1239,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
             ? undefined
             : anchor
               ? `Section: ${anchor} (\`#${fragment}\`)`
-              : `This page has no section or heading \`#${fragment}\`.`,
+              : `This page has no anchor \`#${fragment}\`.`,
         ]
           .filter(Boolean)
           .join("\n\n"),

@@ -15,6 +15,7 @@ export type ContractSeverity = "error" | "warning"
 
 /** Frontmatter fields Docs SDK reads on pages (kept in step with `pageFields`). */
 const pageFieldNames = [
+  "outline",
   "title",
   "description",
   "order",

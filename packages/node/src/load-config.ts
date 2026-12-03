@@ -27,7 +27,15 @@ import type {
   CollectionDefinition,
   SourceCollectionDefinition,
 } from "@docs-sdk-dev/core/authoring"
-import { defineContext, defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import {
+  defineContext,
+  defineDimensions,
+  outlineViews,
+  validateOutlineSetting,
+  type OutlineSetting,
+  type OutlineView,
+  type DimensionDefinitions,
+} from "@docs-sdk-dev/reader"
 import type { SourceCollection, SourceContext, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import {
   DocsError,
@@ -108,6 +116,7 @@ export interface ProjectResourceOrigin {
     | "component"
     | "context"
     | "extension"
+    | "outline"
   id: string
   file: string
   extension?: string
@@ -117,8 +126,11 @@ export interface ProjectResourceOrigin {
 
 export type ProjectDefinition = Omit<
   DocsConfig,
-  "collections" | "dimensions" | "templates" | "connections"
+  "collections" | "dimensions" | "templates" | "connections" | "outlines" | "site"
 > & {
+  site?: Omit<NonNullable<DocsConfig["site"]>, "outline"> & { outline?: OutlineView }
+  outlineViews?: Readonly<Record<string, OutlineView>>
+  outlineDefault?: string
   connections?: ReadonlyMap<string, Connection>
   resourceOrigins?(): readonly ProjectResourceOrigin[]
   extensionActivations?: ReadonlyMap<string, "activation-file" | "project-declaration">
@@ -207,6 +219,26 @@ export function configMigration(files: ReadonlyMap<string, unknown>) {
   }
 }
 
+export function resolveOutlineSetting(
+  setting: OutlineSetting | undefined,
+  views: Readonly<Record<string, OutlineView>> | undefined,
+  source: string,
+) {
+  if (setting === undefined) return undefined
+  if (!validateOutlineSetting(setting))
+    throw new DocsError("DOCS_OUTLINE_INVALID", "Expected an outline name or policy.", {
+      source,
+      field: "outline",
+    })
+  if (typeof setting !== "string") return setting
+  if (views && Object.hasOwn(views, setting)) return views[setting]
+  if (setting === "compact" || setting === "full") return outlineViews[setting]
+  throw new DocsError("DOCS_OUTLINE_UNKNOWN", "Unknown outline view " + setting + ".", {
+    source,
+    field: "outline",
+  })
+}
+
 export async function loadConfig(
   exported: DocsConfig | DocsConfigFactory,
   entry: string | undefined,
@@ -265,6 +297,39 @@ export async function loadConfig(
     extensionList.flatMap((extension) =>
       locate(get(extension), registry!.origins.get(extension) ?? source),
     )
+  const outlineEntries = indexResources(
+    "outline view",
+    [
+      ...locate(config.outlines),
+      ...contributions((extension) => extension.outlines),
+      ...local.outlines,
+    ],
+    ({ value, id }) => value.id ?? id,
+  )
+  for (const [id, { value, file }] of outlineEntries) {
+    const { id: _id, ...view } = value
+    if (
+      Object.hasOwn(outlineViews, id) ||
+      !validateOutlineSetting(id) ||
+      !validateOutlineSetting(view)
+    )
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "Use a distinct outline ID and a serializable view policy.",
+        { source: file, field: id },
+      )
+  }
+  const namedOutlines = Object.fromEntries(
+    [...outlineEntries].map(
+      ([
+        id,
+        {
+          value: { id: _id, ...view },
+        },
+      ]) => [id, view],
+    ),
+  )
+  const siteOutline = resolveOutlineSetting(config.site?.outline, namedOutlines, source)
   const contexts = [
     ...new Map(
       [
@@ -786,6 +851,7 @@ export async function loadConfig(
       ...(extension.components ?? []),
       ...(extension.connections ?? []),
       ...(extension.views ?? []),
+      ...(extension.outlines ?? []),
       ...(extension.contexts ?? []),
     ])
       extensionOwners.set(item, key)
@@ -808,6 +874,9 @@ export async function loadConfig(
     { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return {
     ...config,
+    site: config.site && { ...config.site, outline: siteOutline ?? undefined },
+    ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
+    ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
     ...(pageViews.length && { pageViews }),
     pages: [
@@ -846,6 +915,7 @@ export async function loadConfig(
       ...resourceRows("source", providers),
       ...resourceRows("collection", prepared?.groups.owners ?? new Map()),
       ...resourceRows("view", viewEntries),
+      ...resourceRows("outline", outlineEntries),
       ...resourceRows("component", registeredComponents),
       ...extensionList.map((extension): ProjectResourceOrigin => ({
         kind: "extension",

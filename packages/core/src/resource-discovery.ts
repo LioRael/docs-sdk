@@ -110,7 +110,7 @@ export const discover = {
 }
 
 const projectResourcePattern =
-  /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension)\.(ts|mts|js|mjs|json)$/
+  /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension|outline)\.(ts|mts|js|mjs|json)$/
 type ProjectResourceKind =
   | "template"
   | "source"
@@ -121,6 +121,7 @@ type ProjectResourceKind =
   | "component"
   | "context"
   | "extension"
+  | "outline"
 
 export interface ProjectResourceDiscovery {
   /** Project-relative directories to scan. Defaults to content. */
@@ -141,7 +142,7 @@ const privateDirectories = new Set([
 export function projectResourceFile(file: string, root = "content") {
   const path = file.startsWith(root + "/") ? file.slice(root.length + 1) : file
   const match = projectResourcePattern.exec(path)
-  if (!match || (match[3] === "json" && match[2] !== "template")) return
+  if (!match || (match[3] === "json" && !["template", "outline"].includes(match[2]!))) return
   const kind = match[2] as ProjectResourceKind
   const parts = match[1]!.split("/")
   if (parts[0] === kind + "s" || parts[0] === "pages") parts.shift()

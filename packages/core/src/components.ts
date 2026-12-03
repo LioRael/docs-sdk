@@ -264,6 +264,8 @@ export function componentRegistry(
       name: "Example",
       props: {
         ref: { type: "string", required: true },
+        outline: { type: "string" },
+        anchor: { type: "string" },
         context: { type: "json" },
         locked: { type: "json" },
       },

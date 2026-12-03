@@ -3,6 +3,7 @@ import { ReadingMode, ReadingPreference, ReadingProgress } from "./reading-contr
 export {
   createReadingPreferences,
   observeReadingProgress,
+  createReadingProgressBehavior,
   type ReadingPreferenceHost,
 } from "@docs-sdk-dev/web/reading"
 export { useReadingProgress } from "./reading-controls.js"

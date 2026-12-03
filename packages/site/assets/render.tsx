@@ -745,7 +745,12 @@ function defaultHtmlPage(
   )
   const fumaHeadings =
     fumadocs && !home
-      ? semanticOutline(document, site.outlineView ?? { depth: [2, 6] }).map((item) => ({
+      ? semanticOutline(
+          document,
+          (document.outlineView === undefined ? site.outlineView : document.outlineView) ?? {
+            depth: [2, 6],
+          },
+        ).map((item) => ({
           id: item.anchor,
           text: item.text,
           depth: item.level,

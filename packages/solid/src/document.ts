@@ -2,6 +2,7 @@ import {
   createComponent,
   createContext,
   createMemo,
+  For,
   Loading,
   Show,
   useContext,
@@ -18,7 +19,7 @@ import {
   sourceLabel,
 } from "@docs-sdk-dev/web/document"
 import { useDocument, type DocumentState } from "./runtime.js"
-import { ScrollSpy } from "./outline.js"
+import { Outline, ScrollSpy, type OutlineProjection } from "./outline.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
@@ -32,6 +33,7 @@ export function useCurrentDocument() {
 function Root(props: {
   identity: Identity | string
   children: JSX.Element
+  scrollRoot?: HTMLElement
   fallback?(state: Exclude<DocumentState, Exact>): JSX.Element
 }) {
   const state = useDocument(() => props.identity)
@@ -55,7 +57,14 @@ function Root(props: {
           return dynamic(() => "article" as const)({
             "data-docs-page": "",
             get children() {
-              return [props.children, ScrollSpy()]
+              return [
+                props.children,
+                ScrollSpy({
+                  get scrollRoot() {
+                    return props.scrollRoot
+                  },
+                }),
+              ]
             },
           })
         },
@@ -239,7 +248,37 @@ function EditLink(props: {
   })
 }
 
+function DocumentOutline(props: { view?: OutlineProjection | string; label?: string } = {}) {
+  const state = useCurrentDocument()
+  const entries = createMemo(() => state().selectOutline(props.view))
+  return Show({
+    get when() {
+      return entries().length > 0
+    },
+    get children() {
+      return Outline.Root({
+        get "aria-label"() {
+          return props.label ?? "On this page"
+        },
+        get children() {
+          return Outline.List({
+            get children() {
+              return For({
+                get each() {
+                  return entries()
+                },
+                children: (entry) => Outline.Item({ children: Outline.Label({ entry }) }),
+              })
+            },
+          })
+        },
+      })
+    },
+  })
+}
+
 export const Document = {
+  Outline: DocumentOutline,
   Root,
   Title,
   Description,

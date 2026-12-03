@@ -56,6 +56,7 @@ export interface PageInput {
   contextScope?: ContentScope
   defaultOrigins?: readonly ScopedDefaultOrigin[]
   navigationHidden?: boolean
+  outline?: import("@docs-sdk-dev/reader").OutlineSetting
   scopedComponents?: readonly string[]
   metadataSchema?: string
   accessOrigins?: readonly AccessOrigin[]
@@ -1304,6 +1305,7 @@ export function createCompiler(
       defaultOrigins?: readonly ScopedDefaultOrigin[]
       contextScope?: ContentScope
       navigationHidden?: boolean
+      outline?: import("@docs-sdk-dev/reader").OutlineSetting
       meta?: Document["meta"]
       references?: Document["references"]
       accessOrigins?: readonly AccessOrigin[]
@@ -1380,6 +1382,7 @@ export function createCompiler(
       ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
       ...(entry.defaultOrigins?.length && { defaultOrigins: entry.defaultOrigins }),
       ...(contextScope && { contextScope }),
+      ...(entry.outline !== undefined && { outline: entry.outline }),
       ...(entry.navigationHidden && { navigationHidden: true }),
       ...(entry.meta && Object.keys(entry.meta).length ? { meta: entry.meta } : {}),
       ...(entry.references?.length ? { references: entry.references } : {}),

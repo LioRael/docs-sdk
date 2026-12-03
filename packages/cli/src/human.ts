@@ -174,6 +174,17 @@ function formatWorkflow(command: string | undefined, value: Record<string, unkno
     const template = value.template as { id?: string; source?: string } | undefined
     if (template?.id)
       lines.push("Template " + template.id + (template.source ? " · " + template.source : ""))
+    const outline = value.outline as
+      { selection: string; name?: string; source?: string; definition?: string } | undefined
+    if (outline)
+      lines.push(
+        "Outline " +
+          (outline.name ?? outline.selection) +
+          (outline.source ? " · " + outline.source : "") +
+          (outline.definition && outline.definition !== outline.source
+            ? " · " + outline.definition
+            : ""),
+      )
     const navigation = value.navigation as
       { directory: string; views: { name: string; placements: { title: string }[] }[] } | undefined
     if (navigation) {

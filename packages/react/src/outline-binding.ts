@@ -1,8 +1,15 @@
 "use client"
 
-import { createElement, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react"
-import { mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
-import { readingScrollRoot } from "@docs-sdk-dev/web/reading"
+import {
+  createElement,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
+import { createOutlineBehavior } from "@docs-sdk-dev/web/scroll-spy"
 
 interface OutlineBindingOptions {
   scrollRoot?: RefObject<HTMLElement | null>
@@ -10,19 +17,26 @@ interface OutlineBindingOptions {
   navigated?(anchor: string): void
 }
 
-export function useOutline(surfaceRef: RefObject<HTMLElement | null>, options: OutlineBindingOptions = {}) {
+export function useOutline(
+  surfaceRef: RefObject<HTMLElement | null>,
+  options: OutlineBindingOptions = {},
+) {
   const [active, setActive] = useState<string>()
   const { scrollRoot } = options
-  const onChange = useEffectEvent((anchor: string | undefined) => { setActive(anchor); options.onChange?.(anchor) })
+  const onChange = useEffectEvent((anchor: string | undefined) => {
+    setActive(anchor)
+    options.onChange?.(anchor)
+  })
   const navigated = useEffectEvent((anchor: string) => options.navigated?.(anchor))
   useEffect(() => {
     const surface = surfaceRef.current?.closest<HTMLElement>("[data-docs-page]")
     if (!surface) return
     const lifetime = new AbortController()
-    const binding = mountDocumentOutline(surface, {
-      scrollRoot: scrollRoot?.current ?? readingScrollRoot(surface),
+    const binding = createOutlineBehavior(surface, {
+      scrollRoot: scrollRoot?.current ?? undefined,
       signal: lifetime.signal,
-      onChange, navigated,
+      onChange,
+      navigated,
     })
     setActive(binding.current())
     return () => lifetime.abort()

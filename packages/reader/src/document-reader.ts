@@ -22,7 +22,13 @@ import {
   type PublishedNavigation,
   type NavigationPlacement,
 } from "./navigation-view.js"
-import { semanticOutline, type OutlineContribution, type OutlineView } from "./outline.js"
+import {
+  semanticOutline,
+  outlineViews,
+  type OutlineContribution,
+  type OutlineProjection,
+  type OutlineView,
+} from "./outline.js"
 
 import type { ReadingPreferences } from "./dimensions.js"
 export { defineContext, type ReadingPreferences } from "./dimensions.js"
@@ -89,6 +95,7 @@ export interface Manifest {
   navigationTitles?: Record<string, LocalizedText>
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
+  outlineViews?: Readonly<Record<string, OutlineView>>
   extensions?: readonly {
     id: string
     version: string
@@ -125,6 +132,7 @@ export interface Manifest {
     providers: readonly string[]
     collections: readonly string[]
     templates: readonly string[]
+    outlines?: readonly string[]
     contracts: readonly string[]
   }[]
   preferences?: ReadingPreferences
@@ -140,6 +148,7 @@ export interface Manifest {
     route: string
     title: string
     navigationHidden?: boolean
+    outlineView?: OutlineView | null
     description?: string
     /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
     meta?: Record<string, unknown>
@@ -302,9 +311,20 @@ export function createReader(
         (view === "sidebar" ? automaticView(page) : undefined)
       return model && { view: model, ...navigationPath(model, page.key, placement) }
     },
-    outline(identity: Identity, view?: OutlineView) {
+    outline(identity: Identity, view?: OutlineProjection | string) {
       const page = lookup(identity)
-      return page ? semanticOutline(page, view) : null
+      if (!page) return null
+      if (typeof view === "string") {
+        if (view === "compact" || view === "full") return semanticOutline(page, outlineViews[view])
+        if (!manifest.outlineViews || !Object.hasOwn(manifest.outlineViews, view)) return null
+        return semanticOutline(page, manifest.outlineViews[view])
+      }
+      return semanticOutline(
+        page,
+        view ??
+          (page.outlineView === undefined ? manifest.outlineView : page.outlineView) ??
+          undefined,
+      )
     },
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string) {

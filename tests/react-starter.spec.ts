@@ -41,7 +41,7 @@ dimensionDefinitions:
 `,
     )
     await writeFile(
-      join(directory, "content/pages/guide/anchor-tabs.mdx"),
+      join(directory, "content/guide/anchor-tabs.mdx"),
       `# Links in tabs
 
 <Tabs>

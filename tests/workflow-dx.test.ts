@@ -194,3 +194,37 @@ test("producer secret references redact credentialed failures and block raw cont
     },
   )
 })
+
+test("outline views resolve through the resource registry and scoped defaults", async (t) => {
+  const { root, put } = await fixture(t)
+  await put("docs.config.ts", 'export default { site: { outline: "full" } }')
+  await put(
+    "content/outlines/topics.outline.ts",
+    'import { defineOutline } from "@docs-sdk-dev/reader"\nexport default defineOutline({ include: ["heading"], depth: [2, 2], sort: "title", groupBy: "section" })',
+  )
+  await put("content/guide/_meta.json", '{"defaults":{"outline":"topics"}}')
+  const body = "# Install\n\n## Zulu\n\n### Details\n\n## Alpha\n"
+  await put("content/guide/sub/install.md", body)
+  await put("content/guide/reset.md", "---\noutline: null\n---\n" + body)
+  await put("content/guide/local.md", "---\noutline: compact\n---\n" + body)
+  const inherited = await explainProject(root, { target: "/guide/sub/install" })
+  assert.ok("outline" in inherited)
+  assert.deepEqual(inherited.outline, {
+    selection: "scoped",
+    view: { include: ["heading"], depth: [2, 2], sort: "title", groupBy: "section" },
+    name: "topics",
+    source: "content/guide/_meta.json",
+    definition: "content/outlines/topics.outline.ts",
+    extension: undefined,
+  })
+  const cleared = await explainProject(root, { target: "/guide/reset" })
+  assert.ok("outline" in cleared)
+  assert.equal(cleared.outline?.view, null)
+  const local = await explainProject(root, { target: "/guide/local" })
+  assert.ok("outline" in local)
+  assert.equal(local.outline?.name, "compact")
+  await put("content/guide/_meta.json", '{"defaults":{"outline":"missing"}}')
+  await assert.rejects(explainProject(root, { target: "/guide/sub/install" }), {
+    code: "DOCS_OUTLINE_UNKNOWN",
+  })
+})

@@ -99,12 +99,14 @@ async function verifyInstalledAccess(project: string, framework: "solid" | "reac
       (await readFile(config, "utf8")).replace("defineConfig({", "defineConfig({ access,"),
   )
   await writeFile(
-    join(project, "content/pages/guide/access-fixture.md"),
+    join(project, "content/guide/access-fixture.md"),
     `---
 access: member
 ---
 
 # Scoped inspection
+
+## Private inspection marker
 
 The authorization fixture contains a private inspection marker.
 `,
@@ -136,9 +138,11 @@ The authorization fixture contains a private inspection marker.
     const [anonymous, member] = await Promise.all([scope(), scope({ "x-fixture-member": "member" })])
     assert.equal(anonymous.reader.resolve(identity).status, "not-found")
     assert.equal(await anonymous.reader.read(identity), null)
+    assert.equal(anonymous.reader.outline(identity, "full"), null)
     assert.deepEqual(await anonymous.search("private inspection marker"), [])
     assert.equal(member.reader.resolve(identity).status, "exact")
     assert.match((await member.reader.read(identity)).markdown, /private inspection marker/)
+    assert.deepEqual(member.reader.outline(identity, "full").map(item => item.anchor), ["private-inspection-marker"])
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
     ${
       framework === "solid"
@@ -428,16 +432,18 @@ try {
       if (error.code !== "ENOENT") throw error
       return 'import { defineConfig } from "@docs-sdk-dev/cli/config"\nexport default defineConfig({})\n'
     })
-    await writeFile(config, configSource.replace(
-      "defineConfig({",
-      `defineConfig({
-        site: { outline: { include: ["heading", "field/note"], depth: [2, 4] } },
+    await writeFile(
+      config,
+      configSource.replace(
+        "defineConfig({",
+        `defineConfig({
         providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
           entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
             bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
         }) }],
       `,
-    ))
+      ),
+    )
     if (framework === "solid") {
       await mkdir(join(project, "site"))
       await writeFile(
@@ -490,8 +496,13 @@ try {
       )
     }
     await writeFile(
+      join(guide, "_meta.json"),
+      JSON.stringify({ defaults: { outline: "field/evidence" } }),
+    )
+    await writeFile(
       join(guide, "capability.mdx"),
       `---
+outline: full
 dimensionDefinitions:
   inputMethod:
     kind: preference
@@ -508,6 +519,8 @@ dimensionDefinitions:
 <FieldNote label="Installed field notes">
 
 This text is rendered by the packed third-party extension.
+
+<Measurement label="Amber survey" />
 
 </FieldNote>
 
@@ -567,6 +580,7 @@ The second panel remains addressable.
         extensionTarball,
         ...dependencies.map((name) => tarballs.get(name)!),
         join(scratch, fixtureExtension!.filename),
+        ...(framework === "solid" ? ["react@19.3.1", "react-dom@19.3.1"] : []),
       ],
       project,
     )
@@ -583,6 +597,8 @@ The second panel remains addressable.
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
       assert.match(html, /id="stable-nested-anchor"/)
+      assert.match(html, /<p id="measurement">Amber survey<\/p>/)
+      assert.match(html, /href="#verification"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
       assert.match(html, /href="\/resource-assets\/framework-parity\/report.txt"/)

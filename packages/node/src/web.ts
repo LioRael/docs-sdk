@@ -311,6 +311,7 @@ interface AccessDelivery {
 export interface OutputOptions {
   ssr?: boolean
   projectDefinition?: ProjectDefinition
+  outlineViews?: import("@docs-sdk-dev/reader").Manifest["outlineViews"]
   accessDelivery?: AccessDelivery
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   publication?: PublicationConfig
@@ -323,7 +324,7 @@ export interface OutputOptions {
   snapshot?: Snapshot
   contracts?: ContractConfig
   contractRules?: readonly Contract[]
-  site?: import("./config.js").DocsConfig["site"]
+  site?: import("./load-config.js").ProjectDefinition["site"]
   redirects?: readonly Redirect[]
   /** The project's dimension order, for edition switchers. */
   dimensions?: readonly string[]
@@ -602,6 +603,7 @@ export async function writeOutputs(
     providerReceipts,
     providerAssets,
     accessDelivery,
+    outlineViews,
     site,
     redirects: declared = [],
     dimensions,
@@ -656,6 +658,7 @@ export async function writeOutputs(
     preferences,
   })
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
+  if (outlineViews) manifest.outlineViews = outlineViews
   if (registry) manifest.extensions = registry.descriptor
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
@@ -1174,6 +1177,7 @@ export function publicationOptions(
     dimensions,
     editions,
     urls,
+    outlineViews: definition.outlineViews,
     projectDefinition: definition,
   }
 }
@@ -1220,6 +1224,7 @@ async function storeSiteAccess(
     presentation: {
       context: definition.site?.context,
       outline: definition.site?.outline,
+      outlineViews: definition.outlineViews,
       searchCode: definition.site?.searchCode,
       preferences: definition.preferences,
       dimensions: definition.dimensions,

@@ -2,8 +2,7 @@ import { createEffect, createSignal } from "solid-js"
 import { dynamic, mergeProps, type JSX } from "@solidjs/web"
 
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
-import { mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
-import { readingScrollRoot } from "@docs-sdk-dev/web/reading"
+import { createOutlineBehavior } from "@docs-sdk-dev/web/scroll-spy"
 
 export { createAnchorNavigationBehavior } from "./anchor-navigation.js"
 
@@ -51,14 +50,20 @@ export const Outline = {
   Indicator,
 }
 
-export { createScrollSpyBehavior, mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
+export {
+  createOutlineBehavior,
+  createScrollSpyBehavior,
+  mountDocumentOutline,
+} from "@docs-sdk-dev/web/scroll-spy"
 export {
   defineOutline,
   semanticOutline,
   outlineTree,
   type OutlineBranch,
   type OutlineEntry,
+  type OutlineProjection,
   type OutlineView,
+  outlineViews,
 } from "@docs-sdk-dev/core/reader"
 
 export function createOutlineBinding(
@@ -76,8 +81,8 @@ export function createOutlineBinding(
       const surface = element?.closest<HTMLElement>("[data-docs-page]")
       if (!surface) return
       const lifetime = new AbortController()
-      const binding = mountDocumentOutline(surface, {
-        scrollRoot: scrollRoot ?? readingScrollRoot(surface),
+      const binding = createOutlineBehavior(surface, {
+        scrollRoot,
         signal: lifetime.signal,
         onChange: (anchor) => {
           setActive(anchor)

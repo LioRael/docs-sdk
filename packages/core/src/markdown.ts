@@ -63,6 +63,7 @@ interface ComponentNode {
   fallbackSource?: string
   bindings?: PropBindings
   example?: NonNullable<import("./model.js").Fragment["example"]>
+  exampleOutline?: true
   type: "docsComponent"
   contentType?: string
   name: string
@@ -188,10 +189,17 @@ const componentHtml = {
     const children = state.all(component)
     if (component.example) {
       const example = component.example
+      const carrier =
+        component.exampleOutline &&
+        children.find(
+          (child: HastNode) => typeof child.properties?.dataDocsOutlineIndex === "number",
+        )
+      const index = carrier?.properties?.dataDocsOutlineIndex
+      if (carrier) delete carrier.properties!.dataDocsOutlineIndex
       return {
         type: "element",
         tagName,
-        properties: {},
+        properties: index === undefined ? {} : { dataDocsOutlineIndex: index },
         children: [
           ...(example.variants
             ? [{ type: "element", tagName, properties: { dataDocsExampleFallback: "" }, children }]
@@ -1182,6 +1190,7 @@ function projectComponent(
   section: string | undefined,
   project: (node: Node) => Node,
   projectInline: (nodes: readonly Node[]) => Node[],
+  exampleKind: "example" | "playground" = "example",
 ): ComponentNode {
   const definition = components.get(element.name!)!
   const location = { source, section, line: element.position?.start.line }
@@ -1227,8 +1236,39 @@ function projectComponent(
     const tree = asset.fallbackBlocks
       ? contentBlockTree(asset.fallbackBlocks, undefined, fallbackSource, fallbackLosses).tree
       : parser.parse(asset.markdown)
+    if (props.anchor !== undefined && props.outline === undefined)
+      throw new DocsError(
+        "DOCS_OUTLINE_INVALID",
+        "An example anchor needs an outline label.",
+        location,
+      )
+    if (props.outline !== undefined) {
+      const carrier = tree.children.find((child) =>
+        ["paragraph", "code", "table", "list", "blockquote"].includes(child.type),
+      )
+      if (!carrier)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "Add a portable body to locate this example outline.",
+          location,
+        )
+      if ((carrier.data as { docsOutline?: ProjectedOutline } | undefined)?.docsOutline)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "The example projection already owns this anchor.",
+          location,
+        )
+      Object.assign((carrier.data ??= {}), {
+        docsOutline: {
+          kind: exampleKind,
+          text: props.outline,
+          anchor: props.anchor,
+        },
+      })
+    }
     return {
       type: "docsComponent",
+      ...(props.outline !== undefined && { exampleOutline: true }),
       name: definition.name,
       example: asset.example,
       props: "{}",
@@ -1451,6 +1491,7 @@ function projectMdx(
       section,
       project,
       projectInline,
+      "playground",
     ) as unknown as Node
   const code = literalCode(original)
   if (code) return { ...code, position: node.position }
@@ -2779,7 +2820,9 @@ function prepareProjection(
   const start = portableText.length - portableText.trimStart().length
   function visibleBlocks(roots: ProjectionNode[]): ProjectionNode[] {
     return roots.flatMap((node) => [
-      ...(isBlock(node as Node) || node.type === "listItem" ? [node] : []),
+      ...(isBlock(node as Node) || node.type === "listItem" || node.type === "tableRow"
+        ? [node]
+        : []),
       ...(Array.isArray(node.children) ? visibleBlocks(node.children) : []),
     ])
   }
@@ -3253,9 +3296,13 @@ function contentNodes(
     Node,
     { type: "blockquote" | "list" | "code" | "table" | "heading" | "paragraph" }
   >
+  let outlineMarks = 0
   function toNode(block: Structured): StructuredNode {
     const node = structuredNode(block)
-    if (block.outline) Object.assign((node.data ??= {}), { docsOutline: block.outline })
+    if (block.outline) {
+      outlineMarks++
+      Object.assign((node.data ??= {}), { docsOutline: block.outline })
+    }
     return node
   }
   function structuredNode(block: Structured): StructuredNode {
@@ -3274,14 +3321,20 @@ function contentNodes(
       return {
         type: "table",
         align: block.align,
-        children: block.rows.map((row) => ({
-          type: "tableRow",
-          children: row.map((cell) => ({ type: "tableCell", children: inlines(cell) })),
-        })),
+        children: block.rows.map((row, index) => {
+          const outline = block.rowOutlines?.[index]
+          if (outline) outlineMarks++
+          const result: Extract<StructuredNode, { type: "table" }>["children"][number] = {
+            type: "tableRow",
+            children: row.map((cell) => ({ type: "tableCell", children: inlines(cell) })),
+          }
+          if (outline) Object.assign((result.data ??= {}), { docsOutline: outline })
+          return result
+        }),
       }
     return { ...block, children: inlines(block.children) }
   }
-  return { toNode, renderMarkCount: () => renderMarks }
+  return { toNode, renderMarkCount: () => renderMarks, outlineMarkCount: () => outlineMarks }
 }
 
 function contentBlockTree(
@@ -3299,10 +3352,21 @@ function contentBlockTree(
     renderGroups?: readonly import("@docs-sdk-dev/reader/composition").ContentRenderGroup[]
   },
 ) {
-  const { toNode, renderMarkCount } = contentNodes(annotations, source, losses, origin)
+  const { toNode, renderMarkCount, outlineMarkCount } = contentNodes(
+    annotations,
+    source,
+    losses,
+    origin,
+  )
   // A single native table already has a complete syntax tree. No cross-block Markdown can affect it.
   const only = blocks.length === 1 && blocks[0]
-  if (only && only.type === "table" && !only.outline && !options?.renderGroups?.length) {
+  if (
+    only &&
+    only.type === "table" &&
+    !only.outline &&
+    !only.rowOutlines &&
+    !options?.renderGroups?.length
+  ) {
     const tree = { type: "root" as const, children: [toNode(only)] }
     const table = (options?.templateTable ? templateTablePrinter : blockPrinter)
       .stringify(tree)
@@ -3311,7 +3375,34 @@ function contentBlockTree(
   }
   const markedParts = new Map<number, ReturnType<typeof toNode>>()
   const mediaParts = new Map<number, MediaBlock>()
-  const outlineParts = new Map<number, { type: string; contribution: ProjectedOutline }>()
+  const mediaOutlines = new Map<number, ProjectedOutline>()
+  const outlineParts = new Map<number, ReturnType<typeof toNode>>()
+  type OutlineNode = {
+    type: string
+    data?: object
+    position?: Node["position"]
+    children?: readonly OutlineNode[]
+  }
+  function copyOutlinePositions(
+    authored: OutlineNode,
+    parsed: OutlineNode | undefined,
+    replace: boolean,
+  ) {
+    const outline = (authored.data as { docsOutline?: ProjectedOutline } | undefined)?.docsOutline
+    if (outline) {
+      if (!parsed || authored.type !== parsed.type || !parsed.position)
+        throw new DocsError(
+          "DOCS_OUTLINE_INVALID",
+          "Surrounding Markdown hides the contributed block.",
+          { source },
+        )
+      if (replace) authored.position = parsed.position
+      else Object.assign((parsed.data ??= {}), { docsOutline: outline })
+    }
+    authored.children?.forEach((child, index) =>
+      copyOutlinePositions(child, parsed?.children?.[index], replace),
+    )
+  }
   const groups = options?.renderGroups ?? []
   const boundaries = new Map<number, number>()
   for (const group of groups) {
@@ -3332,6 +3423,7 @@ function contentBlockTree(
       boundaries.set(index, parts.length)
     }
     const before = renderMarkCount()
+    const beforeOutline = outlineMarkCount()
     if (block.type === "markdown") {
       if (block.outline)
         throw new DocsError(
@@ -3342,29 +3434,27 @@ function contentBlockTree(
       rejectUnscopedAccess(block.value, source)
       flush()
       parts.push(block.value)
-    } else if (block.outline && block.type !== "media") {
-      flush()
-      const node = toNode(block)
-      outlineParts.set(parts.length, { type: node.type, contribution: block.outline })
-      if (renderMarkCount() > before) markedParts.set(parts.length, node)
-      parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
     } else if (block.type === "media") {
       if (!isMediaBlock(block))
         throw new DocsError("DOCS_CONTENT_INVALID", "Invalid media block.", { source })
       flush()
       mediaParts.set(parts.length, block)
-      if (block.outline)
-        outlineParts.set(parts.length, { type: "paragraph", contribution: block.outline })
+      if (block.outline) mediaOutlines.set(parts.length, block.outline)
       parts.push(
         blockPrinter.stringify({ type: "root", children: [mediaParagraph(block)] }).trimEnd(),
       )
       losses.push(mediaLoss(block.kind, source))
     } else {
       const node = toNode(block)
-      if (renderMarkCount() > before) {
+      const rendered = renderMarkCount() > before
+      const outlined = outlineMarkCount() > beforeOutline
+      if (rendered || outlined) {
         flush()
-        markedParts.set(parts.length, node)
-        parts.push(blockPrinter.stringify({ type: "root", children: [node] }).trimEnd())
+        if (rendered) markedParts.set(parts.length, node)
+        if (outlined) outlineParts.set(parts.length, node)
+        const printer =
+          node.type === "table" && options?.templateTable ? templateTablePrinter : blockPrinter
+        parts.push(printer.stringify({ type: "root", children: [node] }).trimEnd())
       } else children.push(node)
     }
   }
@@ -3377,6 +3467,17 @@ function contentBlockTree(
     let offset = 0
     for (const [index, part] of parts.entries()) {
       const marked = markedParts.get(index)
+      const outlined = outlineParts.get(index)
+      if (outlined) {
+        const parsed = roots.get(offset)
+        if (parsed?.type !== outlined.type || parsed.position?.end.offset !== offset + part.length)
+          throw new DocsError(
+            "DOCS_OUTLINE_INVALID",
+            "Surrounding Markdown hides the contributed block.",
+            { source },
+          )
+        copyOutlinePositions(outlined, parsed, !!marked)
+      }
       if (marked) {
         const node = roots.get(offset)
         if (node?.type !== marked.type || node.position?.end.offset !== offset + part.length)
@@ -3401,18 +3502,11 @@ function contentBlockTree(
             { source },
           )
         const player = node as MediaParagraph
-        player.data = { docsMedia: media.kind }
-      }
-      const item = outlineParts.get(index)
-      if (item) {
-        const node = roots.get(offset)
-        if (node?.type !== item.type || node.position?.end.offset !== offset + part.length)
-          throw new DocsError(
-            "DOCS_OUTLINE_INVALID",
-            "Surrounding Markdown hides the contributed block.",
-            { source },
-          )
-        Object.assign((node.data ??= {}), { docsOutline: item.contribution })
+        const outline = mediaOutlines.get(index)
+        player.data = {
+          docsMedia: media.kind,
+          ...(outline && { docsOutline: outline }),
+        } as typeof player.data
       }
       offset += part.length + 2
     }

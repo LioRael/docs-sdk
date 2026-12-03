@@ -2,9 +2,22 @@ import { createElement, type ComponentProps, type ReactNode } from "react"
 import type { OutlineItem } from "@docs-sdk-dev/core/reader"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 
-export { defineOutline, semanticOutline, outlineTree, type OutlineBranch, type OutlineEntry, type OutlineView } from "@docs-sdk-dev/core/reader"
+export {
+  defineOutline,
+  semanticOutline,
+  outlineTree,
+  type OutlineBranch,
+  type OutlineEntry,
+  type OutlineView,
+  type OutlineProjection,
+  outlineViews,
+} from "@docs-sdk-dev/core/reader"
 export { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigation"
-export { createScrollSpyBehavior, mountDocumentOutline } from "@docs-sdk-dev/web/scroll-spy"
+export {
+  createOutlineBehavior,
+  createScrollSpyBehavior,
+  mountDocumentOutline,
+} from "@docs-sdk-dev/web/scroll-spy"
 export { ScrollSpy, useOutline } from "./outline-binding.js"
 
 function Root(props: ComponentProps<"nav">) {
@@ -19,15 +32,32 @@ function Item(props: ComponentProps<"li">) {
   return createElement("li", props)
 }
 
-export function OutlineLink({ entry, current, children, ...props }: Omit<ComponentProps<"a">, "href"> & {
+export function OutlineLink({
+  entry,
+  current,
+  children,
+  ...props
+}: Omit<ComponentProps<"a">, "href"> & {
   entry: OutlineItem
   current?: boolean
 }) {
-  return createElement("a", { "data-level": entry.level, "aria-current": current ? "location" : undefined, ...props,
-    href: anchorHref(entry.anchor) }, children ?? entry.text)
+  return createElement(
+    "a",
+    {
+      "data-level": entry.level,
+      "aria-current": current ? "location" : undefined,
+      ...props,
+      href: anchorHref(entry.anchor),
+    },
+    children ?? entry.text,
+  )
 }
 
-function Indicator({ current, children, ...props }: ComponentProps<"span"> & { current: boolean; children: ReactNode }) {
+function Indicator({
+  current,
+  children,
+  ...props
+}: ComponentProps<"span"> & { current: boolean; children: ReactNode }) {
   return createElement("span", { ...props, "aria-hidden": true, hidden: !current }, children)
 }
 
