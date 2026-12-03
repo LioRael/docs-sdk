@@ -1,0 +1,27 @@
+/* Example verification badges from verifiedExamplesTheme. Import this stylesheet from the project theme. */
+.docs-example-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.5rem 0 1.5rem;
+  color: var(--muted);
+  font-size: var(--docs-typography-small-size);
+}
+.docs-example-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: var(--docs-shape-divider-width, 1px) solid var(--line);
+  border-radius: 999px;
+  color: var(--fg);
+  font-weight: 500;
+}
+.docs-example-status[data-status="passed"] .docs-example-badge::before {
+  content: "✓";
+  color: var(--accent);
+}
+.docs-example-status[data-status="failed"] .docs-example-badge::before {
+  content: "✕";
+}

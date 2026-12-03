@@ -73,6 +73,15 @@ export interface DocsLayoutProps<Node> {
   regions: DocsRegions<Node>
 }
 
+/** The recorded verification of one example on a page, for a theme's ExampleStatus. */
+export interface ExampleStatusProps {
+  /** The example's ID, as `defineExample` declared it. */
+  readonly example: string
+  /** One entry per context variant the page shows, such as one per framework. */
+  readonly verifications: readonly import("@docs-sdk-dev/core").ExampleVerificationSummary[]
+  readonly locale: string
+}
+
 export type NativeDocsTheme<Node> = Partial<
   Record<RegionName, (props: ThemeRegionProps<Node>) => Node>
 > &
@@ -81,6 +90,8 @@ export type NativeDocsTheme<Node> = Partial<
     Layout?(props: DocsLayoutProps<Node>): Node
     FullLayout?(props: DocsLayoutProps<Node>): Node
     EmbeddedLayout?(props: DocsLayoutProps<Node>): Node
+    /** Rendered after each example whose verification a verifier recorded. The default theme shows nothing. */
+    ExampleStatus?(props: ExampleStatusProps): Node
   } & Partial<Record<AccessRegionName, (props: ThemeAccessProps<Node>) => Node>>
 
 const emptyRegion = () => null

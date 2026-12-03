@@ -1,4 +1,4 @@
-import { parseFragment, serialize } from "parse5"
+import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
@@ -91,6 +91,36 @@ export function scrollableTables(html: string, label: string, typeRows = false) 
       ? `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeAttribute(label)}">${tag}`
       : tag
   })
+}
+
+/**
+ * Place each example's status markup right after the example a page embeds in its prose, found by the example name
+ * the projection writes. Only a theme with ExampleStatus and recorded verification reach this.
+ */
+function insertExampleStatus(html: string, statuses: ReadonlyMap<string, string>) {
+  const fragment = parseFragment(html)
+  let changed = false
+  const visit = (parent: DefaultTreeAdapterTypes.ParentNode) => {
+    for (let index = 0; index < parent.childNodes.length; index++) {
+      const node = parent.childNodes[index]!
+      if (!("tagName" in node)) continue
+      const name = node.attrs.find(
+        (attribute) => attribute.name === "data-docs-example-name",
+      )?.value
+      const status = name !== undefined ? statuses.get(name) : undefined
+      if (status !== undefined) {
+        const inserted = parseFragment(status).childNodes
+        for (const child of inserted) child.parentNode = parent
+        parent.childNodes.splice(index + 1, 0, ...inserted)
+        index += inserted.length
+        changed = true
+        continue
+      }
+      visit(node)
+    }
+  }
+  visit(fragment)
+  return changed ? serialize(fragment) : html
 }
 
 const homePages = new WeakMap<readonly Document[], Document | null>()
@@ -1091,7 +1121,21 @@ function defaultHtmlPage(
       assets.theme?.code,
       uiSdk,
     )
-    return scrollableTables(uiSdk ? frameCodeHtml(html) : html, labels.table, uiSdk)
+    const statuses = new Map(
+      theme.ExampleStatus
+        ? (artifact.embeddedExamples ?? []).flatMap((example) => {
+            const verifications = site.exampleVerifications?.[example.id]
+            if (!verifications) return []
+            const markup = renderToString(
+              () => theme.ExampleStatus!({ example: example.id, verifications, locale: lang }),
+              { noScripts: true },
+            )
+            return markup ? [[example.id, markup] as const] : []
+          })
+        : [],
+    )
+    const placed = statuses.size ? insertExampleStatus(html, statuses) : html
+    return scrollableTables(uiSdk ? frameCodeHtml(placed) : placed, labels.table, uiSdk)
   }
   const semanticBody = () => (
     <>
@@ -1146,6 +1190,14 @@ function defaultHtmlPage(
                   </div>
                 </>
               )}
+              {artifact.example &&
+                theme.ExampleStatus &&
+                site.exampleVerifications?.[artifact.example.id] &&
+                theme.ExampleStatus({
+                  example: artifact.example.id,
+                  verifications: site.exampleVerifications[artifact.example.id]!,
+                  locale: lang,
+                })}
             </>
           ))}
         </section>
