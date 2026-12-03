@@ -53,6 +53,8 @@ export type SiteRender = (
   site: {
     auth?: SiteAuthPresentation
     saveData?: boolean
+    persistenceId?: string
+    migrateLegacyContext?: boolean
     dimensionManifest?: import("@docs-sdk-dev/reader").Manifest
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]
@@ -120,4 +122,5 @@ export type WithWeb = (
   theme?: ThemeConfig,
   stateRoot?: string,
   access?: import("./access-publication.js").PublicationAccessPlan,
+  persistenceModules?: readonly string[],
 ) => Promise<void>

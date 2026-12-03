@@ -25,6 +25,7 @@ export const withWeb: WithWeb = async (
   theme,
   stateRoot = root,
   access,
+  persistenceModules,
 ) => {
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
@@ -144,9 +145,12 @@ export const withWeb: WithWeb = async (
     )
     const names = [
       ...new Set(
-        [theme?.module, theme?.clientModule, ...moduleEntries].flatMap((entry) =>
-          entry ? [themePackageName(entry)] : [],
-        ),
+        [
+          theme?.module,
+          theme?.clientModule,
+          ...moduleEntries,
+          ...(persistenceModules ?? []).filter((entry) => !entry.startsWith("./")),
+        ].flatMap((entry) => (entry ? [themePackageName(entry)] : [])),
       ),
     ]
     const packages = await Promise.all(
@@ -197,6 +201,7 @@ export const withWeb: WithWeb = async (
       {
         themeConfig: theme,
         components,
+        persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources: declaredExamples.flatMap(
           (asset) =>

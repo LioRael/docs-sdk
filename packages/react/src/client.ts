@@ -28,7 +28,13 @@ export {
   defineIslandAdapter,
 } from "@docs-sdk-dev/web/island-adapter"
 export { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
-export { ContextSurface, useIslandContext, useBoundContext } from "./context.js"
+export {
+  ContextSurface,
+  PersistenceProvider,
+  useIslandContext,
+  useBoundContext,
+  type ContextSurfaceProps,
+} from "./context.js"
 export {
   Search,
   SearchDialog,

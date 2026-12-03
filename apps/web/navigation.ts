@@ -228,7 +228,7 @@ export const products = defineNavigation([
       section("core", "Core", [
         nav.group(
           { en: "Content and context", "zh-CN": "内容与上下文" },
-          pages("sdk/content-model", "sdk/context", "sdk/composition"),
+          pages("sdk/content-model", "sdk/context", "sdk/persistence", "sdk/composition"),
         ),
         nav.group(
           { en: "Sources and resources", "zh-CN": "来源与资源" },

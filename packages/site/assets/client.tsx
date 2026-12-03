@@ -24,17 +24,19 @@ async function mountPage(initial = false) {
     const { mountHeaderMenus } = await import("./header-menu.tsx")
     mountHeaderMenus(signal)
   }
+  const bridge =
+    document.querySelector("[data-docs-context-bridge]") &&
+    (await import("./context-bridge.ts")).createPageBridge
+  if (signal.aborted) return
+  const session = bridge ? await bridge(signal) : undefined
+  if (signal.aborted) return
+  const context = session?.bridge
   if (scoped && document.querySelector("[data-docs-switcher]")) {
     const { mount } = await import("./dimension-controls.tsx")
     if (signal.aborted) return
     await mount(scoped, signal)
   }
   if (signal.aborted) return
-  const bridge =
-    document.querySelector("[data-docs-context-bridge]") &&
-    (await import("./context-bridge.ts")).createPageBridge
-  if (signal.aborted) return
-  const context = bridge ? bridge(signal) : undefined
   if (loadNativeClient) {
     const native = document.querySelector<HTMLElement>("[data-docs-native-module]")
     const entry =
@@ -47,6 +49,13 @@ async function mountPage(initial = false) {
         .catch(report)
     }
     if (signal.aborted) return
+  }
+  if (session) session.activate()
+  else if (scoped) {
+    const { sitePersistence } = await import("./browser-persistence.ts")
+    const persistence = await sitePersistence()
+    if (signal.aborted) return
+    void persistence.restore()
   }
   const hasIslandSnapshots = !!document.querySelector("[data-docs-ssr-markup]")
   const themeClient =

@@ -680,6 +680,8 @@ export async function writeOutputs(
   const mount = prefix ? await import("./site-mount.js") : undefined
   const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
+  if (site?.persistenceId) manifest.persistenceId = site.persistenceId
+  if (site?.migrateLegacyContext) manifest.migrateLegacyContext = true
   const scoped = publishDimensions(manifest, {
     dimensionDeclarations,
     dimensions,
@@ -776,6 +778,8 @@ export async function writeOutputs(
         title,
         labels,
         preferences,
+        persistenceId: site?.persistenceId,
+        migrateLegacyContext: site?.migrateLegacyContext,
         editUrl,
         githubUrl,
         exampleVerifications: exampleVerifications(document),
@@ -956,6 +960,7 @@ export async function writeOutputs(
         canonicalJson({
           dimensionDeclarations: manifest.dimensionDeclarations,
           dimensionPolicy: manifest.dimensionPolicy,
+          persistenceId: manifest.persistenceId,
           preferences,
           redirects: manifest.redirects,
           documents: manifest.documents.map(({ identity, route }) => ({ identity, route })),
@@ -1235,6 +1240,7 @@ export async function withDelivery(
       options.site?.theme,
       stateRoot,
       options.accessDelivery?.plan,
+      options.projectDefinition?.persistenceModules,
     )
   }
   const directory = resolve(stateRoot, ".docs-sdk")
@@ -1305,7 +1311,10 @@ export interface StoredSiteAccess {
   documents: Document[]
   auth?: SiteAuth
   environment?: string[]
-  site: Pick<Parameters<import("./web-adapter.js").SiteRender>[4], "title" | "labels" | "sidebar">
+  site: Pick<
+    Parameters<import("./web-adapter.js").SiteRender>[4],
+    "title" | "labels" | "sidebar" | "persistenceId"
+  >
   presentation?: Parameters<typeof import("./web-publication.js").createWebPublicationView>[2]
   origin?: string
 }
@@ -1326,9 +1335,16 @@ async function storeSiteAccess(
     documents: delivery.documents,
     auth: delivery.auth,
     environment: Object.keys(snapshot.environment?.values ?? {}),
-    site: { title, sidebar, labels: definition.site?.labels },
+    site: {
+      title,
+      sidebar,
+      labels: definition.site?.labels,
+      persistenceId: definition.site?.persistenceId,
+    },
     presentation: {
       context: definition.site?.context,
+      persistenceId: definition.site?.persistenceId,
+      migrateLegacyContext: definition.site?.migrateLegacyContext,
       outline: definition.site?.outline,
       outlineViews: definition.outlineViews,
       searchCode: definition.site?.searchCode,
@@ -1585,6 +1601,8 @@ export async function publish(
       site: site && {
         url: site.url,
         theme: site.theme,
+        persistenceId: site.persistenceId,
+        migrateLegacyContext: site.migrateLegacyContext,
         ...(!plan.siteRestricted && {
           title: site.title,
           searchCode: site.searchCode,

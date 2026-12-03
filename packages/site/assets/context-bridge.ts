@@ -1,49 +1,81 @@
+import type { Identity } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import {
-  browserContextStorage,
-  createContextBridge,
-  type IslandContext,
+  contextDimensionBindings,
+  createBrowserContextBridge,
 } from "@docs-sdk-dev/web/context-bridge"
-export type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
-import {
-  scoped,
-  pageContext,
-  selectChoice,
-  supportedChoice,
-  watchPackageManager,
-} from "./package-manager.ts"
+import { pageContextSnapshot, sitePersistence } from "./browser-persistence.ts"
+import { managerChange, scoped, setPageBridge } from "./package-manager.ts"
 
-export function createPageBridge(signal: AbortSignal): IslandContext {
-  const raw = document.querySelector<HTMLElement>("[data-docs-context-bridge]")?.dataset
-    .docsContextBridge
-  if (!raw) return () => undefined
+export type { IslandContext } from "@docs-sdk-dev/web/context-bridge"
+
+export async function createPageBridge(signal: AbortSignal) {
+  const element = document.querySelector<HTMLElement>("[data-docs-context-bridge]")
+  const raw = element?.dataset.docsContextBridge
+  if (!raw) return
   const contract: PublishedContext = JSON.parse(raw)
-  const keys = new Set(contract.keys.map((key) => key.id))
-  const locked = new Set(contract.locked)
-  const urlKeys = new Set(contract.keys.filter((key) => key.url !== false).map((key) => key.id))
-  for (const axis of scoped?.current()?.state.definitions ?? [])
-    if (keys.has(axis.name) && !locked.has(axis.name)) urlKeys.add(axis.name)
-  function preferences() {
-    return Object.fromEntries(Object.entries(pageContext()).filter(([id]) => urlKeys.has(id)))
-  }
-  const { root, bridge } = createContextBridge(contract, {
+  const page = scoped?.current()
+  const identity: Identity | undefined = element.dataset.docsContextIdentity
+    ? JSON.parse(element.dataset.docsContextIdentity)
+    : page?.identity
+  const bindings = contextDimensionBindings(contract, page?.state.definitions ?? [])
+  scoped?.lock(
+    Object.fromEntries(
+      contract.keys.flatMap((key) =>
+        contract.locked?.includes(key.id) && typeof key.default === "string"
+          ? [[key.id, key.default]]
+          : [],
+      ),
+    ),
     signal,
-    values: preferences(),
-    storage: browserContextStorage,
-  })
-  watchPackageManager(() => {
-    const changed = Object.entries(preferences()).filter(
-      ([id, value]) => !Object.is(root.get(id), value),
-    )
-    if (changed.length)
-      root.batch(() => {
-        for (const [id, value] of changed) root.set(id, value)
+  )
+  const urlKeys = page?.state.definitions
+    .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
+    .map((axis) => axis.name)
+  const persistence = await sitePersistence()
+  if (signal.aborted) return
+  const urlContract = {
+    ...contract,
+    // Legacy Site Context controls were local unless declared as URL choices.
+    keys: contract.keys.map((key) => (key.url === undefined ? { ...key, url: false } : key)),
+  }
+  const session = createBrowserContextBridge(urlContract, {
+    signal,
+    edition: identity?.dimensions,
+    identity: identity && { scope: identity.scope, document: identity },
+    snapshot: pageContextSnapshot(),
+    persistence,
+    bindings,
+    urlKeys,
+    defer: true,
+    onSelect(name, value) {
+      if (scoped && Object.hasOwn(bindings, name)) {
+        scoped.applyChoice(name, typeof value === "string" ? value : undefined)
+        return false
+      }
+      queueMicrotask(() => {
+        if (!signal.aborted) window.dispatchEvent(new Event(managerChange))
       })
-  }, signal)
-  for (const id of urlKeys)
-    root.subscribe(id, (value) => {
-      if (typeof value === "string" && pageContext()[id] !== value && supportedChoice(id, value))
-        selectChoice(id, value)
-    })
-  return bridge
+    },
+  })
+  setPageBridge(session.root, contract, signal)
+  for (const { id } of contract.keys)
+    session.root.subscribe(id, () => window.dispatchEvent(new Event(managerChange)))
+  let href = location.href
+  window.addEventListener(
+    managerChange,
+    () => {
+      if (href === location.href) return
+      href = location.href
+      queueMicrotask(session.sync)
+    },
+    { signal },
+  )
+  return {
+    bridge: session.bridge,
+    activate() {
+      session.activate()
+      void persistence.restore()
+    },
+  }
 }

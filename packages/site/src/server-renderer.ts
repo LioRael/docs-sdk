@@ -4,9 +4,22 @@ import { dirname, join, relative, resolve, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import type { SitePageRenderInput } from "./adapter.js"
+import {
+  createDimensionInspector,
+  type PersistenceAdapter,
+  type PersistenceMigration,
+} from "@docs-sdk-dev/reader"
+import {
+  contextDimensionBindings,
+  createContextSnapshot,
+  createRequestContextSnapshot,
+  type ContextSnapshot,
+} from "@docs-sdk-dev/web/context-bridge"
 
 type Site = SitePageRenderInput["site"]
 type Assets = SitePageRenderInput["assets"]
+type RequestPreferences = { url: URL; cookie?: string; account?: string; signal?: AbortSignal }
+type RequestRender = { html: string; personalized: boolean }
 export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
@@ -185,14 +198,19 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
     )
   const url = pathToFileURL(join(directory, "render.mjs"))
   url.searchParams.set("revision", expectedRevision)
-  const { htmlPage } = (await import(url.href)) as {
+  const { htmlPage, loadPersistenceModules } = (await import(url.href)) as {
     htmlPage(
       document: Document,
       documents: Document[],
       revision: string,
       assets: Omit<Assets, "script"> & { script?: string },
       site: Site,
+      snapshot?: ContextSnapshot,
     ): string
+    loadPersistenceModules?: () => Promise<{
+      adapters: readonly PersistenceAdapter[]
+      migrations: Readonly<Record<string, PersistenceMigration>>
+    }>
   }
   const documents = stored.documents.slice(0, stored.documentCount)
   const pages = new Map(
@@ -206,30 +224,118 @@ export async function openSiteSsr(directory: string, expectedRevision: string) {
       },
     ]),
   )
-  const render = (route: string, saveData?: boolean) => {
-    const page = pages.get(route)
-    return (
-      page &&
-      htmlPage(
-        page.document,
-        documents,
-        stored.buildRevision,
-        stored.assets,
-        saveData ? { ...page.site, saveData } : page.site,
-      )
+  const registries = new WeakMap<
+    NonNullable<Site["dimensionManifest"]>,
+    ReturnType<typeof createDimensionInspector>["registry"]
+  >()
+  async function resolveSnapshot(document: Document, site: Site, request?: RequestPreferences) {
+    if (!site.context || !request) return
+    const contract = {
+      ...site.context,
+      keys: site.context.keys.map((key) => (key.url === undefined ? { ...key, url: false } : key)),
+    }
+    const identity = document.identity
+    const manifest = site.dimensionManifest
+    let registry = manifest && registries.get(manifest)
+    if (!registry && manifest) {
+      registry = createDimensionInspector(manifest).registry
+      registries.set(manifest, registry)
+    }
+    const axes = registry?.definitions(identity) ?? []
+    const bindings = contextDimensionBindings(contract, axes)
+    const options = {
+      edition: identity.dimensions,
+      identity: { scope: identity.scope, document: identity },
+      bindings,
+      urlKeys: axes
+        .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
+        .map(({ name }) => name),
+      url: request.url,
+    }
+    const policy = contract.keys.flatMap((key) => {
+      const persistence = bindings[key.id]?.policy ?? key.persistence
+      return persistence && !contract.locked?.includes(key.id) ? [persistence] : []
+    })
+    if (!site.persistenceId || !policy.length)
+      return request.url.search
+        ? { snapshot: await createContextSnapshot(contract, options) }
+        : undefined
+    const modules = await loadPersistenceModules?.()
+    const supported = new Set(["cookie", ...(modules?.adapters.map(({ id }) => id) ?? [])])
+    const personalized = policy.some((persistence) =>
+      supported.has(typeof persistence === "string" ? persistence : persistence.adapter),
     )
+    if (!personalized)
+      return request.url.search
+        ? { snapshot: await createContextSnapshot(contract, options) }
+        : undefined
+    return {
+      personalized,
+      snapshot: await createRequestContextSnapshot(contract, {
+        ...options,
+        projectId: site.persistenceId,
+        account: request.account,
+        signal: request.signal,
+        cookie: request.cookie,
+        ...modules,
+      }),
+    }
   }
+  async function renderPage(
+    document: Document,
+    visible: Document[],
+    assets: Omit<Assets, "script"> & { script?: string },
+    site: Site,
+    request: RequestPreferences,
+  ): Promise<RequestRender> {
+    const { personalized, snapshot } = (await resolveSnapshot(document, site, request)) ?? {}
+    return {
+      personalized: personalized === true,
+      html: htmlPage(document, visible, stored.buildRevision, assets, site, snapshot),
+    }
+  }
+
+  function render(route: string, saveData?: boolean): string | undefined
+  function render(
+    route: string,
+    saveData: boolean,
+    request: RequestPreferences,
+  ): Promise<RequestRender | undefined>
+  function render(
+    route: string,
+    saveData?: boolean,
+    request?: RequestPreferences,
+  ): string | undefined | Promise<RequestRender | undefined> {
+    const page = pages.get(route)
+    if (!page) return request ? Promise.resolve(undefined) : undefined
+    const site = saveData ? { ...page.site, saveData } : page.site
+    return request
+      ? renderPage(page.document, documents, stored.assets, site, request)
+      : htmlPage(page.document, documents, stored.buildRevision, stored.assets, site)
+  }
+
+  function request(document: Document, visible: Document[], site: Site): string
+  function request(
+    document: Document,
+    visible: Document[],
+    site: Site,
+    input: RequestPreferences,
+  ): Promise<RequestRender>
+  function request(
+    document: Document,
+    visible: Document[],
+    site: Site,
+    input?: RequestPreferences,
+  ) {
+    const assets = { ...stored.assets, script: undefined }
+    return input
+      ? renderPage(document, visible, assets, site, input)
+      : htmlPage(document, visible, stored.buildRevision, assets, site)
+  }
+
   return Object.assign(render, {
     protected: stored.protected === true,
     og: stored.og,
-    request(document: Document, visible: Document[], site: Site) {
-      return htmlPage(
-        document,
-        visible,
-        stored.buildRevision,
-        { ...stored.assets, script: undefined },
-        site,
-      )
-    },
+    request,
   })
 }

@@ -20,6 +20,8 @@ export default defineContext({
 
 Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. A Markdown projection should carry the labeled instructions for both choices.
 
+See [Persist Context and Dimension choices](persistence.md) to share one reading preference between controls and recover it in a later visit.
+
 ## Isolate a preview
 
 Scope a store when a preview needs its own value. Lock the key when consumers must see a fixed framework. A bridge exposes only keys granted for that consumer. Batch updates when more than one value must change together, and dispose the scope when the preview unmounts.

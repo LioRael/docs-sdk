@@ -62,7 +62,19 @@ const activateLabel = (name: string) =>
 export function PreviewBindings() {
   const root = useRef<HTMLElement | null>(null)
   const context = useIslandContext()
-  const options = useMemo(() => ({ activateLabel, context }), [context])
+  const options = useMemo<Parameters<typeof useIslands>[2]>(
+    () => ({
+      activateLabel,
+      context:
+        context &&
+        ((name, wrapper, signal) =>
+          context(name, undefined, signal, {
+            section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+              .docsContextSection,
+          })),
+    }),
+    [context],
+  )
   useIslands(root, registry, options)
   return (
     <span

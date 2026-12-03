@@ -8,6 +8,8 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 import { createProject } from "create-docs-sdk"
+import { createPersistenceRuntime } from "@docs-sdk-dev/core/context"
+import { createCookiePersistenceAdapter } from "@docs-sdk-dev/web/persistence"
 
 const root = process.cwd()
 const scratch = await mkdtemp(join(tmpdir(), "docs-framework-install-"))
@@ -20,6 +22,27 @@ const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVQImWNgAAAAAgABIZgxMwAAAABJRU5ErkJggg==",
   "base64",
 )
+const persistenceId = "docs.test.framework-parity"
+function preferenceCookie() {
+  let cookie = ""
+  const runtime = createPersistenceRuntime({
+    projectId: persistenceId,
+    adapters: [
+      createCookiePersistenceAdapter({
+        readCookie: () => "",
+        writeCookie: (value) => {
+          cookie = value.split(";")[0]!
+        },
+      }),
+    ],
+  })
+  runtime
+    .bind({ id: "readingDensity", policy: "cookie", validate: (value) => value })
+    .set("compact")
+  runtime.dispose()
+  assert.ok(cookie)
+  return cookie
+}
 function run(executable: string, args: string[], cwd: string) {
   return execFileSync(executable, args, {
     cwd,
@@ -243,6 +266,17 @@ async function exerciseBrowser(origin: string, route: string, base = "") {
       "true",
     )
     await expect(page).toHaveURL(/ctx\.inputMethod=second/)
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await page.getByRole("tab", { name: "Compact version", exact: true }).click()
+    await expect(page.getByText("Compact reading preference.")).toBeVisible()
+    await page.goto(origin + base + route)
+    await expect(page.getByRole("tab", { name: "Compact version", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+    await expect(page).toHaveURL(origin + base + route)
+    assert.deepEqual(errors, [])
     await page
       .getByRole("button", { name: /^Search/ })
       .first()
@@ -545,7 +579,7 @@ try {
         join(project, "docs.config.ts"),
         `
         import { defineConfig } from "@docs-sdk-dev/cli/config"
-        export default defineConfig({ site: { url: ${JSON.stringify(canonical)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
+        export default defineConfig({ site: { url: ${JSON.stringify(canonical)}, persistenceId: ${JSON.stringify(persistenceId)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
       `,
       )
       await writeFile(
@@ -589,10 +623,40 @@ openGraph:
       join(extensions, "field-notes.extension.ts"),
       'export { default } from "field-notes-extension"\n',
     )
+    await mkdir(join(project, "content/contexts"), { recursive: true })
+    await writeFile(
+      join(project, "content/contexts/density.context.ts"),
+      `
+      import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
+      const density = defineContextKey({
+        id: "readingDensity", default: "full", values: ["full", "compact"], persistence: "cookie",
+      })
+      ${
+        framework === "react"
+          ? `
+      const preview = defineContextKey({
+        id: "exampleDensity", default: "full", values: ["full", "compact"], scope: "example",
+        persistence: "local",
+      })
+      `
+          : ""
+      }
+      export default defineContext({
+        keys: [density${framework === "react" ? ", preview" : ""}],
+        grants: {
+          Tabs: { read: ["readingDensity"], write: ["readingDensity"] },
+          "/guide/author/": { read: ["readingDensity"] },
+          ${framework === "react" ? 'ExampleFixture: { read: ["exampleDensity"], write: ["exampleDensity"] },' : ""}
+        },
+      })
+    `,
+    )
     const config = join(project, "docs.config.ts")
     const configSource = await readFile(config, "utf8").catch((error) => {
       if (error.code !== "ENOENT") throw error
-      return 'import { defineConfig } from "@docs-sdk-dev/cli/config"\nexport default defineConfig({})\n'
+      return `import { defineConfig } from "@docs-sdk-dev/cli/config"
+export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenceId)} } })
+`
     })
     await writeFile(
       config,
@@ -696,19 +760,44 @@ The second panel remains addressable.
 
 </Tab>
 </Tabs>
+
+<Tabs context="readingDensity">
+<Tab title="Full version" value="full">Full reading preference.</Tab>
+<Tab title="Compact version" value="compact">Compact reading preference.</Tab>
+</Tabs>
 `,
     )
     await writeFile(
       join(guide, "author.tsx"),
       `
       import type { NativePageProps } from "${framework === "solid" ? "@docs-sdk-dev/solid/native-page" : "@docs-sdk-dev/react"}"
-      ${framework === "solid" ? "" : 'import { Document } from "@docs-sdk-dev/react/document"'}
+      ${
+        framework === "solid"
+          ? 'import { createEffect, createSignal } from "solid-js"; export const interactive = true'
+          : 'import { Document } from "@docs-sdk-dev/react/document"'
+      }
       import { content } from "@docs-sdk-dev/core/content"
       export const meta = { title: "Independent native authoring", description: "A packed web host." }
       export const body = content.group([content.heading("Portable body"), content.paragraph("Published without a JSX reader.")])
-      export default function Page({ children, document }: NativePageProps) {
+      export default function Page({ children, document${framework === "solid" ? ", docsContext" : ""} }: NativePageProps) {
+        ${
+          framework === "solid"
+            ? `
+          const initial = String(docsContext?.get("readingDensity"))
+          const [density, setDensity] = createSignal(initial)
+          createEffect(() => docsContext, (context) => {
+            Reflect.set(window, "firstContextValue", initial)
+            return context?.subscribe("readingDensity", (value) => setDensity(String(value)))
+          })
+        `
+            : ""
+        }
         return <section data-packed-native={document.identity.id}>
-          ${framework === "solid" ? "<p>{document.description}</p>" : "<Document.Description document={document} />"}
+          ${
+            framework === "solid"
+              ? '<p>{document.description}</p><output data-packed-density="">{density()}</output>'
+              : "<Document.Description document={document} />"
+          }
           {children}</section>
       }
     `,
@@ -718,11 +807,37 @@ The second panel remains addressable.
         join(guide, "author-interactive.tsx"),
         `
       import { useState } from "react"
+      import { Button } from "@ui-sdk/react/button"
+      import { useBoundContext, VariantPlayground } from "@docs-sdk-dev/react/client"
       export const interactive = true
       export const projection = { markdown: "A portable description of the counter." }
+
+      const full = () => <output>Full scoped preview</output>
+      const compact = () => <output>Compact scoped preview</output>
+      const controls = { source: "author-interactive", export: "default", props: [] }
+      const variants = [
+        { id: "full-preview", controls, context: { exampleDensity: "full" }, load: async () => full },
+        { id: "compact-preview", controls, context: { exampleDensity: "compact" }, load: async () => compact },
+      ]
+      const placements = [
+        { section: "body", example: "first-preview" },
+        { section: "body", example: "second-preview" },
+      ]
+      function ScopedExample({ identity }: { identity: (typeof placements)[number] }) {
+        const controller = useBoundContext("ExampleFixture", undefined, identity)
+        return <div data-example-placement={identity.example}>
+          <Button disabled={!controller} onClick={() => controller?.set("exampleDensity", "compact")}>
+            Select compact preview
+          </Button>
+          <VariantPlayground name="scoped preview" variants={variants} identity={identity} />
+        </div>
+      }
       export default function Counter() {
         const [count, setCount] = useState(0)
-        return <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
+        return <>
+          <button type="button" onClick={() => setCount(count + 1)}>Packed counter {count}</button>
+          {placements.map((identity) => <ScopedExample key={identity.example} identity={identity} />)}
+        </>
       }
     `,
       )
@@ -737,11 +852,20 @@ The second panel remains addressable.
       await writeFile(
         join(route, "page.js"),
         `
+        import { headers } from "next/headers"
         import { docs, renderDocsPage } from "../../../lib/docs-page.js"
         const slug = ["guide", "ssr"]
         export const dynamic = "force-dynamic"
         export function generateMetadata() { return docs.getMetadata(slug) }
-        export default async function Page() { return renderDocsPage(await docs.getPage(slug)) }
+        export default async function Page({ searchParams }) {
+          const query = new URLSearchParams(await searchParams)
+          const request = new Request("https://docs.example.test/manual/guide/ssr/?" + query, { headers: await headers() })
+          const page = await docs.getPageForRequest(slug, request)
+          return <>
+            <output data-density={page?.contextSnapshot?.values.readingDensity} />
+            {renderDocsPage(page)}
+          </>
+        }
       `,
       )
       const catchAll = join(app, "[...slug]/page.js")
@@ -794,7 +918,15 @@ The second panel remains addressable.
     const started = performance.now()
     const build = run(
       "npm",
-      ["run", "build", ...(framework === "next" ? ["--", "--webpack"] : [])],
+      [
+        "run",
+        "build",
+        ...(framework === "next"
+          ? ["--", "--webpack"]
+          : framework === "solid"
+            ? ["--", "--ssr"]
+            : []),
+      ],
       project,
     )
     const elapsed = Math.round(performance.now() - started)
@@ -845,8 +977,49 @@ The second panel remains addressable.
       assert.match(native, /id="portable-body"/)
       assert.match(native, /Published without a JSX reader/)
       verifyDocument(await readFile(join(project, "dist/site/guide/capability/index.html"), "utf8"))
-      if (browser)
+      assert.match(native.replace(/<!--[\s\S]*?-->/g, ""), /<output[^>]*>full<\/output>/)
+      if (browser) {
         await withSolidOutput(project, (origin) => exerciseBrowser(origin, "/guide/capability/"))
+        await withHost(
+          project,
+          [
+            "--input-type=module",
+            "-e",
+            `
+          import { serveSite } from "@docs-sdk-dev/site/server"
+          const server = await serveSite(process.cwd(), { host: "127.0.0.1", port: 0 })
+          console.log(server.url)
+        `,
+          ],
+          async (origin) => {
+            const { expect } = await import("@playwright/test")
+            const context = await browser.newContext()
+            try {
+              const cookie = preferenceCookie()
+              const equal = cookie.indexOf("=")
+              await context.addCookies([
+                {
+                  url: origin,
+                  name: cookie.slice(0, equal),
+                  value: cookie.slice(equal + 1),
+                },
+              ])
+              const page = await context.newPage()
+              const errors: string[] = []
+              page.on("pageerror", (error) => errors.push(error.message))
+              const response = await page.goto(origin + "/guide/author/")
+              assert.equal(response?.headers()["cache-control"], "private, no-store")
+              await expect(page.locator("[data-packed-density]")).toHaveText("compact")
+              await expect
+                .poll(() => page.evaluate(() => Reflect.get(window, "firstContextValue")))
+                .toBe("compact")
+              assert.deepEqual(errors, [])
+            } finally {
+              await context.close()
+            }
+          },
+        )
+      }
     } else if (framework === "next") {
       assert.match(build, /● \/guide\/introduction/)
       assert.match(
@@ -887,17 +1060,29 @@ The second panel remains addressable.
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
           const ssr = await fetch(origin + mounted + "/guide/ssr/", {
-            headers: crawler,
+            headers: { ...crawler, cookie: preferenceCookie() },
             redirect: "manual",
           })
           assert.equal(ssr.status, 200)
           assert.match(ssr.headers.get("cache-control") ?? "", /no-store/)
-          const head = (await ssr.text()).split("</head>")[0]!
+          const personalized = await ssr.text()
+          assert.match(personalized, /data-density="compact"/)
+          const independent = await Promise.all([
+            fetch(origin + mounted + "/guide/ssr/", { headers: crawler }),
+            fetch(origin + mounted + "/guide/ssr/?ctx.readingDensity=full", {
+              headers: { ...crawler, cookie: preferenceCookie() },
+            }),
+          ])
+          for (const response of independent)
+            assert.match(await response.text(), /data-density="full"/)
+          const head = personalized.split("</head>")[0]!
           assert.match(head, /<title>Request-time page · Packed guide<\/title>/)
           assert.doesNotMatch(head, /noindex/)
           assert.match(head, /property="og:title" content="Request-time page"/)
           assert.doesNotMatch(head, /name="twitter:/)
-          const isr = await fetch(origin + mounted + "/guide/introduction/", { headers: crawler })
+          const isr = await fetch(origin + mounted + "/guide/introduction/", {
+            headers: { ...crawler, cookie: preferenceCookie() },
+          })
           assert.equal(isr.status, 200)
           assert.match(isr.headers.get("cache-control") ?? "", /s-maxage=1(?:,|$)/)
           assert.match(
@@ -931,7 +1116,14 @@ The second panel remains addressable.
         const etag = report.headers.get("etag")
         assert.ok(etag)
         assert.equal((await fetch(assetUrl, { headers: { "if-none-match": etag } })).status, 304)
+        const personal = await fetch(origin + mounted + "/guide/capability/", {
+          headers: { cookie: preferenceCookie() },
+        })
+        assert.equal(personal.headers.get("cache-control"), "private, no-store")
+        assert.equal(personal.headers.get("vary"), "Cookie")
+        assert.match(await personal.text(), /"values":\{[^}]*"readingDensity":"compact"/)
         const markup = await (await fetch(origin + mounted + "/guide/capability/")).text()
+        assert.match(markup, /"values":\{[^}]*"readingDensity":"full"/)
         verifyDocument(markup)
         const sources = [...markup.matchAll(/<script[^>]+src="(\/[^"?]+\.js)"/g)].map(
           (match) => match[1]!,
@@ -953,6 +1145,27 @@ The second panel remains addressable.
         assert.equal((await fetch(origin + routeChunk)).status, 200)
         assert.equal((await fetch(origin + routeChunk.replace(/\.js$/, ".mjs"))).status, 404)
         await exerciseBrowser(origin, "/guide/capability/", mounted)
+        if (browser) {
+          const { expect } = await import("@playwright/test")
+          const context = await browser.newContext()
+          try {
+            const page = await context.newPage()
+            const errors: string[] = []
+            page.on("pageerror", (error) => errors.push(error.message))
+            await page.goto(origin + mounted + "/guide/author-interactive/")
+            const first = page.locator('[data-example-placement="first-preview"]')
+            const second = page.locator('[data-example-placement="second-preview"]')
+            await first.getByRole("button", { name: "Select compact preview" }).click()
+            await page.reload()
+            for (const preview of [first, second])
+              await preview.getByRole("button", { name: "Run scoped preview" }).click()
+            await expect(first.getByText("Compact scoped preview")).toBeVisible()
+            await expect(second.getByText("Full scoped preview")).toBeVisible()
+            assert.deepEqual(errors, [])
+          } finally {
+            await context.close()
+          }
+        }
       })
     }
     const staticHtml =

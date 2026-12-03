@@ -165,6 +165,12 @@ test("a framework presentation preference keeps the document and reading anchor"
     "true",
   )
   await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
+
+  await page.goto(origin + "/framework/hosts/")
+  await expect(page.getByRole("tab", { name: "React", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
 })
 
 test("a reading agent can discover the product menu and follow a published product link", async ({
@@ -362,4 +368,72 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   expect(menuBox!.x + menuBox!.width).toBeLessThan(320)
   expect(Math.abs(searchBox!.y - githubBox!.y)).toBeLessThan(1)
   expect(Math.abs(githubBox!.y - menuBox!.y)).toBeLessThan(1)
+})
+
+test("an explicit product choice updates the neutral homepage entry", async ({ page }) => {
+  await openSite(page, "/get-started/introduction/")
+  await page.getByRole("button", { name: "Docs Site product" }).click()
+  await page
+    .getByRole("navigation", { name: "Docs Site product" })
+    .getByRole("link", { name: /Docs Framework/ })
+    .click()
+  await expect(page).toHaveURL(/\/framework\/overview\/$/)
+  await page.goto(origin + "/")
+  await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
+    "href",
+    "/framework/overview/",
+  )
+  await page.goto(origin + "/sdk/overview/")
+  await expect(page.getByRole("button", { name: "Docs SDK product" })).toBeVisible()
+  await page.goto(origin + "/")
+  await expect(page.locator("[data-docs-resume-product]")).toHaveAttribute(
+    "href",
+    "/framework/overview/",
+  )
+})
+
+test("package installation shares remembered choices without saving an incoming URL", async ({
+  page,
+}) => {
+  const path = "/framework/components/code/package-install/"
+  await openSite(page, path)
+  const commands = page.locator("main").getByRole("tablist").first()
+  const pnpm = commands.getByRole("tab", { name: "pnpm", exact: true })
+  await pnpm.click()
+  await expect(page).toHaveURL(/\?pm=pnpm$/)
+  await page.goto(origin + path + "?pm=bun")
+  await expect(commands.getByRole("tab", { name: "Bun", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await page.goto(origin + path)
+  await expect(pnpm).toHaveAttribute("aria-selected", "true")
+})
+
+test("a language choice is remembered without overriding an explicit edition link", async ({
+  page,
+}) => {
+  await openSite(page, "/site/development/")
+  const header = page.getByRole("banner")
+  await header.getByRole("button", { name: "Language", exact: true }).click()
+  await header
+    .getByRole("navigation", { name: "Language", exact: true })
+    .getByRole("link", { name: /中文/ })
+    .click()
+  await expect(page).toHaveURL(/\/zh-CN\/get-started\/introduction\/$/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+
+  await page.goto(origin + "/get-started/installation/")
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await page.goto(origin + "/")
+  const brand = header.locator("[data-docs-resume-product]")
+  await expect(brand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
+  await brand.click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN")
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(origin + "/")
+  const mobileBrand = header.locator("[data-docs-mobile-resume-product]")
+  await expect(mobileBrand).toBeVisible()
+  await expect(mobileBrand).toHaveAttribute("href", "/zh-CN/get-started/introduction/")
 })

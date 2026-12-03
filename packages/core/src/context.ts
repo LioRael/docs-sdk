@@ -16,6 +16,8 @@ import {
   type ContextController,
   type ContextRead,
   type DerivedContextKey,
+  type PublishedPersistencePolicy,
+  validPersistencePolicy,
 } from "@docs-sdk-dev/reader"
 export {
   createContextStore,
@@ -26,6 +28,24 @@ export {
   type ContextScope,
   type ContextController,
   type ContextStorage,
+  type ContextScopeIdentity,
+  type ContextScopeOptions,
+  type ContextStoreOptions,
+  type ContextPersistenceBinding,
+  createPersistenceRuntime,
+  definePersistenceAdapter,
+  type PersistenceAdapter,
+  type PersistenceAdapterContext,
+  type PersistenceAdapterId,
+  type PersistenceLegacyKey,
+  type PersistenceMigration,
+  type PersistenceOptions,
+  type PersistencePolicy,
+  type PersistenceRuntime,
+  type PersistenceRuntimeOptions,
+  type PersistenceDiagnostic,
+  type PersistenceSnapshot,
+  type PublishedPersistencePolicy,
   type ContextRead,
   type DerivedContextKey,
 } from "@docs-sdk-dev/reader"
@@ -36,7 +56,11 @@ type Key<T extends Json> = ContextKey<T> | DerivedContextKey<T>
 export interface PublishedContext {
   /** Placement locks supplied by the compiler. */
   locked?: readonly string[]
-  keys: readonly Omit<ContextKey, "validate">[]
+  /** Explicit aliases to finite semantic dimensions in this publication. */
+  dimensionKeys?: readonly string[]
+  keys: readonly (Omit<ContextKey, "validate" | "persistence"> & {
+    persistence?: PublishedPersistencePolicy
+  })[]
   grants: Readonly<
     Record<
       string,
@@ -72,14 +96,24 @@ export function defineContext(
   const { keys, dimensions = [], preferences = [], grants = {} } = input as ContextDeclaration
   const store = createContextStore(keys)
   store.dispose()
-  const publishedKeys = keys.map(({ validate, ...key }) => {
+  const publishedKeys = keys.map(({ validate, persistence, ...key }) => {
+    if (persistence !== undefined && !validPersistencePolicy(persistence, true))
+      throw new DocsError(
+        "DOCS_CONTEXT_INVALID",
+        "Published persistence requires a named migration supplied by the host.",
+        { field: key.id },
+      )
     if (validate && !key.values)
       throw new DocsError(
         "DOCS_CONTEXT_INVALID",
         "Published custom validation needs a finite portable value set.",
         { field: key.id },
       )
-    return validate ? { ...key, values: key.values!.filter(validate) } : key
+    return {
+      ...key,
+      ...(validate && { values: key.values!.filter(validate) }),
+      ...(persistence !== undefined && { persistence: persistence as PublishedPersistencePolicy }),
+    }
   })
   const byId = new Map(publishedKeys.map((key) => [key.id, key]))
   function choices(selected: readonly (ContextKey | string)[]): ReadingPreferences {
@@ -116,11 +150,26 @@ export function defineContext(
         })
     }
   }
+  const dimensionChoices = choices(dimensions)
+  const readingChoices = choices(preferences)
+  const bound = [...new Set([...Object.keys(dimensionChoices), ...Object.keys(readingChoices)])]
   return {
     keys: publishedKeys,
+    ...(bound.length && { dimensionKeys: bound }),
     grants,
-    dimensions: choices(dimensions),
-    preferences: choices(preferences),
+    dimensions: Object.fromEntries(
+      Object.entries(dimensionChoices).map(([id, choice]) => [
+        id,
+        {
+          kind: "preference" as const,
+          ...choice,
+          contextKey: id,
+          persistence: byId.get(id)?.persistence,
+          url: byId.get(id)?.url,
+        },
+      ]),
+    ),
+    preferences: readingChoices,
   }
 }
 

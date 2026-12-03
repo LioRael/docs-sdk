@@ -139,6 +139,29 @@ A host supplies the current document and, optionally, a placement retained by it
 
 ### createNavigationTreeModel
 
+### createPageContextPresenter
+
+```typescript
+export declare function createPageContextPresenter(manifest: Manifest, base?: string): (identity: Identity, contract: PublishedContext | undefined, { request, preferences, restricted, }?: {
+    request?: Request;
+    preferences?: ContextRequestPreferences;
+    restricted?: boolean;
+}) => Promise<{
+    context: PublishedContext;
+    contextSnapshot: import("@docs-sdk-dev/web/context-bridge").ContextSnapshot | undefined;
+    contextBindings: Readonly<Record<string, import("@docs-sdk-dev/core").ContextPersistenceBinding>>;
+    contextUrlKeys: string[];
+    personalized: boolean;
+    persistence: {
+        projectId: string;
+        namespace: string | undefined;
+        account: string | undefined;
+        legacyBasePath: string;
+        migrateLegacyContext: boolean;
+    } | undefined;
+} | undefined>;
+```
+
 ### createPlaygroundBehavior
 
 ### createPublishedDocumentPresenter

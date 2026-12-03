@@ -24,7 +24,11 @@ export type IslandState =
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export interface IslandOptions {
   signal: AbortSignal
-  context?(name: string): import("@docs-sdk-dev/core/context").ContextController | undefined
+  context?(
+    name: string,
+    wrapper: HTMLElement,
+    lifetime: AbortSignal,
+  ): import("@docs-sdk-dev/core/context").ContextController | undefined
   /** The host opts into hydration only for a matching framework and publication revision. */
   hydration?(
     wrapper: HTMLElement,
@@ -203,6 +207,7 @@ export function mountContentIslands(
       let restoreServer: (() => void) | undefined
       let releaseAnchors: (() => void) | undefined
       let candidate: HTMLElement | undefined
+      let abortMount: AbortController | undefined
       try {
         const props = JSON.parse(wrapper.dataset.docsProps ?? "{}")
         const bindings: IslandMount["bindings"] = wrapper.dataset.docsBindings
@@ -245,18 +250,21 @@ export function mountContentIslands(
         const retainPortable = !!anchors?.size
         if (anchors?.size && !shadow) releaseAnchors = protectPortableAnchors(container, anchors)
         reportState("activating")
+        abortMount = new AbortController()
+        const lifetime = AbortSignal.any([signal, abortMount.signal])
         const mounted = await mount({
           host,
           props,
           children,
           inline,
-          signal,
+          signal: lifetime,
           bindings,
           portalRoot: options.portalRoot?.(wrapper) ?? shadow,
-          context: options.context?.(name),
+          context: options.context?.(name, wrapper, lifetime),
         })
         const instance = typeof mounted === "function" ? { dispose: mounted } : mounted
         if (signal.aborted || !root.contains(wrapper)) {
+          abortMount.abort()
           releaseAnchors?.()
           instance.dispose()
           candidate?.remove()
@@ -301,6 +309,7 @@ export function mountContentIslands(
           }
         }
       } catch (error) {
+        abortMount?.abort()
         releaseAnchors?.()
         candidate?.remove()
         restoreServer?.()

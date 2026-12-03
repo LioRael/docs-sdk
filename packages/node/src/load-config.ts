@@ -32,6 +32,8 @@ import {
   defineDimensions,
   outlineViews,
   validateOutlineSetting,
+  validPersistencePolicy,
+  validPersistenceId,
   type OutlineSetting,
   type OutlineView,
   type DimensionDefinitions,
@@ -132,6 +134,7 @@ export type ProjectDefinition = Omit<
 > & {
   site?: Omit<NonNullable<DocsConfig["site"]>, "outline"> & { outline?: OutlineView }
   outlineViews?: Readonly<Record<string, OutlineView>>
+  persistenceModules?: readonly string[]
   outlineDefault?: string
   metadataLayers?: readonly MetadataLayer[]
   connections?: ReadonlyMap<string, Connection>
@@ -300,6 +303,44 @@ export async function loadConfig(
     extensionList.flatMap((extension) =>
       locate(get(extension), registry!.origins.get(extension) ?? source),
     )
+  const persistenceModules = [
+    ...new Set(
+      contributions((extension) => extension.persistenceModules).map(({ value, file }) => {
+        if (
+          typeof value !== "string" ||
+          (!isPackageModuleSpecifier(value) &&
+            !/^\.\/(?:[a-z0-9_-][a-z0-9._-]*\/)*[a-z0-9_-][a-z0-9._-]*$/i.test(value))
+        )
+          throw new DocsError(
+            "DOCS_EXTENSION_CONFLICT",
+            "Use a project-relative path or a package module for persistence.",
+            {
+              source: file,
+              field: "persistenceModules",
+            },
+          )
+        return value
+      }),
+    ),
+  ]
+  const persistenceId = config.site?.persistenceId
+  if (persistenceId !== undefined && !validPersistenceId(persistenceId))
+    throw new DocsError("DOCS_SITE_INVALID", "Use a stable project ID of up to 128 characters.", {
+      source,
+      field: "site.persistenceId",
+    })
+  if (
+    config.site?.migrateLegacyContext !== undefined &&
+    typeof config.site.migrateLegacyContext !== "boolean"
+  )
+    throw new DocsError(
+      "DOCS_SITE_INVALID",
+      "Expected an explicit boolean for legacy Context migration.",
+      {
+        source,
+        field: "site.migrateLegacyContext",
+      },
+    )
   const outlineEntries = indexResources(
     "outline view",
     [
@@ -376,12 +417,21 @@ export async function loadConfig(
       ].map((item) => [item.value, item]),
     ).values(),
   ]
+  for (const key of config.site?.context?.keys ?? [])
+    if (key.persistence !== undefined && !validPersistencePolicy(key.persistence, true))
+      throw new DocsError(
+        "DOCS_CONTEXT_INVALID",
+        "Expected a portable published persistence policy.",
+        {
+          source,
+          field: key.id,
+        },
+      )
   if (contexts.length) {
     const existing = config.site?.context ? locate([config.site.context]) : []
-    const contextParts: readonly Located<Pick<ProjectContext, "keys" | "grants">>[] = [
-      ...contexts,
-      ...existing,
-    ]
+    const contextParts: readonly Located<
+      Pick<ProjectContext, "keys" | "grants" | "dimensionKeys">
+    >[] = [...contexts, ...existing]
     const keys = indexResources(
       "context key",
       contextParts.flatMap(({ value, file }) => locate(value.keys, file)),
@@ -416,7 +466,14 @@ export async function loadConfig(
       preferences,
       site: {
         ...config.site,
-        context: { keys: [...keys.values()].map(({ value }) => value), grants },
+        context: {
+          keys: [...keys.values()].map(({ value }) => value),
+          grants,
+          ...(config.site?.context?.locked?.length && { locked: config.site.context.locked }),
+          ...(contextParts.some(({ value }) => value.dimensionKeys?.length) && {
+            dimensionKeys: contextParts.flatMap(({ value }) => value.dimensionKeys ?? []),
+          }),
+        },
       },
     }
   }
@@ -460,6 +517,14 @@ export async function loadConfig(
       "scopes maps semantic identities to dimension definitions.",
       { source, field: "scopes" },
     )
+  for (const { value, file } of contexts) {
+    if (!Object.keys(value.dimensions).length) continue
+    dimensionDeclarations.push({
+      owner: { kind: "project" },
+      definitions: defineDimensions(value.dimensions),
+      source: file,
+    })
+  }
   if (declarations)
     dimensionDeclarations.push({ owner: { kind: "project" }, definitions: declarations, source })
   for (const [scope, settings] of Object.entries(config.scopes ?? {})) {
@@ -946,6 +1011,7 @@ export async function loadConfig(
     editions: policy,
     preferences,
     ...(registry && { registry, extensionActivations }),
+    ...(persistenceModules.length && { persistenceModules }),
     components,
     componentSources,
     resourceOrigins: () => [

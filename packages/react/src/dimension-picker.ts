@@ -1,6 +1,13 @@
 "use client"
 
-import { createElement, useMemo, useSyncExternalStore, type ReactNode } from "react"
+import {
+  createElement,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react"
 import {
   Select,
   SelectContent,
@@ -16,6 +23,7 @@ import {
   type EditionSwitcher,
   type EditionText,
   type Manifest,
+  type RegisteredDimension,
 } from "@docs-sdk-dev/core/reader"
 import {
   contextDimensionChoices,
@@ -25,7 +33,8 @@ import {
   navigateToEdition,
   type DimensionSelectChoice,
 } from "@docs-sdk-dev/web/dimension"
-import { useBoundContext } from "./context.js"
+import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
+import { useBoundContext, useContextSurface } from "./context.js"
 import { DimensionSwitcher } from "./dimension-switcher.js"
 import { useContextValue } from "./runtime.js"
 
@@ -41,7 +50,63 @@ export { DimensionSwitcher } from "./dimension-switcher.js"
 type DimensionBehavior = ReturnType<typeof createDimensionBehavior>
 
 export function useDimensionBehavior(manifest: Manifest) {
-  return useMemo(() => createDimensionBehavior(manifest), [manifest])
+  const surface = useContextSurface()
+  const requested = useMemo(() => {
+    const aliases = new Set(surface?.contract.dimensionKeys)
+    return (_page: Manifest["documents"][number], axes: readonly RegisteredDimension[] = []) => {
+      const values = surface?.requested?.() ?? {}
+      const query = surface?.persistence ? new URLSearchParams(location.search) : undefined
+      const requested = Object.fromEntries(
+        axes.flatMap((axis) => {
+          const value = aliases.has(axis.name)
+            ? values[axis.name]
+            : axis.url !== false && query?.get(contextParameter(axis.name))
+          return typeof value === "string" && axis.values.includes(value)
+            ? [[axis.name, value]]
+            : []
+        }),
+      )
+      const locked = Object.fromEntries(
+        surface?.contract.keys.flatMap((key) =>
+          aliases.has(key.id) &&
+          surface.contract.locked?.includes(key.id) &&
+          typeof key.default === "string"
+            ? [[key.id, key.default]]
+            : [],
+        ) ?? [],
+      )
+      return { requested, locked }
+    }
+  }, [surface])
+  const fallback = useMemo(
+    () => createDimensionBehavior(manifest, { requested }),
+    [manifest, requested],
+  )
+  const [active, setActive] = useState<{
+    manifest: Manifest
+    surface: typeof surface
+    behavior: DimensionBehavior
+  }>()
+  useEffect(() => {
+    if (!surface?.persistence) return
+    const behavior = createDimensionBehavior(manifest, {
+      persistence: surface.persistence,
+      requested,
+      onSelect(page, dimension, value) {
+        const axis = behavior.runtime.registry
+          .definitions(page.identity)
+          .find((axis) => axis.name === dimension)
+        if (axis?.kind !== "preference" || axis.url === false) return
+        const url = new URL(location.href)
+        url.searchParams.set(contextParameter(dimension), value)
+        if (url.href !== location.href) history.replaceState(history.state, "", url)
+        queueMicrotask(() => surface.sync?.())
+      },
+    })
+    setActive({ manifest, surface, behavior })
+    return () => behavior.dispose()
+  }, [surface, manifest, requested])
+  return active?.manifest === manifest && active.surface === surface ? active.behavior : fallback
 }
 
 export function DimensionSelect({

@@ -56,6 +56,7 @@ export interface EditionsOptions {
   /** The project's edition policy. */
   declarations?: readonly DimensionDeclaration[]
   preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
+  persistence?: PersistenceRuntime
   editions?: EditionPolicy
 }
 
@@ -66,6 +67,7 @@ export { resolveDocumentContext } from "@docs-sdk-dev/reader"
 import {
   createDimensionRuntime,
   type DimensionDeclaration,
+  type PersistenceRuntime,
   resolveDocumentContext,
 } from "@docs-sdk-dev/reader"
 
@@ -79,12 +81,15 @@ export function createEditions<Document extends NavigableDocument>(
     const index = dimensionOrder.indexOf(key)
     return index === -1 ? dimensionOrder.length : index
   }
-  const runtime = createDimensionRuntime({
-    documents,
-    dimensionDeclarations: options.declarations,
-    preferences: options.preferences,
-    dimensionPolicy: { ...policy, axes: policy.axes ?? {}, order: dimensionOrder },
-  })
+  const runtime = createDimensionRuntime(
+    {
+      documents,
+      dimensionDeclarations: options.declarations,
+      preferences: options.preferences,
+      dimensionPolicy: { ...policy, axes: policy.axes ?? {}, order: dimensionOrder },
+    },
+    { persistence: options.persistence },
+  )
   const versionsOf = new Map<string, Set<string>>()
   for (const document of documents) {
     if (document.identity.dimensions.version !== undefined) {

@@ -1,8 +1,18 @@
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
-import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
+import type { Document as CompiledDocument, Identity, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
-import type { Navigation, OutlineItem } from "@docs-sdk-dev/core/reader"
+import {
+  createDimensionInspector,
+  type Manifest,
+  type Navigation,
+  type OutlineItem,
+} from "@docs-sdk-dev/core/reader"
+import {
+  contextDimensionBindings,
+  createContextSnapshot,
+  createRequestContextSnapshot,
+} from "@docs-sdk-dev/web/context-bridge"
 import { ScrollSpy } from "./outline-binding.js"
 import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigation"
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
@@ -25,7 +35,7 @@ import {
   type DocsLink,
 } from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
-import { ContextSurface } from "./context.js"
+import { ContextSurface, type ContextSurfaceProps } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
 import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
@@ -52,14 +62,95 @@ export interface PresentedPage {
   navigation: Navigation
   outline: readonly OutlineItem[]
   context?: PublishedContext
+  contextSnapshot?: ContextSurfaceProps["snapshot"]
+  contextBindings?: ContextSurfaceProps["bindings"]
+  contextUrlKeys?: ContextSurfaceProps["urlKeys"]
+  persistence?: Pick<
+    NonNullable<ContextSurfaceProps["persistence"]>,
+    "projectId" | "namespace" | "account" | "legacyBasePath" | "migrateLegacyContext"
+  >
   resourceBase?: string
   metadata?: ResolvedMetadata
   private?: true
   native?: NativePageModule
 }
 
+type ContextRequestPreferences = Pick<
+  Parameters<typeof createRequestContextSnapshot>[1],
+  "namespace" | "account" | "adapters" | "migrations"
+>
+
+export function createPageContextPresenter(manifest: Manifest, base = manifest.basePath ?? "") {
+  let registry: ReturnType<typeof createDimensionInspector>["registry"] | undefined
+  return async (
+    identity: Identity,
+    contract: PublishedContext | undefined,
+    {
+      request,
+      preferences,
+      restricted,
+    }: { request?: Request; preferences?: ContextRequestPreferences; restricted?: boolean } = {},
+  ) => {
+    if (!contract) return
+    registry ??= createDimensionInspector(manifest).registry
+    const axes = registry.definitions(identity)
+    const bindings = contextDimensionBindings(contract, axes)
+    const urlKeys = axes
+      .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
+      .map(({ name }) => name)
+    const projectId =
+      !restricted || preferences?.account !== undefined ? manifest.persistenceId : undefined
+    const adapterIds = new Set(["cookie", ...(preferences?.adapters?.map(({ id }) => id) ?? [])])
+    const personalized =
+      !!projectId &&
+      contract.keys.some((key) => {
+        const policy = bindings[key.id]?.policy ?? key.persistence
+        return (
+          policy !== undefined &&
+          !contract.locked?.includes(key.id) &&
+          adapterIds.has(typeof policy === "string" ? policy : policy.adapter)
+        )
+      })
+    const inputs = {
+      identity: { scope: identity.scope, document: identity },
+      edition: identity.dimensions,
+      bindings,
+      urlKeys,
+      url: request && new URL(request.url),
+    }
+    const snapshot =
+      request &&
+      (personalized && projectId
+        ? await createRequestContextSnapshot(contract, {
+            ...inputs,
+            ...preferences,
+            projectId,
+            signal: request.signal,
+            cookie: request.headers.get("cookie") ?? undefined,
+          })
+        : await createContextSnapshot(contract, inputs))
+    return {
+      context: contract,
+      contextSnapshot: snapshot,
+      contextBindings: bindings,
+      contextUrlKeys: urlKeys,
+      personalized: !!request && personalized,
+      persistence: projectId
+        ? {
+            projectId,
+            namespace: preferences?.namespace,
+            account: preferences?.account,
+            legacyBasePath: base.replace(/\/$/, "") + "/",
+            migrateLegacyContext: manifest.migrateLegacyContext === true,
+          }
+        : undefined,
+    }
+  }
+}
+
 export interface NativePageProps {
   document: NativePageDocument
+  context?: NonNullable<ContextSurfaceProps["snapshot"]>["values"]
   children?: ReactNode
 }
 
@@ -179,6 +270,7 @@ function documentShell({
         createElement(native.default, {
           key: document.key,
           document: nativePageDocument(document),
+          context: page.contextSnapshot?.values,
           children: document.nativeView?.semantic ? semantic() : undefined,
         })
     : semantic
@@ -319,6 +411,11 @@ export function DocsPage({
         key: page.document.key,
         contract: page.context,
         edition: page.document.identity.dimensions,
+        identity: page.document.identity,
+        snapshot: page.contextSnapshot,
+        bindings: page.contextBindings,
+        urlKeys: page.contextUrlKeys,
+        persistence: page.persistence,
         children: layout,
       })
     : layout
