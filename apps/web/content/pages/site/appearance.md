@@ -41,7 +41,7 @@ import "@docs-sdk-dev/solid/page-actions.css"
 export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
 ```
 
-Each page then shows **Copy page**, **Open in ChatGPT** and **Open in Claude** under its title. Set `placement: "outline"` to put them alongside the existing actions below the table of contents in the default Site theme’s desktop sidebar. Copy page copies the published Markdown and needs JavaScript, so it stays hidden without it. The assistant links ask the assistant to read that Markdown from `url`, the same address as `site.url`. Without `url`, pages offer Copy page only. Choose actions and their order with `targets`, such as `["copy", "claude"]`. Rename actions per language with `labels`, and change the assistant's opening request with `prompt`. Pages with access rules show no actions, so their address never reaches an assistant. Page actions keep soft navigation. React and Next hosts can build the same actions with `pageActions` and `copyPageMarkdown` from `@docs-sdk-dev/web/page-actions`.
+Each page then shows **Copy page**, **Open in ChatGPT** and **Open in Claude** under its title. Set `placement: "outline"` to put them alongside the existing actions below the table of contents in the default Site theme’s desktop sidebar. Copy page copies the published Markdown and needs JavaScript, so it stays hidden without it. The assistant links ask the assistant to read that Markdown from `url`, the same address as `site.url`. Without `url`, pages offer Copy page only. Choose actions and their order with `targets`, such as `["copy", "claude"]`. Rename actions per language with `labels`, and change the assistant's opening request with `prompt`. Pages with access rules show no actions, so their address never reaches an assistant. Page actions keep soft navigation. React and Next hosts use [the React plugin](#use-the-plugins-in-react-and-next).
 
 ## Add a banner
 
@@ -205,6 +205,36 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 Import `@docs-sdk-dev/react/twoslash.css` in the root layout to style the types and the tooltip.
 
 See the [Twoslash plugin API](/reference/api/solid-twoslash/) for every option.
+
+## Use the plugins in React and Next
+
+React and Next hosts import the banner, page actions, image zoom and Ask AI plugins from `@docs-sdk-dev/react`. They take the same options as the Solid plugins, render the same markup and share their stylesheets. Compose them with `composeThemes`, pass the theme to `DocsPage`, and import each plugin's stylesheet in the root layout:
+
+```tsx title="lib/docs-page.tsx"
+import { composeThemes, defineTheme } from "@docs-sdk-dev/react/server"
+import { askAiTheme } from "@docs-sdk-dev/react/ask-ai"
+import { bannerTheme } from "@docs-sdk-dev/react/banner"
+import { imageZoomTheme } from "@docs-sdk-dev/react/image-zoom"
+import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
+
+export const theme = defineTheme({
+  extends: composeThemes(
+    bannerTheme({ id: "v2-launch", message: "Version 2 is out." }),
+    pageActionsTheme({ url: "https://docs.example.org" }),
+    imageZoomTheme(),
+    askAiTheme({ endpoint: "/api/ask" }),
+  ),
+})
+```
+
+```tsx title="app/layout.tsx"
+import "@docs-sdk-dev/react/banner.css"
+import "@docs-sdk-dev/react/page-actions.css"
+import "@docs-sdk-dev/react/image-zoom.css"
+import "@docs-sdk-dev/react/ask-ai.css"
+```
+
+Copy page reads the Markdown the host serves at `/api/markdown/<route>`, which the Next starter's route handler provides. Set `markdown` to a function from route to URL when the host serves it elsewhere. React page actions always sit under the title, so they take no `placement`. When Next serves the site under a `basePath`, set `base` on `askAiTheme` so answer links keep it. Serve the endpoint from a route handler with `createAskHandler`. Verified example badges are available on the Site only.
 
 ## Combine plugins
 

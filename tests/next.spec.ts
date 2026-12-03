@@ -103,7 +103,8 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
-  expect(staticHtml).not.toContain("data-docs-anchor-contract=")
+  // The site theme's image renderer opts pages into the build's anchor check.
+  expect(staticHtml).toContain("data-docs-anchor-contract=")
   const scripts = [...staticHtml.matchAll(/<script[^>]+src="\/_next\/(static\/[^"?]+\.js)"/g)].map(
     (match) => match[1]!,
   )
@@ -696,4 +697,51 @@ test("Next renders Twoslash types prepared with its publication for pointer and 
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     'interface Release {\n  version: string\n}\nconst latest: Release = { version: "1.0.0" }\nconst label = `v${latest.version}`',
   )
+})
+
+test("React theme plugins add a banner, page actions, image zoom and Ask AI to Next pages", async ({
+  page,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin })
+  await page.goto(origin + "/guide/types")
+
+  // Page actions copy the published Markdown.
+  const actions = page.locator("[data-docs-page-actions]")
+  await actions.getByRole("button", { name: "Copy page" }).click()
+  await expect(actions.getByRole("button", { name: "Copied" })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("# Types in code")
+
+  // Image zoom opens the image in a dialog and returns focus when it closes.
+  const zoom = page.getByRole("button", {
+    name: "Enlarge image: The release flow from writing to reading",
+  })
+  await zoom.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "The release flow from writing to reading" })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(zoom).toBeFocused()
+
+  // Ask AI sends the question with the page's edition and links the matching sections.
+  await page.getByRole("button", { name: "Ask AI" }).click()
+  const ask = page.getByRole("dialog", { name: "Ask the documentation" })
+  const request = page.waitForRequest((request) => request.url().endsWith("/api/ask"))
+  await ask.getByRole("textbox").fill("types in code")
+  await ask.getByRole("button", { name: "Ask", exact: true }).click()
+  expect((await request).postDataJSON()).toMatchObject({ question: "types in code" })
+  await expect(ask).toContainText("These sections match")
+  await expect(ask.getByRole("link", { name: /Types in code/ }).first()).toHaveAttribute(
+    "href",
+    /\/guide\/types\//,
+  )
+  await page.keyboard.press("Escape")
+
+  // A dismissed banner stays hidden on the next page, without a flash.
+  const banner = page.getByRole("region", { name: "Announcement" })
+  await expect(banner).toContainText("This example runs every opt-in plugin.")
+  await banner.getByRole("button", { name: "Dismiss announcement" }).click()
+  await expect(banner).toBeHidden()
+  await page.goto(origin + "/guide/start")
+  await expect(page.locator("[data-docs-banner]")).toBeHidden()
 })

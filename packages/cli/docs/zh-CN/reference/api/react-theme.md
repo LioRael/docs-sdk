@@ -30,6 +30,10 @@ export declare function DocsLayout({ theme, surface, regions, ...props }: Omit<D
 
 ### appearanceScript
 
+### composeThemes
+
+按顺序组合主题插件，合并渲染器，由后续插件包裹较早插件的区域。
+
 ### defineRenderers
 
 ### defineTheme

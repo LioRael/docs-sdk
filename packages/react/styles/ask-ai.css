@@ -1,0 +1,2 @@
+/* The Ask AI button and dialog from askAiTheme. Import this stylesheet where the app imports its Docs SDK styles. */
+@import "@docs-sdk-dev/web/ask-ai.css";

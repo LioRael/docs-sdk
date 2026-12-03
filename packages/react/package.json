@@ -77,6 +77,22 @@
       "types": "./dist/content.d.ts",
       "default": "./dist/content.js"
     },
+    "./page-actions": {
+      "types": "./dist/page-actions.d.ts",
+      "default": "./dist/page-actions.js"
+    },
+    "./banner": {
+      "types": "./dist/banner.d.ts",
+      "default": "./dist/banner.js"
+    },
+    "./image-zoom": {
+      "types": "./dist/image-zoom.d.ts",
+      "default": "./dist/image-zoom.js"
+    },
+    "./ask-ai": {
+      "types": "./dist/ask-ai.d.ts",
+      "default": "./dist/ask-ai.js"
+    },
     "./theme": {
       "types": "./dist/theme.d.ts",
       "default": "./dist/theme.js"
@@ -95,7 +111,26 @@
     },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
     "./styles.css": "./styles/site.css",
-    "./twoslash.css": "./styles/twoslash.css"
+    "./twoslash.css": {
+      "types": "./styles/twoslash.css.d.ts",
+      "default": "./styles/twoslash.css"
+    },
+    "./page-actions.css": {
+      "types": "./styles/page-actions.css.d.ts",
+      "default": "./styles/page-actions.css"
+    },
+    "./image-zoom.css": {
+      "types": "./styles/image-zoom.css.d.ts",
+      "default": "./styles/image-zoom.css"
+    },
+    "./banner.css": {
+      "types": "./styles/banner.css.d.ts",
+      "default": "./styles/banner.css"
+    },
+    "./ask-ai.css": {
+      "types": "./styles/ask-ai.css.d.ts",
+      "default": "./styles/ask-ai.css"
+    }
   },
   "dependencies": {
     "@docs-sdk-dev/web": "0.3.0",

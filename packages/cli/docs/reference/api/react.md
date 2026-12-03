@@ -121,6 +121,10 @@ The URL, headers and body to send. Empty optional values are left out; an invali
 
 Classify a resolved link for rendering. URL acceptance and sanitization belong to the projection.
 
+### composeThemes
+
+Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions.
+
 ### createApiRequestBehavior
 
 ### createCompiledPublication

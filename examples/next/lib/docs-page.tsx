@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { ReferencePreview, SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
 import { Heading } from "@docs-sdk-dev/react/content"
 import {
+  composeThemes,
   defineTheme,
   DocsPage,
   type IslandPreviews,
@@ -13,9 +14,28 @@ import { DocsMetadata } from "@docs-sdk-dev/next/server"
 import { PreviewBindings } from "./preview"
 import { BadgePlayground, RuntimePlayground } from "./native-preview"
 import { vuePreview } from "../site/vue-preview"
+import { askAiTheme } from "@docs-sdk-dev/react/ask-ai"
+import { bannerTheme } from "@docs-sdk-dev/react/banner"
+import { imageZoomTheme } from "@docs-sdk-dev/react/image-zoom"
+import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
 export { docs } from "./docs"
 
+// The opt-in plugins the Site offers, with the same markup and styles.
+const siteTheme = defineTheme({
+  extends: composeThemes(
+    bannerTheme({
+      id: "example-v1",
+      message: "This example runs every opt-in plugin.",
+      link: { href: "/guide/types/", text: "See types in code" },
+    }),
+    pageActionsTheme(),
+    imageZoomTheme(),
+    askAiTheme({ endpoint: "/api/ask" }),
+  ),
+})
+
 const referenceTheme = defineTheme({
+  extends: siteTheme,
   renderers: {
     heading: {
       variants: {
@@ -59,7 +79,7 @@ export function renderDocsPage(page: PresentedPage | null) {
       <DocsPage
         page={page}
         islandPreviews={islandPreviews}
-        theme={reference ? referenceTheme : undefined}
+        theme={reference ? referenceTheme : siteTheme}
         search={
           <>
             <SearchDialog endpoint="/api/search" />

@@ -36,7 +36,7 @@ import "@docs-sdk-dev/solid/page-actions.css"
 export default defineTheme({ extends: pageActionsTheme({ url: "https://docs.example.org" }) })
 ```
 
-页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。在默认 Site 主题中，设置 `placement: "outline"` 可将它们放到桌面端页内目录下方，与已有操作一起显示。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主可以用 `@docs-sdk-dev/web/page-actions` 中的 `pageActions` 和 `copyPageMarkdown` 构建相同的操作。
+页面标题下会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。在默认 Site 主题中，设置 `placement: "outline"` 可将它们放到桌面端页内目录下方，与已有操作一起显示。复制功能会复制已发布的 Markdown，只有在启用 JavaScript 时才显示。助手链接会请对应的助手从 `url` 读取 Markdown，这个地址与 `site.url` 相同。省略 `url` 时只提供复制操作。通过 `targets` 选择操作并排序，例如 `["copy", "claude"]`。用 `labels` 配置各语言的操作名称，用 `prompt` 改写发给助手的开场请求。带有访问规则的页面会隐藏这些操作，避免把地址发给助手。页面操作可以保留软导航。React 和 Next 宿主使用 [React 插件](#use-the-plugins-in-react-and-next)。
 
 ## 添加公告横幅
 
@@ -200,6 +200,36 @@ await buildNext(process.argv.slice(2), ".next", output, options)
 在根布局中导入 `@docs-sdk-dev/react/twoslash.css`，为类型和提示框添加样式。
 
 所有选项见 [Twoslash 插件 API](../../reference/api/solid-twoslash.md)。
+
+## 在 React 和 Next 中使用插件
+
+React 和 Next 宿主从 `@docs-sdk-dev/react` 导入公告横幅、页面操作、图片放大和 Ask AI 插件。它们的选项与 Solid 插件相同，渲染相同的标记，并共用样式表。用 `composeThemes` 组合插件，把主题传给 `DocsPage`，再在根布局中导入各插件的样式表：
+
+```tsx title="lib/docs-page.tsx"
+import { composeThemes, defineTheme } from "@docs-sdk-dev/react/server"
+import { askAiTheme } from "@docs-sdk-dev/react/ask-ai"
+import { bannerTheme } from "@docs-sdk-dev/react/banner"
+import { imageZoomTheme } from "@docs-sdk-dev/react/image-zoom"
+import { pageActionsTheme } from "@docs-sdk-dev/react/page-actions"
+
+export const theme = defineTheme({
+  extends: composeThemes(
+    bannerTheme({ id: "v2-launch", message: "第 2 版已发布。" }),
+    pageActionsTheme({ url: "https://docs.example.org" }),
+    imageZoomTheme(),
+    askAiTheme({ endpoint: "/api/ask" }),
+  ),
+})
+```
+
+```tsx title="app/layout.tsx"
+import "@docs-sdk-dev/react/banner.css"
+import "@docs-sdk-dev/react/page-actions.css"
+import "@docs-sdk-dev/react/image-zoom.css"
+import "@docs-sdk-dev/react/ask-ai.css"
+```
+
+复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。React 页面操作始终位于标题下方，因此没有 `placement` 选项。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。已验证示例的徽标仅在 Site 中提供。
 
 ## 组合插件
 
