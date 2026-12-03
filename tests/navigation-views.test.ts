@@ -170,7 +170,10 @@ test("product chrome derives its links and sidebar from the localized placement 
     ["Start", "Reader"],
   )
   assert.equal(active.state.previous?.route, sdk.route)
-  assert.equal(active.breadcrumbs[0]?.route, sdk.route)
+  assert.equal(
+    active.products.find((product) => product.id === active.product.id)?.route,
+    sdk.route,
+  )
   const fallback = productNavigation(view, "unknown-document")!
   assert.equal(fallback.product.title, "Docs Site")
   assert.deepEqual(

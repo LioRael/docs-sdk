@@ -37,7 +37,7 @@ export function mountRoutes(options: {
         return
       if (
         anchor.closest(
-          '[data-slot="editions"], [data-docs-switcher], [data-docs-nav="language"], [data-docs-resume-product]',
+          '[data-slot="editions"], [data-docs-switcher], [data-docs-language-menu], [data-docs-resume-product], [data-docs-mobile-resume-product]',
         )
       )
         return

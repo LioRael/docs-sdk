@@ -244,7 +244,7 @@ function defaultHtmlPage(
     localeAxis?.kind !== "preference" && localeAxis?.presentation?.regions.includes("header")
       ? (localeAxis.values ?? site.editions?.locales ?? [])
       : []
-  const languageControl = () => {
+  const languageControl = (mobile = false) => {
     const entry = documents[0]
     const current = identity.dimensions.locale ?? localeAxis?.default ?? lang
     const routeIn = (page: Document, value: string) => {
@@ -262,8 +262,13 @@ function defaultHtmlPage(
     })
     return (
       choices.length > 1 && (
-        <div class="docs-header-menu docs-language-picker" data-docs-nav="language">
-          <details data-docs-header-menu data-docs-reading-choice="locale">
+        <div
+          class="docs-header-menu docs-language-picker"
+          data-docs-nav={mobile ? undefined : "language"}
+          data-docs-language-menu
+        >
+          {mobile && <p class="docs-mobile-menu-label">{labels.editionLocale}</p>}
+          <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice="locale">
             <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
               {editionLabels.value("locale", current)}
             </summary>
@@ -498,6 +503,7 @@ function defaultHtmlPage(
         class={mobile ? "docs-mobile-sections" : "docs-product-sections"}
         {...(mobile ? {} : docsChrome.primaryNavigation)}
       >
+        {mobile && <p class="docs-mobile-menu-label">{labels.menu}</p>}
         {products.sections.map((section) => (
           <a
             href={section.route}
@@ -508,9 +514,18 @@ function defaultHtmlPage(
         ))}
       </nav>
     )
+  const mobileSwitchers = () =>
+    uiSdk &&
+    (products || headerLanguages.length > 1) && (
+      <div class="docs-mobile-switchers">
+        {productBrand(true)}
+        {languageControl(true)}
+      </div>
+    )
   const groups = (desktop: boolean) =>
     products ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+        {!desktop && mobileSwitchers()}
         {!desktop && productSections(true)}
         {products.state.nodes.map((node) => (
           <div class="nav-group" data-docs-nav-key={node.id}>
@@ -524,10 +539,12 @@ function defaultHtmlPage(
       </div>
     ) : sidebarView ? (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+        {!desktop && mobileSwitchers()}
         <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
       </div>
     ) : (
       <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
+        {!desktop && mobileSwitchers()}
         {scopedUiSidebar && !desktop && navigation.sections.length > 1 && (
           <div class="nav-group">
             <p>{labels.primaryNavigation}</p>
@@ -709,8 +726,8 @@ function defaultHtmlPage(
         </details>
       </div>
     )
-  const breadcrumbs = products
-    ? products.breadcrumbs
+  const breadcrumbs = uiSdk
+    ? []
     : sidebarView
       ? sidebarView.breadcrumbs
           .slice(0, -1)
@@ -775,10 +792,18 @@ function defaultHtmlPage(
     Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
       ? quickstartActions[0].href
       : undefined
-  const productBrand = () =>
+  const productBrand = (mobile = false) =>
     products && (
-      <div class="docs-header-menu docs-product-brand" data-docs-nav="product">
-        {products.prefix && (
+      <div
+        class="docs-header-menu docs-product-brand"
+        data-docs-nav={mobile ? undefined : "product"}
+      >
+        {mobile && (
+          <p class="docs-mobile-menu-label">
+            {fill(labels.productNavigation, { name: "" }).trim()}
+          </p>
+        )}
+        {!mobile && products.prefix && (
           <a
             class={docsChrome.brand.className}
             href={docsChrome.brand.href}
@@ -788,7 +813,7 @@ function defaultHtmlPage(
           </a>
         )}
         <details
-          data-docs-header-menu
+          data-docs-header-menu={mobile ? "drawer" : ""}
           data-docs-products-fallback
           data-docs-reading-choice="product"
         >
@@ -796,7 +821,7 @@ function defaultHtmlPage(
             class="docs-header-menu-trigger"
             aria-label={fill(labels.productNavigation, { name: products.product.title })}
           >
-            {products.prefix
+            {!mobile && products.prefix
               ? products.product.title.slice(products.prefix.length + 1)
               : products.product.title}
           </summary>
@@ -820,7 +845,16 @@ function defaultHtmlPage(
   const headerContents = () => (
     <>
       {products ? (
-        productBrand()
+        <>
+          {productBrand()}
+          <a
+            class={docsChrome.brand.className + " docs-mobile-brand"}
+            href={docsChrome.brand.href}
+            data-docs-mobile-resume-product
+          >
+            {site.title}
+          </a>
+        </>
       ) : (
         <a class={docsChrome.brand.className} href={docsChrome.brand.href}>
           {site.title}
@@ -1167,7 +1201,7 @@ function defaultHtmlPage(
           </header>
         ) : (
           <Heading>
-            {(fumadocs || sidebarView || products) && breadcrumbs.length > 0 && (
+            {breadcrumbs.length > 0 && (
               <Breadcrumb.Root class="scope-path" aria-label={labels.breadcrumb}>
                 <Breadcrumb.List>
                   {breadcrumbs.map((node, index) => (
@@ -1197,9 +1231,7 @@ function defaultHtmlPage(
                 </Breadcrumb.List>
               </Breadcrumb.Root>
             )}
-            {!fumadocs && scope && (!uiSdk || editions.dimensions.length > 0) && (
-              <p class="scope">{scope}</p>
-            )}
+            {!uiSdk && !fumadocs && scope && <p class="scope">{scope}</p>}
             {uiSdk ? (
               <div class={docsChrome.articleTitle.className}>
                 <h1>{document.title}</h1>

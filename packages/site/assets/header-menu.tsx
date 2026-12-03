@@ -32,25 +32,37 @@ export function mountHeaderMenus(signal: AbortSignal) {
       description: link.querySelector("small")?.textContent,
       text: link.textContent.trim(),
     }))
-    if (dimension === "product") {
-      const brand = fallback.parentElement?.querySelector<HTMLAnchorElement>(
-        "[data-docs-resume-product]",
+    const inDrawer = fallback.dataset.docsHeaderMenu === "drawer"
+    const context = scoped
+    if (dimension === "product" && !inDrawer && context) {
+      const header = fallback.closest("header")
+      const brands = Array.from(
+        header?.querySelectorAll<HTMLAnchorElement>(
+          "[data-docs-resume-product], [data-docs-mobile-resume-product]",
+        ) ?? [],
+        (link) => [link, link.getAttribute("href")!] as const,
       )
-      const initial = brand?.getAttribute("href")
-      const context = scoped
-      if (brand && initial && context) {
+      if (brands.length) {
         const update = () => {
           const preferred = context.current()?.state.persisted
           const product = options.find(({ value }) => value === preferred?.product)
-          const href = product && product !== options[0] ? product.href : initial
-          brand.setAttribute(
-            "href",
-            preferred?.locale ? context.localize(href, preferred.locale) : href,
-          )
+          for (const [brand, initial] of brands) {
+            const href = product && product !== options[0] ? product.href : initial
+            brand.setAttribute(
+              "href",
+              preferred?.locale ? context.localize(href, preferred.locale) : href,
+            )
+          }
         }
         update()
         watchPackageManager(update, signal)
-        signal.addEventListener("abort", () => brand.setAttribute("href", initial), { once: true })
+        signal.addEventListener(
+          "abort",
+          () => {
+            for (const [brand, initial] of brands) brand.setAttribute("href", initial)
+          },
+          { once: true },
+        )
       }
     }
     const focused = fallback.contains(document.activeElement)
@@ -58,7 +70,11 @@ export function mountHeaderMenus(signal: AbortSignal) {
     fallback.after(container)
     const dispose = render(
       () => (
-        <NavigationMenu aria-label={label} defaultValue={fallback.open ? "links" : null}>
+        <NavigationMenu
+          aria-label={label}
+          defaultValue={fallback.open ? "links" : null}
+          openOnHover={!inDrawer}
+        >
           <NavigationMenuList class="docs-header-menu-list">
             <NavigationMenuItem value="links">
               <NavigationMenuTrigger class="docs-header-menu-trigger" aria-label={label}>
@@ -66,7 +82,7 @@ export function mountHeaderMenus(signal: AbortSignal) {
               </NavigationMenuTrigger>
               <NavigationMenuContent
                 align="start"
-                alignOffset={-12}
+                alignOffset={inDrawer ? 0 : -12}
                 sideOffset={6}
                 class="docs-header-menu-panel"
               >

@@ -71,6 +71,7 @@ test("the mobile product navigation opens the correct section and retires histor
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("http://localhost/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
   await page.getByRole("button", { name: "Docs Site product" }).click()
   const products = page.getByRole("navigation", { name: "Docs Site product" }).getByRole("link")
   await expect(products.locator("strong")).toHaveText(["Docs Site", "Docs Framework", "Docs SDK"])
