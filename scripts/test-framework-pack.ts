@@ -216,9 +216,10 @@ async function exerciseBrowser(origin: string, route: string, base = "") {
     await nested.click()
     await expect(page).toHaveURL(/#stable-nested-anchor$/)
     await expect(page.locator("#stable-nested-anchor")).toBeVisible()
-    const download = await page.request.get(
-      origin + base + "/resource-assets/framework-parity/report.txt",
-    )
+    const report = page.getByRole("link", { name: "Download the fixture report", exact: true })
+    const href = await report.evaluate((link) => (link as HTMLAnchorElement).href)
+    assert.equal(new URL(href).pathname, base + "/resource-assets/framework-parity/report.txt")
+    const download = await page.request.get(href)
     assert.equal(download.status(), 200)
     assert.equal(await download.text(), "The same published asset for each host.\n")
   } finally {
@@ -602,17 +603,18 @@ try {
       `,
       )
       const pageFile = join(project, framework === "react" ? "page.mjs" : "lib/docs-page.js")
+      const pageSource = await readFile(pageFile, "utf8")
+      const customizedPage =
+        framework === "react"
+          ? pageSource.replace(/\bpage,\s+(?=siteTitle:)/, "page, theme, ")
+          : pageSource.replace(/(<DocsPage\s+page=\{page\})/, "$1 theme={theme}")
+      assert.notEqual(customizedPage, pageSource, "The starter applies the packed theme")
       await writeFile(
         pageFile,
         'import { theme } from "' +
           (framework === "react" ? "." : "..") +
           '/theme.mjs"\n' +
-          (await readFile(pageFile, "utf8")).replace(
-            framework === "react" ? "page, siteTitle:" : "<DocsPage page={page}",
-            framework === "react"
-              ? "page, theme, siteTitle:"
-              : "<DocsPage page={page} theme={theme}",
-          ),
+          customizedPage,
       )
       const htmlFile = join(project, framework === "react" ? "server.mjs" : "app/layout.js")
       await writeFile(
@@ -640,7 +642,7 @@ dimensionDefinitions:
 
 ## Install the reader
 
-[Download the fixture report](/resource-assets/framework-parity/report.txt).
+[Download the fixture report](${framework === "solid" ? "" : mounted}/resource-assets/framework-parity/report.txt).
 
 <FieldNote label="Installed field notes">
 
@@ -781,7 +783,9 @@ openGraph:
       assert.match(html, /id="stable-nested-anchor"/)
       assert.match(html, /This text is rendered by the packed third-party extension/)
       assert.match(html, /data-packed-theme="field"/)
-      assert.match(html, /href="(?:\/manual)?\/resource-assets\/framework-parity\/report.txt"/)
+      const reportPath =
+        (framework === "solid" ? "" : mounted) + "/resource-assets/framework-parity/report.txt"
+      assert.ok(html.includes(`href="${reportPath}"`))
       assert.match(
         html,
         /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/,
