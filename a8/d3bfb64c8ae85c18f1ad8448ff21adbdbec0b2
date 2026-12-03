@@ -1,0 +1,22 @@
+scripts/test-framework-pack.ts
+  s_4fd0a46bf14a7f::t_6432d1f62bb5e9 645,786-787
+  s_4fd0a46bf14a7f::t_1d22d3938ed7c9 219-222
+  s_4fd0a46bf14a7f::t_7c271c69323274 606-611,617
+  s_4fd0a46bf14a7f::t_b89c4a277cdcf6 788
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8d3bfb64c8ae85c18f1ad8448ff21adbdbec0b2",
+  "prompts": {},
+  "sessions": {
+    "s_4fd0a46bf14a7f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239e3-b9b9-7820-9a5b-290207bde328",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
