@@ -157,6 +157,7 @@ test("structured outline anchors keep exact order and excerpts across mounted pr
       content.heading("Nested heading", 6),
     ]), { renderPlan: true }), provenance: [] },
   ]
+  assert.equal(section.artifacts[1]?.renderPlan?.find(node => node.kind === "codeBlock")?.anchor, "verified")
   const project = (text: string) => text.replaceAll("(/manual/", "(/base/manual/")
   const manifest = createManifest([document], "rev", project)
   const reader = createReader(manifest, async () => project(sectionMarkdown(section)))

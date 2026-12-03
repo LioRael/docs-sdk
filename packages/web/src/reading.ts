@@ -65,7 +65,7 @@ export function observeReadingProgress(article: HTMLElement, notify: (percent: n
       : Math.round(Math.max(0, Math.min(1, (top - box.top) / (box.height - height))) * 100)
     if (percent !== last) { last = percent; notify(percent) }
   }
-  function schedule() { frame ??= win!.requestAnimationFrame(update) }
+  function schedule() { if (!signal.aborted) frame ??= win!.requestAnimationFrame(update) }
   target.addEventListener("scroll", schedule, { passive: true, signal })
   win.addEventListener("resize", schedule, { signal })
   const observer = win.ResizeObserver && new win.ResizeObserver(schedule)

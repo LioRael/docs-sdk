@@ -126,8 +126,14 @@ const html = unified()
   }, code(state, node) {
     const block = defaultHandlers.code(state, node)
     const title = codeTitle(node.meta)
-    return title ? { type: "element", tagName: "figure", properties: {}, children: [
-      { type: "element", tagName: "figcaption", properties: {}, children: [{ type: "text", value: title }] }, block] } : block
+    const root = title ? { type: "element" as const, tagName: "figure", properties: {}, children: [
+      { type: "element" as const, tagName: "figcaption", properties: {}, children: [{ type: "text" as const, value: title }] }, block] } : block
+    const code = block.children[0]
+    if (code?.type === "element" && typeof code.properties.dataDocsOutlineIndex === "number") {
+      Object.assign(root.properties, { dataDocsOutlineIndex: code.properties.dataDocsOutlineIndex })
+      delete code.properties.dataDocsOutlineIndex
+    }
+    return root
   }, ...componentHtml } })
   .use(rehypeSanitize, { ...defaultSchema, tagNames: [...defaultSchema.tagNames ?? [], "figure", "figcaption", "details", "summary", "time", "audio", "video"],
     attributes: {

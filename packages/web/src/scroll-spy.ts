@@ -156,6 +156,7 @@ export function mountDocumentOutline(surface: HTMLElement, options: DocumentOutl
     signal.removeEventListener("abort", destroy)
     if (listeners.size) return
     bindings!.delete(scrollRoot)
+    if (!bindings!.size) outlineBindings.delete(surface)
     owner.abort()
   }
   signal.addEventListener("abort", destroy, { once: true })
