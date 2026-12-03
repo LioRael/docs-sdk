@@ -95,9 +95,11 @@ export async function evalContentDx() {
     assert.match(await file(join(output, deployment.markdown)), /Copy the built site to your host/)
 
     const addon = resolve("tests/fixtures/content-dx-package")
-    const [tarball] = JSON.parse(
-      command("npm", ["pack", "--json", "--pack-destination", workspace], addon),
-    )
+    const tarball = command(
+      "npm",
+      ["pack", "--silent", "--pack-destination", workspace],
+      addon,
+    ).trim()
     const enable = await measure(
       root,
       "Enable a packaged extension",
@@ -106,13 +108,7 @@ export async function evalContentDx() {
         await step("Install the extension package", () => {
           command(
             "npm",
-            [
-              "install",
-              "--offline",
-              "--ignore-scripts",
-              "--no-audit",
-              join(workspace, tarball.filename),
-            ],
+            ["install", "--offline", "--ignore-scripts", "--no-audit", join(workspace, tarball)],
             root,
           )
         })
