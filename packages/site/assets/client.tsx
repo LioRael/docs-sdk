@@ -210,16 +210,19 @@ async function start() {
     navigation.mount()
   }
   const navigate = mountRoutes({
-    beforeChange() {
+    beforeChange(refresh) {
       lifecycle?.abort()
+      // A `docs dev` update keeps the menus and search the reader has open.
+      if (refresh) return
       navigation?.closeNavigation()
       search?.close()
     },
-    afterChange(searchChanged) {
+    afterChange(searchChanged, refresh) {
+      if (refresh) search?.reset()
       if (searchChanged) search?.update()
       navigation?.enhanceFolders()
       navigation?.revealCurrent()
-      void mountPage().catch(report)
+      return mountPage().catch(report)
     },
   })
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)

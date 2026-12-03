@@ -14,10 +14,12 @@ not exist. Every operation can also be run as `docs op <id> '<input-json>'`.
 
 ### DevServer
 
-`docs dev`: build, serve the site, rebuild when a project file changes, and reload open pages. Each rebuild is the
+`docs dev`: build, serve the site, rebuild when a project file changes, and update open pages. Each rebuild is the
 same build `docs build` runs, so what you see is what you publish; content edits reuse the cached Web build, so
-they only recompile and rewrite. A failed rebuild keeps the last good site up and shows the error on every open
-page, with its file and line, until a rebuild succeeds.
+they only recompile and rewrite. After a build, an open page whose HTML did not change stays as it is; one that
+did is replaced in place by the Site's soft navigation, keeping scroll, focus and open disclosures, and reloads
+when it cannot be. A failed rebuild keeps the last good site up and shows the error on every open page, with its
+file and line, until a rebuild succeeds.
 
 ### Host
 

@@ -8,19 +8,135 @@ const externalControls = (page: Document) =>
   Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
 const metadata =
   'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources]'
+const stylesheets = 'link[rel="stylesheet"]:not([data-docs-native-style])'
+const buildMeta = 'meta[name="docs-build"]'
+const accordionHosts = "[data-docs-accordions]"
+const clientScript = (page: Document) =>
+  page.querySelector("script[data-docs-client]")?.getAttribute("src")
+const styleHrefs = (page: Document) =>
+  JSON.stringify(
+    Array.from(page.querySelectorAll(stylesheets), (link) => link.getAttribute("href")),
+  )
 const identity = (page: Document) =>
   JSON.stringify([
-    page.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content,
-    page.querySelector("script[data-docs-client]")?.getAttribute("src"),
-    ...Array.from(
-      page.querySelectorAll('link[rel="stylesheet"]:not([data-docs-native-style])'),
-      (link) => link.getAttribute("href"),
-    ),
+    page.querySelector<HTMLMetaElement>(buildMeta)?.content,
+    clientScript(page),
+    styleHrefs(page),
   ])
 
+/** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
+type ChangeMode = "push" | "traversal" | "refresh"
+
+/** What a refresh keeps from the page it replaces. */
+type PageState = {
+  scroll: [number, number]
+  focus?: { id: string; tag: string; text: string | null; index: number }
+  accordions: string[][]
+  details?: boolean[]
+}
+
+/** A `docs dev` build changed the displayed page: the handler reports the update's outcome through `done`. */
+type DevUpdate = CustomEvent<{ revision: string; done(result: Promise<string | undefined>): void }>
+
+const plainDetails = (scope: ParentNode) =>
+  Array.from(scope.querySelectorAll("details")).filter(
+    (details) => !details.closest(accordionHosts),
+  )
+
+function captureState(layout: HTMLElement): PageState {
+  const main = layout.querySelector("main")
+  const active = document.activeElement
+  let focus: PageState["focus"]
+  if (active && active !== document.body && main?.contains(active)) {
+    const tag = active.localName
+    const text = active.textContent
+    focus = {
+      id: active.id,
+      tag,
+      text,
+      index: Array.from(main.querySelectorAll(tag))
+        .filter((node) => node.textContent === text)
+        .indexOf(active),
+    }
+  }
+  const accordions = Array.from(layout.querySelectorAll<HTMLElement>(accordionHosts), (host) => {
+    const details = host.querySelectorAll<HTMLDetailsElement>(":scope > details")
+    // An accordion that is not enhanced yet still holds its server markup.
+    if (details.length)
+      return Array.from(details).flatMap((detail, index) => (detail.open ? [String(index)] : []))
+    return Array.from(host.querySelectorAll<HTMLElement>("[data-docs-accordion-value]"))
+      .filter(
+        (item) =>
+          item.parentElement?.closest(accordionHosts) === host &&
+          item.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true",
+      )
+      .map((item) => item.dataset.docsAccordionValue!)
+  })
+  return {
+    scroll: [scrollX, scrollY],
+    focus,
+    accordions,
+    details: main ? plainDetails(main).map((details) => details.open) : undefined,
+  }
+}
+
+/** Open the incoming page's disclosures as the reader left them, before its enhancers read them. */
+function applyDisclosures(incoming: HTMLElement, state: PageState) {
+  Array.from(incoming.querySelectorAll<HTMLElement>(accordionHosts)).forEach((host, index) => {
+    const open = state.accordions[index]
+    if (!open) return
+    host.querySelectorAll<HTMLDetailsElement>(":scope > details").forEach((details, value) => {
+      details.open = open.includes(String(value))
+    })
+  })
+  const main = incoming.querySelector(":scope > main")
+  const details = main ? plainDetails(main) : []
+  if (state.details?.length === details.length)
+    details.forEach((node, index) => {
+      node.open = state.details![index]!
+    })
+}
+
+function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
+  if (!focus) return
+  const main = layout.querySelector("main")
+  const target =
+    (focus.id && document.getElementById(focus.id)) ||
+    (main &&
+      Array.from(main.querySelectorAll(focus.tag)).filter(
+        (node) => node.textContent === focus.text,
+      )[focus.index])
+  // Leave focus the reader moved during the update.
+  const active = document.activeElement
+  if (active && active !== document.body && active.isConnected) return
+  if (target instanceof HTMLElement || target instanceof SVGElement)
+    target.focus({ preventScroll: true })
+}
+
+/** Replace the page's stylesheets with the incoming ones, removing the old ones only once the new ones apply. */
+async function swapStylesheets(next: Document) {
+  const current = Array.from(document.head.querySelectorAll(stylesheets))
+  const incoming = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets), (link) =>
+    document.importNode(link, true),
+  )
+  const anchor = current[0] ?? null
+  for (const link of incoming) document.head.insertBefore(link, anchor)
+  await Promise.all(
+    incoming.map(
+      (link) =>
+        new Promise((done) => {
+          link.addEventListener("load", done, { once: true })
+          link.addEventListener("error", done, { once: true })
+        }),
+    ),
+  )
+  for (const link of current) link.remove()
+}
+
 export function mountRoutes(options: {
-  beforeChange: () => void
-  afterChange: (searchChanged: boolean) => void
+  beforeChange: (refresh: boolean) => void
+  /** May return a promise of the page's enhancement, which a refresh awaits before restoring focus and scroll. */
+  afterChange: (searchChanged: boolean, refresh: boolean) => void | Promise<void>
 }): (href: string, context?: Record<string, string>) => void {
   const current = canonicalContextUrl(new URL(location.href), document)
   if (current.href !== location.href) history.replaceState(history.state, "", current.href)
@@ -55,7 +171,7 @@ export function mountRoutes(options: {
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
     return (href, context) => location.assign(withPageContext(href, context))
 
-  const build = identity(document)
+  let build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
   const stateKey = "docsSdkEntry"
   let nextId = 0
@@ -91,17 +207,26 @@ export function mountRoutes(options: {
     }
   }
 
-  async function change(url: URL, traversal = false) {
-    if (!traversal) remember()
+  /**
+   * Show `url`. A refresh resolves to the build revision it displayed, or rejects when the page cannot be replaced in
+   * place, so its caller can reload; the other modes fall back to loading the page themselves.
+   */
+  async function change(url: URL, mode: ChangeMode = "push"): Promise<string | undefined> {
+    const refresh = mode === "refresh"
+    if (mode === "push") remember()
     request?.abort()
     const controller = new AbortController()
     request = controller
-    const fallback = () =>
-      traversal || location.href === url.href ? location.reload() : location.assign(url.href)
+    const fallback = () => {
+      if (refresh) throw new Error("The updated page cannot replace the displayed one in place.")
+      if (mode === "traversal" || location.href === url.href) location.reload()
+      else location.assign(url.href)
+    }
     try {
       const response = await fetch(url.href, {
         signal: controller.signal,
         headers: { Accept: "text/html" },
+        ...(refresh && { cache: "no-store" as const }),
       })
       if (controller.signal.aborted) return
       if (
@@ -130,7 +255,8 @@ export function mountRoutes(options: {
         !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
         next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
         next.documentElement.lang !== document.documentElement.lang ||
-        identity(next) !== build ||
+        // A rebuild names a new revision and may restyle the page, but a new client script needs a reload.
+        (refresh ? clientScript(next) !== clientScript(document) : identity(next) !== build) ||
         next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
         externalControls(document) ||
         externalControls(next) ||
@@ -140,16 +266,24 @@ export function mountRoutes(options: {
         fallback()
         return
       }
+      const state = refresh ? captureState(layout!) : undefined
+      if (refresh && styleHrefs(next) !== styleHrefs(document)) {
+        await swapStylesheets(next)
+        if (controller.signal.aborted) return
+      }
 
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
-      options.beforeChange()
-      if (!traversal) history.pushState({ [stateKey]: ++nextId }, "", url.href)
+      options.beforeChange(refresh)
+      if (mode === "push") history.pushState({ [stateKey]: ++nextId }, "", url.href)
+      else if (refresh && url.href !== location.href)
+        history.replaceState(history.state, "", url.href)
       entry = markEntry()
       displayed = url
       for (const node of currentNav)
         patchChildren(node, Array.from(nextNav.get(node.dataset.docsNav)!.childNodes))
-      let searchChanged = preferenceChanged
+      // A rebuild may have changed the search index under the same URL.
+      let searchChanged = preferenceChanged || refresh
       if (search && nextSearch)
         for (const name of [
           "data-docs-context",
@@ -164,6 +298,7 @@ export function mountRoutes(options: {
           if (value === null) search.removeAttribute(name)
           else search.setAttribute(name, value)
         }
+      if (state) applyDisclosures(incoming, state)
       for (const node of layout!.querySelectorAll(pageRegion)) node.remove()
       layout!.append(...Array.from(incoming.querySelectorAll(pageRegion)))
       const layoutName = incoming.getAttribute("data-layout")
@@ -183,11 +318,27 @@ export function mountRoutes(options: {
 
       const main = layout!.querySelector("main")!
       main.tabIndex = -1
+      if (state) {
+        const revision = next.querySelector<HTMLMetaElement>(buildMeta)?.content
+        const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
+        if (meta && revision !== undefined) meta.content = revision
+        build = identity(document)
+        const restoreScroll = () =>
+          scrollTo({ left: state.scroll[0], top: state.scroll[1], behavior: "instant" })
+        restoreScroll()
+        await options.afterChange(searchChanged, true)
+        if (controller.signal.aborted) return revision
+        // Enhancers replace server markup, so focus and scroll return once they finish.
+        restoreFocus(layout!, state.focus)
+        restoreScroll()
+        return revision
+      }
       main.focus({ preventScroll: true })
-      restore(url, traversal ? scrollPositions.get(entry) : undefined)
-      options.afterChange(searchChanged)
+      restore(url, mode === "traversal" ? scrollPositions.get(entry) : undefined)
+      void options.afterChange(searchChanged, false)
     } catch (error) {
       if (controller.signal.aborted) return
+      if (refresh) throw error
       console.error("Could not complete documentation navigation.", error)
       fallback()
     } finally {
@@ -195,9 +346,34 @@ export function mountRoutes(options: {
     }
   }
 
+  let running: Promise<unknown> | undefined
+  function run(url: URL, mode: ChangeMode) {
+    const task = change(url, mode)
+    running = task
+    void task
+      .catch(() => {})
+      .finally(() => {
+        if (running === task) running = undefined
+      })
+    return task
+  }
+
+  // `docs dev` rebuilt the displayed page: show it in place once any navigation in progress settles.
+  addEventListener("docs:dev-update", (event) => {
+    const { detail } = event as DevUpdate
+    if (typeof detail?.done !== "function") return
+    event.preventDefault()
+    detail.done(
+      (async () => {
+        while (running) await running.catch(() => {})
+        return run(new URL(displayed.href), "refresh")
+      })(),
+    )
+  })
+
   function navigate(href: string, context?: Record<string, string>) {
     const url = new URL(withPageContext(href, context), location.href)
-    if (isInternalPage(url)) void change(url)
+    if (isInternalPage(url)) void run(url, "push")
     else location.assign(url.href)
   }
 
@@ -223,13 +399,13 @@ export function mountRoutes(options: {
     const url = new URL(anchor.href)
     if (!isInternalPage(url)) return
     event.preventDefault()
-    void change(url)
+    void run(url, "push")
   })
   addEventListener("scroll", remember, { passive: true })
   addEventListener("popstate", () => {
     const url = new URL(location.href)
     if (url.pathname !== displayed.pathname || url.search !== displayed.search)
-      void change(url, true)
+      void run(url, "traversal")
     else {
       request?.abort()
       displayed = url

@@ -310,7 +310,7 @@ export const utilityCommands: readonly { name: string; arguments: string; summar
     name: "dev",
     arguments: "[--port <port>] [--workbench]",
     summary:
-      "Build, serve the site, rebuild on every save and reload open pages; a failed build shows its error on the page.",
+      "Build, serve the site, rebuild on every save and update open pages in place; a failed build shows its error on the page.",
   },
   {
     name: "op",
@@ -357,7 +357,7 @@ const everyday: readonly [string, string][] = [
   ["init [folder]", "Create a new Docs Site project in a new or empty folder."],
   [
     "dev [--port <port>]",
-    "Build, serve on http://localhost:4173, rebuild on every save and reload open pages.",
+    "Build, serve on http://localhost:4173, rebuild on every save and update open pages.",
   ],
   ["preview [--port <port>]", "Serve the existing static publication."],
   ["build", "Publish the site to dist/site."],

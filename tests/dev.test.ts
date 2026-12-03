@@ -363,3 +363,60 @@ test("a Markdown-only Site serves and builds with no configuration", async (t) =
   const manifest = JSON.parse(await readFile(resolve(root, "dist/site/manifest.json"), "utf8"))
   assert.equal(manifest.documents[0].identity.id, "start")
 })
+
+test("dev reports whether a page changed since an earlier publication", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/dev-changed-"))
+  let close: (() => Promise<void>) | undefined
+  t.after(async () => {
+    await close?.()
+    await rm(root, { recursive: true, force: true })
+  })
+  const pages = resolve(root, "content/pages/guide")
+  await mkdir(pages, { recursive: true })
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'export default { site: { url: "https://example.test/docs" } }',
+  )
+  const edited = resolve(pages, "edited.md")
+  await writeFile(edited, "# Edited\n\nOriginal.")
+  await writeFile(resolve(pages, "other.md"), "# Other\n\nUnchanged.")
+  const server = await serveDev(root, { port: 0, log() {} })
+  close = server.close
+  const html = await (await fetch(new URL("/docs/guide/other/", server.url))).text()
+  const first = /<meta name="docs-build" content="([a-f0-9]{64})"/.exec(html)?.[1]
+  assert.ok(first)
+  assert.ok(html.includes(`let served = "${first}"`), "the dev script knows the served revision")
+
+  const next = server.next()
+  await writeFile(edited, "# Edited\n\nRevised.")
+  const built = await next
+  assert.ok(built.type === "built" && built.revision)
+  assert.match(built.revision, /^[a-f0-9]{64}$/)
+  assert.notEqual(built.revision, first)
+  await server.settled()
+  const second = built.revision
+
+  async function changed(path: string, since: string) {
+    const response = await fetch(
+      new URL("/__docs/changed?" + new URLSearchParams({ path, since }), server.url),
+    )
+    assert.equal(response.status, 200)
+    return ((await response.json()) as { changed: boolean }).changed
+  }
+  assert.equal(await changed("/docs/guide/other/", first), false, "an untouched page is the same")
+  assert.equal(await changed("/docs/guide/edited/", first), true, "the edited page changed")
+  assert.equal(await changed("/docs/guide/edited/", second), false, "the current revision")
+  assert.equal(await changed("/docs/guide/other/", "0".repeat(64)), true, "a missing revision")
+  assert.equal(await changed("/docs/guide/other/", "latest"), true, "not a revision")
+  assert.equal(await changed("/docs/guide/absent/", first), true, "a missing page")
+  assert.equal(await changed("/guide/other/", first), true, "a path outside the mount path")
+  // Without the guard, this would compare the current publication's page with itself.
+  assert.equal(
+    await changed(`/docs/../${second}/guide/other/`, first),
+    true,
+    "a path that leaves the earlier publication",
+  )
+  assert.equal(await changed("/docs/%E0%A4%A/", first), true, "a malformed path")
+})
