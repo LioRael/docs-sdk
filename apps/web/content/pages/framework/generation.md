@@ -4,41 +4,37 @@ description: "Choose a generator for OpenAPI or TypeScript and add templates onl
 
 # Generate reference documentation
 
-The OpenAPI preset builds operation pages from a service description. The TypeScript discovery preset later in this guide uses the source distribution.
+The OpenAPI preset builds operation pages from a service description. The TypeScript preset reads public declarations from project source or an installed package.
 
-For an HTTP service, store the versioned OpenAPI specification alongside the project. Give each operation a stable `operationId` and a summary. Register the preset in `docs.config.ts`.
+For an HTTP service, store the versioned OpenAPI specification alongside the project. Give each operation a stable `operationId` and a summary. Default-export the preset from `content/extensions/http.extension.ts`.
 
 ```ts
-import { apiReference } from "@docs-sdk-dev/openapi"
-import { defineConfig } from "@docs-sdk-dev/site/config"
+import { apiReferencePreset } from "@docs-sdk-dev/openapi"
 
-export default defineConfig({
-  collections: read => [
-    apiReference({ id: "http", scope: "api", spec: "content/api/openapi.yaml" }, read),
-  ],
-})
+export default apiReferencePreset("content/api/openapi.yaml", { scope: "api" })
 ```
 
 The generated pages describe operations, parameters and responses, with source locations for the underlying facts. A change to a schema can affect several operations. Use `docs impact` before publication to see which references depend on it.
 
 ## Document a TypeScript library
 
-Use `sdkReference` when exported declarations are the subject of the documentation. Select the names you want to support and point the preset at the public entry file. For component props, use `componentLibrary` instead.
+Use `sdkReference` when exported declarations are the subject of the documentation. To document installed packages, add an extension such as `content/extensions/api.extension.ts`.
 
 ```ts
-import { defineConfig } from "@docs-sdk-dev/site/config"
 import { sdkReference } from "@docs-sdk-dev/typescript"
 
-export default defineConfig({
-  presets: [sdkReference({
-    entry: "src/index.ts",
-    scope: "api",
-    exports: ["createClient", "ClientOptions"],
-  })],
+export default sdkReference({
+  scope: "api",
+  modules: {
+    "@docs-sdk-dev/reader": { title: "Reader", exports: ["createReader", "openDocs"] },
+    "@docs-sdk-dev/site/config": { id: "site-config", title: "Site", exports: ["defineConfig"] },
+  },
 })
 ```
 
-The entry must actually export those names. The [official API reference](/reference/api/) reads installed declaration entries using the same TypeScript provider's lower-level extractor.
+Each entry produces one page with declarations and traceable symbol facts. Use `modules: ["@docs-sdk-dev/reader"]` to include all exports of an entry. An explicit `id` keeps its page and symbols stable when you change the entry. A missing entry or selected export fails the build. Use `sdkReference({ entry: "src/index.ts" })` to generate one page per export of your own source. For component props, use `componentLibrary`. [Generated API reference](/reference/api/)
+
+To publish a command table from the installed Docs SDK CLI, default-export `cliReference()` from an extension resource. The preset reads the same registry as the CLI and includes utility commands, accepted argument forms and operation summaries. [Generated command catalog](/reference/cli/commands/)
 
 ## Give repeated pages a structure
 

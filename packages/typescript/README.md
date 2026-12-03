@@ -54,3 +54,20 @@ Use `components({ packageJson: "package.json" })` to follow a package's public e
 The scanner recognizes JSX-returning functions, inline React `memo` and `forwardRef` callbacks, namespace exports and `Object.assign(Root, { Icon })` compound components. The latter publishes `Group` and `Group.Icon` under their distinct public names when exported as `Group`. Provide `onUncertain` to collect unclassified uppercase callable exports, or supply `classify`, `select`, `filter` and `map` to define the project's component policy and stable identities.
 
 A component reference can select declared properties with `components({ entry, select: ["Button"], props: { Button: ["onClick"] } })`. This supports design-system components with open attributes or a union that declares the selected property in every member. Each selected property retains its actual type, source range and digest. A missing property fails extraction. Omit `props` to keep complete object-property extraction.
+
+## Public declaration reference
+
+Default-export `sdkReference()` from a resource such as `content/extensions/sdk.extension.ts`. The preset groups declarations from an installed entry into one page. Install each package you want to document in the consumer first.
+
+```ts
+import { sdkReference } from "@docs-sdk-dev/typescript"
+
+export default sdkReference({
+  modules: {
+    "@example/client": { title: "Client", exports: ["createClient", "ClientOptions"] },
+    "@example/client/server": { id: "server", title: "Server" },
+  },
+})
+```
+
+Use an array of specifiers to include every export, or pass `entry: "src/index.ts"` for one page per declaration from your project source. The installed-package form follows public TypeScript export conditions, records declaration and re-export locations, and retains complete overloads in the published symbol facts. Supply a template to customize the module pages while keeping those facts.

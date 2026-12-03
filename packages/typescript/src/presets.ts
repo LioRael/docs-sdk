@@ -2,6 +2,7 @@ import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import { capturedProgram, components, componentTemplate, type ComponentOptions } from "./components.js"
 import { extractSdkExports, type SdkExport } from "./sdk-exports.js"
+import { moduleReference, type SdkModuleReferenceOptions } from "./module-reference.js"
 
 export function componentLibrary({ scope = "components", ...options }: ComponentOptions & { scope?: string }) {
   return defineExtension({ id: "presets/component-library/" + scope, version: "1", collections: [
@@ -9,7 +10,17 @@ export function componentLibrary({ scope = "components", ...options }: Component
   ] })
 }
 
-export function sdkReference(options: { entry: string; scope?: string; exports?: readonly string[]; tsconfig?: string; id?: (name: string) => string }) {
+export interface SdkEntryReferenceOptions {
+  entry: string
+  scope?: string
+  exports?: readonly string[]
+  tsconfig?: string
+  id?: (name: string) => string
+}
+
+/** Generate public declarations from a project entry or from installed package exports. */
+export function sdkReference(options: SdkEntryReferenceOptions | SdkModuleReferenceOptions) {
+  if ("modules" in options) return moduleReference(options)
   const scope = options.scope ?? "sdk"
   const template = defineTemplate<{ symbol: string; value: SdkExport }>({ id: "sdk-export", revision: "sdk-reference-v1", source: "@docs-sdk-dev/typescript", sections: [
     { id: "declaration", build: ({ data, source }) => ({ source, derivedFrom: [data.symbol],

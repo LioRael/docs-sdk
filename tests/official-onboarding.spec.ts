@@ -47,7 +47,7 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
 })
 
-test("the mobile directory links each product layer and preserves the old section addresses", async ({ page }) => {
+test("the mobile directory links each product layer and retires historical addresses", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("http://localhost/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
@@ -58,12 +58,22 @@ test("the mobile directory links each product layer and preserves the old sectio
   await navigation.getByRole("link", { name: "Docs Framework", exact: true }).click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bring existing content into a publication")
 
-  for (const [old, destination] of [
-    ["/guide/", "/get-started/introduction/"], ["/cli/", "/reference/cli/commands/"], ["/releases/", "/reference/compatibility/"],
-  ]) {
-    await page.goto("http://localhost" + old)
-    await expect(page).toHaveURL("http://localhost" + destination)
-  }
+  for (const old of ["/guide/", "/guide/start/", "/cli/", "/releases/", "/components/callout/"])
+    expect((await page.goto("http://localhost" + old))?.status()).toBe(404)
+})
+
+test("the published manual links to the generated API declarations and installed CLI catalog", async ({ page }) => {
+  await page.goto("http://localhost/reference/api/")
+  await page.getByRole("main").getByRole("link", { name: "Portable Reader" }).click()
+  await expect(page).toHaveURL(/\/reference\/api\/reader\/$/)
+  await expect(page.getByRole("heading", { name: "createReader", exact: true })).toBeVisible()
+  await expect(page.locator("main pre").filter({ hasText: "function createReader" }).first()).toContainText("createReader")
+
+  await page.goto("http://localhost/reference/cli/")
+  await page.getByRole("link", { name: "Open the complete command catalog" }).click()
+  await expect(page).toHaveURL(/\/reference\/cli\/commands\/$/)
+  await expect(page.getByRole("cell", { name: /docs start \[--host/ })).toBeVisible()
+  await expect(page.getByRole("cell", { name: /docs build --isolated/ })).toBeVisible()
 })
 
 test("the same guide switches between native Web host instructions", async ({ page }) => {

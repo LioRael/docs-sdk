@@ -59,7 +59,7 @@ export interface ComponentOptions { entry?: string | readonly string[] | ModuleS
 }
 
 
-export async function capturedProgram(options: Pick<ComponentOptions, "entry" | "exclude" | "packageJson" | "tsconfig">,
+export async function capturedProgram(options: Pick<ComponentOptions, "entry" | "exclude" | "packageJson" | "tsconfig"> & { modules?: readonly string[] },
   { read, files, readDeclaration, glob }: SourceContext, emitDeclarations = false) {
   const sources = new Map<string, Awaited<ReturnType<ReadSource>>>()
   const entries = typeof options.entry === "string" ? [options.entry] : Array.isArray(options.entry) ? options.entry
@@ -69,7 +69,7 @@ export async function capturedProgram(options: Pick<ComponentOptions, "entry" | 
   async function readInputs(paths: readonly string[]) {
     await Promise.all(paths.map(async path => sources.set("/" + path, await read(path))))
   }
-  await readInputs(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)))
+  if (!options.modules) await readInputs(files.filter(path => /\.(?:[cm]?tsx?|json)$/.test(path)))
   const compilerOptions: ts.CompilerOptions = { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     allowJs: javascript, jsx: ts.JsxEmit.Preserve, noLib: !readDeclaration, types: [], strict: true }
   const missingFiles = new Set<string>()
@@ -97,6 +97,17 @@ export async function capturedProgram(options: Pick<ComponentOptions, "entry" | 
     ? glob(pattern, { exclude: options.exclude }).map(path => "/" + path) : ["/" + pattern]))].sort()
   const config = "/" + (options.tsconfig ?? "tsconfig.json")
   let configured: ts.CompilerOptions = compilerOptions
+  const modules = new Map<string, string>()
+  if (options.modules) {
+    configured = { ...compilerOptions, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext }
+    for (const specifier of options.modules) {
+      const entry = ts.resolveModuleName(specifier, "/__docs_consumer__.mts", configured, host, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule
+      if (!entry?.isExternalLibraryImport || !/\.d\.[cm]?ts$/.test(entry.resolvedFileName))
+        throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Install the package and check that this public entry exports TypeScript declarations.", { source: specifier })
+      modules.set(specifier, entry.resolvedFileName)
+    }
+    paths.push(...new Set(modules.values()))
+  }
   if (options.tsconfig || sources.has(config)) {
     const parsed = ts.readConfigFile(config, name => host.readFile(name))
     const result = ts.parseJsonConfigFileContent(parsed.config ?? {}, {
@@ -131,7 +142,7 @@ export async function capturedProgram(options: Pick<ComponentOptions, "entry" | 
   }
   if (!paths.length) throw new DocsError("DOCS_TYPESCRIPT_ENTRY", "Supply a captured JavaScript or TypeScript entry, a matching glob or a package exports manifest.")
   const program = ts.createProgram(paths, emitDeclarations ? { ...configured, declaration: true, noEmit: false, emitDeclarationOnly: true } : configured, host)
-  return { program, paths, reference, sources }
+  return { program, paths, reference, sources, modules }
 }
 
 export function components(options: ComponentOptions) {

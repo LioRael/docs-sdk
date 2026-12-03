@@ -256,4 +256,5 @@ export { extractSdkExports, type SdkExport, type SdkExportOptions } from "./sdk-
 export { components, componentTemplate } from "./components.js"
 
 export { typescriptDeclarations } from "./declarations.js"
-export { componentLibrary, sdkReference } from "./presets.js"
+export { componentLibrary, sdkReference, type SdkEntryReferenceOptions } from "./presets.js"
+export type { SdkModuleReferenceOptions, SdkReferenceModule, SdkReferenceModuleData } from "./module-reference.js"
