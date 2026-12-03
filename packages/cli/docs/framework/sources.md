@@ -4,7 +4,7 @@ Site discovers Markdown under `content/pages` automatically. Use the Core author
 
 If a team already writes a handbook in Markdown, leave those files where the team maintains them. Add a collection in `content/collections/handbook.collection.ts` to discover the files from the project snapshot.
 
-```ts
+```ts title="content/collections/handbook.collection.ts"
 import { defineCollection, files } from "@docs-sdk-dev/core/authoring"
 
 export default defineCollection({
@@ -18,7 +18,7 @@ The collection gets its ID and scope from `handbook.collection.ts`. Each matchin
 
 Import the collection directly into a view. Save this as `content/views/featured.view.ts`. The imported source supplies the allowed filter and sort fields.
 
-```ts
+```ts title="content/views/featured.view.ts"
 import { defineView } from "@docs-sdk-dev/core/authoring"
 import handbook from "../collections/handbook.collection.js"
 
