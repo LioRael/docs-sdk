@@ -553,12 +553,20 @@ export async function loadProject(root: string, snapshot: Snapshot, candidate?: 
     // Both the executable and its claimed source must be owned by the provider that supplied this exact variant.
     const owner = receipts.find(receipt => receipt.facts?.some(fact => fact.variant === variantId(entity.id, entity.context)))
     const files = new Set(owner?.assets?.map(asset => asset.path))
-    if (![bundle.entry, bundle.preview.source, ...bundle.css ?? []].every(path => files.has(path)))
+    if (![bundle.entry, bundle.preview.source, ...bundle.css ?? [], ...bundle.imports ?? []].every(path => files.has(path)))
       throw new DocsError("DOCS_EXAMPLE_INVALID", "A preview must use its provider's published bundle.", {source:bundle.entry})
     const id = entity.id.slice("example:".length)
     const markdown = bundle.preview.markdown
-    const resource = {id:entity.id, entry:bundle.entry, source:bundle.preview.source, css:bundle.css ?? [], export:bundle.preview.export ?? "mount"}
-    const asset = {markdown, example: {id, source:bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source, context:entity.context ?? {}, resource}}
+    const css = bundle.css ?? []
+    const imports = bundle.imports && [...new Set([bundle.entry, ...bundle.imports])]
+    const preloadFiles = imports && [
+      ...imports.map(path => ({ path, kind: "module" as const, bytes: assets.get(path)!.byteLength })),
+      ...[...new Set(css)].map(path => ({ path, kind: "style" as const, bytes: assets.get(path)!.byteLength })),
+    ]
+    const revision = preloadFiles && digest(JSON.stringify(preloadFiles.map(({path}) => [path, digest(assets.get(path)!)])))
+    const resource = { id: entity.id, entry: bundle.entry, source: bundle.preview.source, css, export: bundle.preview.export ?? "mount",
+      ...(preloadFiles && { files: preloadFiles, revision }) }
+    const asset = {markdown, example: {id, source:bundle.sourceFile ?? entity.provenance[0]?.source ?? resource.source, context:entity.context ?? {}, resource, ...(bundle.preview.preload && { preload: bundle.preview.preload })}}
     resourceExamples.push(groupExamples(id, markdown, [asset]))
   }
   const baseEntities = [...definition.entities ?? [], ...entities]

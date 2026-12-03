@@ -1,4 +1,4 @@
-import { createElement, type ComponentType, type ReactNode } from "react"
+import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -8,15 +8,17 @@ import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigat
 import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
 import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
 import { documentRendererProfile, mergeRenderers, nativePageDocument, nativeViewAnchorContract, nativeViewAnchorContractAttribute, type NativePageDocument } from "@docs-sdk-dev/web/renderers"
-import { defaultRenderers } from "./content.js"
+import { defaultRenderers, type IslandPreviews } from "./content.js"
 import { AdjacentPages, EditionNavigation, MobileTableOfContents, NavigationTree, TableOfContents, type DocsLink } from "./navigation.js"
 import { themeRenderers, uiSdkTheme, type DocsLayoutProps, type ReactDocsTheme } from "./theme.js"
 import { ContextSurface } from "./context.js"
 import { ProtectedPage } from "./protected-page.js"
+import { IslandResourceHints, eagerResourcePreviews } from "./island-resources.js"
 import { DocsAccess, type DocsAccessProps } from "./access-status.js"
 
 export * from "./content.js"
 export { Document } from "./document.js"
+export { IslandResourceHints } from "./island-resources.js"
 export * from "./navigation.js"
 export * from "./theme.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
@@ -59,11 +61,12 @@ interface PageOptions {
   page: PresentedPage; theme?: ReactDocsTheme; profile?: string; siteTitle?: string; link?: DocsLink; search?: ReactNode; footer?: ReactNode
   access?: Omit<DocsAccessProps, "theme">
   surface?: "page" | "embedded"
+  islandPreviews?: IslandPreviews
   labels?: Parameters<typeof labelsFor>[1]
   dimensionControls?: NonNullable<import("./theme.js").ThemeRegionProps["dimensionControls"]>
 }
 
-function documentShell({ page, theme, profile, siteTitle, link, search, footer, access, surface, labels: overrides, dimensionControls }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
+function documentShell({ page, theme, profile, siteTitle, link, search, footer, access, surface, islandPreviews, labels: overrides, dimensionControls }: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = native && document.nativeView?.layout
@@ -92,7 +95,7 @@ function documentShell({ page, theme, profile, siteTitle, link, search, footer, 
     return Region ? createElement(Region, { ...region, children }) : children
   }
   const semantic = () => createElement(Document.Content, { document, locale, profile: rendererProfile, surface,
-    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)), resourceBase: page.resourceBase, nativeBody: !!native })
+    renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)), resourceBase: page.resourceBase, nativeBody: !!native, restricted: page.private, previews: islandPreviews })
   const content = native ? () => createElement(native.default,
     { key: document.key, document: nativePageDocument(document), children: document.nativeView?.semantic ? semantic() : undefined }) : semantic
   const articleHeader = () => slot("ArticleHeader",
@@ -135,5 +138,9 @@ export function DocsPage({ page, theme = uiSdkTheme, siteTitle = "Documentation"
   const layout = documentShell({ page, theme, siteTitle, surface, ...options })
   const view = page.context ? createElement(ContextSurface, { key: page.document.key, contract: page.context,
     edition: page.document.identity.dimensions, children: layout }) : layout
-  return page.private ? createElement(ProtectedPage, { children: view }) : view
+  if (page.private) return createElement(ProtectedPage, { children: view })
+  return page.resourceBase === undefined || (page.native && !page.document.nativeView?.semantic) ? view
+    : createElement(Fragment, null, createElement(IslandResourceHints, {
+      candidates: eagerResourcePreviews(page.document, page.resourceBase),
+    }), view)
 }

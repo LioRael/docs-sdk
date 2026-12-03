@@ -5,14 +5,14 @@ import type { ContentScope, Context } from "@docs-sdk-dev/core"
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
 import { browserContextStorage, contextParameter, createContextBridge, observeBoundCase, variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 
-const Surface = createContext<ReturnType<typeof createContextBridge> | undefined>(undefined)
+const Surface = createContext<ReturnType<typeof createContextBridge> | null | undefined>(undefined)
 
 export function ContextSurface({ contract, edition, children }: {
   contract: PublishedContext
   edition: Record<string, string>
   children: ReactNode
 }) {
-  const [surface, setSurface] = useState<ReturnType<typeof createContextBridge>>()
+  const [surface, setSurface] = useState<{ contract: PublishedContext; edition: typeof edition; session: ReturnType<typeof createContextBridge> }>()
   useEffect(() => {
     const lifetime = new AbortController()
     const urlKeys = contract.keys.filter(key => key.writable !== false && key.url !== false && key.values?.every(value => typeof value === "string") &&
@@ -51,23 +51,28 @@ export function ContextSurface({ contract, edition, children }: {
       current.searchParams.set(contextParameter(key.id), value)
       history.replaceState(history.state, "", current)
     })
-    setSurface(session)
+    setSurface({ contract, edition, session })
     return () => lifetime.abort()
   }, [contract, edition])
-  return createElement(Surface, { value: surface }, children)
+  return createElement(Surface, { value: surface?.contract === contract && surface.edition === edition ? surface.session : null }, children)
 }
 
 export function useIslandContext() {
   return useContext(Surface)?.bridge
 }
 
-export function useVariantContext(variants: readonly { context: Context }[], initial?: Context, scope?: ContentScope) {
-  const bridge = useIslandContext()
+export function useVariantSelection(variants: readonly { context: Context }[], initial?: Context, scope?: ContentScope) {
+  const surface = useContext(Surface)
+  const bridge = surface?.bridge
   const keys = useMemo(() => variantContextKeys(variants), [variants])
   const [observed, setObserved] = useState<{ bridge: typeof bridge; keys: typeof keys; values: Context }>()
   useEffect(() => bridge?.observeSelectors?.(keys, values => setObserved({ bridge, keys, values })), [bridge, keys])
   const values = observed?.bridge === bridge && observed?.keys === keys ? observed.values : undefined
-  return { ...initial, ...values, ...scope?.values }
+  return { context: { ...initial, ...values, ...scope?.values }, ready: surface === undefined || values !== undefined || !keys.length }
+}
+
+export function useVariantContext(variants: readonly { context: Context }[], initial?: Context, scope?: ContentScope) {
+  return useVariantSelection(variants, initial, scope).context
 }
 
 export function useBoundContext(name: string | undefined, scope?: ContentScope) {

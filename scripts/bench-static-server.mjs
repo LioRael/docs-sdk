@@ -8,7 +8,7 @@ const mime = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2",
 }
-export async function serve(directory) {
+export async function serve(directory, { cacheControl = () => "no-store" } = {}) {
   const root = resolve(directory)
   const assets = new Map()
   const server = createServer(async (request, response) => {
@@ -33,7 +33,7 @@ export async function serve(directory) {
         assets.set(key, bytes)
       }
       response.writeHead(200, {
-        "Content-Type": type, "Content-Length": bytes.length, "Cache-Control": "no-store",
+        "Content-Type": type, "Content-Length": bytes.length, "Cache-Control": cacheControl(path),
         ...(gzip && { "Content-Encoding": "gzip" }),
       }).end(bytes)
     } catch {

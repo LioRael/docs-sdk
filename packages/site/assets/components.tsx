@@ -2,6 +2,7 @@ import { readClientLabels, fill } from "@docs-sdk-dev/web/labels"
 import { render } from "@solidjs/web"
 import { createSignal } from "solid-js"
 import { mountContentIslands, type IslandLoader } from "@docs-sdk-dev/solid/islands"
+import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import components from "virtual:docs-components"
 
 const registry: Record<string, IslandLoader> = Object.fromEntries(Object.entries(components).map(([name, island]) =>
@@ -35,6 +36,13 @@ const registry: Record<string, IslandLoader> = Object.fromEntries(Object.entries
     }
   }] as [string, IslandLoader]))
 
-export function mount(signal: AbortSignal, root: ParentNode = document, context?: import("./context-bridge.ts").IslandContext) {
-  mountContentIslands(root, registry, { signal, context: context && (name => context(name,undefined,signal)), agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
+export function mount(signal: AbortSignal, root: ParentNode = document, context?: import("./context-bridge.ts").IslandContext, scheduling?: IslandScheduling, custom?: Readonly<Record<string, IslandLoader>>) {
+  const entries = custom ? { ...registry } : registry
+  if (custom) for (const [name, loader] of Object.entries(custom)) {
+    if (!Object.hasOwn(registry, name) || !loader.hydration) continue
+    entries[name] = Object.assign((() => registry[name]!()) as IslandLoader, { hydration: loader.hydration })
+  }
+  mountContentIslands(root, entries, { signal, preloader: scheduling?.preloader,
+    resources: scheduling && (name => Object.hasOwn(scheduling.resources.components, name)
+      ? mountedIslandResource(document.documentElement.dataset.docsRoot ?? "/", scheduling.resources.components[name]!) : undefined), context: context && (name => context(name,undefined,signal)), agentConfirmation: name => name, activateLabel: name => fill(readClientLabels().activateComponent, { name }), onError: (error, name) => console.error(`Could not load the ${name} component; showing its text.`, error) })
 }

@@ -1,5 +1,5 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
-import { groupExamples, type DefinedExample } from "./source-reference.js"
+import { groupExamples, islandPreloadPolicies, type DefinedExample, type IslandPreload } from "./source-reference.js"
 import type { LiteralBlock } from "./content-schema.js"
 import { validateData, type DataSchema, type OutputOf } from "./extension-schema.js"
 import { DocsError } from "./model.js"
@@ -49,6 +49,8 @@ export interface ComponentDefinition<D extends Record<string, ComponentProp> = R
   web?: string | import("./source-reference.js").ModuleSource
   /** Site keeps the portable projection until this mount policy runs. Defaults to visible. */
   activation?: IslandActivation
+  /** Download published browser resources ahead of activation. Defaults to auto. */
+  preload?: IslandPreload
   /**
    * The framework `web` is written for: `solid` (the default), `react` (needs react and react-dom installed), `vue` (a
    * `.vue` module; needs vue and @vitejs/plugin-vue) or `svelte` (a `.svelte` module; needs svelte and
@@ -104,6 +106,8 @@ export function componentRegistry(definitions: readonly ComponentDefinition<any>
       invalid(index, `${name}.web is a project-relative module path, such as site/counter.tsx.`)
     if (definition.activation !== undefined && (!definition.web || !["static", "never", "visible", "idle", "interaction", "manual", "eager", "immediate"].includes(definition.activation)))
       invalid(index, `${name}.activation requires a web module and a supported activation policy.`)
+    if (definition.preload !== undefined && (!definition.web || !islandPreloadPolicies.includes(definition.preload)))
+      invalid(index, `${name}.preload requires a web module and a supported preload policy.`)
     if (definition.framework !== undefined && !componentFrameworks.includes(definition.framework))
       invalid(index, `${name}.framework is ${componentFrameworks.slice(0, -1).join(", ")} or ${componentFrameworks.at(-1)}.`)
     if (definition.framework !== undefined && definition.web === undefined) invalid(index, `${name}.framework needs a web module to render.`)

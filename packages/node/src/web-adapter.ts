@@ -1,4 +1,4 @@
-import type { Document, SearchRecord } from "@docs-sdk-dev/core"
+import type { Document, IslandResource, SearchRecord } from "@docs-sdk-dev/core"
 import type { ResolvedTheme, SyntaxPalette, ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { Snapshot } from "./project.js"
 
@@ -10,7 +10,7 @@ export interface CodePresentation {
 
 export type SiteRenderTheme = Pick<ResolvedTheme, "appearance" | "density" | "contrast" | "preset"> & { code: CodePresentation }
 
-export type SiteAssets = { theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
+export type SiteAssets = { islandResources?: { revision: string; components: Record<string, IslandResource>; examples: Record<string, IslandResource> }; theme?: SiteRenderTheme; script: string; styles: string[]; diagramScript?: string; nativeStyles?: Record<string, string[]>; nativeScript?: string }
 export interface SiteAuthPresentation {
   login?: string
   logout?: string
@@ -26,7 +26,7 @@ export interface SiteAuthPresentation {
  * slash; with it, pages name absolute canonical and hreflang links.
  */
 export type SiteRender = (document: Document, documents: Document[], revision: string, assets: SiteAssets,
-  site: { auth?: SiteAuthPresentation; dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
+  site: { auth?: SiteAuthPresentation; saveData?: boolean; dimensionManifest?: import("@docs-sdk-dev/reader").Manifest; context?: import("@docs-sdk-dev/core/context").PublishedContext; navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]; outlineView?: import("@docs-sdk-dev/reader").OutlineView; preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]; root?: string; title: string; labels?: Record<string, Record<string, unknown>>; search?: Record<string, string>; editUrl?: string; image?: string; sidebar?: "all" | "section" | "window" | "auto"; titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>; dimensions?: readonly string[]; editions?: import("@docs-sdk-dev/core").EditionPolicy }) => string
 
 /** Inputs available to a project-owned complete Site HTML renderer. */
 export interface SitePageRenderInput {

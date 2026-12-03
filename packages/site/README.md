@@ -9,3 +9,9 @@ For a private or mixed Site, define host session policies with `defineAccess` fr
 A Node host can call `await buildSite(root)` for the same atomic publication, or `await serveSite(root, { port: 0 })` for a development server. Import both functions from `@docs-sdk-dev/site`.
 
 Existing `docs-site` scripts forward to the installed CLI. Change them to `docs` when you update your project. Use `@docs-sdk-dev/site/build-profile` for Vite resource profiles.
+
+## Server-rendered island previews
+
+For a registered component, set `islandPreviews` in `defineTheme` in `site/theme.tsx`. The key is the same component name its MDX author uses. Each entry supplies its adapter ID, a revision, and a synchronous `render(props)` that returns passive HTML. That renderer runs while publishing or serving a public Site page. If it throws or cannot render the placement, Site uses the Markdown projection.
+
+To hydrate the snapshot, export a matching `islandLoaders` entry from `site/theme-client.ts` or the installed theme's client module. Use `createIslandLoader` with a hydration-capable adapter and the same revision. Site preserves the server nodes only when the wrapper still matches their markup and props. The existing component mount remains available if the preview or adapter differs. Local preview loaders are requested only on pages with server-rendered islands.

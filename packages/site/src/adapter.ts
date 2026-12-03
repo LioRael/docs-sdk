@@ -12,6 +12,8 @@ import { componentModules, scopeLabel, segmentSearchText, DocsError, type Docume
 import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
 import type { Manifest, Plugin } from "vite"
+import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
+import { staticChunkClosure } from "./chunk-closure.js"
 
 export type { SolidDocsTheme as SiteTheme, ThemeRegionProps, DocsLayoutProps } from "@docs-sdk-dev/solid/theme"
 
@@ -274,7 +276,7 @@ function mathPlugin(enabled: boolean): Plugin {
     load: key => key === "\0" + id ? "export default undefined" : undefined }
 }
 
-function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean }): Plugin {
+function themePlugin(file?: string, installed?: string, client = false, local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }): Plugin {
   if (file && (!/\.[jt]sx?$/.test(file) || /[\\?#:]/.test(file) || file.split("/").some(part => !part || part === "." || part === "..")))
     throw new DocsError("DOCS_SITE_INVALID", "Expected a project-relative theme module.", { source: file })
   const id = client ? "virtual:docs-theme-client" : virtualTheme
@@ -288,7 +290,11 @@ function themePlugin(file?: string, installed?: string, client = false, local?: 
     }
   }, load(key) {
     if (key !== virtual) return
-    if (client) return installed ? `export const loadThemeClient = () => import(${JSON.stringify(installed)})` : "export const loadThemeClient = undefined"
+    if (client) {
+      const source = installed ?? (local?.client ? "/site/theme-client.ts" : undefined)
+      const load = source ? `() => import(${JSON.stringify(source)})` : "undefined"
+      return `export const loadThemeClient = ${load}; export const themeClientOnReading = ${!!installed}`
+    }
     const source = installed ?? (file && "/" + file)
     const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
     const theme = local?.renderers ? `import renderers from "/site/renderers.tsx"
@@ -492,7 +498,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
 export async function buildSite(root: string, stage: string, css?: string, examples: readonly string[] = [],
-  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; themeConfig?: ThemeConfig; local?: { layout?: boolean; page?: boolean; renderers?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
+  cache?: { directory: string; toolchain: string }, options: { exampleSources?: readonly string[]; themeConfig?: ThemeConfig; local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }; components?: ComponentModules; nativePages?: readonly NativeModule[]; theme?: string; themePackage?: string; themeClientPackage?: string; math?: boolean; diagrams?: boolean; moduleSource?: ModuleSource; prepareSourceRoot?: (directory: string) => Promise<void> } = {}) {
   const server = join(stage, "server")
   const output = join(stage, "public")
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
@@ -563,7 +569,7 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       outDir: server, ssr: renderer, emitAssets: true, manifest: true, minify: false, rolldownOptions: { experimental: { attachDebugInfo: "none" }, output: { entryFileNames: "render.mjs" } },
     } })
     const frameworks = await Promise.all(compilers.map(compiler => compiler.load()))
-    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true), modulesPlugin(modules, captured, staged)], build: {
+    await build({ ...common, base: "./", plugins: [trackCss && cssDependencies(modules), reactIslandsPlugin(options.components ?? {}), nativePagePlugin(nativePages, "client"), inputPlugin, ...frameworks, solid(solidOptions), examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples), componentsPlugin(options.components ?? {}), islandRuntimesPlugin(options.components ?? {}), themePlugin(undefined, options.themeClientPackage, true, options.local), modulesPlugin(modules, captured, staged)], build: {
       outDir: output, manifest: true, rolldownOptions: { input: client },
     } })
     if (hydrateNative) {
@@ -593,12 +599,18 @@ export async function buildSite(root: string, stage: string, css?: string, examp
       // Keep the manifest and build identity independent of the temporary directory.
       const path = join(output, ".vite/manifest.json")
       const manifest: Manifest = JSON.parse(await readFile(path, "utf8"))
+      const renamed = new Map<string, string>()
       for (const [key, entry] of Object.entries(manifest)) {
         const original = entry.src && staged.get(resolve(common.root, entry.src))
         if (!original) continue
         delete manifest[key]
         entry.src = relative(common.root, original).split(sep).join("/")
         manifest[entry.src] = entry
+        renamed.set(key, entry.src)
+      }
+      for (const entry of Object.values(manifest)) {
+        if (entry.imports) entry.imports = entry.imports.map(key => renamed.get(key) ?? key)
+        if (entry.dynamicImports) entry.dynamicImports = entry.dynamicImports.map(key => renamed.get(key) ?? key)
       }
       await writeFile(path, JSON.stringify(manifest, null, 2))
     }
@@ -698,9 +710,40 @@ export async function buildSite(root: string, stage: string, css?: string, examp
   const assetsDirectory = join(output, "assets")
   const assetFiles = (await readdir(assetsDirectory, { withFileTypes: true, recursive: true }))
     .filter(entry => entry.isFile()).map(entry => relative(assetsDirectory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort()
-  const assetDigests = await Promise.all(assetFiles.map(async file => [file, digest(await readFile(join(assetsDirectory, file)))]))
+  const sizes = new Map<string, number>()
+  const assetDigests = await Promise.all(assetFiles.map(async file => {
+    const bytes = await readFile(join(assetsDirectory, file))
+    sizes.set("assets/" + file, bytes.length)
+    return [file, digest(bytes)]
+  }))
   const identity = digest(JSON.stringify([digest(await readFile(join(server, "render.mjs"))), clientEntry.file, assetDigests, [...styles], theme, diagramScript]))
-  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript, ...(nativePages.length && { nativeStyles, nativeScript }) }
+  const clientKey = Object.keys(manifest).find(key => manifest[key] === clientEntry)!
+  const shared = staticChunkClosure([clientKey], manifest)
+  const clientModules = new Set(shared.modules)
+  const clientStyles = new Set(shared.css)
+  function resource(entries: readonly string[]): IslandResource | undefined {
+    if (!Object.hasOwn(manifest, entries[0]!)) return
+    const closure = staticChunkClosure(entries, manifest)
+    const file = (path: string, kind: IslandResourceFile["kind"]): IslandResourceFile =>
+      ({ href: path, kind, bytes: sizes.get(path) })
+    const files = [...closure.css.filter(path => !clientStyles.has(path)).map(path => file(path, "style")),
+      ...closure.modules.filter(path => !clientModules.has(path)).map(path => file(path, "module"))]
+    return files.length ? { revision: identity, files } : undefined
+  }
+  const runtimeKeys = new Map(Object.entries(manifest).flatMap(([key, item]) => item.isDynamicEntry
+    ? [[key.split("/").at(-1)!, key]] : []))
+  const componentResources = Object.fromEntries(Object.entries(options.components ?? {}).flatMap(([name, component]) => {
+    const runtimeKey = component.framework && runtimeKeys.get(islandRuntime(component.framework))
+    const entry = resource([component.module, ...(runtimeKey ? [runtimeKey] : [])])
+    return entry ? [[name, entry]] : []
+  }))
+  const exampleResources = Object.fromEntries(examples.flatMap(path => {
+    const entry = resource([path])
+    return entry ? [[path, entry]] : []
+  }))
+  const assets = { script: "/" + clientEntry.file, styles: [...styles], theme, diagramScript,
+    islandResources: { revision: identity, components: componentResources, examples: exampleResources },
+    ...(nativePages.length && { nativeStyles, nativeScript }) }
   return { render: htmlPage, assets,
     prepareSsrBundle: (directory: string) => prepareSiteSsrBundle(directory, join(server, "render.mjs")),
     prepareSsr: (directory: string, input: SiteSsrInput) => prepareSiteSsr(directory, input, assets),

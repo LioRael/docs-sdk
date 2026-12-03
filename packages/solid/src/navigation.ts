@@ -52,8 +52,9 @@ function AdjacentPages(props: { state: State; label: string }) {
 export const Breadcrumb = Object.assign(BreadcrumbTrail, { Root, List: dynamic(() => "ol" as const), Item, Link, Label })
 
 function pageLink(direction: "prev" | "next") {
-  return (props: { href: string; class?: string; children: JSX.Element }) => Link({
-    rel: direction, get href() { return props.href }, get class() { return props.class }, get children() { return props.children },
+  return (props: { href: string; class?: string; "data-docs-prefetch"?: string; children: JSX.Element }) => Link({
+    rel: direction, get href() { return props.href }, get class() { return props.class },
+    get "data-docs-prefetch"() { return props["data-docs-prefetch"] }, get children() { return props.children },
   })
 }
 export const Pagination = Object.assign(AdjacentPages, { Root, Previous: pageLink("prev"), Next: pageLink("next") })

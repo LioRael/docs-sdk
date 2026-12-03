@@ -3,6 +3,9 @@ import { isLiteralProjection, type LiteralBlock } from "./content-schema.js"
 import { projectTargets } from "./content.js"
 import type { Fragment, ExampleControl, ExampleControls, ExampleVariant, ExampleVerification } from "./model.js"
 
+export const islandPreloadPolicies = ["auto", "eager", "near-viewport", "idle", "intent", "none"] as const
+export type IslandPreload = typeof islandPreloadPolicies[number]
+
 export interface FileSource { kind: "file"; path: string }
 export interface ModuleSource { kind: "module"; path: string; export: string }
 export interface PackageSource { kind: "package"; package: string; version: string; export: string }
@@ -98,6 +101,7 @@ function resolveFallback(definition: ExampleFallbackDefinition, input: ExamplePr
 
 /** A versioned example remains ordinary template content with a portable first paint. */
 export interface ExampleDefinition extends ExampleFallbackDefinition {
+  preload?: IslandPreload
   verify?: ExampleVerification
   id: string; source: string | ModuleSource
   propsSchema?: import("./schema.js").PortableSchema<any, any>; initialProps?: Record<string, string | number | boolean>
@@ -105,16 +109,18 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
 }
 export type DefinedExample = Fragment & ExampleFallback & { [originalFallback]?: ExampleFallback & {source?:string}; example: NonNullable<Fragment["example"]> }
 export interface ExampleVariantDefinition extends Omit<ExampleDefinition, "id" | "context" | "markdown"> { when: Record<string,string>; markdown?: string }
-export interface ExampleGroupDefinition extends ExampleFallbackDefinition { id: string; verify?: ExampleVerification; variants: readonly ExampleVariantDefinition[] }
+export interface ExampleGroupDefinition extends ExampleFallbackDefinition { preload?: IslandPreload; id: string; verify?: ExampleVerification; variants: readonly ExampleVariantDefinition[] }
 export function defineExample(definition: ExampleDefinition | ExampleGroupDefinition): DefinedExample {
   if (!definition.id?.trim()) throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected an example identity.")
-  const { id } = definition
+  const { id, preload } = definition
+  if (preload !== undefined && !islandPreloadPolicies.includes(preload))
+    throw new DocsError("DOCS_EXAMPLE_INVALID", "Expected a supported island preload policy.", {source: id, field: "preload"})
   if ("variants" in definition) {
     const fallback = resolveFallback(definition, {id, context:{}, props:{}})
     const variants = definition.variants.map(variant => {
       const inherited = variant.markdown === undefined && variant.projection === undefined
         ? { markdown:definition.markdown, projection:definition.projection } : {}
-      return defineExample({...variant, ...inherited, id, context:variant.when})
+      return defineExample({...variant, ...inherited, preload: variant.preload ?? preload, id, context:variant.when})
     })
     return groupExamples(id, fallback, variants, definition.verify)
   }
@@ -142,7 +148,7 @@ export function defineExample(definition: ExampleDefinition | ExampleGroupDefini
     if (edits.size) throw new DocsError("DOCS_EXAMPLE_INVALID", "Unknown playground control " + [...edits.keys()][0], {source: module.path})
     if (props.length) controls = { source: module.path, export: module.export, ...controls, props }
   }
-  return { ...fallback, source: module.path, example: { id, ...(verify && { verify }), ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
+  return { ...fallback, source: module.path, example: { id, ...(preload && { preload }), ...(verify && { verify }), ...(framework && framework !== "solid" && { framework }), source: module.path, export: module.export, ...(context && { context }), ...(controls && { controls }) } }
 }
 
 export function groupExamples(id: string, fallback: string | ExampleFallback, assets: readonly DefinedExample[], verify?: ExampleVerification): DefinedExample {

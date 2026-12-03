@@ -1,5 +1,5 @@
 import { hasValueToken, interpolateValues, parseValueReference, type ValueReference } from "./values.js"
-import { exampleModuleKey, webExampleVariants, contentScope, mergeContentScope, projectExample } from "./source-reference.js"
+import { exampleModuleKey, type IslandPreload, webExampleVariants, contentScope, mergeContentScope, projectExample } from "./source-reference.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -15,10 +15,10 @@ import remarkStringify from "remark-stringify"
 import remarkRehype, { defaultHandlers } from "remark-rehype"
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize"
 import rehypeStringify from "rehype-stringify"
-import { DocsError, type ProjectionLoss } from "./model.js"
+import { DocsError, type Artifact, type ProjectionLoss } from "./model.js"
 import type { OutlineContribution, ProjectedOutline } from "@docs-sdk-dev/reader"
 import { pageBodyOffset } from "./pages.js"
-import { componentProps, type ComponentFramework, type IslandActivation, type ComponentRegistry } from "./components.js"
+import { componentProps, type IslandActivation, type ComponentRegistry } from "./components.js"
 import { markdownAccessSegments } from "./access-content.js"
 
 /**
@@ -26,7 +26,7 @@ import { markdownAccessSegments } from "./access-content.js"
  * `fallback` keeps the compiled children for an island to mount with.
  */
 type PropBindings = Record<string, { key: string; writable: boolean }>
-interface ComponentNode { fallbackLosses?: ProjectionLoss[]; fallbackSource?: string; bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; children: Node[]; content: Node[]; position?: Node["position"] }
+interface ComponentNode { fallbackLosses?: ProjectionLoss[]; fallbackSource?: string; bindings?: PropBindings; example?: NonNullable<import("./model.js").Fragment["example"]>; type: "docsComponent"; contentType?: string; name: string; props: string; inline: boolean; island: boolean; activation?: IslandActivation; preload?: IslandPreload; children: Node[]; content: Node[]; position?: Node["position"] }
 const componentPrinter = { docsComponent(node: ComponentNode, _: unknown, state: any, info: unknown) {
   return node.inline ? state.containerPhrasing(node, info) : state.containerFlow(node, info)
 } }
@@ -103,7 +103,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   if (component.example) {
     const example = component.example
     return { type: "element", tagName, properties: {}, children: [...(example.variants ? [{type:"element", tagName, properties:{dataDocsExampleFallback:""}, children}] : children), { type: "element", tagName,
-      properties: { dataDocsExampleIsland: example.framework && exampleModuleKey(example),
+      properties: { dataDocsPreload: example.preload, dataDocsExampleIsland: example.framework && exampleModuleKey(example),
         dataDocsExampleGroupFallback:example.groupFallbackHtml, dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope), dataDocsExampleVariants: example.variants && JSON.stringify(webExampleVariants(example.variants)), dataDocsExample: example.source, dataDocsExampleName: example.id, dataDocsExampleExport: example.export,
         dataDocsExampleContext: JSON.stringify(example.projectionContext ?? example.context), dataDocsControls: example.controls && JSON.stringify(example.controls),
       }, children: [] }] }
@@ -112,7 +112,7 @@ const componentHtml = { docsComponent(state: any, node: unknown) {
   const content = component.island && component.content.length
     ? [{ type: "element", tagName, properties: { dataDocsChildren: "", hidden: true }, children: state.all({ type: "root", children: component.content }) }] : []
   return { type: "element", tagName, properties: { dataDocsComponent: component.name, ...(component.contentType && { dataDocsType: component.contentType }), dataDocsProps: component.props, ...(component.bindings && {dataDocsBindings: JSON.stringify(component.bindings)}),
-    ...(component.island && { dataDocsIsland: "", ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
+    ...(component.island && { dataDocsIsland: "", ...(component.preload && { dataDocsPreload: component.preload }), ...(component.activation && { dataDocsActivation: component.activation }) }) }, children: [...children, ...content] }
 } } as {}
 
 // A titled code block becomes a figure captioned with its title. The sanitizer allows figure and figcaption, which
@@ -144,8 +144,8 @@ const html = unified()
       time: ["dateTime"],
       blockquote: [...defaultSchema.attributes?.blockquote ?? [], ["role", "note"], "dataDocsCallout"],
       ol: [...defaultSchema.attributes?.ol ?? [], "dataDocsSteps"],
-      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleGroupFallback", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
-      span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "hidden"],
+      div: [...defaultSchema.attributes?.div ?? [], ["dataDocsAccordions", "single", "multiple"], "dataDocsExample", "dataDocsExampleName", "dataDocsExampleExport", "dataDocsExampleIsland", "dataDocsExampleContext", "dataDocsExampleVariants", "dataDocsExampleGroupFallback", "dataDocsExampleScope", "dataDocsExampleFallback", "dataDocsControls", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "dataDocsPreload", "hidden"],
+      span: [...defaultSchema.attributes?.span ?? [], "dataDocsExampleFallback", "dataDocsComponent", "dataDocsType", "dataDocsProps", "dataDocsBindings", "dataDocsChildren", "dataDocsIsland", "dataDocsActivation", "dataDocsPreload", "hidden"],
       ul: [...defaultSchema.attributes?.ul ?? [], ["dataDocsTabs", "panels"], "dataDocsCodeTabs", "dataDocsPackageInstall", "dataDocsPreference", "dataDocsCards"],
       table: [...defaultSchema.attributes?.table ?? [], "dataDocsTypeTable", ["role", "table"]],
       tr: [...defaultSchema.attributes?.tr ?? [], ["role", "row"]],
@@ -675,7 +675,7 @@ function projectComponent(element: Jsx & { position?: Node["position"] }, inline
       throw new DocsError("DOCS_COMPONENT_PROJECTION", `<${definition.name}> is used inside a line, so its projection must be one line of text.`, location)
     projected = (projected[0] as { children?: Node[] } | undefined)?.children ?? []
   }
-  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static" && definition.activation !== "never", activation: definition.activation,
+  return { type: "docsComponent", name: definition.name, contentType: definition.contentType, bindings: element.bindings, props: JSON.stringify(props), inline, island: !!definition.web && definition.activation !== "static" && definition.activation !== "never", activation: definition.activation, preload: definition.preload,
     children: relocate(projected, element.position, new Set(content)), content, position: element.position }
 }
 
@@ -1261,13 +1261,14 @@ export function compileMarkdown(text: string, source: string, section?: string, 
     }, components))
   }
   const compiled = compileTree(text, source, tree, { section, headingLevel, resolveLink, footnoteScope, losses, reprint: isMdx || preparedTree !== undefined, origins })
-  const islands = new Map<string, { module: string; export?: string; framework?: Exclude<ComponentFramework, "solid"> }>()
+  const islands = new Map<string, Omit<NonNullable<Artifact["islands"]>[number], "name">>()
   const embeddedExamples: NonNullable<ComponentNode["example"]>[] = []
-  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; children?: unknown }) => {
-    if (node.example) embeddedExamples.push(node.example)
-    if (node.type === "docsComponent" && node.island) {
-      const { web, framework } = components!.get(node.name!)!
-      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }) })
+  const collect = (node: { type: string; example?: ComponentNode["example"]; name?: string; island?: boolean; position?: Node["position"]; children?: unknown }) => {
+    const offset = node.position?.start.offset
+    if (node.example) embeddedExamples.push({ ...node.example, ...(offset !== undefined && { offset }) })
+    if (node.type === "docsComponent" && node.island && !islands.has(node.name!)) {
+      const { web, framework, activation, preload } = components!.get(node.name!)!
+      islands.set(node.name!, { ...(typeof web === "string" ? { module: web } : { module: web!.path, export: web!.export }), ...(framework && framework !== "solid" && { framework }), ...(offset !== undefined && { offset }), ...(activation && { activation }), ...(preload && { preload }) })
     }
     if (Array.isArray(node.children)) node.children.forEach(collect)
     if (node.type === "docsComponent") (node as unknown as ComponentNode).content.forEach(collect as never)
