@@ -1,0 +1,47 @@
+apps/web/content/pages/site/appearance.md
+  s_30498ec8267900::t_c3cb8c2d403b3f 57-70
+packages/cli/docs/site/appearance.md
+  s_30498ec8267900::t_c3cb8c2d403b3f 53-66
+packages/solid/styles/image-zoom.css.d.ts
+  s_30498ec8267900::t_7e2bb6a6526226 1-2
+packages/site/assets/client.tsx
+  s_30498ec8267900::t_7e2bb6a6526226 149-153
+packages/solid/src/image-zoom.ts
+  s_30498ec8267900::t_7e2bb6a6526226 1-22
+packages/web/src/labels.ts
+  s_30498ec8267900::t_7e2bb6a6526226 23-24,105-106,240-241
+tests/fixtures/theme-plugins-site/content/pages/guide/start.md
+  s_30498ec8267900::t_29aa02f64bcb80 4-7
+packages/solid/package.json
+  s_30498ec8267900::t_7e2bb6a6526226 117-124
+tests/fixtures/theme-plugins-site/public/diagram.svg
+  s_30498ec8267900::t_29aa02f64bcb80 1
+tests/fixtures/theme-plugins-site/site/theme.tsx
+  s_30498ec8267900::t_29aa02f64bcb80 3,6,16
+packages/site/assets/image-zoom.ts
+  s_30498ec8267900::t_29aa02f64bcb80 15-18
+  s_30498ec8267900::t_7e2bb6a6526226 1-14,19-57
+tests/theme-plugins.spec.ts
+  s_30498ec8267900::t_29aa02f64bcb80 68-90,99-100
+packages/solid/styles/image-zoom.css
+  s_30498ec8267900::t_7e2bb6a6526226 1-26,29-58
+  s_30498ec8267900::t_8573047a2e1af5 27-28
+.changeset/image-zoom-plugin.md
+  s_30498ec8267900::t_c3cb8c2d403b3f 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e524a93025f02bbc982df11cb18ed1937f21afcf",
+  "prompts": {},
+  "sessions": {
+    "s_30498ec8267900": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae594f97-121c-414a-88f9-419e58ae9c74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
