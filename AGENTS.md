@@ -18,6 +18,8 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 
 ```sh
 bun install --frozen-lockfile
+bun run format                 # format workspace sources
+bun run format:check           # check formatting without editing files
 bun run check                  # tsc -b packages, then tsc --noEmit
 bun run test                   # node:test unit tests (tests/*.test.ts)
 bun run build                  # build apps/web/dist/site (HTML, Markdown, manifest, semantic index, example assets)
@@ -36,6 +38,8 @@ bun run bench:site 100 1000      # phased real-build timings with generated page
 Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test by name: add `--test-name-pattern "<name>"`. Single browser spec: `bunx playwright test tests/site.spec.ts -g "<name>"`.
 
 CI (`.github/workflows/ci.yml`) runs for pull requests and pushes to `main`. Use **Run workflow** for a branch without a pull request. Two Node test shards, package checks, and site verification run in parallel. Site verification builds the sites, runs the retrieval evaluations and browser tests, and reports documentation impact against the base branch on pull requests (non-blocking). When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
+
+Use the workspace's pinned Prettier for supported source files. Run `bun run format:check` before submitting changes. To format selected files, run `bunx --no-install prettier --write <paths>` from the workspace root. Keep formatting-only changes separate from behavior changes. `.prettierignore` covers generated files and test inputs whose original bytes matter.
 
 ## CLI
 

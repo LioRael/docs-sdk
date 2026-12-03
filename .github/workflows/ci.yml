@@ -31,6 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - run: bun run format:check
       - run: bun run check
       - name: Verify common authoring workflows fit their step and file budgets
         run: bun run eval:authoring dx
