@@ -50,6 +50,20 @@ export default defineTheme({
 
 Readers can dismiss the banner, and it stays hidden on their device until its `id` changes, so give each new announcement a new ID. Set `dismissible: false` for one that must stay, and `tone: "warning"` for an urgent one. The message and link text take one text, or one per language. Readers without JavaScript see the banner without its dismiss button. The banner keeps soft navigation.
 
+## Let readers enlarge images
+
+Compose `imageZoomTheme` to let readers open content images enlarged in a dialog:
+
+```tsx
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
+import { imageZoomTheme } from "@docs-sdk-dev/solid/image-zoom"
+import "@docs-sdk-dev/solid/image-zoom.css"
+
+export default defineTheme({ extends: imageZoomTheme() })
+```
+
+Readers open an image with a click, Enter or Space, and close it with Escape, a click or the close button. Focus then returns to the image. Its alternative text names the control and the dialog, so write alternative text for every image. An image inside a link keeps its link instead. Without JavaScript, images stay as they are.
+
 ## Combine plugins
 
 Compose several plugins with `composeThemes`. When two plugins extend the same region, the later one wraps the earlier one, and their renderers merge:
