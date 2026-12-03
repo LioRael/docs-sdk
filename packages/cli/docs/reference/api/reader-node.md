@@ -140,7 +140,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -196,7 +196,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -252,7 +252,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -308,7 +308,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
@@ -367,7 +367,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
@@ -444,107 +444,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            value: {
-                markdown: string;
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            };
+            value: import("./document-reader.js").PublishedMarkdownRead;
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
                 identity: import("./model.js").Identity & {
@@ -596,7 +496,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -777,7 +677,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -833,7 +733,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -889,7 +789,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -945,7 +845,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
@@ -1004,7 +904,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
@@ -1081,107 +981,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            value: {
-                markdown: string;
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            };
+            value: import("./document-reader.js").PublishedMarkdownRead;
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
                 identity: import("./model.js").Identity & {
@@ -1233,7 +1033,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;

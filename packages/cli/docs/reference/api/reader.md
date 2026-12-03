@@ -225,6 +225,10 @@ deliberate reduction, such as an interactive example shown as text in Markdown.
 
 ### PublishedDimensionPolicy
 
+### PublishedMarkdownRead
+
+Published entry or section metadata with its resolved Markdown and optional heading excerpt.
+
 ### PublishedNavigation
 
 ### PublishedPersistencePolicy
@@ -559,7 +563,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             losses?: (ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
     };
     context(identity: Identity, request?: DimensionRequest): DimensionInspection<{
         key: string;
@@ -708,127 +712,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
      */
-    read(identity: Identity, sectionId?: string, headingId?: string): Promise<{
-        markdown: string;
-        key: string;
-        identity: Identity & {
-            dimensions: Record<string, string>;
-        };
-        route: string;
-        title: string;
-        navigationHidden?: boolean;
-        outlineView?: OutlineView | null;
-        description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
-        origin?: {
-            kind: "generated" | "overlay" | "authored";
-            collection: string;
-            source: string;
-            upstreamRevision: string;
-            authored?: string;
-        };
-        mode: "template" | "replacement" | "markdown";
-        template?: {
-            id: string;
-            revision: string;
-        };
-        provenance: Provenance[];
-        sections: {
-            id: string;
-            title?: string;
-            /** UTF-16 offset of this section in the complete published Markdown. */
-            documentOffset?: number;
-            markdown: string;
-            provenance: Provenance[];
-            /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-            outline?: OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            /** Exact Markdown ranges for independent semantic outline anchors. */
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            /** A separately inventoried artifact for a short heading in a large section. */
-            headingFiles?: Record<number, string>;
-            /** Present when the Markdown heading order differs from the rendered anchors. */
-            headingIndexes?: MarkdownHeadingIndexes;
-        }[];
-        /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
-        losses?: (ProjectionLoss & {
-            section: string;
-        })[];
-    } | {
-        markdown: string;
-        id: string;
-        title?: string;
-        /** UTF-16 offset of this section in the complete published Markdown. */
-        documentOffset?: number;
-        provenance: Provenance[];
-        /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-        outline?: OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        /** Exact Markdown ranges for independent semantic outline anchors. */
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        /** A separately inventoried artifact for a short heading in a large section. */
-        headingFiles?: Record<number, string>;
-        /** Present when the Markdown heading order differs from the rendered anchors. */
-        headingIndexes?: MarkdownHeadingIndexes;
-    } | {
-        heading: {
-            id: string;
-            text: string;
-            depth: number;
-        };
-        markdown: string;
-        id: string;
-        title?: string;
-        /** UTF-16 offset of this section in the complete published Markdown. */
-        documentOffset?: number;
-        provenance: Provenance[];
-        /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-        outline?: OutlineContribution[];
-        headings?: {
-            id: string;
-            text: string;
-            depth: number;
-        }[];
-        /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-        headingRanges?: readonly (readonly [
-            number,
-            number
-        ])[];
-        /** Exact Markdown ranges for independent semantic outline anchors. */
-        outlineRanges?: Record<string, readonly [
-            number,
-            number
-        ]>;
-        /** A separately inventoried artifact for a short heading in a large section. */
-        headingFiles?: Record<number, string>;
-        /** Present when the Markdown heading order differs from the rendered anchors. */
-        headingIndexes?: MarkdownHeadingIndexes;
-    } | null>;
+    read(identity: Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
 };
 ```
 
@@ -1000,7 +884,7 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
     }) | {
         status: "unavailable";
         available: Context[];
@@ -1059,109 +943,9 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
         status: "exact" | "fallback";
-        value: {
-            markdown: string;
-            key: string;
-            identity: import("./model.js").Identity & {
-                dimensions: Record<string, string>;
-            };
-            route: string;
-            title: string;
-            navigationHidden?: boolean;
-            outlineView?: import("./outline.js").OutlineView | null;
-            description?: string;
-            meta?: Record<string, unknown>;
-            origin?: {
-                kind: "generated" | "overlay" | "authored";
-                collection: string;
-                source: string;
-                upstreamRevision: string;
-                authored?: string;
-            };
-            mode: "template" | "replacement" | "markdown";
-            template?: {
-                id: string;
-                revision: string;
-            };
-            provenance: import("./model.js").Provenance[];
-            sections: {
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                markdown: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            }[];
-            losses?: (import("./model.js").ProjectionLoss & {
-                section: string;
-            })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        } | {
-            heading: {
-                id: string;
-                text: string;
-                depth: number;
-            };
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        };
+        value: import("./document-reader.js").PublishedMarkdownRead;
         identity: import("./model.js").Identity & {
             dimensions: Record<string, string>;
         };
@@ -1180,107 +964,7 @@ export declare function openDocs({ revision, host, packages, }: {
         identity: import("./model.js").Identity & {
             dimensions: Record<string, string>;
         };
-        value: {
-            markdown: string;
-            key: string;
-            identity: import("./model.js").Identity & {
-                dimensions: Record<string, string>;
-            };
-            route: string;
-            title: string;
-            navigationHidden?: boolean;
-            outlineView?: import("./outline.js").OutlineView | null;
-            description?: string;
-            meta?: Record<string, unknown>;
-            origin?: {
-                kind: "generated" | "overlay" | "authored";
-                collection: string;
-                source: string;
-                upstreamRevision: string;
-                authored?: string;
-            };
-            mode: "template" | "replacement" | "markdown";
-            template?: {
-                id: string;
-                revision: string;
-            };
-            provenance: import("./model.js").Provenance[];
-            sections: {
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                markdown: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            }[];
-            losses?: (import("./model.js").ProjectionLoss & {
-                section: string;
-            })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        } | {
-            heading: {
-                id: string;
-                text: string;
-                depth: number;
-            };
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        };
+        value: import("./document-reader.js").PublishedMarkdownRead;
         resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
             key: string;
             identity: import("./model.js").Identity & {
@@ -1332,7 +1016,7 @@ export declare function openDocs({ revision, host, packages, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
         entity: string;
         adaptation?: {
             provider: string;
@@ -1424,7 +1108,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1483,109 +1167,9 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
-            value: {
-                markdown: string;
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            };
+            value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
@@ -1650,7 +1234,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1709,109 +1293,9 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
-            value: {
-                markdown: string;
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            };
+            value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
@@ -1829,107 +1313,7 @@ export declare function openDocs({ revision, host, packages, }: {
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            value: {
-                markdown: string;
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, unknown>;
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            } | {
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            } | {
-                heading: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                };
-                markdown: string;
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            };
+            value: import("./document-reader.js").PublishedMarkdownRead;
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
                 identity: import("./model.js").Identity & {
@@ -1981,7 +1365,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -2225,7 +1609,7 @@ export declare function openDocs({ revision, host, packages, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         };
         context(identity: import("./model.js").Identity, request?: import("./dimension-runtime.js").DimensionRequest): import("./dimension-runtime.js").DimensionInspection<{
             key: string;
@@ -2352,107 +1736,7 @@ export declare function openDocs({ revision, host, packages, }: {
             to?: undefined;
         };
         resolve(identity: import("./model.js").Identity): import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
-        read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string): Promise<{
-            markdown: string;
-            key: string;
-            identity: import("./model.js").Identity & {
-                dimensions: Record<string, string>;
-            };
-            route: string;
-            title: string;
-            navigationHidden?: boolean;
-            outlineView?: import("./outline.js").OutlineView | null;
-            description?: string;
-            meta?: Record<string, unknown>;
-            origin?: {
-                kind: "generated" | "overlay" | "authored";
-                collection: string;
-                source: string;
-                upstreamRevision: string;
-                authored?: string;
-            };
-            mode: "template" | "replacement" | "markdown";
-            template?: {
-                id: string;
-                revision: string;
-            };
-            provenance: import("./model.js").Provenance[];
-            sections: {
-                id: string;
-                title?: string;
-                documentOffset?: number;
-                markdown: string;
-                provenance: import("./model.js").Provenance[];
-                outline?: import("./outline.js").OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                headingFiles?: Record<number, string>;
-                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-            }[];
-            losses?: (import("./model.js").ProjectionLoss & {
-                section: string;
-            })[];
-        } | {
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        } | {
-            heading: {
-                id: string;
-                text: string;
-                depth: number;
-            };
-            markdown: string;
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            provenance: import("./model.js").Provenance[];
-            outline?: import("./outline.js").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-        } | null>;
+        read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string): Promise<import("./document-reader.js").PublishedMarkdownRead | null>;
     };
     resolve(id: string, dimensions?: Context): Promise<{
         status: "not-found";

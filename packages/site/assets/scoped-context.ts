@@ -98,7 +98,9 @@ export async function loadScopedContext() {
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
         here.identity.dimensions[axis.name] ??
-        (!axis.persistence && Object.hasOwn(manifest.preferences ?? {}, axis.name)
+        (axis.contextKey &&
+        !axis.persistence &&
+        Object.hasOwn(manifest.preferences ?? {}, axis.name)
           ? here.state.resolved[axis.name]
           : undefined)
       if (value && names.has(axis.id)) requested[axis.name] = value

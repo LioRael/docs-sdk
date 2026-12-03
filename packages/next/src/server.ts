@@ -9,7 +9,7 @@ import {
   type SearchResult,
   type createSemanticReader,
 } from "@docs-sdk-dev/core/reader"
-import type { Manifest, createReader } from "@docs-sdk-dev/reader"
+import type { Manifest, PublishedMarkdownRead, createReader } from "@docs-sdk-dev/reader"
 import {
   createPageContextPresenter,
   type NativePageModule,
@@ -254,7 +254,7 @@ export function createDocs(settings: {
     publication: DocsPublication,
     entry: PageEntry | undefined,
     section?: string,
-  ) {
+  ): Promise<(PublishedMarkdownRead & { buildRevision: string }) | null> {
     if (!entry || !publication.reader) return null
     const excerpt = await publication.reader.read(entry.identity, section)
     if (!excerpt) return null
