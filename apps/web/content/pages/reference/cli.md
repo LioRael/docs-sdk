@@ -44,3 +44,35 @@ Set the client command to the **absolute path** of the installed executable. For
 ```
 
 Restart the client and list tools. Ask Context about a sentence in a page you have built, then run Check on the project. The local server may load trusted configuration. For a deployed publication, launch `docs mcp --remote https://docs.example.org/handbook/ --pin <inventory-sha256>` to serve read-only queries against the retained revision. Match the pin to the release you intend to read.
+
+### Query a remote publication
+
+A remote server uses the artifact inventory to verify bytes and can pin an exact publication without loading its project code. It offers `docs_read` for documents, sections and headings. A search index adds `docs_search` and `docs_context`, and a semantic index adds `semantic_entity` and `semantic_trace`. Call `docs_read` with the citation returned by Context when a task needs the original section or edition.
+
+For captured example checks and their receipts, see [Generate and verify resources](/sdk/resource-generation/).
+
+## Executable entry points
+
+The main executable is `docs`, installed by `@docs-sdk-dev/cli`. The `docs-site` executable delegates to the same CLI resolved from the active project through `@docs-sdk-dev/cli/command`. Use this subpath for executable forwarding. An application that calls compiler operations should use the typed CLI package entry.
+
+The separate `create-docs-sdk` executable writes a starter project. Pass the destination folder and optionally `--framework solid|react|next`. Install dependencies inside the resulting folder, then use its development script. Follow [the installation guide](/get-started/installation/) for the current release's host support.
+
+## Dispatcher options
+
+Run `docs --help` for the main commands and `docs <command> --help` for its argument forms. Both accept `-h`. The dispatcher handles these options before it invokes an operation.
+
+| Option or form                                              | Effect                                                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--root <dir>`                                              | Resolve project inputs relative to this directory. The default is the working directory.                                        |
+| `--json`                                                    | Select JSON for command results that support formatted output.                                                                  |
+| `--format json` or `--format text`                          | Set the result format explicitly. Otherwise, a terminal receives text and a pipe receives JSON.                                 |
+| `--no-project-code`                                         | Restrict project-code execution for operation dispatch and for local MCP. Development builds require project code.              |
+| `docs context --gap-report`                                 | Request a JSON report of documentation gaps discovered by Context, using the same query or validation input as Context.         |
+| `docs typegen [publication-dir [--pin <inventory-sha256>]]` | Generate declarations from an existing publication. The default is `dist/site`; the pin checks the artifact inventory revision. |
+
+```sh
+docs context "How do I deploy a translated site?" --gap-report
+docs typegen dist/site > docs.generated.d.ts
+```
+
+Use `docs typegen --project` to generate types from current project sources. The output is TypeScript that an editor can consume, and the published form can be read on a machine with only the publication files and CLI.

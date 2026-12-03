@@ -21,3 +21,7 @@ Run `docs --help` to see which importers your CLI supports. For Mintlify, Docusa
 Keep `site.title` and `site.url` as the project's identity and deployment address. Existing `site.image` still works. To move it into content, place the file at `content/og.png` or declare it through `defineMetadata` in `content/metadata.ts`. Use the latter when the image must keep its existing public URL. Review the [metadata guide](../site/metadata.md) for automatic cards and the current public indexing policy before changing crawler-facing URLs.
 
 The top-level `metadata` field now uses the Metadata API. Keep application data under `meta`, or in another application-owned frontmatter field.
+
+## Load a migration Skill
+
+The CLI's bundled Skills include `docs-sdk-migrate-fumadocs`, `docs-sdk-migrate-mintlify`, `docs-sdk-migrate-docusaurus`, `docs-sdk-migrate-starlight`, `docs-sdk-migrate-vitepress` and `docs-sdk-migrate-nextra`. Read the Skill from the CLI version installed in your project. Give the agent the source path, the destination host and one old route that must still resolve. Have it return the plan and diagnostics before applying the reviewed files.

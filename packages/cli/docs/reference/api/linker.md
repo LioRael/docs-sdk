@@ -2,16 +2,23 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/linker`.
+Import from `@docs-sdk-dev/linker`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
-### resolveIntegration
+### DocumentationGap
 
-Resolve only the supplied providers. The caller owns discovery, authorization and persistence.
+### ImportGap
 
-```typescript
-/** Resolve only the supplied providers. The caller owns discovery, authorization and persistence. */
-export declare function resolveIntegration(fromDirectory: string, intent: string, options: LinkOptions): Promise<IntegrationResult>;
-```
+### ImportReceipt
+
+### IntegrationLock
+
+### IntegrationRecipe
+
+### IntegrationResult
+
+### LinkOptions
+
+### LinkedImports
 
 ### compareIntegrationLocks
 
@@ -28,6 +35,15 @@ export declare function compareIntegrationLocks(before: IntegrationLock, after: 
     contextChanged: boolean;
     recipeChanged: boolean;
 };
+```
+
+### resolveIntegration
+
+Resolve only the supplied providers. The caller owns discovery, authorization and persistence.
+
+```typescript
+/** Resolve only the supplied providers. The caller owns discovery, authorization and persistence. */
+export declare function resolveIntegration(fromDirectory: string, intent: string, options: LinkOptions): Promise<IntegrationResult>;
 ```
 
 ### resolveModuleImports

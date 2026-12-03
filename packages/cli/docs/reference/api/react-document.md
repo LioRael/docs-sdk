@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/document`.
+Import from `@docs-sdk-dev/react/document`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Document
 
@@ -59,3 +59,5 @@ export interface DocumentDetails {
     }[];
 }
 ```
+
+### DocumentHeadingLevel

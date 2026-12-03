@@ -65,27 +65,29 @@ test("Quick Start copies the task for each layer and starting point", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
 })
 
-test("the mobile directory links each product layer and retires historical addresses", async ({
+test("the mobile product navigation opens the correct section and retires historical addresses", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("http://localhost/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  await page.getByRole("button", { name: "Docs Site product" }).click()
+  const products = page.getByRole("menu").getByRole("menuitem")
+  await expect(products.locator("strong")).toHaveText(["Docs Site", "Docs Framework", "Docs SDK"])
+  await products.filter({ hasText: "Docs Framework" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Docs Framework")
   const navigation = page.getByRole("navigation", { name: "Documentation", exact: true })
   await navigation.getByRole("button", { name: "Menu", exact: true }).click()
-  for (const name of [
-    "Get Started",
-    "Build with an Agent",
-    "Docs Site",
-    "Docs Framework",
-    "Docs SDK",
-    "Reference",
+  const sections = navigation.getByRole("navigation", { name: "Documentation sections" })
+  await expect(sections.getByRole("link")).toHaveText([
+    "Overview",
+    "Components",
+    "Primitives",
+    "Behaviors",
+    "Guides",
   ])
-    await expect(navigation.getByRole("link", { name, exact: true })).toBeVisible()
-  await navigation.getByRole("link", { name: "Docs Framework", exact: true }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Bring existing content into a publication",
-  )
+  await sections.getByRole("link", { name: "Components" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Components")
 
   for (const old of ["/guide/", "/guide/start/", "/cli/", "/releases/", "/components/callout/"])
     expect((await page.goto("http://localhost" + old))?.status()).toBe(404)

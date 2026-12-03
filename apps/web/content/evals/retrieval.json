@@ -50,6 +50,78 @@
         "section": "section:framework/extensions#body",
         "source": "content/pages/framework/extensions.md"
       }
+    },
+    {
+      "id": "site-dev",
+      "question": "Why does the preview still show the last successful build after a broken edit?",
+      "expect": {
+        "section": "section:site/development#body",
+        "source": "content/pages/site/development.md"
+      }
+    },
+    {
+      "id": "framework-layout",
+      "question": "How do I track the outline in a nested scrolling pane with trackOutline?",
+      "expect": {
+        "section": "section:framework/custom-layout#body",
+        "source": "content/pages/framework/custom-layout.md"
+      }
+    },
+    {
+      "id": "site-agent",
+      "question": "What prompt can I copy to ask my agent to restore a backup and verify the published Site guide?",
+      "expect": {
+        "section": "section:site/agent-quick-start#body",
+        "source": "content/pages/site/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "framework-agent",
+      "question": "What should I tell an agent to embed a help article inside an application-owned route?",
+      "expect": {
+        "section": "section:framework/agent-quick-start#body",
+        "source": "content/pages/framework/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "sdk-agent",
+      "question": "What prompt asks an agent to read the installation section for an installed dependency?",
+      "expect": {
+        "section": "section:sdk/agent-quick-start#body",
+        "source": "content/pages/sdk/agent-quick-start.md"
+      }
+    },
+    {
+      "id": "adapter",
+      "question": "How do I export Notion, Contentful and Sanity JSON through a captured source adapter?",
+      "expect": {
+        "section": "section:sdk/sources#body",
+        "source": "content/pages/sdk/sources.md"
+      }
+    },
+    {
+      "id": "linker",
+      "question": "How do I compare integration locks before upgrading an installed dependency?",
+      "expect": {
+        "section": "section:sdk/linker#body",
+        "source": "content/pages/sdk/linker.md"
+      }
+    },
+    {
+      "id": "reader-storage",
+      "question": "How can I open a pinned Reader mirror over HTTP and verify artifact bytes?",
+      "expect": {
+        "section": "section:sdk/reader-storage#body",
+        "source": "content/pages/sdk/reader-storage.md"
+      }
+    },
+    {
+      "id": "reference-coverage",
+      "question": "How do I verify a documentation release with auditReferenceCoverage and a fact revision?",
+      "expect": {
+        "section": "section:sdk/sdk-validation#body",
+        "source": "content/pages/sdk/sdk-validation.md"
+      }
     }
   ]
 }

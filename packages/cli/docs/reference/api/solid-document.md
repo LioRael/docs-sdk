@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/solid/document`.
+Import from `@docs-sdk-dev/solid/document`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Document
 
@@ -20,6 +20,8 @@ export declare const Document: {
     EditLink: typeof EditLink;
 };
 ```
+
+### PublishedDocument
 
 ### useCurrentDocument
 

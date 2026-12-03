@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/feedback`.
+Import from `@docs-sdk-dev/react/feedback`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Feedback
 
@@ -13,6 +13,10 @@ export declare const Feedback: {
     Status: typeof FeedbackStatusRegion;
 };
 ```
+
+### FeedbackHost
+
+### FeedbackStatus
 
 ### createFeedbackBehavior
 

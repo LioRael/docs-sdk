@@ -18,3 +18,22 @@ The Site can mount declared Solid, React, Vue or Svelte component islands with t
 The npm release covered here supports static Site builds. Read documents through `@docs-sdk-dev/core/reader` (`createReader`, `openPinnedReader`); use `@docs-sdk-dev/framework-solid` for `createDocsRuntime` and `DocsProvider`. Consult the installed CLI's `docs guide` for its own commands. The newer standalone Reader, Linker, Core authoring entry, source presets and consolidated Solid runtime in this manual are available from the source distribution. The same version string on a workspace manifest does not establish that its exports have shipped to npm.
 
 When a documented import fails, compare the package version with the release of the reference, then inspect its export map. Versions under development in a workspace can expose entries absent from an earlier npm release. See [diagnostics](diagnostics.md) for the checks to run after upgrading.
+
+### Verify an import against npm
+
+The [public module index](api/module-index.md) describes the source distribution used to build this manual. On December 3, 2026, npm served version 0.3.0 of the CLI, Core, Site, TypeScript, OpenAPI, Solid, Framework Solid and `create-docs-sdk`. The standalone Reader, Linker, Node, Web, React and Next packages were available in the source workspace. Many new subpaths on previously published packages are also source-only.
+
+Use these commands in a consumer checkout to inspect the published package and the installed declaration entry before copying an import.
+
+```sh
+npm view @docs-sdk-dev/core@0.3.0 exports --json
+node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core/reader"))'
+```
+
+A package name, subpath and export name can survive an API change. Read the declaration from your installation and run its bundled `docs guide` for version-matched workflows. The [Site, Framework and SDK overview](../get-started/choosing-an-approach.md) explains which runtime each use case needs.
+
+## Stylesheets and assets
+
+For an application that uses React document components, import `@docs-sdk-dev/react/styles.css` from the host's stylesheet entry. `@docs-sdk-dev/react/ui-sdk-layout.css` and `@docs-sdk-dev/solid/ui-sdk-layout.css` expose the shared interaction layout styles for integrations with a custom visual theme.
+
+Host authors can also load `@docs-sdk-dev/web/site.css` and `@docs-sdk-dev/web/default-theme.css` directly. `@docs-sdk-dev/web/ui-sdk-layout.css` supplies the shared interaction styles. `@docs-sdk-dev/web/fonts.css` defines the bundled font faces and refers to the assets under `@docs-sdk-dev/web/fonts/*`. Use the host theme's imports when you already load the complete theme.

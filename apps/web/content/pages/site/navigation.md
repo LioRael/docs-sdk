@@ -34,3 +34,49 @@ export default defineConfig({
 Run `docs impact` against the previous build to review removed routes before publishing. Run `docs validate` to check page and heading links.
 
 For large manuals, set `site.navigation.sidebar` to `"window"` to limit the number of neighboring links in the generated HTML. Page outlines come from the headings in the document. A host can read and filter the same outline through the [Reader API](/reference/api/reader/).
+
+## Group a site by product
+
+In the default Site theme, give the published navigation view the name `products`. Place product groups at the top, section groups beneath them, and ordinary sidebar groups beneath each section. The app's Navigation Builder resolves documents by identity in each edition context. It uses the first document in a product or section as its entry link.
+
+```ts title="docs.config.ts"
+import { defineConfig, nav } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  site: {
+    title: "Acme Docs",
+    navigation: {
+      views: {
+        products: [
+          nav.group("Acme Cloud", [
+            nav.group("Overview", [
+              nav.group("Get started", [nav.document("cloud/intro")]),
+              nav.group("Operate", [nav.document("cloud/limits")]),
+            ], { id: "overview", role: "section" }),
+          ], {
+            id: "cloud",
+            role: "product",
+            description: "Deploy and operate your workspace.",
+          }),
+          nav.group("Acme SDK", [
+            nav.group("Overview", [
+              nav.group("Get started", [nav.document("sdk/intro")]),
+              nav.group("Integrate", [nav.document("sdk/clients")]),
+            ], { id: "overview", role: "section" }),
+          ], {
+            id: "sdk",
+            role: "product",
+            description: "Integrate your application.",
+          }),
+        ],
+      },
+    },
+  },
+})
+```
+
+The first placement of a page determines the product and section shown on direct visits. Use distinct group IDs and keep the first route in each product and section useful on its own. A page outside the view uses the first visible product and its first section. Groups with no accessible document links are omitted from the product and section pickers. The sidebar and adjacent page links are scoped to the selected section.
+
+The default Site theme renders the product switcher and section bar from the view. When the visible product names start with the same word, that word becomes a separate home link in the brand. The switcher shows each product's optional localized `description`. Product and section links work in static HTML. With JavaScript, the brand menu supports arrow keys and typeahead. The static Site search starts in the current product, and readers can turn off that filter to search the complete publication. Custom themes and other hosts can consume the same placements through `reader.navigation(identity, "products")`.
+
+A navigation placement can organize a document with pages from other scopes. Its identity, URL, edition policy, and access rules stay with the document. Use `nav.collection("release-notes")` inside a group when generated pages should join the same navigation.

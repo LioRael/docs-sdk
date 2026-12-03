@@ -2,14 +2,14 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/site/config`.
+Import from `@docs-sdk-dev/site/config`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
-### defineConfig
+### ComponentDefinition
 
-```typescript
-export declare function defineConfig(config: DocsConfig): DocsConfig;
-export declare function defineConfig(config: DocsConfigFactory): DocsConfigFactory;
-```
+A component MDX pages can use. Its portable projection supplies published Markdown, search, agents and the Site's
+first paint. `web` optionally names a Solid module whose default export the Site mounts in its place.
+
+### ComponentProp
 
 ### DocsConfig
 
@@ -148,11 +148,30 @@ export interface DocsConfig {
 }
 ```
 
-### defineMeta
+### DocsConfigFactory
 
-```typescript
-export declare const defineMeta: (metadata: FolderMetadata) => FolderMetadata;
-```
+### FolderDefaults
+
+### FolderMetadata
+
+### FrontmatterSchema
+
+### PageView
+
+Render an existing authored document with a trusted native module.
+
+### StandardSchemaV1
+
+The Standard Schema interface (standardschema.dev) that Zod, Valibot, ArkType and others implement. Docs SDK depends
+on the interface only, so a project brings the validation library it already uses.
+
+### ThemeConfig
+
+### ThemePreset
+
+### ThemeTokens
+
+### ViewModule
 
 ### defineComponent
 
@@ -164,6 +183,21 @@ export declare function defineComponent<S extends DataSchema>(definition: Compon
 export declare function defineComponent<const D extends Record<string, ComponentProp> = {}>(definition: ComponentDefinition<D>): ComponentDefinition<D>;
 ```
 
+### defineConfig
+
+```typescript
+export declare function defineConfig(config: DocsConfig): DocsConfig;
+export declare function defineConfig(config: DocsConfigFactory): DocsConfigFactory;
+```
+
+### defineMeta
+
+```typescript
+export declare const defineMeta: (metadata: FolderMetadata) => FolderMetadata;
+```
+
+### defineRenderers
+
 ### defineTheme
 
 ```typescript
@@ -172,8 +206,12 @@ export declare function defineTheme(theme: ThemeDefinition): SolidDocsTheme;
 export declare function defineTheme(preset: ThemePreset): ThemePreset;
 ```
 
+### defineThemeProfile
+
 ### defineTokens
 
 ```typescript
 export declare function defineTokens(preset: ThemePreset): ThemePreset;
 ```
+
+### nav

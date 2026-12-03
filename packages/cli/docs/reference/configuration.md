@@ -87,3 +87,77 @@ export default defineConfig(({ environment }) => ({
   site: { title: "Handbook", url: environment.DOCS_PUBLIC_ORIGIN ?? undefined },
 }))
 ```
+
+## Project settings
+
+These fields apply to the source distribution. Arrays can register trusted resources from an embedded host or a dynamically constructed project. For a file-based project, prefer the matching resource file whenever the discovery convention covers it. That keeps the declaration beside the files it uses. See [the declaration](api/site-config.md#docsconfig) for exact types and overloads.
+
+| Field                   | What it controls                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `access`                | Declares the access definition and its policy inputs. See [Access control](../site/access.md). |
+| `assetAccess`           | Assigns policies to named assets independently of page policies.                           |
+| `views`                 | Registers document or source views supplied by the project.                                |
+| `connections`           | Makes named input connections available to trusted sources.                                |
+| `templates`             | Registers template definitions by source and ID.                                           |
+| `templateReplacements`  | Substitutes a template for a particular source and ID.                                     |
+| `collections`           | Registers page collections or builds them from captured input and semantic entities.       |
+| `sources`               | Adds source instances and supported provider objects.                                      |
+| `providers`             | Adds independent content providers.                                                        |
+| `resourceDiscovery`     | Sets the resource roots and include or exclude selectors.                                  |
+| `metadata`              | Registers metadata contributions for the publication.                                      |
+| `ogTemplates`           | Registers layouts for social preview cards.                                                |
+| `ogRenderers`           | Registers custom social preview rendering implementations.                                 |
+| `context`               | Defines available context keys, their defaults and binding policy.                         |
+| `values`                | Supplies values and trusted providers to static projections.                               |
+| `publication`           | Configures the delivery targets and their output.                                          |
+| `presets`               | Adds reusable bundles of configured capabilities.                                          |
+| `extensions`            | Activates the extensions passed by trusted project code.                                   |
+| `outlines`              | Registers named semantic outline definitions.                                              |
+| `preferences`           | Declares choices that select presentation within an edition.                               |
+| `examples`              | Registers verified, projected or interactive examples.                                     |
+| `packageIncludes`       | Pins installed package documents that this project may include.                            |
+| `modules`               | Mounts workspace or installed documentation under this project.                            |
+| `module`                | Defines the project module's imports and exports.                                          |
+| `entities`              | Contributes independent facts to the semantic index.                                       |
+| `relations`             | Contributes typed links between semantic entities.                                         |
+| `pages`                 | Adds explicitly supplied page inputs.                                                      |
+| `pageDiscovery`         | Customizes which filesystem inputs become logical pages.                                   |
+| `pageDiscovery.include` | Selects project-relative files to consider.                                                |
+| `pageDiscovery.exclude` | Filters out files that otherwise match discovery.                                          |
+| `pageDiscovery.map`     | Maps an input file to a logical path or omits it by returning `undefined`.                 |
+| `components`            | Adds named components with public props and a portable projection.                         |
+| `frontmatter`           | Validates metadata with one schema or chooses a schema for the current document.           |
+| `metadataSchemas`       | Registers named metadata schemas for a directory or page to select.                        |
+| `contracts`             | Sets built-in and project rule severities and exceptions.                                  |
+| `contractRules`         | Adds deterministic rules that run against compiled documentation.                          |
+| `scopes`                | Applies dimension declarations to exact logical document scopes.                           |
+| `dimensions`            | Declares shared dimension policies or orders the dimension values in edition URLs.         |
+| `editions`              | Chooses default editions, locale availability, fallbacks and version entry pages.          |
+| `urls`                  | Selects how edition routes are formed and which compatibility routes are published.        |
+| `redirects`             | Maps specific moved URLs to their canonical target.                                        |
+
+### Presentation and delivery
+
+| Field                     | What it controls                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `site`                    | Groups publication settings for a web host.                                                                        |
+| `site.title`              | Supplies the site title. Its default is `Documentation`.                                                           |
+| `site.url`                | Sets the absolute public URL and optional mount prefix.                                                            |
+| `site.editUrl`            | Builds the edit link by substituting the project-relative `{path}`.                                                |
+| `site.image`              | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |
+| `site.context`            | Publishes the context policy for browser readers.                                                                  |
+| `site.theme`              | Selects the theme and its presentation settings.                                                                   |
+| `site.labels`             | Overrides localized strings in the site interface.                                                                 |
+| `site.searchCode`         | Includes code in, or excludes it from, the search projection.                                                      |
+| `site.outline`            | Sets the publication's default outline view.                                                                       |
+| `site.navigation`         | Sets navigation presentation for the published site.                                                               |
+| `site.navigation.views`   | Adds named views over the same document identities.                                                                |
+| `site.navigation.sidebar` | Selects `all`, `section`, `window` or `auto` sidebar behavior.                                                     |
+| `site.navigation.titles`  | Assigns display titles to navigation scopes.                                                                       |
+| `site.access`             | Assigns the site's access rule. Pages and assets can also define rules.                                            |
+| `site.auth`               | Supplies authentication routes for the host's configured access flow.                                              |
+| `site.auth.login`         | Links or redirects the visitor to the sign-in route.                                                               |
+| `site.auth.denied`        | Selects the access denied destination.                                                                             |
+| `site.auth.upgrade`       | Provides a destination for acquiring additional access.                                                            |
+| `site.auth.logout`        | Supplies the host sign-out link.                                                                                   |
+| `site.auth.routes`        | Marks host-owned authentication routes so the docs server can recognize them.                                      |

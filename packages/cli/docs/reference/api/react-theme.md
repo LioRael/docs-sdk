@@ -2,21 +2,13 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/theme`.
+Import from `@docs-sdk-dev/react/theme`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
-### defineTheme
+### ContentRenderContext
 
-```typescript
-export declare function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & {
-    extends?: ReactDocsTheme;
-}): ReactDocsTheme;
-```
+### ContentRendererProps
 
-### defineTokens
-
-```typescript
-export declare function defineTokens(preset: ThemePreset): ThemePreset;
-```
+### ContentRenderers
 
 ### DocsLayout
 
@@ -28,6 +20,38 @@ export declare function DocsLayout({ theme, surface, regions, ...props }: Omit<D
 }): ReactNode;
 ```
 
+### DocsLayoutProps
+
+### DocsRegions
+
+### ReactDocsTheme
+
+### ThemeRegionProps
+
+### appearanceScript
+
+### defineRenderers
+
+### defineTheme
+
+```typescript
+export declare function defineTheme({ extends: parent, ...overrides }: ReactDocsTheme & {
+    extends?: ReactDocsTheme;
+}): ReactDocsTheme;
+```
+
+### defineThemeProfile
+
+### defineTokens
+
+```typescript
+export declare function defineTokens(preset: ThemePreset): ThemePreset;
+```
+
+### resolveTheme
+
+### themeRenderers
+
 ### themeTokenStyles
 
 CSS for a trusted host selector. Set data-docs-theme on the selected element to override system appearance.
@@ -36,3 +60,5 @@ CSS for a trusted host selector. Set data-docs-theme on the selected element to 
 /** CSS for a trusted host selector. Set data-docs-theme on the selected element to override system appearance. */
 export declare function themeTokenStyles(theme: ResolvedTheme, scope?: string): string;
 ```
+
+### uiSdkTheme

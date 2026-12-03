@@ -2,7 +2,15 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/next/server`.
+Import from `@docs-sdk-dev/next/server`. Inspect the installed entry’s TypeScript declarations for full signatures.
+
+### DocsMetadata
+
+Render JSON-LD and social fields that require exact output from an App Router page.
+
+### DocsPublication
+
+### NativeViews
 
 ### createDocs
 
@@ -1251,6 +1259,14 @@ export declare function createDocs(settings: {
 };
 ```
 
+### openAccessPublication
+
+```typescript
+export declare function openAccessPublication(file: string, access: AccessDefinition, nativeViews?: NativeViews): (request: Request, publicRevision: string) => Promise<DocsPublication>;
+```
+
+### openPublication
+
 ### publicPublication
 
 Reuse only an application-designated public release. Request-authorized loaders can open an independent publication.
@@ -1260,8 +1276,4 @@ Reuse only an application-designated public release. Request-authorized loaders 
 export declare function publicPublication(file: string, nativeViews?: NativeViews): () => Promise<DocsPublication>;
 ```
 
-### openAccessPublication
-
-```typescript
-export declare function openAccessPublication(file: string, access: AccessDefinition, nativeViews?: NativeViews): (request: Request, publicRevision: string) => Promise<DocsPublication>;
-```
+### toNextMetadata

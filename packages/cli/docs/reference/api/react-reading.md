@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/reading`.
+Import from `@docs-sdk-dev/react/reading`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Reading
 
@@ -14,15 +14,15 @@ export declare const Reading: {
 };
 ```
 
-### useReadingProgress
+### ReadingPreferenceHost
 
-```typescript
-export declare function useReadingProgress(marker: ElementRef, options?: {
-    article?: ElementRef;
-    viewport?: ElementRef;
-    disabled?: boolean;
-}): number | undefined;
-```
+### RegisteredIslands
+
+Attach a host-generated registry to the current document's own surface.
+
+### ScrollSpy
+
+### createReadingPreferences
 
 ### createReadingProgressBehavior
 
@@ -35,4 +35,20 @@ export declare function createReadingProgressBehavior(element: HTMLElement, noti
 }): {
     destroy: () => void;
 };
+```
+
+### observeReadingProgress
+
+Measure a document relative to the host's scroll surface. The subscription belongs to the supplied lifetime.
+
+### useIslands
+
+### useReadingProgress
+
+```typescript
+export declare function useReadingProgress(marker: ElementRef, options?: {
+    article?: ElementRef;
+    viewport?: ElementRef;
+    disabled?: boolean;
+}): number | undefined;
 ```

@@ -20,6 +20,28 @@ Semantic MDX accepts literal content that the compiler can project for each read
 
 For a project-specific tag, register `defineComponent` in `docs.config.ts`. Supply a Markdown representation for terminals, search and agents. Add a web module when it needs an interactive presentation. Imported components or arbitrary executable MDX need an explicit migration or projection.
 
+### Code, diagrams and resolved content
+
+Use a literal code value or a single fenced child with `CodeBlock`. Add `language` to select a syntax. Use `Diff`, `Math` or `Mermaid` for the corresponding portable fence and browser renderer.
+
+```mdx
+<CodeBlock language="sh" code="docs check" />
+<Diff code="+version=2" />
+<Math code="x^2" />
+<Mermaid code="graph LR; Draft-->Published" />
+```
+
+Each code element accepts one source. Use a fenced child when the example needs multiple lines.
+
+Reference tags resolve against the current document's context. Use `Value` for a bound value, `Reference` for a semantic entity, `APIReference` for an API operation and `Include` to compose a named section or a pinned package export. Keep `Include` at the top level of the page. Supply `factRevision` on an entity reference when the documentation needs to pin the underlying fact.
+
+```mdx
+<APIReference entity="api:reference/backup-api/listBackups" />
+<Include ref="sdk/reader" section="body" />
+```
+
+Use `Playground` with a `ref` declared by the example registry. The example's portable projection identifies the example and its instructions when the browser renderer is unavailable. See [example discovery and verification](../sdk/resource-generation.md).
+
 ## Native JSON
 
 Name a structured page `*.doc.json`. Stable block IDs allow an editor to review and update a specific block. This complete document can be saved as `content/pages/handbook/retention.doc.json`.
@@ -59,6 +81,12 @@ export default content.group([
 ```
 
 Use a scoped builder for [registered content types](../framework/extensions.md).
+
+Group literal blocks with `content.group`. Build text and inline runs with `content.text`, `content.inlineCode`, `content.link` or `content.image`. Use `content.markdown`, `content.paragraph`, `content.heading`, `content.code`, `content.list` and `content.table` for blocks. Their structure is portable, including the language of a code block and the order of table cells.
+
+Use `content.reference` and `content.include` for semantic links and composition. Bind captured values with `content.value`, `content.dynamic`, `content.tabs` and `content.scope`. A restricted block keeps its access condition when wrapped with `content.restrict`. `content.example` projects a registered example into the page. Use `content.extend` to derive reusable builders for [registered types](../sdk/extensions.md).
+
+The [Content API declarations](api/core-content.md) list exact types for structured blocks, annotations and custom projectors. JSON represents the same content as objects with a `type` discriminant. Literal block types include `markdown`, `paragraph`, `heading`, `codeBlock`, `list`, `blockquote`, `table` and `media`. Composed blocks add `value`, `include`, `reference`, `custom` and `slot`. Inline types include `text`, `code`, `strong`, `emphasis`, `strikethrough`, `hardBreak`, `link`, `image` and `annotation`.
 
 ### Native and hybrid TSX
 

@@ -2,7 +2,13 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/core/metadata`.
+Import from `@docs-sdk-dev/core/metadata`. Inspect the installed entry’s TypeScript declarations for full signatures.
+
+### GeneratedImage
+
+### GeneratedImageInput
+
+### MetadataDiagnostic
 
 ### MetadataInput
 
@@ -45,6 +51,12 @@ export interface MetadataInput {
 }
 ```
 
+### MetadataLayer
+
+### MetadataSelector
+
+### OgImageInput
+
 ### ResolvedMetadata
 
 ```typescript
@@ -82,6 +94,14 @@ export interface ResolvedMetadata {
     jsonLd?: readonly JsonValue[];
 }
 ```
+
+### SocialImage
+
+### matchesMetadataSelector
+
+### metadataDocumentSourceStem
+
+### nonPublicMetadata
 
 ### resolveMetadata
 

@@ -2,7 +2,7 @@
 
 ## Exports
 
-Import from `@docs-sdk-dev/react/search`.
+Import from `@docs-sdk-dev/react/search`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### Search
 
@@ -31,11 +31,25 @@ export declare const Search: {
 };
 ```
 
+### SearchBehaviorOptions
+
 ### SearchDialog
 
 ```typescript
 export declare function SearchDialog({ endpoint, search, navigate, basePath, label, closeLabel, locale, ...section }: SearchDialogProps): ReactNode;
 ```
+
+### SearchDialogProps
+
+### SearchSnapshot
+
+### SectionSearch
+
+### SectionSearchProps
+
+### createSearchStore
+
+### useRuntimeSearchBehavior
 
 ### useSearchBehavior
 

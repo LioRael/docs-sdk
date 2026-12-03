@@ -1,0 +1,51 @@
+---
+route: "/framework/components/"
+description: "Browse Docs SDK's headless documentation components and run examples in the official site."
+---
+
+# Components
+
+Choose a component according to the reader's task. Use the [full component catalog](/framework/components/catalog/) to browse every entry or start with the groups below.
+
+| If the reader needs to…                   | Start here                                                                                                                                                                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read steps, scan data or inspect a layout | [Callout](/framework/components/content/callout/), [Table](/framework/components/content/table/), [File List](/framework/components/content/file-list/)                                                                                      |
+| Copy or compare source                    | [Code Block](/framework/components/code/code-block/), [Code Group](/framework/components/code/code-group/), [Package Install](/framework/components/code/package-install/)                                                                   |
+| Open a section or switch instructions     | [Tabs](/framework/components/disclosure/tabs/), [Accordion](/framework/components/disclosure/accordion/), [File Tree](/framework/components/disclosure/file-tree/)                                                                           |
+| Inspect a source or endpoint              | [Reference Preview](/framework/components/references/reference-preview/), [API Request](/framework/components/references/api-request/)                                                                                                       |
+| Move around the guide or publication      | [Outline](/framework/components/navigation/outline/), [Navigation Tree](/framework/components/navigation/navigation-tree/), [Dimension Picker](/framework/components/navigation/dimension-picker/)                                           |
+| Track progress or record feedback         | [Reading Progress](/framework/components/reading/reading-progress/), [Feedback](/framework/components/reading/feedback/), [Appearance](/framework/components/reading/appearance/)                                                            |
+| Run an example or edit its input          | [Playground](/framework/components/examples/playground/), [Variant Playground](/framework/components/examples/variant-playground/), [Resource Preview](/framework/components/examples/resource-preview/)                                     |
+| Embed an article or find a section        | [Document](/framework/components/document/document/), [Document Content](/framework/components/document/document-content/), [Search](/framework/components/document/search/), [Agent Actions](/framework/components/document/agent-actions/) |
+
+## Try a component
+
+<Example ref="framework-code-block" />
+
+<Example ref="framework-tabs" />
+
+## Import components for your host
+
+<Tabs context="framework">
+<Tab value="solid" title="Solid">
+
+Use the pinned source workspace or pack its Solid and Web packages for a separate consumer. Solid 2 and `@solidjs/web` provide the matching renderer. With that distribution, import the feature from its public subpath, such as `@docs-sdk-dev/solid/content/code-block` or `@docs-sdk-dev/solid/search`. For published 0.3.0 runtime entry points, use the compatibility guide.
+
+</Tab>
+<Tab value="react" title="React">
+
+Use the pinned React workspace packages or their locally built tarballs with the matching React 19 and `react-dom` versions. Import static content from `@docs-sdk-dev/react/content` and interactive content from `@docs-sdk-dev/react/content/client`. Run `bun run test:framework-pack` in the source checkout to verify a fresh packed consumer.
+
+</Tab>
+<Tab value="next" title="Next.js">
+
+Use the pinned workspace or packed Next and React adapters. Import components from the React entries. The Next adapter integrates publication loading, routing and metadata with App Router. Keep publication opening and routing on the server, and define interactive parts and event handlers in a Client Component.
+
+</Tab>
+</Tabs>
+
+Use the server and framework versions listed in [package compatibility](/reference/compatibility/). Compose the [headless parts](/framework/primitives/) or [behaviors](/framework/behaviors/) when your app needs to own a surface.
+
+## Compose and style a component
+
+Read the part list before styling. Parts with an explicit UI SDK binding expose the same state attributes and accessible hooks as their underlying control. Parts implemented as HTML use standard element attributes. Scope CSS to the root class or documented part selectors when several examples run on one page, and test label, focus and state changes on the rendered control.

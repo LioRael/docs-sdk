@@ -1,0 +1,4 @@
+{
+  "title": "Interactive Examples",
+  "pages": ["playground", "resource-preview", "sandbox-preview", "variant-playground"]
+}
