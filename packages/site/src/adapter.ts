@@ -1,11 +1,20 @@
+import {
+  cssDependencies,
+  digest,
+  includePackageManifests,
+  lookup,
+  modulesPlugin,
+  prune,
+  type ModuleSource,
+} from "./adapter-cache.js"
 import type { WebComponentModules } from "@docs-sdk-dev/node/internal/web-modules"
-import { islandRuntimes } from "@docs-sdk-dev/node/internal/island-runtime"
+import { islandRuntimeFile, islandRuntimeSource } from "@docs-sdk-dev/node/internal/island-runtime"
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { resolveTheme, type ThemeConfig, type ThemeTokens } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import {
   cp,
   mkdir,
@@ -14,7 +23,6 @@ import {
   realpath,
   rename,
   rm,
-  stat,
   writeFile,
 } from "node:fs/promises"
 import { createRequire, isBuiltin } from "node:module"
@@ -30,7 +38,7 @@ import {
   sep,
 } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { componentModules, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { componentModules, DocsError, type SearchRecord } from "@docs-sdk-dev/core"
 import { scopeLabel } from "@docs-sdk-dev/reader"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { buildStaticIndex } from "@zbsearch/static"
@@ -309,9 +317,8 @@ function examplePreviewsPlugin(entries: ExamplePreviews): Plugin {
 }
 
 const virtualComponents = "virtual:docs-components"
-/** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
-type IslandFramework = "react" | "vue" | "svelte"
-const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
+const islandRuntime = (framework: import("@docs-sdk-dev/core").ComponentFramework) =>
+  `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
  * client mounts one only where its wrapper is on the page. A React, Vue or Svelte component also loads that
@@ -355,17 +362,20 @@ function componentsPlugin(components: WebComponentModules): Plugin {
 
 function islandRuntimesPlugin(components: WebComponentModules): Plugin {
   const used = new Map(
-    Object.values(components).flatMap(({ framework }) =>
-      framework ? [[islandRuntime(framework), framework] as const] : [],
+    Object.values(components).map(
+      ({ framework = "solid" as const }) => [islandRuntime(framework), framework] as const,
     ),
   )
+  used.set(islandRuntime("solid"), "solid")
   return {
     name: "docs-sdk-island-runtimes",
     resolveId: (source) => (used.has(source) ? "\0" + source : undefined),
-    load: (id) =>
-      id.startsWith("\0") && used.has(id.slice(1))
-        ? islandRuntimes[used.get(id.slice(1))!]
-        : undefined,
+    load(id) {
+      const framework = id.startsWith("\0") ? used.get(id.slice(1)) : undefined
+      if (!framework) return
+      this.addWatchFile(fileURLToPath(islandRuntimeFile(framework)))
+      return islandRuntimeSource(framework)
+    },
   }
 }
 
@@ -589,14 +599,15 @@ export default defineTheme({ extends: activeTheme, renderers })`
   }
 }
 
-const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")
-const adapterRevision = digest(await readFile(new URL(import.meta.url)))
-
-/** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
-type ModuleSource = (
-  file: string,
-  phase: "load" | "cache",
-) => { readonly text: string; revision: string; bytes?: () => Uint8Array } | undefined
+const adapterRevision = digest(
+  JSON.stringify(
+    await Promise.all(
+      [import.meta.url, new URL("./adapter-cache.js", import.meta.url)].map(async (module) =>
+        digest(await readFile(new URL(module))),
+      ),
+    ),
+  ),
+)
 
 function webInputKind(path: string, suffix: string, assetsInclude: (path: string) => boolean) {
   if (suffix === "?raw") return "raw"
@@ -712,123 +723,6 @@ function capturedModules(
   }
 }
 
-/** Vite reports CSS imports and asset dependencies to the bundler while transforming each stylesheet.
- * Rolldown does not expose the build's watch list on the output hook context. Record those same
- * files as they are registered, preserving the original transform, filter and watcher behavior.
- */
-function cssDependencies(files: Set<string>): Plugin {
-  return {
-    name: "docs-sdk-css-dependencies",
-    configResolved(config) {
-      const css = config.plugins.find((plugin) => plugin.name === "vite:css")
-      const transform = css?.transform
-      if (!css || !transform || typeof transform === "function")
-        throw new Error("Unsupported Vite CSS transform hook.")
-      const handler = transform.handler
-      css.transform = {
-        ...transform,
-        handler(code, id, options) {
-          const context = Object.create(this) as typeof this
-          context.addWatchFile = (file) => {
-            files.add(file)
-            this.addWatchFile(file)
-          }
-          return handler.call(context, code, id, options)
-        },
-      }
-    },
-  }
-}
-
-function modulesPlugin(
-  modules: Set<string>,
-  captured: Map<string, string>,
-  staged: Map<string, string>,
-): Plugin {
-  return {
-    name: "docs-sdk-modules",
-    generateBundle(_options, bundle) {
-      for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") continue
-        for (const id of output.moduleIds) {
-          const file = id.split("?")[0]!
-          // Linked workspaces and locally patched installed packages may change without a lockfile edit.
-          if (isAbsolute(file) && !captured.has(id) && !staged.has(file)) modules.add(file)
-        }
-      }
-    },
-  }
-}
-
-/** An installed module's public export target can change while the previous file still exists. */
-async function includePackageManifests(modules: Set<string>) {
-  const visited = new Set<string>()
-  for (const file of [...modules]) {
-    let directory = dirname(file)
-    while (!visited.has(directory)) {
-      visited.add(directory)
-      const manifest = join(directory, "package.json")
-      if (
-        await stat(manifest).then(
-          (info) => info.isFile(),
-          (error: NodeJS.ErrnoException) => {
-            if (error.code !== "ENOENT") throw error
-            return false
-          },
-        )
-      ) {
-        modules.add(manifest)
-        break
-      }
-      if (directory === dirname(directory)) break
-      directory = dirname(directory)
-    }
-  }
-}
-
-async function unchanged(modules: Record<string, string>) {
-  for (const [file, expected] of Object.entries(modules)) {
-    const actual = await readFile(file).then(digest, () => null)
-    if (actual !== expected) return false
-  }
-  return true
-}
-
-/** Keep the newest few entries in a directory; older ones belong to sources or toolchains no longer in use. */
-async function prune(directory: string, keep: number) {
-  const entries = await Promise.all(
-    (await readdir(directory).catch(() => [] as string[]))
-      .filter((name) => /^[0-9a-f]{64}$/.test(name))
-      .map(async (name) => ({ name, time: (await stat(join(directory, name))).mtimeMs })),
-  )
-  for (const { name } of entries.sort((left, right) => right.time - left.time).slice(keep))
-    await rm(join(directory, name), { recursive: true, force: true })
-}
-
-/** Entries under one key differ only by source contents; return the first whose recorded modules all still match. */
-async function lookup(directory: string, source?: ModuleSource) {
-  for (const name of await readdir(directory).catch(() => [] as string[])) {
-    if (!/^[0-9a-f]{64}$/.test(name)) continue
-    const meta = await readFile(join(directory, name, "meta.json"), "utf8").then(
-      (text) =>
-        JSON.parse(text) as {
-          modules: Record<string, string>
-          captured: Record<string, string | null>
-        },
-      () => null,
-    )
-    if (
-      meta &&
-      Object.entries(meta.captured).every(
-        ([id, revision]) => (source?.(id.split("?")[0]!, "cache")?.revision ?? null) === revision,
-      ) &&
-      (await unchanged(meta.modules))
-    )
-      return { directory: join(directory, name), captured: meta.captured }
-  }
-  return null
-}
-
 /**
  * Build the Solid renderer and client bundle into `stage`. With `cache`, a previous build is reused when the toolchain
  * revision, this adapter, the declared examples and every bundled source module are unchanged; any edit to a bundled
@@ -893,6 +787,16 @@ export async function buildSiteAssets(
   const examplePreviews = options.protected ? {} : (options.examplePreviews ?? {})
   const nativePages = options.nativePages ?? []
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
+  const runtimes = new Set(
+    Object.values(options.components ?? {}).map(({ framework = "solid" as const }) => framework),
+  )
+  const runtimeRevisions =
+    cache &&
+    (await Promise.all(
+      [...runtimes]
+        .sort()
+        .map(async (framework) => [framework, digest(await islandRuntimeSource(framework))]),
+    ))
   const key =
     cache &&
     digest(
@@ -901,6 +805,7 @@ export async function buildSiteAssets(
         capturedModules: !!options.moduleSource,
         sourceRoot: !!options.prepareSourceRoot,
         adapter: adapterRevision,
+        islandRuntimes: runtimeRevisions,
         toolchain: cache.toolchain,
         theme: options.theme,
         themePlugins: options.themePlugins,

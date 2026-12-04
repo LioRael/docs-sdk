@@ -20,7 +20,8 @@
     "dist/*.js",
     "dist/*.d.ts",
     "config-format.mjs",
-    "config-inputs.mjs"
+    "config-inputs.mjs",
+    "island-runtimes/*.mjs"
   ],
   "exports": {
     ".": {

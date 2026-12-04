@@ -1,28 +1,12 @@
 import { readClientLabels, fill } from "@docs-sdk-dev/web/internal/labels-runtime"
-import { render } from "@solidjs/web"
-import { createSignal } from "solid-js"
 import {
   mountContentIslands,
   createComponentIslandLoader,
-  type ComponentIslandRuntime,
   type IslandLoader,
 } from "@docs-sdk-dev/solid/islands"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import components from "virtual:docs-components"
-
-const solidRuntime: ComponentIslandRuntime = {
-  mount(component, props, children, host) {
-    const Component = component as import("solid-js").Component<Record<string, unknown>>
-    const [values, setValues] = createSignal(props)
-    const dispose = render(
-      () => <Component {...values()}>{children.length ? children : undefined}</Component>,
-      host,
-    )
-    return Object.assign(dispose, {
-      update: (value: Record<string, unknown>) => setValues(() => value),
-    })
-  },
-}
+import * as solidRuntime from "virtual:docs-solid-islands"
 
 const registry: Record<string, IslandLoader> = Object.fromEntries(
   Object.entries(components).map(([name, island]) => [
