@@ -9,17 +9,20 @@ import { watchProjectInputs } from "../packages/node/src/watch-inputs.ts"
 
 test("content writes and atomic directory updates publish the final inputs", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-watch-inputs-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  let stop: (() => void) | undefined
+  t.after(async () => {
+    stop?.()
+    await rm(root, { recursive: true, force: true })
+  })
   const chapter = join(root, "chapter")
   const page = join(chapter, "page.md")
   mkdirSync(chapter)
   writeFileSync(page, "Initial title")
 
   const built: string[] = []
-  const stop = await watchProjectInputs(root, async () => {
+  stop = await watchProjectInputs(root, async () => {
     built.push(await readFile(page, "utf8"))
   })
-  t.after(stop)
   async function waitForBuilds(count: number) {
     for (let attempt = 0; built.length < count && attempt < 400; attempt++) await delay(10)
     assert.equal(built.length, count)
