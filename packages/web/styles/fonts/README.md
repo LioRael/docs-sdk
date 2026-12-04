@@ -11,3 +11,9 @@ done
 ```
 
 When replacing either font, read each WOFF2 file’s Unicode character map (for example, `fc-scan --format '%{charset}\n'`). Set the Latin face range to its actual coverage and the full face range to the full character map minus the Latin coverage. The disjoint ranges let the browser use the system fallback directly for scripts Geist does not contain. Both variants are distributed under the adjacent SIL Open Font License.
+
+## Local fallback metrics
+
+The built-in theme's Geist stack names a local Latin fallback between Geist and the system font. The sizes use the regular Geist and Arial metrics from Next 16.4.6's bundled Capsize table (`next/dist/server/capsize-font-metrics.json`) and its weighting formula in `next/dist/server/font-utils.js`. The width adjustment is `(467 / 1000) / (913 / 2048) = 104.76%`. Geist ascent and descent are 1005 and 295 units per 1000 em. Dividing those proportions by the unrounded width adjustment gives 95.94% and 28.16%. Geist's line-gap override is zero.
+
+The face uses locally installed Arial or its metrically compatible Liberation Sans fallback, with a matching local bold face available at heavier weights. The overrides use the same approximation for both ranges. No fallback font is downloaded. If neither local face is available, the stack continues to the system font. The local face is limited to Latin text and common marks. The bundled Geist faces keep their existing `font-display: swap` behavior and their disjoint Unicode ranges.
