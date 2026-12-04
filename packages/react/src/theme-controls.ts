@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, createElement, useContext, type ReactNode } from "react"
-import type { Labels } from "@docs-sdk-dev/web/labels-runtime"
+import type { Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 type ThemeControls = {
   locale: string

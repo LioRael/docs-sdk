@@ -1,5 +1,5 @@
 import "server-only"
-import type { Labels } from "@docs-sdk-dev/web/labels-runtime"
+import type { Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { headers } from "next/headers.js"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"

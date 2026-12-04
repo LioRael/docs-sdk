@@ -25,11 +25,11 @@
       "types": "./dist/labels.d.ts",
       "default": "./dist/labels.js"
     },
-    "./theme-labels": {
+    "./internal/theme-labels": {
       "types": "./dist/theme-labels.d.ts",
       "default": "./dist/theme-labels.js"
     },
-    "./labels-runtime": {
+    "./internal/labels-runtime": {
       "types": "./dist/labels-runtime.d.ts",
       "default": "./dist/labels-runtime.js"
     },

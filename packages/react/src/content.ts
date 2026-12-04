@@ -1,4 +1,4 @@
-import { englishLabels, type Labels } from "@docs-sdk-dev/web/labels-runtime"
+import { englishLabels, type Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import {
   Children,
   cloneElement,

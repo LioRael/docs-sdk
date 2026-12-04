@@ -6,7 +6,7 @@ import {
   ThemeLabelError,
   themeLabelSources,
   type ThemeLabelSource,
-} from "@docs-sdk-dev/web/theme-labels"
+} from "@docs-sdk-dev/web/internal/theme-labels"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 

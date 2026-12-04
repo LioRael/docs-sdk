@@ -181,7 +181,7 @@ export type ProjectDefinition = Omit<
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   inheritedAssetAccess?: ReadonlyMap<string, AccessRules>
-  themeLabelSources?: readonly import("@docs-sdk-dev/web/theme-labels").ThemeLabelSource[]
+  themeLabelSources?: readonly import("@docs-sdk-dev/web/internal/theme-labels").ThemeLabelSource[]
   collections: (
     read: ReadSource,
     entities: readonly EntityInput[],

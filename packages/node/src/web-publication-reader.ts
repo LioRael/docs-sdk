@@ -1,4 +1,4 @@
-import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/theme-labels"
+import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
 import { localeDimension } from "@docs-sdk-dev/core/reader"
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import type { OgImagesManifest } from "./og-images.js"

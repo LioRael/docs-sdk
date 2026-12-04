@@ -61,7 +61,7 @@ import {
   fill,
   createThemeLabelReader,
 } from "@docs-sdk-dev/web/labels"
-import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/theme-labels"
+import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"

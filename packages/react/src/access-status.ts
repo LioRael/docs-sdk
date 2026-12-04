@@ -1,4 +1,4 @@
-import { englishLabels } from "@docs-sdk-dev/web/labels-runtime"
+import { englishLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { createElement, type ReactNode } from "react"
 import { Button } from "@ui-sdk/react/button"
 import type { ThemeAccessProps } from "@docs-sdk-dev/web/theme"

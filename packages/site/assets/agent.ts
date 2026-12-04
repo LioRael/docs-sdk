@@ -6,7 +6,7 @@ import {
   type DocumentTarget,
 } from "@docs-sdk-dev/solid/agent"
 import { pageContext, scoped } from "./package-manager.ts"
-import { readClientLabels } from "@docs-sdk-dev/web/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 function targets() {
   const siteRoot = document.documentElement.dataset.docsRoot ?? "/"

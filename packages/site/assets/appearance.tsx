@@ -1,7 +1,7 @@
 import { darkAppearance as dark, prefer, preference } from "./preference.ts"
 import { render } from "@solidjs/web"
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
-import { readClientLabels } from "@docs-sdk-dev/web/labels-runtime"
+import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 export function mount(host: HTMLElement) {
   const labels = readClientLabels()
