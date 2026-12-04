@@ -31,7 +31,12 @@ for (const filename of inputs) {
   }
   const updated = Math.max((await stat(jsx)).mtimeMs, stamp)
   const output = await Promise.all(
-    [server, browser].map((file) => stat(file, { throwIfNoEntry: false })),
+    [server, browser].map((file) =>
+      stat(file).catch((error) => {
+        if (error.code !== "ENOENT") throw error
+        return undefined
+      }),
+    ),
   )
   if (output.every((file) => file && file.mtimeMs >= updated)) continue
   // TypeScript emits JSX with types erased and writes the shared declarations. Solid owns
