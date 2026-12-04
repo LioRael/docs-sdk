@@ -93,5 +93,8 @@ The default profile exposes Context and Check. The advanced profile is read-only
 | `docs.impact.page` | `docs_impact_page` | Advanced | None |
 | `contracts.check` | `contracts_check` | Default | None |
 | `contracts.check.page` | `contracts_check_page` | Advanced | None |
-| `docs.translations` | `docs_translations` | Advanced | None |
-| `docs.translations.page` | `docs_translations_page` | Advanced | None |
+| `docs.derivations` | `docs_derivations` | Advanced | None |
+| `docs.derivations.page` | `docs_derivations_page` | Advanced | None |
+| `docs.derivations.plan` | `docs_derivations_plan` | Advanced | None |
+| `docs.derivations.migrate` | `docs_derivations_migrate` | Advanced | None |
+| `docs.derivations.confirm` | `docs_derivations_confirm` | Advanced with write permission | `sources`, `host-state` |

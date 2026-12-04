@@ -210,6 +210,7 @@ test("the host registry is a complete, discoverable contract", () => {
       "template.plan",
       "template.apply",
       "docs.migrate.apply",
+      "docs.derivations.confirm",
     ],
   )
 })

@@ -1,3 +1,4 @@
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
 import { readFileSync } from "node:fs"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
@@ -532,10 +533,11 @@ export function createLanguageServer(options: LanguageServerOptions) {
     const definition = project.definition!
     const result: Diagnostic[] = []
     try {
-      const { index, diagnostics } = buildSemanticIndex(site, {
+      const { index, diagnostics, derivations } = buildSemanticIndex(site, {
         digest,
         registry: definition.registry,
         entities: definition.entities,
+        derivations: projectDerivationOptions(project.snapshot, definition),
         relations: definition.relations,
       })
       const only = new Set(
@@ -548,6 +550,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
       const report = checkContracts(index, createSemanticReader(index), {
         config: definition.contracts,
         additionalContracts: definition.contractRules,
+        derivations: derivations?.rows,
         only,
       })
       const findings = report.findings.filter((item) => !item.waived && only.has(item.entity))

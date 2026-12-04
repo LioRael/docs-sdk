@@ -1,6 +1,6 @@
 ---
 dimensions: { locale: en }
-description: "Find stale translations, invalid references and affected consumers before publication."
+description: "Find stale derived content, invalid references and affected consumers before publication."
 ---
 
 # Check contracts and change impact
@@ -16,6 +16,8 @@ export default defineConfig({
 ```
 
 Use an exception only when a particular entity has a documented reason to differ. Stale exceptions are reported. Unwaived contract errors fail the build.
+
+Review a stale edition against all of its sources. [Content derivation](/site/editions/) explains how to verify and record the reviewed change without editing a revision digest.
 
 ## Review the effect of a change
 

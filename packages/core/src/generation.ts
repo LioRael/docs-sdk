@@ -1,6 +1,6 @@
 import { canonicalJson } from "@docs-sdk-dev/reader"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
-import type { Contents, Template } from "./model.js"
+import type { Contents, Document, Template } from "./model.js"
 
 export interface GenerationRevision {
   implementation: string
@@ -88,6 +88,7 @@ export type TemplateInputs<Data> = {
   data: Data
   source: string
   context: Readonly<Record<string, string>>
+  meta?: Readonly<NonNullable<Document["meta"]>>
 }
 export function defineDerivedSection<Data, Inputs extends JsonValue>(definition: {
   id: string

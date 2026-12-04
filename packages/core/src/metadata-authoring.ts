@@ -1,5 +1,132 @@
-import { DocsError } from "./model.js"
+import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
+import { DocsError, type Document } from "./model.js"
 import type { MetadataInput, MetadataLayer, OgImageInput } from "./metadata.js"
+
+/** Authored page fields have dedicated consumers and are excluded from custom metadata. */
+export const pageFields = [
+  "outline",
+  "availability",
+  "title",
+  "description",
+  "order",
+  "id",
+  "slug",
+  "route",
+  "dimensions",
+  "dimensionDefinitions",
+  "scope",
+  "derivedFrom",
+  "references",
+  "access",
+  "editionAccess",
+  "sectionAccess",
+  "context",
+  "navigation",
+  "components",
+  "metadataSchema",
+  "metadata",
+  "showMetadata",
+  "openGraph",
+  "twitter",
+] as const
+
+/** Graph and publication bookkeeping cannot become custom metadata through a page or schema. */
+const reservedFields = new Set<string>([
+  ...pageFields,
+  "identity",
+  "key",
+  "variantId",
+  "revision",
+  "authored",
+  "fingerprint",
+  "provenance",
+  "origin",
+  "sourceRevision",
+  "contentRevision",
+  "buildRevision",
+  "derivationDimensions",
+  "acknowledgedRevision",
+  "tracking",
+  "trackingState",
+  "translation",
+  "translatedFrom",
+])
+
+const authoringControls = new Set([
+  "actions",
+  "layout",
+  "rendererProfile",
+  "template",
+  "data",
+  "sections",
+  "sectionOrder",
+  "overlay",
+  "for",
+  "upstreamRevision",
+])
+
+export function remainingPageFields(values: Readonly<Record<string, unknown>>) {
+  return Object.fromEntries(Object.entries(values).filter(([key]) => !reservedFields.has(key)))
+}
+
+export function splitDocumentMetadata(authored: Readonly<Record<string, unknown>>, source: string) {
+  const { actions, layout, rendererProfile } = authored
+  const presentation: NonNullable<Document["presentation"]> = {
+    ...(Array.isArray(actions) && {
+      actions: actions.flatMap((item: unknown) =>
+        object(item) && typeof item.text === "string" && typeof item.href === "string"
+          ? [{ text: item.text, href: item.href }]
+          : [],
+      ),
+    }),
+    ...((typeof layout === "string" || layout === false) && { layout }),
+    ...(typeof rendererProfile === "string" && { rendererProfile }),
+  }
+  const entries = Object.entries(authored).filter(
+    ([key, value]) =>
+      value !== undefined && !reservedFields.has(key) && !authoringControls.has(key),
+  )
+  const meta = Object.fromEntries(
+    entries.map(([field, value]) => {
+      if (!json(value))
+        throw new DocsError("DOCS_METADATA_INVALID", "Custom metadata must be a JSON value.", {
+          source,
+          field,
+        })
+      return [field, value] as const
+    }),
+  )
+  return {
+    ...(Object.keys(presentation).length && { presentation }),
+    ...(Object.keys(meta).length && { meta }),
+  }
+}
+
+export function validateMetadataDisplay(
+  value: unknown,
+  source: string,
+  line?: number,
+): readonly string[] | undefined {
+  if (value === undefined) return
+  if (
+    !Array.isArray(value) ||
+    new Set(value).size !== value.length ||
+    value.some(
+      (field) =>
+        typeof field !== "string" ||
+        !field.length ||
+        field.trim() !== field ||
+        reservedFields.has(field) ||
+        authoringControls.has(field),
+    )
+  )
+    throw new DocsError(
+      "DOCS_METADATA_INVALID",
+      "showMetadata must list distinct custom metadata fields.",
+      { source, field: "showMetadata", line },
+    )
+  return value
+}
 
 export interface MetadataDefinition extends Omit<
   MetadataLayer,
@@ -96,7 +223,7 @@ const imageShape = shape({
 })
 const staticImage: Check = (value) =>
   singleLine(value) || (object(value) && singleLine(value.url) && imageShape(value))
-function json(value: unknown, visiting = new Set<object>()): boolean {
+function json(value: unknown, visiting = new Set<object>()): value is JsonValue {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
   if (typeof value === "number") return Number.isFinite(value)
   if ((!Array.isArray(value) && !object(value)) || visiting.has(value)) return false

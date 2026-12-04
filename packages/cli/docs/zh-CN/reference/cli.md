@@ -47,6 +47,26 @@
 
 已捕获示例的检查及回执见[生成并验证示例资源](../sdk/resource-generation.md)。
 
+## 自动化派生内容复核
+
+用 `docs op docs.derivations '{"context":{"locale":"zh-CN"},"status":"stale"}'` 获取带状态的记录、源快照和诊断。项目较大时，可从 `docs derivations-page '{"context":{"locale":"zh-CN"},"limit":25}'` 开始分页。继续查询时保持相同的筛选条件，将返回的 `snapshotRevision` 作为 `expectedSnapshot`，`nextCursor` 作为 `cursor`。快照发生变化时，重新开始查询。
+
+操作注册表提供 `docs.derivations`、`docs.derivations.page`、`docs.derivations.plan`、`docs.derivations.confirm` 和 `docs.derivations.migrate`。报告、计划和迁移导出为只读操作。确认会更新确认文件，需要写权限。应用计划前请参照[版本复核流程](../site/editions.md)。
+
+在 Node 中，从 `@docs-sdk-dev/node` 导入 `reportDerivations`、`planDerivationConfirmation` 和 `confirmDerivations`，均需传入文档项目根目录。完成复核后，将计划的 `review` 令牌传给确认方法。编译器集成可以把已编译的文档和语义索引交给 `@docs-sdk-dev/core` 的 `analyzeDerivations`。发布物消费者可以通过 [Reader](../sdk/reader.md) 查询 `derivesFrom` 关系。
+
+```ts
+import { reportDerivations } from "@docs-sdk-dev/node"
+
+const review = await reportDerivations(process.cwd(), {
+  context: { locale: "zh-CN" },
+  status: "stale",
+})
+for (const { source, target } of review.rows) {
+  console.log(source.file ?? source.variantId, target.file ?? target.variantId)
+}
+```
+
 ## 可执行入口
 
 主要可执行命令是 `docs`，由 `@docs-sdk-dev/cli` 安装。`docs-site` 会通过 `@docs-sdk-dev/cli/command` 调用当前项目解析到的同一个 CLI。可通过该子路径转发命令。应用需要调用编译操作时，应使用带类型的 CLI 包入口。

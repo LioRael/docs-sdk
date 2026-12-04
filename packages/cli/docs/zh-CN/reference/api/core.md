@@ -68,6 +68,8 @@
 
 ### ContentCallbackHost
 
+### ContentDerivation
+
 ### ContentProvider
 
 ### ContentScope
@@ -120,6 +122,20 @@
 
 ### DefinedExample
 
+### DerivationAcknowledgements
+
+### DerivationEndpoint
+
+### DerivationFilter
+
+### DerivationOptions
+
+### DerivationRow
+
+### DerivationSource
+
+### DerivationStatus
+
 ### DerivedContextKey
 
 ### DerivedDimensionValues
@@ -144,9 +160,15 @@
 
 ### DiscoveredPage
 
-文件页面中的 Markdown、结构化内容和编写模块共用同一标识与导航契约。目录路径为作用域，文件名为 ID，例如 `guide/configuration.md` 对应 `guide` 和 `configuration`。标题取首个 `# heading`，也可由 YAML frontmatter 的 `title` 指定。frontmatter 还可设置 `description`、`order`、`id`、`slug`、`scope`、`dimensionDefinitions`、`dimensions`、`translatedFrom` 和 `references`，其余字段保存为页面的 `meta`。目录的 `_meta.json` 可设置 `title` 和按顺序排列的 `pages`（文件 ID 及子目录名），其余按 `order` 再按标题排序。以 Lenso Docs 为例，`@name=value` 目录给页面添加版本，如 `cli/@version=v2/@locale=fr/install.md` 是 `cli/install` 的 v2 法语版，均无需手动注册。
+Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
+folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
+is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
+`slug`, `scope`, `dimensionDefinitions`, `dimensions`, `derivedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
+`cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
 
-编译前将 frontmatter 和首标题置空但不删行，确保诊断及出处的行号仍对应原文件。
+Frontmatter and the title heading are blanked rather than removed from the text the page compiles, so source
+lines in diagnostics and provenance still point into the file.
 
 ### DocsError
 
@@ -505,6 +527,8 @@ Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化�
 
 ### RetrievalQuestion
 
+### RevisionKind
+
 ### RouteStyle
 
 从项目的 `dimensions`、`urls` 和 `editions` 配置解析得到的版本 URL 形式。
@@ -577,14 +601,6 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 
 ### TemplateDefinition
 
-### Translation
-
-### TranslationReport
-
-### TranslationRow
-
-与 Lenso Docs 翻译报告类似的单条译文状态。对默认语言中的原文，其他可用语言分别标为 `missing`、`untracked`（存在但没有声明依据的修订版）、`stale`（原文已改动）或 `current`。`revision` 是原文当前的编写修订版，复核后记作 `translatedFrom`。
-
 ### UrlPolicy
 
 `urls` 设置控制版本 URL 的形式。各字段均可选，默认沿用成对样式。
@@ -614,6 +630,10 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### Widget
 
 仅在 Web 中呈现的页面交互部件，例如 API 请求面板。Web 投影会附加空的 `<div data-docs-widget="name" data-docs-props="…">`，供 Web 宿主挂载。Markdown 保留片段文字，并记录一条 `info` 投影损失。
+
+### analyzeDerivations
+
+根据已捕获的文档和扩展事实解析规范的版本依赖。
 
 ### analyzeImpact
 
@@ -903,6 +923,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 语义变体和提供方输出回执共享的规范生产端字节。
 
+### filterDerivations
+
+Select edition dependencies and optionally include downstream consumers of the named source.
+
 ### fromNavigation
 
 使用导航视图中匹配角色且不附带条件的分组位置 ID。
@@ -1019,7 +1043,7 @@ Placement IDs that have the declared role and a usable entry route in any visibl
 
 ### pageFields
 
-Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` 中。
+Authored page fields have dedicated consumers and are excluded from custom metadata.
 
 ### pageOutline
 
@@ -1140,10 +1164,6 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 ### sortDocumentationDiagnostics
 
 ### source
-
-### translationReport
-
-报告项目应提供的所有译文。语言取自 `policy.locales`，或回退到该作用域发布的语言。可用 `scope`（含嵌套作用域）、`locale` 和 `version` 筛选。
 
 ### urlPolicy
 

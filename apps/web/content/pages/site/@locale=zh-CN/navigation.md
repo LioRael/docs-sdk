@@ -1,5 +1,4 @@
 ---
-translatedFrom: "a784d6087dbbcac054bba7ecdd7a9b57e432f11a27def793ee326da0fabeef89"
 description: "排列手册页面、为分组命名，并在页面迁移后保留指向旧地址的链接。"
 ---
 

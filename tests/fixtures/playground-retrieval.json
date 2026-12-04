@@ -280,12 +280,12 @@
       }
     },
     {
-      "id": "translations-stale",
-      "question": "Which translations are out of date or missing?",
+      "id": "derived-editions-stale",
+      "question": "Which derived editions or translations are out of date or missing?",
       "expect": {
         "section": [
           "section:guide/editions#body",
-          "section:cli/docs-translations#overview"
+          "section:cli/docs-derivations#overview"
         ]
       }
     },

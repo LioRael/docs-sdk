@@ -163,7 +163,7 @@ export interface DocsConfig {
   }
   /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */
   redirects?: readonly Redirect[]
-  /** Exact logical scope names (identity.scope), independent of navigation placement. */
+  /** Dimensions inherited by documents in these semantic scopes and their descendants. */
   scopes?: Readonly<
     Record<string, { dimensions: import("@docs-sdk-dev/reader").DimensionDefinitions }>
   >

@@ -1,3 +1,4 @@
+import { analyzeDerivations, type DerivationOptions } from "./content-derivation.js"
 import type { Extension, createRegistry } from "./extensions.js"
 import { readEntityData } from "./extension-schema.js"
 import type { Document, Provenance } from "./model.js"
@@ -60,7 +61,12 @@ export interface EntityInput<Data = unknown> extends ReaderEntityInput<Data> {
   access?: AccessRules
 }
 const builtInRelations = new Set<string>(relationTypes)
-const crossEdition = new Set<RelationType>(["localizedFrom", "variantOf", "supersedes"])
+const crossEdition = new Set<RelationType>([
+  "localizedFrom",
+  "derivesFrom",
+  "variantOf",
+  "supersedes",
+])
 const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
 
 /** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */
@@ -87,6 +93,57 @@ function dedupe(provenance: readonly Provenance[]) {
   })
 }
 
+const orderedEvidence = (items: readonly Provenance[]) =>
+  dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
+
+function revisionRelation(relation: Relation, digest: SemanticOptions["digest"]) {
+  const { provenance, ...fact } = relation
+  relation.factRevision = digest(canonicalJson(fact))
+  relation.provenanceRevision = digest(canonicalJson(orderedEvidence(provenance)))
+}
+
+function finishIndex(
+  result: { index: SemanticIndex; diagnostics: SemanticDiagnostic[] },
+  documents: readonly Document[],
+  options: SemanticOptions,
+): typeof result & {
+  derivations?: Omit<ReturnType<typeof analyzeDerivations>, "relations">
+} {
+  if (result.diagnostics.some((item) => item.severity === "error")) return result
+  const { relations, ...derivations } = analyzeDerivations(
+    documents,
+    result.index,
+    options.derivations,
+  )
+  if (relations.length) {
+    for (const {
+      source,
+      sourceContext,
+      target,
+      targetContext,
+      provenance,
+      evidence,
+    } of relations) {
+      const relation: Relation = {
+        id: relationId("derivesFrom", source, target, sourceContext, targetContext),
+        type: "derivesFrom",
+        source,
+        target,
+        context: sourceContext,
+        targetContext,
+        provenance: dedupe(provenance),
+        evidence: evidence ?? "declared",
+      }
+      revisionRelation(relation, options.digest)
+      result.index.relations.push(relation)
+    }
+    result.index.relations.sort((left, right) => sort(left.id, right.id))
+  }
+  // Unavailable inferred sources are reported by derivation checks. Structural errors invalidate the index.
+  result.diagnostics.push(...derivations.diagnostics.filter((item) => item.severity === "error"))
+  return options.derivations ? { ...result, derivations } : result
+}
+
 /**
  * Derive the semantic index from compiled documents. Documents and sections become entities with one variant per
  * edition. Entities that documents contribute (components, symbols, examples) merge by variant ID. The host supplies
@@ -95,11 +152,12 @@ function dedupe(provenance: readonly Provenance[]) {
 type SemanticOptions = {
   registry?: Pick<ReturnType<typeof createRegistry<readonly Extension[]>>, "entities" | "relations">
   digest: (text: string) => string
+  /** Project tracking inputs. The optional report is returned separately from the publishable index. */
+  derivations?: Omit<DerivationOptions, "filter">
   entities?: readonly EntityInput[]
   relations?: readonly RelationContribution[]
 }
 type Contribution = { input: EntityInput; origin: string }
-type Translation = Pick<Document, "identity" | "provenance" | "translation">
 
 function collectInputs(
   documents: readonly Document[],
@@ -135,8 +193,21 @@ function collectInputs(
       ]),
     ),
   })
-  const authored = (document: Document) => {
-    const baseline = authorFields(document)
+  const contentFields = (document: Document) => ({
+    title: document.title,
+    description: document.description,
+    meta: document.meta,
+    sections: document.sections.map((section) => [
+      section.id,
+      section.title,
+      section.artifacts.map((artifact) => artifact.markdown),
+    ]),
+  })
+  const contentRevision = (
+    document: Document,
+    fields: typeof authorFields | typeof contentFields,
+  ) => {
+    const baseline = fields(document)
     const variants = document.contextVariants
     return options.digest(
       canonicalJson(
@@ -144,10 +215,7 @@ function collectInputs(
           ? {
               ...baseline,
               selections: Object.fromEntries(
-                variants.map(({ context, document }) => [
-                  contextKey(context),
-                  authorFields(document),
-                ]),
+                variants.map(({ context, document }) => [contextKey(context), fields(document)]),
               ),
             }
           : baseline,
@@ -156,7 +224,7 @@ function collectInputs(
   }
 
   for (const source of documents) {
-    const authoredRevision = authored(source)
+    const authoredRevision = contentRevision(source, authorFields)
     const projections = [
       { document: source, selector: undefined },
       ...(source.contextDefaults ? [{ document: source, selector: source.contextDefaults }] : []),
@@ -193,7 +261,7 @@ function collectInputs(
           ...(document.availability && { availability: document.availability }),
           ...(document.description ? { description: document.description } : {}),
           authored: authoredRevision,
-          ...(document.translation ? { translation: document.translation } : {}),
+          contentRevision: contentRevision(document, contentFields),
           ...(document.meta ? { meta: document.meta } : {}),
           ...(document.references ? { references: document.references } : {}),
         },
@@ -344,12 +412,11 @@ function validateTarget(
 export function buildSemanticIndex(documents: readonly Document[], options: SemanticOptions) {
   const contributions: Contribution[] = []
   collectInputs(documents, options, (input, origin) => contributions.push({ input, origin }))
-  return assembleIndex(contributions, documents, options, true)
+  return finishIndex(assembleIndex(contributions, options, true), documents, options)
 }
 
 function assembleIndex(
   contributions: readonly Contribution[],
-  translations: readonly Translation[],
   options: SemanticOptions,
   validateTargets: boolean,
 ) {
@@ -375,8 +442,6 @@ function assembleIndex(
       }),
     )
 
-  const orderedEvidence = (items: readonly Provenance[]) =>
-    dedupe(items).sort((a, b) => sort(canonicalJson(a), canonicalJson(b)))
   const evidenceRevision = (items: readonly Provenance[]) =>
     options.digest(canonicalJson(orderedEvidence(items)))
 
@@ -564,7 +629,8 @@ function assembleIndex(
       return
     }
     const dimensions = { ...sourceContext, ...input.context }
-    const context = Object.keys(dimensions).length ? dimensions : undefined
+    const context =
+      Object.keys(dimensions).length || input.type === "derivesFrom" ? dimensions : undefined
     if (
       input.targetContext !== undefined &&
       !crossEdition.has(input.type) &&
@@ -643,28 +709,8 @@ function assembleIndex(
     relate(input.source, input, input.provenance, input.sourceContext)
   }
 
-  // Missing translation sources remain findings of the configurable translation-current contract.
-  for (const document of translations) {
-    if (!document.translation) continue
-    const id = documentEntityId(document.identity)
-    const targetContext = { ...document.identity.dimensions, ...document.translation.from }
-    if (
-      entities
-        .get(id)
-        ?.variants.some((variant) => variant.variantId === variantId(id, targetContext))
-    )
-      relate(
-        id,
-        { type: "localizedFrom", target: id, targetContext },
-        document.provenance,
-        document.identity.dimensions,
-      )
-  }
-
   for (const relation of relations.values()) {
-    const { provenance, ...fact } = relation
-    relation.factRevision = options.digest(canonicalJson(fact))
-    relation.provenanceRevision = evidenceRevision(provenance)
+    revisionRelation(relation, options.digest)
     if (validateTargets) validateTarget(relation, entities, diagnostics)
   }
 
@@ -837,21 +883,17 @@ export function createSemanticIndexBuilder(store?: {
     type Group = {
       inputs: Contribution[]
       relations: RelationContribution[]
-      translations: Translation[]
     }
     const groups = new Map<string, Group>()
     function group(id: string) {
       let item = groups.get(id)
-      if (!item) groups.set(id, (item = { inputs: [], relations: [], translations: [] }))
+      if (!item) groups.set(id, (item = { inputs: [], relations: [] }))
       return item
     }
     collectInputs(documents, options, (input, origin) =>
       group(input.id).inputs.push({ input, origin }),
     )
     for (const edge of options.relations ?? []) group(edge.source).relations.push(edge)
-    for (const { identity, provenance, translation } of documents)
-      if (translation)
-        group(documentEntityId(identity)).translations.push({ identity, provenance, translation })
     const entities = new Map<string, SemanticEntity>()
     const relations = new Map<string, Relation>()
     const next = new Map<string, { key: string; value: string }>()
@@ -884,12 +926,7 @@ export function createSemanticIndexBuilder(store?: {
       if (result) reused++
       else {
         compiled++
-        const part = assembleIndex(
-          item.inputs,
-          item.translations,
-          { ...options, relations: item.relations },
-          false,
-        )
+        const part = assembleIndex(item.inputs, { ...options, relations: item.relations }, false)
         // Preserve the full compiler's diagnostic ordering and error recovery.
         if (part.diagnostics.length || !part.index.entities[0])
           return buildSemanticIndex(documents, options)
@@ -909,14 +946,18 @@ export function createSemanticIndexBuilder(store?: {
     if (diagnostics.length) return buildSemanticIndex(documents, options)
     for (const [key, value] of pendingWrites) store?.set(key, value)
     previous = next
-    return {
-      index: {
-        schemaVersion: 1,
-        entities: [...entities.values()].sort((a, b) => sort(a.id, b.id)),
-        relations: [...relations.values()].sort((a, b) => sort(a.id, b.id)),
+    return finishIndex(
+      {
+        index: {
+          schemaVersion: 1,
+          entities: [...entities.values()].sort((a, b) => sort(a.id, b.id)),
+          relations: [...relations.values()].sort((a, b) => sort(a.id, b.id)),
+        },
+        diagnostics,
       },
-      diagnostics,
-    }
+      documents,
+      options,
+    )
   }
   return { build, stats: () => ({ reused, compiled }) }
 }

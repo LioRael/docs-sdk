@@ -1,5 +1,4 @@
 ---
-translatedFrom: "b51f4df00f6e8ed78fb826dc0feda7e85dc7675cd2718dc185e94672485ee516"
 description: "查找已安装的命令，核对操作的 schema，并选择适合的验证方式。"
 ---
 
@@ -51,6 +50,26 @@ description: "查找已安装的命令，核对操作的 schema，并选择适�
 远程服务器用产物清单验证字节，可固定到确切发布物，而无需加载项目代码。`docs_read` 读取文档、章节和标题。存在搜索索引时提供 `docs_search` 和 `docs_context`，存在语义索引时提供 `semantic_entity` 和 `semantic_trace`。要取得原章节或指定版本时，可将 Context 返回的引用传给 `docs_read`。
 
 已捕获示例的检查及回执见[生成并验证示例资源](/zh-CN/sdk/resource-generation/)。
+
+## 自动化派生内容复核 [#automate-derivation-review]
+
+用 `docs op docs.derivations '{"context":{"locale":"zh-CN"},"status":"stale"}'` 获取带状态的记录、源快照和诊断。项目较大时，可从 `docs derivations-page '{"context":{"locale":"zh-CN"},"limit":25}'` 开始分页。继续查询时保持相同的筛选条件，将返回的 `snapshotRevision` 作为 `expectedSnapshot`，`nextCursor` 作为 `cursor`。快照发生变化时，重新开始查询。
+
+操作注册表提供 `docs.derivations`、`docs.derivations.page`、`docs.derivations.plan`、`docs.derivations.confirm` 和 `docs.derivations.migrate`。报告、计划和迁移导出为只读操作。确认会更新确认文件，需要写权限。应用计划前请参照[版本复核流程](/zh-CN/site/editions/)。
+
+在 Node 中，从 `@docs-sdk-dev/node` 导入 `reportDerivations`、`planDerivationConfirmation` 和 `confirmDerivations`，均需传入文档项目根目录。完成复核后，将计划的 `review` 令牌传给确认方法。编译器集成可以把已编译的文档和语义索引交给 `@docs-sdk-dev/core` 的 `analyzeDerivations`。发布物消费者可以通过 [Reader](/zh-CN/sdk/reader/) 查询 `derivesFrom` 关系。
+
+```ts
+import { reportDerivations } from "@docs-sdk-dev/node"
+
+const review = await reportDerivations(process.cwd(), {
+  context: { locale: "zh-CN" },
+  status: "stale",
+})
+for (const { source, target } of review.rows) {
+  console.log(source.file ?? source.variantId, target.file ?? target.variantId)
+}
+```
 
 ## 可执行入口 [#executable-entry-points]
 

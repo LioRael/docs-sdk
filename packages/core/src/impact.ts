@@ -63,6 +63,9 @@ const compatible = (left: Context | undefined, right: Context | undefined) =>
   Object.entries(left).every(([key, value]) => !(key in right) || right[key] === value)
 const entityOf = (variant: string) => variant.split("@")[0]!
 
+const exactOwner = (edge: Relation) =>
+  edge.type === "derivesFrom" || (edge.type === "contains" && edge.source.startsWith("document:"))
+
 export function buildSourceIndex(index: SemanticIndex): SourceIndex {
   const sources = new Map<string, { revisions: Set<string>; variants: Set<string> }>()
   function record(variant: string, items: Relation["provenance"]) {
@@ -78,7 +81,12 @@ export function buildSourceIndex(index: SemanticIndex): SourceIndex {
     for (const variant of entity.variants) record(variant.variantId, variant.provenance)
   for (const edge of index.relations) {
     for (const variant of entities.get(edge.source)?.variants ?? []) {
-      if (compatible(variant.context, edge.context)) record(variant.variantId, edge.provenance)
+      if (
+        exactOwner(edge)
+          ? variant.variantId === variantId(edge.source, edge.context)
+          : compatible(variant.context, edge.context)
+      )
+        record(variant.variantId, edge.provenance)
     }
   }
   return {
@@ -158,13 +166,21 @@ export async function analyzeImpact(options: {
       if (
         (!relation.propagatesImpact &&
           relation.type !== "derivedFrom" &&
+          relation.type !== "derivesFrom" &&
           relation.type !== "contains") ||
-        !compatible(relation.targetContext ?? relation.context, current.context)
+        (exactOwner(relation)
+          ? variantId(relation.target, relation.targetContext ?? relation.context) !==
+            variantId(current.entity.id, current.context)
+          : !compatible(relation.targetContext ?? relation.context, current.context))
       )
         continue
       const source = await load(relation.source)
       for (const variant of source?.variants ?? []) {
-        if (compatible(variant.context, relation.context ?? current.context))
+        if (
+          exactOwner(relation)
+            ? variant.variantId === variantId(relation.source, relation.context)
+            : compatible(variant.context, relation.context ?? current.context)
+        )
           await mark(source!, variant.context, current.causes)
       }
     }

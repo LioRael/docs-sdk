@@ -41,7 +41,6 @@ async function build(
   extra: {
     bare?: boolean
     orphan?: boolean
-    translation?: { from: Record<string, string>; revision: string }
     english?: Partial<typeof disclosure>
   } = {},
 ) {
@@ -63,7 +62,6 @@ async function build(
           title: "Disclosure (fr)",
           dimensions: { version: "v1", locale: "fr" },
           data: disclosure,
-          ...(extra.translation ? { translation: extra.translation } : {}),
         },
         ...(extra.bare
           ? [
@@ -98,8 +96,7 @@ test("built-in contracts pass for components documented in locale editions", asy
   const editions = (type: string) =>
     index.entities.filter((entity) => entity.type === type).flatMap((entity) => entity.variants)
       .length
-  // Two component rules, three props, projection-complete on every section edition, and three document rules
-  // (translation-current, reference-current, page-fields-known) on every document edition.
+  // Two component rules, three props, projection-complete on each section and the document rules.
   assert.deepEqual(
     [report.status, report.checked, report.findings],
     ["pass", 5 + editions("section") + 3 * editions("document"), []],
@@ -243,27 +240,17 @@ const authored = (index: Awaited<ReturnType<typeof build>>["index"]) =>
       .variants.find((variant) => variant.variantId === english)!.data as { authored: string }
   ).authored
 
-test("a translation pinned to the current source revision passes; editing the source's prose flags it", async () => {
-  const revision = authored((await build()).index)
-  const pinned = await build({ translation: { from: { locale: "en" }, revision } })
-  assert.deepEqual(checkContracts(pinned.index, pinned.view).findings, [])
-
-  const edited = await build({
-    english: { summary: "Reveal more content." },
-    translation: { from: { locale: "en" }, revision },
-  })
-  const current = authored(edited.index)
-  assert.notEqual(current, revision)
-  const [finding] = checkContracts(edited.index, edited.view).findings
-  assert.deepEqual(
-    [finding?.contract, finding?.severity, finding?.entity],
-    ["translation-current", "warning", "document:components/disclosure@locale=fr,version=v1"],
-  )
-  assert.match(finding!.message, new RegExp(`record ${current} as its revision: translatedFrom`))
-})
-
 test("facts extracted from code do not change the authored revision a translation tracks", async () => {
-  const before = authored((await build()).index)
+  const original = (await build()).index
+  const before = authored(original)
+  const fullRevision = (index: typeof original) =>
+    (
+      index.entities
+        .find((entity) => entity.id === "document:components/disclosure")!
+        .variants.find((variant) => variant.variantId === english)!.data as {
+        contentRevision: string
+      }
+    ).contentRevision
   // The bare component lives in another document, and the example and props of this one come from code.
   const after = authored((await build({ bare: true })).index)
   assert.equal(after, before)
@@ -305,12 +292,5 @@ test("facts extracted from code do not change the authored revision a translatio
     before,
     "changing the component source changes only generated content",
   )
-})
-
-test("a translation of a missing edition is reported", async () => {
-  const { index, view } = await build({ translation: { from: { locale: "de" }, revision: "x" } })
-  assert.match(
-    checkContracts(index, view).findings[0]!.message,
-    /translates an edition \({"locale":"de"}\) that does not exist/,
-  )
+  assert.notEqual(fullRevision(index), fullRevision(original))
 })

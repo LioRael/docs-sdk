@@ -82,9 +82,9 @@ Plans validate candidate output, including the semantic index, against an `expec
 
 `docs.config.ts` declares `redirects` (`{ from, to }`). Builds write a static redirect page at each `from`. Use `docs move` to review a route change, and add `--redirect` when a public URL needs to keep working. Review `removedRoutes` in `docs impact` before removing any existing public route. Builds fail with `DOCS_LINK_BROKEN` when content links to a site path that is neither a page nor a redirect, or to a `#fragment` that is not a section or heading anchor of that page.
 
-### Translations
+### Content derivation
 
-A translated edition declares `translation: { from, revision }`. The `translation-current` contract compares `revision` with the source edition's `authored` digest (prose only; extracted facts and examples are excluded). After updating a translation, set `revision` to the value the finding reports.
+A dimension can declare the edition that supplies its source. A page can override this with `derivedFrom` using a document or fact reference, a list of sources, or `false` for an independent edition. Keep existing document IDs when moving or renaming a page. Use the [edition review workflow](apps/web/content/pages/site/editions.md) to inspect source and target changes together. Confirm the reviewed plan with the CLI and commit the generated `docs.derivations.json` changes with the corresponding content.
 
 ### Current scope limits
 

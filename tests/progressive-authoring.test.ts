@@ -228,12 +228,13 @@ test("generated documents and authored pages use the same folder authorization",
         document.identity.id,
         document.access,
         document.meta,
+        document.presentation,
         document.sections[0]?.artifacts[0]?.markdown,
       ]),
     [
-      ["handbook", ["member"], { layout: "full", class: "handbook" }, "Shared handbook text."],
-      ["supplement", ["member"], { class: "handbook" }, "Original text."],
-      ["summary", ["member"], { layout: "full", class: "handbook" }, "Shared handbook text."],
+      ["handbook", ["member"], { class: "handbook" }, { layout: "full" }, "Shared handbook text."],
+      ["supplement", ["member"], { class: "handbook" }, undefined, "Original text."],
+      ["summary", ["member"], { class: "handbook" }, { layout: "full" }, "Shared handbook text."],
     ],
   )
   const plan = planAccessView(documents, { access: definition.access })!

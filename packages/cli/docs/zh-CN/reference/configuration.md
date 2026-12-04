@@ -34,6 +34,8 @@ export default defineConfig({
 
 从项目根目录运行 `docs validate` 编译配置、检查链接。支持的编辑器可用 `docs lsp` 获取带位置的编写诊断。字段类型及其他选项见生成的 [DocsConfig 声明](api/site-config.md)。
 
+在维度声明中设置 `derivation.from`，即可追踪同一文档的其他版本。参阅[多语言和多版本文档](../site/editions.md)了解作用域、目录和文档级覆盖。
+
 ## 接入编辑器
 
 在支持语言服务器协议的编辑器里，注册项目本地的 `node_modules/.bin/docs` 命令，传入参数 `lsp --root /absolute/path/to/manual`。用 stdio 传输，将服务器接入 Markdown、MDX、JSON、TypeScript 和 TSX，并与现有语言服务器并用。

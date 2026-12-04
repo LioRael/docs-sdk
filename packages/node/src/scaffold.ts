@@ -49,11 +49,13 @@ export async function previewScaffold(root: string, { identity, format }: Scaffo
     throw new DocsError("DOCS_WRITE_CONFLICT", "The destination already exists.", { source: file })
   const fields = {
     ...upstream.meta,
+    ...upstream.presentation,
+    showMetadata: upstream.showMetadata,
     title: upstream.title,
     description: upstream.description,
     references: upstream.references,
     slug: upstream.route.split("/").filter(Boolean).at(-1),
-    ...(upstream.translation && { translatedFrom: upstream.translation.revision }),
+    derivedFrom: upstream.derivedFrom,
   }
   const source = prose
     ? "---\n" +

@@ -338,8 +338,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -378,8 +389,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -417,8 +439,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -457,8 +490,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -496,8 +540,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             navigationHidden?: boolean;
             outlineView?: OutlineView | null;
             description?: string;
-            /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-            meta?: Record<string, unknown>;
+            /** Validated user-defined metadata for structured consumers. */
+            meta?: Record<string, JsonValue>;
+            /** Author-selected custom metadata fields for the article header. */
+            showMetadata?: readonly string[];
+            /** Layout instructions consumed by Web hosts independently of custom metadata. */
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -536,8 +591,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
-        /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-        meta?: Record<string, unknown>;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -594,8 +660,19 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             navigationHidden?: boolean;
             outlineView?: OutlineView | null;
             description?: string;
-            /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-            meta?: Record<string, unknown>;
+            /** Validated user-defined metadata for structured consumers. */
+            meta?: Record<string, JsonValue>;
+            /** Author-selected custom metadata fields for the article header. */
+            showMetadata?: readonly string[];
+            /** Layout instructions consumed by Web hosts independently of custom metadata. */
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -772,7 +849,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -860,7 +946,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -962,7 +1057,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -1083,7 +1187,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1171,7 +1284,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1267,7 +1389,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1355,7 +1486,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1456,7 +1596,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1573,7 +1722,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -1654,7 +1812,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -1735,7 +1902,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -1816,7 +1992,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -1897,7 +2082,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1979,7 +2173,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -2078,7 +2281,16 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;

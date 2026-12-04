@@ -278,7 +278,7 @@ test("a host can allow published reads while excluding execution of project modu
       "docs_review",
       "template_inspect",
       "contracts_check",
-      "docs_translations",
+      "docs_derivations",
     ]) {
       assert.ok(!list.includes(name))
       const denied = (await restricted.handle(request(1, "tools/call", { name }))) as Result

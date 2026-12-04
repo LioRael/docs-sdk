@@ -722,7 +722,7 @@ try {
     await mkdir(join(guide, "@language=fr"), { recursive: true })
     await writeFile(
       join(guide, "@language=fr/localized.md"),
-      "---\noutline: full\n---\n\n# Guide français\n\n## Choisir une section\n\nTexte de vérification.\n\n## Consulter les notes\n\nNotes publiques.\n\n## Reprendre la lecture\n\nSuite du guide.",
+      "---\noutline: full\nderivedFrom: {document: guide/localized, context: {language: en}}\nshowMetadata: [reviewer]\nreviewer: Fixture reviewer\nfingerprint: private-system-field-fixture\n---\n\n# Guide français\n\n## Choisir une section\n\nTexte de vérification.\n\n## Consulter les notes\n\nNotes publiques.\n\n## Reprendre la lecture\n\nSuite du guide.",
     )
     await writeFile(
       join(guide, "localized.md"),
@@ -1088,6 +1088,27 @@ The second panel remains addressable.
       )
       run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
     }
+    const derivations = (args: string[]) =>
+      JSON.parse(
+        run(
+          process.execPath,
+          ["node_modules/@docs-sdk-dev/cli/dist/cli.js", "derivations", ...args, "--json"],
+          project,
+        ),
+      )
+    const selection = ["--document", "guide/localized"]
+    const beforeReview = derivations(selection)
+    assert.deepEqual(
+      beforeReview.rows.map((row: { status: string }) => row.status),
+      ["untracked"],
+    )
+    const review = derivations(["plan", ...selection, "--source-review", beforeReview.sourceReview])
+    assert.ok(review.review)
+    assert.equal(derivations(["confirm", review.review]).status, "applied")
+    assert.deepEqual(
+      derivations(selection).rows.map((row: { status: string }) => row.status),
+      ["current"],
+    )
     run("npm", ["run", "typecheck"], project)
     const started = performance.now()
     const build = run(
@@ -1121,6 +1142,8 @@ The second panel remains addressable.
       assert.deepEqual(manifest.preferences.product.values, ["products/guide", "products/reference"])
       const french = manifest.documents.find(({ identity }) => identity.id === "localized" && identity.dimensions.language === "fr")
       assert.equal(french.route, "/fr/guide/localized/")
+      assert.deepEqual(french.meta, { reviewer: "Fixture reviewer" })
+      assert.deepEqual(french.showMetadata, ["reviewer"])
       assert.ok(manifest.navigationViews.some(view => view.name === "handbook" && view.context.language === "fr" && view.nodes[0].children.some(node => node.document === french.key)))
       assert.ok(manifest.navigationViews.some(view => view.name === "field/navigation"))
       const reader = createReader(manifest, () => { throw Error("Outline reads only the manifest.") })
@@ -1155,6 +1178,8 @@ The second panel remains addressable.
     function verifyLocalized(html: string) {
       assert.match(html, /lang="fr"/)
       assert.match(html, /Guide français/)
+      assert.match(html, /Fixture reviewer/)
+      assert.doesNotMatch(html, /private-system-field-fixture/)
       assert.match(html, /aria-label="Navigation du guide installé"/)
       assert.ok(
         html.includes("Sommaire fourni par le paquet"),

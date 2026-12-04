@@ -30,6 +30,10 @@
 
 ### documentLocationKey
 
+### documentMetadataEntries
+
+Select custom metadata in author or theme order, skipping absent fields.
+
 ### documentSection
 
 ### documentSources

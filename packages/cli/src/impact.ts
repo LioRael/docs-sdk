@@ -1,7 +1,9 @@
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
 import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/theme-packages"
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import {
+  analyzeDerivations,
   compileNavigationViews,
   canonicalJson,
   buildSemanticIndex,
@@ -316,6 +318,7 @@ export async function impact(
   })
   if (options.mode === "files") return files()
   let after
+  let currentDerivations: ReturnType<typeof buildSemanticIndex>["derivations"]
   let currentPresentation: string
   let navigationOrderChanged: boolean
   let contractsChanged: boolean
@@ -370,17 +373,19 @@ export async function impact(
     ]
     if (compiled) after = compiled.index
     else {
-      const { index, diagnostics } = buildSemanticIndex(documents, {
+      const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
         digest,
         registry: definition.registry,
         relations: definition.relations,
         entities: definition.entities,
+        derivations: projectDerivationOptions(current, definition),
       })
       if (diagnostics.length)
         throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
           source: diagnostics[0]!.source,
         })
       after = index
+      currentDerivations = derivations
     }
     const views = definition.site?.navigation?.views
     if (views || manifest.navigationViews)
@@ -405,6 +410,9 @@ export async function impact(
       checkContracts(after, createSemanticReader(after), {
         config: definition.contracts,
         additionalContracts: definition.contractRules,
+        derivations:
+          currentDerivations?.rows ??
+          analyzeDerivations(documents, after, projectDerivationOptions(current, definition)).rows,
       })
     contractPolicyChanged =
       manifest.contracts?.configRevision === undefined

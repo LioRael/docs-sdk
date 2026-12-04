@@ -1,20 +1,17 @@
 ---
-translatedFrom: "f568a93445212f9fdad65082ca1556c316581fade9244727afce13434e0fb135"
 description: "为文档的每种语言或发行版本发布独立的规范地址。"
 ---
 
 # 发布多语言和多版本文档
 
-同一份文档的各个版本应共享同一个文档标识。以把一篇安装指南翻译成简体中文为例，先创建以下两个文件：
+同一份文档的各个版本共享稳定的文档标识。以下两个文件都属于 `cli/install`，但有各自的语言上下文和规范地址。
 
 ```text
-content/pages/cli/@locale=en/install.md
-content/pages/cli/@locale=zh-CN/install.md
+content/pages/cli/install.md
+content/pages/cli/@language=zh-CN/install.md
 ```
 
-这两个文件都对应 `cli/install`，路由会区分语言。如果安装步骤还随软件发行版本变化，可以再加一层 `@version=v2` 目录。如果译文使用不同的文件名，请在其 frontmatter 中设置 `id: install`，以保留同一个文档标识。
-
-在配置中声明读者可以选择的语言和默认语言：
+第一个文件使用默认语言。若第二个文件命名为 `installer.md`，可在其 frontmatter 中设置 `id: install` 来保留共同的标识。如果安装步骤还随软件版本变化，可以嵌套一层 `@version=v2` 目录。
 
 ```ts
 import { defineDimensions } from "@docs-sdk-dev/core"
@@ -22,18 +19,51 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
   dimensions: defineDimensions({
-    locale: { values: ["en", "zh-CN"], default: "en" },
+    language: {
+      role: "locale",
+      values: ["en", "zh-CN"],
+      default: "en",
+      derivation: { from: "en" },
+    },
   }),
 })
 ```
 
-可以用 `scopes[scope].dimensions` 将声明限定在某个栏目。如果只有一篇指南有多个版本，可以在该文档上单独声明。版本切换器会链接到实际发布的版本。
-名为 `locale` 的维度默认表示语言。需要在整个项目使用其他名称时，为该版本维度声明 `role: "locale"`，并在版本目录和 frontmatter 中使用该名称。例如 `language: { role: "locale", values: ["en", "zh-CN"], default: "en" }` 对应 `@language=zh-CN`。主题文案、语言切换、搜索和规范地址的语言替代链接都会按该语义角色工作。
+这项策略让简体中文版本依赖英文版本。文档的位置和标识就足以建立关系。如果只有一个栏目需要追踪来源，可以在 `scopes[scope].dimensions` 中声明策略，由该作用域中的文档继承。无需跟踪来源的维度可以直接发布独立编写的版本。
 
-Docs Site 会设置页面的 HTML 语言。在 React 和 Next.js 中，可通过 `page.locale` 读取页面语言，`DocsPage` 会为内容容器设置 `lang`。外围界面的语言由应用的根布局设置。
+即使维度名为 `language`，`role: "locale"` 也会使语言切换、主题文案、搜索和规范地址的语言替代链接采用该维度。版本切换器链接到实际存在的组合。Site 设置文档的 HTML 语言。React 和 Next.js 的 `DocsPage` 为内容容器设置 `lang`，外围界面的语言由应用布局设置。
 
-## 核对译文
+## 追踪框架、平台和产品版本 [#track-framework-platform-and-product-editions]
 
-运行 `docs translations --locale zh-CN`，查看缺少译文或需要复核的页面。根据报告中的原文核对译文，再将原文修订号写入译文 frontmatter 的 `translatedFrom`。之后运行 `docs check` 就可以发现已落后于原文的译文。
+用同样的策略维护为不同运行时或产品改写的说明。例如，定义 `framework` 版本维度，设置 `values: ["solid", "react", "vue"]` 和 `derivation: { from: "solid" }`。React 版本依赖同一语言、发行版本及其他上下文下的 Solid 版本。当语言和框架都启用派生策略时，简体中文 React 版依赖英文 React 版及简体中文 Solid 版。一条关系只切换一个维度，可以分别审阅两个来源。
 
-npm 与 Bun 选项卡通常只切换同一篇文档里的命令。可以将它绑定到[阅读偏好](/zh-CN/framework/rendering/)，让读者在页面内切换包管理器。
+仅需切换同一页面中的安装命令或代码示例时，使用[阅读偏好](/zh-CN/framework/rendering/)。需要独立的说明、路由或审核流程时，再发布完整的文档版本。
+
+## 选择其他来源 [#select-a-different-source]
+
+页面依赖另一篇指南时，引用其文档标识。来源在一个或多个维度上不同时，可以加上对应的上下文。
+
+```yaml
+derivedFrom:
+  - document: sdk/quickstart
+    context:
+      framework: solid
+  - reference/platform-requirements
+```
+
+一个引用可以写为字符串或对象。这份列表覆盖当前版本由维度策略推导的来源。独立维护的版本可以设置 `derivedFrom: false`。移动文件或更改路由时，保留文档标识即可继续定位相同的版本和审核记录。
+
+在 TypeScript 中，也可使用 `@docs-sdk-dev/reader` 的 `doc("sdk/quickstart")` 作为来源。部分上下文会覆盖目标版本中相应的值，其他值仍可用于解析来源。
+
+## 审阅并确认派生内容 [#核对译文]
+
+1. 用 `docs derivations --context '{"language":"zh-CN"}' --json` 检查一组版本。可用 `--document`、`--scope`、`--dimension`、`--status` 或 `--source` 筛选。重复传入 `--document` 可将指定的多篇文档放入同一次审核。按来源筛选时，报告也包含下游依赖。在已有基准发布物时，用 `docs impact` 查看发生变化的事实和章节。
+2. 根据报告中的来源和目标位置编辑派生内容。补建缺失页面，初次复核未追踪页面，并根据来源的变更更新过期页面。如果编辑的版本本身又是其他版本的来源，先复核它。对于生成页面，用 `docs explain` 定位负责生成它的输入。
+3. 运行 `docs check`，预览受影响的路由。将相同的文档和上下文筛选条件传给 `docs derivations plan`，用 `--json` 获取机器可读的计划。通过 `--source-review` 传入第一次报告的 `sourceReview`，确保所检查的来源保持一致。复核计划所列的来源和目标。
+4. 复核完成后，把计划返回的 `review` 值直接传给 `docs derivations confirm <review>`。计划没有待处理记录时，无需确认。输入有变化时，重新生成并复核计划。将生成的 `docs.derivations.json` 与相关内容改动一并提交。
+
+每条来源关系有四种状态。来源或目标不存在时是 `missing`（具体缺失端点见记录的 `missing` 字段），目标尚无此来源的确认记录时是 `untracked`，来源当前修订与上次确认的修订不同时是 `stale`，相同时是 `current`。多来源目标应逐项审阅。独立维护的版本不作为追踪目标。
+
+默认的 `track: "revision"` 跟踪标题、描述、自定义元数据和可移植内容，包括生成的章节。只需跟踪来源正文时可以选用 `track: "authored"`，例如迁移原有的正文级翻译审核记录。确认文件按来源和目标版本记录最后一次审核所依据的来源修订。确认复核后由 SDK 更新。构建、开发预览、检查和报告都读取当前记录。
+
+用 `docs derivations --require-current` 配置严格的 CI 门禁，并以 `--context` 限定必须同步发布的版本。通过[契约配置](/zh-CN/sdk/contracts/)中的 `derivation-current` 调整对现有未追踪或过期文档的检查。[CLI 参考](/zh-CN/reference/cli/)介绍带类型的操作及 SDK 集成。

@@ -22,9 +22,20 @@ For styling, consult the installed appearance guide. Change a token for an accen
 
 For generated pages, trace the source. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
 
+## Review derived content
+
+1. Run `docs derivations --help` in the project. Use `docs derivations --status stale --json` to locate affected editions, then filter by document, dimension or context. Inspect missing and untracked results when adding a policy. Each source-to-target row carries the edition identities, context and source locations.
+2. Read the exact source edition and compare it against the baseline. Follow `docs explain TARGET` to update a generated page's source. Update each selected target and inspect the derived edition against all of its dependencies.
+3. Run `docs check` and verify the affected routes or Markdown. Run `docs derivations plan` with the same target selection and pass the report’s `sourceReview` through `--source-review` to require unchanged sources. Review the batches before confirming. Limit the plan to reviewed editions.
+4. Pass the plan's `review` value to `docs derivations confirm <review>` after validation and authorization to record the review. A stale plan requires fresh inspection. Confirm that the intended rows are current and include the generated `docs.derivations.json` changes with the content edits.
+
+Use the installed edition guide for deriving languages, framework variants, or custom Extension facts. Configure a dimension policy to infer sources from file placement. Use `derivedFrom` to select sources explicitly and `derivedFrom: false` for independent content.
+
 ## Metadata and social previews
 
 Read the CLI's installed `docs/site/metadata.md` when changing SEO, social cards, or indexing. Use `content/metadata.ts` for shared metadata, a scoped declaration under `content/pages/` for directory or edition defaults, and page metadata for an individual override. Place the shared image at `content/og.png` or a page image beside its source as `<document>.og.png`. For automatic cards, enable `openGraph: { image: "auto" }` and install the renderer documented for that SDK version.
+
+Choose article fields explicitly with `showMetadata`. To support structured consumers, keep user-defined fields in custom metadata and validate them with a project or named Standard Schema. Read system and semantic values from the Reader, manifest or diagnostics when needed.
 
 Set `site.url` to the eventual deployment URL and mount path. Inspect the built HTML without JavaScript and request its social image directly. Compare canonical, alternates, indexing directives, and sitemap membership for the changed editions. When the site uses access control, make the same requests anonymously and verify that protected routes and their images remain outside public output. Use `docs audit --site` and the dev inspector to locate configuration and rendering problems.
 

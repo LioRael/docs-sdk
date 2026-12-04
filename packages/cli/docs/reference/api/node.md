@@ -4,6 +4,10 @@
 
 Import from `@docs-sdk-dev/node`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
+### DerivationReportOptions
+
+### DerivationSelection
+
 ### DocsConfig
 
 ### DocsConfigFactory
@@ -11,6 +15,10 @@ Import from `@docs-sdk-dev/node`. Inspect the installed entry’s TypeScript dec
 ### WebPublication
 
 ### capture
+
+### confirmDerivations
+
+Explicitly acknowledge the reviewed sources. Recheck authored files and provider outputs under the project write lock.
 
 ### defineConfig
 
@@ -20,7 +28,15 @@ Import from `@docs-sdk-dev/node`. Inspect the installed entry’s TypeScript dec
 
 Open a revision-bound server file and build a fresh view with the host's current session.
 
+### planDerivationConfirmation
+
+Prepare a review of exact source and target revisions. No acknowledgement is written here.
+
 ### project
+
+### reportDerivations
+
+Discover and locate derivations without changing project state.
 
 ### servePublicationMcp
 

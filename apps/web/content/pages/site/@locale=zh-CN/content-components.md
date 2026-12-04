@@ -1,5 +1,4 @@
 ---
-translatedFrom: "645c941176f0ffc57dc43ecab14367ef72fc3aa149c85919f2af35bb2ab13332"
 description: "为操作步骤、可选方案、参考资料和媒体选用内容组件，并保持输出可移植。"
 ---
 

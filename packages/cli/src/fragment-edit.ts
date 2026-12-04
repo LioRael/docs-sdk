@@ -49,7 +49,7 @@ async function review(
   async function inspect(text: string, candidate?: { file: string; text: string }) {
     const definition = await loadProject(root, snapshot, candidate)
     const documents = await project(snapshot, definition, candidate).compile()
-    const { index } = validateSemantics(documents, definition)
+    const { index } = validateSemantics(documents, { ...definition, snapshot })
     const result = createSemanticReader(index).resolve(id, context)
     const evidence = result.status === "exact" ? result.value.provenance : []
     if (

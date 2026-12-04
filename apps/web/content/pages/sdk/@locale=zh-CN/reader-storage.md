@@ -1,5 +1,4 @@
 ---
-translatedFrom: "65d4d9f180ca3285de8a89f845b8f3bbaba522355e05cc913d7cf8eb9a9716a1"
 description: "通过字节读取和独立修订版，从 Node、离线存储或浏览器读取产物。"
 ---
 

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "806d31dead99625e28aa42bc88c72a61e514dc8bbd03a314ea167e33eafb6f55"
 description: "预览 Fumadocs 迁移，保留旧 URL，并应用已复核的文件。"
 ---
 
@@ -26,6 +25,20 @@ docs migrate fumadocs content/docs --source-base /docs --scope handbook --previe
 继续用 `site.title` 和 `site.url` 标识项目及部署地址。已有 `site.image` 仍然有效。若想把图片移到内容侧，可将文件放在 `content/og.png`，或在 `content/metadata.ts` 用 `defineMetadata` 声明。需要保留图片现有的公开 URL 时，使用后者。修改面向爬虫的 URL 前，参考[元数据指南](/zh-CN/site/metadata/)，了解自动卡片和当前的公开索引策略。
 
 顶层 `metadata` 字段现在遵循 Metadata API。应用数据可以放在 `meta` 或应用拥有的其他 frontmatter 字段。
+
+## 保留现有的译文审核记录 [#preserve-existing-translation-reviews]
+
+升级前，用旧编译器基于当前内容构建并保留完整的本地发布物，包括产物清单和语义索引。然后在文档项目中使用新版 CLI 执行以下命令。
+
+```sh
+docs derivations migrate /path/to/legacy/site --json > derivations.candidate.json
+```
+
+导出会按来源和目标版本保留原先确认的来源修订，包括已经过期的记录。检查候选文件，将其保存为 `docs.derivations.json`。如果项目已有派生确认记录，按版本合并检查，解决冲突后再替换原文件。
+
+用 `derivation: { from: "en", track: "authored" }` 声明原有的来源语言策略，把 `en` 换成项目实际使用的来源语言。若旧集合条目使用不同的来源上下文，添加等效的 `derivedFrom` 引用并指定 `track: "authored"`。移除旧的 `translatedFrom` 和集合条目的 `translation` 字段。编辑正文或确认记录前，运行新的[派生报告](/zh-CN/site/editions/)，与迁移前的状态报告对照。
+
+如果现有主题依赖自动显示的元数据表格，请用 `showMetadata` 选择需要展示的字段，并分别检查正文、可移植 Markdown 和 SEO 输出。
 
 ## 加载迁移 Skill [#load-a-migration-skill]
 

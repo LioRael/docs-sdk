@@ -1,6 +1,5 @@
 ---
-translatedFrom: "2cf4560129d4eb2cea49023f3625b53fce9294bd01813d2291ddd9d2b296dbba"
-description: "在发布前找出落后原文的译文、无效引用和受影响的消费者。"
+description: "在发布前找出过期的派生内容、无效引用和受影响的消费者。"
 ---
 
 # 检查契约与变更影响
@@ -16,6 +15,8 @@ export default defineConfig({
 ```
 
 仅当某个实体确实有需要例外的理由且已记录时，才声明例外。过期的例外会被报告。未获豁免的契约错误会导致构建失败。
+
+复核过期版本时，请检查它的所有来源。[内容派生](/zh-CN/site/editions/)介绍了如何验证变更并记录审核结果。
 
 ## 检查变更的影响 [#review-the-effect-of-a-change]
 

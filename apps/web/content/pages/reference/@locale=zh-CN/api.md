@@ -1,5 +1,4 @@
 ---
-translatedFrom: "3d55ba60dd17d4e7bb14c0715a917abd5108bd5b51df8f7c4aed417519bb44f7"
 description: "选择公开模块，查看根据已安装软件包生成的声明。"
 ---
 

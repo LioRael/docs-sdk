@@ -138,7 +138,7 @@ async function compilePublication(
   if (plan && !isRuntime) throw protectedPublication()
   const { index } = validateSemantics(
     annotated,
-    publicationOptions(definition),
+    { ...publicationOptions(definition), snapshot },
     cache?.entities.build,
   )
   onCompiled?.({ snapshot, definition, documents: annotated, index })

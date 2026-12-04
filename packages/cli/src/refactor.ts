@@ -390,7 +390,10 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
     })
     const model = project(candidate, definition)
     const documents = await model.compile({ checkLinks: false })
-    const { index } = validateSemantics(documents, publicationOptions(definition))
+    const { index } = validateSemantics(documents, {
+      ...publicationOptions(definition),
+      snapshot: candidate,
+    })
     return {
       documents,
       index,

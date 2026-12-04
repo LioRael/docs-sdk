@@ -1,5 +1,4 @@
 ---
-translatedFrom: "cdf938de372bfcc584576b0ef7727a3425b0915af7a4c22cebd9b9b5d8475ef6"
 description: "应用已管理路由、布局、会话和数据加载时，用 Framework 将文档嵌入应用。"
 ---
 

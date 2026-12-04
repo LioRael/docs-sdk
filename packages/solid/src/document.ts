@@ -18,6 +18,7 @@ import {
   anchoredMarkdown,
   documentAnchorId,
   documentEditHref,
+  documentMetadataEntries,
   documentSection,
   documentSources,
   documentUpdated,
@@ -360,16 +361,34 @@ function DocumentSection(props: { id: string; children?(section: Section): JSX.E
     },
   })
 }
-function Metadata(props: { render?(key: string, value: unknown): JSX.Element } = {}) {
-  const state = useCurrentDocument()
-  return dynamic(() => "dl" as const)({
+function Metadata(
+  props: {
+    document?: Pick<PublishedDocument, "meta" | "showMetadata">
+    fields?: readonly string[]
+    render?(key: string, value: unknown): JSX.Element
+  } = {},
+) {
+  const state = props.document === undefined ? useCurrentDocument() : undefined
+  const entries = createMemo(() => {
+    const document = props.document ?? state?.().document
+    return document ? documentMetadataEntries(document, props.fields) : []
+  })
+  return Show({
+    get when() {
+      return entries().length > 0
+    },
     get children() {
-      return Object.entries(state().document.meta ?? {}).map(([key, value]) => [
-        dynamic(() => "dt" as const)({ children: key }),
-        dynamic(() => "dd" as const)({
-          children: props.render ? props.render(key, value) : metadataLabel(value),
-        }),
-      ])
+      return dynamic(() => "dl" as const)({
+        "data-slot": "docs-metadata",
+        get children() {
+          return entries().map(([key, value]) => [
+            dynamic(() => "dt" as const)({ children: key }),
+            dynamic(() => "dd" as const)({
+              children: props.render ? props.render(key, value) : metadataLabel(value),
+            }),
+          ])
+        },
+      })
     },
   })
 }

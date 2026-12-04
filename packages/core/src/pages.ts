@@ -1,3 +1,4 @@
+import { validateContentDerivation, type ContentDerivation } from "./content-derivation.js"
 import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
@@ -21,13 +22,17 @@ export type {
 } from "./folder-defaults.js"
 export { applyFolderDefaults } from "./folder-defaults.js"
 import type { MetadataInput } from "./metadata.js"
-import { validateMetadataInput } from "./metadata-authoring.js"
+import {
+  remainingPageFields,
+  validateMetadataDisplay,
+  validateMetadataInput,
+} from "./metadata-authoring.js"
 
 /**
  * Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
  * folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
  * is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
- * `slug`, `scope`, `dimensionDefinitions`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+ * `slug`, `scope`, `dimensionDefinitions`, `dimensions`, `derivedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
  * the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
  * `cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
  *
@@ -56,11 +61,8 @@ export interface DiscoveredPage {
   title: string
   description?: string
   metadata?: MetadataInput
-  /**
-   * For a translation: the authored revision of the original it was made from, as `docs translations` reports it.
-   * The original is the same page in the project's default locale.
-   */
-  translatedFrom?: string
+  showMetadata?: readonly string[]
+  derivedFrom?: ContentDerivation
   /** Entities the page describes, pinned to the revision it was written against (`docs check` reports drift). */
   references?: PageReference[]
   /** Frontmatter fields Docs SDK does not define, kept as they are for themes, plugins and agents. */
@@ -113,32 +115,7 @@ export interface PageDiscovery {
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
-/** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
-export const pageFields = [
-  "outline",
-  "availability",
-  "title",
-  "description",
-  "order",
-  "id",
-  "slug",
-  "route",
-  "dimensions",
-  "dimensionDefinitions",
-  "scope",
-  "translatedFrom",
-  "references",
-  "access",
-  "editionAccess",
-  "sectionAccess",
-  "context",
-  "navigation",
-  "components",
-  "metadataSchema",
-  "metadata",
-  "openGraph",
-  "twitter",
-] as const
+export { pageFields } from "./metadata-authoring.js"
 const fail = (
   message: string,
   source: string,
@@ -369,7 +346,7 @@ export function readPage(
       ]),
     )
   }
-  for (const field of ["title", "description", "id", "slug", "translatedFrom"] as const)
+  for (const field of ["title", "description", "id", "slug"] as const)
     if (values[field] !== undefined && !text(values[field]))
       invalid(field, `${field} must be non-empty text.`)
   const id = (values.id as string | undefined)?.trim() ?? name
@@ -414,7 +391,18 @@ export function readPage(
       invalid("dimensionDefinitions", (error as Error).message)
     }
   }
-  const translatedFrom = (values.translatedFrom as string | undefined)?.trim()
+  for (const legacy of ["translatedFrom", "translation"])
+    if (Object.hasOwn(values, legacy))
+      invalid(
+        legacy,
+        "This revision field has been retired. Run docs derivations migrate before compiling the page.",
+      )
+  let derivedFrom: ContentDerivation | undefined
+  try {
+    derivedFrom = validateContentDerivation(values.derivedFrom, source)
+  } catch (error) {
+    invalid("derivedFrom", (error as Error).message)
+  }
   let references: PageReference[] | undefined
   if (values.references !== undefined) {
     if (!Array.isArray(values.references))
@@ -443,9 +431,8 @@ export function readPage(
       }
     })
   }
-  const meta = Object.fromEntries(
-    Object.entries(values).filter(([key]) => !(pageFields as readonly string[]).includes(key)),
-  )
+  const meta = remainingPageFields(values)
+  const showMetadata = validateMetadataDisplay(values.showMetadata, source, line("showMetadata"))
   const blank = new Set<number>(Array.from({ length: end }, (_, index) => index))
   let title = (values.title as string | undefined)?.trim()
   // The first content line may be the title heading; it becomes the page title, not part of the body.
@@ -512,7 +499,8 @@ export function readPage(
     ...(editionAccess && { editionAccess }),
     ...(sectionAccess && { sectionAccess }),
     title: title!.trim(),
-    ...(translatedFrom ? { translatedFrom } : {}),
+    ...(derivedFrom !== undefined && { derivedFrom }),
+    ...(showMetadata && { showMetadata }),
     ...(values.description ? { description: (values.description as string).trim() } : {}),
     ...(metadata && { metadata }),
     ...(references ? { references } : {}),

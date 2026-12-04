@@ -31,6 +31,12 @@ export default defineTemplate<{ days: number }>({
 
 自定义来源适配器应从捕获的输入读取。提供方可以声明输出的种类及实体类型，便于编译器验证新产物和已缓存产物。计算资源时，通过 `defineDerivation` 声明派生，再借助 `resourceProvider` 接入。[资源生成](resource-generation.md)介绍了构建配置和示例证据。
 
+## 追踪扩展来源
+
+文档需要跟踪捕获的来源时，为每条相关记录提供稳定的实体 ID 和能反映修订的内容。生成的集合条目与手写页面使用相同的 `derivedFrom` 声明。引用已发布文档时使用文档标识。如果提供方输出的是事实，可以使用 `{ entity: "record:operations/retention", context: { product: "backup" } }`。验证消费者项目之前，先启用扩展并捕获其输入。
+
+使用生成的派生关系调查变更或[复核依赖该来源的版本](../site/editions.md)。出处说明输入来自何处。派生关系说明实体变化时需要审核哪些文档。
+
 偏好存储可以注册[持久化适配器](persistence.md#register-an-adapter)。Site 会加载扩展声明的运行时模块。自定义宿主可以将注册表的持久化贡献交给自己的运行时。
 
 ## 验证升级

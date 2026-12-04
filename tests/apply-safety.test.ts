@@ -73,7 +73,7 @@ test("apply refuses malformed requests, unknown or altered plans, a held lock an
     await writeFile(lock, "")
     await assert.rejects(apply(fixture, id), {
       code: "DOCS_WRITE_CONFLICT",
-      message: /holds the project lock/,
+      message: /holds the project source lock/,
     })
     await rm(lock)
     await unchanged("a held lock")

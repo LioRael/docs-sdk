@@ -67,17 +67,21 @@ function ownerId(owner: DimensionOwner) {
     : "document:" + scope + "/" + encodeURIComponent(owner.id)
 }
 function docKey(identity: Identity) {
-  return ownerId({ ...identity, kind: "document" })
+  return "document:" + encodeURIComponent(identity.scope) + "/" + encodeURIComponent(identity.id)
 }
 function invalid(field: string, message: string): never {
   throw new DocsError("DOCS_DIMENSION_CONFLICT", message, { field })
 }
-function owners(identity: Identity): DimensionOwner[] {
-  return [
-    { kind: "project" },
-    { kind: "scope", scope: identity.scope },
-    { kind: "document", scope: identity.scope, id: identity.id },
-  ]
+function scopeKeys(scope: string) {
+  const keys: string[] = []
+  do {
+    keys.push("scope:" + encodeURIComponent(scope))
+    scope = scope.substring(0, scope.lastIndexOf("/"))
+  } while (scope)
+  return keys
+}
+function owners(identity: Identity) {
+  return ["project", ...scopeKeys(identity.scope), docKey(identity)]
 }
 
 /** Select the most specific compatible published selector. Incomparable matches stay ambiguous. */
@@ -192,10 +196,10 @@ function buildDimensionRegistry<D extends Edition>(
     const group = groups.get(key)
     if (group) group.push(document)
     else groups.set(key, [document])
-    const lineage = owners(identity).map((owner) => byOwner.get(ownerId(owner)))
+    const lineage = owners(identity).map((owner) => byOwner.get(owner))
     for (const [name, value] of Object.entries(identity.dimensions)) {
       const axis =
-        lineage.map((map) => map?.get(name)).find(Boolean) ??
+        lineage.find((map) => map?.has(name))?.get(name) ??
         add(
           { kind: "document", scope: identity.scope, id: identity.id },
           name,
@@ -224,7 +228,7 @@ function buildDimensionRegistry<D extends Edition>(
     let axes = visible.get(key)
     if (!axes) {
       axes = owners(identity)
-        .flatMap((owner) => [...(byOwner.get(ownerId(owner))?.values() ?? [])])
+        .flatMap((owner) => [...(byOwner.get(owner)?.values() ?? [])])
         .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, "en"))
       if (groups.has(key)) visible.set(key, axes)
     }
@@ -257,13 +261,19 @@ function buildDimensionRegistry<D extends Edition>(
   }
 }
 
-/** Role conflicts are authoring diagnostics. A sealed publication already passed these checks. */
-function validateLocaleOwnership(registry: {
+/** Authoring ownership checks used before sealing a publication. */
+function validateDimensionOwnership(registry: {
   localeKey: string
   all: readonly RegisteredDimension[]
 }) {
   const { localeKey, all } = registry
+  const declared = new Set(all.map((axis) => axis.id))
   for (const axis of all) {
+    if (axis.owner.kind !== "project")
+      for (const parent of scopeKeys(axis.owner.scope).slice(1)) {
+        const inherited = parent + ":" + axis.name
+        if (declared.has(inherited)) invalid(axis.id, "Dimension shadows inherited " + inherited)
+      }
     if (axis.kind === "preference") continue
     if (axis.role === "locale" && axis.name !== "locale" && axis.owner.kind !== "project")
       invalid(axis.id, "A renamed locale dimension must be declared at project level.")
@@ -281,7 +291,7 @@ export function createDimensionRegistry<D extends Edition>(
   policy?: PublishedDimensionPolicy,
 ) {
   const registry = buildDimensionRegistry(documents, declarations, policy, defineDimensions)
-  validateLocaleOwnership(registry)
+  validateDimensionOwnership(registry)
   for (const page of documents) {
     if (!page.availability) continue
     const definitions = registry.definitions(page.identity)
@@ -573,7 +583,7 @@ export function createDimensionRuntime<D extends Edition>(
 ) {
   const reader = buildDimensionInspector(publication, defineDimensions)
   const { registry } = reader
-  validateLocaleOwnership(registry)
+  validateDimensionOwnership(registry)
   const selectable = registry.all.filter((axis) => axis.values.length)
   const axes = new Map(selectable.map((axis) => [axis.id, axis]))
   const storage = Object.fromEntries(

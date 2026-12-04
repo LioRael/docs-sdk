@@ -93,5 +93,8 @@
 | `docs.impact.page` | `docs_impact_page` | 高级 | 无 |
 | `contracts.check` | `contracts_check` | 默认 | 无 |
 | `contracts.check.page` | `contracts_check_page` | 高级 | 无 |
-| `docs.translations` | `docs_translations` | 高级 | 无 |
-| `docs.translations.page` | `docs_translations_page` | 高级 | 无 |
+| `docs.derivations` | `docs_derivations` | 高级 | 无 |
+| `docs.derivations.page` | `docs_derivations_page` | 高级 | 无 |
+| `docs.derivations.plan` | `docs_derivations_plan` | 高级 | 无 |
+| `docs.derivations.migrate` | `docs_derivations_migrate` | 高级 | 无 |
+| `docs.derivations.confirm` | `docs_derivations_confirm` | 有写权限的高级模式 | `sources`, `host-state` |

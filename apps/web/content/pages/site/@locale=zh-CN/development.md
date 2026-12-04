@@ -1,5 +1,4 @@
 ---
-translatedFrom: "352614e2ac4d78ecc07c1121db5d3832ed6250166b989172114d522ffc0dc918"
 description: "预览编辑结果、排查构建诊断，并核验读者将收到的发布物。"
 ---
 

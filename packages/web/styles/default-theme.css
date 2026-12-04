@@ -519,6 +519,19 @@ body {
   color: var(--muted);
   text-wrap: pretty;
 }
+[data-slot="docs-metadata"] {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 1.5rem;
+  overflow-wrap: anywhere;
+}
+[data-slot="docs-metadata"] dt {
+  color: var(--muted);
+}
+[data-slot="docs-metadata"] dd {
+  margin: 0;
+}
 main h2 {
   margin-block: 56px 16px;
   color: var(--fg);

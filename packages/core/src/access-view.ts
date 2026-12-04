@@ -370,8 +370,8 @@ export function planAccessView(
   })
   const actions: AccessViewPlan["actions"] = Object.create(null)
   for (const document of documents)
-    if (Array.isArray(document.meta?.actions)) {
-      actions[document.key] = document.meta.actions.map((action) =>
+    if (Array.isArray(document.presentation?.actions)) {
+      actions[document.key] = document.presentation.actions.map((action) =>
         action && typeof action.href === "string"
           ? (target(action.href, document.route) ?? null)
           : null,
@@ -673,8 +673,9 @@ function allowedView(
       entities: _entities,
       dimensionDeclarations: _axes,
       references,
-      translation: _translation,
-      meta,
+      derivedFrom: _derivation,
+      derivationDimensions: _derivationDimensions,
+      presentation,
       nativeView,
       ...data
     } = document
@@ -717,15 +718,15 @@ function allowedView(
         }
     }
     const actions = plan.actions?.[document.key]
-    const metadata =
-      actions && Array.isArray(meta?.actions)
+    const visiblePresentation =
+      actions && presentation?.actions
         ? {
-            ...meta,
-            actions: meta.actions.filter(
+            ...presentation,
+            actions: presentation.actions.filter(
               (_, index) => !actions[index] || !denied.has(actions[index]!),
             ),
           }
-        : meta
+        : presentation
     const nativeAllowed =
       nativeView &&
       !denied.has(nativeNode(nativeView.module)) &&
@@ -734,7 +735,7 @@ function allowedView(
       {
         ...data,
         ...(nativeAllowed && { nativeView }),
-        ...(metadata && { meta: metadata }),
+        ...(visiblePresentation && { presentation: visiblePresentation }),
         sections: parts,
         omitted: [],
         ...(factsByDocument.has(i) && { entities: factsByDocument.get(i)! }),
@@ -867,7 +868,13 @@ function viewDimensions(
         }
         const allowed = values(name, within)
         if (!allowed.size) return []
-        const { default: preferred, fallback, values: declared, ...presentation } = axis
+        const {
+          default: preferred,
+          fallback,
+          values: declared,
+          derivation: _derivation,
+          ...presentation
+        } = axis
         const available = declared?.filter((value) => allowed.has(value))
         return [
           [
@@ -888,10 +895,10 @@ function viewDimensions(
     const within =
       owner.kind === "project"
         ? documents
-        : documents.filter(
-            ({ identity }) =>
-              identity.scope === owner.scope &&
-              (owner.kind === "scope" || identity.id === owner.id),
+        : documents.filter(({ identity }) =>
+            owner.kind === "scope"
+              ? identity.scope === owner.scope || identity.scope.startsWith(owner.scope + "/")
+              : identity.scope === owner.scope && identity.id === owner.id,
           )
     if (!within.length) return []
     const definitions = choices(declaration.definitions, within)

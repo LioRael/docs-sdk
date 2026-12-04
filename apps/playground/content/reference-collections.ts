@@ -91,10 +91,10 @@ export function referenceCollections(read: ReadSource) {
           id: "disclosure",
           title: "Disclosure (français)",
           dimensions: { version: "v1", locale: "fr" },
-          // Made from this revision of the English edition's authored text; `docs check` warns when that text changes.
-          translation: {
-            from: { locale: "en" },
-            revision: "0b435c9d9090c5a6ffde8836009c3e401471d24243bad01ad408341593865b60",
+          derivedFrom: {
+            document: "components/disclosure",
+            context: { locale: "en" },
+            track: "authored",
           },
           data: {
             ...disclosure,

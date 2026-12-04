@@ -13,7 +13,7 @@ import { openDocs } from "@docs-sdk-dev/reader"
 import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
 import { DocsPage } from "@docs-sdk-dev/react/server"
 import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
-import { translations } from "../packages/cli/src/check.ts"
+import { reportDerivations } from "../packages/node/src/derivations.ts"
 import { compileWebPublication } from "../packages/node/src/web-publication.ts"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
@@ -47,7 +47,7 @@ test("a project locale role drives discovery, editions, translations, SEO, searc
     "docs.config.ts": `import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({
   dimensions: {
-    language: { role: "locale", values: ["en", "fr"], default: "en" },
+    language: { role: "locale", values: ["en", "fr"], default: "en", derivation: { from: "en" } },
   },
   urls: { editions: "values", omitDefaults: true },
   site: { url: "https://docs.example.test" },
@@ -78,7 +78,10 @@ export default pageActions({ targets: ["copy"] })`,
     [{ language: "fr" }, "/fr/guide/install/"],
   ])
   assert.deepEqual(
-    (await translations(root)).rows.map(({ status, locale }) => ({ status, locale })),
+    (await reportDerivations(root)).rows.map(({ status, target }) => ({
+      status,
+      locale: target.context.language,
+    })),
     [{ status: "untracked", locale: "fr" }],
   )
   const french = documents.find(({ identity }) => identity.dimensions.language === "fr")!

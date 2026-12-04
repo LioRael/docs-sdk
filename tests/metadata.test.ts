@@ -5,6 +5,7 @@ import test from "node:test"
 import type { Document } from "@docs-sdk-dev/core"
 import { resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
+import { createReader, type Manifest } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
 
@@ -127,8 +128,21 @@ export default defineMetadata({
   title: { template: "%s · Sample" },
   openGraph: { image: { generate: "documentation", mode: "dynamic", failure: "error" } }
 })`,
-    "content/pages/guide/intro.md":
-      "# Introduction\n\nRead the introduction to this documentation.\n",
+    "content/pages/guide/intro.md": `---
+author: Public author fixture
+category: Unrendered custom fixture
+provenance: Reserved provenance fixture
+contentRevision: Reserved revision fixture
+showMetadata: [author]
+actions:
+  - {text: Public archive, href: /guide/archive/}
+  - {text: Unpublished action, href: /guide/restricted/}
+---
+
+# Introduction
+
+Read the introduction to this documentation.
+`,
     "content/pages/guide/archive.md":
       "---\nmetadata:\n  indexing: false\n  openGraph:\n    image: null\n---\n# Archive\n\nHistorical instructions.\n",
     "content/pages/guide/restricted.md":
@@ -151,7 +165,29 @@ export default defineMetadata({
   const intro = await request("guide/intro/", { headers: { "user-agent": "Twitterbot/1.0" } })
   assert.equal(intro.status, 200)
   const html = await intro.text()
-  assert.match(html.split("</head>")[0]!, /<title>Introduction · Sample<\/title>/)
+  const head = html.split("</head>")[0]!
+  assert.match(head, /<title>Introduction · Sample<\/title>/)
+  assert.doesNotMatch(head, /Public author fixture/)
+  assert.match(html, /<dt>author<\/dt><dd>Public author fixture<\/dd>/)
+  assert.doesNotMatch(html, /Unrendered custom fixture|Reserved (provenance|revision) fixture/)
+  const output = (file: string) => readFile(join(root, directory, file), "utf8")
+  const manifest = JSON.parse(await output("manifest.json")) as Manifest
+  const reader = createReader(manifest, output)
+  const page = reader.lookup({ scope: "guide", id: "intro" })!
+  assert.deepEqual(page.meta, {
+    author: "Public author fixture",
+    category: "Unrendered custom fixture",
+  })
+  assert.deepEqual(page.showMetadata, ["author"])
+  assert.deepEqual(page.presentation?.actions, [
+    { text: "Public archive", href: "/guide/archive/" },
+  ])
+  for (const projection of [page.markdown, "llms-full.txt", "search.json", "metadata.json"])
+    assert.doesNotMatch(
+      await output(projection),
+      /Public author fixture|Unrendered custom fixture|Reserved (provenance|revision) fixture/,
+      projection,
+    )
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/)
   assert.doesNotMatch(html, /name="robots" content="noindex/)
   const image = /property="og:image" content="https:\/\/example\.test\/manual\/([^"]+)"/.exec(
@@ -184,7 +220,7 @@ export default defineMetadata({
   )
   const archive = await (await request("guide/archive/")).text()
   assert.match(archive, /content="noindex"/)
-  assert.doesNotMatch(archive, /property="og:image"/)
+  assert.doesNotMatch(archive, /property="og:image"|data-slot="docs-metadata"/)
   const denied = await request("guide/restricted/")
   assert.equal(denied.status, 404)
   assert.doesNotMatch(await denied.text(), /Distinct secret page/)
@@ -197,6 +233,37 @@ export default defineMetadata({
   assert.doesNotMatch(own, /property="og:image"/)
   for (const file of ["manifest.json", "metadata.json", "sitemap.xml", "artifacts.json"]) {
     const content = await readFile(join(root, directory, file), "utf8")
-    assert.doesNotMatch(content, /Distinct secret page|Private description|restricted\.og/)
+    assert.doesNotMatch(
+      content,
+      /Distinct secret page|Private description|restricted\.og|Unpublished action/,
+    )
   }
+})
+
+test("the static Site omits undisplayed metadata from both page and agent content", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/metadata-static-test-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  await writeFile(join(root, "package.json"), '{"type":"module"}')
+  await writeFile(
+    join(root, "content/pages/guide/start.md"),
+    `---
+author: Guide maintainers
+category: Hidden guide category
+showMetadata: [author]
+---
+
+# Get started
+
+Choose your settings.
+`,
+  )
+  const { directory } = await buildSite(root)
+  const html = await readFile(join(root, directory, "guide/start/index.html"), "utf8")
+  assert.match(html, /<dt>author<\/dt><dd>Guide maintainers<\/dd>/)
+  assert.doesNotMatch(html, /Hidden guide category/)
+  const fullText = await readFile(join(root, directory, "llms-full.txt"), "utf8")
+  assert.match(fullText, /Choose your settings\./)
+  assert.doesNotMatch(fullText, /Guide maintainers|Hidden guide category/)
 })

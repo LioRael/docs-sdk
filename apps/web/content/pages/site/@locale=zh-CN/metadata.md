@@ -1,5 +1,4 @@
 ---
-translatedFrom: "2bd13102c6ff8d11598e40aee81778a669642c64930bcb8d482ae29a13a643f1"
 description: "一次配置 Docs Site、React 和 Next.js 共用的可抓取元数据和社交分享图。"
 ---
 
@@ -12,6 +11,31 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({ site: { title: "Acme Docs", url: "https://acme.example/manual" } })
 ```
+
+## 设置并展示自定义字段 [#set-and-display-custom-fields]
+
+| 类型         | 示例                                         | 用途                                     |
+| ------------ | -------------------------------------------- | ---------------------------------------- |
+| 展示元数据   | `title`、`description`、`metadata.openGraph` | 页面标题、搜索摘要、HTML head 和社交预览 |
+| 自定义元数据 | `author`、`difficulty`、`category`           | 模板、视图、扩展和结构化 Reader 查询     |
+| 语义元数据   | 文档标识、维度、引用和派生关系               | 版本选择和语义查询                       |
+| 系统元数据   | 修订、指纹、出处和审核状态                   | 发布物验证、诊断和审核                   |
+
+通过 `showMetadata` 选择正文中展示的字段。Site、Solid、React 和 Next.js 的默认文档渲染器使用同一份选择。
+
+```yaml
+---
+title: 恢复备份
+author: 运维团队
+difficulty: 中级
+category: 灾难恢复
+showMetadata: [author, difficulty]
+---
+```
+
+这个示例展示作者和难度，分类仍可通过结构化 API 读取。自定义字段默认在正文中隐藏。用项目的 `frontmatter` Standard Schema 或具名 `metadataSchema` 验证字段并补充默认值。验证过的自定义字段以 `meta` 提供给模板、视图和扩展。自定义主题可以通过文档元数据原语显式挑选字段。
+
+发布的 Markdown、LLM 文本和搜索正文来自文档内容，SEO 使用展示元数据。需要向读者解释修订或来源时，把信息写入页面，或在相应宿主中显式渲染。公开发布物的清单可以向消费者提供结构化字段，因此凭据和私有编辑数据应存放在受保护的来源中。
 
 ## 发布社交分享图
 

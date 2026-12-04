@@ -229,13 +229,13 @@ test("edition folders publish editions of one document at named URLs, in the pro
   }
 })
 
-test("translation report pages keep the reviewed sources, filters and full summary", async (t) => {
+test("derivation report pages keep the reviewed sources, filters and full summary", async (t) => {
   const { execFileSync } = await import("node:child_process")
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js")
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })
-  const root = await mkdtemp(resolve(workspace, "translation-pages-"))
+  const root = await mkdtemp(resolve(workspace, "derivation-pages-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const guide = resolve(root, "content/pages/guide")
   await mkdir(resolve(guide, "@locale=en"), { recursive: true })
@@ -243,7 +243,7 @@ test("translation report pages keep the reviewed sources, filters and full summa
   const config = resolve(root, "docs.config.ts")
   await writeFile(
     config,
-    'export default { editions: { defaultLocale: "en", locales: ["en", "fr", "de"] } }',
+    'export default { dimensions: { locale: { values: ["en", "fr", "de"], default: "en", derivation: {from: "en"} } } }',
   )
   await writeFile(resolve(guide, "@locale=en/account.md"), "# Account\n\nAccount help.")
   await writeFile(resolve(guide, "@locale=en/sessions.md"), "# Sessions\n\nSession help.")
@@ -254,18 +254,21 @@ test("translation report pages keep the reviewed sources, filters and full summa
   const run = (...command: string[]) =>
     JSON.parse(execFileSync(process.execPath, args(...command), { encoding: "utf8" }))
   const { snapshotRevision: expectedSnapshot } = run("validate")
-  const full = run("translations", "--locale", "fr", "--expected-snapshot", expectedSnapshot)
+  const full = run(
+    "derivations",
+    "--context",
+    '{"locale":"fr"}',
+    "--expected-snapshot",
+    expectedSnapshot,
+  )
   assert.equal(full.snapshotRevision, expectedSnapshot)
   assert.deepEqual(full.summary, { missing: 1, untracked: 1, stale: 0, current: 0 })
-  const first = run(
-    "translations-page",
-    JSON.stringify({ locale: "fr", expectedSnapshot, limit: 1 }),
-  )
+  const first = run("derivations-page", JSON.stringify({ context: { locale: "fr" }, limit: 1 }))
   assert.equal(first.snapshotRevision, expectedSnapshot)
   assert.equal(first.total, 2)
   assert.deepEqual(first.rows, full.rows.slice(0, 1))
 
-  const client = new Client({ name: "translation-pages", version: "1" })
+  const client = new Client({ name: "derivation-pages", version: "1" })
   try {
     await client.connect(
       new StdioClientTransport({ command: process.execPath, args: args("mcp", "--advanced") }),
@@ -273,15 +276,15 @@ test("translation report pages keep the reviewed sources, filters and full summa
     await client.listTools()
     const { nextCursor, ...summary } = first
     assert.equal(typeof nextCursor, "string")
-    const request = { locale: "fr", expectedSnapshot, cursor: nextCursor, limit: 1 }
+    const request = { context: { locale: "fr" }, expectedSnapshot, cursor: nextCursor, limit: 1 }
     const read = (changes: Record<string, unknown> = {}) =>
-      client.callTool({ name: "docs_translations_page", arguments: { ...request, ...changes } })
+      client.callTool({ name: "docs_derivations_page", arguments: { ...request, ...changes } })
     const response = await read()
     assert.equal(response.isError, false, JSON.stringify(response.content))
     assert.deepEqual(response.structuredContent, { ...summary, rows: full.rows.slice(1) })
-    const crossFilter = await read({ locale: "de" })
+    const crossFilter = await read({ context: { locale: "de" } })
     assert.equal(crossFilter.isError, true)
-    assert.match(JSON.stringify(crossFilter.content), /DOCS_TRANSLATIONS_CURSOR/)
+    assert.match(JSON.stringify(crossFilter.content), /DOCS_DERIVATION_CURSOR/)
 
     await writeFile(config, 'throw new Error("Unreviewed configuration was loaded.")')
     const stale = await read()

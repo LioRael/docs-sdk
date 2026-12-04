@@ -530,10 +530,10 @@ test("pinned relation targets distinguish editions in both directions and surviv
     )
 })
 
-test("translation declarations connect the two exact published editions of the same document", async () => {
+test("derivation declarations connect the two exact published editions of the same document", async () => {
   const docs = (await editions(() => [component({})])).map((doc) =>
     doc.identity.dimensions?.locale === "fr"
-      ? { ...doc, translation: { from: { locale: "en" }, revision: "authored" } }
+      ? { ...doc, derivedFrom: { document: "ui/widget", context: { locale: "en" } } }
       : doc,
   )
   const { index, diagnostics } = buildSemanticIndex(docs, { digest })
@@ -541,14 +541,14 @@ test("translation declarations connect the two exact published editions of the s
   const reader = createSemanticReader(index)
   const id = "document:ui/widget"
   const [edge] = reader.relations(id, {
-    type: "localizedFrom",
+    type: "derivesFrom",
     context: { locale: "fr", version: "v1" },
   })
   assert.deepEqual(edge?.targetContext, { locale: "en", version: "v1" })
   assert.equal(
     reader.relations(id, {
       direction: "in",
-      type: "localizedFrom",
+      type: "derivesFrom",
       context: { locale: "en", version: "v1" },
     })[0]?.id,
     edge?.id,
@@ -556,7 +556,7 @@ test("translation declarations connect the two exact published editions of the s
   const missing = docs.filter((doc) => doc.identity.dimensions?.locale !== "en")
   assert.equal(
     buildSemanticIndex(missing, { digest }).index.relations.some(
-      (edge) => edge.type === "localizedFrom",
+      (edge) => edge.type === "derivesFrom",
     ),
     false,
   )

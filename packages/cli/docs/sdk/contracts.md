@@ -12,6 +12,8 @@ export default defineConfig({
 
 Use an exception only when a particular entity has a documented reason to differ. Stale exceptions are reported. Unwaived contract errors fail the build.
 
+Review a stale edition against all of its sources. [Content derivation](../site/editions.md) explains how to verify and record the reviewed change without editing a revision digest.
+
 ## Review the effect of a change
 
 After publishing a baseline, edit a source and run `docs impact`. The report compares semantic variants and follows dependencies to the affected pages. Look for removed routes, changed facts and consumers of shared sections. `docs check --changed` checks the affected scope when a compatible baseline exists.

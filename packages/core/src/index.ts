@@ -53,7 +53,19 @@ export {
 } from "./metadata-authoring.js"
 export * from "./og.js"
 export * from "./editions.js"
-export * from "./translations.js"
+export {
+  analyzeDerivations,
+  filterDerivations,
+  type ContentDerivation,
+  type DerivationAcknowledgements,
+  type DerivationEndpoint,
+  type DerivationFilter,
+  type DerivationOptions,
+  type DerivationRow,
+  type DerivationSource,
+  type DerivationStatus,
+  type RevisionKind,
+} from "./content-derivation.js"
 export {
   markdownAsMdx,
   materializeFumadocsConditions,

@@ -69,6 +69,8 @@ A JSON value, the only kind of prop a page can pass: pages never run code.
 
 ### ContentCallbackHost
 
+### ContentDerivation
+
 ### ContentProvider
 
 ### ContentScope
@@ -122,6 +124,20 @@ What a contract check may read: the in-memory semantic reader satisfies it.
 
 ### DefinedExample
 
+### DerivationAcknowledgements
+
+### DerivationEndpoint
+
+### DerivationFilter
+
+### DerivationOptions
+
+### DerivationRow
+
+### DerivationSource
+
+### DerivationStatus
+
 ### DerivedContextKey
 
 ### DerivedDimensionValues
@@ -149,7 +165,7 @@ The resource projections available within one publication or authorized view.
 Pages from files use one identity and navigation contract for Markdown, structured content and author modules. The
 folder path is its scope and its file name its ID (`guide/configuration.md` is `guide`, `configuration`). The title
 is the page's first `# heading`, or `title` in YAML frontmatter, which may also set `description`, `order`, `id`,
-`slug`, `scope`, `dimensionDefinitions`, `dimensions`, `translatedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
+`slug`, `scope`, `dimensionDefinitions`, `dimensions`, `derivedFrom` and `references`, and keeps any other field as the page's `meta`. A folder's `_meta.json` may give it a `title` and list its `pages` (file IDs and subfolder names) in order;
 the rest follow by `order`, then title. `@name=value` folders give a page an edition, as in Lenso Docs:
 `cli/@version=v2/@locale=fr/install.md` is the v2 French edition of `cli/install`. Nothing is registered by hand.
 
@@ -524,6 +540,8 @@ locale-independent entity resolves under any locale. No partial match is ever re
 
 ### RetrievalQuestion
 
+### RevisionKind
+
 ### RouteStyle
 
 How edition URLs spell an edition, resolved from the project's `dimensions`, `urls` and `editions` settings.
@@ -601,17 +619,6 @@ on the interface only, so a project brings the validation library it already use
 
 ### TemplateDefinition
 
-### Translation
-
-### TranslationReport
-
-### TranslationRow
-
-The state of one translation, as Lenso Docs' translation report gives it: for each original in the default locale,
-each other locale the site offers is `missing`, `untracked` (it exists but names no revision it was made from),
-`stale` (the original changed since) or `current`. `revision` is the original's current authored revision: the
-value to record as `translatedFrom` once the translation has been reviewed.
-
 ### UrlPolicy
 
 How a project spells edition URLs, the `urls` setting. Every field is optional and the default keeps the
@@ -649,6 +656,10 @@ A location chosen by a consuming application. Embedded placements can omit a rou
 An interactive part of a page that only the web shows, such as an API request panel. The web projection ends with an
 empty `<div data-docs-widget="name" data-docs-props="…">` that a Web host can mount; Markdown keeps the fragment's
 text and records an `info` projection loss.
+
+### analyzeDerivations
+
+Resolve canonical edition dependencies against captured documents and Extension facts.
 
 ### analyzeImpact
 
@@ -974,6 +985,10 @@ Replace named sections in place and append new sections, with the same ordering 
 
 Canonical producer bytes shared by semantic variants and a provider’s output receipt.
 
+### filterDerivations
+
+Select edition dependencies and optionally include downstream consumers of the named source.
+
 ### fromNavigation
 
 Use the stable placement IDs of unconditional groups with the given role in a Navigation View.
@@ -1100,7 +1115,7 @@ UTF-16 offset of the page body, preserving original CRLF and frontmatter bytes f
 
 ### pageFields
 
-The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`.
+Authored page fields have dedicated consumers and are excluded from custom metadata.
 
 ### pageOutline
 
@@ -1228,11 +1243,6 @@ component and its props share a subject, so one shard answers most questions abo
 ### sortDocumentationDiagnostics
 
 ### source
-
-### translationReport
-
-Report every translation the project should have. Locales come from `policy.locales`, or else from the locales the
-scope publishes. Filter with `scope` (and its nested scopes), `locale` and `version`.
 
 ### urlPolicy
 

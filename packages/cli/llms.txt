@@ -1,14 +1,16 @@
 # Docs SDK agent guide (@docs-sdk-dev/cli 0.3.0)
 
-Use the matching installed guides in docs/index.md and skills/docs-sdk/SKILL.md. Add Markdown under content/ and use a heading for the title. Run `docs explain TARGET` for inheritance, navigation and provenance.
+Read docs/index.md and skills/docs-sdk/SKILL.md. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.
 
-Use `docs context QUERY [context-json]` to find published sections with source evidence. Use `docs context --document <identity-json> [context-json]` to inspect editions and inherited dimensions.
-Run `docs check --changed` after edits, `docs build` to publish, or `docs dev` to preview. Use `docs build --profile --json` for phase timings and cache diagnostics. For a private preview build, use `docs build --isolated` and `docs eval --run <run>`.
+Find published sections with `docs context QUERY [context-json]`. Inspect editions with `docs context --document <identity-json> [context-json]`.
+Run `docs check --changed` after edits, `docs dev` to preview and `docs build` to publish. Add `--profile --json` for build timings. Use `docs build --isolated` and `docs eval --run <run>` for private verification.
 
-For API changes with a retained baseline, use `docs review --against <dist-dir> --baseline-pin <sha256> --json` for documentation maintenance tasks and evidence.
+Review API changes with `docs review --against <dist-dir> --baseline-pin <sha256> --json`.
 
-Preview reviewed changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Pass the review with `--apply` when authorized. Use `docs typegen --project` for editor types and `docs skills` for enabled extension guidance.
+Find stale editions with `docs derivations --status stale --json`. Update and check them. Use `docs derivations plan --source-review <sourceReview>` and `docs derivations confirm <review>`.
 
-Read installed package docs with `docs context --package <name> --export <name> --from <consumer>`. Use `--batch <json>` with `from` directories and `queries` to compare installations.
+Preview changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Use `--apply` with the review when authorized. Run `docs typegen --project` for types and `docs skills` for Extension guidance.
 
-Start MCP with `docs mcp --root <project>`. Check runs trusted project code. For data-only reads use `--no-project-code`. Use `docs guide --advanced` for the complete registry. In MCP, use `--advanced` to expose these operations and `--allow read,write` to enable writes.
+Read installed docs with `docs context --package <name> --export <name> --from <consumer>`. Use `--batch <json>` to compare installations.
+
+Start MCP with `docs mcp --root <project>`. Use `--no-project-code` for data-only reads. `docs guide --advanced` lists all operations. Pass `--advanced` to MCP to expose them and `--allow read,write` to enable writes.

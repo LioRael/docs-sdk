@@ -1,7 +1,13 @@
 import test from "node:test"
-import { readFile } from "node:fs/promises"
 import assert from "node:assert/strict"
-import { discoverPages, pageFields, readPage } from "@docs-sdk-dev/core"
+import {
+  buildSemanticIndex,
+  checkContracts,
+  createCompiler,
+  discoverPages,
+  readPage,
+} from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 
 const file = (path: string, text: string) => ({ path: `content/pages/${path}`, text })
 
@@ -142,13 +148,20 @@ test("frontmatter is YAML: lists, nesting and multi-line values; unknown fields 
   )
 })
 
-test("the contract's list of page fields matches the fields pages read", async () => {
-  const contracts = await readFile("packages/core/src/contracts.ts", "utf8")
-  const declared = /const pageFieldNames = \[([^\]]*)\]/.exec(contracts)?.[1]
-  assert.ok(declared)
-  assert.deepEqual(
-    [...declared.matchAll(/"(\w+)"/g)].map((match) => match[1]),
-    [...pageFields],
+test("the page-field contract recognizes derivation and metadata display typos", async () => {
+  const text =
+    "---\nderivedFro: false\nshowMetadat: [author]\nshowMetadata: [author]\nauthor: Ada\n---\n# Guide"
+  const page = readPage("guide/start.md", text, "guide/start.md")
+  const compiler = createCompiler(async () => ({ text, revision: "page" }))
+  const document = await compiler.page(page)
+  const { index } = buildSemanticIndex([document], { digest: (value) => value })
+  const { findings } = checkContracts(index, createSemanticReader(index))
+  assert.deepEqual(document.showMetadata, ["author"])
+  assert.equal(findings.length, 1)
+  assert.equal(findings[0]?.contract, "page-fields-known")
+  assert.match(
+    findings[0]!.message,
+    /derivedFro looks like derivedFrom; showMetadat looks like showMetadata/,
   )
 })
 

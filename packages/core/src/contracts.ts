@@ -1,4 +1,5 @@
 import { readFactScalar } from "@docs-sdk-dev/reader/composition"
+import { pageFields } from "./metadata-authoring.js"
 import { DocsError, isDocsError, type Provenance } from "./model.js"
 import { isEntityId, resolveContext } from "./semantic.js"
 import type {
@@ -13,32 +14,6 @@ import type {
 
 export type ContractSeverity = "error" | "warning"
 
-/** Frontmatter fields Docs SDK reads on pages (kept in step with `pageFields`). */
-const pageFieldNames = [
-  "outline",
-  "availability",
-  "title",
-  "description",
-  "order",
-  "id",
-  "slug",
-  "route",
-  "dimensions",
-  "dimensionDefinitions",
-  "scope",
-  "translatedFrom",
-  "references",
-  "access",
-  "editionAccess",
-  "sectionAccess",
-  "context",
-  "navigation",
-  "components",
-  "metadataSchema",
-  "metadata",
-  "openGraph",
-  "twitter",
-]
 /** Edit distance between two short words. */
 function distance(left: string, right: string) {
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index)
@@ -78,6 +53,7 @@ export interface Contract {
   check(
     target: { entity: SemanticEntity; variant: EntityVariant },
     view: ContractView,
+    context?: { derivationIssues: ReadonlyMap<string, string[]> },
   ): string | null
 }
 
@@ -256,29 +232,12 @@ export const builtInContracts: readonly Contract[] = [
     },
   },
   {
-    id: "translation-current",
+    id: "derivation-current",
     appliesTo: "document",
     severity: "warning",
-    description:
-      "A translated edition was made from the current authored content of its source edition.",
-    check: ({ entity, variant }, view) => {
-      const { translation } = variant.data as { translation?: { from: Context; revision: string } }
-      if (!translation) return null
-      const context = { ...variant.context, ...translation.from }
-      const source = view
-        .entity(entity.id)
-        ?.variants.find(
-          (item) =>
-            Object.keys(context).length === Object.keys(item.context).length &&
-            Object.entries(context).every(([key, value]) => item.context[key] === value),
-        )
-      if (!source)
-        return `${variant.variantId} translates an edition (${JSON.stringify(translation.from)}) that does not exist.`
-      const current = (source.data as { authored?: string }).authored
-      return current === translation.revision
-        ? null
-        : `${variant.variantId} was translated from an older ${source.variantId}. Review what changed there, update the translation, then record ${current} as its revision: translatedFrom in the page's frontmatter, or translation.revision on a collection entry.`
-    },
+    description: "A derived edition has acknowledged each current source revision.",
+    check: ({ variant }, _view, context) =>
+      context?.derivationIssues.get(variant.variantId)?.join(" ") ?? null,
   },
   {
     id: "reference-current",
@@ -316,12 +275,12 @@ export const builtInContracts: readonly Contract[] = [
       const typos = Object.keys(meta ?? {}).flatMap((key) => {
         // One letter off for short fields such as id and slug, two for longer ones: kind is not a typo of id.
         const match =
-          pageFieldNames.find(
+          pageFields.find(
             (field) =>
               key.toLowerCase() !== field.toLowerCase() &&
               distance(key.toLowerCase(), field.toLowerCase()) <= (field.length <= 4 ? 1 : 2),
           ) ??
-          pageFieldNames.find((field) => key !== field && key.toLowerCase() === field.toLowerCase())
+          pageFields.find((field) => key !== field && key.toLowerCase() === field.toLowerCase())
         return match ? [`${key} looks like ${match}`] : []
       })
       return typos.length
@@ -357,6 +316,12 @@ export function checkContracts(
     additionalContracts?: readonly Contract[]
     config?: ContractConfig
     only?: ReadonlySet<string>
+    derivations?: readonly {
+      status: "missing" | "untracked" | "stale" | "current"
+      missing?: "source" | "target"
+      target: { variantId: string }
+      source: { variantId: string }
+    }[]
   } = {},
 ): ContractReport {
   const contracts = [
@@ -364,6 +329,22 @@ export function checkContracts(
     ...(options.additionalContracts ?? []),
   ]
   const config = options.config ?? {}
+  const derivationIssues = new Map<string, string[]>()
+  for (const { status, missing, source, target } of options.derivations ?? []) {
+    if (status === "current" || missing === "target") continue
+    const issues = derivationIssues.get(target.variantId) ?? []
+    const issue =
+      status === "missing"
+        ? `Missing source edition ${source.variantId}.`
+        : status === "stale"
+          ? `${source.variantId} changed after this edition was last reviewed.`
+          : `This edition has no review for ${source.variantId}.`
+    issues.push(issue)
+    derivationIssues.set(target.variantId, issues)
+  }
+  for (const issues of derivationIssues.values())
+    issues.push("Compare the sources, verify the derived edition, and confirm a derivation plan.")
+  const context = { derivationIssues }
   const known = new Set(contracts.map((contract) => contract.id))
   if (known.size !== contracts.length)
     throw new DocsError("DOCS_CONTRACT_CONFIG", "Documentation contracts require distinct IDs.")
@@ -425,7 +406,7 @@ export function checkContracts(
         if (!selected && (exception === -1 || !exceptionScope?.has(exceptions[exception]!.entity)))
           continue
         if (selected) checked++
-        const message = contract.check({ entity, variant }, view)
+        const message = contract.check({ entity, variant }, view, context)
         if (!message) continue
         if (exception !== -1) waivedViolations.add(exception)
         if (selected)

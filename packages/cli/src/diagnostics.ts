@@ -1,3 +1,4 @@
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
 import {
   buildSemanticIndex,
   checkContracts,
@@ -69,10 +70,11 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       if (!isDocsError(error)) throw error
       errors.push(error)
     }
-    const { index, diagnostics } = buildSemanticIndex(documents, {
+    const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
       digest,
       registry: definition.registry,
       entities: definition.entities,
+      derivations: projectDerivationOptions(snapshot, definition),
       relations: definition.relations,
     })
     try {
@@ -84,6 +86,7 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
     const { findings } = checkContracts(index, createSemanticReader(index), {
       config: definition.contracts,
       additionalContracts: definition.contractRules,
+      derivations: derivations?.rows,
     })
     return result(
       sortDocumentationDiagnostics([

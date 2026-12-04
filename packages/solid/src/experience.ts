@@ -80,6 +80,7 @@ function ExperienceLayout(
       },
     }),
     Document.Description(),
+    Document.Metadata(),
   ]
   const content = () =>
     dynamic(() => "div" as const)({

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "f31b86f9109efbc20bf3e647e33d372c70212e9f433680b332df2094bf78ce9e"
 description: "让 Agent 在应用管理的路由中嵌入真实文章并验证原生运行时。"
 ---
 

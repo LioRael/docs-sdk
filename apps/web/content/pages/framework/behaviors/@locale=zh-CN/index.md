@@ -1,5 +1,4 @@
 ---
-translatedFrom: "96b2cab8625f304ab59182845d5fc180bdd057eb79d1bc9c4e25b5165acf7fee"
 description: "组合支撑导航、搜索、阅读、代码和实时文档的共享行为。"
 route: "/framework/behaviors/"
 ---

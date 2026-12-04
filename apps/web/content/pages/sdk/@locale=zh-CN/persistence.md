@@ -1,5 +1,4 @@
 ---
-translatedFrom: "5d9896909df5fd5d90ef5ca5e47d39ec45c723179bcbaecede568d85be2b9a38"
 description: "记住阅读选择，按语义范围隔离，并接入自定义偏好存储。"
 ---
 
