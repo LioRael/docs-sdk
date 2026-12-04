@@ -9,9 +9,9 @@ import { watchProjectInputs } from "../packages/node/src/watch-inputs.ts"
 
 test("content writes and atomic directory updates publish the final inputs", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-watch-inputs-"))
-  let stop: (() => void) | undefined
+  let stop: (() => Promise<void>) | undefined
   t.after(async () => {
-    stop?.()
+    await stop?.()
     await rm(root, { recursive: true, force: true })
   })
   const chapter = join(root, "chapter")
@@ -28,10 +28,19 @@ test("content writes and atomic directory updates publish the final inputs", asy
     assert.equal(built.length, count)
   }
 
+  assert.deepEqual(built, ["Initial title"])
+  // A completed initial build does not prove the OS is delivering file events yet.
+  for (let attempt = 0; built.at(-1) !== "Watcher ready" && attempt < 30; attempt++) {
+    await writeFile(page, "Watcher ready")
+    for (let poll = 0; built.at(-1) !== "Watcher ready" && poll < 10; poll++) await delay(10)
+  }
+  assert.equal(built.at(-1), "Watcher ready")
+  const ready = built.length
+
   writeFileSync(page, "Interim title")
   writeFileSync(page, "Final title")
-  await waitForBuilds(2)
-  assert.deepEqual(built, ["Initial title", "Final title"])
+  await waitForBuilds(ready + 1)
+  assert.deepEqual(built.slice(ready), ["Final title"])
 
   // Replace the watched directory in one turn, then continue editing files within it.
   const replacement = join(root, "replacement")
@@ -40,10 +49,10 @@ test("content writes and atomic directory updates publish the final inputs", asy
   renameSync(chapter, join(root, "archived"))
   renameSync(replacement, chapter)
   rmSync(join(root, "archived"), { recursive: true })
-  await waitForBuilds(3)
+  await waitForBuilds(ready + 2)
   assert.equal(built.at(-1), "Moved title")
 
   await writeFile(page, "Edited replacement")
-  await waitForBuilds(4)
+  await waitForBuilds(ready + 3)
   assert.equal(built.at(-1), "Edited replacement")
 })
