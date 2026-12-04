@@ -34,3 +34,18 @@ BENCH_CORPUS=vite node scripts/competitive/run.mjs fumadocs-context7 fumadocs si
 ```
 
 A preliminary checkout-local pilot exposed a CLI flag-handling error. The enhanced agents fell back to file inspection. Those measurements were discarded. The recorded runs preflighted the Context launcher and checked actual successful tool calls. The byte comparator has since been tightened to hash non-target files, including binary dependencies.
+
+## Blume and Starlight maintenance arms
+
+The same runner can prepare real Blume and Starlight builds for the two-page maintenance task. Give each Astro host its own locked dependency installation. Blume uses the existing pin from [the Blume maintenance benchmark](./competitive-blume-maintenance.md). The Starlight fixture uses `@astrojs/starlight@0.41.1`, `astro@7.4.14` and `@astrojs/markdown-remark@7.2.0`. Fumadocs uses `fumadocs-core@16.19.7` and `fumadocs-mdx@15.6.4`.
+
+```sh
+BENCH_DEPENDENCIES=/absolute/path/to/fumadocs/node_modules \
+BENCH_BLUME_DEPENDENCIES=/absolute/path/to/blume/node_modules \
+BENCH_STARLIGHT_DEPENDENCIES=/absolute/path/to/starlight/node_modules \
+node scripts/competitive/run.mjs site-context fumadocs blume starlight
+```
+
+Each Astro installation must have its package manifest and Bun lockfile beside `node_modules`. The runner copies both into the trial, installs from the lock, builds a baseline and checks the updated public URLs. The real Agent runs use `gpt-6.2-sol`, medium reasoning and a 180-second session limit. Each arm receives the same authored bytes and expected changes. The assisted Site arm also gets the local Context command. The grader checks both edited files, scans for changes to all other source bytes, and verifies that the two updated pages render the expected installed-version terms.
+
+Set `BENCH_REPLAY=1` for a deterministic fixture run before allocating model time. Replay output is marked `reference-edit` and provides build and fixture acceptance only. The agent token and duration receipts go in the run directory printed by the harness.

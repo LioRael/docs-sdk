@@ -71,6 +71,7 @@ try {
   const packed = Object.values<{
     name: string
     filename: string
+    version: string
     files: { path: string; size: number }[]
   }>(
     JSON.parse(
@@ -141,27 +142,43 @@ try {
     creator!.files.some((file) => file.path === "template/gitignore") &&
       creator!.files.some((file) => file.path === "dist/cli.js"),
   )
-  const install = (root: string, names: string[]) =>
-    run(
+  const localDependencies = new Map(
+    await Promise.all(
+      packages.map(async (name) => {
+        const pkg = JSON.parse(
+          await readFile(join(checkout, "packages", name, "package.json"), "utf8"),
+        )
+        const dependencies = Object.keys(pkg.dependencies ?? {}).flatMap((dependency) =>
+          dependency.startsWith("@docs-sdk-dev/") ? [dependency.split("/")[1]!] : [],
+        )
+        return [name, dependencies] as const
+      }),
+    ),
+  )
+  function install(root: string, names: string[]) {
+    const closure = new Set([
+      ...names,
+      ...(names.includes("cli") || names.includes("node") ? ["web"] : []),
+    ])
+    for (const name of closure)
+      for (const dependency of localDependencies.get(name) ?? []) closure.add(dependency)
+    return run(
       "npm",
       [
         "install",
         "--no-audit",
         "--no-fund",
-        ...new Set(
-          [
-            ...names,
-            ...(names.includes("cli") ? ["node", "web"] : names.includes("node") ? ["web"] : []),
-          ].map((name) => tarballs.get(name)!),
-        ),
+        ...[...closure].map((name) => tarballs.get(name)!),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
       ],
       root,
     )
+  }
 
   await testInstalledExtension({
     scratch,
     compiler: join(checkout, "node_modules/typescript/bin/tsc"),
+    sdkVersion: packed.find(({ name }) => name === "@docs-sdk-dev/core")!.version,
     installSdk: install,
     run,
   })
@@ -1453,6 +1470,63 @@ try {
     /^# Docs SDK guides/,
     "AGENTS.md's paths exist",
   )
+
+  const plugin = docs(created, "add", "page-actions")
+  assert.equal(plugin.file, "site/plugins/page-actions.ts")
+  docs(created, "add", "page-actions", "--apply", plugin.review)
+  docs(created, "build")
+  const pluginHtml = await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8")
+  assert.match(pluginHtml, /data-docs-page-actions/)
+  assert.match(pluginHtml, /Copy page/)
+  console.log("Verified a registry-installed Site theme plugin from production tarballs.")
+
+  const exported = docs(created, "deploy", "static")
+  assert.equal(exported.target, "static")
+  assert.deepEqual(docs(created, "deploy", "verify", "static"), exported)
+  assert.match(
+    await readFile(join(exported.publicDirectory, "guide/writing/index.html"), "utf8"),
+    /data-docs-page-actions/,
+  )
+  console.log("Verified the static export and its inventory from the installed CLI.")
+
+  const upgradeFrom = process.env.DOCS_SDK_UPGRADE_FROM
+  if (upgradeFrom) {
+    const bootstrap = join(scratch, "upgrade-bootstrap")
+    const upgrading = join(scratch, "upgrade-consumer")
+    await createProject(bootstrap)
+    run("npm", ["install", "--no-audit", "--no-fund", "create-docs-sdk@" + upgradeFrom], bootstrap)
+    run(join(bootstrap, "node_modules/.bin/create-docs-sdk"), [upgrading], bootstrap)
+    run("npm", ["install", "--no-audit", "--no-fund"], upgrading)
+    const manifestFile = join(upgrading, "dist/site/manifest.json")
+    docs(upgrading, "build")
+    const published = async () =>
+      (JSON.parse(await readFile(manifestFile, "utf8")) as Manifest).documents
+        .map(({ route, title }) => ({ route, title }))
+        .sort((a, b) => a.route.localeCompare(b.route))
+    const routes = await published()
+    assert.ok(routes.length > 0)
+
+    const packageFile = join(upgrading, "package.json")
+    const project = JSON.parse(await readFile(packageFile, "utf8"))
+    const overrides = Object.fromEntries(
+      [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
+    )
+    for (const name of Object.keys(project.dependencies)) {
+      const replacement = overrides[name]
+      if (!replacement) continue
+      project.dependencies[name] = replacement
+      delete overrides[name]
+    }
+    await writeFile(
+      packageFile,
+      JSON.stringify({ ...project, overrides: { ...project.overrides, ...overrides } }, null, 2),
+    )
+    run("npm", ["install", "--no-audit", "--no-fund"], upgrading)
+    assert.equal(docs(upgrading, "check").status, "pass")
+    docs(upgrading, "build")
+    assert.deepEqual(await published(), routes)
+    console.log(`Verified upgrade from npm ${upgradeFrom} with ${routes.length} routes preserved.`)
+  }
 
   const authored = join(created, "content/guide")
   await mkdir(join(authored, "_components"))

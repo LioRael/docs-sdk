@@ -66,6 +66,12 @@ async function active(root: string) {
   return revision
 }
 
+/** A receipt for the revision selected by the current publication pointer. */
+export async function activePublicationRecord(root: string) {
+  const revision = await active(root)
+  return revision ? publicationRecord(root, revision) : undefined
+}
+
 /** Earlier manifests pinned the ordered capture entries. JSON object keys lose the positions of numeric root filenames. */
 function legacyInputDigest(files: Record<string, string>) {
   const entries = Object.entries(files)

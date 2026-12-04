@@ -1802,6 +1802,7 @@ function defaultHtmlPage(
         data-docs-syntax-dark={assets.theme?.code.dark}
         data-docs-contrast={assets.theme?.contrast}
         data-docs-soft-navigation={softNavigation ? "" : undefined}
+        data-docs-request-authorized={auth?.dynamic ? "" : undefined}
       >
         <head>
           <meta charset="utf-8" />

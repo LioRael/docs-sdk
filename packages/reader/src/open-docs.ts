@@ -10,6 +10,9 @@ import type { createRetrieval, RetrievalQueryOptions, SearchDefinition } from ".
 
 type LocalRef = string | ReturnType<typeof doc>
 type PackageRef = ReturnType<typeof packageDoc>
+type ContextBound<Reader> = Reader & {
+  withContext(dimensions: Context): ContextBound<Reader>
+}
 
 export async function openDocs({
   revision,
@@ -35,10 +38,9 @@ export async function openDocs({
     retrieval ??= Promise.all([import("./retrieval.js"), import("./search-view.js")])
       .then(async ([{ createRetrieval }, { readPublishedSearchIndex }]) => {
         const index = await readPublishedSearchIndex(pinned)
+        const publication = { revision: pinned.buildRevision, inventoryRevision: revision, index }
         return createRetrieval(
-          publicSearch
-            ? { revision, index, audience: "public", search: publicSearch }
-            : { revision, index },
+          publicSearch ? { ...publication, audience: "public", search: publicSearch } : publication,
         )
       })
       .catch((error) => {
@@ -59,8 +61,7 @@ export async function openDocs({
       })
     return facts
   }
-  function scoped(requested: Context) {
-    const context = readingContext(pinned.manifest.preferences, requested)
+  function scoped(context: Context) {
     async function read(
       ref: string | ReturnType<typeof doc>,
       options?: { section?: string; fallback?: Context },
@@ -152,9 +153,6 @@ export async function openDocs({
           ? loader.resolve(id, { ...context, ...dimensions })
           : { status: "not-found" as const }
       },
-      withContext(dimensions: Context) {
-        return scoped({ ...context, ...dimensions })
-      },
       /** Resolve only the members declared by a published facts collection, in its recorded order. */
       async collection<Value>(
         name: string,
@@ -218,5 +216,14 @@ export async function openDocs({
       },
     }
   }
-  return scoped({})
+  function bindContext(requested: Context): ContextBound<ReturnType<typeof scoped>> {
+    const context = readingContext(pinned.manifest.preferences, requested)
+    return {
+      ...scoped(context),
+      withContext(dimensions) {
+        return bindContext({ ...context, ...dimensions })
+      },
+    }
+  }
+  return bindContext({})
 }

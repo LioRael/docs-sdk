@@ -1,5 +1,5 @@
 ---
-translatedFrom: "e919c4cf08289d816412bdd39f0fac2d05e8d74de4d5f2dfc4d27f3767876fb5"
+translatedFrom: "fbdbf509aee1a9f701236ba88eb1ce6c6fdb17f0aa979e9a2b37b32401ee0fac"
 description: "捕获示例源码、调度变体资源，并检查示例实际携带的证据。"
 ---
 
@@ -29,24 +29,25 @@ description: "捕获示例源码、调度变体资源，并检查示例实际携
 
 ## 解析 Source 引用的文件与媒体 [#resolve-files-and-media]
 
-在生产端从 `@docs-sdk-dev/node/assets` 导入 `createAssetResolver`。通过 Source 上下文发现本地输入，并将其中的 `read` 传给解析器。解析器也接受带实现版本的生成式输入，以及来自显式授权 HTTPS 源的资源。
+在生产端从 `@docs-sdk-dev/node/assets` 导入 `createAssetResolver`。通过 Source 上下文发现本地输入，并将其中的 `read` 传给解析器。解析器也接受 Source 宿主授权的具名外部快照、带实现版本的生成式输入，以及来自显式授权 HTTPS 源的资源。
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
+import type { SourceContext } from "@docs-sdk-dev/core/authoring"
 
-const resolver = createAssetResolver({ read: context.read })
-const cover = await resolver.resolve(
-  {
-    id: "operations-cover",
-    kind: "file",
-    path: "assets/operations.png",
-    mediaType: "image/png",
-  },
-  { signal: context.signal },
-)
+export async function resolveCover(context: SourceContext) {
 
-// 在 Source 记录的 assets 数组中返回 cover.asset。
-// 在该记录的内容中引用 cover.href。
+  const resolver = createAssetResolver({ read: context.read })
+  return resolver.resolve(
+    {
+      id: "operations-cover",
+      kind: "file",
+      path: "assets/operations.png",
+      mediaType: "image/png",
+    },
+    { signal: context.signal },
+  )
+}
 ```
 
 资源路径包含内容哈希。元数据记录来源、输入与输出摘要、字节大小、媒体类型及转换版本。将资源放入已有的 Source 或 Provider 输出，发布流程便能记录依赖并应用访问策略。用资源的 `access` 声明访问限制，经服务端交付受保护的字节。私有源文件应存放在 `public/` 之外。

@@ -37,43 +37,50 @@ First publish the search corpus from the same public artifact inventory that you
 import { createMeilisearchPublisher } from "@docs-sdk-dev/node/meilisearch"
 import { openPublicSearchCorpus } from "@docs-sdk-dev/reader/retrieval"
 
-const corpus = await openPublicSearchCorpus(inventoryRevision, host)
-const publisher = createMeilisearchPublisher({
-  endpoint: process.env.MEILI_ENDPOINT!,
-  apiKey: process.env.MEILI_PUBLISH_KEY!,
-  namespace: "handbook",
-})
-await publisher.publish(corpus)
+import type { PublicationHost } from "@docs-sdk-dev/reader"
+
+export async function publishSearchIndex(inventoryRevision: string, host: PublicationHost) {
+  const corpus = await openPublicSearchCorpus(inventoryRevision, host)
+  const publisher = createMeilisearchPublisher({
+    endpoint: process.env.MEILI_ENDPOINT!,
+    apiKey: process.env.MEILI_PUBLISH_KEY!,
+    namespace: "handbook",
+  })
+  await publisher.publish(corpus)
+}
 ```
 
 Use a search-only key on the application server. A Framework application can pass the resulting Reader to `createDocsRuntime({ reader: docs })`. An Ask AI handler can use the same opened Reader with a model callback you provide.
 
 ```ts
 import { meilisearch } from "@docs-sdk-dev/node/meilisearch"
-import { openDocs } from "@docs-sdk-dev/reader"
+import { openDocs, type PublicationHost } from "@docs-sdk-dev/reader"
 import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
 
-const docs = await openDocs({
-  revision: inventoryRevision,
-  host,
-  publicSearch: defineSearch({
-    adapter: meilisearch({
-      endpoint: process.env.MEILI_ENDPOINT!,
-      apiKey: process.env.MEILI_SEARCH_KEY!,
-      namespace: "handbook",
+export async function search(request: Request, inventoryRevision: string, host: PublicationHost) {
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host,
+    publicSearch: defineSearch({
+      adapter: meilisearch({
+        endpoint: process.env.MEILI_ENDPOINT!,
+        apiKey: process.env.MEILI_SEARCH_KEY!,
+        namespace: "handbook",
+      }),
+      timeoutMs: 1500,
+      fallback: "native",
     }),
-    timeoutMs: 1500,
-    fallback: "native",
-  }),
-})
+  })
 
-const { hits } = await docs.withContext({ locale: "en" }).retrieve(
-  "restore a backup",
-  { limit: 5, signal: request.signal },
-)
+  return docs.retrieve("restore a backup", {
+    context: { locale: "en" },
+    limit: 5,
+    signal: request.signal,
+  })
+}
 ```
 
-A custom adapter implements `SearchAdapter.query` and returns ranked section edition IDs, optionally with scores. The host resolves those IDs against the local index, applies edition and document filters, and supplies the title, snippet, route and evidence. The adapter receives the query text and a revision, plus pagination and a cancellation signal. A retrieval response contains the rank in the filtered result list and a revision-pinned citation. Scores are comparable within a ranking engine. A bounded candidate scan can end before filling the page.
+A custom adapter implements `SearchAdapter.query` and returns ranked section edition IDs, optionally with scores. The host resolves those IDs against the local index, applies edition and document filters, and supplies the title, snippet, route and evidence. The adapter receives the query text and a revision, plus pagination and a cancellation signal. A retrieval response contains the rank in the filtered result list and a citation pinned to the build revision. A verified inventory SHA is included when the host has it, and is the revision used for provider indexing. Scores are comparable within a ranking engine. A bounded candidate scan can end before filling the page.
 
 Use external providers for public corpora only. For request-authorized views, the built-in Site and HTTP MCP search run against the filtered local index. Keep publisher credentials on the publication host and pass a search-only key to the query server. Enabling an external provider sends public search queries to that service.
 

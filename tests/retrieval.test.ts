@@ -174,7 +174,7 @@ test(
     })
     const welcome = join(root, "content/pages/guide/welcome.md")
     await appendFile(welcome, "\nPublic survey token: hydromapping.\n")
-    const { inventoryRevision } = await buildSite(root, { ssr: true })
+    const { inventoryRevision, buildRevision } = await buildSite(root, { ssr: true })
     const host = {
       readBytes: (path: string) => readFile(join(root, "dist/site", path)),
       sha256: (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex"),
@@ -202,7 +202,8 @@ test(
     const response = await docs.retrieve("hydromapping")
     assert.equal(response.engine, "meilisearch")
     assert.match(response.hits[0]?.result.route ?? "", /^\/guide\/welcome\//)
-    assert.equal(response.hits[0]?.citation.revision, inventoryRevision)
+    assert.equal(response.hits[0]?.citation.revision, buildRevision)
+    assert.equal(response.hits[0]?.citation.inventoryRevision, inventoryRevision)
     assert.deepEqual(await docs.search("orchid"), [])
     const runtime = createDocsRuntime({ reader: docs })
     assert.equal(

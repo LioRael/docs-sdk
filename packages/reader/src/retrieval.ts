@@ -17,6 +17,7 @@ export interface SearchAdapter {
 }
 
 export interface SearchAdapterQuery {
+  /** The inventory pin used to publish the provider index, or the supplied host revision. */
   revision: string
   text: string
   /** Offset and limit count engine candidates, before host filtering. */
@@ -55,7 +56,9 @@ export function defineSearch(definition: SearchDefinition): Readonly<SearchDefin
 }
 
 export interface RetrievalCitation {
+  /** Build revision of the authorized document view. */
   revision: string
+  inventoryRevision?: string
   document: string
   section: string
   route: string
@@ -70,7 +73,12 @@ export interface RetrievalHit {
 }
 
 /** Attach the publication identity and evidence to a result from an authorized native index. */
-export function retrievalHit(result: SearchResult, revision: string, rank: number): RetrievalHit {
+export function retrievalHit(
+  result: SearchResult,
+  revision: string,
+  rank: number,
+  inventoryRevision?: string,
+): RetrievalHit {
   const context = { ...result.context }
   const sources = [...result.sources]
   return {
@@ -78,6 +86,7 @@ export function retrievalHit(result: SearchResult, revision: string, rank: numbe
     rank,
     citation: {
       revision,
+      ...(inventoryRevision && { inventoryRevision }),
       document: result.document,
       section: result.section,
       route: result.route,
@@ -89,7 +98,9 @@ export function retrievalHit(result: SearchResult, revision: string, rank: numbe
 
 export interface RetrievalResponse {
   schemaVersion: 1
+  /** Build revision of the authorized document view. */
   revision: string
+  inventoryRevision?: string
   engine: string
   hits: RetrievalHit[]
   /** Provider pagination exhausted the configured candidate budget before filling the page. */
@@ -119,8 +130,12 @@ export async function openPublicSearchCorpus(
   return { revision, audience: "public", index: await readPublishedSearchIndex(publication) }
 }
 
-export type RetrievalInput = RetrievalCorpus &
-  ({ audience: "public"; search?: SearchDefinition } | { audience?: "authorized"; search?: never })
+export type RetrievalInput = RetrievalCorpus & {
+  /** Additional artifact pin. When supplied, provider indexing uses this pin. */
+  inventoryRevision?: string
+} & (
+    { audience: "public"; search?: SearchDefinition } | { audience?: "authorized"; search?: never }
+  )
 
 function integer(value: number, min: number, max: number) {
   if (!Number.isSafeInteger(value) || value < min || value > max)
@@ -145,7 +160,7 @@ function abortable<T>(run: () => Promise<T> | T, signal: AbortSignal): Promise<T
 
 /** Rank only documents in the host's already-authorized index. Provider content is never used as evidence. */
 export function createRetrieval(input: RetrievalInput) {
-  const { index, revision } = input
+  const { index, revision, inventoryRevision } = input
   const localeKey = index.localeDimension ?? "locale"
   const external = input.audience === "public" && input.search && defineSearch(input.search)
   let native: ReturnType<typeof createSearch> | undefined
@@ -160,9 +175,10 @@ export function createRetrieval(input: RetrievalInput) {
     return {
       schemaVersion: 1,
       revision,
+      ...(inventoryRevision && { inventoryRevision }),
       engine,
       hits: results.map((result, position) =>
-        retrievalHit(result, revision, offset + position + 1),
+        retrievalHit(result, revision, offset + position + 1, inventoryRevision),
       ),
       ...details,
     }
@@ -191,7 +207,7 @@ export function createRetrieval(input: RetrievalInput) {
             const candidates = await abortable(
               () =>
                 adapter.query({
-                  revision,
+                  revision: inventoryRevision ?? revision,
                   text,
                   offset: candidateOffset,
                   limit: batchLimit,

@@ -37,43 +37,50 @@ docs context "Which checksum should I verify?"
 import { createMeilisearchPublisher } from "@docs-sdk-dev/node/meilisearch"
 import { openPublicSearchCorpus } from "@docs-sdk-dev/reader/retrieval"
 
-const corpus = await openPublicSearchCorpus(inventoryRevision, host)
-const publisher = createMeilisearchPublisher({
-  endpoint: process.env.MEILI_ENDPOINT!,
-  apiKey: process.env.MEILI_PUBLISH_KEY!,
-  namespace: "handbook",
-})
-await publisher.publish(corpus)
+import type { PublicationHost } from "@docs-sdk-dev/reader"
+
+export async function publishSearchIndex(inventoryRevision: string, host: PublicationHost) {
+  const corpus = await openPublicSearchCorpus(inventoryRevision, host)
+  const publisher = createMeilisearchPublisher({
+    endpoint: process.env.MEILI_ENDPOINT!,
+    apiKey: process.env.MEILI_PUBLISH_KEY!,
+    namespace: "handbook",
+  })
+  await publisher.publish(corpus)
+}
 ```
 
 查询服务端使用只读搜索密钥。Framework 应用可通过 `createDocsRuntime({ reader: docs })` 复用同一个 Reader。Ask AI 也可以读取该 Reader 的检索结果，并调用应用提供的模型回调。
 
 ```ts
 import { meilisearch } from "@docs-sdk-dev/node/meilisearch"
-import { openDocs } from "@docs-sdk-dev/reader"
+import { openDocs, type PublicationHost } from "@docs-sdk-dev/reader"
 import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
 
-const docs = await openDocs({
-  revision: inventoryRevision,
-  host,
-  publicSearch: defineSearch({
-    adapter: meilisearch({
-      endpoint: process.env.MEILI_ENDPOINT!,
-      apiKey: process.env.MEILI_SEARCH_KEY!,
-      namespace: "handbook",
+export async function search(request: Request, inventoryRevision: string, host: PublicationHost) {
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host,
+    publicSearch: defineSearch({
+      adapter: meilisearch({
+        endpoint: process.env.MEILI_ENDPOINT!,
+        apiKey: process.env.MEILI_SEARCH_KEY!,
+        namespace: "handbook",
+      }),
+      timeoutMs: 1500,
+      fallback: "native",
     }),
-    timeoutMs: 1500,
-    fallback: "native",
-  }),
-})
+  })
 
-const { hits } = await docs.withContext({ locale: "zh-CN" }).retrieve(
-  "恢复备份",
-  { limit: 5, signal: request.signal },
-)
+  return docs.retrieve("restore a backup", {
+    context: { locale: "zh-CN" },
+    limit: 5,
+    signal: request.signal,
+  })
+}
 ```
 
-自定义适配器实现 `SearchAdapter.query`，按顺序返回章节版本 ID，并可附上分数。宿主在本地索引中解析 ID，按文档和版本筛选后补全标题、摘要、路径与证据。适配器收到查询文本、修订版本、分页参数和取消信号。响应中的排名按筛选后的顺序计算，引用绑定发布修订版本。分数可在同一种排序引擎内比较。候选扫描达到上限时，结果可能少于请求条数。
+自定义适配器实现 `SearchAdapter.query`，按顺序返回章节版本 ID，并可附上分数。宿主在本地索引中解析 ID，按文档和版本筛选后补全标题、摘要、路径与证据。适配器收到查询文本、修订版本、分页参数和取消信号。响应中的排名按筛选后的顺序计算，引用绑定构建修订。宿主持有已校验的产物清单 SHA 时，响应一并返回该值，搜索服务也用它选择索引。分数可在同一种排序引擎内比较。候选扫描达到上限时，结果可能少于请求条数。
 
 外部服务只接收公开索引。受请求权限控制的 Site 与 HTTP MCP 使用筛选后的本地索引。发布密钥留在发布宿主，查询服务只使用查询密钥。启用外部服务后，公开搜索请求的查询文本将发送给该服务。
 

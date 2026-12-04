@@ -13,18 +13,22 @@ export interface DocumentationEventData {
   "document.read": { subject: DocumentationEventSubject }
   "section.read": { subject: DocumentationEventSubject & { section: string } }
   "navigation.changed": { subject: DocumentationEventSubject }
-  "product.switched": { subject: DocumentationEventSubject }
+  "product.switched": { subject: DocumentationEventSubject; from: string; product: string }
   "context.changed": { subject: DocumentationEventSubject; dimension: string }
   "search.query": Record<string, never>
   "search.miss": Record<string, never>
   "search.result-clicked": { subject?: DocumentationEventSubject }
   "example.activated": { subject?: DocumentationEventSubject; example: string }
-  "example.run": { subject?: DocumentationEventSubject; example: string }
-  "example.failed": { subject?: DocumentationEventSubject; example: string }
+  "example.run": { subject?: DocumentationEventSubject; example: string; snapshotRevision?: string }
+  "example.failed": {
+    subject?: DocumentationEventSubject
+    example: string
+    snapshotRevision?: string
+  }
   "content.copied": { subject?: DocumentationEventSubject; format: "code" | "markdown" | "link" }
   "feedback.submitted": { subject?: DocumentationEventSubject }
   "agent.read": { subject: DocumentationEventSubject }
-  "agent.retrieved": Record<string, never>
+  "agent.retrieved": { revision: string }
   "agent.task-feedback": { outcome: "succeeded" | "failed" }
   "build.started": { snapshotRevision: string }
   "build.completed": { snapshotRevision: string; buildRevision: string }
@@ -48,8 +52,8 @@ const phases = {
   "search.miss": ["client", "server"],
   "search.result-clicked": ["client"],
   "example.activated": ["client"],
-  "example.run": ["client", "server"],
-  "example.failed": ["client", "server"],
+  "example.run": ["client", "server", "build"],
+  "example.failed": ["client", "server", "build"],
   "content.copied": ["client"],
   "feedback.submitted": ["client", "server"],
   "agent.read": ["server"],
@@ -176,4 +180,10 @@ export interface DocumentationClientEvents {
   visibility: "public" | "protected"
   signal?: AbortSignal
   subject?(): DocumentationEventSubject | undefined
+}
+
+export interface DocumentationServerEvents {
+  channel: Pick<ReturnType<typeof createDocumentationEvents<"server">>, "emit">
+  visibility: "public" | "protected"
+  signal?: AbortSignal
 }

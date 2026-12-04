@@ -1417,6 +1417,7 @@ const searchResults: JsonSchema = {
         required: ["revision", "document", "section", "route", "context", "sources"],
         properties: {
           revision: text,
+          inventoryRevision: sha256,
           document: text,
           section: text,
           route: text,
@@ -1485,24 +1486,6 @@ const datasetSchema: JsonSchema = {
     },
   },
 }
-const answersSchema: JsonSchema = {
-  type: "object",
-  required: ["producer", "version", "answers"],
-  additionalProperties: false,
-  properties: {
-    producer: text,
-    version: text,
-    answers: {
-      type: "object",
-      additionalProperties: {
-        type: "object",
-        required: ["text", "citations"],
-        additionalProperties: false,
-        properties: { text, citations: paths },
-      },
-    },
-  },
-}
 const deploymentInput: JsonSchema = {
   type: "object",
   required: ["target"],
@@ -1531,6 +1514,24 @@ const deploymentOutput: JsonSchema = {
     buildRevision: sha256,
     inventoryRevision: sha256,
     hybrid: { type: "boolean" },
+  },
+}
+const answersSchema: JsonSchema = {
+  type: "object",
+  required: ["producer", "version", "answers"],
+  additionalProperties: false,
+  properties: {
+    producer: text,
+    version: text,
+    answers: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        required: ["text", "citations"],
+        additionalProperties: false,
+        properties: { text, citations: paths },
+      },
+    },
   },
 }
 
@@ -4474,6 +4475,7 @@ export const operations = [
             { ...match, route },
             receipt.buildRevision,
             position + 1,
+            receipt.inventoryRevision,
           )
           return {
             title: match.title,
@@ -4606,6 +4608,7 @@ export const operations = [
             result,
             receipt.buildRevision,
             offset + position + 1,
+            receipt.inventoryRevision,
           )
           return { ...result, rank, citation }
         }),

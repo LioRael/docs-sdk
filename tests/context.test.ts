@@ -20,7 +20,7 @@ test("Context resolves the published edition while Check reads current source di
         ".\n\n## Unrelated\n\nOther instructions.",
     )
   }
-  await buildSite(root)
+  const before = await buildSite(root)
   const cli = resolve("packages/cli/dist/cli.js")
   const publishedOnly = spawnSync(
     process.execPath,
@@ -30,7 +30,7 @@ test("Context resolves the published edition while Check reads current source di
   assert.equal(publishedOnly.status, 0, publishedOnly.stderr)
   assert.equal(JSON.parse(publishedOnly.stdout).status, "found")
   await writeFile(resolve(root, "content/pages/guide/home.md"), "# Garden guide")
-  await buildSite(root)
+  const after = await buildSite(root)
   const fromPage = spawnSync(
     process.execPath,
     [
@@ -46,7 +46,13 @@ test("Context resolves the published edition while Check reads current source di
   )
   assert.equal(fromPage.status, 0, fromPage.stderr)
   assert.deepEqual(JSON.parse(fromPage.stdout).context, { version: "v2", packageManager: "pnpm" })
-  assert.deepEqual(JSON.parse(fromPage.stdout).results, JSON.parse(publishedOnly.stdout).results)
+  const next = JSON.parse(fromPage.stdout).results
+  const previous = JSON.parse(publishedOnly.stdout).results
+  assert.equal(next[0].citation.revision, after.buildRevision)
+  assert.equal(previous[0].citation.revision, before.buildRevision)
+  assert.deepEqual(next, [
+    { ...previous[0], citation: { ...previous[0].citation, revision: after.buildRevision } },
+  ])
   const shared = await execute(root, {
     operation: "docs.context",
     input: { query: "orchard", page: "/guide/home/?ctx.version=v1&ctx.product=orchard&pm=bun" },

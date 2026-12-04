@@ -1,4 +1,5 @@
 import type { IslandActivation, IslandPreload } from "@docs-sdk-dev/core"
+import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 
 export * from "./island-adapter.js"
 export * from "./island-preload.js"
@@ -24,6 +25,7 @@ export type IslandState =
 /** Activate only explicitly registered modules in one host surface. Aborting the lifetime disposes mounted islands. */
 export interface IslandOptions {
   signal: AbortSignal
+  exampleEvents?: DocumentationClientEvents
   context?(
     name: string,
     wrapper: HTMLElement,
@@ -201,8 +203,31 @@ export function mountContentIslands(
         { signal },
       )
 
+    const scope = options.exampleEvents
+    const example =
+      scope?.visibility === "public"
+        ? wrapper.closest<HTMLElement>("[data-docs-example-name]")?.dataset.docsExampleName
+        : undefined
+    const emitExample =
+      example && scope
+        ? (name: "example.activated" | "example.run" | "example.failed") => {
+            let subject: ReturnType<NonNullable<DocumentationClientEvents["subject"]>>
+            try {
+              subject = scope.subject?.()
+            } catch {
+              return
+            }
+            const delivery = {
+              ...scope,
+              signal: scope.signal ? AbortSignal.any([signal, scope.signal]) : signal,
+            }
+            void scope.channel.emit(name, subject ? { example, subject } : { example }, delivery)
+          }
+        : undefined
+
     async function start(trigger?: HTMLElement) {
       if (signal.aborted || !root.contains(wrapper)) return
+      emitExample?.("example.activated")
       const inline = wrapper.tagName === "SPAN"
       let restoreServer: (() => void) | undefined
       let releaseAnchors: (() => void) | undefined
@@ -298,6 +323,7 @@ export function mountContentIslands(
         if ((hydration || retainPortable) && interactionControl) interactionControl.hidden = true
         wrapper.dataset.docsMounted = ""
         reportState(hydration ? "hydrated" : "mounted")
+        emitExample?.("example.run")
         if (returnFocus) {
           const target = host.querySelector<HTMLElement>(
             'button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]',
@@ -313,6 +339,7 @@ export function mountContentIslands(
         releaseAnchors?.()
         candidate?.remove()
         restoreServer?.()
+        emitExample?.("example.failed")
         reportError(error)
       }
     }

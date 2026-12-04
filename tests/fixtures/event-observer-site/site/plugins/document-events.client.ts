@@ -30,3 +30,12 @@ export function mountTheme(root: Document, signal: AbortSignal) {
     onChange: reading.section,
   })
 }
+
+
+export function documentationEvents(root: Document, signal: AbortSignal) {
+  const marker = root.querySelector<HTMLElement>('[data-docs-plugin="document-events"]')
+  const document = marker?.dataset.document
+  const revision = root.querySelector<HTMLMetaElement>('meta[name="docs-build"]')?.content
+  if (!document || !revision) return
+  return { channel, visibility: "public", signal, subject: () => ({ document, revision }) } as const
+}
