@@ -1,0 +1,19 @@
+scripts/build-packages.mjs
+  s_6c5624fa96c12e::t_139f205a0d45ea 17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "35c2f4bf4f753e4f3ec6c6450883b7d164d4c57f",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
