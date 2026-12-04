@@ -1,10 +1,9 @@
 export function revealSidebarCurrent(sidebar: Element | null) {
-  const current = sidebar?.querySelector('.nav-desktop a[aria-current="page"]')
-  if (!sidebar || !current) return
-  const area = sidebar.getBoundingClientRect()
-  const link = current.getBoundingClientRect()
-  if (link.height && (link.top < area.top || link.bottom > area.bottom))
-    sidebar.scrollTop += link.top - area.top - (area.height - link.height) / 2
+  const item = sidebar?.querySelector(".nav-desktop a[aria-current=page]")?.getBoundingClientRect()
+  if (!item?.height) return
+  const area = sidebar!.getBoundingClientRect()
+  if (item.top < area.top || item.bottom > area.bottom)
+    sidebar!.scrollTop += (item.top + item.bottom - area.top - area.bottom) / 2
 }
 
 // Keep this standalone so the same calculation can also run before the first paint.
