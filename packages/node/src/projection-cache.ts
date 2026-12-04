@@ -30,16 +30,34 @@ async function packageRoot(name: string, from: string) {
   throw new Error(`Cannot fingerprint ${name}.`)
 }
 
-async function packageCode(root: string, subdir = ""): Promise<[string, string][]> {
-  const entries = await readdir(join(root, subdir), { withFileTypes: true })
+async function packageCode(root: string, subdir: string): Promise<[string, string][]> {
   const fingerprints: [string, string][] = []
-  for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue
-    const path = subdir ? `${subdir}/${entry.name}` : entry.name
-    if (entry.isDirectory()) fingerprints.push(...(await packageCode(root, path)))
-    else if (/\.(?:[cm]?js|json|wasm|node)$/.test(path))
-      fingerprints.push([path, hash(await readFile(join(root, path)))])
+  const batch: string[] = []
+  async function readBatch() {
+    const paths = batch.splice(0)
+    const hashed = await Promise.all(
+      paths.map(async (path): Promise<[string, string]> => [
+        path,
+        hash(await readFile(join(root, path))),
+      ]),
+    )
+    fingerprints.push(...hashed)
   }
+  async function visit(directory: string) {
+    const entries = await readdir(join(root, directory), { withFileTypes: true })
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      if (entry.name === "node_modules" || entry.name === ".git") continue
+      const path = directory ? `${directory}/${entry.name}` : entry.name
+      if (entry.isDirectory()) await visit(path)
+      else if (/\.(?:[cm]?js|json|wasm|node)$/.test(path)) {
+        batch.push(path)
+        if (batch.length === 16) await readBatch()
+      }
+    }
+  }
+  // Read a bounded batch at a time, then append results in the original traversal order.
+  await visit(subdir)
+  if (batch.length) await readBatch()
   return fingerprints
 }
 
