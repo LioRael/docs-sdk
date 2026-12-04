@@ -8,4 +8,4 @@
 
 See [Schedule island resources](https://docs-sdk.dev/framework/rendering/#schedule-island-resources) for strategy definitions.
 
-Use the development Site Inspector to inspect the page's blocking stylesheets, native entry, and island closure. Start with the production HTML when a stylesheet loads unexpectedly. A native view or an annotated code block can select its own styles. Custom theme and extension imports can belong to the shared stylesheet. Measure both routes before changing a stylesheet's scope, and verify an in-place navigation as well as a full page load.
+Use the development Site Inspector to inspect the reason and raw size of blocking stylesheets, the native entry and the island dependency closure. Compare an ordinary route with the route that declares the feature. Start with the production HTML when a stylesheet loads unexpectedly. A native view or an annotated code block can select its own styles. Custom theme and extension imports can belong to the shared stylesheet. Measure both routes before changing a stylesheet's scope, and verify an in-place navigation as well as a full page load.
