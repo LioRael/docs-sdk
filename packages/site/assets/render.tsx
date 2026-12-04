@@ -1880,7 +1880,7 @@ function defaultHtmlPage(
           )}
           <script innerHTML={appearanceScript}></script>
           {pageResources.styles.map(({ href, feature }) => (
-            <link rel="stylesheet" data-docs-style="" data-docs-page-style={feature} href={href} />
+            <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
           ))}
           {!site.saveData &&
             resourcePlan?.hints.map((file) => (
