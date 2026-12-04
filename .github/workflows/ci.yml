@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/2", "2/2"]
+        shard: ["1/4", "2/4", "3/4", "4/4"]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
@@ -45,12 +45,8 @@ jobs:
       - name: Verify independent Vite hosts and Site plugin configuration
         run: bun run test:vite-pack
 
-  docs:
+  publications:
     runs-on: ubuntu-latest
-    # The impact report updates one pull request comment; everything else only reads.
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
@@ -58,6 +54,38 @@ jobs:
         run: |
           bun --silent run docs build --root apps/web --profile --json > "$RUNNER_TEMP/site-build-profile.json"
           cat "$RUNNER_TEMP/site-build-profile.json"
+      - run: bun run build:playground
+      - run: bun run test:playground
+      - name: Archive the production static site
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-sdk-web
+          path: apps/web/dist/site/
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Pack the Playground publications and retrieval input
+        run: |
+          tar -czhf "$RUNNER_TEMP/playground-publications.tar.gz" \
+            apps/playground/dist/site \
+            .docs-sdk/playground-tests/dist/site \
+            .docs-sdk/playground-tests/content/evals/retrieval.json
+      - name: Archive the Playground publications and build profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-sdk-ci-fixtures
+          path: |
+            ${{ runner.temp }}/playground-publications.tar.gz
+            ${{ runner.temp }}/site-build-profile.json
+          compression-level: 0
+          if-no-files-found: error
+
+  docs:
+    needs: publications
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/restore-ci-publications
       - run: bun run docs check --root apps/web
       - name: Verify official capability coverage
         run: bun run docs:coverage
@@ -76,8 +104,6 @@ jobs:
           bun --silent run docs audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
           jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
       - run: bun run docs eval --root apps/web
-      - run: bun run build:playground
-      - run: bun run test:playground
       - name: Verify official and Playground resource budgets
         run: |
           node scripts/check-site-startup.mjs \
@@ -94,20 +120,37 @@ jobs:
             ${{ runner.temp }}/site-build-profile.json
           if-no-files-found: ignore
       - run: bun run docs eval --root .docs-sdk/playground-tests
-      - name: Archive the production static site
-        uses: actions/upload-artifact@v4
-        with:
-          name: docs-sdk-web
-          path: apps/web/dist/site/
-          if-no-files-found: error
+
+  browser:
+    name: Chromium (${{ matrix.shard }})
+    needs: publications
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/restore-ci-publications
+      - run: bun run build:packages
+      - run: bunx playwright install --with-deps chromium
+      - run: bunx playwright test --fully-parallel --shard=${{ matrix.shard }}
+
+  impact:
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
       - name: Documentation impact against the base branch
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
         uses: ./.github/actions/docs-impact
         with:
           baseline-directory: apps/web/dist/site
           review: bun --silent run docs review --root apps/web
           gate: report
           upload-review: "true"
-      - run: bunx playwright install --with-deps chromium
-      - run: bunx playwright test
