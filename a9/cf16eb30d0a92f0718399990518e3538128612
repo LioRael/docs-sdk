@@ -1,0 +1,27 @@
+tests/official-context.spec.ts
+  s_62d8a3e552974d::t_188faca0273558 371-382
+packages/core/src/dimension-context.ts
+  s_62d8a3e552974d::t_e9436e87314f62 50-77,95,97
+packages/site/assets/package-manager.ts
+  s_62d8a3e552974d::t_a0484c6b8b2ef8 3,50-62
+packages/site/assets/render.tsx
+  s_62d8a3e552974d::t_537b469ec7a9f2 1184-1197,1206-1207
+packages/web/src/context-bridge.ts
+  s_62d8a3e552974d::t_cbf00f5ae54e8b 82-83,131,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a9cf16eb30d0a92f0718399990518e3538128612",
+  "prompts": {},
+  "sessions": {
+    "s_62d8a3e552974d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a242f5-5919-7501-a4b8-2d316ad783c5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
