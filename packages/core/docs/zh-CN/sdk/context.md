@@ -24,6 +24,65 @@ export default defineContext({
 
 对于有限的阅读选项，在项目、范围或文档的 Dimension 声明中定义值域。要绑定已有的 Context 能力，请设置 `kind: "preference"` 和 `contextKey: "runtime"`。绑定的 Dimension 提供可选值和默认值。
 
+## 按条件激活维度并解析选项
+
+在定义维度时声明依赖。例如，部署手册只对支持的运行时提供相应渲染模式。
+
+```ts title="docs.config.ts"
+import { all, any, defineDimensions, match, not } from "@docs-sdk-dev/core"
+
+const dimensions = defineDimensions({
+  product: { kind: "preference", values: ["manual", "support"], default: "manual" },
+  runtime: {
+    kind: "preference",
+    values: ["node", "bun", "edge"],
+    when: { product: "manual" },
+    persistence: "local",
+  },
+  rendering: {
+    kind: "preference",
+    values: ["static", { id: "streaming", when: { runtime: ["node", "bun"] } }],
+    when: all({ product: "manual" }, not({ runtime: "edge" })),
+    defaults: [{ when: { runtime: "bun" }, value: "streaming" }],
+    default: "static",
+  },
+})
+
+const showDeployment = any(
+  match({ product: "support" }),
+  match({ product: "manual", rendering: "streaming" }),
+)
+
+export { dimensions, showDeployment }
+```
+
+同一个匹配对象的字段必须同时满足，数组中的任一值匹配即可。匹配字符串或数组需要有效值，`null` 匹配缺失的值。当 runtime 缺失时，`not({ runtime: "edge" })` 为真。如果必须存在 runtime，就同时加上正向条件。`all()` 为真，`any()` 为假。表达式作为 JSON 数据随发布物传递。
+
+有效的 URL 或其他显式选择优先于有效的持久化选择。`defaults` 按声明顺序使用第一个条件成立且可用的选项。接下来尝试 `default`，阅读偏好再回退到第一个可用值。失活或没有可用值的维度都不向有效 Context 提供值，也不会覆盖原有的选择。参阅[偏好恢复机制](persistence.md)。
+
+### 声明文档局部依赖
+
+在文档 frontmatter 或生成条目中使用 `dimensionDefinitions`。同一文档内的局部维度可以建立无环依赖，目录定义也能使用继承的维度。项目维度只能依赖其他项目维度。
+
+```yaml
+dimensionDefinitions:
+  language:
+    kind: preference
+    values: [typescript, javascript]
+    default: typescript
+    when:
+      runtime: [node, bun]
+  diagnostics:
+    kind: preference
+    values: [brief, verbose]
+    when:
+      language: typescript
+```
+
+导航可使用 `nav.link("Deployment", "/deploy/", { when: showDeployment })`。构建时的布局选择器继续决定链接目标的发布版本。Extension 在 `dimensions` 中使用同样的 `when` 与 `defaults` 字段。项目汇总所有声明后校验引用。
+
+条件用于内容相关性和阅读状态。私有内容和产物应由 [Access](https://docs-sdk.dev/zh-CN/site/access/) 授权交付。
+
 ## 用阅读偏好选择内容
 
 声明维度及可选值。通用说明放在变体组外，随选择切换的正文、源码或资源放进局部变体组。

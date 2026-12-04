@@ -24,33 +24,34 @@
 
 ## 访问、Context 与偏好
 
-| 诊断码                              | 原因与修复方式                                                   |
-| -------------------------------- | --------------------------------------------------------- |
-| `DOCS_ACCESS_DELIVERY`           | 当前输出会泄露受限内容或无法加载访问定义。使用请求授权的服务端发布物，或只导出允许公开的投影。           |
-| `DOCS_ACCESS_INVALID`            | 访问规则、策略名或会话视图配置无效。对照服务端已启用的访问定义检查诊断位置。                    |
-| `DOCS_ACCESS_UNSUPPORTED`        | 限制应用于不支持的嵌套块或目标。改为限制拥有该内容的小节、片段或回调。                       |
-| `DOCS_CONTEXT_BATCH_SIZE`        | Context 批处理的请求数不在 1 到 64 之间。拆分批次并保留与原查询的对应关系。             |
-| `DOCS_CONTEXT_CONTENT_INVALID`   | ContextContent 的选择器无效、发布组合过多，或访问模式不兼容。缩小选择范围，并为该投影使用公开输入。 |
-| `DOCS_CONTEXT_DIRECTORY`         | 指定的消费者在项目之外。从实际导入方工作区运行，或指定项目内的消费者目录。                     |
-| `DOCS_CONTEXT_INVALID`           | Context 键、值或默认选项违反了声明。检查编译契约中的键、允许选项和默认值。                 |
-| `DOCS_CONTEXT_PAGE`              | 请求的页面既不是有效的 Site URL，也不是绝对发布路由。改用已发布路由或目标页面实际 URL。        |
-| `DOCS_CONTEXT_READ_ONLY`         | Context 值在此作用域被锁定。确实需要允许写入时，修改拥有该值的作用域或宿主配置。              |
-| `DOCS_CONTEXT_REMOTE`            | 当前请求试图通过远程 Site 查询已安装包或集成指南。请在本地消费项目中执行查询。                |
-| `DOCS_CONTEXT_SCOPE`             | 带引号的作用域、键或局部变体边界格式错误。修正诊断范围指向的声明字段。                       |
-| `DOCS_CONTEXT_UNAUTHORIZED`      | Context 消费方缺少授权。声明该键，并仅为需要读取或写入的组件授予对应权限。                 |
-| `DOCS_CONTEXT_UNAVAILABLE`       | 无法选择请求的版本、维度或选项。查看可用版本，使用受支持的值或显式后备策略。                    |
-| `DOCS_DIMENSION_CONFLICT`        | 同一逻辑作用域或语言角色的维度声明冲突。保留一份生效定义，并对齐继承声明。                     |
-| `DOCS_DIMENSION_VALUES_INVALID`  | 静态或派生维度得出了无效值。检查声明或导航来源中所报的键，确认它会产生受支持的选项。                |
-| `DOCS_PAGE_AVAILABILITY_INVALID` | 页面可用性映射引用了未声明或不兼容的偏好值。使用已发布维度声明中的值。                       |
-| `DOCS_TABS_BUDGET`               | 绑定内容回调生成的投影过多。减少选项数，或拆分彼此独立的变体组合。                         |
-| `DOCS_TABS_INVALID`              | 绑定标签页的选项缺失、重复或未在 Context 键中声明。使用该键允许且各不相同的带标签值。           |
-| `DOCS_VALUE_BINDING`             | 表达式尝试绑定缺失、不兼容或不可写的 Context 键。绑定声明为可写的键，并给消费方提供必要权限。       |
-| `DOCS_VALUE_BUDGET`              | 值计算超过依赖深度或读取上限。减少依赖读取，或简化嵌套计算。                            |
-| `DOCS_VALUE_COMPUTE`             | 已注册的值计算失败。检查底层错误，并确认声明的输入和权限。                             |
-| `DOCS_VALUE_CYCLE`               | 值计算依赖形成循环。切断报告中的依赖链，再尝试求值。                                |
-| `DOCS_VALUE_MISSING`             | 请求的 Context 中没有该值、提供方或事实。声明相应条目，或选择可以解析它的上下文。             |
-| `DOCS_VALUE_REFERENCE`           | 原生值表达式或引用格式错误。检查诊断位置的带类型引用、键和选择语法。                        |
-| `DOCS_VALUE_TYPE`                | 解析出的值类型不兼容，例如文本位置得到对象。选择标量字段，或使用支持实际值的渲染器。                |
+| 诊断码                                | 原因与修复方式                                                   |
+| ---------------------------------- | --------------------------------------------------------- |
+| `DOCS_ACCESS_DELIVERY`             | 当前输出会泄露受限内容或无法加载访问定义。使用请求授权的服务端发布物，或只导出允许公开的投影。           |
+| `DOCS_ACCESS_INVALID`              | 访问规则、策略名或会话视图配置无效。对照服务端已启用的访问定义检查诊断位置。                    |
+| `DOCS_ACCESS_UNSUPPORTED`          | 限制应用于不支持的嵌套块或目标。改为限制拥有该内容的小节、片段或回调。                       |
+| `DOCS_CONTEXT_BATCH_SIZE`          | Context 批处理的请求数不在 1 到 64 之间。拆分批次并保留与原查询的对应关系。             |
+| `DOCS_CONTEXT_CONTENT_INVALID`     | ContextContent 的选择器无效、发布组合过多，或访问模式不兼容。缩小选择范围，并为该投影使用公开输入。 |
+| `DOCS_CONTEXT_DIRECTORY`           | 指定的消费者在项目之外。从实际导入方工作区运行，或指定项目内的消费者目录。                     |
+| `DOCS_CONTEXT_INVALID`             | Context 键、值或默认选项违反了声明。检查编译契约中的键、允许选项和默认值。                 |
+| `DOCS_CONTEXT_PAGE`                | 请求的页面既不是有效的 Site URL，也不是绝对发布路由。改用已发布路由或目标页面实际 URL。        |
+| `DOCS_CONTEXT_READ_ONLY`           | Context 值在此作用域被锁定。确实需要允许写入时，修改拥有该值的作用域或宿主配置。              |
+| `DOCS_CONTEXT_REMOTE`              | 当前请求试图通过远程 Site 查询已安装包或集成指南。请在本地消费项目中执行查询。                |
+| `DOCS_CONTEXT_SCOPE`               | 带引号的作用域、键或局部变体边界格式错误。修正诊断范围指向的声明字段。                       |
+| `DOCS_CONTEXT_UNAUTHORIZED`        | Context 消费方缺少授权。声明该键，并仅为需要读取或写入的组件授予对应权限。                 |
+| `DOCS_CONTEXT_UNAVAILABLE`         | 无法选择请求的版本、维度或选项。查看可用版本，使用受支持的值或显式后备策略。                    |
+| `DOCS_DIMENSION_CONFLICT`          | 同一逻辑作用域或语言角色的维度声明冲突。保留一份生效定义，并对齐继承声明。                     |
+| `DOCS_DIMENSION_CONDITION_INVALID` | 条件引用了未声明的维度、未声明的选项，或超出当前作用域的维度。检查维度和值的 ID、依赖方向及表达式语法。     |
+| `DOCS_DIMENSION_VALUES_INVALID`    | 静态或派生维度得出了无效值。检查声明或导航来源中所报的键，确认它会产生受支持的选项。                |
+| `DOCS_PAGE_AVAILABILITY_INVALID`   | 页面可用性映射引用了未声明或不兼容的偏好值。使用已发布维度声明中的值。                       |
+| `DOCS_TABS_BUDGET`                 | 绑定内容回调生成的投影过多。减少选项数，或拆分彼此独立的变体组合。                         |
+| `DOCS_TABS_INVALID`                | 绑定标签页的选项缺失、重复或未在 Context 键中声明。使用该键允许且各不相同的带标签值。           |
+| `DOCS_VALUE_BINDING`               | 表达式尝试绑定缺失、不兼容或不可写的 Context 键。绑定声明为可写的键，并给消费方提供必要权限。       |
+| `DOCS_VALUE_BUDGET`                | 值计算超过依赖深度或读取上限。减少依赖读取，或简化嵌套计算。                            |
+| `DOCS_VALUE_COMPUTE`               | 已注册的值计算失败。检查底层错误，并确认声明的输入和权限。                             |
+| `DOCS_VALUE_CYCLE`                 | 值计算依赖形成循环。切断报告中的依赖链，再尝试求值。                                |
+| `DOCS_VALUE_MISSING`               | 请求的 Context 中没有该值、提供方或事实。声明相应条目，或选择可以解析它的上下文。             |
+| `DOCS_VALUE_REFERENCE`             | 原生值表达式或引用格式错误。检查诊断位置的带类型引用、键和选择语法。                        |
+| `DOCS_VALUE_TYPE`                  | 解析出的值类型不兼容，例如文本位置得到对象。选择标量字段，或使用支持实际值的渲染器。                |
 
 ## 页面、内容与模板
 

@@ -1,3 +1,4 @@
+import { factContext } from "@docs-sdk-dev/reader"
 import {
   createNavigation,
   documentParts,
@@ -66,6 +67,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
         {
           views: manifest.navigationViews,
           declarations: manifest.dimensionDeclarations,
+          dimensionPlacements: manifest.dimensionPlacements,
           editions: manifest.dimensionPolicy,
           dimensions: manifest.dimensionPolicy?.order,
           labels: localizedTitles(
@@ -391,13 +393,14 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     reader,
     facts: {
       async resolve(id, context: Context = options.context ?? {}) {
+        const selected = factContext(reader, id, context)
         return awaitOperation(signal, () => {
-          if (publication.resolve) return publication.resolve(id, context)
+          if (publication.resolve) return publication.resolve(id, selected)
           if (!manifest.semantic) return { status: "not-found" as const }
           facts ??= createSemanticLoader(manifest.semantic, (path) =>
             publication.readText(path, { signal }),
           )
-          return facts.resolve(id, context)
+          return facts.resolve(id, selected)
         })
       },
     },

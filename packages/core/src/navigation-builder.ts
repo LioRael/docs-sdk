@@ -1,5 +1,8 @@
 import {
   createDirectoryNavigation,
+  conditionReferences,
+  matchesCondition,
+  type Condition,
   localizedTitles,
   scopeLabel,
   type NavigationNode,
@@ -18,7 +21,7 @@ import type { Document } from "./model.js"
 import { localizedText, type LocalizedText } from "./navigation.js"
 
 type Reference = ReturnType<typeof doc>
-type NodeOptions = { id?: string; title?: LocalizedText; context?: Context }
+type NodeOptions = { id?: string; title?: LocalizedText; context?: Context; when?: Condition }
 type GroupOptions = NodeOptions & { role?: string; description?: LocalizedText }
 type DirectoryOptions = GroupOptions & {
   children?: readonly (NavigationDefinition | AutomaticPages)[]
@@ -272,6 +275,12 @@ export function compileNavigationViews(
         return items.map(({ node }) => node)
       }
       function place(node: NavigationDefinition, parent: string): NavigationPlacement[] {
+        const output = placeDefinition(node, parent)
+        return node.when === undefined
+          ? output
+          : output.map((item) => ({ ...item, when: node.when }))
+      }
+      function placeDefinition(node: NavigationDefinition, parent: string): NavigationPlacement[] {
         if (!node || !placementKinds.has(node.kind)) return fail("Unknown navigation node.")
         if ("access" in node && node.access !== undefined)
           throw new DocsError(
@@ -279,11 +288,8 @@ export function compileNavigationViews(
             "Apply access to the document or collection represented by this navigation item.",
             { field: "site.navigation" },
           )
-        if (
-          node.context &&
-          !Object.entries(node.context).every(([key, value]) => context[key] === value)
-        )
-          return []
+        if (!matchesCondition(node.context, context)) return []
+        conditionReferences(node.when, fail, () => {})
         if (node.kind === "group" && !Array.isArray(node.children))
           return fail("Expected an array of navigation group children.")
         if (node.kind === "directory") {

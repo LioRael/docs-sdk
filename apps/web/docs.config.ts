@@ -36,6 +36,7 @@ export default defineConfig({
       default: defaultFramework,
       contextKey: framework.id,
       persistence: "local",
+      when: { product: "products/framework" },
       label: "Framework",
       presentation: {
         regions: ["header"],

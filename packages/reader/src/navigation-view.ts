@@ -1,5 +1,5 @@
 import { DocsError } from "./model.js"
-import { availableForContext } from "./dimension-runtime.js"
+import { matchesCondition, type Condition } from "./condition.js"
 import type { Context } from "./semantic.js"
 
 export interface NavigationPlacement {
@@ -10,6 +10,7 @@ export interface NavigationPlacement {
   route?: string
   document?: string
   availability?: Context
+  when?: Condition
   children?: NavigationPlacement[]
 }
 export interface PublishedNavigation {
@@ -30,7 +31,7 @@ export function selectNavigationView(
     (view) =>
       view.name === name &&
       Object.keys(view.context).length === size &&
-      Object.entries(view.context).every(([key, value]) => context[key] === value),
+      matchesCondition(view.context, context),
   )
 }
 
@@ -38,12 +39,17 @@ export function selectNavigationView(
 export function filterNavigationView(
   view: PublishedNavigation,
   context: Context,
+  include?: (placement: NavigationPlacement) => boolean,
 ): PublishedNavigation {
   function filter(nodes: NavigationPlacement[]): NavigationPlacement[] {
     const visible: NavigationPlacement[] = []
     let changed = false
     for (const node of nodes) {
-      if (!availableForContext(node.availability, context)) {
+      if (
+        !matchesCondition(node.availability, context) ||
+        !matchesCondition(node.when, context) ||
+        (include !== undefined && !include(node))
+      ) {
         changed = true
         continue
       }

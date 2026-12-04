@@ -403,7 +403,7 @@ export declare function createDocs(settings: {
                     title: string;
                     availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
-                    outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
+                    outlineView? /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];
@@ -1079,7 +1079,7 @@ export declare function createDocs(settings: {
                     title: string;
                     availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
-                    outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
+                    outlineView? /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];

@@ -1,4 +1,4 @@
-import { availableForContext } from "./dimension-runtime.js"
+import { matchesCondition } from "./condition.js"
 import type { Context } from "./semantic.js"
 import type { NavigableDocument, NavigationGroup, NavigationNode } from "./directory-navigation.js"
 
@@ -38,7 +38,7 @@ export function selectDirectory<D extends NavigableDocument>(
   const groups = new Map<string, NavigationGroup>()
   for (const [entity, all] of entities) {
     const editions = context
-      ? all.filter((page) => availableForContext(page.availability, context))
+      ? all.filter((page) => matchesCondition(page.availability, context))
       : all
     if (!editions.length) continue
     const target =

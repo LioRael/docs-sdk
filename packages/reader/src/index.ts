@@ -26,6 +26,9 @@ export {
 } from "./outline.js"
 export {
   availableContextValues,
+  dimensionValueIds,
+  type DimensionValueId,
+  type DimensionValue,
   defineDimensions,
   validateContext,
   type ContextPolicy,
@@ -61,7 +64,6 @@ export {
 } from "./persistence.js"
 
 export {
-  availableForContext,
   createDimensionInspector,
   createDimensionRegistry,
   createDimensionRuntime,
@@ -80,3 +82,15 @@ export {
 export * from "./context-search.js"
 
 export { createDocumentSelector } from "./document-selection.js"
+
+export {
+  all,
+  any,
+  match,
+  not,
+  matchesCondition,
+  selectContextProjection,
+  conditionReferences,
+  type Condition,
+  type ConditionMatch,
+} from "./condition.js"

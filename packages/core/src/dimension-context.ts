@@ -13,7 +13,11 @@ import type { PublishedContext } from "./context.js"
 export function dimensionContext(
   dimensions: readonly RegisteredDimension[],
   host?: PublishedContext,
-  selection?: { policy: ContextPolicy; identity: Identity },
+  selection?: {
+    policy: ContextPolicy
+    identity: Identity
+    placement?: Readonly<Record<string, string>>
+  },
 ): PublishedContext | undefined {
   const existing = new Set(host?.keys.map((key) => key.id))
   const bound = new Map<string, RegisteredDimension>()
@@ -42,8 +46,26 @@ export function dimensionContext(
     url: axis.kind === "preference" ? axis.url !== false : false,
   }))
   const tabs = host?.grants.Tabs
-  const policy = selection?.policy
-  const hasSelectionRules = !!(policy?.profiles || policy?.compatibility)
+  const policy = selection?.policy && {
+    ...selection.policy,
+    dimensions: Object.fromEntries(
+      dimensions.map(({ name, id, owner, sources, dependencies, valueConditions, ...axis }) => [
+        name,
+        valueConditions
+          ? {
+              ...axis,
+              values: axis.values.map((value) =>
+                Object.hasOwn(valueConditions, value)
+                  ? { id: value, when: valueConditions[value] }
+                  : value,
+              ),
+            }
+          : axis,
+      ]),
+    ),
+  }
+  const conditional = dimensions.some((axis) => axis.when || axis.defaults || axis.valueConditions)
+  const hasSelectionRules = conditional || !!(policy?.profiles || policy?.compatibility)
   const names = [...bound].filter(([key, axis]) => hasSelectionRules || key !== axis.name)
   return {
     ...host,
@@ -66,7 +88,9 @@ export function dimensionContext(
       dimensionSelection: {
         ...(hasSelectionRules && { policy }),
         names: Object.fromEntries(names.map(([key, axis]) => [key, axis.name])),
-        edition: hasSelectionRules ? (selection?.identity.dimensions ?? {}) : {},
+        edition: hasSelectionRules
+          ? { ...selection?.placement, ...selection?.identity.dimensions }
+          : {},
       },
     }),
     grants: {

@@ -22,12 +22,50 @@ export function publishDimensions(
     ...(settings.dimensionDeclarations ?? []),
     ...(manifest.dimensionDeclarations ?? []),
   ]
-  if (!declarations.length) return
+  if (
+    !declarations.length &&
+    !manifest.dimensionPolicy &&
+    !manifest.documents.some(({ identity }) => Object.keys(identity.dimensions).length)
+  )
+    return
   const ordered = new Map(declarations.map((item) => [canonicalJson(item), item]))
-  manifest.dimensionDeclarations = [...ordered.keys()].sort().map((key) => ordered.get(key)!)
-  return createDimensionRegistry(
+  if (ordered.size)
+    manifest.dimensionDeclarations = [...ordered.keys()].sort().map((key) => ordered.get(key)!)
+  const registry = createDimensionRegistry(
     manifest.documents,
     manifest.dimensionDeclarations,
     manifest.dimensionPolicy,
   )
+  manifest.dimensionGraph = registry.graph
+  return declarations.length || manifest.dimensionPolicy ? registry : undefined
+}
+
+/** Each navigation-derived dimension uses the document's first published placement. */
+export function publishDimensionPlacements(
+  manifest: Manifest,
+  sources: ProjectDefinition["derivedDimensionSources"],
+  views = manifest.navigationViews,
+) {
+  if (!sources || !views) return
+  const placements: Record<string, Record<string, string>> = {}
+  const documents = new Map(manifest.documents.map((page) => [page.key, page]))
+  for (const [name, source] of Object.entries(sources)) {
+    for (const view of views) {
+      if (view.name !== source.id) continue
+      function visit(nodes: typeof view.nodes, placement?: string) {
+        for (const node of nodes) {
+          const current = node.kind === source.role && node.children ? node.id : placement
+          const page = node.document && documents.get(node.document)
+          if (current && page) {
+            const context = (placements[page.route] ??= {})
+            Object.setPrototypeOf(context, null)
+            context[name] ??= current
+          }
+          if (node.children) visit(node.children, current)
+        }
+      }
+      visit(view.nodes)
+    }
+  }
+  if (Object.keys(placements).length) manifest.dimensionPlacements = placements
 }

@@ -1,3 +1,4 @@
+import { matchesCondition } from "./condition.js"
 import type { Provenance } from "./model.js"
 
 /** Entity types with first-party meaning. Providers may contribute other lowercase types. */
@@ -194,8 +195,7 @@ export function resolveContext<Value extends { context: Context; priority?: numb
   const groups = new Map<string, { keys: string[]; values: Value[] }>()
   for (const value of variants) {
     const keys = Object.keys(value.context).sort()
-    if (!keys.every((key) => Object.hasOwn(request, key) && request[key] === value.context[key]))
-      continue
+    if (!matchesCondition(value.context, request)) continue
     // Matching selectors with identical axes necessarily agree on every value.
     const shape = JSON.stringify(keys)
     const group = groups.get(shape)

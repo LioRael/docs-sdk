@@ -1,3 +1,4 @@
+import { publishDimensionPlacements } from "./published-dimensions.js"
 import { localeDimension } from "@docs-sdk-dev/reader"
 import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
@@ -246,7 +247,11 @@ async function compilePublication(
   const publication = createWebPublicationView(
     view,
     buildRevision,
-    plan.siteRestricted ? { ...presentation, themeLabels: undefined } : presentation,
+    {
+      ...presentation,
+      ...(plan.siteRestricted && { themeLabels: undefined }),
+      derivedDimensionSources: plan.derivedDimensionSources,
+    },
     Object.fromEntries(
       Object.entries(resources)
         .filter(([path]) => path.startsWith("/resource-assets/") && view.allowsAsset(path))
@@ -318,7 +323,6 @@ function ordinaryWebPublication(
   )
   const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
   if (definition.site?.persistenceId) manifest.persistenceId = definition.site.persistenceId
-  const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
   if (definition.outlineViews) manifest.outlineViews = definition.outlineViews
@@ -326,6 +330,8 @@ function ordinaryWebPublication(
   if (Object.keys(titles).length) manifest.navigationTitles = titles
   const views = compileProjectNavigation(definition, documents, index, snapshot, titles)
   if (views) manifest.navigationViews = views
+  publishDimensionPlacements(manifest, definition.derivedDimensionSources)
+  const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (definition.publishedSources?.length) manifest.sources = definition.publishedSources
   if (definition.registry) manifest.extensions = definition.registry.descriptor
   return {

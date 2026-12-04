@@ -35,7 +35,10 @@ function* searchSections(
   extract: typeof searchText,
 ) {
   for (const source of documents) {
-    yield* searchProjection(source, code, extract, source.contextDefaults, false)
+    const hasEmptyVariant = source.contextVariants?.some(
+      ({ context }) => !Object.keys(context).length,
+    )
+    yield* searchProjection(source, code, extract, source.contextDefaults, !!hasEmptyVariant)
     for (const { document, context } of source.contextVariants ?? [])
       yield* searchProjection(document, code, extract, context, true)
   }

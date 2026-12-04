@@ -134,7 +134,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         }[];
         dimensions: Readonly<Record<string, Dimension & {
             kind: "preference";
-            values: readonly string[];
+            values: readonly DimensionValue[];
         }>> | undefined;
         operations: {
             id: string;

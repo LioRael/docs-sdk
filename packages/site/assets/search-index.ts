@@ -1,5 +1,5 @@
 import { closestSubheading, queryTerms } from "@docs-sdk-dev/reader/search"
-import { availableForContext, scopeLabel } from "@docs-sdk-dev/reader"
+import { matchesCondition, scopeLabel } from "@docs-sdk-dev/reader"
 import { createStaticSearchClient, type StaticSearchClient } from "@zbsearch/static"
 import { searchFields, type SearchFilterOptions } from "@docs-sdk-dev/web/search-contract"
 /** What a search record stores for a result; the index is built from these (see searchFiles). */
@@ -24,7 +24,7 @@ export type SearchResult = {
 }
 /** What a reader narrows results to: a page scope (current context), a top-level section, and tags (any of them). */
 export type SearchFilter = {
-  acceptRoute?(route: string): boolean
+  acceptRoute?(route: string, projection?: Record<string, string>): boolean
   scope?: string
   product?: string
   section?: string
@@ -116,8 +116,9 @@ export async function search(
   const tags = (filter.tags ?? []).filter((tag) => filters.tags.includes(tag))
   const matches = filter.acceptRoute
   const matching = (record: Hit) =>
-    (matches ? matches(record.route) : compatible(record.context, context)) &&
-    availableForContext(record.projection, context) &&
+    (matches
+      ? matches(record.route, record.projection)
+      : compatible(record.context, context) && matchesCondition(record.projection, context)) &&
     (!filter.scope || within(record, filter.scope)) &&
     (!filter.product || !!record.products?.includes(filter.product)) &&
     (!section || within(record, section)) &&

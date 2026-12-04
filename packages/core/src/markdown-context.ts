@@ -1,3 +1,4 @@
+import { createDimensionRegistry, matchesCondition, type Context } from "@docs-sdk-dev/reader"
 import { maskMdxFrontmatter, parseMdx } from "./markdown-mdx.js"
 import { DocsError } from "./model.js"
 
@@ -21,6 +22,13 @@ export function contextualMarkdown(
   source: string,
   dimensions: readonly { name: string; values: readonly string[]; default?: string }[],
   inherited: Record<string, string> = {},
+  resolve?: (
+    keys: ReadonlySet<string>,
+    inherited: Context,
+  ) => {
+    current: Context
+    variants: { context: Context; requested: Context }[]
+  },
 ) {
   if (!/\.mdx?$/.test(source) || !text.includes("<ContextContent")) return
   const tree = parseMdx(maskMdxFrontmatter(text, source))
@@ -80,35 +88,33 @@ export function contextualMarkdown(
   }
   visit(tree)
   if (!groups.length) return
-  const defaults = Object.fromEntries(
-    [...axes.values()].map(({ name, values, default: value }) => [
-      name,
-      inherited[name] ?? value ?? values[0],
-    ]),
-  )
-  const keys = [...reads].sort().filter((name) => !Object.hasOwn(inherited, name))
-  let selections: Record<string, string>[] = [{}]
-  for (const key of keys) {
-    const values = axes.get(key)!.values
-    if (selections.length * values.length > 64)
-      throw new DocsError(
-        "DOCS_CONTEXT_CONTENT_INVALID",
-        "A document can publish up to 64 context selections.",
-        { source },
-      )
-    selections = selections.flatMap((selection) =>
-      values.map((value) => ({ ...selection, [key]: value })),
-    )
-  }
+  const keys = new Set([...reads].filter((name) => !Object.hasOwn(inherited, name)))
+  const identity = { scope: "", id: "" }
+  const project =
+    resolve ??
+    ((keys: ReadonlySet<string>, fixed: Context) =>
+      createDimensionRegistry(
+        [],
+        [
+          {
+            owner: { kind: "project" },
+            source,
+            definitions: Object.fromEntries(
+              dimensions.map(({ name, ...axis }) => [
+                name,
+                { ...axis, kind: "preference" as const },
+              ]),
+            ),
+          },
+        ],
+      ).projections(identity, keys, fixed))
   const pad = (from: number, to: number) => text.slice(from, to).replace(/[^\r\n]/g, "")
   function select(context: Record<string, string>) {
-    const effective = { ...defaults, ...context }
+    const effective = { ...inherited, ...context }
     let from = 0
     let output = ""
     for (const group of groups) {
-      const matches = group.cases.filter(({ selector }) =>
-        Object.entries(selector).every(([name, values]) => values.includes(effective[name]!)),
-      )
+      const matches = group.cases.filter(({ selector }) => matchesCondition(selector, effective))
       const candidates = matches.filter(
         ({ selector }) =>
           !matches.some(
@@ -139,12 +145,15 @@ export function contextualMarkdown(
     }
     return output + text.slice(from)
   }
+  const { current, variants } = project(keys, inherited)
   return {
-    context: Object.fromEntries(keys.map((key) => [key, defaults[key]!])),
-    text: select({}),
-    variants: selections
-      .filter((context) => keys.some((key) => defaults[key] !== context[key]))
-      .map((context) => ({ context, text: select(context) })),
+    context: current,
+    text: select(current),
+    variants: variants.map(({ context, requested }) => ({
+      context,
+      requested,
+      text: select(context),
+    })),
   }
 }
 

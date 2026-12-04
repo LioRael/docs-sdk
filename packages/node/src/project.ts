@@ -1279,10 +1279,13 @@ export function project(
       const raw = page.text ?? snapshot.files.get(page.file)?.text
       const conditions =
         raw &&
-        contextualMarkdown(raw, page.file, scoped?.definitions(page) ?? [], {
-          ...page.dimensions,
-          ...page.contextScope?.values,
-        })
+        contextualMarkdown(
+          raw,
+          page.file,
+          scoped?.definitions(page) ?? [],
+          { ...page.dimensions, ...page.contextScope?.values },
+          scoped && ((keys, inherited) => scoped!.projections(page, keys, inherited)),
+        )
       const document = await compileAuthored(
         conditions ? { ...page, text: conditions.text } : page,
         compiler,
@@ -1297,14 +1300,14 @@ export function project(
           )
         document.contextDefaults = conditions.context
         document.contextVariants = await Promise.all(
-          conditions.variants.map(async ({ context, text }) => {
+          conditions.variants.map(async ({ context, requested, text }) => {
             const variant = await compileAuthored(
               {
                 ...page,
                 text,
                 contextScope: {
                   ...page.contextScope,
-                  values: { ...page.contextScope?.values, ...context },
+                  values: { ...page.contextScope?.values, ...requested },
                 },
               },
               compiler,

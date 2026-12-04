@@ -10,6 +10,10 @@
 
 ### CodeSearchPolicy
 
+### Condition
+
+### ConditionMatch
+
 ### ContentView
 
 ### Context
@@ -63,6 +67,10 @@
 编写侧的选择定义，为 `defineDimensions` 声明的名称和字面量值提供补全。
 
 ### DimensionStatus
+
+### DimensionValue
+
+### DimensionValueId
 
 ### DocsError
 
@@ -276,13 +284,13 @@ Producer-side evidence, excluding raw record values and credential values.
 
 ### TraceStep
 
+### all
+
+### any
+
 ### availableContextValues
 
 返回与其他轴的选择相容的选项，无需求取维度的笛卡尔积。
-
-### availableForContext
-
-A document can require a reading preference without changing its edition identity or route.
 
 ### canonicalJson
 
@@ -295,6 +303,8 @@ A document can require a reading preference without changing its edition identit
 ### compareDocumentExports
 
 报告可能破坏现有名称的删除及范围收窄。内部标识移动仍兼容。
+
+### conditionReferences
 
 ### contextKey
 
@@ -759,6 +769,8 @@ export declare function defineOutline(view?: OutlineProjection): OutlineProjecti
 
 寻址显式绑定到本维度语义选择的上下文键。
 
+### dimensionValueIds
+
 ### doc
 
 ```typescript
@@ -780,6 +792,10 @@ export declare function doc(path: string, options?: {
 ### entityRevision
 
 ### entityRevisionDomains
+
+### factContext
+
+Use the applicable Dimension Context for a semantic entity request.
 
 ### filterNavigationView
 
@@ -813,11 +829,17 @@ Find the edition dimension that carries locale semantics, including older public
 
 为某种语言解析出的章节及目录标题。
 
+### match
+
+### matchesCondition
+
 ### matchesEntityPin
 
 ### navigationPath
 
 文档的首次编排位置为默认位置。保留了位置的宿主也可选择其他路径。
+
+### not
 
 ### openDocs
 
@@ -2463,6 +2485,10 @@ Normalize the portable citation used by page frontmatter and inherited folder de
 ### scopeLabel
 
 ### sectionEntityId
+
+### selectContextProjection
+
+A materialized projection records absent keys by omission across the candidate family.
 
 ### selectNavigationView
 

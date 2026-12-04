@@ -1,8 +1,7 @@
 import type { HostOperation } from "./operations-contracts.js"
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
-import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import { contextualSearch, projectReadingChoices } from "@docs-sdk-dev/reader"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import {
@@ -318,8 +317,7 @@ export const contextOperations: readonly HostOperation[] = [
             url.searchParams,
             projectReadingChoices(manifest.dimensionDeclarations),
           )
-      } else
-        requested = readingContext(projectReadingChoices(manifest.dimensionDeclarations), requested)
+      }
       const scoped = contextualSearch(manifest, reader, requested, from, remembered)
       const documents = scoped.documents
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()

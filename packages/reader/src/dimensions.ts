@@ -1,3 +1,4 @@
+import { conditionReferences, matchesCondition, type Condition } from "./condition.js"
 import { DocsError } from "./model.js"
 import { validPersistencePolicy, type PublishedPersistencePolicy } from "./persistence.js"
 
@@ -36,13 +37,27 @@ const editionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
 
 export type DimensionRole = "locale"
 
+export type DimensionValue = string | { id: string; when?: Condition }
+export type DimensionValueId<Value> = Value extends string
+  ? Value
+  : Value extends { id: infer Id extends string }
+    ? Id
+    : never
+
+export function dimensionValueIds(values: readonly DimensionValue[]) {
+  return values.map((value) => (typeof value === "string" ? value : value.id))
+}
+
 export interface Dimension {
   /** Semantic meaning of this edition dimension. The name locale implies this role. */
   role?: DimensionRole
   /** Omitted for existing edition definitions. Reading preferences do not create routes. */
   kind?: "edition" | "preference"
   /** Omit to discover the distinct values published for a document. */
-  values?: readonly string[]
+  values?: readonly DimensionValue[]
+  when?: Condition
+  /** Try available matching rules in declaration order before the static default. */
+  defaults?: readonly { value: string; when: Condition }[]
   default?: string
   fallback?: string
   /** Track each edition on this axis against the specified source value. */
@@ -54,8 +69,6 @@ export interface Dimension {
   contextKey?: string
   presentation?: {
     regions: readonly string[]
-    /** Visibility may depend on the active navigation placement. */
-    products?: readonly string[]
     /** Display text keyed by the published value. */
     valueLabels?: Readonly<Record<string, string>>
   }
@@ -71,8 +84,8 @@ export function localeDimension(policy?: { axes?: DimensionDefinitions }): strin
 
 /** Author-side selection with completion for the names and literal values in defineDimensions. */
 export type DimensionSelection<D extends DimensionDefinitions> = {
-  [Name in keyof D]?: D[Name] extends { values: readonly (infer Value extends string)[] }
-    ? Value
+  [Name in keyof D]?: D[Name] extends { values: readonly (infer Value)[] }
+    ? DimensionValueId<Value>
     : string
 }
 
@@ -86,6 +99,8 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
           ![
             "values",
             "default",
+            "defaults",
+            "when",
             "fallback",
             "label",
             "kind",
@@ -112,16 +127,15 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
       (!axis.presentation ||
         !Array.isArray(axis.presentation.regions) ||
         axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()) ||
-        (axis.presentation.products !== undefined &&
-          (!Array.isArray(axis.presentation.products) ||
-            axis.presentation.products.some((id) => typeof id !== "string" || !id.trim()))) ||
         (axis.presentation.valueLabels !== undefined &&
           (!axis.presentation.valueLabels ||
             typeof axis.presentation.valueLabels !== "object" ||
             Array.isArray(axis.presentation.valueLabels) ||
             Object.entries(axis.presentation.valueLabels).some(
               ([value, label]) =>
-                !axis.values?.includes(value) || typeof label !== "string" || !label.trim(),
+                !(axis.values && dimensionValueIds(axis.values).includes(value)) ||
+                typeof label !== "string" ||
+                !label.trim(),
             ))))
     )
       invalidDimension(name)
@@ -135,7 +149,7 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
         Object.keys(derivation).some((key) => key !== "from" && key !== "track") ||
         typeof derivation.from !== "string" ||
         !editionValue.test(derivation.from) ||
-        (axis.values !== undefined && !axis.values.includes(derivation.from)) ||
+        (axis.values !== undefined && !dimensionValueIds(axis.values).includes(derivation.from)) ||
         (derivation.track !== undefined &&
           derivation.track !== "revision" &&
           derivation.track !== "authored"))
@@ -180,25 +194,53 @@ export function validatePublishedDimensions(definitions: DimensionDefinitions) {
       (axis.kind === "preference" && (axis.values === undefined || axis.fallback !== undefined))
     )
       invalidDimension(name)
-    if (axis.kind === "preference") {
-      validateReadingChoice(name, axis)
-      continue
+    const fail = (message: string): never => {
+      throw new DocsError("DOCS_DIMENSION_CONDITION_INVALID", message, {
+        field: "dimensions." + name,
+      })
     }
+    conditionReferences(axis.when, fail, () => {})
     if (
       axis.values !== undefined &&
       (!Array.isArray(axis.values) ||
         !axis.values.length ||
-        axis.values.some((value) => typeof value !== "string" || !editionValue.test(value)) ||
-        new Set(axis.values).size !== axis.values.length)
+        Array.from(axis.values).some(
+          (value) =>
+            typeof value !== "string" &&
+            (!value ||
+              typeof value !== "object" ||
+              typeof value.id !== "string" ||
+              Object.keys(value).some((key) => key !== "id" && key !== "when")),
+        ))
     )
       invalidDimension(name)
-
-    for (const value of [axis.default, axis.fallback])
+    const values = axis.values && dimensionValueIds(axis.values)
+    for (const value of axis.values ?? [])
+      if (typeof value !== "string") conditionReferences(value.when, fail, () => {})
+    if (axis.kind === "preference") validateReadingChoice(name, { values, default: axis.default })
+    else if (
+      values &&
+      (new Set(values).size !== values.length || values.some((value) => !editionValue.test(value)))
+    )
+      invalidDimension(name)
+    if (axis.defaults !== undefined) {
+      if (!Array.isArray(axis.defaults as unknown)) return fail("Expected ordered default rules.")
+      for (const rule of axis.defaults) {
+        if (!rule || typeof rule.value !== "string" || rule.when === undefined)
+          return fail("Expected a default value and condition.")
+        conditionReferences(rule.when, fail, () => {})
+      }
+    }
+    for (const value of [
+      axis.default,
+      axis.fallback,
+      ...(axis.defaults ?? []).map((rule) => rule.value),
+    ])
       if (
         value !== undefined &&
         (typeof value !== "string" ||
-          !editionValue.test(value) ||
-          (axis.values && !axis.values.includes(value)))
+          (axis.kind !== "preference" && !editionValue.test(value)) ||
+          (values && !values.includes(value)))
       )
         invalidDimension(name)
   }
@@ -209,24 +251,29 @@ export interface ContextPolicy {
   dimensions: DimensionDefinitions
   /** Declaring profiles limits the combinations of their axes to the listed alternatives. */
   profiles?: Readonly<Record<string, Choices>>
-  compatibility?: readonly { when: Choices; allow: Readonly<Record<string, readonly string[]>> }[]
+  compatibility?: readonly { when: Condition; allow: Readonly<Record<string, readonly string[]>> }[]
 }
 
+type ContextIssue = { key: string; value: string; reason: "value" | "compatibility" | "profile" }
+
 export function validateContext(policy: ContextPolicy, selection: Choices) {
-  const reasons: { key: string; value: string; reason: "value" | "compatibility" | "profile" }[] =
-    []
+  const reasons: ContextIssue[] = []
   for (const [key, value] of Object.entries(selection)) {
     const axis = Object.hasOwn(policy.dimensions, key) && policy.dimensions[key]
-    if (axis && axis.values && !axis.values.includes(value))
+    if (axis && axis.values && !dimensionValueIds(axis.values).includes(value))
       reasons.push({ key, value, reason: "value" })
   }
+  reasons.push(...contextRestrictions(policy, selection))
+  return { valid: !reasons.length, reasons }
+}
+
+export function contextRestrictions(
+  policy: Pick<ContextPolicy, "profiles" | "compatibility">,
+  selection: Choices,
+) {
+  const reasons: ContextIssue[] = []
   for (const rule of policy.compatibility ?? []) {
-    if (
-      !Object.entries(rule.when).every(
-        ([key, value]) => Object.hasOwn(selection, key) && selection[key] === value,
-      )
-    )
-      continue
+    if (!matchesCondition(rule.when, selection)) continue
     for (const [key, values] of Object.entries(rule.allow)) {
       if (Object.hasOwn(selection, key) && !values.includes(selection[key]!))
         reasons.push({ key, value: selection[key]!, reason: "compatibility" })
@@ -245,14 +292,14 @@ export function validateContext(policy: ContextPolicy, selection: Choices) {
       if (profiles.some((profile) => Object.hasOwn(profile, key)))
         reasons.push({ key, value, reason: "profile" })
   }
-  return { valid: !reasons.length, reasons }
+  return reasons
 }
 
 /** Choices consistent with selections on the other axes. Never enumerate a product of dimensions. */
 export function availableContextValues(policy: ContextPolicy, key: string, selection: Choices) {
   if (!Object.hasOwn(policy.dimensions, key)) return []
   const candidates =
-    policy.dimensions[key]!.values ??
+    (policy.dimensions[key]!.values && dimensionValueIds(policy.dimensions[key]!.values!)) ??
     [
       ...new Set(
         Object.values(policy.profiles ?? {}).flatMap((profile) =>

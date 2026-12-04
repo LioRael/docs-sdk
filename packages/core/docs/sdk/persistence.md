@@ -31,6 +31,8 @@ Add a key to `dimensions` when that same choice selects published resource varia
 
 Try the shared preference on the [Package Install page](https://docs-sdk.dev/framework/components/code/package-install/). Select a manager and open the bare page URL again. The browser restores your choice. An incoming URL with `?pm=bun` selects Bun for that visit. Only an explicit selection saves the choice. On this site, use the Docs brand link to resume a remembered product and language. A direct link still opens the edition at that address. Only selections from the product or language menu change those preferences.
 
+When a Dimension becomes inactive or a remembered option becomes unavailable, resolution omits the Dimension or uses a temporary available value. The stored record remains intact. When its dependencies allow the choice again, the resolver validates and restores the remembered value. An explicit URL only affects the current request.
+
 ## Choose a stable scope
 
 | Key scope  | Storage owner                                                                            |

@@ -148,3 +148,13 @@ export {
   type AccessView,
   type AccessViewPlan,
 } from "./access-view.js"
+
+export {
+  all,
+  any,
+  match,
+  not,
+  matchesCondition,
+  type Condition,
+  type ConditionMatch,
+} from "@docs-sdk-dev/reader"

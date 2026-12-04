@@ -1,8 +1,13 @@
 import { readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
-import { type Manifest } from "@docs-sdk-dev/reader"
-import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
+import {
+  createReader,
+  createSemanticLoader,
+  factContext,
+  openPinnedReader,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 
@@ -103,7 +108,7 @@ export async function semantic(
     revision: reader.revision,
     ...(inventoryRevision !== undefined && { inventoryRevision }),
   }
-  return { reader, receipt }
+  return { reader, receipt, factContext: factContext.bind(null, createReader(manifest, readText)) }
 }
 
 /** The last ranked index, keyed by its content digest, so a long-lived host parses an unchanged index once. */
