@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
@@ -276,12 +277,32 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     watchChange() {
       if (config.command === "build") pending = undefined
     },
-    resolveId(source) {
+    resolveId(source, importer) {
       if (source === adapterId)
         return this.resolve("@docs-sdk-dev/web/island-adapter", fileURLToPath(import.meta.url))
       if (source.startsWith(runtimeId) && isIslandFramework(source.slice(runtimeId.length)))
         return "\0" + source
       if ((ids as readonly string[]).includes(source)) return "\0" + source
+      if (!importer || config.command !== "serve" || !source.startsWith("@ui-sdk/solid/")) return
+      const fromCache = relative(config.cacheDir, importer)
+      if (isAbsolute(fromCache) || fromCache === ".." || fromCache.startsWith(".." + sep)) return
+      // The Solid optimizer keeps UI SDK imports external. Its output has lost the original
+      // importer, so resolve these peer imports from the installed Solid SDK.
+      const require = createRequire(resolve(config.root, "package.json"))
+      let owner: string
+      try {
+        owner = require.resolve("@docs-sdk-dev/solid")
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "MODULE_NOT_FOUND"
+        )
+          return
+        throw error
+      }
+      return this.resolve(source, owner, { skipSelf: true })
     },
     async load(id) {
       if (id.startsWith("\0" + runtimeId)) {
