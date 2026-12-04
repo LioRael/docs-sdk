@@ -1,0 +1,21 @@
+tests/fixtures/playground-retrieval.json
+  s_6c5624fa96c12e::t_97297618d65b9f 260
+tests/workflow.test.ts
+  s_6c5624fa96c12e::t_b49d43cf2e7bbe 540
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "babbc136427068eeb9bfa349648f9f325ef9b68d",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
