@@ -1,0 +1,23 @@
+packages/web/src/island-preload.ts
+  s_e920095a86a73e::t_b1a50c59080b6d 96-99,118-128,149,185,190,193-194
+packages/web/src/resource-scheduler.ts
+  s_e920095a86a73e::t_69d310df6e1d07 80-87,94,105,152
+tests/island-host.spec.ts
+  s_e920095a86a73e::t_f173cdfb992813 419-475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f91d272430146bcca882f5087f2db86421244ac5",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
