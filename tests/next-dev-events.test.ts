@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { request } from "node:http"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { DocsError } from "@docs-sdk-dev/core"
-import { devFailure, serveDevEvents } from "../packages/next/src/dev-events.ts"
+import { devFailure, devRefreshHint, serveDevEvents } from "../packages/next/src/dev-events.ts"
 
 /** Open the stream and read its messages as they arrive. */
 function connect(url: string, headers: Record<string, string> = {}) {
@@ -51,6 +54,7 @@ test("dev events announce builds and failures, and replay the current state to a
   const events = await serveDevEvents()
   try {
     assert.match(events.url, /^http:\/\/127\.0\.0\.1:\d+\/__docs\/events$/)
+    assert.equal(events.listeners(), 0)
     events.built("a".repeat(64), 2)
     const page = await connect(events.url, { origin: "http://localhost:3000" })
     assert.equal(page.status, 200)
@@ -58,6 +62,7 @@ test("dev events announce builds and failures, and replay the current state to a
     assert.equal(page.headers["access-control-allow-origin"], "http://localhost:3000")
     // A page that connects after a build still learns which revision is current.
     assert.deepEqual(await page.next(), { type: "built", revision: "a".repeat(64), documents: 2 })
+    assert.equal(events.listeners(), 1, "devNext counts the pages listening for builds")
 
     events.failed(
       new DocsError("DOCS_REFERENCE_UNKNOWN", "Unresolved link.", { source: "a.md", line: 3 }),
@@ -123,4 +128,23 @@ test("a failed build reports its message and location without a stack", () => {
     code: "DOCS_BUILD_FAILED",
     message: "text",
   })
+})
+
+test("devNext hints at DocsDevRefresh only when the root layout leaves it out", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-next-hint-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  assert.equal(await devRefreshHint(root), undefined, "no root layout, no hint")
+  await mkdir(join(root, "src/app"), { recursive: true })
+  await writeFile(
+    join(root, "src/app/layout.tsx"),
+    "export default ({ children }) => <html><body>{children}</body></html>",
+  )
+  const hint = await devRefreshHint(root)
+  assert.match(hint ?? "", /src\/app\/layout\.tsx doesn't render DocsDevRefresh/)
+  assert.match(hint ?? "", /@docs-sdk-dev\/next\/server/)
+  await writeFile(
+    join(root, "src/app/layout.tsx"),
+    'import { DocsDevRefresh } from "@docs-sdk-dev/next/server"\nexport default ({ children }) => <html><body>{children}<DocsDevRefresh docs={docs} /></body></html>',
+  )
+  assert.equal(await devRefreshHint(root), undefined)
 })
