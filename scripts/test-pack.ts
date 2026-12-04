@@ -1498,7 +1498,7 @@ try {
     run(join(bootstrap, "node_modules/.bin/create-docs-sdk"), [upgrading], bootstrap)
     run("npm", ["install", "--no-audit", "--no-fund"], upgrading)
     const manifestFile = join(upgrading, "dist/site/manifest.json")
-    docs(upgrading, "build")
+    run("npm", ["run", "build", "--silent"], upgrading)
     const published = async () =>
       (JSON.parse(await readFile(manifestFile, "utf8")) as Manifest).documents
         .map(({ route, title }) => ({ route, title }))
@@ -1511,7 +1511,8 @@ try {
     const overrides = Object.fromEntries(
       [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
     )
-    for (const name of Object.keys(project.dependencies)) {
+    // The published Site starter installed Site alone. Its scripts now delegate to the installed CLI.
+    for (const name of new Set([...Object.keys(project.dependencies), "@docs-sdk-dev/cli"])) {
       const replacement = overrides[name]
       if (!replacement) continue
       project.dependencies[name] = replacement
@@ -1522,8 +1523,8 @@ try {
       JSON.stringify({ ...project, overrides: { ...project.overrides, ...overrides } }, null, 2),
     )
     run("npm", ["install", "--no-audit", "--no-fund"], upgrading)
-    assert.equal(docs(upgrading, "check").status, "pass")
-    docs(upgrading, "build")
+    assert.equal(JSON.parse(run("npm", ["run", "check", "--silent"], upgrading)).status, "pass")
+    run("npm", ["run", "build", "--silent"], upgrading)
     assert.deepEqual(await published(), routes)
     console.log(`Verified upgrade from npm ${upgradeFrom} with ${routes.length} routes preserved.`)
   }

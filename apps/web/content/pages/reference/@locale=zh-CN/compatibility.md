@@ -37,6 +37,8 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core
 
 包名、子路径和导出名称可以在 API 发生变化时保持不变。查看已安装包的声明，并运行其随附的 `docs guide` 了解匹配版本的流程。[选择 Site、Framework 或 SDK](/zh-CN/get-started/choosing-an-approach/)说明各种用途需要的运行时。
 
+如果旧脚手架只安装了 `@docs-sdk-dev/site`，升级到独立 CLI 的发行版时，请同时安装匹配版本的 `@docs-sdk-dev/cli`。旧有的 `docs-site` 脚本会转发到这个 CLI，也可以把脚本更新为使用 `docs`。升级后构建，并核对原有页面路径。
+
 ## 样式表与资源 [#stylesheets-and-assets]
 
 React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-dev/react/styles.css`。在 Next.js App Router 的根布局导入 `@docs-sdk-dev/next/styles.css`，即可加载默认样式。使用自定义视觉主题的接入方可通过 `@docs-sdk-dev/react/ui-sdk-layout.css` 和 `@docs-sdk-dev/solid/ui-sdk-layout.css` 使用共享的交互布局样式。
