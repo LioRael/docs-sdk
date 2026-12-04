@@ -18,7 +18,14 @@ import { createSignal, flush, Show } from "solid-js"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
-const loadCommand = () => import("./search-command.tsx")
+let commandModule: Promise<typeof import("./search-command.tsx")> | undefined
+const loadCommand = () =>
+  (commandModule ??= import("./search-command.tsx").catch((error) => {
+    commandModule = undefined
+    throw error
+  }))
+const prepareCommand = () => void loadCommand().catch(() => {})
+
 // Held once loaded, so a reset never loads the index only to empty it.
 let searchIndex: typeof import("./search-index.ts") | undefined
 const loadIndex = async () => (searchIndex = await import("./search-index.ts"))
@@ -88,6 +95,8 @@ function Search(props: {
     <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger
         shortcut={searchShortcut}
+        onPointerEnter={prepareCommand}
+        onFocus={prepareCommand}
         class={fumadocs ? "search-trigger" : undefined}
         aria-label={fumadocs || uiSdk ? labels.search : undefined}
       >

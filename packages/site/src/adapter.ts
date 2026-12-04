@@ -34,7 +34,7 @@ import { componentModules, DocsError, type Document, type SearchRecord } from "@
 import { scopeLabel } from "@docs-sdk-dev/reader"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { buildStaticIndex } from "@zbsearch/static"
-import { transform } from "lightningcss"
+import { comparableFeatureStyle, compileGeneratedStyle, rendererStylePlan } from "./style-graph.js"
 import type { InlineConfig, Manifest, Plugin } from "vite"
 import {
   cacheDiagnostic,
@@ -840,7 +840,6 @@ export async function buildSite(
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
   const nativePages = options.nativePages ?? []
-  const nativePaths = new Set(nativePages.map(([file]) => file))
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
   const key =
     cache &&
@@ -1150,9 +1149,7 @@ export async function buildSite(
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
   if (design.cssMode === "extend") {
-    const code = Buffer.from(await themeStyles(design, output, digest))
-    const compact = transform({ filename: "docs.css", code, minify: true }).code
-    await stylesheet(new TextDecoder().decode(compact))
+    await stylesheet(compileGeneratedStyle(await themeStyles(design, output, digest)))
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, cssMode } = design
@@ -1186,26 +1183,29 @@ export async function buildSite(
   const serverManifest: Manifest = JSON.parse(
     await readFile(join(server, ".vite/manifest.json"), "utf8"),
   )
-  function rendererStyles(key: string, styles: Set<string>, visited: Set<string>, routes: boolean) {
-    if (visited.has(key) || (!routes && nativePaths.has(key))) return
-    visited.add(key)
-    const chunk = serverManifest[key]!
-    for (const dependency of chunk.imports ?? [])
-      rendererStyles(dependency, styles, visited, routes)
-    for (const file of chunk.css ?? []) styles.add("/" + file)
-    for (const dependency of chunk.dynamicImports ?? [])
-      rendererStyles(dependency, styles, visited, routes)
+  const stylePlan = rendererStylePlan(
+    serverManifest,
+    nativePages.map(([file]) => file),
+  )
+  const featureStyles: NonNullable<
+    import("@docs-sdk-dev/node/internal/web-adapter").SiteAssets["featureStyles"]
+  > = {}
+  const twoslash =
+    !options.vite && nativeThemeAnnotator
+      ? comparableFeatureStyle(
+          await readFile(new URL(import.meta.resolve("@docs-sdk-dev/web/twoslash.css")), "utf8"),
+        )
+      : undefined
+  for (const file of stylePlan.shell) {
+    const href = "/" + file
+    styles.add(href)
+    if (!twoslash) continue
+    // A stylesheet mixed with project or extension rules must retain its original scope and order.
+    if (comparableFeatureStyle(await readFile(join(server, file), "utf8")) === twoslash)
+      featureStyles[href] = "twoslash"
   }
-  const visited = new Set<string>()
-  for (const [key, chunk] of Object.entries(serverManifest))
-    if (chunk.isEntry) rendererStyles(key, styles, visited, false)
   const nativeStyles = Object.fromEntries(
-    nativePages.flatMap(([file]) => {
-      if (!serverManifest[file]) return []
-      const local = new Set<string>()
-      rendererStyles(file, local, new Set(visited), true)
-      return local.size ? [[file, [...local]]] : []
-    }),
+    Object.entries(stylePlan.native).map(([file, css]) => [file, css.map((path) => "/" + path)]),
   )
   if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
   const built = new Set(
@@ -1238,6 +1238,7 @@ export async function buildSite(
       clientEntry.file,
       assetDigests,
       [...styles],
+      featureStyles,
       theme,
       diagramScript,
     ]),
@@ -1283,6 +1284,7 @@ export async function buildSite(
   const assets = {
     script: "/" + clientEntry.file,
     styles: [...styles],
+    featureStyles,
     theme,
     diagramScript,
     islandResources: {

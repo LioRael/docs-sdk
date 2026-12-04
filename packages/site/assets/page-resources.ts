@@ -1,0 +1,45 @@
+import type { Document } from "@docs-sdk-dev/core"
+import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
+import { planIslands } from "./island-plan.ts"
+
+export function planPageResources(
+  document: Pick<Document, "sections" | "identity">,
+  assets: SitePageRenderInput["assets"],
+  options: {
+    native?: { module: string; interactive?: boolean }
+    customRenderers: boolean
+    restricted: boolean
+    inlineExamples: boolean
+  },
+) {
+  const features = new Set<"twoslash">()
+  let diagram = false
+  if (options.native || options.customRenderers) features.add("twoslash")
+  if (Object.keys(assets.featureStyles ?? {}).length || assets.diagramScript)
+    for (const { artifacts } of document.sections) {
+      for (const artifact of artifacts) {
+        if (
+          artifact.codeAnnotations ||
+          (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))
+        )
+          features.add("twoslash")
+        if (assets.diagramScript && artifact.html.includes('<pre><code class="language-mermaid">'))
+          diagram = true
+      }
+    }
+
+  return {
+    styles: assets.styles.flatMap((href) => {
+      const feature = assets.featureStyles?.[href]
+      return !feature || features.has(feature) ? [{ href, feature }] : []
+    }),
+    nativeStyles: options.native ? assets.nativeStyles?.[options.native.module] : undefined,
+    nativeScript: options.native?.interactive ? assets.nativeScript : undefined,
+    script: assets.script,
+    diagramScript: assets.script && diagram ? assets.diagramScript : undefined,
+    islands:
+      assets.script && !options.restricted && assets.islandResources
+        ? planIslands(document, assets.islandResources, options.inlineExamples)
+        : undefined,
+  }
+}

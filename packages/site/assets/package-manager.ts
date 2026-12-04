@@ -5,8 +5,13 @@ import { sharedPageContext, type Manifest } from "@docs-sdk-dev/reader"
 export let scoped:
   Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
 export async function loadDimensions() {
-  if (document.querySelector("[data-docs-dimensions]"))
-    scoped = await (await import("./scoped-context.ts")).loadScopedContext()
+  if (!document.querySelector("[data-docs-dimensions]")) return
+  const root = document.documentElement.dataset.docsRoot ?? "/"
+  const [{ loadScopedContext }, response] = await Promise.all([
+    import("./scoped-context.ts"),
+    fetch(root + "dimensions.json"),
+  ])
+  scoped = await loadScopedContext(root, response)
 }
 
 export const managerChange = "docs-package-manager-change"

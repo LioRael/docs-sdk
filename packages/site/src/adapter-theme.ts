@@ -5,9 +5,6 @@ import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
 
 import type { SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
 
-const geistLatin =
-  "U+0000-017F,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212,U+FEFF,U+FFFD"
-
 export async function themeStyles(
   theme: ResolvedTheme,
   output: string,
@@ -34,22 +31,28 @@ export async function themeStyles(
         )
       : "",
   ])
+  const fontFiles = ["Geist", "Geist-Latin", "Geist-Mono", "Geist-Mono-Latin"]
   const fonts =
     theme.preset === "default"
-      ? await Promise.all(
-          ["Geist", "Geist-Mono"].flatMap((name) =>
-            [false, true].map(async (latin) => {
-              const source = latin ? `${name}-Latin` : name
+      ? await Promise.all([
+          readShared("fonts.css").then((bytes) => bytes.toString("utf8")),
+          Promise.all(
+            fontFiles.map(async (source) => {
               const font = await readShared(`fonts/${source}.woff2`)
               const file = `${source}-${digest(font).slice(0, 12)}.woff2`
               await writeFile(join(output, "assets", file), font)
-              const range = latin ? ` unicode-range: ${geistLatin};` : ""
-              return `@font-face { font-family: "${name.replace("-", " ")}"; src: url("./${file}") format("woff2"); font-weight: 100 900; font-display: swap;${range} }`
+              return [source, file] as const
             }),
           ),
+        ]).then(([css, files]) =>
+          files.reduce(
+            (stylesheet, [source, file]) =>
+              stylesheet.replace(`./fonts/${source}.woff2`, `./${file}`),
+            css,
+          ),
         )
-      : []
-  const notice = fonts.length ? (await readShared("fonts/Geist-OFL.txt")).toString("utf8") : license
+      : ""
+  const notice = fonts ? (await readShared("fonts/Geist-OFL.txt")).toString("utf8") : license
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
   const lensoStyles = upstream
     .join("\n")
@@ -71,7 +74,7 @@ ${lensoStyles}
     .replaceAll("/* mobile */560px", mobileBreakpoint)
     .replaceAll("/* narrow */900px", narrowBreakpoint)
   return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
-${fonts.join("\n")}
+${fonts}
 ${themeTokenStyles(theme)}
 @layer docs.components {
 ${responsive}

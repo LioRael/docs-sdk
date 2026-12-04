@@ -24,6 +24,7 @@ export type SiteAssets = {
   theme?: SiteRenderTheme
   script: string
   styles: string[]
+  featureStyles?: Record<string, "twoslash">
   diagramScript?: string
   compileCode?: false
   nativeStyles?: Record<string, string[]>

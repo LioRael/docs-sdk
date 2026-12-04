@@ -1,6 +1,6 @@
 # Geist Latin subsets
 
-Regenerate these assets from the adjacent original WOFF2 files using FontTools 4.61.1 with WOFF2 support. The range matches `geistLatin` in `packages/site/src/adapter-theme.ts`.
+Regenerate these assets from the adjacent original WOFF2 files using FontTools 4.61.1 with WOFF2 support. Both the built-in Site theme and embedded Web consumers use the same font-face definitions in `../fonts.css`.
 
 ```sh
 for family in Geist Geist-Mono; do
@@ -10,4 +10,4 @@ for family in Geist Geist-Mono; do
 done
 ```
 
-The original fonts cover characters outside the subset. Both variants are distributed under the adjacent SIL Open Font License.
+When replacing either font, read each WOFF2 file’s Unicode character map (for example, `fc-scan --format '%{charset}\n'`). Set the Latin face range to its actual coverage and the full face range to the full character map minus the Latin coverage. The disjoint ranges let the browser use the system fallback directly for scripts Geist does not contain. Both variants are distributed under the adjacent SIL Open Font License.

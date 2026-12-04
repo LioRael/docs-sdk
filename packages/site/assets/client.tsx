@@ -204,55 +204,28 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
     module.mount(signal, document, context, scheduling, custom?.islandLoaders)
   }
-  if (document.querySelector('[data-docs-widget="legacy-page"]')) {
-    const legacy = await import("./legacy-page.tsx")
-    if (signal.aborted) return
-    legacy.mount(signal)
-  }
-  if (document.querySelector('[data-docs-widget="api-request"]')) {
-    const module = await import("./api-request-panel.tsx")
-    if (signal.aborted) return
-    module.mount(signal)
-  }
-  if (document.querySelector("[data-docs-image-zoom]")) {
-    const module = await import("./image-zoom.ts")
-    if (signal.aborted) return
-    module.mount(signal)
-  }
-  if (document.querySelector("pre[data-docs-twoslash] [data-docs-type]")) {
-    const module = await import("./twoslash.ts")
-    if (signal.aborted) return
-    module.mount(signal)
-  }
-  if (document.querySelector("[data-docs-ask-ai]")) {
-    const module = await import("./ask-ai.ts")
-    if (signal.aborted) return
-    module.mount(signal)
-  }
-  if (document.querySelector("[data-docs-banner-dismiss]")) {
-    const module = await import("./banner.ts")
-    if (signal.aborted) return
-    module.mount(signal)
-  }
-  if (document.querySelector("[data-docs-copy-page]")) {
-    const module = await import("./page-copy.tsx")
-    if (signal.aborted) return
-    module.mount(signal, themePluginClients.length ? () => reportCopy("markdown") : undefined)
-  }
-  if (document.querySelector(".prose pre")) {
-    const module = await import("./copy.tsx")
-    if (signal.aborted) return
-    module.mount(
-      signal,
-      undefined,
-      themePluginClients.length ? () => reportCopy("code") : undefined,
+  if (document.querySelector('[data-docs-widget="legacy-page"]'))
+    enhance(import("./legacy-page.tsx"), ({ mount }) => mount(signal))
+  if (document.querySelector('[data-docs-widget="api-request"]'))
+    enhance(import("./api-request-panel.tsx"), ({ mount }) => mount(signal))
+  if (document.querySelector("[data-docs-image-zoom]"))
+    enhance(import("./image-zoom.ts"), ({ mount }) => mount(signal))
+  if (document.querySelector("pre[data-docs-twoslash] [data-docs-type]"))
+    enhance(import("./twoslash.ts"), ({ mount }) => mount(signal))
+  if (document.querySelector("[data-docs-ask-ai]"))
+    enhance(import("./ask-ai.ts"), ({ mount }) => mount(signal))
+  if (document.querySelector("[data-docs-banner-dismiss]"))
+    enhance(import("./banner.ts"), ({ mount }) => mount(signal))
+  if (document.querySelector("[data-docs-copy-page]"))
+    enhance(import("./page-copy.tsx"), ({ mount }) =>
+      mount(signal, themePluginClients.length ? () => reportCopy("markdown") : undefined),
     )
-  }
-  const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
-  if (diagrams && document.querySelector(".prose pre > code.language-mermaid")) {
-    const module = await import("./diagrams.ts")
-    if (!signal.aborted) module.mount(diagrams, signal)
-  }
+  if (document.querySelector(".prose pre"))
+    enhance(import("./copy.tsx"), ({ mount }) =>
+      mount(signal, undefined, themePluginClients.length ? () => reportCopy("code") : undefined),
+    )
+  const diagrams = document.querySelector<HTMLMetaElement>("meta[data-docs-mermaid]")
+  if (diagrams) enhance(import("./diagrams.ts"), ({ mount }) => mount(diagrams.content, signal))
   await Promise.all(enhancements)
 }
 
@@ -269,9 +242,13 @@ async function start() {
   if (
     document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")
   ) {
-    navigation = await import("./navigation.tsx")
-    await dimensions
-    navigation.mount()
+    await Promise.all([
+      dimensions,
+      import("./navigation.tsx").then((module) => {
+        navigation = module
+        navigation.mount()
+      }),
+    ])
   } else await dimensions
   const navigate = mountRoutes({
     beforeChange(refresh) {
@@ -295,11 +272,7 @@ async function start() {
     container &&
       searchModule &&
       searchModule.then(async ({ mountSearch }) => {
-        search = await mountSearch(
-          container,
-          navigate,
-          agentMode || document.documentElement.dataset.docsPreset !== "default",
-        )
+        search = await mountSearch(container, navigate, agentMode)
         container.hidden = false
       }),
   ])
