@@ -14,7 +14,7 @@ import {
 } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
-import { createSignal, flush, Show } from "solid-js"
+import { createSignal, flush, onCleanup, Show } from "solid-js"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
@@ -24,7 +24,6 @@ const loadCommand = () =>
     commandModule = undefined
     throw error
   }))
-const prepareCommand = () => void loadCommand().catch(() => {})
 
 // Held once loaded, so a reset never loads the index only to empty it.
 let searchIndex: typeof import("./search-index.ts") | undefined
@@ -63,6 +62,23 @@ function Search(props: {
   const locale = () => selectedLocale() ?? props.context[props.localeDimension]
   const [command, setCommand] = createSignal(props.command)
   let loading = false
+  let preparation = new AbortController()
+  onCleanup(() => preparation.abort())
+
+  function prepareCommand() {
+    if (commandModule) return
+    const signal = preparation.signal
+    void import("@docs-sdk-dev/web/internal/resource-scheduler")
+      .then(({ scheduleResourceOperation }) => {
+        if (signal.aborted || commandModule) return
+        return scheduleResourceOperation(
+          document,
+          { key: "site:search-command", bytes: 48 * 1024, reason: "intent", signal },
+          loadCommand,
+        )
+      })
+      .catch(() => {})
+  }
 
   function changeOpen(next: boolean) {
     setOpen(next)
@@ -76,6 +92,8 @@ function Search(props: {
     }
   }
   props.onMount(() => {
+    preparation.abort()
+    preparation = new AbortController()
     changeOpen(false)
     setSelectedLocale(undefined)
     setProductOnly(true)

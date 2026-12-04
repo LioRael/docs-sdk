@@ -1,4 +1,4 @@
-import { loadDimensions, scoped } from "./package-manager.ts"
+import { loadDimensions, scoped, withPageContext } from "./package-manager.ts"
 import {
   loadThemeClient,
   themeClientOnReading,
@@ -236,8 +236,20 @@ function report(error: unknown) {
 
 async function start() {
   if (document.querySelector("[data-docs-example]")) void loadExamples().catch(() => {})
-  const searchModule = container && import("./search.tsx")
-  if (searchModule) void searchModule.catch(() => {})
+  let navigate: ReturnType<typeof mountRoutes> = (href, context) =>
+    location.assign(withPageContext(href, context))
+  const searchReady = container
+    ? import("./search.tsx")
+        .then(async ({ mountSearch }) => {
+          search = await mountSearch(
+            container,
+            (href, context) => navigate(href, context),
+            agentMode,
+          )
+          container.hidden = false
+        })
+        .catch(report)
+    : undefined
   const dimensions = loadDimensions().catch(report)
   if (
     document.querySelector("[data-docs-soft-navigation], details.nav-mobile, details.nav-folder")
@@ -250,7 +262,8 @@ async function start() {
       }),
     ])
   } else await dimensions
-  const navigate = mountRoutes({
+  search?.update()
+  navigate = mountRoutes({
     beforeChange(refresh) {
       lifecycle?.abort()
       // A `docs dev` update keeps the menus and search the reader has open.
@@ -267,15 +280,7 @@ async function start() {
     },
   })
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
-  await Promise.all([
-    mountPage(true),
-    container &&
-      searchModule &&
-      searchModule.then(async ({ mountSearch }) => {
-        search = await mountSearch(container, navigate, agentMode)
-        container.hidden = false
-      }),
-  ])
+  await Promise.all([mountPage(true), searchReady])
 }
 
 syncAppearance()

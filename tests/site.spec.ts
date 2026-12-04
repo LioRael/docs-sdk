@@ -3,9 +3,15 @@ import { readFile, readdir } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const route = "/components/version/v1/locale/en/disclosure/"
-async function openSite(page: Page, query = "", path = route) {
+async function openSite(
+  page: Page,
+  query = "",
+  path = route,
+  beforeResponse?: (url: URL) => Promise<void>,
+) {
   await page.route("http://localhost/**", async (request) => {
     const url = new URL(request.request().url())
+    await beforeResponse?.(url)
     const file = resolve(
       ".docs-sdk/playground-tests/dist/site",
       "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""),
@@ -661,6 +667,35 @@ test("on a phone, an untitled code frame scrolls independently of its floating C
   expect(
     await lineNumbers.first().evaluate((line) => getComputedStyle(line, "::before").boxSizing),
   ).toBe("border-box")
+})
+
+test("the first search shortcut works while dimension resources are pending", async ({ page }) => {
+  let markRequested!: () => void
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve
+  })
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const query = "filter components by framework"
+  try {
+    await openSite(page, "", "/guide/getting-started/", async (url) => {
+      if (url.pathname !== "/dimensions.json") return
+      markRequested()
+      await pending
+    })
+    await requested
+    const trigger = page.getByRole("button", { name: "Search", exact: true })
+    await expect(trigger).toBeEnabled()
+    await page.keyboard.press("ControlOrMeta+k")
+    await page.keyboard.type(query)
+    const search = page.getByRole("dialog")
+    await expect(search.getByRole("combobox", { name: "Search query" })).toHaveValue(query)
+    await expect(search.getByRole("option").first()).toHaveText(/^List components › Parameters/)
+  } finally {
+    release()
+  }
 })
 
 test("a phone can close search on a page with long inline commands", async ({ browser }) => {
