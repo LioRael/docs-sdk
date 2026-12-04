@@ -563,6 +563,7 @@ function mountVariants(
     const result = resolveContext(variants, context)
     const next = result.status === "exact" ? result.value : undefined
     if (lifetime && next === current) return
+    if (lifetime) element.removeAttribute("data-docs-example-code-open")
     if (next !== original) frame?.querySelector(":scope > [data-docs-example-prerender]")?.remove()
     lifetime?.abort()
     const controller = new AbortController()
@@ -667,6 +668,27 @@ function mountVariants(
     placement,
   })
 }
+/** Retire the inert server snapshot once the corresponding live surface has settled. */
+function retireExamplePreview(element: HTMLElement, signal: AbortSignal) {
+  const preview = element.parentElement?.querySelector(":scope > [data-docs-example-prerender]")
+  if (!preview) return
+  const live =
+    "[data-docs-example-ready], [data-docs-mounted] [data-docs-component-root]:not(:empty), [data-docs-example-settled]"
+  const observer = new MutationObserver(() => {
+    if (!element.matches(live) && !element.querySelector(live)) return
+    preview.remove()
+    observer.disconnect()
+    signal.removeEventListener("abort", stop)
+  })
+  const stop = () => observer.disconnect()
+  observer.observe(element, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-docs-example-ready", "data-docs-mounted", "data-docs-example-settled"],
+  })
+  signal.addEventListener("abort", stop, { once: true })
+}
 export function mount(
   signal: AbortSignal,
   register?: RegisterPlayground,
@@ -675,6 +697,7 @@ export function mount(
   scheduling?: IslandScheduling,
 ) {
   for (const element of root.querySelectorAll<HTMLElement>("[data-docs-example]")) {
+    retireExamplePreview(element, signal)
     if (element.dataset.docsExampleVariants) {
       mountVariants(
         element,
