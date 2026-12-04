@@ -77,6 +77,19 @@ test("the published site navigates, searches and renders examples beneath its de
       expect(image.ok()).toBe(true)
       expect(await image.text()).toBe(tile)
       expect((await geist).ok()).toBe(true)
+      const shell = new URL(
+        (await page.locator("head link[data-docs-style]").first().getAttribute("href"))!,
+        site,
+      )
+      const shellCss = await (await page.request.get(shell.href)).text()
+      const noticePath = shellCss.match(/\.\/Geist-OFL-[a-f0-9]{12}\.txt/)?.[0]
+      expect(noticePath).toBeDefined()
+      expect(shellCss).not.toContain("PREAMBLE")
+      const notice = await page.request.get(new URL(noticePath!, shell).href)
+      expect(notice.ok()).toBe(true)
+      expect(await notice.text()).toBe(
+        await readFile("packages/web/styles/fonts/Geist-OFL.txt", "utf8"),
+      )
       expect(
         await page.evaluate(async () => {
           await document.fonts.ready
