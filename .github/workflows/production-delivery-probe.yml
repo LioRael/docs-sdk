@@ -22,10 +22,11 @@ jobs:
           exec "$real_chrome" --no-sandbox "\$@"
           EOF_SCRIPT
           chmod +x "$RUNNER_TEMP/chrome-for-probe"
+          timeout 20 "$RUNNER_TEMP/chrome-for-probe" --headless --disable-background-networking             --user-data-dir="$RUNNER_TEMP/chrome-warmup" --dump-dom about:blank > /dev/null
           CHROME_PATH="$RUNNER_TEMP/chrome-for-probe" node scripts/bench-page-load.mjs \
             --lighthouse-root "$RUNNER_TEMP/lighthouse/node_modules/lighthouse" \
             --url https://docs-sdk.dev --route /get-started/introduction/ \
-            --cache cold --repeats 3 --output "$RUNNER_TEMP/production"
+            --cache cold --repeats 5 --output "$RUNNER_TEMP/production"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
