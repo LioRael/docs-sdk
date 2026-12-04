@@ -1,0 +1,57 @@
+tests/package-boundaries.test.ts
+  s_aa90a7cb644d15::t_819ecae1b9a634 333-344
+docs/package-build.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 1-6,8-9
+  s_aa90a7cb644d15::t_c0e1ba5bf5bc1d 7,10-11
+  s_aa90a7cb644d15::t_b26d8f41bc93b1 12-22
+starter/README.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 3
+package.json
+  s_aa90a7cb644d15::t_8e34d5d4f0c1e4 18
+  s_aa90a7cb644d15::t_4c41d42a805b50 19
+  s_aa90a7cb644d15::t_e793b786e67b48 11,17,68-69,81
+packages/solid/tsdown.config.mjs
+  s_aa90a7cb644d15::t_32e704d33920a7 2-18
+  s_aa90a7cb644d15::t_2e45707d197b5b 1,19
+.github/workflows/publish.yml
+  s_aa90a7cb644d15::t_7c12cf62ca44ae 36-38,40,42,45
+docs/build-toolchain.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 3-4
+.github/workflows/ci.yml
+  s_aa90a7cb644d15::t_7c12cf62ca44ae 40,42,61-63,65
+docs/tsdown-watch-experiment.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 3-4
+tsdown.config.mjs
+  s_aa90a7cb644d15::t_4c41d42a805b50 1,16-20,22
+  s_aa90a7cb644d15::t_2b88aaa8e5804c 4,15,25
+  s_aa90a7cb644d15::t_819ecae1b9a634 12
+  s_aa90a7cb644d15::t_d7e58fbda6724a 5-11,13-14,23-24
+tsconfig.package.json
+  s_aa90a7cb644d15::t_8e34d5d4f0c1e4 5
+AGENTS.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 5
+  s_aa90a7cb644d15::t_03d3dc2e9d8964 23-25
+README.md
+  s_aa90a7cb644d15::t_819ecae1b9a634 28,46
+  s_aa90a7cb644d15::t_20a28d248fa256 47
+bun.lock
+  s_aa90a7cb644d15::t_eacad37151884a 27-28,40,454-464,466-478,482-483,486-490,874-875,1168-1169,1210-1211,1336-1337,1360-1361,1432-1433,1472-1473,1514,1522-1525,1532-1533,1580-1581,1630,1720-1721,1994-1999,2020-2021,2026-2027,2048-2065,2068-2073,2114-2129
+scripts/starter.ts
+  s_aa90a7cb644d15::t_14ca39c5c5a81f 19-20,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6205f695352c7195b068ea7d21156a478252c90e",
+  "prompts": {},
+  "sessions": {
+    "s_aa90a7cb644d15": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24302-0bd2-76c0-982c-1aaba23458b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
