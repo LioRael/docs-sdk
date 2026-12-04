@@ -137,6 +137,16 @@ export const commands: readonly Command[] = [
   },
   { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
   {
+    name: "deploy",
+    arguments: "<static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>]",
+    operation: "docs.deploy.prepare",
+  },
+  {
+    name: "deploy",
+    arguments: "verify <static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>]",
+    operation: "docs.deploy.verify",
+  },
+  {
     name: "build",
     arguments: "--isolated [--expected-snapshot <sha256>]",
     operation: "docs.build.isolated",
@@ -624,6 +634,32 @@ export function parseCommand(
               },
             }
           : {}),
+      }
+    }
+    case "deploy": {
+      const verify = args[0] === "verify"
+      const [target, ...flags] = verify ? args.slice(1) : args
+      let hybrid = false
+      let revision: string | undefined
+      const invalid = () =>
+        new Error(
+          "Expected docs deploy [verify] <static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>].",
+        )
+      if (!target || !["static", "node", "vercel", "cloudflare"].includes(target)) throw invalid()
+      for (let i = 0; i < flags.length; i++) {
+        if (flags[i] === "--hybrid" && !hybrid) hybrid = true
+        else if (
+          flags[i] === "--revision" &&
+          revision === undefined &&
+          flags[i + 1] &&
+          !flags[i + 1]!.startsWith("--")
+        )
+          revision = flags[++i]
+        else throw invalid()
+      }
+      return {
+        operation: verify ? "docs.deploy.verify" : "docs.deploy.prepare",
+        input: { target, ...(hybrid && { hybrid }), ...(revision !== undefined && { revision }) },
       }
     }
     case "prepare-web": {

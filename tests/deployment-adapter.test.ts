@@ -1,0 +1,210 @@
+import assert from "node:assert/strict"
+import { execFile } from "node:child_process"
+import { createServer } from "node:http"
+import { createHash } from "node:crypto"
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { join, resolve } from "node:path"
+import { promisify } from "node:util"
+import { pathToFileURL } from "node:url"
+import test from "node:test"
+import { serveSite } from "@docs-sdk-dev/site/server"
+import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
+import { createPortalHandler } from "../examples/react/src/delivery.js"
+
+const run = promisify(execFile)
+const cli = resolve("packages/cli/dist/cli.js")
+
+test("local deployment adapters pin one publication and keep secured assets on Node", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/deployment-targets-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await cp("examples/access-site", root, {
+    recursive: true,
+    filter: (path) =>
+      !["dist", ".docs-sdk", "node_modules"].some((name) => path.endsWith("/" + name)),
+  })
+  const config = join(root, "docs.config.ts")
+  await writeFile(
+    config,
+    (await readFile(config, "utf8"))
+      .replace("  access,", '  access,\n  redirects: [{ from: "/old/", to: "/guide/welcome/" }],')
+      .replace(
+        'title: "Field Station Handbook",',
+        'title: "Field Station Handbook", url: "https://example.test/docs/",',
+      ),
+  )
+  async function docs(...args: string[]) {
+    const { stdout } = await run(process.execPath, [cli, ...args, "--root", root, "--json"])
+    return JSON.parse(stdout)
+  }
+
+  await docs("build", "--ssr")
+  const [staticSite, node, vercel, cloudflare] = await Promise.all([
+    docs("deploy", "static"),
+    docs("deploy", "node"),
+    docs("deploy", "vercel", "--hybrid"),
+    docs("deploy", "cloudflare", "--hybrid"),
+  ])
+  for (const candidate of [staticSite, node, vercel, cloudflare]) {
+    assert.equal(candidate.inventoryRevision, staticSite.inventoryRevision)
+    assert.ok((await lstat(candidate.publicDirectory)).isDirectory())
+    await assert.rejects(
+      lstat(join(candidate.publicDirectory, "protected-assets/calibration.txt")),
+      { code: "ENOENT" },
+    )
+    for (const entry of await readdir(candidate.publicDirectory, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (entry.isFile())
+        assert.doesNotMatch(
+          await readFile(join(entry.parentPath, entry.name), "utf8"),
+          /silverwhistle|moonspanner|compassforge/,
+        )
+    }
+  }
+  assert.deepEqual(await docs("deploy", "verify", "vercel", "--hybrid"), vercel)
+  assert.deepEqual(await docs("deploy", "node", "--revision", node.buildRevision), node)
+  const site = await serveSite(node.directory, { port: 0, host: "127.0.0.1" })
+  t.after(site.close)
+  const requestUrl = "docs/guide/welcome/"
+  const markdownHeaders = { accept: "text/markdown" }
+  const markdown = await fetch(site.url + requestUrl, { headers: markdownHeaders })
+  assert.equal(markdown.status, 200)
+  assert.match(await markdown.text(), /plan a visit/)
+  assert.equal((await fetch(site.url + "docs/protected-assets/calibration.txt")).status, 404)
+
+  const priorPassword = process.env.DOCS_DEMO_PASSWORD
+  process.env.DOCS_DEMO_PASSWORD = "local-deployment-fixture"
+  t.after(() => {
+    if (priorPassword === undefined) delete process.env.DOCS_DEMO_PASSWORD
+    else process.env.DOCS_DEMO_PASSWORD = priorPassword
+  })
+  const login = await fetch(site.url + "docs/session", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer local-deployment-fixture",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ account: "pro" }),
+  })
+  assert.equal(login.status, 204)
+  const cookie = login.headers.get("set-cookie")!.split(";")[0]!
+  const secured = await fetch(site.url + "docs/protected-assets/calibration.txt", {
+    headers: { cookie },
+  })
+  assert.equal(secured.status, 200)
+  assert.equal(secured.headers.get("cache-control"), "private, no-store")
+
+  // A second product can serve request-rendered help with only the verified public publication.
+  const publication = await openPinnedReader(staticSite.inventoryRevision, {
+    readBytes: (path) => readFile(join(staticSite.publicDirectory, path)),
+    sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+  })
+  const helpPortal = createPortalHandler(publication, {
+    renderOnRequest: (scope) => scope === "guide",
+    serveAsset: async () => new Response(null, { status: 404 }),
+  })
+  const embeddedHelp = await helpPortal(new Request("https://example.test/" + requestUrl))
+  assert.equal(embeddedHelp.status, 200)
+  assert.match(await embeddedHelp.text(), /plan a visit/)
+  assert.equal(publication.buildRevision, staticSite.buildRevision)
+  assert.equal(
+    (await helpPortal(new Request("https://example.test/docs/internal/notes/"))).status,
+    404,
+  )
+
+  const configFile = join(vercel.directory, ".vercel/output/config.json")
+  const routes = JSON.parse(await readFile(configFile, "utf8")).routes as {
+    src?: string
+    status?: number
+    headers?: Record<string, string>
+    has?: unknown
+  }[]
+  assert.ok(
+    routes.some(
+      (route) => route.status === 301 && route.headers?.location === "/docs/guide/welcome/",
+    ),
+  )
+  assert.ok(routes.some((route) => route.has && new RegExp(route.src!).test("/" + requestUrl)))
+  const fnFile = join(
+    vercel.directory,
+    ".vercel/output/functions/__docs_sdk_markdown.func/index.mjs",
+  )
+  const { default: handler } = await import(pathToFileURL(fnFile).href)
+  const fn = createServer(handler)
+  await new Promise<void>((done) => fn.listen(0, "127.0.0.1", done))
+  t.after(() => new Promise<void>((done) => fn.close(() => done())))
+  const address = fn.address()
+  assert.ok(address && typeof address === "object")
+  const fnUrl =
+    "http://127.0.0.1:" + address.port + "/__docs_sdk_markdown?__docs_route=/" + requestUrl
+  const result = await fetch(fnUrl, { headers: markdownHeaders })
+  assert.equal(result.headers.get("content-type"), "text/markdown; charset=utf-8")
+  assert.equal(result.headers.get("vary"), "Accept")
+  assert.equal(result.headers.get("cache-control"), "no-store")
+  assert.equal(result.headers.get("content-location"), "/docs/content/guide/welcome/index.md")
+  assert.match(await result.text(), /plan a visit/)
+  const head = await fetch(fnUrl, { method: "HEAD", headers: markdownHeaders })
+  assert.equal(head.status, 200)
+  assert.equal(await head.text(), "")
+  const html = await fetch(fnUrl, { headers: { accept: "text/markdown;q=0.3, text/html" } })
+  assert.match(html.headers.get("content-type")!, /text\/html/)
+  assert.match(
+    await html.text(),
+    /rel="canonical" href="https:\/\/example.test\/docs\/guide\/welcome\//,
+  )
+
+  const { default: worker } = await import(
+    pathToFileURL(join(cloudflare.directory, "worker.mjs")).href
+  )
+  const env = {
+    ASSETS: {
+      async fetch(request: Request) {
+        const path = new URL(request.url).pathname
+        const file = path.endsWith("/") ? path.slice(1) + "index.html" : path.slice(1)
+        const bytes = await readFile(join(cloudflare.directory, "public", file)).catch(() => null)
+        return bytes
+          ? new Response(request.method === "HEAD" ? null : bytes, {
+              headers: {
+                "content-type": path.endsWith("/") ? "text/html" : "application/octet-stream",
+              },
+            })
+          : new Response(null, { status: 404 })
+      },
+    },
+  }
+  const workerRequest = (path: string, init?: RequestInit) =>
+    worker.fetch(new Request("https://example.test/" + path, init), env) as Promise<Response>
+  const workerMarkdown = await workerRequest(requestUrl, { headers: markdownHeaders })
+  assert.equal(
+    workerMarkdown.headers.get("content-location"),
+    result.headers.get("content-location"),
+  )
+  assert.match(await workerMarkdown.text(), /plan a visit/)
+  const workerHtml = await workerRequest(requestUrl)
+  assert.equal(workerHtml.headers.get("vary"), "Accept")
+  assert.equal(workerHtml.headers.get("content-type"), "text/html")
+  assert.equal(
+    (await workerRequest("docs/protected-assets/calibration.txt", { headers: markdownHeaders }))
+      .status,
+    404,
+  )
+  assert.match(
+    await readFile(join(cloudflare.directory, "public/_redirects"), "utf8"),
+    /\/docs\/old\/ \/docs\/guide\/welcome\/ 301/,
+  )
+
+  await writeFile(configFile, "{}")
+  await assert.rejects(docs("deploy", "verify", "vercel", "--hybrid"), /Deployment files differ/)
+  await writeFile(
+    join(root, "content/pages/guide/welcome.md"),
+    "# Welcome back\n\nA revised public guide.\n",
+  )
+  const next = await docs("build", "--ssr")
+  assert.notEqual(next.buildRevision, node.buildRevision)
+  assert.deepEqual(
+    await docs("deploy", "verify", "static", "--revision", staticSite.buildRevision),
+    staticSite,
+  )
+})

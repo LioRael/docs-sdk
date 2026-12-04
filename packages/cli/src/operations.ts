@@ -1485,6 +1485,36 @@ const answersSchema: JsonSchema = {
     },
   },
 }
+const deploymentInput: JsonSchema = {
+  type: "object",
+  required: ["target"],
+  additionalProperties: false,
+  properties: {
+    target: { enum: ["static", "node", "vercel", "cloudflare"] },
+    revision: sha256,
+    hybrid: { type: "boolean" },
+  },
+}
+const deploymentOutput: JsonSchema = {
+  type: "object",
+  required: [
+    "directory",
+    "publicDirectory",
+    "target",
+    "buildRevision",
+    "inventoryRevision",
+    "hybrid",
+  ],
+  properties: {
+    directory: text,
+    publicDirectory: text,
+    serverDirectory: text,
+    target: { enum: ["static", "node", "vercel", "cloudflare"] },
+    buildRevision: sha256,
+    inventoryRevision: sha256,
+    hybrid: { type: "boolean" },
+  },
+}
 
 export async function buildSite(
   root: string,
@@ -2824,6 +2854,45 @@ export const operations = [
       type: "object",
       required: ["file", "documents", "buildRevision"],
       properties: { file: text, documents: offset, buildRevision: sha256 },
+  defineOperation({
+    id: "docs.deploy.prepare",
+    version: 1,
+    reads: ["output", "host-state"],
+    projectCode: "none",
+    summary: "Stage a verified local publication for a static host, Node, Vercel or Cloudflare.",
+    effect: "write",
+    changes: ["output"],
+    idempotent: true,
+    input: deploymentInput,
+    output: deploymentOutput,
+    async run(
+      input: import("@docs-sdk-dev/node/internal/deployment").DeploymentInput,
+      { root }: Host,
+    ) {
+      const { prepareDeployment } = await import("@docs-sdk-dev/node/internal/deployment")
+      return prepareDeployment(root, input)
+    },
+  }),
+  defineOperation({
+    id: "docs.deploy.verify",
+    version: 1,
+    reads: ["output", "host-state"],
+    projectCode: "none",
+    summary:
+      "Verify a staged deployment and its pinned public publication without loading project code.",
+    effect: "read",
+    changes: [],
+    idempotent: true,
+    input: deploymentInput,
+    output: deploymentOutput,
+    async run(
+      input: import("@docs-sdk-dev/node/internal/deployment").DeploymentInput,
+      { root }: Host,
+    ) {
+      const { verifyDeployment } = await import("@docs-sdk-dev/node/internal/deployment")
+      return verifyDeployment(root, input)
+    },
+  }),
     },
     async run(
       { expectedSnapshot, privateOutput }: { expectedSnapshot?: string; privateOutput?: string },

@@ -203,6 +203,7 @@ test("the host registry is a complete, discoverable contract", () => {
       "content.mdx.apply",
       "module.publish",
       "docs.build",
+      "docs.deploy.prepare",
       "docs.prepare-web",
       "docs.build.isolated",
       "docs.rollback",

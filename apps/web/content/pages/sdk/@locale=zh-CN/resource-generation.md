@@ -1,5 +1,5 @@
 ---
-translatedFrom: "bb5b71623615f6495d33674bb0778a9429c49ba4a310682e4ffd97b8290837ca"
+translatedFrom: "e919c4cf08289d816412bdd39f0fac2d05e8d74de4d5f2dfc4d27f3767876fb5"
 description: "捕获示例源码、调度变体资源，并检查示例实际携带的证据。"
 ---
 
@@ -26,3 +26,31 @@ description: "捕获示例源码、调度变体资源，并检查示例实际携
 ## 解读验证证据 [#interpret-verification-evidence]
 
 使用文档所述的相同包入口、语言和选项编译示例。示例可附带自己的验证回执。核对回执记录的结果及源修订版。预览成功只能说明该预览渲染正常，其他框架的片段要单独做类型检查。焦点、交互和水合需要在实际生产宿主及对应浏览器流程中验证。
+
+## 解析 Source 引用的文件与媒体 [#resolve-files-and-media]
+
+在生产端从 `@docs-sdk-dev/node/assets` 导入 `createAssetResolver`。通过 Source 上下文发现本地输入，并将其中的 `read` 传给解析器。解析器也接受带实现版本的生成式输入，以及来自显式授权 HTTPS 源的资源。
+
+```ts
+import { createAssetResolver } from "@docs-sdk-dev/node/assets"
+
+const resolver = createAssetResolver({ read: context.read })
+const cover = await resolver.resolve(
+  {
+    id: "operations-cover",
+    kind: "file",
+    path: "assets/operations.png",
+    mediaType: "image/png",
+  },
+  { signal: context.signal },
+)
+
+// 在 Source 记录的 assets 数组中返回 cover.asset。
+// 在该记录的内容中引用 cover.href。
+```
+
+资源路径包含内容哈希。元数据记录来源、输入与输出摘要、字节大小、媒体类型及转换版本。将资源放入已有的 Source 或 Provider 输出，发布流程便能记录依赖并应用访问策略。用资源的 `access` 声明访问限制，经服务端交付受保护的字节。私有源文件应存放在 `public/` 之外。
+
+默认关闭远程获取。通过 `remoteOrigins` 显式授权准确的 HTTPS 源。Node 传输会检查 DNS 地址、固定连接到公网地址、拒绝重定向，且请求不携带凭据。解析器限制下载体积和耗时，并检查媒体类型与文件签名。上游提供预期摘要时，可用 `sha256` 固定输入版本。可选的 `cacheBytes` 有界缓存可复用校验过的远程输入及带版本的转换结果。受信任的生产端可以加入调整尺寸或转换格式的适配器。
+
+Notion 生产端在 `assetOrigins` 授权后，用同一解析器获取签名附件。快照保存附件字节和稳定路径。私有附件也可以通过 `assetProxy` 提供需鉴权的服务端 URL。

@@ -39,6 +39,7 @@ export const apiModules = {
   "@docs-sdk-dev/next/config": { id: "next-config" },
   "@docs-sdk-dev/next/server": { id: "next-server", title: "Next.js App Router" },
   "@docs-sdk-dev/node": { id: "node" },
+  "@docs-sdk-dev/node/assets": { id: "node-assets", title: "Asset resolver" },
   "@docs-sdk-dev/node/config": { id: "node-config" },
   "@docs-sdk-dev/node/publication": { id: "node-publication" },
   "@docs-sdk-dev/openapi": { id: "openapi", title: "OpenAPI references" },
