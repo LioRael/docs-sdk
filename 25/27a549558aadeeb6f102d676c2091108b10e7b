@@ -1,0 +1,50 @@
+packages/site/src/adapter.ts
+  s_6c5624fa96c12e::t_2f30e64653bb37 366,369,373-378,602-610,790-791
+  s_6c5624fa96c12e::t_a0282dc8f4b220 41
+  s_6c5624fa96c12e::t_338c0d3ff276d3 1-9,11,17,320-321,365,792-799,808
+packages/site/src/adapter-cache.ts
+  s_6c5624fa96c12e::t_a0282dc8f4b220 64-109
+  s_6c5624fa96c12e::t_bd391883e1be5a 1-63,110-130
+packages/node/island-runtimes/react.mjs
+  s_6c5624fa96c12e::t_8db2e96c23a745 1-29
+packages/node/island-runtimes/solid.mjs
+  s_6c5624fa96c12e::t_3b8952a4b4a437 1-14
+packages/node/island-runtimes/svelte.mjs
+  s_6c5624fa96c12e::t_83a4e046f84dce 1-35
+packages/node/island-runtimes/vue.mjs
+  s_6c5624fa96c12e::t_5a84f99bd9479c 1-30
+packages/node/package.json
+  s_6c5624fa96c12e::t_f0637004da3a2e 23-24
+packages/node/src/island-runtime.ts
+  s_6c5624fa96c12e::t_e6c8f3c5a87efa 1,4-12,14-17,19-21
+packages/node/src/package-islands.ts
+  s_6c5624fa96c12e::t_34a26b5b6042d0 11,68-72
+packages/site/assets/components.tsx
+  s_6c5624fa96c12e::t_a49a8d3951c1ad 9
+packages/site/assets/render-html.ts
+  s_6c5624fa96c12e::t_3203cf1dfce5e3 1-115
+packages/site/assets/render.tsx
+  s_6c5624fa96c12e::t_5380c7b333866e 5-13,108-110
+packages/site/assets/virtual.d.ts
+  s_6c5624fa96c12e::t_159d2e2496bd5e 111-114
+packages/vite/src/index.ts
+  s_6c5624fa96c12e::t_b90a6aa0875598 5,17-21,282,287-292
+tsconfig.json
+  s_6c5624fa96c12e::t_f880a7f8a36e44 9,18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2527a549558aadeeb6f102d676c2091108b10e7b",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
