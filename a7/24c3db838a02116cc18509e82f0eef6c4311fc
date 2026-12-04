@@ -1,0 +1,31 @@
+packages/node/src/project-snapshot.ts
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 1-15,20-211
+  s_6c5624fa96c12e::t_9978731105f7a3 16-19
+packages/node/src/source-write.ts
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 5
+packages/node/src/project.ts
+  s_6c5624fa96c12e::t_9978731105f7a3 30
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 35,44,104-110,112-122
+packages/node/src/template-registry.ts
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 6
+packages/node/src/page-assembly-cache.ts
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 1-87
+packages/node/src/declaration-host.ts
+  s_6c5624fa96c12e::t_2daae60a4ad8d6 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a724c3db838a02116cc18509e82f0eef6c4311fc",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
