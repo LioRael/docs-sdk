@@ -1283,18 +1283,6 @@ function defaultHtmlPage(
         </details>
       </div>
     )
-  const compactOutline = () =>
-    uiSdk &&
-    !theme.Outline &&
-    !home &&
-    outline.length > 0 && (
-      <details class="ui-mobile-outline">
-        <summary role="button">{labels.onThisPage}</summary>
-        <nav aria-label={labels.onThisPage} data-docs-toc>
-          {outlineLinks()}
-        </nav>
-      </details>
-    )
   const articleHeader = () => (
     <>
       <ArticleHeader {...region}>
@@ -1543,7 +1531,6 @@ function defaultHtmlPage(
     <>
       {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
       {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
-      {!customLayout && !full && compactOutline()}
       {nativeView ? nativeView.content() : semanticBody()}
       {fumadocs && (
         <div class="source-links fumadocs-source-links">

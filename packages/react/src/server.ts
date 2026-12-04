@@ -32,7 +32,6 @@ import { defaultRenderers, type IslandPreviews } from "./content.js"
 import {
   AdjacentPages,
   EditionNavigation,
-  MobileTableOfContents,
   NavigationTree,
   TableOfContents,
   type DocsLink,
@@ -279,9 +278,6 @@ function documentShell({
     Layout === uiSdkTheme.Layout &&
     !theme.Outline &&
     document.meta?.layout !== "home"
-  const mobileOutline =
-    defaultOutline &&
-    createElement(MobileTableOfContents, { items: outline, label: labels.onThisPage })
   const desktopOutline = () => {
     const contents = createElement(TableOfContents, {
       items: outline,
@@ -336,7 +332,6 @@ function documentShell({
                     text: editionTextFor(labels),
                   }),
                   dimensionControls?.("document-header"),
-                  mobileOutline,
                   content(),
                   pagination(),
                 ),
