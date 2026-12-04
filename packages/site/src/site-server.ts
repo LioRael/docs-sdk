@@ -1,7 +1,12 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, resolve } from "node:path"
-import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createReader,
+  decodeArtifactInventory,
+  sharedPageContext,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
 import { prefersMarkdown, publishedTypes, sendAsset, sendHtml } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
@@ -32,9 +37,10 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       root,
     )
   const base = manifest.basePath ?? ""
-  const pages = new Set(manifest.documents.map((page) => page.route))
+  const byRoute = new Map(manifest.documents.map((page) => [page.route, page]))
+  const pages = new Set(byRoute.keys())
   // Each public page's published Markdown, which a request preferring text/markdown receives at the page's route.
-  const markdownPages = new Map(manifest.documents.map((page) => [page.route, page.markdown]))
+  const publication = createReader(manifest, (path) => readFile(join(directory, path), "utf8"))
   pages.add("/")
   const redirects = new Map(manifest.redirects?.map((rule) => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
@@ -161,9 +167,19 @@ export async function openSiteRequestHandler(root: string, directory: string) {
     if (route === "/" && !manifest.documents.length)
       return redirect(302, base + "/manifest.json" + url.search)
     if (pages.has(route)) {
-      const markdown = prefersMarkdown(request.headers.accept)
-        ? markdownPages.get(route)
-        : undefined
+      const page = prefersMarkdown(request.headers.accept) ? byRoute.get(route) : undefined
+      const context =
+        page &&
+        sharedPageContext(page.identity.dimensions, url.searchParams.get("pm"), url.searchParams)
+      const markdown = page && publication.projection(page.identity, context)?.markdown
+      if (page && !markdown) {
+        response.writeHead(404, { "content-type": "text/plain; charset=utf-8", vary: "Accept" })
+        return response.end(
+          request.method === "HEAD"
+            ? undefined
+            : "Documentation unavailable in the selected context.",
+        )
+      }
       if (markdown && files.has(markdown)) {
         const file = join(directory, markdown)
         const info = await stat(file)

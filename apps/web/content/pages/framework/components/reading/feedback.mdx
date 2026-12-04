@@ -11,10 +11,8 @@ description: "Submit a feedback value through a host adapter and publish its sta
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/feedback`       |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/solid/feedback"
@@ -31,6 +29,30 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/react/feedback"
+
+export function Helpful(props: { send(value: string): Promise<void> }) {
+  const [feedback] = useState(() => createFeedbackBehavior({
+    allowed: value => value === "yes",
+    submit: value => props.send(value),
+  }))
+  return <Feedback.Root label="Was this guide helpful?" behavior={feedback}>
+    <Feedback.Trigger value="yes">Helpful</Feedback.Trigger>
+    <Feedback.Status>{status => status === "sent" ? "Feedback sent" : status}</Feedback.Status>
+  </Feedback.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 The preview writes its authorized value to this browser's storage. Enable **Reject writes** to exercise the error path and turn it off to retry.
 
 ## Anatomy
@@ -43,8 +65,29 @@ The preview writes its authorized value to this browser's storage. Enable **Reje
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Configure submission and permission in the receiving host. A rendered document and its Markdown can stand alone without a transport.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+Configure submission and permission in the receiving host. A rendered document and its Markdown can stand alone without a transport.
 
 ## API reference
 
-[React feedback declarations](/reference/api/react-feedback/). [Feedback behavior](/framework/behaviors/reading/#createfeedbackbehavior).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/feedback`](/reference/api/solid-feedback/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/feedback`](/reference/api/react-feedback/)
+
+</When>
+</ContextContent>
+
+[Feedback behavior](/framework/behaviors/reading/#createfeedbackbehavior).

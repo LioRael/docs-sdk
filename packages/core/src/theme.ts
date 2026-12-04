@@ -171,7 +171,7 @@ const builtInPresets = new Map<string, ThemeTokens>([
       },
       typography: {
         body: 'Geist,"Geist Fallback",ui-sans-serif,system-ui,sans-serif',
-        code: "Geist Mono,ui-monospace,monospace",
+        code: 'Geist Mono,"Geist Mono Fallback",ui-monospace,monospace',
         brandSize: "20px",
         codeSize: "13px",
         titleSize: "28px",

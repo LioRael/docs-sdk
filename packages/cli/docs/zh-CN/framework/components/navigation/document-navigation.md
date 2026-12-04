@@ -6,11 +6,6 @@ Code Block is the current page, and Tabs is the next page.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/navigation`     |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
@@ -38,4 +33,6 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
 
 ## API 参考
 
-[React 导航 API 声明](../../../reference/api/react-navigation.md)。
+[`@docs-sdk-dev/solid/navigation`](../../../reference/api/solid-navigation.md)
+
+。

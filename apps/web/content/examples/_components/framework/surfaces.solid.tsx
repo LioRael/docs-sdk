@@ -2,7 +2,6 @@ import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-j
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
-import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 import { createAppearance } from "@docs-sdk-dev/web/appearance"
@@ -38,15 +37,20 @@ import { Outline } from "@docs-sdk-dev/solid/outline"
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import { createSearchStore } from "@docs-sdk-dev/solid/search"
-import type { Manifest } from "@docs-sdk-dev/reader"
-import type { PanelProps } from "@docs-sdk-dev/web/api-request"
 import type { Appearance } from "@docs-sdk-dev/core/theme"
 import type { Context } from "@docs-sdk-dev/core"
+import {
+  framework,
+  codeBlock,
+  tabs,
+  view,
+  openRuntime,
+  exampleDimensions,
+  exampleContext,
+  type PreviewContextProps,
+  requestText,
+} from "./surface-data"
 import "./demo.css"
-
-const framework = "/framework/hosts/"
-const codeBlock = "/framework/components/code/code-block/"
-const tabs = "/framework/components/disclosure/tabs/"
 
 export function CalloutExample() {
   return (
@@ -115,7 +119,13 @@ export function MediaExample() {
   return (
     <div class="framework-demo">
       <Media.Root>
-        <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+        <Media.Image
+          src="/favicon.ico"
+          alt="Docs SDK app icon"
+          width={64}
+          height={64}
+          loading="lazy"
+        />
         <Media.Caption>The Docs SDK app icon.</Media.Caption>
       </Media.Root>
     </div>
@@ -186,24 +196,7 @@ export function ReferenceLinkExample() {
   )
 }
 
-function readText(path: string) {
-  return fetch("/" + path).then((response) => {
-    if (!response.ok) throw new Error("Publication artifact unavailable")
-    return response.text()
-  })
-}
-
-function openRuntime() {
-  return readText("manifest.json").then((text) =>
-    createDocsRuntime({ reader: { manifest: JSON.parse(text) as Manifest, readText } }),
-  )
-}
-
-function exampleDimensions() {
-  return { locale: document.documentElement.lang === "zh-CN" ? "zh-CN" : "en" }
-}
-
-export function ReferencePreviewExample() {
+export function ReferencePreviewExample({ docsContext }: PreviewContextProps = {}) {
   const [excerpt, setExcerpt] = createSignal("Open the preview to read a section excerpt.")
   let sequence = 0
   onCleanup(() => {
@@ -220,7 +213,10 @@ export function ReferencePreviewExample() {
         id: "code-block",
         dimensions: exampleDimensions(),
       }
-      const resolved = await createReferenceBehavior(runtime).resolve(target)
+      const resolved = await createReferenceBehavior(runtime).resolve(
+        target,
+        exampleContext(docsContext),
+      )
       const markdown = resolved.status === "exact" ? await resolved.value.preview() : undefined
       if (current === sequence)
         setExcerpt(
@@ -265,34 +261,11 @@ export function ApiReferenceExample() {
   )
 }
 
-const requestText: PanelProps["text"] = {
-  tryIt: "Try it",
-  tryItNote: "This reads a public file.",
-  tryItCredentials: "Credentials",
-  pathParameters: "Path parameters",
-  queryParameters: "Query parameters",
-  headerParameters: "Headers",
-  authentication: "Authentication",
-  token: "Token",
-  username: "Username",
-  password: "Password",
-  showSecret: "Show secret",
-  bodyLabel: "Body",
-  send: "Send",
-  sending: "Sending…",
-  response: "Response",
-  responseHeaders: "Headers",
-  responseBody: "Body",
-  requestFailed: "The request failed.",
-  invalidJson: "Enter valid JSON.",
-  emptyBody: "A body is required.",
-}
-
 export function ApiRequestExample() {
   const request = createApiRequestBehavior(
     {
       method: "GET",
-      server: location.origin,
+      server: globalThis.location?.origin ?? "",
       path: "/manifest.json",
       parameters: [],
       text: requestText,
@@ -323,35 +296,6 @@ export function ApiRequestExample() {
       <Show when={request.result()}>{(result) => <pre>{result().body.slice(0, 600)}</pre>}</Show>
     </div>
   )
-}
-
-const view = {
-  name: "reference",
-  context: {},
-  reads: [],
-  nodes: [
-    {
-      id: "guides",
-      kind: "group",
-      title: "Framework",
-      children: [
-        {
-          id: "code",
-          kind: "document",
-          title: "Code Block",
-          document: "framework/components/code/code-block",
-          route: codeBlock,
-        },
-        {
-          id: "tabs",
-          kind: "document",
-          title: "Tabs",
-          document: "framework/components/disclosure/tabs",
-          route: tabs,
-        },
-      ],
-    },
-  ],
 }
 
 export function NavigationTreeExample() {
@@ -503,7 +447,7 @@ export function AppearanceExample() {
   )
 }
 
-export function SearchExample() {
+export function SearchExample({ docsContext }: PreviewContextProps = {}) {
   let runtime: Promise<DocsRuntime> | undefined
   return (
     <div class="framework-demo">
@@ -516,7 +460,7 @@ export function SearchExample() {
             throw error
           })
           const opened = await runtime
-          return opened.search(query, { signal, limit: 6 })
+          return opened.search(query, { signal, limit: 6, context: exampleContext(docsContext) })
         }}
         navigate={(route) => {
           location.href = route
@@ -526,7 +470,7 @@ export function SearchExample() {
   )
 }
 
-export function SearchTraceExample() {
+export function SearchTraceExample({ docsContext }: PreviewContextProps = {}) {
   let publication: Promise<DocsRuntime> | undefined
   const search = createSearchStore({
     async search(text, { signal }) {
@@ -534,7 +478,11 @@ export function SearchTraceExample() {
         publication = undefined
         throw error
       })
-      return (await publication).search(text, { signal, limit: 5 })
+      return (await publication).search(text, {
+        signal,
+        limit: 5,
+        context: exampleContext(docsContext),
+      })
     },
     historyLimit: 5,
     select: (hit) => {
@@ -612,7 +560,7 @@ export function PreviewLabel(props: { label: string }) {
   )
 }
 
-export function DocumentExample() {
+export function DocumentExample({ docsContext }: PreviewContextProps = {}) {
   const [runtime, setRuntime] = createSignal<DocsRuntime>()
   const [error, setError] = createSignal(false)
   let active = true
@@ -646,7 +594,7 @@ export function DocumentExample() {
               identity={{
                 scope: "framework",
                 id: "content-primitives",
-                dimensions: exampleDimensions(),
+                dimensions: exampleContext(docsContext),
               }}
               anchorPrefix="framework-demo"
             >

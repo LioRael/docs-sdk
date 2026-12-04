@@ -4,6 +4,7 @@
   "description": "Dependency-free reader for published Docs SDK documents and semantic shards",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=22.12.0"
   },

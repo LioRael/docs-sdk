@@ -39,6 +39,15 @@ export function webModules(documents: readonly Document[]) {
       }
   return {
     components,
+    examplePreviews: Object.fromEntries(
+      variants.flatMap((asset) =>
+        !asset.resource &&
+        asset.serverPreview !== false &&
+        (!asset.framework || asset.framework === "react")
+          ? [[asset.controls?.source ?? asset.source, asset.framework ?? "solid"] as const]
+          : [],
+      ),
+    ),
     examples: variants
       .filter((asset) => !asset.framework && !asset.resource)
       .flatMap((asset) => [asset.source, ...(asset.controls ? [asset.controls.source] : [])]),

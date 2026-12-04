@@ -10,17 +10,14 @@ import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
-import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
+import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
-import {
-  createDirectoryNavigation,
-  localizedTitles,
-  type LocalizedText,
-  type NavigationNode,
-} from "./directory-navigation.js"
+import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { indexDirectory, selectDirectory } from "./directory-sections.js"
 import {
   navigationPath,
   selectNavigationView,
+  filterNavigationView,
   type PublishedNavigation,
   type NavigationPlacement,
 } from "./navigation-view.js"
@@ -83,7 +80,9 @@ export function sharedPageContext(
 }
 
 import {
+  availableForContext,
   createDimensionInspector,
+  inspectPinnedDimensions,
   resolveDocumentContext,
   type DimensionDeclaration,
   type PublishedDimensionPolicy,
@@ -91,6 +90,26 @@ import {
   type DimensionInspection,
 } from "./dimension-runtime.js"
 export { resolveDocumentContext } from "./dimension-runtime.js"
+type ManifestSection = {
+  id: string
+  title?: string
+  /** UTF-16 offset of this section in the complete published Markdown. */
+  documentOffset?: number
+  markdown: string
+  provenance: Provenance[]
+  /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
+  outline?: OutlineContribution[]
+  headings?: { id: string; text: string; depth: number }[]
+  /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
+  headingRanges?: readonly (readonly [number, number])[]
+  /** Exact Markdown ranges for independent semantic outline anchors. */
+  outlineRanges?: Record<string, readonly [number, number]>
+  /** A separately inventoried artifact for a short heading in a large section. */
+  headingFiles?: Record<number, string>
+  /** Present when the Markdown heading order differs from the rendered anchors. */
+  headingIndexes?: MarkdownHeadingIndexes
+}
+
 export interface Manifest {
   /** Stable project namespace for preference records, independent of publication URLs. */
   persistenceId?: string
@@ -153,6 +172,7 @@ export interface Manifest {
     identity: Identity & { dimensions: Record<string, string> }
     route: string
     title: string
+    availability?: Context
     navigationHidden?: boolean
     outlineView?: OutlineView | null
     description?: string
@@ -177,25 +197,10 @@ export interface Manifest {
     template?: { id: string; revision: string }
     provenance: Provenance[]
     markdown: string
-    sections: {
-      id: string
-      title?: string
-      /** UTF-16 offset of this section in the complete published Markdown. */
-      documentOffset?: number
-      markdown: string
-      provenance: Provenance[]
-      /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-      outline?: OutlineContribution[]
-      headings?: { id: string; text: string; depth: number }[]
-      /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-      headingRanges?: readonly (readonly [number, number])[]
-      /** Exact Markdown ranges for independent semantic outline anchors. */
-      outlineRanges?: Record<string, readonly [number, number]>
-      /** A separately inventoried artifact for a short heading in a large section. */
-      headingFiles?: Record<number, string>
-      /** Present when the Markdown heading order differs from the rendered anchors. */
-      headingIndexes?: MarkdownHeadingIndexes
-    }[]
+    contextDefaults?: Context
+    contextVariants?: { context: Context; markdown: string; sections: ManifestSection[] }[]
+    sections: ManifestSection[]
+
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
@@ -254,16 +259,24 @@ export function documentKey(identity: Identity) {
 }
 
 export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
+  return buildReader(manifest, readText, createDimensionInspector)
+}
+
+function buildReader(
+  manifest: Manifest,
+  readText: (path: string) => Promise<string>,
+  inspectDimensions: typeof createDimensionInspector,
+) {
   const documents = new Map(manifest.documents.map((document) => [document.key, document]))
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
   const localeKey = localeDimension(manifest.dimensionPolicy)
   let dimensions:
     ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
-  const runtime = () => (dimensions ??= createDimensionInspector(manifest))
-  let directory: ReturnType<typeof createDirectoryNavigation> | undefined
+  const runtime = () => (dimensions ??= inspectDimensions(manifest))
+  let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
   function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
-    directory ??= createDirectoryNavigation(manifest.documents)
+    directory ??= indexDirectory(manifest.documents)
     const context = page.identity.dimensions
     const labels = localizedTitles(
       manifest.navigationTitles,
@@ -276,13 +289,17 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
         title: node.label,
         kind: "group",
         children: [
-          ...node.items.map((item) => ({
-            id: item.entity,
-            title: item.title,
-            kind: "document",
-            route: item.route,
-            document: routes.get(item.route)!.key,
-          })),
+          ...node.items.map(({ entity, route, title }) => {
+            const { key, availability } = routes.get(route)!
+            return {
+              id: entity,
+              title,
+              route,
+              kind: "document",
+              document: key,
+              ...(availability && { availability }),
+            }
+          }),
           ...node.children.map(group),
         ],
       }
@@ -290,11 +307,32 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     return {
       name: "sidebar",
       context,
-      nodes: directory.for(page, labels).sections.map(group),
+      nodes: selectDirectory(directory, page, labels).sections.map(group),
       reads: [],
     }
   }
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
+  function projection(identity: Identity, requested?: Context) {
+    if (requested === undefined) return lookup(identity)
+    const { document, effective } = runtime().inspect(identity, {
+      requested,
+      edition: identity.dimensions,
+    })
+    if (!document) return null
+    const selection = { ...document.contextDefaults, ...effective }
+    if (
+      Object.keys(document.contextDefaults ?? {}).some(
+        (name) => Object.hasOwn(requested, name) && requested[name] !== selection[name],
+      )
+    )
+      return null
+    const alternate = resolveContext(document.contextVariants ?? [], selection)
+    if (alternate.status === "exact") return { ...document, ...alternate.value }
+    return alternate.status !== "ambiguous" &&
+      availableForContext(document.contextDefaults, selection)
+      ? document
+      : null
+  }
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
   type Page = Manifest["documents"][number]
@@ -304,6 +342,8 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   >
   return {
     lookup,
+    /** Select a portable projection for an explicit reading Context, or open an exact edition. */
+    projection,
     resolveCompatible,
     /** Read a published document using its declared policy. */
     resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
@@ -323,16 +363,21 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     context(identity: Identity, request: DimensionRequest = {}) {
       return runtime().inspect(identity, request)
     },
-    navigation(identity: Identity, view = "sidebar", placement?: string) {
+    navigation(identity: Identity, view = "sidebar", placement?: string, requested?: Context) {
       const page = lookup(identity)
       if (!page) return null
       const model =
         selectNavigationView(manifest.navigationViews ?? [], view, page.identity.dimensions) ??
         (view === "sidebar" ? automaticView(page) : undefined)
-      return model && { view: model, ...navigationPath(model, page.key, placement) }
+      if (!model) return
+      const selected = filterNavigationView(
+        model,
+        runtime().inspect(identity, { edition: page.identity.dimensions, requested }).effective,
+      )
+      return { view: selected, ...navigationPath(selected, page.key, placement) }
     },
-    outline(identity: Identity, view?: OutlineProjection | string) {
-      const page = lookup(identity)
+    outline(identity: Identity, view?: OutlineProjection | string, requested?: Context) {
+      const page = projection(identity, requested)
       if (!page) return null
       const policies = manifest.outlineViews
       if (typeof view === "string") {
@@ -387,8 +432,9 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
       identity: Identity,
       sectionId?: string,
       headingId?: string,
+      requested?: Context,
     ): Promise<PublishedMarkdownRead | null> {
-      const document = lookup(identity)
+      const document = projection(identity, requested)
       const target =
         sectionId === undefined
           ? document
@@ -548,7 +594,7 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
       for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
     }
   }
-  const reader = createReader(manifest, readText)
+  const reader = buildReader(manifest, readText, inspectPinnedDimensions)
   return {
     buildRevision,
     manifest,

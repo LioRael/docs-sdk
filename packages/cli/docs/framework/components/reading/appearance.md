@@ -6,11 +6,6 @@ Choose System, Light or Dark and inspect the stored appearance preference.
 
 ## Usage and source code
 
-| Host     | Import                           |
-| -------- | -------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/appearance` |
-| React 19 | `@docs-sdk-dev/react/client`     |
-
 ```tsx
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 
@@ -29,8 +24,10 @@ The three options are mutually exclusive. System follows the host's color-scheme
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The boot script can read stored appearance before hydration. The preview shares the appearance preference but leaves this sample's root application to its host.
+The boot script can read stored appearance before hydration. The preview shares the appearance preference but leaves this sample's root application to its host.
 
 ## API reference
+
+[`@docs-sdk-dev/solid/appearance`](../../../reference/api/solid-appearance.md)
 
 [Appearance behavior](../../behaviors/reading.md#createappearance).

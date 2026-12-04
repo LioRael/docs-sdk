@@ -5,7 +5,7 @@ outline: reading
 
 # 目录、阅读控件和反馈
 
-Solid 和 React 公开相同的目录数据和交互契约。在 Next.js 中直接导入 React 部件。目录使用普通链接，再通过客户端绑定高亮当前阅读位置，并跟踪嵌套滚动容器。
+用普通链接展示目录，再通过客户端绑定高亮当前位置并跟踪嵌套滚动容器。
 
 ## 选择目录视图 [#select-an-outline-view]
 
@@ -41,6 +41,31 @@ export default defineOutline({
 
 在绑定 Reader 的 `Document.Root` 内，用 `<Document.Outline />` 渲染当前页面的目录。传入 `view="full"` 或其他视图名称，可以用同一组锚点渲染第二个目录。绑定目录按选定视图渲染分组和嵌套列表。需要改动标记或自定义当前位置指示时，可组合基础部件。
 
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { For } from "solid-js"
+import { Outline } from "@docs-sdk-dev/solid/outline"
+
+export function DocumentOutline({ entries }: { entries: readonly { anchor: string; text: string; level: number }[] }) {
+  return (
+    <Outline.Root aria-label="On this page">
+      <Outline.List>
+        <For each={entries}>{entry => (
+          <Outline.Item>
+            <Outline.Label entry={entry} />
+          </Outline.Item>
+        )}</For>
+      </Outline.List>
+    </Outline.Root>
+  )
+}
+```
+
+</When>
+<When framework="react next">
+
 ```tsx react
 import { Outline } from "@docs-sdk-dev/react/outline"
 
@@ -59,6 +84,9 @@ export function DocumentOutline({ entries }: { entries: readonly { anchor: strin
 }
 ```
 
+</When>
+</ContextContent>
+
 `@docs-sdk-dev/solid/outline` 提供同样的部件。`DocsPage` 和绑定运行时的 `Document.Root` 都会在文档区域接入目录跟踪。自定义宿主中，在容器上标记 `data-docs-page`，并在容器内放入 `<ScrollSpy />`。嵌套滚动面板可以标记 `data-docs-scroll-root` 或显式传入。组合自定义高亮指示时，React 使用 `useOutline`，Solid 使用 `createOutlineBinding`。每个区域独立跟踪自己的链接。若同一文档渲染两次，请为每个绑定 Reader 的 `Document.Root` 传入不同的 `anchorPrefix`。内置的 Outline、Content 和 Section 部件使用实例内的 DOM ID，而 Reader 和搜索继续使用原始锚点。对于 React 和 Next.js 的服务端部件，将同一个 `anchorPrefix` 和已解析的 `reader` 状态传给 `Document.Outline` 与 `Document.Content`。自定义渲染器可用 `@docs-sdk-dev/web/document` 的 `documentAnchorId` 生成与内置部件一致的 ID。
 
 默认的可移植 Content 会将转义后的文本进行渲染，并按发布物偏移布置链接目标。自定义 Markdown 渲染器需要在文档中挂载已发布的标题 ID 和语义块 ID。确保页面中每个目标有不同的 DOM ID，让直达链接在禁用 JavaScript 时也能工作。
@@ -66,6 +94,23 @@ export function DocumentOutline({ entries }: { entries: readonly { anchor: strin
 ## 添加阅读控件 [#add-reading-controls]
 
 `Reading.Progress` 测量最近的文档正文及其滚动面板。传入数值 `value` 可受控显示进度，传入 `null` 则显示不确定进度。`Reading.Mode` 使用 `mode` 阅读偏好，`Reading.Preference` 可接受另一项偏好的名称。宿主通过 `createReadingPreferences` 提供选项、当前值、允许的操作以及持久化方式。
+
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { createReadingPreferences, Reading } from "@docs-sdk-dev/solid/reading"
+
+export function ReadingControls({ preferences }: { preferences: ReturnType<typeof createReadingPreferences> }) {
+  return <>
+    <Reading.Progress label="Reading progress" />
+    <Reading.Mode behavior={preferences} label="Display mode" />
+  </>
+}
+```
+
+</When>
+<When framework="react next">
 
 ```tsx react
 "use client"
@@ -79,6 +124,9 @@ export function ReadingControls({ preferences }: { preferences: ReturnType<typeo
   </>
 }
 ```
+
+</When>
+</ContextContent>
 
 ## 通过宿主提交反馈 [#send-feedback-through-the-host]
 

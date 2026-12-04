@@ -14,6 +14,8 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
+  dimensions: [runtime],
+  preferences: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -21,6 +23,29 @@ export default defineContext({
 将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。Markdown 投影应保留两个选项各自的标签和说明。
 
 要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](persistence.md)。
+
+## 用阅读偏好选择内容
+
+声明维度及可选值。通用说明放在变体组外，随选择切换的正文、源码或资源放进局部变体组。
+
+```mdx
+<ContextContent>
+<When runtime="node">
+
+用 Node.js 打开本地发布物文件。
+
+</When>
+<When runtime="bun">
+
+用 Bun 打开本地发布物文件。
+
+</When>
+</ContextContent>
+```
+
+同一属性中的值用空格分开，任一值匹配即可。不同维度的条件需要全部匹配。无属性的 `<When>` 为当前组提供显式后备内容。既无匹配分支也无后备时，该组不输出内容。多个选项共用的标题放在组外，以保留稳定锚点。
+
+所选内容参与 HTML、Markdown、目录和检索。整篇指南只适用于某个选项时，在 frontmatter 写入 `availability: { runtime: bun }`，并沿用文档的逻辑 ID 与路由。已注册的示例也可以在 `when` 条件里使用同一维度，使执行模块和展示的源码一起解析。
 
 ## 隔离预览
 

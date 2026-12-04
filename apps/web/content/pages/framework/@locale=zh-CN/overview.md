@@ -6,11 +6,23 @@ description: "应用已管理路由、布局、会话和数据加载时，用 Fr
 
 如果应用已经拥有文档所在页面，就可以使用 Docs Framework。例如，客户门户可以在自己的布局里呈现帮助文章，沿用当前会话，并对同一份发布物使用 SDK 的导航、目录和搜索契约。
 
-| 宿主               | 渲染边界                                         | 从这里开始                                                                              |
-| ------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Solid 2            | 服务端标记和原生 Solid 控件                      | [将文档嵌入应用](/zh-CN/framework/rendering/)                                           |
-| React              | 服务端文档组件和独立的交互客户端入口             | [选择 Web 宿主](/zh-CN/framework/hosts/)                                                |
-| Next.js App Router | React 组件，由 Next 宿主构建发布物、路由和元数据 | [可运行的 App Router 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/next) |
+<ContextContent>
+<When framework="solid">
+
+用原生 Solid 控件渲染服务端标记。查看[嵌入文档](/zh-CN/framework/rendering/)。
+
+</When>
+<When framework="react">
+
+用 React 服务端入口渲染文档，用独立的客户端入口提供交互。查看[宿主安装与接入](/zh-CN/framework/hosts/)。
+
+</When>
+<When framework="next">
+
+在 App Router 中加载发布物，为文档生成路由和元数据。查看[宿主安装与接入](/zh-CN/framework/hosts/)。
+
+</When>
+</ContextContent>
 
 文档继续通过发布物交付。由应用根据发布物解析路由和版本，渲染内容，再激活所需的导航和阅读控件。私有发布物的加载和会话判断留在服务端。
 

@@ -1,18 +1,21 @@
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
-import { canonicalContextUrl, managerChange, withPageContext } from "./package-manager.ts"
+import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
+const loadTransition = () => import("./route-transition.ts")
 const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
-  Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
+  Array.from(page.querySelectorAll("[data-docs-switcher]")).some(
+    (node) => !node.closest("main, [data-docs-nav]"),
+  )
 const metadata =
   'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
-const stylesheets = "link[data-docs-style], link[data-docs-native-style]"
+const stylesheets =
+  "link[data-docs-style], link[data-docs-native-style], link[data-docs-example-style]"
 const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
 const nativeHeadStylesheets = "link[data-docs-native-head-style]"
 const buildMeta = 'meta[name="docs-build"]'
-const accordionHosts = "[data-docs-accordions]"
 const clientScript = (page: Document) =>
   page.querySelector("script[data-docs-client]")?.getAttribute("src")
 const styleHrefs = (page: Document, selector = stylesheets) =>
@@ -27,163 +30,16 @@ const identity = (page: Document) =>
   ])
 
 /** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
-type ChangeMode = "push" | "traversal" | "refresh"
-
-/** What a refresh keeps from the page it replaces. */
-type PageState = {
-  scroll: [number, number]
-  focus?: { id: string; tag: string; text: string | null; index: number }
-  accordions: string[][]
-  details?: boolean[]
-}
+type ChangeMode = "push" | "traversal" | "refresh" | "context"
 
 /** A `docs dev` build changed the displayed page: the handler reports the update's outcome through `done`. */
 type DevUpdate = CustomEvent<{ revision: string; done(result: Promise<string | undefined>): void }>
-
-const plainDetails = (scope: ParentNode) =>
-  Array.from(scope.querySelectorAll("details")).filter(
-    (details) => !details.closest(accordionHosts),
-  )
-
-function captureState(layout: HTMLElement): PageState {
-  const main = layout.querySelector("main")
-  const active = document.activeElement
-  let focus: PageState["focus"]
-  if (active && active !== document.body && main?.contains(active)) {
-    const tag = active.localName
-    const text = active.textContent
-    focus = {
-      id: active.id,
-      tag,
-      text,
-      index: Array.from(main.querySelectorAll(tag))
-        .filter((node) => node.textContent === text)
-        .indexOf(active),
-    }
-  }
-  const accordions = Array.from(layout.querySelectorAll<HTMLElement>(accordionHosts), (host) => {
-    const details = host.querySelectorAll<HTMLDetailsElement>(":scope > details")
-    // An accordion that is not enhanced yet still holds its server markup.
-    if (details.length)
-      return Array.from(details).flatMap((detail, index) => (detail.open ? [String(index)] : []))
-    return Array.from(host.querySelectorAll<HTMLElement>("[data-docs-accordion-value]"))
-      .filter(
-        (item) =>
-          item.parentElement?.closest(accordionHosts) === host &&
-          item.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true",
-      )
-      .map((item) => item.dataset.docsAccordionValue!)
-  })
-  return {
-    scroll: [scrollX, scrollY],
-    focus,
-    accordions,
-    details: main ? plainDetails(main).map((details) => details.open) : undefined,
-  }
-}
-
-/** Open the incoming page's disclosures as the reader left them, before its enhancers read them. */
-function applyDisclosures(incoming: HTMLElement, state: PageState) {
-  Array.from(incoming.querySelectorAll<HTMLElement>(accordionHosts)).forEach((host, index) => {
-    const open = state.accordions[index]
-    if (!open) return
-    host.querySelectorAll<HTMLDetailsElement>(":scope > details").forEach((details, value) => {
-      details.open = open.includes(String(value))
-    })
-  })
-  const main = incoming.querySelector(":scope > main")
-  const details = main ? plainDetails(main) : []
-  if (state.details?.length === details.length)
-    details.forEach((node, index) => {
-      node.open = state.details![index]!
-    })
-}
-
-function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
-  if (!focus) return
-  const main = layout.querySelector("main")
-  const target =
-    (focus.id && document.getElementById(focus.id)) ||
-    (main &&
-      Array.from(main.querySelectorAll(focus.tag)).filter(
-        (node) => node.textContent === focus.text,
-      )[focus.index])
-  // Leave focus the reader moved during the update.
-  const active = document.activeElement
-  if (active && active !== document.body && active.isConnected) return
-  if (target instanceof HTMLElement || target instanceof SVGElement)
-    target.focus({ preventScroll: true })
-}
-
-async function prepareStylesheets(next: Document, url: URL, signal: AbortSignal) {
-  const current = Array.from(document.head.querySelectorAll<HTMLLinkElement>(stylesheets))
-  const existing = new Map(current.map((link, index) => [link.href, { link, index }]))
-  const staged: { link: HTMLLinkElement; media: string; before: Node | null }[] = []
-  const incoming = new Set<HTMLLinkElement>()
-  let before = current.at(-1)?.nextSibling ?? document.head.querySelector(nativeHeadStylesheets)
-  let previousIndex = current.length
-  const styles = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets))
-  for (const node of styles.reverse()) {
-    const source = node.getAttribute("href")!
-    const href = new URL(source, url).href
-    const retained = existing.get(href)
-    if (retained) {
-      if (retained.index >= previousIndex) return
-      previousIndex = retained.index
-      before = retained.link
-      incoming.add(retained.link)
-      continue
-    }
-    const link = document.importNode(node, true)
-    staged.push({ link, media: link.media, before })
-    if (new URL(source, document.baseURI).href !== href) link.href = href
-    link.media = "not all"
-    before = link
-  }
-  const wait = new AbortController()
-  const lifetime = AbortSignal.any([signal, wait.signal, AbortSignal.timeout(10_000)])
-  try {
-    await Promise.all(
-      staged.map(
-        ({ link, before }) =>
-          new Promise<void>((resolve, reject) => {
-            if (lifetime.aborted) return reject(lifetime.reason)
-            lifetime.addEventListener("abort", () => reject(lifetime.reason), {
-              once: true,
-              signal: wait.signal,
-            })
-            link.addEventListener("load", () => resolve(), { once: true, signal: lifetime })
-            link.addEventListener("error", () => reject(new Error(`Could not load ${link.href}`)), {
-              once: true,
-              signal: lifetime,
-            })
-            document.head.insertBefore(link, before)
-          }),
-      ),
-    )
-    signal.throwIfAborted()
-  } catch (error) {
-    for (const { link } of staged) link.remove()
-    throw error
-  } finally {
-    wait.abort()
-  }
-  return () => {
-    if (signal.aborted) {
-      for (const { link } of staged) link.remove()
-      signal.throwIfAborted()
-    }
-    // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
-    for (const { link, media } of staged) link.media = media
-    for (const link of current) if (!incoming.has(link)) link.remove()
-  }
-}
 
 export function mountRoutes(options: {
   beforeChange: (refresh: boolean) => void
   /** May return a promise of the page's enhancement, which a refresh awaits before restoring focus and scroll. */
   afterChange: (searchChanged: boolean, refresh: boolean) => void | Promise<void>
-}): (href: string, context?: Record<string, string>) => void {
+}) {
   const current = canonicalContextUrl(new URL(location.href), document)
   if (current.href !== location.href) history.replaceState(history.state, "", current.href)
   document.addEventListener(
@@ -215,7 +71,11 @@ export function mountRoutes(options: {
   )
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
-    return (href, context) => location.assign(withPageContext(href, context))
+    return {
+      navigate: (href: string, context?: Record<string, string>) =>
+        location.assign(withPageContext(href, context)),
+      syncContext: async () => false,
+    }
 
   let build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
@@ -257,19 +117,31 @@ export function mountRoutes(options: {
    * Show `url`. A refresh resolves to the build revision it displayed, or rejects when the page cannot be replaced in
    * place, so its caller can reload; the other modes fall back to loading the page themselves.
    */
-  async function change(url: URL, mode: ChangeMode = "push"): Promise<string | undefined> {
+  async function change(
+    url: URL,
+    mode: ChangeMode,
+    commitChoice?: () => void,
+  ): Promise<string | undefined> {
     const refresh = mode === "refresh"
+    const contextChange = mode === "context"
+    const preserve = refresh || contextChange
     if (mode === "push") remember()
     request?.abort()
     const controller = new AbortController()
     request = controller
     const fallback = () => {
-      if (refresh) throw new Error("The updated page cannot replace the displayed one in place.")
+      if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
     }
     try {
-      const response = await fetch(url.href, {
+      const file = scoped?.contextPage(url)
+      const address = file
+        ? new URL((document.documentElement.dataset.docsRoot ?? "/") + file, url.origin).href
+        : url.href
+      const transition = preserve ? loadTransition() : undefined
+      void transition?.catch(() => {})
+      const response = await fetch(address, {
         signal: controller.signal,
         headers: { Accept: "text/html" },
         ...(refresh && { cache: "no-store" as const }),
@@ -313,9 +185,19 @@ export function mountRoutes(options: {
         fallback()
         return
       }
-      const state = refresh ? captureState(layout!) : undefined
+      const retained = transition && (await transition)
+      if (controller.signal.aborted) return
+      const state = retained?.captureState(layout!)
       if (styleHrefs(next) !== styleHrefs(document)) {
-        const commitStyles = await prepareStylesheets(next, url, controller.signal)
+        const { prepareStylesheets } = retained ?? (await loadTransition())
+        if (controller.signal.aborted) return
+        const commitStyles = await prepareStylesheets(
+          next,
+          url,
+          controller.signal,
+          stylesheets,
+          nativeHeadStylesheets,
+        )
         if (!commitStyles) {
           fallback()
           return
@@ -325,9 +207,9 @@ export function mountRoutes(options: {
 
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
-      options.beforeChange(refresh)
+      options.beforeChange(preserve)
       if (mode === "push") history.pushState({ [stateKey]: ++nextId }, "", url.href)
-      else if (refresh && url.href !== location.href)
+      else if ((refresh || commitChoice) && url.href !== location.href)
         history.replaceState(history.state, "", url.href)
       entry = markEntry()
       displayed = url
@@ -349,7 +231,7 @@ export function mountRoutes(options: {
           if (value === null) search.removeAttribute(name)
           else search.setAttribute(name, value)
         }
-      if (state) applyDisclosures(incoming, state)
+      if (state) retained!.applyOpenPanels(incoming, state)
       for (const node of layout!.querySelectorAll(pageRegion)) node.remove()
       layout!.append(...Array.from(incoming.querySelectorAll(pageRegion)))
       const layoutName = incoming.getAttribute("data-layout")
@@ -359,18 +241,19 @@ export function mountRoutes(options: {
       document.head.append(...next.head.querySelectorAll(metadata))
       const main = layout!.querySelector("main")!
       main.tabIndex = -1
+      commitChoice?.()
       if (state) {
         const revision = next.querySelector<HTMLMetaElement>(buildMeta)?.content
         const meta = document.head.querySelector<HTMLMetaElement>(buildMeta)
         if (meta && revision !== undefined) meta.content = revision
-        build = identity(document)
+        build = identity(next)
         const restoreScroll = () =>
           scrollTo({ left: state.scroll[0], top: state.scroll[1], behavior: "instant" })
         restoreScroll()
-        await options.afterChange(searchChanged, true)
+        await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
         // Enhancers replace server markup, so focus and scroll return once they finish.
-        restoreFocus(layout!, state.focus)
+        retained!.restoreFocus(layout!, state.focus)
         restoreScroll()
         return revision
       }
@@ -388,8 +271,8 @@ export function mountRoutes(options: {
   }
 
   let running: Promise<unknown> | undefined
-  function run(url: URL, mode: ChangeMode) {
-    const task = change(url, mode)
+  function run(url: URL, mode: ChangeMode, commitChoice?: () => void) {
+    const task = change(url, mode, commitChoice)
     running = task
     void task
       .catch(() => {})
@@ -465,5 +348,35 @@ export function mountRoutes(options: {
     displayed = url
     entry = markEntry()
   })
-  return navigate
+  let pendingContext: string | undefined
+  async function syncContext() {
+    const url = new URL(location.href)
+    const file = scoped?.contextPage(url)
+    const rendered = document.querySelector<HTMLElement>("main")?.dataset.docsContextPage
+    if (file === rendered && pendingContext === undefined) return false
+    const selection = file ?? ""
+    if (pendingContext === selection) return false
+    pendingContext = selection
+    try {
+      await run(url, "context")
+      return document.querySelector<HTMLElement>("main")?.dataset.docsContextPage === file
+    } finally {
+      if (pendingContext === selection) pendingContext = undefined
+    }
+  }
+  scoped?.setChoiceTransition((name, url, commit) => {
+    const main = layout.querySelector("main")
+    if (name !== "framework" || !main || scoped?.contextPage(url) === main.dataset.docsContextPage)
+      return false
+    void run(url, "context", commit).catch((error) =>
+      console.error("Could not load the selected reading context.", error),
+    )
+    return true
+  })
+  window.addEventListener(managerChange, () => {
+    void syncContext().catch((error) =>
+      console.error("Could not load the selected reading context.", error),
+    )
+  })
+  return { navigate, syncContext }
 }

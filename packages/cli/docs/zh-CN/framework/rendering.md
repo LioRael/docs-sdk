@@ -1,8 +1,6 @@
-# 将文档嵌入 Solid 应用
+# 将文档嵌入应用
 
-如果使用 React 或 Next.js，请先[选择 Web 宿主](hosts.md)。
-
-当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。这里以 `@docs-sdk-dev/solid` 为例。早期版本的运行时入口见[软件包兼容性](../reference/compatibility.md)。先构建文档，再将清单和一个读取发布文本的函数传给 Solid 运行时，或传入固定版本的 Reader 适配器。源内容发现和编译应在浏览器包之外完成。
+当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。先编译发布物，再把清单和文本读取函数交给文档运行时。源内容发现和编译应在浏览器包之外完成。
 
 ```ts
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -25,6 +23,8 @@ export function embeddedHelp(manifest: Manifest,
 在 Solid 应用的服务端渲染帮助文章时，由应用的请求处理器把 URL 映射到文档标识。发布物没有匹配文章时返回 404，否则将指南嵌入宿主布局并返回 HTML。文档变更时重新构建发布物。用 `curl` 请求文章路由，在响应正文中查找指南中的一句话。
 
 [嵌入式 Solid 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid)的服务端入口在 `src/server.tsx`。`renderHelp` 将发布清单、文本读取函数和请求的文档标识交给 Solid 的 `renderToStream`。
+
+用 `curl` 请求文章路由，在响应正文中查找指南中的一句话。
 
 ## 绑定指南中的阅读选择
 

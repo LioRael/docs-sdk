@@ -274,6 +274,8 @@ A versioned example remains ordinary template content with a portable first pain
 
 ### ExampleProjectionInput
 
+### ExampleSetup
+
 ### ExampleVariant
 
 ### ExampleVariantDefinition
@@ -747,6 +749,10 @@ Check declarations once, when the project loads: names, props and modules.
 Shared Svelte-readable and React external-store binding. The originating controller enforces all writes.
 
 ### contextKey
+
+### contextualMarkdown
+
+Compile finite authoring conditions through the regular Markdown and MDX pipeline.
 
 ### contractDiagnostic
 

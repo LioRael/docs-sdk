@@ -96,6 +96,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -123,6 +124,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -135,9 +164,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -163,6 +190,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -190,6 +218,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -202,9 +258,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -230,6 +284,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -257,6 +312,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -269,9 +352,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -297,6 +378,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -324,6 +406,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -336,9 +446,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -367,6 +475,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -394,6 +503,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -406,9 +543,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -507,6 +642,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -534,6 +670,34 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -546,9 +710,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -699,6 +861,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -726,6 +889,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -738,9 +929,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -766,6 +955,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -793,6 +983,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -805,9 +1023,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -833,6 +1049,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -860,6 +1077,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -872,9 +1117,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -900,6 +1143,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -927,6 +1171,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -939,9 +1211,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -970,6 +1240,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -997,6 +1268,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1009,9 +1308,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -1110,6 +1407,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 route: string;
                 title: string;
+                availability?: import("./semantic.js").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1137,6 +1435,34 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1149,9 +1475,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges
-                    /** Resolve documentation relative to an importing module, including nested installs. */
-                    ?: readonly (readonly [
+                    headingRanges?: readonly (readonly [
                         number,
                         number
                     ])[];

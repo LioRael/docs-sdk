@@ -6,11 +6,6 @@ The outline link points to the Publication manifest heading.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/outline`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Outline } from "@docs-sdk-dev/solid/outline"
 
@@ -32,8 +27,10 @@ export function Contents() {
 
 ## 渲染与投影
 
-静态目录链接在水合前可用。在浏览器挂载[目录行为](../../behaviors/navigation.md#createoutlinebehavior)，可跟踪位置并揭示目标。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+静态目录链接在水合前可用。在浏览器挂载[目录行为](../../behaviors/navigation.md#createoutlinebehavior)，可跟踪位置并揭示目标。
 
 ## API 参考
 
-[Solid 目录 API 声明](../../../reference/api/solid-outline.md)。[React 目录 API 声明](../../../reference/api/react-outline.md)。
+[`@docs-sdk-dev/solid/outline`](../../../reference/api/solid-outline.md)
+
+。。

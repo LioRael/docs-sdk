@@ -123,7 +123,7 @@ export declare function createDocsRuntime<T extends ReaderRuntimeOptions<unknown
 ### createDocumentPresenter
 
 ```typescript
-export declare function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]): (document: Parameters<typeof documentParts>[0]) => {
+export declare function createDocumentPresenter(documents: readonly NavigableDocument[], options?: NavigationOptions, outline?: Manifest["outlineView"]): (document: Parameters<typeof documentParts>[0], requested?: Context) => {
     navigation: import("@docs-sdk-dev/core").Navigation;
     outline: import("@docs-sdk-dev/core").OutlineItem[];
 };
@@ -132,7 +132,7 @@ export declare function createDocumentPresenter(documents: readonly NavigableDoc
 ### createPublishedDocumentPresenter
 
 ```typescript
-export declare function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions): (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
+export declare function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions): (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0], requested?: Context) => {
     locale: string;
     navigation: import("@docs-sdk-dev/core").Navigation;
     outline: import("@docs-sdk-dev/core").OutlineItem[];

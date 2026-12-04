@@ -11,10 +11,8 @@ description: "Render a breadcrumb and adjacent pages from one navigation placeme
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/navigation`     |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
@@ -28,6 +26,27 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/react/navigation"
+import type { PublishedNavigation } from "@docs-sdk-dev/reader"
+
+export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: string }) {
+  const state = createNavigationBehavior(props.view, props.documentKey)
+  return <>
+    <Breadcrumb label="Breadcrumb" state={state} />
+    <Pagination label="Adjacent pages" state={state} />
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 ## Anatomy
 
@@ -43,4 +62,15 @@ The breadcrumb and pagination render native anchors. React and Next.js can provi
 
 ## API reference
 
-[React navigation declarations](/reference/api/react-navigation/).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/navigation`](/reference/api/solid-navigation/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/navigation`](/reference/api/react-navigation/)
+
+</When>
+</ContextContent>

@@ -55,7 +55,27 @@ import {
   validateMetadataInput,
 } from "./metadata-authoring.js"
 
+function availabilityRequirements(input: unknown, source: string): Context {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    !Object.keys(input).length ||
+    Object.entries(input).some(([key, value]) => !key || typeof value !== "string" || !value)
+  )
+    throw new DocsError(
+      "DOCS_PAGE_AVAILABILITY_INVALID",
+      "Map Dimension names to required values.",
+      {
+        source,
+        field: "availability",
+      },
+    )
+  return input as Context
+}
+
 export interface PageInput {
+  availability?: Record<string, string>
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -1325,6 +1345,7 @@ export function createCompiler(
       entities?: Document["entities"]
       derivedFrom?: Document["derivedFrom"]
       provenance?: readonly Provenance[]
+      availability?: Context
     },
     fallback: string,
   ) {
@@ -1384,6 +1405,9 @@ export function createCompiler(
       ...(entry.inheritedAccess?.length && { access: entry.inheritedAccess }),
       ...(entry.defaultOrigins?.length && { defaultOrigins: entry.defaultOrigins }),
       ...(contextScope && { contextScope }),
+      ...(entry.availability !== undefined && {
+        availability: availabilityRequirements(entry.availability, source),
+      }),
       ...(entry.outline !== undefined && { outline: entry.outline }),
       ...(entry.navigationHidden && { navigationHidden: true }),
       ...(entry.meta && splitDocumentMetadata(entry.meta, source)),

@@ -6,11 +6,6 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/document`       |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -24,7 +19,7 @@ export function EmbeddedGuide() {
 }
 ```
 
-Wrap the Solid composition in a `DocsProvider` initialized from the publication manifest and its text reader.
+Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
 
 ## Anatomy
 
@@ -40,4 +35,4 @@ React and Next.js can compose the static shell in a Server Component and render 
 
 ## API reference
 
-[Solid Document declarations](../../../reference/api/solid-document.md). [React server Document declarations](../../../reference/api/react-document.md). [React browser Document declarations](../../../reference/api/react-document-client.md).
+[`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)

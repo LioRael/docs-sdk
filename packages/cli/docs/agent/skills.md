@@ -21,6 +21,8 @@ cp -R node_modules/@docs-sdk-dev/cli/skills/docs-sdk .agents/skills/
 
 Reload the client and ask it to identify the loaded Skill and installed CLI version. After an SDK upgrade, point it at the new package or refresh the copied directory. Preserve existing project instructions when adding a Skill pointer to `AGENTS.md`.
 
+For a Framework integration, select your framework in the [Framework agent quick start](../framework/agent-quick-start.md) before copying its task. The Skill still comes from the same installed CLI and points to the relevant adapter contract.
+
 ## Before a project exists
 
 For a new project, read the Skill from the npm package before scaffolding. Run these commands in an empty temporary directory:

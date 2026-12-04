@@ -1,6 +1,6 @@
 # 目录、阅读控件和反馈
 
-Solid 和 React 公开相同的目录数据和交互契约。在 Next.js 中直接导入 React 部件。目录使用普通链接，再通过客户端绑定高亮当前阅读位置，并跟踪嵌套滚动容器。
+用普通链接展示目录，再通过客户端绑定高亮当前位置并跟踪嵌套滚动容器。
 
 ## 选择目录视图
 
@@ -36,18 +36,19 @@ export default defineOutline({
 
 在绑定 Reader 的 `Document.Root` 内，用 `<Document.Outline />` 渲染当前页面的目录。传入 `view="full"` 或其他视图名称，可以用同一组锚点渲染第二个目录。绑定目录按选定视图渲染分组和嵌套列表。需要改动标记或自定义当前位置指示时，可组合基础部件。
 
-```tsx react
-import { Outline } from "@docs-sdk-dev/react/outline"
+```tsx
+import { For } from "solid-js"
+import { Outline } from "@docs-sdk-dev/solid/outline"
 
 export function DocumentOutline({ entries }: { entries: readonly { anchor: string; text: string; level: number }[] }) {
   return (
     <Outline.Root aria-label="On this page">
       <Outline.List>
-        {entries.map(entry => (
-          <Outline.Item key={entry.anchor}>
+        <For each={entries}>{entry => (
+          <Outline.Item>
             <Outline.Label entry={entry} />
           </Outline.Item>
-        ))}
+        )}</For>
       </Outline.List>
     </Outline.Root>
   )
@@ -62,10 +63,8 @@ export function DocumentOutline({ entries }: { entries: readonly { anchor: strin
 
 `Reading.Progress` 测量最近的文档正文及其滚动面板。传入数值 `value` 可受控显示进度，传入 `null` 则显示不确定进度。`Reading.Mode` 使用 `mode` 阅读偏好，`Reading.Preference` 可接受另一项偏好的名称。宿主通过 `createReadingPreferences` 提供选项、当前值、允许的操作以及持久化方式。
 
-```tsx react
-"use client"
-
-import { createReadingPreferences, Reading } from "@docs-sdk-dev/react/reading"
+```tsx
+import { createReadingPreferences, Reading } from "@docs-sdk-dev/solid/reading"
 
 export function ReadingControls({ preferences }: { preferences: ReturnType<typeof createReadingPreferences> }) {
   return <>

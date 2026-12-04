@@ -10,10 +10,8 @@ description: "在宿主布局里渲染编译后的内容或限定范围的章节
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
@@ -26,7 +24,26 @@ export function GuideBody() {
 }
 ```
 
-通过 `DocsProvider` 提供发布物。定制原生页面时，在已注册的原生视图中调用 `Content`，让其作用域可以投影文档正文。
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Document } from "@docs-sdk-dev/react/document/client"
+
+export function GuideBody() {
+  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }} anchorPrefix="help">
+    <Document.Title level={2} />
+    <Document.Content />
+  </Document.Root>
+}
+```
+
+</When>
+</ContextContent>
+
+在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
 
 ## 部件结构 [#anatomy]
 
@@ -42,4 +59,17 @@ React 服务端渲染器可以接收显式产物和自定义渲染器注册。�
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)。[文档组件](/zh-CN/framework/components/document/document/)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/document`](/zh-CN/reference/api/solid-document/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/document/client`](/zh-CN/reference/api/react-document-client/)
+
+</When>
+</ContextContent>
+
+。[文档组件](/zh-CN/framework/components/document/document/)。

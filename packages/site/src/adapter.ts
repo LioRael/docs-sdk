@@ -62,6 +62,7 @@ export type {
   CodePresentation,
 } from "@docs-sdk-dev/node/internal/web-adapter"
 const virtualExamples = "virtual:docs-examples"
+const virtualExamplePreviews = "virtual:docs-example-previews"
 const virtualTheme = "virtual:docs-theme"
 const virtualNativePages = "virtual:docs-native-pages"
 const virtualNativeRenderer = "virtual:docs-native-renderer"
@@ -284,6 +285,29 @@ export default {${[...new Set(examples)]
   }
 }
 
+type ExamplePreviews = Readonly<Record<string, "solid" | "react">>
+
+function examplePreviewsPlugin(entries: ExamplePreviews): Plugin {
+  const id = "\0" + virtualExamplePreviews
+  return {
+    name: "docs-sdk-example-previews",
+    resolveId: (source) => (source === virtualExamplePreviews ? id : undefined),
+    load(source) {
+      if (source !== id) return
+      const files = Object.entries(entries).sort(([a], [b]) => a.localeCompare(b))
+      if (!files.length) return "export const renderReact = undefined; export default {}"
+      const react = files.some(([, framework]) => framework === "react")
+      return `
+        ${react ? 'import { createElement } from "react"; import { renderToString } from "react-dom/server";' : ""}
+        export const renderReact = ${react ? "(Component, props) => renderToString(createElement(Component, props))" : "undefined"};
+        export default Object.fromEntries((await Promise.allSettled([
+          ${files.map(([file]) => `import(${JSON.stringify("/" + file)}).then(module => [${JSON.stringify(file)}, module])`).join(",\n")}
+        ])).flatMap(result => result.status === "fulfilled" ? [result.value] : []))
+      `
+    },
+  }
+}
+
 const virtualComponents = "virtual:docs-components"
 /** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
 type IslandFramework = "react" | "vue" | "svelte"
@@ -435,7 +459,17 @@ function reactIslandsPlugin(components: WebComponentModules): Plugin {
     name: "docs-sdk-react-islands",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      const entry = importer === "\0" + virtualComponents && entries.has(source)
+      const fromRegistry =
+        (importer === "\0" + virtualComponents || importer === "\0" + virtualExamplePreviews) &&
+        entries.has(source)
+      const file =
+        importer && source.startsWith(".") && !importer.startsWith("\0")
+          ? "/" +
+            relative(this.environment.getTopLevelConfig().root, resolve(dirname(importer), source))
+              .split(sep)
+              .join("/")
+          : undefined
+      const entry = fromRegistry || (file !== undefined && entries.has(file))
       if (!entry && !(importer && react.has(importer))) return
       if (!entry && !source.startsWith(".") && !source.startsWith("/")) return
       const found = await this.resolve(source, importer, { ...options, skipSelf: true })
@@ -595,6 +629,7 @@ function capturedModules(
       if (!source || !importer) return
       const entry =
         importer === "\0" + virtualExamples ||
+        importer === "\0" + virtualExamplePreviews ||
         importer === "\0" + virtualTheme ||
         importer === "\0" + virtualComponents ||
         importer === "\0" + virtualNativePages ||
@@ -804,6 +839,7 @@ export async function buildSite(
     dev?: boolean
     protected?: boolean
     exampleSources?: readonly string[]
+    examplePreviews?: ExamplePreviews
     themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
     components?: WebComponentModules
@@ -848,6 +884,7 @@ export async function buildSite(
   const environment = cache && vite.loadEnv(mode, envDir)
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
+  const examplePreviews = options.protected ? {} : (options.examplePreviews ?? {})
   const nativePages = options.nativePages ?? []
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
   const key =
@@ -875,6 +912,7 @@ export async function buildSite(
         environment: Object.entries(environment!).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
         examples: [...new Set(examples)].sort(),
         exampleSources: [...new Set(options.exampleSources ?? [])].sort(),
+        examplePreviews: Object.entries(examplePreviews).sort(([a], [b]) => a.localeCompare(b)),
         components: Object.entries(options.components ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
         nativePages,
         persistenceModules: options.persistenceModules,
@@ -976,8 +1014,10 @@ export async function buildSite(
       },
       plugins: [
         trackCss && cssDependencies(modules),
+        reactIslandsPlugin(options.components ?? {}),
         inputPlugin,
         nativePagePlugin(nativePages, "server"),
+        examplePreviewsPlugin(examplePreviews),
         solid({ ...solidOptions, ssr: hydrateNative }),
         themePlugin(
           options.theme,
@@ -1157,9 +1197,8 @@ export async function buildSite(
   }
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
-  if (design.cssMode === "extend") {
+  if (design.cssMode === "extend")
     await stylesheet(compileGeneratedStyle(await themeStyles(design, output, digest)))
-  }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, cssMode } = design
   const theme: SiteRenderTheme = {
@@ -1195,6 +1234,7 @@ export async function buildSite(
   const stylePlan = rendererStylePlan(
     serverManifest,
     nativePages.map(([file]) => file),
+    Object.keys(examplePreviews),
   )
   const featureStyles: NonNullable<
     import("@docs-sdk-dev/node/internal/web-adapter").SiteAssets["featureStyles"]
@@ -1283,7 +1323,11 @@ export async function buildSite(
   )
   const identity = digest(
     JSON.stringify([
-      digest(await readFile(join(server, "render.mjs"))),
+      await Promise.all(
+        [...new Set(Object.values(serverManifest).map(({ file }) => file))]
+          .sort()
+          .map(async (file) => [file, digest(await readFile(join(server, file)))]),
+      ),
       clientEntry.file,
       assetDigests,
       [...styles],
@@ -1396,6 +1440,7 @@ export async function searchFiles(
         route: record.route,
         snippet: record.snippet,
         context: record.context,
+        ...(record.projection && { projection: record.projection }),
         ...(record.subheadings ? { subheadings: record.subheadings } : {}),
         ...(record.tags?.length ? { tags: record.tags } : {}),
         ...(record.products?.length ? { products: record.products } : {}),

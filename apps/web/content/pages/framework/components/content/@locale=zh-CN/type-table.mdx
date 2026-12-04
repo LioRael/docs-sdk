@@ -10,10 +10,18 @@ description: "用易查阅的表格说明 API 字段的类型和描述。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
+
+导入 `@docs-sdk-dev/solid/content`.
+
+</When>
+<When framework="react next">
+
+导入 `@docs-sdk-dev/react/content`.
+
+</When>
+</ContextContent>
 
 ```mdx
 <TypeTable type={{
@@ -36,4 +44,17 @@ React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 M
 
 ## API 参考 [#api-reference]
 
-[MDX 语法](/zh-CN/reference/syntax/)。[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+[MDX 语法](/zh-CN/reference/syntax/)。

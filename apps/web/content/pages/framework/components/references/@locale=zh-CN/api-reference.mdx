@@ -10,10 +10,8 @@ description: "组合端点摘要、参数语义和可选的请求表单。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ApiReference } from "@docs-sdk-dev/solid/content"
@@ -30,6 +28,28 @@ export function ManifestEndpoint() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { ApiReference } from "@docs-sdk-dev/react/content/client"
+
+export function ManifestEndpoint() {
+  return <ApiReference.Endpoint aria-label="Read the manifest">
+    <h3>GET /manifest.json</h3>
+    <ApiReference.Parameter>
+      <ApiReference.Label>Accept</ApiReference.Label>
+      <ApiReference.Control value="application/json" readOnly />
+    </ApiReference.Parameter>
+  </ApiReference.Endpoint>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Endpoint` 是章节，`Parameter` 是 UI SDK Field，`Control` 是其原生控件，`Request` 是表单，`Response` 是输出部件。React 也提供 `Label`。Solid 从 `@ui-sdk/solid/field` 导入 `FieldLabel`。
@@ -40,8 +60,29 @@ export function ManifestEndpoint() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-OpenAPI 提供方负责参考事实和 Markdown 输出，原生部件则用于组合由宿主管理的界面。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+OpenAPI 提供方负责参考事实和 Markdown 输出，原生部件则用于组合由宿主管理的界面。
+
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
 
 ## API 参考 [#api-reference]
 
-[OpenAPI API 声明](/zh-CN/reference/api/openapi/)。[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
+
+[OpenAPI API 声明](/zh-CN/reference/api/openapi/)。

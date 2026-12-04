@@ -42,6 +42,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -69,6 +70,124 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("@docs-sdk-dev/core").Provenance[];
+                    outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
+                    section: string;
+                })[];
+            } | null;
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => {
+                key: string;
+                identity: import("@docs-sdk-dev/core").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
+                description?: string;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -103,6 +222,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability? /** A runtime over the same filtered Reader and resource indexes as the page. */: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -130,6 +250,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -164,6 +312,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -191,6 +340,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -225,6 +402,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -252,6 +430,34 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
+                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextVariants?: {
+                        context: import("@docs-sdk-dev/core").Context;
+                        markdown: string;
+                        sections: {
+                            id: string;
+                            title?: string;
+                            documentOffset?: number;
+                            markdown: string;
+                            provenance: import("@docs-sdk-dev/core").Provenance[];
+                            outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                            headings?: {
+                                id: string;
+                                text: string;
+                                depth: number;
+                            }[];
+                            headingRanges?: readonly (readonly [
+                                number,
+                                number
+                            ])[];
+                            outlineRanges?: Record<string, readonly [
+                                number,
+                                number
+                            ]>;
+                            headingFiles?: Record<number, string>;
+                            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                        }[];
+                    }[];
                     sections: {
                         id: string;
                         title?: string;
@@ -287,6 +493,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -314,6 +521,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -341,14 +576,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string): {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
             } | null | undefined;
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -366,6 +601,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -393,6 +629,34 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
+                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextVariants?: {
+                        context: import("@docs-sdk-dev/core").Context;
+                        markdown: string;
+                        sections: {
+                            id: string;
+                            title?: string;
+                            documentOffset?: number;
+                            markdown: string;
+                            provenance: import("@docs-sdk-dev/core").Provenance[];
+                            outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                            headings?: {
+                                id: string;
+                                text: string;
+                                depth: number;
+                            }[];
+                            headingRanges?: readonly (readonly [
+                                number,
+                                number
+                            ])[];
+                            outlineRanges?: Record<string, readonly [
+                                number,
+                                number
+                            ]>;
+                            headingFiles?: Record<number, string>;
+                            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                        }[];
+                    }[];
                     sections: {
                         id: string;
                         title?: string;
@@ -423,7 +687,7 @@ export declare function createDocs(settings: {
                 to?: undefined;
             };
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;
@@ -454,6 +718,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -481,6 +746,124 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("@docs-sdk-dev/core").Provenance[];
+                    outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
+                    section: string;
+                })[];
+            } | null;
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => {
+                key: string;
+                identity: import("@docs-sdk-dev/core").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
+                navigationHidden?: boolean;
+                outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
+                description?: string;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
+                origin?: {
+                    kind: "generated" | "overlay" | "authored";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "template" | "replacement" | "markdown";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -515,6 +898,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability? /** A runtime over the same filtered Reader and resource indexes as the page. */: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -542,6 +926,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -576,6 +988,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -603,6 +1016,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -637,6 +1078,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -664,6 +1106,34 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
+                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextVariants?: {
+                        context: import("@docs-sdk-dev/core").Context;
+                        markdown: string;
+                        sections: {
+                            id: string;
+                            title?: string;
+                            documentOffset?: number;
+                            markdown: string;
+                            provenance: import("@docs-sdk-dev/core").Provenance[];
+                            outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                            headings?: {
+                                id: string;
+                                text: string;
+                                depth: number;
+                            }[];
+                            headingRanges?: readonly (readonly [
+                                number,
+                                number
+                            ])[];
+                            outlineRanges?: Record<string, readonly [
+                                number,
+                                number
+                            ]>;
+                            headingFiles?: Record<number, string>;
+                            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                        }[];
+                    }[];
                     sections: {
                         id: string;
                         title?: string;
@@ -699,6 +1169,7 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -726,6 +1197,34 @@ export declare function createDocs(settings: {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -753,14 +1252,14 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string): {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
             } | null | undefined;
-            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
+            outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
                 status: "redirect";
                 to: string;
@@ -778,6 +1277,7 @@ export declare function createDocs(settings: {
                     };
                     route: string;
                     title: string;
+                    availability?: import("@docs-sdk-dev/core").Context;
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
@@ -805,6 +1305,34 @@ export declare function createDocs(settings: {
                     };
                     provenance: import("@docs-sdk-dev/core").Provenance[];
                     markdown: string;
+                    contextDefaults?: import("@docs-sdk-dev/core").Context;
+                    contextVariants?: {
+                        context: import("@docs-sdk-dev/core").Context;
+                        markdown: string;
+                        sections: {
+                            id: string;
+                            title?: string;
+                            documentOffset?: number;
+                            markdown: string;
+                            provenance: import("@docs-sdk-dev/core").Provenance[];
+                            outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                            headings?: {
+                                id: string;
+                                text: string;
+                                depth: number;
+                            }[];
+                            headingRanges?: readonly (readonly [
+                                number,
+                                number
+                            ])[];
+                            outlineRanges?: Record<string, readonly [
+                                number,
+                                number
+                            ]>;
+                            headingFiles?: Record<number, string>;
+                            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                        }[];
+                    }[];
                     sections: {
                         id: string;
                         title?: string;
@@ -835,7 +1363,7 @@ export declare function createDocs(settings: {
                 to?: undefined;
             };
             resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
-            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
+            read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
         getMetadata(slug: readonly string[]): Metadata;

@@ -10,10 +10,8 @@ description: "给章节设置稳定的片段链接和适合文档结构的标题
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Heading } from "@docs-sdk-dev/solid/content"
@@ -25,6 +23,23 @@ export function ArtifactsHeading() {
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Heading } from "@docs-sdk-dev/react/content"
+
+export function ArtifactsHeading() {
+  return <>
+    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
+    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -40,4 +55,17 @@ React 和 Next.js 可静态使用 `Heading.Root` 和 `Heading.Anchor`，交互�
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)。[标题行为](/zh-CN/framework/behaviors/navigation/#createheadingbehavior)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+。[标题行为](/zh-CN/framework/behaviors/navigation/#createheadingbehavior)。

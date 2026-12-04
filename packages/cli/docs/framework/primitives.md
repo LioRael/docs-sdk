@@ -13,17 +13,7 @@ Use a primitive when you need another layout around a documented interaction. Th
 
 ## Choose a renderer
 
-* **Solid**
-
-  Install `@docs-sdk-dev/solid`, `solid-js` and `@solidjs/web` from the supported versions for your publication. Import from the domain entry, such as `@docs-sdk-dev/solid/content/choices`. Pass a signal to controlled properties by calling its accessor in JSX, and give browser observers an owner.
-
-* **React**
-
-  Import static content from `@docs-sdk-dev/react/content` and interactive parts from `@docs-sdk-dev/react/content/client` or the domain entry. Use a stable store where a component consumes subscriptions. React uses `className` and `tabIndex` for JSX element props.
-
-* **Next.js**
-
-  Compose server-safe static parts in Server Components. Put dynamic part objects, hooks and host handlers in a module beginning with `"use client"`. Send strings, IDs and other serializable values into that module, then bind the behavior there.
+Install `@docs-sdk-dev/solid`, `solid-js` and `@solidjs/web` from the supported versions for your publication. Import from the domain entry, such as `@docs-sdk-dev/solid/content/choices`. Pass a signal to controlled properties by calling its accessor in JSX, and give browser observers an owner.
 
 ## Customize a part
 

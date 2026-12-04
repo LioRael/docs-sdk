@@ -11,10 +11,8 @@ description: "Open a larger media preview in a labelled dialog with a close acti
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
@@ -31,6 +29,29 @@ export function Zoom() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { MediaZoom } from "@docs-sdk-dev/react/content/client"
+
+export function Zoom() {
+  return <MediaZoom.Root>
+    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+    <MediaZoom.Preview>
+      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+      <img src="/favicon.ico" alt="Docs SDK app icon" />
+      <MediaZoom.Close>Close</MediaZoom.Close>
+    </MediaZoom.Preview>
+  </MediaZoom.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root` is a dialog. `Trigger` opens it, `Preview` renders the dialog content, `Title` names it, and `Close` dismisses it. `createMediaZoomBehavior` creates its dialog controller.
@@ -41,8 +62,27 @@ Keep the title and close control in the preview. Escape dismisses the dialog and
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Keep the original image, caption or transcript available in the document body.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+Keep the original image, caption or transcript available in the document body.
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/interactive`](/reference/api/solid-content-interactive/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

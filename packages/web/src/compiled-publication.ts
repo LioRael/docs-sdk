@@ -36,20 +36,27 @@ export function createCompiledPublication(
   const { manifest, themeLabels, contexts, resources, metadata } = source
   let pages: Map<string, Document> | undefined
   const documents = () => (pages ??= new Map(source.documents.map((page) => [page.key, page])))
-  function readDocument(entry: { key: string }): Document {
+  const markdown = new Map<string, () => string>()
+  const projections = new Map<string, number>()
+  function readDocument(entry: { key: string; markdown?: string }): Document {
     const page = documents().get(entry.key)
     if (!page) throw new Error("Missing compiled document: " + entry.key)
-    return page
+    const position = entry.markdown === undefined ? undefined : projections.get(entry.markdown)
+    return position === undefined ? page : page.contextVariants![position]!.document
   }
-  const markdown = new Map<string, () => string>()
   for (const record of manifest.documents) {
-    markdown.set(record.markdown, () => documentMarkdown(readDocument(record)))
-    for (const section of record.sections)
-      markdown.set(section.markdown, () => {
-        const selected = readDocument(record).sections.find((item) => item.id === section.id)
-        if (!selected) throw new Error("Missing compiled section: " + section.id)
-        return sectionMarkdown(selected)
-      })
+    const alternatives = record.contextVariants ?? []
+    for (const [index, projection] of [record, ...alternatives].entries()) {
+      if (index) projections.set(projection.markdown, index - 1)
+      const selected = { key: record.key, markdown: projection.markdown }
+      markdown.set(projection.markdown, () => documentMarkdown(readDocument(selected)))
+      for (const section of projection.sections)
+        markdown.set(section.markdown, () => {
+          const target = readDocument(selected).sections.find((item) => item.id === section.id)
+          if (!target) throw new Error("Missing compiled section: " + section.id)
+          return sectionMarkdown(target)
+        })
+    }
   }
   async function readText(path: string) {
     const read = markdown.get(path)

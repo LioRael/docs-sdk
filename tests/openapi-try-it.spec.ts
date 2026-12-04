@@ -161,7 +161,8 @@ export default defineConfig({ site: { title: "Shop" },
     await expect(page.locator("h1")).toHaveText("Start")
     expect(scripts.some((url) => url.includes("api-request"))).toBe(false)
 
-    // Soft navigation keeps the window and mounts the panel on the new page.
+    // The search trigger enables after the Site mounts its router.
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeEnabled()
     await page.evaluate(() => {
       ;(window as unknown as { kept: boolean }).kept = true
     })

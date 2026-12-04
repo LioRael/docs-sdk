@@ -53,6 +53,13 @@ const lighthousePackage = JSON.parse(await readFile(join(lighthouseRoot, "packag
 const workerEnv = "DOCS_SDK_LIGHTHOUSE_PAIR"
 const worker = process.env[workerEnv] ? JSON.parse(process.env[workerEnv]) : undefined
 const targets = []
+const deliveryMetrics = [
+  "observedTtfbMs",
+  "documentConnectionMs",
+  "documentRequestToFirstByteMs",
+  "documentReceiveHeadersMs",
+  "blockingStylesheetsReadyMs",
+]
 async function addTarget(output, directory) {
   const localDirectory = directory && (await realpath(directory))
   const localOrigin = "http://127.0.0.1"
@@ -148,6 +155,7 @@ async function summarize({ localDirectory, localHtmlDigest, route, url, save, sa
       if (!cohort.length) continue
       const fields = [
         ...Object.keys(numericAudits),
+        ...deliveryMetrics,
         "observedFcpMs",
         "observedLcpMs",
         "score",
@@ -231,6 +239,42 @@ async function captureDiagnostics({ url, output, save }, mode) {
   }
 }
 
+function timingDelta(start, end) {
+  return Number.isFinite(start) && start >= 0 && Number.isFinite(end) && end >= start
+    ? end - start
+    : undefined
+}
+
+function measureDelivery(lhr, requests, document) {
+  const timing = document?.timing
+  const lcpBreakdown = lhr.audits["lcp-breakdown-insight"]?.details?.items
+  const subparts = lcpBreakdown?.find(({ type }) => type === "table")?.items
+  const observedTtfbMs = subparts?.find(({ subpart }) => subpart === "timeToFirstByte")?.duration
+  const blockingUrls = new Set(
+    lhr.audits["render-blocking-insight"]?.details?.items?.map(({ url }) => url),
+  )
+  const blockingStylesheets = requests.filter(
+    ({ resourceType, url, networkEndTime }) =>
+      resourceType === "Stylesheet" && blockingUrls.has(url) && Number.isFinite(networkEndTime),
+  )
+  return {
+    observedTtfbMs,
+    documentConnectionMs: timingDelta(timing?.connectStart, timing?.connectEnd),
+    documentRequestToFirstByteMs: timingDelta(timing?.sendEnd, timing?.receiveHeadersStart),
+    documentReceiveHeadersMs: timingDelta(timing?.receiveHeadersStart, timing?.receiveHeadersEnd),
+    blockingStylesheetsReadyMs: blockingStylesheets.length
+      ? Math.max(...blockingStylesheets.map(({ networkEndTime }) => networkEndTime))
+      : undefined,
+    documentProtocol: document?.protocol,
+    documentConnectionReused: document?.connectionReused,
+    blockingStylesheets: blockingStylesheets.map(({ url, networkRequestTime, networkEndTime }) => ({
+      url,
+      startMs: networkRequestTime,
+      endMs: networkEndTime,
+    })),
+  }
+}
+
 async function measurePair(target, run, device) {
   const { url, save, output, samples } = target
   const missing = (cache) =>
@@ -299,6 +343,7 @@ async function measurePair(target, run, device) {
         fontTransferBytes: networkBytes("Font"),
         observedFcpMs: reportedMetrics?.observedFirstContentfulPaint,
         observedLcpMs: reportedMetrics?.observedLargestContentfulPaint,
+        ...measureDelivery(lhr, network, document),
       }
       for (const [field, audit] of Object.entries(numericAudits)) {
         sample[field] = lhr.audits[audit]?.numericValue
@@ -375,6 +420,7 @@ async function summarizePairs([baseline, candidate]) {
       const metrics = {}
       const fields = [
         ...Object.keys(numericAudits),
+        ...deliveryMetrics,
         "observedFcpMs",
         "observedLcpMs",
         "score",

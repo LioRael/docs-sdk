@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test"
+import { test, expect, type Locator, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
@@ -28,6 +28,61 @@ async function openSite(page: Page, path: string) {
     }
   })
   await page.goto(origin + path)
+}
+
+async function currentGeometry(link: Locator) {
+  return link.evaluate((node) => {
+    const surface = node.closest(".docs-product-sections, .docs-mobile-sections, ul")
+    const current = node.getAttribute("aria-current")!
+    const rect = (element: Element | Range) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return { x, y, width, height }
+    }
+    function measure() {
+      const text = document.createRange()
+      text.selectNodeContents(node)
+      const style = getComputedStyle(node)
+      return {
+        layout: {
+          item: rect(node),
+          text: rect(text),
+          container: rect(surface!),
+          weight: style.fontWeight,
+        },
+        appearance: [style.color, style.textDecorationLine],
+      }
+    }
+    const selected = measure()
+    node.removeAttribute("aria-current")
+    const normal = measure()
+    node.setAttribute("aria-current", current)
+    return { selected, normal }
+  })
+}
+
+for (const width of [1440, 390]) {
+  for (const surface of ["Header", "Sidebar"]) {
+    test(`${surface} selection preserves navigation geometry at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      await openSite(page, "/framework/components/disclosure/tabs/")
+      await page.evaluate(() => document.fonts.ready)
+      if (width === 390) await page.getByRole("button", { name: "Menu", exact: true }).click()
+      const header =
+        width === 390 ? ".nav-mobile .docs-mobile-sections" : '[data-docs-nav="primary"]'
+      const sidebar =
+        width === 390 ? '[data-docs-nav="mobile-sidebar"]' : '[data-docs-nav="sidebar"]'
+      const link =
+        surface === "Header"
+          ? page.locator(header).getByRole("link", { name: "Components", exact: true })
+          : page.locator(sidebar).getByRole("link", { name: "Tabs", exact: true })
+      await expect(link).toBeVisible()
+      await expect(link).toHaveAttribute("aria-current", surface === "Header" ? "true" : "page")
+      const { selected, normal } = await currentGeometry(link)
+      expect(selected.layout).toEqual(normal.layout)
+      expect(selected.appearance).not.toEqual(normal.appearance)
+    })
+  }
 }
 
 test("the brand menu uses keyboard navigation and follows the current product through history", async ({
@@ -169,23 +224,23 @@ test("search announces the current product and can search across products", asyn
   await expect(outside.first()).toBeVisible()
 })
 
-test("a framework presentation preference keeps the document and reading anchor", async ({
+test("the Site syntax comparison does not change the Framework product preference", async ({
   page,
 }) => {
   await openSite(page, "/reference/syntax/#native-and-hybrid-tsx")
   await page.getByRole("tab", { name: "React", exact: true }).click()
-  await expect(page).toHaveURL(/\/reference\/syntax\/\?ctx\.framework=react#native-and-hybrid-tsx$/)
+  await expect(page).toHaveURL(/\/reference\/syntax\/#native-and-hybrid-tsx$/)
   await expect(page.getByRole("tab", { name: "React", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
   )
   await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
+  await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toHaveText(
+    "SolidJS",
+  )
 
   await page.goto(origin + "/framework/hosts/")
-  await expect(page.getByRole("tab", { name: "React", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
+  await expect(page.getByRole("combobox", { name: "Framework" })).toHaveText("SolidJS")
 })
 
 test("a reading agent can discover the product menu and follow a published product link", async ({
@@ -303,11 +358,15 @@ test("the Chinese Framework workflow keeps host setup, rendering and layout in C
   const main = page.getByRole("main")
   await main.getByRole("link", { name: "选择 Web 宿主", exact: true }).first().click()
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("选择 Web 宿主")
-  await main.getByRole("tab", { name: "Next.js", exact: true }).click()
-  await expect(main.getByRole("tabpanel", { name: "Next.js" })).toContainText(
-    "docs init handbook --framework next",
-  )
-  await main.getByRole("tab", { name: "Solid", exact: true }).click()
+  const framework = page
+    .getByRole("banner")
+    .getByRole("combobox", { name: "Framework", exact: true })
+  await framework.click()
+  await page.getByRole("option", { name: "Next.js", exact: true }).click()
+  await expect(main).toContainText("--framework next")
+  await framework.click()
+  await page.getByRole("option", { name: "SolidJS", exact: true }).click()
+  await expect(main).toContainText("--framework solid")
   await main.getByRole("link", { name: "在服务端渲染指南", exact: true }).click()
   await expect(page).toHaveURL(/\/zh-CN\/framework\/rendering\/.*#render-a-guide-on-the-server$/)
   await expect(main.locator("#render-a-guide-on-the-server")).toHaveText("在服务端渲染指南")
@@ -403,15 +462,25 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
   await expect(github).toHaveAttribute("target", "_blank")
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  for (const control of [language, search, github]) {
+  const framework = header.getByRole("combobox", { name: "Framework", exact: true })
+  for (const control of [language, framework, search, github]) {
     await expect(control).toBeVisible()
     await expect(control).toHaveCSS("height", "32px")
     await expect(control).toHaveCSS("border-top-width", "1px")
   }
 
+  const desktopActions = await Promise.all(
+    [language, framework, search, github].map((control) => control.boundingBox()),
+  )
+  for (const [index, action] of desktopActions.slice(1).entries()) {
+    const previous = desktopActions[index]!
+    expect(action!.x - (previous.x + previous.width)).toBeCloseTo(8)
+  }
+
   await page.setViewportSize({ width: 320, height: 720 })
   await expect(header.getByRole("link", { name: "Docs SDK", exact: true })).toBeVisible()
   await expect(language).toBeHidden()
+  await expect(framework).toBeHidden()
   await expect(header.getByRole("button", { name: "Docs Site 产品导航" })).toBeHidden()
   for (const control of [search, github]) {
     await expect(control).toHaveCSS("height", "32px")

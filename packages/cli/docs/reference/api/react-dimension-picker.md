@@ -67,6 +67,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -94,6 +95,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -133,6 +162,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             availability: {
                 route: string;
                 dimensions: import("@docs-sdk-dev/core").Context;
+                requires?: import("@docs-sdk-dev/core").Context;
             }[];
             document?: {
                 key: string;
@@ -141,6 +171,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 };
                 route: string;
                 title: string;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
@@ -168,6 +199,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 };
                 provenance: import("@docs-sdk-dev/core").Provenance[];
                 markdown: string;
+                contextDefaults?: import("@docs-sdk-dev/core").Context;
+                contextVariants?: {
+                    context: import("@docs-sdk-dev/core").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("@docs-sdk-dev/core").Provenance[];
+                        outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -221,6 +280,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         availability: {
             route: string;
             dimensions: import("@docs-sdk-dev/core").Context;
+            requires?: import("@docs-sdk-dev/core").Context;
         }[];
         document?: {
             key: string;
@@ -229,6 +289,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             };
             route: string;
             title: string;
+            availability?: import("@docs-sdk-dev/core").Context;
             navigationHidden?: boolean;
             outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
             description?: string;
@@ -256,6 +317,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             };
             provenance: import("@docs-sdk-dev/core").Provenance[];
             markdown: string;
+            contextDefaults?: import("@docs-sdk-dev/core").Context;
+            contextVariants?: {
+                context: import("@docs-sdk-dev/core").Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("@docs-sdk-dev/core").Provenance[];
+                    outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -304,6 +393,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        availability?: import("@docs-sdk-dev/core").Context;
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
@@ -331,6 +421,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         provenance: import("@docs-sdk-dev/core").Provenance[];
         markdown: string;
+        contextDefaults?: import("@docs-sdk-dev/core").Context;
+        contextVariants?: {
+            context: import("@docs-sdk-dev/core").Context;
+            markdown: string;
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            }[];
+        }[];
         sections: {
             id: string;
             title?: string;
@@ -364,6 +482,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        availability?: import("@docs-sdk-dev/core").Context;
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
@@ -391,6 +510,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         provenance: import("@docs-sdk-dev/core").Provenance[];
         markdown: string;
+        contextDefaults?: import("@docs-sdk-dev/core").Context;
+        contextVariants?: {
+            context: import("@docs-sdk-dev/core").Context;
+            markdown: string;
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            }[];
+        }[];
         sections: {
             id: string;
             title?: string;
@@ -425,6 +572,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        availability?: import("@docs-sdk-dev/core").Context;
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
@@ -452,6 +600,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         provenance: import("@docs-sdk-dev/core").Provenance[];
         markdown: string;
+        contextDefaults?: import("@docs-sdk-dev/core").Context;
+        contextVariants?: {
+            context: import("@docs-sdk-dev/core").Context;
+            markdown: string;
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            }[];
+        }[];
         sections: {
             id: string;
             title?: string;
@@ -498,6 +674,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        availability?: import("@docs-sdk-dev/core").Context;
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
@@ -525,6 +702,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         provenance: import("@docs-sdk-dev/core").Provenance[];
         markdown: string;
+        contextDefaults?: import("@docs-sdk-dev/core").Context;
+        contextVariants?: {
+            context: import("@docs-sdk-dev/core").Context;
+            markdown: string;
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            }[];
+        }[];
         sections: {
             id: string;
             title?: string;
@@ -559,6 +764,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         route: string;
         title: string;
+        availability?: import("@docs-sdk-dev/core").Context;
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
@@ -586,6 +792,34 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         };
         provenance: import("@docs-sdk-dev/core").Provenance[];
         markdown: string;
+        contextDefaults?: import("@docs-sdk-dev/core").Context;
+        contextVariants?: {
+            context: import("@docs-sdk-dev/core").Context;
+            markdown: string;
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("@docs-sdk-dev/core").Provenance[];
+                outline?: import("@docs-sdk-dev/reader").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
+            }[];
+        }[];
         sections: {
             id: string;
             title?: string;

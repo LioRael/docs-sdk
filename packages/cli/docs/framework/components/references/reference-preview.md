@@ -6,11 +6,6 @@ The excerpt comes from the published Code Block reader artifact.
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
-
 ```tsx
 import { ReferencePreview } from "@docs-sdk-dev/solid/content/interactive"
 import { Reference } from "@docs-sdk-dev/solid/content"
@@ -41,8 +36,8 @@ On open, expose loading, empty and failure text next to the result. Keep preview
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Markdown keeps the link and authored explanation. The browser fetches an excerpt only on request.
+Markdown keeps the link and authored explanation. The browser fetches an excerpt only on request.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content/interactive`](../../../reference/api/solid-content-interactive.md)

@@ -71,6 +71,7 @@ export {
   materializeFumadocsConditions,
   inspectMdx,
   markdownDependencies,
+  contextualMarkdown,
   markdownLinks,
   semanticComponents,
   type ResolveMdxFact,

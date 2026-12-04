@@ -6,11 +6,6 @@ Capture the source inputs first, then publish the documentation artifacts.
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Steps } from "@docs-sdk-dev/solid/content"
 
@@ -32,8 +27,8 @@ Preserve ordered list semantics if you customize the markers. Include a command 
 
 ## Rendering and projection
 
-Use the static entry from either a React component or a Next.js Server Component. Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Author a portable procedure with `<Steps>` and `<Step>`.
+Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Author a portable procedure with `<Steps>` and `<Step>`.
 
 ## API reference
 
-[React content declarations](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

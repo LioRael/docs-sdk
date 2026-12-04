@@ -39,11 +39,12 @@
 
 ## Docs Framework
 
+- [Next.js 原生预览](./framework/hosts/next-native-preview.md)
 - [Docs Framework Agent 快速入门](./framework/agent-quick-start.md)
 - [Docs Framework 概览](./framework/overview.md)
 - [发布 OpenAPI 参考文档](./framework/api-reference-example.md)
 - [将已有内容纳入发布物](./framework/sources.md)
-- [将文档嵌入 Solid 应用](./framework/rendering.md)
+- [将文档嵌入应用](./framework/rendering.md)
 - [应用和请求作用域](./framework/application.md)
 - [文档事件](./framework/events.md)
 - [文档展示形态](./framework/surfaces.md)

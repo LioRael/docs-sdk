@@ -41,6 +41,7 @@ import {
  */
 export interface DiscoveredPage {
   access?: AccessRule
+  availability?: Record<string, string>
   inheritedAccess?: AccessRules
   defaultOrigins?: readonly ScopedDefaultOrigin[]
   contextScope?: import("./model.js").ContentScope
@@ -473,6 +474,9 @@ export function readPage(
     scope: scope as string,
     id,
     ...(dimensionDefinitions && { dimensionDefinitions }),
+    ...(values.availability !== undefined && {
+      availability: values.availability as Record<string, string>,
+    }),
     ...(slug && slug !== id ? { slug } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     ...(access && { access }),

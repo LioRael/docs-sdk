@@ -158,6 +158,17 @@ export function planAccessView(
     relations = [],
     relationTypes,
   } = options
+  function restricted(document: Document) {
+    return (
+      document.access?.length ||
+      document.accessOrigins?.length ||
+      document.entities?.some((entity) => entity.access?.length) ||
+      document.sections.some(
+        (section) =>
+          section.access?.length || section.artifacts.some((artifact) => artifact.access?.length),
+      )
+    )
+  }
   if (
     !options.enabled &&
     !siteRules.length &&
@@ -167,16 +178,19 @@ export function planAccessView(
     !privateFacts.some((entity) => entity.access?.length) &&
     !documents.some(
       (document) =>
-        document.access?.length ||
-        document.accessOrigins?.length ||
-        document.entities?.some((entity) => entity.access?.length) ||
-        document.sections.some(
-          (section) =>
-            section.access?.length || section.artifacts.some((artifact) => artifact.access?.length),
-        ),
+        restricted(document) ||
+        document.contextVariants?.some((variant) => restricted(variant.document)),
     )
   )
     return
+
+  const contextual = documents.find((document) => document.contextVariants?.length)
+  if (contextual)
+    throw new DocsError(
+      "DOCS_CONTEXT_CONTENT_INVALID",
+      "ContextContent requires a public publication.",
+      { source: contextual.provenance[0]?.source ?? contextual.route },
+    )
 
   const nodes: Record<string, Node> = Object.create(null)
   function node(id: string, gates: Gate[], needs: string[] = [], source?: string) {

@@ -2,6 +2,7 @@ import { render } from "@solidjs/web"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { createSignal, onCleanup } from "solid-js"
 import { disclosures } from "./navigation-tree.ts"
+import { revealSidebarCurrent } from "./sidebar-scroll.ts"
 
 // Enhance the innermost folders first so the parent retains their live controls.
 function enhanceDisclosures(root: ParentNode, selector: string, signal?: AbortSignal) {
@@ -88,16 +89,9 @@ export function revealCurrent() {
       folder.open = true
     }
   }
-  const sidebar = document.querySelector<HTMLElement>(".ui-sidebar-rail .sidebar")
-  const current = sidebar?.querySelector(".nav-desktop a[aria-current='page']")
-  if (sidebar && current)
-    requestAnimationFrame(() => {
-      const area = sidebar.getBoundingClientRect()
-      const link = current.getBoundingClientRect()
-      if (link.height && (link.top < area.top || link.bottom > area.bottom)) {
-        sidebar.scrollTop += link.top - area.top - (area.height - link.height) / 2
-      }
-    })
+  requestAnimationFrame(() =>
+    revealSidebarCurrent(document.querySelector(".ui-sidebar-rail .sidebar")),
+  )
 }
 
 export function enhanceFolders() {

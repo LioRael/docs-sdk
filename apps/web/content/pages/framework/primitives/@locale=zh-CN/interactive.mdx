@@ -4,7 +4,18 @@ description: "将无头代码块、选项卡、手风琴、示例和请求表单
 
 # 交互部件
 
-按需从 `@docs-sdk-dev/solid/content` 或 `@docs-sdk-dev/solid/content/interactive` 导入 Solid 部件。React 部件从 `@docs-sdk-dev/react/content/client` 导入，在 Next.js 的客户端组件中组合。
+<ContextContent>
+<When framework="solid">
+
+静态及常用的交互部件从 `@docs-sdk-dev/solid/content` 导入；树、预览与放大部件从 `@docs-sdk-dev/solid/content/interactive` 导入。
+
+</When>
+<When framework="react next">
+
+从 `@docs-sdk-dev/react/content/client` 导入交互部件。
+
+</When>
+</ContextContent>
 
 | 部件                                                                                                               | 提供者与局部契约                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +32,9 @@ description: "将无头代码块、选项卡、手风琴、示例和请求表单
 ## 替换默认代码查看器 [#replace-a-default-source-viewer]
 
 Code Block 根节点可在自定义部件之间共享代码、选中项和可见状态。此示例将行开关放在标题栏之外，并在视口内部提供应用自己的 DOM 样式钩子。`Line` 没有子元素时会自动读取当前源码。
+
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { For } from "solid-js"
@@ -39,6 +53,32 @@ export function Commands() {
   </CodeBlock.Root>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { Button } from "@ui-sdk/react/button"
+import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
+
+export function Commands() {
+  const [code] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run check\nbun run build" })))
+  return <CodeBlock.Root behavior={code}>
+    <Button onClick={() => code.selectLine(2)}>Show build command</Button>
+    <CodeBlock.Viewport><code>
+      {code.lines().map((_, index) => (
+        <CodeBlock.Line key={index} number={index + 1} className="command-line" />
+      ))}
+    </code></CodeBlock.Viewport>
+  </CodeBlock.Root>
+}
+```
+
+</When>
+</ContextContent>
 
 将自定义行设置为块元素，或显式添加换行。可为 `.command-line[data-selected]` 设置样式，需要在代码边缘显示行号时再添加 `LineNumbers`。剪贴板复制的仍是原始源码。
 

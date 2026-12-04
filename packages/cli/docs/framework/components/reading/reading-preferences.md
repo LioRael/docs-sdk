@@ -6,11 +6,6 @@ Quick mode shows a summary. Detailed mode also shows which artifacts are publish
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 
@@ -29,8 +24,8 @@ The native Select reflects permitted choices and the current value. Availability
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The example uses a reading mode; a framework or package-manager preference follows the same behavior contract.
+The example uses a reading mode; a framework or package-manager preference follows the same behavior contract.
 
 ## API reference
 
-[Reading declarations](../../../reference/api/react-reading.md).
+[`@docs-sdk-dev/solid/reading`](../../../reference/api/solid-reading.md)

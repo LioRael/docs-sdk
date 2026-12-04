@@ -10,10 +10,8 @@ description: "切换文档版本，或将选择器绑定到可用的阅读偏好
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                               |
-| -------- | -------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/dimension-picker` |
-| React 19 | `@docs-sdk-dev/react/content/client`   |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
@@ -22,6 +20,22 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/react/dimension-picker"
+
+export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+  return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -33,8 +47,29 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 如果读者在 JavaScript 加载前就需要路由，通过服务端渲染导航或 `DimensionSwitcher` 提供版本链接。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+如果读者在 JavaScript 加载前就需要路由，通过服务端渲染导航或 `DimensionSwitcher` 提供版本链接。
 
 ## API 参考 [#api-reference]
 
-[React 维度 API 声明](/zh-CN/reference/api/react-dimension-picker/)。[维度行为](/zh-CN/framework/behaviors/navigation/#createdimensionbehavior)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/dimension-picker`](/zh-CN/reference/api/solid-dimension-picker/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/dimension-picker`](/zh-CN/reference/api/react-dimension-picker/)
+
+</When>
+</ContextContent>
+
+。[维度行为](/zh-CN/framework/behaviors/navigation/#createdimensionbehavior)。

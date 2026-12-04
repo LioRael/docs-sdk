@@ -6,11 +6,6 @@ Choose Code Block for one file or Tabs for alternative instructions.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Cards } from "@docs-sdk-dev/solid/content"
 
@@ -31,8 +26,8 @@ export function Related() {
 
 ## 渲染与投影
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Cards>` 和 `<Card>` 编写时，Markdown 会保留链接及相关文字。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Cards>` 和 `<Card>` 编写时，Markdown 会保留链接及相关文字。
 
 ## API 参考
 
-[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

@@ -1,3 +1,7 @@
+import { entityKey, indexDirectory, selectDirectory } from "./directory-sections.js"
+export { scopeLabel } from "./directory-sections.js"
+import type { Context } from "./semantic.js"
+
 /** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
 export type LocalizedText = string | Readonly<Record<string, string>>
 
@@ -34,6 +38,7 @@ export interface NavigableDocument {
   route: string
   title: string
   navigationHidden?: boolean
+  availability?: Context
   identity: { scope: string; id: string; dimensions: Record<string, string> }
 }
 
@@ -61,91 +66,24 @@ export interface NavigationNode {
   children: NavigationNode[]
   active: boolean
 }
-export const scopeLabel = (scope: string) => {
-  const text = scope.slice(scope.lastIndexOf("/") + 1).replace(/[-_.]+/g, " ")
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-const entityKey = (document: NavigableDocument) =>
-  `document:${document.identity.scope}/${document.identity.id}`
-
 /** Index directory order and edition variants once, then select the closest routes for a page. */
 export function createDirectoryNavigation<D extends NavigableDocument>(
   documents: readonly D[],
   scopeOf?: (document: D) => string,
 ) {
-  const entities = new Map<string, D[]>()
-  for (const document of documents) {
-    const key = entityKey(document)
-    const editions = entities.get(key)
-    if (editions) editions.push(document)
-    else entities.set(key, [document])
-  }
+  const editions = indexDirectory(documents)
   return {
-    for(current: NavigableDocument, labels?: Record<string, string>) {
-      const currentEntity = entityKey(current)
-      let here = current.identity.scope
-      const shared = (document: NavigableDocument) => {
-        let count = 0
-        for (const key in document.identity.dimensions)
-          if (current.identity.dimensions[key] === document.identity.dimensions[key]) count++
-        return count
-      }
-      const groups = new Map<string, NavigationGroup>()
-      let selected: NavigationGroup | undefined
-      let position = 0
-      for (const [entity, editions] of entities) {
-        const target =
-          editions.length === 1
-            ? editions[0]!
-            : (editions.find((document) => document.key === current.key) ??
-              editions.reduce((best, document) =>
-                shared(document) > shared(best) ? document : best,
-              ))
-        const scope = scopeOf?.(target) ?? target.identity.scope
-        if (target.key === current.key) here = scope
-        if (target.navigationHidden) continue
-        let group = groups.get(scope)
-        if (!group)
-          groups.set(
-            scope,
-            (group = { scope, label: labels?.[scope] ?? scopeLabel(scope), items: [] }),
-          )
-        const isCurrent = entity === currentEntity
-        if (isCurrent) {
-          selected = group
-          position = group.items.length
-        }
-        group.items.push({ entity, title: target.title, route: target.route, current: isCurrent })
-      }
-      // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
-      const nodes = new Map<string, NavigationNode>()
-      const sections: NavigationNode[] = []
-      const node = (scope: string): NavigationNode => {
-        const found = nodes.get(scope)
-        if (found) return found
-        const separator = scope.lastIndexOf("/")
-        const parent = separator < 0 ? undefined : node(scope.slice(0, separator))
-        const created: NavigationNode = {
-          scope,
-          label: labels?.[scope] ?? scopeLabel(scope),
-          items: [],
-          children: [],
-          active: here === scope || here.startsWith(`${scope}/`),
-        }
-        nodes.set(scope, created)
-        ;(parent ? parent.children : sections).push(created)
-        return created
-      }
-      const ordered = [...groups.values()]
-      for (const group of ordered) node(group.scope).items = group.items
-      const index = selected ? ordered.indexOf(selected) : -1
-      const previous =
-        selected && (selected.items[position - 1] ?? ordered[index - 1]?.items.at(-1))
-      const next = selected && (selected.items[position + 1] ?? ordered[index + 1]?.items[0])
+    for(current: NavigableDocument, labels?: Record<string, string>, context?: Context) {
+      const directory = selectDirectory(editions, current, labels, scopeOf, context)
+      const { groups } = directory
+      const index = groups.findIndex((group) => group.items.some((item) => item.current))
+      const group = groups[index]
+      const position = group?.items.findIndex((item) => item.current) ?? -1
+      const previous = group && (group.items[position - 1] ?? groups[index - 1]?.items.at(-1))
+      const next = group && (group.items[position + 1] ?? groups[index + 1]?.items[0])
       return {
-        variants: entities.get(currentEntity) ?? [current],
-        groups: ordered,
-        sections,
+        variants: editions.get(entityKey(current)) ?? [current],
+        ...directory,
         ...(previous && { previous }),
         ...(next && { next }),
       }

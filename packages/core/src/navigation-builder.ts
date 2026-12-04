@@ -376,6 +376,7 @@ export function compileNavigationViews(
                 title: title(node.title ?? node.label),
                 kind: "document",
                 document: page.key,
+                ...(page.availability && { availability: page.availability }),
                 route: node.href,
               },
             ]
@@ -394,6 +395,7 @@ export function compileNavigationViews(
             id,
             kind: target ? "section" : "document",
             document: page.key,
+            ...(page.availability && { availability: page.availability }),
             title: node.title ? title(node.title) : (target && target.title) || page.title,
             route: page.route + (target ? "#" + target.id : ""),
           }

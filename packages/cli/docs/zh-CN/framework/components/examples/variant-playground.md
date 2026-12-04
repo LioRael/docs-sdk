@@ -2,14 +2,11 @@
 
 ## 交互预览
 
-The preview links to the framework host guide. Change its label or choose a runtime variant.
+The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                     |
-| -------- | ---------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/playground` |
-| React 19 | `@docs-sdk-dev/react/content/client`     |
+导入 `@docs-sdk-dev/solid/content/playground`.
 
 ```ts
 import { defineExample, source } from "@docs-sdk-dev/core"
@@ -37,8 +34,10 @@ export const linkExample = defineExample({
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 Next.js 示例变体用 React 客户端模块提供交互，由 Next.js 管理宿主边界。
+Next.js 示例变体用 React 客户端模块提供交互，由 Next.js 管理宿主边界。
 
 ## API 参考
+
+[`@docs-sdk-dev/solid/content/playground`](../../../reference/api/solid-content-playground.md)
 
 [示例行为](../../behaviors/resources.md#createplaygroundstore)。

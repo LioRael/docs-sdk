@@ -264,3 +264,67 @@ test("semantic reference previews resolve the requested edition, read one sectio
     ["anchor", "internal", "external", "external"],
   )
 })
+
+test("semantic reference previews select a preference projection without changing document identity", async () => {
+  const { createReferenceBehavior } = await import("@docs-sdk-dev/web/reference")
+  const requestedPage = {
+    ...page,
+    contextDefaults: { delivery: "static" },
+    contextVariants: [
+      {
+        context: { delivery: "server" },
+        markdown: "intro-server.md",
+        sections: [{ ...page.sections[0]!, title: "Server setup", markdown: "setup-server.md" }],
+      },
+    ],
+  }
+  const nextIdentity = { ...page.identity, id: "server-only" }
+  const next = {
+    ...page,
+    identity: nextIdentity,
+    key: documentKey(nextIdentity),
+    route: "/help/server-only/",
+    availability: { delivery: "server" },
+  }
+  const reads: string[] = []
+  const manifest: Manifest = {
+    schemaVersion: 1,
+    buildRevision: "reference-context",
+    dimensionDeclarations: [
+      {
+        owner: { kind: "project" },
+        source: "test",
+        definitions: {
+          delivery: { kind: "preference", values: ["static", "server"], default: "static" },
+        },
+      },
+    ],
+    documents: [requestedPage, next],
+  }
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest,
+      readText: async (path) => {
+        reads.push(path)
+        return "Read " + path
+      },
+    },
+  })
+  const reference = createReferenceBehavior(runtime)
+  const result = await reference.resolve(
+    { ...page.identity, section: "setup" },
+    { delivery: "server" },
+  )
+  assert.equal(result.status, "exact")
+  if (result.status !== "exact") throw Error("Missing server section")
+  assert.equal(result.value.title, "Server setup")
+  assert.equal(result.value.href, "/help/start/#setup")
+  assert.deepEqual(reads, [])
+  assert.equal(await result.value.preview(), "Read setup-server.md")
+  assert.deepEqual(reads, ["setup-server.md"])
+  assert.equal(
+    (await reference.resolve(nextIdentity, { delivery: "static" })).status,
+    "unsupported-context",
+  )
+  assert.equal((await reference.resolve(nextIdentity, { delivery: "server" })).status, "exact")
+})

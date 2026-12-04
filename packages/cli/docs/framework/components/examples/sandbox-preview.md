@@ -2,11 +2,6 @@
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/sandbox-preview` |
-| React 19 | `@docs-sdk-dev/solid/sandbox-preview` |
-
 ```ts
 import { mountSandboxPreview } from "@docs-sdk-dev/solid/sandbox-preview"
 import type { ContextController } from "@docs-sdk-dev/core/context"

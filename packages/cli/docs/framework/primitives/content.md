@@ -1,6 +1,6 @@
 # Content parts
 
-Use `@docs-sdk-dev/solid/content` for Solid 2 or `@docs-sdk-dev/react/content` for React and Next.js Server Components.
+Import these parts from `@docs-sdk-dev/solid/content`.
 
 | Family                                                                                                    | Public parts                                          | Composition contract                                                                                           |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Use `@docs-sdk-dev/solid/content` for Solid 2 or `@docs-sdk-dev/react/content` f
 
 ## Compose a display panel
 
-The same structure can run in React. Use its server-safe content entry and `className` for styling. Keep the root IDs unique if the panel is mounted twice.
+Use distinct IDs if the same panel appears twice.
 
 ```tsx
 import { Callout, Heading, Reference } from "@docs-sdk-dev/solid/content"

@@ -6,10 +6,7 @@ The signal option accepts an AbortSignal.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+导入 `@docs-sdk-dev/solid/content`.
 
 ```mdx
 <TypeTable type={{
@@ -32,4 +29,6 @@ React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 M
 
 ## API 参考
 
-[MDX 语法](../../../reference/syntax.md)。[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)
+
+[MDX 语法](../../../reference/syntax.md)。

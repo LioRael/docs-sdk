@@ -1,5 +1,5 @@
 import { projectDerivationOptions } from "./derivations.js"
-import { localeDimension } from "@docs-sdk-dev/reader"
+import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
@@ -17,7 +17,7 @@ import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
 import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join, posix, resolve } from "node:path"
-import { writeSectionMarkdown } from "./section-markdown.js"
+import { writeDocumentMarkdown } from "./section-markdown.js"
 import {
   isProviderAssetPath,
   indexSearchRecords,
@@ -805,14 +805,94 @@ export async function writeOutputs(
     ) as Record<string, ExampleVerificationSummary[]>
     return Object.keys(found).length ? found : undefined
   }
+  const products = new Map<string, Set<string>>()
+  visitProductDocuments(manifest.navigationViews ?? [], (product, key) => {
+    const placements = products.get(key) ?? new Set<string>()
+    placements.add(product)
+    products.set(key, placements)
+  })
+  const visibilityGroups = (document: Document) =>
+    products.get(document.key) ?? [document.identity.scope.split("/")[0]!]
+  const visibilityAxes = new Map<string, Set<string>>()
+  for (const document of documents) {
+    if (!document.availability) continue
+    for (const group of visibilityGroups(document)) {
+      const axes = visibilityAxes.get(group) ?? new Set<string>()
+      for (const key of Object.keys(document.availability)) axes.add(key)
+      visibilityAxes.set(group, axes)
+    }
+  }
+  const contextualPages = new Map(
+    documents.flatMap((document) => {
+      const axes = new Set([
+        ...Object.keys(document.contextDefaults ?? {}),
+        ...Object.keys(document.availability ?? {}),
+        ...[...visibilityGroups(document)].flatMap((group) => [
+          ...(visibilityAxes.get(group) ?? []),
+        ]),
+      ])
+      if (!axes.size) return []
+      let selections: Record<string, string>[] = [{}]
+      for (const axis of scoped?.definitions(document.identity) ?? []) {
+        if (axis.kind !== "preference" || !axes.has(axis.name)) continue
+        if (selections.length * axis.values.length > 64)
+          throw new DocsError(
+            "DOCS_CONTEXT_CONTENT_INVALID",
+            "A page can render up to 64 reading contexts.",
+            {
+              document: document.key,
+            },
+          )
+        selections = selections.flatMap((selection) =>
+          axis.values.map((value) => ({ ...selection, [axis.name]: value })),
+        )
+      }
+      if (selections.length < 2) return []
+      const defaults = Object.fromEntries(
+        (scoped?.definitions(document.identity) ?? []).map((axis) => [
+          axis.name,
+          axis.default ?? axis.values[0],
+        ]),
+      )
+      return [
+        [
+          document.route,
+          selections
+            .filter((context) =>
+              Object.entries(context).some(([name, value]) => defaults[name] !== value),
+            )
+            .map((context) => ({
+              context,
+              file:
+                "__docs-context/" +
+                digest(canonicalJson([document.route, context])).slice(0, 24) +
+                ".html",
+            })),
+        ] as const,
+      ]
+    }),
+  )
   const render = (
     web: WebBuild,
     document: Document,
-    { root, preview = false }: { root?: string; preview?: boolean },
+    {
+      root,
+      preview = false,
+      renderContext,
+      contextPage,
+    }: {
+      root?: string
+      preview?: boolean
+      renderContext?: Record<string, string>
+      contextPage?: string
+    },
   ) => {
     try {
       const settings = {
         root,
+        renderContext,
+        contextPage,
+        contextPages: contextualPages.get(document.route),
         title,
         labels,
         preferences,
@@ -842,7 +922,7 @@ export async function writeOutputs(
           ? metadata?.pages[document.key]?.metadata
           : nonPublicMetadata(document.title),
       }
-      if (ssr)
+      if (ssr && !contextPage)
         serverPages.push({
           route: preview ? document.route : "/404.html",
           document,
@@ -984,6 +1064,20 @@ export async function writeOutputs(
   try {
     if (
       web &&
+      contextualPages.size &&
+      publicFiles?.some(
+        (file) => file === "public/__docs-context" || file.startsWith("public/__docs-context/"),
+      )
+    )
+      throw new DocsError(
+        "DOCS_PUBLIC_CONFLICT",
+        "The Site writes contextual pages under /__docs-context/.",
+        {
+          source: "public/__docs-context",
+        },
+      )
+    if (
+      web &&
       scoped &&
       publicFiles?.some(
         (file) => file === "public/dimensions.json" || file.startsWith("public/dimensions.json/"),
@@ -1003,12 +1097,21 @@ export async function writeOutputs(
           persistenceId: manifest.persistenceId,
           preferences,
           redirects: manifest.redirects,
-          documents: manifest.documents.map(({ identity, route }) => ({ identity, route })),
+          ...(contextualPages.size && { contextPages: Object.fromEntries(contextualPages) }),
+          documents: manifest.documents.map(({ identity, route, availability }) => ({
+            identity,
+            route,
+            ...(availability && { availability }),
+          })),
         }),
       )
     let home: string | undefined
     const hasHome = documents.some((document) => document.route === "/")
     const fullText: Parameters<typeof llmsFullText>[0][number][] = []
+    const defaultContext = documents.some((document) => document.availability)
+      ? createDimensionInspector(manifest)
+      : undefined
+    const defaultDocuments: typeof manifest.documents = []
     for (const [index, document] of documents.entries()) {
       if (web)
         for (const section of document.sections) {
@@ -1044,20 +1147,31 @@ export async function writeOutputs(
           if (headings.length) nativeHeadings.set(document.route, headings)
         }
         await write(`${document.route}index.html`, rendered)
+        for (const { context, file } of contextualPages.get(document.route) ?? [])
+          await write(
+            file,
+            render(web, document, {
+              root,
+              preview: true,
+              renderContext: context,
+              contextPage: file,
+            }),
+          )
       }
       const pageMarkdown = markdown(documentMarkdown(document))
-      fullText.push({
-        route: prefix + document.route,
-        dimensions: document.identity.dimensions,
-        markdown: pageMarkdown,
-      })
-      await write(listed.markdown, pageMarkdown)
-      for (const [position, section] of document.sections.entries())
-        await writeSectionMarkdown(
-          listed.sections[position]!,
-          markdown(sectionMarkdown(section)),
-          write,
-        )
+      if (
+        !document.availability ||
+        defaultContext?.inspect(document.identity, { edition: document.identity.dimensions })
+          .document
+      ) {
+        defaultDocuments.push(listed)
+        fullText.push({
+          route: prefix + document.route,
+          dimensions: document.identity.dimensions,
+          markdown: pageMarkdown,
+        })
+      }
+      await writeDocumentMarkdown(listed, document, write, markdown, pageMarkdown)
     }
     if (web) {
       if (!hasHome) await write("index.html", home ?? redirectHtml(prefix + "/manifest.json"))
@@ -1234,7 +1348,12 @@ export async function writeOutputs(
     await write(
       "llms.txt",
       markdown(
-        llmsText(manifest, title, localizedTitles(titles, policy.defaultLocale), "/llms-full.txt"),
+        llmsText(
+          { ...manifest, documents: defaultDocuments },
+          title,
+          localizedTitles(titles, policy.defaultLocale),
+          "/llms-full.txt",
+        ),
       ),
     )
     await write("llms-full.txt", llmsFullText(fullText, title))

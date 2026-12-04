@@ -6,11 +6,6 @@ Scroll the sample article to measure reading progress from 0 to 100.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Reading } from "@docs-sdk-dev/solid/reading"
 
@@ -29,8 +24,8 @@ Scroll the inside panel to observe progress. In measured mode, calculations resp
 
 ## Rendering and projection
 
-A controlled value can render on the server; element observation starts once the browser owns the scroll surface. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+A controlled value can render on the server; element observation starts once the browser owns the scroll surface.
 
 ## API reference
 
-[Reading declarations](../../../reference/api/react-reading.md).
+[`@docs-sdk-dev/solid/reading`](../../../reference/api/solid-reading.md)

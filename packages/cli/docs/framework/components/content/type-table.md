@@ -6,10 +6,7 @@ The signal option accepts an AbortSignal.
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+Import from `@docs-sdk-dev/solid/content`.
 
 ```mdx
 <TypeTable type={{
@@ -32,4 +29,6 @@ Use the static entry from either a React component or a Next.js Server Component
 
 ## API reference
 
-[MDX syntax](../../../reference/syntax.md). [React content declarations](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)
+
+[MDX syntax](../../../reference/syntax.md).

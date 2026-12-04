@@ -281,6 +281,10 @@ and referenced by position; variant and relation IDs are derived on load.
 
 Choices consistent with selections on the other axes. Never enumerate a product of dimensions.
 
+### availableForContext
+
+A document can require a reading preference without changing its edition identity or route.
+
 ### canonicalJson
 
 Stable, ordering-independent JSON used for revisions.
@@ -330,6 +334,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        availability?: Context;
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
@@ -360,35 +365,64 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         provenance: Provenance[];
         markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            /** UTF-16 offset of this section in the complete published Markdown. */
-            documentOffset?: number;
+        contextDefaults?: Context;
+        contextVariants?: {
+            context: Context;
             markdown: string;
-            provenance: Provenance[];
-            /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-            outline?: OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            /** Exact Markdown ranges for independent semantic outline anchors. */
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            /** A separately inventoried artifact for a short heading in a large section. */
-            headingFiles?: Record<number, string>;
-            /** Present when the Markdown heading order differs from the rendered anchors. */
-            headingIndexes?: MarkdownHeadingIndexes;
+            sections: ManifestSection[];
         }[];
+        sections: ManifestSection[];
+        /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
+        losses?: (ProjectionLoss & {
+            section: string;
+        })[];
+    } | null;
+    /** Select a portable projection for an explicit reading Context, or open an exact edition. */
+    projection: (identity: Identity, requested?: Context) => {
+        key: string;
+        identity: Identity & {
+            dimensions: Record<string, string>;
+        };
+        route: string;
+        title: string;
+        availability?: Context;
+        navigationHidden?: boolean;
+        outlineView?: OutlineView | null;
+        description?: string;
+        /** Validated user-defined metadata for structured consumers. */
+        meta?: Record<string, JsonValue>;
+        /** Author-selected custom metadata fields for the article header. */
+        showMetadata?: readonly string[];
+        /** Layout instructions consumed by Web hosts independently of custom metadata. */
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
+        origin?: {
+            kind: "generated" | "overlay" | "authored";
+            collection: string;
+            source: string;
+            upstreamRevision: string;
+            authored?: string;
+        };
+        mode: "template" | "replacement" | "markdown";
+        template?: {
+            id: string;
+            revision: string;
+        };
+        provenance: Provenance[];
+        markdown: string;
+        contextDefaults?: Context;
+        contextVariants?: {
+            context: Context;
+            markdown: string;
+            sections: ManifestSection[];
+        }[];
+        sections: ManifestSection[];
         /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
         losses?: (ProjectionLoss & {
             section: string;
@@ -401,6 +435,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        availability?: Context;
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
@@ -431,35 +466,13 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         provenance: Provenance[];
         markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            /** UTF-16 offset of this section in the complete published Markdown. */
-            documentOffset?: number;
+        contextDefaults?: Context;
+        contextVariants?: {
+            context: Context;
             markdown: string;
-            provenance: Provenance[];
-            /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-            outline?: OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            /** Exact Markdown ranges for independent semantic outline anchors. */
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            /** A separately inventoried artifact for a short heading in a large section. */
-            headingFiles?: Record<number, string>;
-            /** Present when the Markdown heading order differs from the rendered anchors. */
-            headingIndexes?: MarkdownHeadingIndexes;
+            sections: ManifestSection[];
         }[];
+        sections: ManifestSection[];
         /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
         losses?: (ProjectionLoss & {
             section: string;
@@ -473,6 +486,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        availability?: Context;
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
@@ -503,35 +517,13 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         provenance: Provenance[];
         markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            /** UTF-16 offset of this section in the complete published Markdown. */
-            documentOffset?: number;
+        contextDefaults?: Context;
+        contextVariants?: {
+            context: Context;
             markdown: string;
-            provenance: Provenance[];
-            /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-            outline?: OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            /** Exact Markdown ranges for independent semantic outline anchors. */
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            /** A separately inventoried artifact for a short heading in a large section. */
-            headingFiles?: Record<number, string>;
-            /** Present when the Markdown heading order differs from the rendered anchors. */
-            headingIndexes?: MarkdownHeadingIndexes;
+            sections: ManifestSection[];
         }[];
+        sections: ManifestSection[];
         /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
         losses?: (ProjectionLoss & {
             section: string;
@@ -544,6 +536,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: OutlineView | null;
             description?: string;
@@ -574,35 +567,13 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             provenance: Provenance[];
             markdown: string;
-            sections: {
-                id: string;
-                title?: string;
-                /** UTF-16 offset of this section in the complete published Markdown. */
-                documentOffset?: number;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
                 markdown: string;
-                provenance: Provenance[];
-                /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-                outline?: OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                /** Exact Markdown ranges for independent semantic outline anchors. */
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                /** A separately inventoried artifact for a short heading in a large section. */
-                headingFiles?: Record<number, string>;
-                /** Present when the Markdown heading order differs from the rendered anchors. */
-                headingIndexes?: MarkdownHeadingIndexes;
+                sections: ManifestSection[];
             }[];
+            sections: ManifestSection[];
             /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
             losses?: (ProjectionLoss & {
                 section: string;
@@ -616,6 +587,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         route: string;
         title: string;
+        availability?: Context;
         navigationHidden?: boolean;
         outlineView?: OutlineView | null;
         description?: string;
@@ -646,48 +618,26 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         provenance: Provenance[];
         markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            /** UTF-16 offset of this section in the complete published Markdown. */
-            documentOffset?: number;
+        contextDefaults?: Context;
+        contextVariants?: {
+            context: Context;
             markdown: string;
-            provenance: Provenance[];
-            /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-            outline?: OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            /** Exact Markdown ranges for independent semantic outline anchors. */
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            /** A separately inventoried artifact for a short heading in a large section. */
-            headingFiles?: Record<number, string>;
-            /** Present when the Markdown heading order differs from the rendered anchors. */
-            headingIndexes?: MarkdownHeadingIndexes;
+            sections: ManifestSection[];
         }[];
+        sections: ManifestSection[];
         /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
         losses?: (ProjectionLoss & {
             section: string;
         })[];
     }>;
-    navigation(identity: Identity, view?: string, placement?: string): {
+    navigation(identity: Identity, view?: string, placement?: string, requested?: Context): {
         current: NavigationPlacement | undefined;
         breadcrumbs: NavigationPlacement[];
         previous: NavigationPlacement | undefined;
         next: NavigationPlacement | undefined;
         view: PublishedNavigation;
     } | null | undefined;
-    outline(identity: Identity, view?: OutlineProjection | string): import("./outline.js").OutlineEntry[] | null;
+    outline(identity: Identity, view?: OutlineProjection | string, requested?: Context): import("./outline.js").OutlineEntry[] | null;
     /** Resolve an HTTP pathname using the publication's canonical routes and declared aliases. */
     route(pathname: string): {
         status: "redirect";
@@ -706,6 +656,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: OutlineView | null;
             description?: string;
@@ -736,35 +687,13 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             };
             provenance: Provenance[];
             markdown: string;
-            sections: {
-                id: string;
-                title?: string;
-                /** UTF-16 offset of this section in the complete published Markdown. */
-                documentOffset?: number;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
                 markdown: string;
-                provenance: Provenance[];
-                /** Added in M6. Headings inside the section with their anchors, for outlines and links. */
-                outline?: OutlineContribution[];
-                headings?: {
-                    id: string;
-                    text: string;
-                    depth: number;
-                }[];
-                /** Half-open UTF-16 offsets into this section’s published Markdown, in rendered-heading order. */
-                headingRanges?: readonly (readonly [
-                    number,
-                    number
-                ])[];
-                /** Exact Markdown ranges for independent semantic outline anchors. */
-                outlineRanges?: Record<string, readonly [
-                    number,
-                    number
-                ]>;
-                /** A separately inventoried artifact for a short heading in a large section. */
-                headingFiles?: Record<number, string>;
-                /** Present when the Markdown heading order differs from the rendered anchors. */
-                headingIndexes?: MarkdownHeadingIndexes;
+                sections: ManifestSection[];
             }[];
+            sections: ManifestSection[];
             /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
             losses?: (ProjectionLoss & {
                 section: string;
@@ -778,7 +707,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
      */
-    read(identity: Identity, sectionId?: string, headingId?: string): Promise<PublishedMarkdownRead | null>;
+    read(identity: Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<PublishedMarkdownRead | null>;
 };
 ```
 
@@ -856,6 +785,10 @@ export declare function doc(path: string, options?: {
 
 ### entity
 
+### filterNavigationView
+
+Prune inapplicable destinations and groups that lose all their children.
+
 ### include
 
 ### isDocsError
@@ -912,6 +845,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -939,6 +873,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -980,6 +942,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1007,6 +970,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1062,6 +1053,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1089,6 +1081,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1163,6 +1183,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1190,6 +1211,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1231,6 +1280,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1258,6 +1308,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1307,6 +1385,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1334,6 +1413,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1375,6 +1482,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1402,6 +1510,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1456,6 +1592,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1483,6 +1620,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1553,6 +1718,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1580,6 +1746,124 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
+            sections: {
+                id: string;
+                title?: string;
+                documentOffset?: number;
+                markdown: string;
+                provenance: import("./model.js").Provenance[];
+                outline?: import("./outline.js").OutlineContribution[];
+                headings?: {
+                    id: string;
+                    text: string;
+                    depth: number;
+                }[];
+                headingRanges?: readonly (readonly [
+                    number,
+                    number
+                ])[];
+                outlineRanges?: Record<string, readonly [
+                    number,
+                    number
+                ]>;
+                headingFiles?: Record<number, string>;
+                headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+            }[];
+            losses?: (import("./model.js").ProjectionLoss & {
+                section: string;
+            })[];
+        } | null;
+        projection: (identity: import("./model.js").Identity, requested?: Context) => {
+            key: string;
+            identity: import("./model.js").Identity & {
+                dimensions: Record<string, string>;
+            };
+            route: string;
+            title: string;
+            availability?: Context;
+            navigationHidden?: boolean;
+            outlineView?: import("./outline.js").OutlineView | null;
+            description?: string;
+            meta?: Record<string, import("./content-schema.js").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
+            origin?: {
+                kind: "generated" | "overlay" | "authored";
+                collection: string;
+                source: string;
+                upstreamRevision: string;
+                authored?: string;
+            };
+            mode: "template" | "replacement" | "markdown";
+            template?: {
+                id: string;
+                revision: string;
+            };
+            provenance: import("./model.js").Provenance[];
+            markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1614,6 +1898,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1641,6 +1926,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1675,6 +1988,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1702,6 +2016,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1736,6 +2078,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1763,6 +2106,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1798,6 +2169,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             route: string;
             title: string;
+            availability?: Context;
             navigationHidden?: boolean;
             outlineView?: import("./outline.js").OutlineView | null;
             description?: string;
@@ -1825,6 +2197,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             provenance: import("./model.js").Provenance[];
             markdown: string;
+            contextDefaults?: Context;
+            contextVariants?: {
+                context: Context;
+                markdown: string;
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+            }[];
             sections: {
                 id: string;
                 title?: string;
@@ -1852,14 +2252,14 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 section: string;
             })[];
         }>;
-        navigation(identity: import("./model.js").Identity, view?: string, placement?: string): {
+        navigation(identity: import("./model.js").Identity, view?: string, placement?: string, requested?: Context): {
             current: import("./navigation-view.js").NavigationPlacement | undefined;
             breadcrumbs: import("./navigation-view.js").NavigationPlacement[];
             previous: import("./navigation-view.js").NavigationPlacement | undefined;
             next: import("./navigation-view.js").NavigationPlacement | undefined;
             view: import("./navigation-view.js").PublishedNavigation;
         } | null | undefined;
-        outline(identity: import("./model.js").Identity, view?: import("./outline.js").OutlineProjection | string): import("./outline.js").OutlineEntry[] | null;
+        outline(identity: import("./model.js").Identity, view?: import("./outline.js").OutlineProjection | string, requested?: Context): import("./outline.js").OutlineEntry[] | null;
         route(pathname: string): {
             status: "redirect";
             to: string;
@@ -1877,6 +2277,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 route: string;
                 title: string;
+                availability?: Context;
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
@@ -1904,6 +2305,34 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 };
                 provenance: import("./model.js").Provenance[];
                 markdown: string;
+                contextDefaults?: Context;
+                contextVariants?: {
+                    context: Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
                 sections: {
                     id: string;
                     title?: string;
@@ -1934,7 +2363,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             to?: undefined;
         };
         resolve(identity: import("./model.js").Identity): import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
-        read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string): Promise<import("./document-reader.js").PublishedMarkdownRead | null>;
+        read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<import("./document-reader.js").PublishedMarkdownRead | null>;
     };
     resolve(id: string, dimensions?: Context): Promise<{
         status: "not-found";

@@ -62,5 +62,22 @@ export {
   type PublishedPersistencePolicy,
 } from "./persistence.js"
 
-export * from "./dimension-runtime.js"
+export {
+  availableForContext,
+  createDimensionInspector,
+  createDimensionRegistry,
+  createDimensionRuntime,
+  dimensionDeclarationsFor,
+  dimensionPersistenceBinding,
+  resolveDocumentContext,
+  type DimensionDeclaration,
+  type DimensionInspection,
+  type DimensionOwner,
+  type DimensionPublication,
+  type DimensionReason,
+  type DimensionRequest,
+  type DimensionStatus,
+  type PublishedDimensionPolicy,
+  type RegisteredDimension,
+} from "./dimension-runtime.js"
 export * from "./context-search.js"

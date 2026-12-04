@@ -10,10 +10,8 @@ description: "复制字面量文本，并提示写入成功或失败。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                           |
-| -------- | ---------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/copy` |
-| React 19 | `@docs-sdk-dev/react/copy`         |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
@@ -27,6 +25,26 @@ export function CopyDocsUrl() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { CopyButton } from "@docs-sdk-dev/react/copy"
+
+export function CopyDocsUrl() {
+  return <CopyButton
+    text="https://docs-sdk.dev/"
+    copied="URL copied"
+    failed="Copy failed"
+  >Copy documentation URL</CopyButton>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `CopyButton` 将一个 UI SDK 基础部件绑定到按钮。设置 `text`、`copied`、`failed` 和按钮子标签。也可用自定义 `write` 提供剪贴板传输。
@@ -37,8 +55,29 @@ export function CopyDocsUrl() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 打印或 Markdown 输出应保留可见的原文。网页上的复制动作由读者按下按钮触发。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+打印或 Markdown 输出应保留可见的原文。网页上的复制动作由读者按下按钮触发。
 
 ## API 参考 [#api-reference]
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/copy`](/zh-CN/reference/api/solid-content-copy/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/copy`](/zh-CN/reference/api/react-copy/)
+
+</When>
+</ContextContent>
 
 [复制基础部件](/zh-CN/framework/behaviors/content/#copyprimitive)。

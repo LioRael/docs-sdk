@@ -3,11 +3,9 @@ dimensions: { locale: en }
 description: "Render an existing publication in your own layout and share reading choices between content blocks."
 ---
 
-# Embed documentation in a Solid application
+# Embed documentation in an application
 
-For React or Next.js, start with [Choose a Web host](/framework/hosts/).
-
-Use the Framework when your application owns routing or a help panel needs to share its host's navigation. The example uses `@docs-sdk-dev/solid`. For earlier runtime entry points, see [package compatibility](/reference/compatibility/). Build the documentation once. Give the Solid runtime the manifest and a function that reads publication text, or pass a pinned Reader adapter. Keep source discovery and compilation out of the browser bundle.
+Use the Framework when your application owns routing or a help panel needs the host's navigation. Build the publication, then give the document runtime its manifest and a text reader. Keep source discovery and compilation out of the browser bundle.
 
 ```ts
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -27,9 +25,27 @@ With `runtime.resolvePage({ identity, context })`, you can display a title, insp
 
 ## Render a guide on the server
 
+<ContextContent>
+<When framework="solid">
+
 Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
 
 The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
+
+</When>
+<When framework="react">
+
+Run `docs prepare-web` to compile the publication. Resolve the route with the host's [publication runtime](/framework/application/), and pass the prepared page to `DocsPage` from `@docs-sdk-dev/react/server`. Your host resolves routing and access and sends the rendered HTML. See [host setup](/framework/hosts/).
+
+</When>
+<When framework="next">
+
+Call `docs.getPage(slug)` in an App Router server page and pass the result to `DocsPage`. Use `generateStaticParams` for public routes and read the title and canonical URL in `generateMetadata`. See [host setup](/framework/hosts/).
+
+</When>
+</ContextContent>
+
+Fetch the article route with `curl` and look for a sentence from the article in the response.
 
 ## Bind a choice inside a guide
 
@@ -90,6 +106,9 @@ The publisher evaluates the branch content. Grant write access to the component 
 
 ### Mount a small island
 
+<ContextContent>
+<When framework="solid">
+
 For a retention guide, let readers calculate storage for their own number of days. This live example keeps the seven-day estimate visible until you open the calculator.
 
 <StorageEstimate dailyGB={8} />
@@ -125,6 +144,24 @@ export default function StorageEstimate(props: { dailyGB: number }) {
 ```
 
 Write `<StorageEstimate dailyGB={8} />` in an MDX page. Build the site and test it with JavaScript disabled: the seven-day estimate should still read “56 GB”. Enable JavaScript, open the calculator, and set the number of days to three. The control should show “24 GB”.
+
+</When>
+<When framework="react next">
+
+Register the module for the example and keep its source attached to the same variant. Open **Code** in this preview to inspect the file it executes.
+
+<Example ref="framework-variant-playground" />
+
+</When>
+</ContextContent>
+
+<ContextContent>
+<When framework="next">
+
+This preview runs the registered React client variant. Run App Router server features in a Next.js host.
+
+</When>
+</ContextContent>
 
 ### Schedule island resources
 

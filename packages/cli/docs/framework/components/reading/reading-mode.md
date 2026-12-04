@@ -6,11 +6,6 @@ Quick mode shows a summary. Detailed mode also shows which artifacts are publish
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 
@@ -29,8 +24,10 @@ Declare the mode choices and default in the host's policy. `allowed` can constra
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The mode controls a reading preference; publish the default or selected context value with the portable projection.
+The mode controls a reading preference; publish the default or selected context value with the portable projection.
 
 ## API reference
+
+[`@docs-sdk-dev/solid/reading`](../../../reference/api/solid-reading.md)
 
 [Reading preference behavior](../../behaviors/reading.md#createreadingpreferences).

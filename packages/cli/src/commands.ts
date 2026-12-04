@@ -225,7 +225,11 @@ export const commands: readonly Command[] = [
     operation: "template.preview",
   },
   { name: "apply", arguments: "<planId>", operation: "template.apply" },
-  { name: "read", arguments: "<identity-json> [section] [heading]", operation: "docs.read" },
+  {
+    name: "read",
+    arguments: "<identity-json> [section] [heading] [--context <json>]",
+    operation: "docs.read",
+  },
   {
     name: "projection-catalog",
     arguments: "<inventory-sha256>",
@@ -880,15 +884,23 @@ export function parseCommand(
       }
     case "apply":
       return { operation: "template.apply", input: { planId: args[0] ?? "" } }
-    case "read":
+    case "read": {
+      const {
+        positional: [identity, section, heading, ...rest],
+        input,
+      } = workflowArgs(args, { "--context": "context" })
+      if (rest.length)
+        throw new Error("Expected read <identity-json> [section] [heading] [--context <json>].")
       return {
         operation: "docs.read",
         input: {
-          identity: json(args[0], null),
-          ...(args[1] ? { section: args[1] } : {}),
-          ...(args[2] ? { heading: args[2] } : {}),
+          identity: json(identity, null),
+          ...(section && { section }),
+          ...(heading && { heading }),
+          ...(input.context && { context: json(input.context as string, null) }),
         },
       }
+    }
     case "entities":
       return { operation: "semantic.entities", input: json(args[0], {}) }
     case "entity":

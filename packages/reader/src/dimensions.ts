@@ -63,7 +63,13 @@ export interface Dimension {
   url?: boolean
   /** Explicit Context binding published by the authoring contract. */
   contextKey?: string
-  presentation?: { regions: readonly string[] }
+  presentation?: {
+    regions: readonly string[]
+    /** Visibility may depend on the active navigation placement. */
+    products?: readonly string[]
+    /** Display text keyed by the published value. */
+    valueLabels?: Readonly<Record<string, string>>
+  }
   label?: string
 }
 export type DimensionDefinitions = Readonly<Record<string, Dimension>>
@@ -116,7 +122,18 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
       axis.presentation !== undefined &&
       (!axis.presentation ||
         !Array.isArray(axis.presentation.regions) ||
-        axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()))
+        axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()) ||
+        (axis.presentation.products !== undefined &&
+          (!Array.isArray(axis.presentation.products) ||
+            axis.presentation.products.some((id) => typeof id !== "string" || !id.trim()))) ||
+        (axis.presentation.valueLabels !== undefined &&
+          (!axis.presentation.valueLabels ||
+            typeof axis.presentation.valueLabels !== "object" ||
+            Array.isArray(axis.presentation.valueLabels) ||
+            Object.entries(axis.presentation.valueLabels).some(
+              ([value, label]) =>
+                !axis.values?.includes(value) || typeof label !== "string" || !label.trim(),
+            ))))
     )
       invalidDimension(name)
     const derivation = axis.derivation

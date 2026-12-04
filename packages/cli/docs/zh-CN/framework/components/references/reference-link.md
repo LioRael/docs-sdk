@@ -6,11 +6,6 @@ Open the Code Block guide at /framework/components/code/code-block/.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Reference } from "@docs-sdk-dev/solid/content"
 
@@ -29,8 +24,10 @@ export function CodeExampleLink() {
 
 ## 渲染与投影
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写内容的目标按标识解析时，应使用语义引用，由发布物解析目的地。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写内容的目标按标识解析时，应使用语义引用，由发布物解析目的地。
 
 ## API 参考
 
-[引用行为](../../behaviors/content.md#createreferencebehavior)。[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)
+
+[引用行为](../../behaviors/content.md#createreferencebehavior)。

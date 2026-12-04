@@ -1,5 +1,10 @@
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
+import {
+  defaultFramework,
+  framework,
+  frameworkValues,
+} from "./content/contexts/framework.context.js"
 
 export default defineConfig({
   dimensions: defineDimensions({
@@ -19,9 +24,15 @@ export default defineConfig({
     },
     framework: {
       kind: "preference",
-      values: ["solid", "react", "next"],
-      default: "solid",
+      values: frameworkValues,
+      default: defaultFramework,
+      contextKey: framework.id,
       persistence: "local",
+      label: "Framework",
+      presentation: {
+        regions: ["header"],
+        valueLabels: { solid: "SolidJS", react: "React", next: "Next.js" },
+      },
     },
   }),
   urls: { editions: "values", omitDefaults: true },

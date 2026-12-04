@@ -10,10 +10,8 @@ description: "用原生行列语义展示可比较的数据。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Table } from "@docs-sdk-dev/solid/content"
@@ -32,6 +30,29 @@ export function ArtifactTable() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+import { Table } from "@docs-sdk-dev/react/content"
+
+export function ArtifactTable() {
+  return <Table.Root>
+    <caption>Publication files</caption>
+    <Table.Header><Table.Row>
+      <Table.HeaderCell scope="col">File</Table.HeaderCell>
+      <Table.HeaderCell scope="col">Use</Table.HeaderCell>
+    </Table.Row></Table.Header>
+    <Table.Body><Table.Row>
+      <Table.Cell>manifest.json</Table.Cell><Table.Cell>Resolves document identities.</Table.Cell>
+    </Table.Row></Table.Body>
+  </Table.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Root` 渲染原生表格。用 `Header` 和 `Body` 容纳 `Row`，再在行内放置 `HeaderCell` 或 `Cell`。可在根节点内直接加入原生 `caption`。
@@ -42,8 +63,19 @@ export function ArtifactTable() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 简单的手写数据可以用 Markdown 表格。记录由生成器负责时，使用语义 Content API。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 简单的手写数据可以用 Markdown 表格。记录由生成器负责时，使用语义 Content API。
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>

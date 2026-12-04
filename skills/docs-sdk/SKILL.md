@@ -32,6 +32,6 @@ Keep prose in Markdown. For TypeScript content or a native TSX view, use the [si
 
 ## Verify the result
 
-Use the project's scripts and installed executable. `docs dev` previews a Site. Run `docs check` and `docs build` for an authored change, then open the requested route or read its published Markdown. For retrieval tasks use `docs context` with the requested edition. When using MCP, prefer the configured Context or Check tool for the relevant publication. Record the selected edition and revision when the answer depends on a specific release. For a host or standalone Reader, exercise its normal entry point with the intended publication.
+Use the project's scripts and installed executable. `docs dev` previews a Site. Run `docs check` and `docs build` for an authored change, then open the requested route or read its published Markdown. For retrieval, pass the requested Context explicitly, for example `docs context "render a guide" '{"framework":"react"}'`. Use the project's declared keys and values. When using MCP, prefer the configured Context or Check tool for the relevant publication. Record the selected edition and revision when the answer depends on a specific release. For a host or standalone Reader, exercise its normal entry point with the intended publication.
 
 If a check fails or an edition cannot be resolved, use [diagnostics and verification](references/verification.md). Report the version, artifact or route you verified, and the checks that actually ran.

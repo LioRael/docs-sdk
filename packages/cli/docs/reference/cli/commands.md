@@ -86,7 +86,7 @@
 | `docs plan-inputs <planId> [offset] [limit]` | Page through the captured project paths and revisions a saved plan checks at apply. Includes the combined declared environment digest when present. |
 | `docs template-preview <planId> [offset] [limit]` | Read a page of the saved document impact for a reviewed plan, including shared bindings. |
 | `docs apply <planId>` | Write a ready plan's candidate bytes if its inputs are unchanged. Does not rebuild. |
-| `docs read <identity-json> [section] [heading]` | Read the Markdown of an exact document edition, or one section of it. Null when absent. |
+| `docs read <identity-json> [section] [heading] [--context <json>]` | Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable. |
 | `docs projection-catalog <inventory-sha256>` | Read the declared delivery contracts of a pinned publication. Older publications return a null catalog. |
 | `docs projections <request-json>` | Describe the emitted HTML and Markdown for an exact edition in a pinned publication, including recorded projection losses. |
 | `docs read-chunk <request-json>` | Read a bounded UTF-8 Markdown chunk of an exact document edition or section. Concatenate chunks in order. Repeat the selector with nextCursor until it is absent. |

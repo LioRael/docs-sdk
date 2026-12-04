@@ -6,11 +6,6 @@ GET /manifest.json returns the public publication manifest as JSON.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { ApiReference } from "@docs-sdk-dev/solid/content"
 import { FieldLabel } from "@ui-sdk/solid/field"
@@ -36,8 +31,10 @@ export function ManifestEndpoint() {
 
 ## 渲染与投影
 
-OpenAPI 提供方负责参考事实和 Markdown 输出，原生部件则用于组合由宿主管理的界面。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+OpenAPI 提供方负责参考事实和 Markdown 输出，原生部件则用于组合由宿主管理的界面。
 
 ## API 参考
 
-[OpenAPI API 声明](../../../reference/api/openapi.md)。[React 交互内容 API 声明](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)
+
+[OpenAPI API 声明](../../../reference/api/openapi.md)。

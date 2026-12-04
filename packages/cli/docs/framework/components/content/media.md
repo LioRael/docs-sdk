@@ -6,11 +6,6 @@ The figure shows the Docs SDK app icon and its caption.
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Media } from "@docs-sdk-dev/solid/content"
 
@@ -32,8 +27,8 @@ Give an informative image an `alt` that conveys the relevant information. For au
 
 ## Rendering and projection
 
-Use the static entry from either a React component or a Next.js Server Component. Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Authored `<Audio>` and `<Video>` accept literal source and transcript URLs, so Markdown consumers can fetch those resources.
+Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Authored `<Audio>` and `<Video>` accept literal source and transcript URLs, so Markdown consumers can fetch those resources.
 
 ## API reference
 
-[React content declarations](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

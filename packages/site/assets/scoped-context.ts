@@ -4,6 +4,7 @@ import { sitePersistence } from "./browser-persistence.ts"
 
 type Input = Parameters<typeof createDimensionRuntime>[0] & {
   redirects?: { from: string; to: string }[]
+  contextPages?: Record<string, { context: Values; file: string }[]>
 }
 type Values = Record<string, string>
 export async function loadScopedContext(root: string, response: Response) {
@@ -16,6 +17,16 @@ export async function loadScopedContext(root: string, response: Response) {
     ]),
   )
   if (manifest.documents[0]) pages.set(root, manifest.documents[0].identity)
+  const contextualPages = new Map(
+    Object.entries(manifest.contextPages ?? {}).map(
+      ([route, files]) => [root + route.replace(/^\//, ""), files] as const,
+    ),
+  )
+  if (!contextualPages.has(root) && manifest.documents[0])
+    contextualPages.set(
+      root,
+      contextualPages.get(root + manifest.documents[0].route.slice(1)) ?? [],
+    )
   for (const redirect of manifest.redirects ?? []) {
     const target = pages.get(root + redirect.to.slice(1))
     if (redirect.to.startsWith("/") && target) pages.set(root + redirect.from.slice(1), target)
@@ -25,6 +36,7 @@ export async function loadScopedContext(root: string, response: Response) {
   const localeKey = runtime.registry.localeKey
   runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
   let locks: Values | undefined
+  let transitionChoice: ((name: string, url: URL, commit: () => void) => boolean) | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -37,6 +49,16 @@ export async function loadScopedContext(root: string, response: Response) {
     for (const axis of axes) if (axis.url === false) delete requested[axis.name]
     const options = { requested, edition: identity.dimensions, locked: locks }
     return { identity, options, state: runtime.inspect(identity, options) }
+  }
+  function contextPage(url: URL) {
+    if (url.origin !== location.origin) return
+    const available = contextualPages.get(url.pathname)
+    if (!available?.length) return
+    const currentContext = current(url)?.state
+    const values = { ...currentContext?.effective, ...currentContext?.resolved }
+    return available.find(({ context }) =>
+      Object.entries(context).every(([name, value]) => values[name] === value),
+    )?.file
   }
   function applyChoice(name: string, value: string | undefined) {
     const page = current()
@@ -71,7 +93,17 @@ export async function loadScopedContext(root: string, response: Response) {
       (!choice.available && !choice.reasons.some(({ reason }) => reason === "fallback"))
     )
       return
-    runtime.select(page.identity, name, value, page.options)
+    const remember = () => runtime.select(page.identity, name, value, page.options)
+    const url = new URL(location.href)
+    url.searchParams.set(contextParameter(name), value)
+    if (
+      transitionChoice?.(name, url, () => {
+        remember()
+        window.dispatchEvent(new Event("docs-package-manager-change"))
+      })
+    )
+      return
+    remember()
     applyChoice(name, value)
   }
   function remember(name: string, value: string, href: string) {
@@ -205,11 +237,15 @@ export async function loadScopedContext(root: string, response: Response) {
   }
   return {
     localeKey,
+    contextPage,
     current,
     choose,
     remember,
     localize,
     applyChoice,
+    setChoiceTransition(handler: NonNullable<typeof transitionChoice>) {
+      transitionChoice = handler
+    },
     lock(locked: Values, signal: AbortSignal) {
       locks = locked
       signal.addEventListener(
@@ -224,7 +260,12 @@ export async function loadScopedContext(root: string, response: Response) {
     searchFilter,
     choices(name: string) {
       const page = current()
-      return page ? runtime.choices(page.identity, name, page.options) : []
+      if (!page) return []
+      const axis = page.state.definitions.find((axis) => axis.name === name)
+      return runtime.choices(page.identity, name, page.options).map((choice) => ({
+        ...choice,
+        label: axis?.presentation?.valueLabels?.[choice.value] ?? choice.value,
+      }))
     },
   }
 }

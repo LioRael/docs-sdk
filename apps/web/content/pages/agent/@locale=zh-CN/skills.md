@@ -25,6 +25,8 @@ cp -R node_modules/@docs-sdk-dev/cli/skills/docs-sdk .agents/skills/
 
 重新加载客户端，确认它所加载的 Skill 和 CLI 版本。SDK 升级后，应指向新的安装包或刷新复制的目录。在 `AGENTS.md` 中添加 Skill 指引时，保留已有项目说明。
 
+接入 Framework 时，先在 [Framework Agent 快速入门](/zh-CN/framework/agent-quick-start/)中选择应用框架，再复制任务。Skill 从同一已安装的 CLI 加载，并引导 Agent 查阅适用的适配器契约。
+
 ## 项目尚未建立时 [#before-a-project-exists]
 
 新项目可以在创建脚手架前先从 npm 包读取 Skill。在空的临时目录运行以下命令。

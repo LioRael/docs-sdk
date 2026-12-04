@@ -86,7 +86,7 @@
 | `docs plan-inputs <planId> [offset] [limit]` | 分页读取保存方案在应用时检查的捕获路径与修订版；若存在还包含声明环境的合并摘要。 |
 | `docs template-preview <planId> [offset] [limit]` | 分页读取已复核方案保存的文档影响，包括共享绑定。 |
 | `docs apply <planId>` | 输入保持不变时写入就绪方案中的候选字节，不触发构建。 |
-| `docs read <identity-json> [section] [heading]` | 读取确切文档版本或一个章节的 Markdown，缺失时返回 `null`。 |
+| `docs read <identity-json> [section] [heading] [--context <json>]` | Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable. |
 | `docs projection-catalog <inventory-sha256>` | 读取固定发布物声明的交付契约。旧发布物返回 `null` 目录。 |
 | `docs projections <request-json>` | 说明固定发布物中确切版本的 HTML 和 Markdown，包括记录的投影损失。 |
 | `docs read-chunk <request-json>` | 按 UTF-8 分块读取确切文档版本或章节的 Markdown。保持顺序拼接，使用相同选择器和 `nextCursor` 直到没有下一页。 |

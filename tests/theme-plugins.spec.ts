@@ -219,6 +219,7 @@ test("Twoslash uses published annotations in a request-time renderer", async ({ 
     expect(response?.status()).toBe(200)
     const block = page.locator("pre[data-docs-twoslash]").first()
     await expect(block).toContainText("^ const greeting: string")
+    await expect(block).toHaveAttribute("data-docs-code-types", "")
     await block.locator('[data-docs-type="const user: User"]').first().hover()
     await expect(page.getByRole("tooltip")).toHaveText("const user: User")
   } finally {

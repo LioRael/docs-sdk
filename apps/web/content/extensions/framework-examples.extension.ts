@@ -3,10 +3,55 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 const directory = "content/examples/_components/framework"
 const controls = directory + "/controls.solid.tsx"
-const react = directory + "/controls.react.tsx"
+const reactControls = directory + "/controls.react.tsx"
 const surfaces = directory + "/surfaces.solid.tsx"
+const reactSurfaces = directory + "/surfaces.react.tsx"
+const sharedData = directory + "/surface-data.ts"
+const styles = directory + "/demo.css"
 const table = directory + "/table.solid.tsx"
+const reactTable = directory + "/table.react.tsx"
 const steps = directory + "/steps.solid.tsx"
+
+const solidPackages = [
+  "solid-js",
+  "@solidjs/web",
+  "@docs-sdk-dev/solid",
+  "@ui-sdk/solid",
+  "@ui-sdk/core",
+]
+const reactPackages = ["react", "react-dom", "@docs-sdk-dev/react", "@ui-sdk/react", "@ui-sdk/core"]
+const publicationPackages = ["@docs-sdk-dev/web", "@docs-sdk-dev/reader", "@docs-sdk-dev/core"]
+
+function nativeVariants(
+  name: string,
+  solidModule: string,
+  reactModule: string,
+  extra: readonly string[] = [],
+) {
+  return (["solid", "react", "next"] as const).map((framework) => {
+    const file = framework === "solid" ? solidModule : reactModule
+    const runtime = framework === "solid" ? "solid" : "react"
+    return {
+      when: { framework },
+      source: source.module(file, { export: name }),
+      files: [file, ...extra, styles],
+      execution: { framework: runtime },
+      setup: {
+        environment:
+          framework === "solid"
+            ? "Browser with Solid JSX"
+            : framework === "next"
+              ? "React Client Component in a Next.js App Router project"
+              : "Browser with React JSX",
+        packages: [
+          ...(framework === "solid" ? solidPackages : reactPackages),
+          ...(framework === "next" ? ["next"] : []),
+          ...(file === surfaces || file === reactSurfaces ? publicationPackages : []),
+        ],
+      },
+    } as const
+  })
+}
 
 const examples = [
   [
@@ -109,9 +154,12 @@ const examples = [
 ].map(([id, name, markdown, file = surfaces]) =>
   defineExample({
     id: "framework-" + id,
-    source: source.module(file, { export: name }),
-    files: [file],
-    execution: { framework: "solid" },
+    variants: nativeVariants(
+      name,
+      file,
+      file === table ? reactTable : reactSurfaces,
+      file === table ? [] : [sharedData],
+    ),
     markdown,
     preload: "intent",
   }),
@@ -142,9 +190,7 @@ const controlExamples = [
 ].map(([id, name, markdown]) =>
   defineExample({
     id: "framework-" + id,
-    source: source.module(controls, { export: name }),
-    files: [controls],
-    execution: { framework: "solid" },
+    variants: nativeVariants(name, controls, reactControls),
     markdown,
     preload: "intent",
   }),
@@ -166,74 +212,55 @@ const variants = [
     id: "framework-" + id,
     markdown,
     preload: "intent",
-    variants: [
-      {
-        when: { framework: "solid" },
-        source: source.module(controls, { export: name }),
-        execution: { framework: "solid" },
-      },
-      {
-        when: { framework: "react" },
-        source: source.module(react, { export: name }),
-        execution: { framework: "react" },
-      },
-      {
-        when: { framework: "next" },
-        source: source.module(react, { export: name }),
-        execution: { framework: "react" },
-      },
-    ],
+    variants: nativeVariants(name, controls, reactControls),
   }),
 )
 
 const stepsPlayground = defineExample({
   id: "framework-steps",
-  source: source.module(steps, { export: "StepsExample" }),
-  files: [steps],
-  execution: { framework: "solid" },
   markdown: "Capture the source inputs first, then publish the documentation artifacts.",
-  propsSchema: schema.object({
-    start: schema.number(),
-    firstTitle: schema.string(),
-  }),
-  initialProps: { start: 1, firstTitle: "Capture" },
+  variants: nativeVariants("StepsExample", steps, reactSurfaces).map((variant) => ({
+    ...variant,
+    propsSchema: schema.object({
+      start: schema.number(),
+      firstTitle: schema.string(),
+    }),
+    initialProps: { start: 1, firstTitle: "Capture" },
+  })),
   preload: "intent",
 })
 
 const playgroundFile = directory + "/playground.solid.tsx"
 const playground = defineExample({
   id: "framework-playground",
-  source: source.module(playgroundFile, { export: "PlaygroundExample" }),
-  files: [playgroundFile],
-  execution: { framework: "solid" },
   markdown: "Edit the link label or switch its destination between Hosts and Components.",
-  propsSchema: schema.object({
-    label: schema.string(),
-    destination: schema.enum(["Hosts", "Components"]),
-  }),
-  initialProps: { label: "Read the guide", destination: "Hosts" },
+  variants: nativeVariants("PlaygroundExample", playgroundFile, reactSurfaces).map((variant) => ({
+    ...variant,
+    propsSchema: schema.object({
+      label: schema.string(),
+      destination: schema.enum(["Hosts", "Components"]),
+    }),
+    initialProps: { label: "Read the guide", destination: "Hosts" },
+  })),
   preload: "intent",
 })
 
 const variantsWithControls = defineExample({
   id: "framework-variant-playground",
   markdown:
-    "The preview links to the framework host guide. Change its label or choose a runtime variant.",
+    "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",
   preload: "intent",
-  variants: (["solid", "react", "next"] as const).map((framework) => {
-    const file = framework === "solid" ? surfaces : react
-    return {
-      when: { framework },
-      source: source.module(file, { export: "PreviewLabel" }),
-      execution: { framework: framework === "solid" ? "solid" : "react" },
+  variants: nativeVariants("PreviewLabel", surfaces, reactSurfaces, [sharedData]).map(
+    (variant) => ({
+      ...variant,
       initialProps: { label: "Choose a Web host" },
       controls: {
-        source: file,
+        source: variant.source.path,
         export: "PreviewLabel",
         props: [{ name: "label", kind: "string", value: "Choose a Web host" }],
       },
-    }
-  }),
+    }),
+  ),
 })
 
 export default defineExtension({

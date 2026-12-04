@@ -10,13 +10,8 @@ description: "展示带标题的代码，支持选择行、折叠和原样复制
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                                 |
-| -------- | ---------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/code-block` |
-| React 19 | `@docs-sdk-dev/react/content/client`     |
-
-<Tabs context="framework">
-<Tab value="solid" title="Solid">
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/solid/content/code-block"
@@ -40,10 +35,12 @@ export function Source() {
 }
 ```
 
-</Tab>
-<Tab value="react" title="React">
+</When>
+<When framework="react next">
 
-```tsx react
+```tsx
+"use client"
+
 import { useState } from "react"
 import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
 
@@ -64,15 +61,10 @@ export function Source() {
 }
 ```
 
-</Tab>
-<Tab value="next" title="Next.js">
+</When>
+</ContextContent>
 
-将 React 示例放进以 `"use client"` 开头的文件。从服务端组件传入源码、语言和标题，并在客户端文件创建行为及剪贴板写入器。
-
-</Tab>
-</Tabs>
-
-交互预览展示组合后的完整实现。可查看 [Solid 源码](https://github.com/LioRael/docs-sdk/blob/main/apps/web/content/examples/_components/framework/controls.solid.tsx)或 [React 源码](https://github.com/LioRael/docs-sdk/blob/main/apps/web/content/examples/_components/framework/controls.react.tsx)。
+交互预览的 **Code** 面板提供实际运行的源码。
 
 ## 部件结构 [#anatomy]
 
@@ -84,13 +76,34 @@ export function Source() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-Markdown 围栏本身就是代码块，语法样式由发布端渲染器管理。原生 `Content` 部件输出纯代码文本，应用自行分词时可将带样式的子元素传给 `Line`。原生行号由 `LineNumbers` 和 `Line` 显式启用，发布端渲染器则可自行决定多行代码的行号策略。标题由宿主提供。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+Markdown 围栏本身就是代码块，语法样式由发布端渲染器管理。原生 `Content` 部件输出纯代码文本，应用自行分词时可将带样式的子元素传给 `Line`。原生行号由 `LineNumbers` 和 `Line` 显式启用，发布端渲染器则可自行决定多行代码的行号策略。标题由宿主提供。
+
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
 
 ## 为自定义代码行设置样式 [#styling-custom-lines]
 
 在 figure 类名下选取 `[data-line]` 和 `[data-line][data-selected]`。自定义 `Line` 部件之间使用换行或块级布局。调用方可以提供带语法着色的子元素，同时保持原始复制内容。
 
 ## API 参考 [#api-reference]
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/code-block`](/zh-CN/reference/api/solid-content-code-block/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
 
 | Input or method                            | Contract                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------- |
@@ -101,4 +114,4 @@ Markdown 围栏本身就是代码块，语法样式由发布端渲染器管理�
 | `snapshot()`, `subscribe()`                | Collapse and selected-line state                                          |
 | `setCollapsed()`, `selectLine()`, `copy()` | Behavior actions                                                          |
 
-[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)。[代码块 store](/zh-CN/framework/behaviors/content/#createcodeblockstore)。
+。[代码块 store](/zh-CN/framework/behaviors/content/#createcodeblockstore)。

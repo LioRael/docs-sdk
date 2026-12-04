@@ -6,11 +6,6 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -22,7 +17,7 @@ export function GuideBody() {
 }
 ```
 
-Supply the publication through `DocsProvider`. When customizing a native page, call the `Content` component from a registered native view so its scope can project the document body.
+Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
 
 ## Anatomy
 
@@ -38,4 +33,6 @@ React server renderers can receive explicit artifacts and custom renderer regist
 
 ## API reference
 
-[React content declarations](../../../reference/api/react-content.md). [Documents](document.md).
+[`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)
+
+[Documents](document.md).

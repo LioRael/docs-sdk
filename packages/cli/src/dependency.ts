@@ -7,7 +7,6 @@ import {
   sectionEntityId,
   encodeSemanticShards,
   documentMarkdown,
-  sectionMarkdown,
   DocsError,
 } from "@docs-sdk-dev/core"
 import {
@@ -17,7 +16,7 @@ import {
   type DocumentModule,
   type ModuleImport,
 } from "@docs-sdk-dev/reader/node"
-import { writeSectionMarkdown } from "@docs-sdk-dev/node/internal/section-markdown"
+import { writeDocumentMarkdown } from "@docs-sdk-dev/node/internal/section-markdown"
 import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/artifacts"
 import { publishDimensions } from "@docs-sdk-dev/node/internal/published-dimensions"
 import { validateSemantics } from "./web.js"
@@ -223,7 +222,15 @@ export async function publishDocumentation(options: {
     canonicalJson([
       module,
       manifest,
-      documents.map((document) => digest(documentMarkdown(document))),
+      documents.map((document) => {
+        const baseline = digest(documentMarkdown(document))
+        return document.contextVariants?.length
+          ? [
+              baseline,
+              ...document.contextVariants.map((item) => digest(documentMarkdown(item.document))),
+            ]
+          : baseline
+      }),
     ]),
   )
   manifest.buildRevision = revision
@@ -239,9 +246,7 @@ export async function publishDocumentation(options: {
     }
     for (const [i, doc] of documents.entries()) {
       const entry = manifest.documents[i]!
-      await write(entry.markdown, documentMarkdown(doc))
-      for (const [j, section] of doc.sections.entries())
-        await writeSectionMarkdown(entry.sections[j]!, sectionMarkdown(section), write)
+      await writeDocumentMarkdown(entry, doc, write)
     }
     for (const shard of semantic?.files ?? []) await write(shard.path, shard.text)
     await write("module.json", canonicalJson(module) + "\n")

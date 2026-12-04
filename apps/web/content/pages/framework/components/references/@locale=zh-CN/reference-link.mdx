@@ -10,10 +10,8 @@ description: "用普通链接指向已解析的文档、章节或实体。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Reference } from "@docs-sdk-dev/solid/content"
@@ -22,6 +20,20 @@ export function CodeExampleLink() {
   return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Reference } from "@docs-sdk-dev/react/content"
+
+export function CodeExampleLink() {
+  return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -33,8 +45,21 @@ export function CodeExampleLink() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写内容的目标按标识解析时，应使用语义引用，由发布物解析目的地。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写内容的目标按标识解析时，应使用语义引用，由发布物解析目的地。
 
 ## API 参考 [#api-reference]
 
-[引用行为](/zh-CN/framework/behaviors/content/#createreferencebehavior)。[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+[引用行为](/zh-CN/framework/behaviors/content/#createreferencebehavior)。

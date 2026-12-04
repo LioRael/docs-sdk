@@ -1,4 +1,4 @@
-import { semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
+import { contextKey, semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -130,27 +130,30 @@ function assembleManifest(
     documents: documents.map((document) => {
       semanticOutline(document)
       const base = `content${document.route}`
-      const titleMarkdown = projectMarkdown(documentMarkdownTitle(document) + "\n").trimEnd()
-      let documentOffset = titleMarkdown.length + 2
-      const sections = document.sections.map((section) => {
-        const offset = documentOffset
-        const source = sectionMarkdown(section)
-        const markdown = projectMarkdown(source)
-        documentOffset += markdown.trimEnd().length + 2
-        return {
-          id: section.id,
-          title: section.title,
-          markdown: `${base}sections/${section.id}.md`,
-          documentOffset: offset,
-          provenance: section.artifacts.flatMap((artifact) => artifact.provenance),
-          ...publishedOutline(section, source, markdown, projectMarkdown),
-          ...publishedHeadings(section, markdown, locate),
-        }
-      })
+      function sectionEntries(document: Document, base: string) {
+        const titleMarkdown = projectMarkdown(documentMarkdownTitle(document) + "\n").trimEnd()
+        let documentOffset = titleMarkdown.length + 2
+        return document.sections.map((section) => {
+          const offset = documentOffset
+          const source = sectionMarkdown(section)
+          const markdown = projectMarkdown(source)
+          documentOffset += markdown.trimEnd().length + 2
+          return {
+            id: section.id,
+            title: section.title,
+            markdown: `${base}sections/${section.id}.md`,
+            documentOffset: offset,
+            provenance: section.artifacts.flatMap((artifact) => artifact.provenance),
+            ...publishedOutline(section, source, markdown, projectMarkdown),
+            ...publishedHeadings(section, markdown, locate),
+          }
+        })
+      }
       return {
         key: document.key,
         identity: document.identity,
         route: document.route,
+        ...(document.availability && { availability: document.availability }),
         title: document.title,
         ...(document.outlineView !== undefined && { outlineView: document.outlineView }),
         ...(document.navigationHidden && { navigationHidden: true }),
@@ -163,7 +166,18 @@ function assembleManifest(
         template: document.template,
         provenance: document.provenance,
         markdown: `${base}index.md`,
-        sections,
+        sections: sectionEntries(document, base),
+        ...(document.contextDefaults && { contextDefaults: document.contextDefaults }),
+        ...(document.contextVariants && {
+          contextVariants: document.contextVariants.map(({ context, document }) => {
+            const directory = base + "_contexts/" + contextKey(context) + "/"
+            return {
+              context,
+              markdown: directory + "index.md",
+              sections: sectionEntries(document, directory),
+            }
+          }),
+        }),
         ...(() => {
           const losses = document.sections.flatMap((section) =>
             section.artifacts.flatMap((artifact) =>

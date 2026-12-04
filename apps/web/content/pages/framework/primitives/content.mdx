@@ -5,7 +5,18 @@ description: "Compose headings, callouts, tables, media and reference links usin
 
 # Content parts
 
-Use `@docs-sdk-dev/solid/content` for Solid 2 or `@docs-sdk-dev/react/content` for React and Next.js Server Components.
+<ContextContent>
+<When framework="solid">
+
+Import these parts from `@docs-sdk-dev/solid/content`.
+
+</When>
+<When framework="react next">
+
+Import these server-safe parts from `@docs-sdk-dev/react/content`.
+
+</When>
+</ContextContent>
 
 | Family                                                                                                    | Public parts                                          | Composition contract                                                                                           |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -20,7 +31,10 @@ Use `@docs-sdk-dev/solid/content` for Solid 2 or `@docs-sdk-dev/react/content` f
 
 ## Compose a display panel
 
-The same structure can run in React. Use its server-safe content entry and `className` for styling. Keep the root IDs unique if the panel is mounted twice.
+Use distinct IDs if the same panel appears twice.
+
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Callout, Heading, Reference } from "@docs-sdk-dev/solid/content"
@@ -38,6 +52,29 @@ export function RenderNote() {
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Callout, Heading, Reference } from "@docs-sdk-dev/react/content"
+
+export function RenderNote() {
+  return <>
+    <Heading.Root depth={2} anchor="rendering">Rendering</Heading.Root>
+    <Callout.Root>
+      <Callout.Title>Build the publication first</Callout.Title>
+      <Callout.Content>
+        A native view reads compiled artifacts.
+        <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
+      </Callout.Content>
+    </Callout.Root>
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 To make this note available to CLI and semantic consumers, declare its prose and link in MDX or the Content API and let the host render the resulting artifact.
 

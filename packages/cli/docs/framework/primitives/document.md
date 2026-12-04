@@ -1,6 +1,6 @@
 # Document parts
 
-`@docs-sdk-dev/solid/document` uses a Reader-backed scope provided with `DocsProvider`. The React server entry `@docs-sdk-dev/react/document` accepts compiled document data. The React client entry `@docs-sdk-dev/react/document/client` binds an identity to a runtime. In Next.js, use the server entry for an App Router page composed from its compiled publication.
+Pass the current document identity to `@docs-sdk-dev/solid/document` under a publication runtime supplied by `DocsProvider`.
 
 | Part                      | Use                                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -13,22 +13,22 @@
 | `EditLink`                | Use the host's URL mapping to choose where an author can edit.                                     |
 | `Outline`                 | Render the chosen heading or section outline with a labelled navigation landmark.                  |
 
-## Use a Server Component
+## Render the document
 
-```tsx react
-import { Document } from "@docs-sdk-dev/react/document"
-import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+```tsx
+import { Document } from "@docs-sdk-dev/solid/document"
+import type { Identity } from "@docs-sdk-dev/reader"
 
-export function CustomArticle({ document }: { document: CompiledDocument }) {
-  return <Document.Root>
-    <Document.Title document={document} />
-    <Document.Description document={document} />
-    <Document.Content document={document} />
+export function CustomArticle({ identity }: { identity: Identity }) {
+  return <Document.Root identity={identity}>
+    <Document.Title />
+    <Document.Description />
+    <Document.Content />
   </Document.Root>
 }
 ```
 
-Get the compiled document from the trusted server publication. The static parts consume the explicit document prop. A client-bound document can update after routing and offers resolution states. Keep the server loader in the server module.
+Resolve the document through a trusted publication. Keep the loader in the server module.
 
 The example resolves the Compose content primitives guide and renders its title, body excerpt and outline.
 

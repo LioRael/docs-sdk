@@ -11,6 +11,7 @@ import { createSourceCache, type SourceCacheTransaction } from "./source-cache.j
 import { folderInput } from "./folder-metadata.js"
 import {
   markdownDependencies,
+  contextualMarkdown,
   groupExamples,
   hasValueToken,
   variantId,
@@ -1881,6 +1882,7 @@ export function project(
     const pageEditions = validated.map((page) => ({
       identity: { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
       route: routeOfPage(page),
+      availability: page.availability,
     }))
     const localDeclarations = validated.flatMap((page) =>
       documentDimensions(page.scope, page, page.file),
@@ -1895,7 +1897,9 @@ export function project(
       ...entries.flatMap((entry) => entry.dimensionDeclarations ?? []),
     ]
     scoped =
-      declarations.length || Object.values(policy.axes ?? {}).some((axis) => axis.derivation)
+      declarations.length ||
+      pageEditions.some((page) => page.availability !== undefined) ||
+      Object.values(policy.axes ?? {}).some((axis) => axis.derivation)
         ? createDimensionRegistry(
             [...pageEditions, ...entries],
             dimensionDeclarationsFor({
@@ -2119,8 +2123,45 @@ export function project(
     async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
       const cached = completed.get(page)
       if (cached) return cached
-      const document = await compileAuthored(page, scopeCompiler(page, chain))
+      const compiler = scopeCompiler(page, chain)
+      const raw = page.text ?? snapshot.files.get(page.file)?.text
+      const conditions =
+        raw &&
+        contextualMarkdown(raw, page.file, scoped?.definitions(page) ?? [], {
+          ...page.dimensions,
+          ...page.contextScope?.values,
+        })
+      const document = await compileAuthored(
+        conditions ? { ...page, text: conditions.text } : page,
+        compiler,
+      )
       attachImports(document, page.file)
+      if (conditions && conditions.variants.length) {
+        if (definition.access)
+          throw new DocsError(
+            "DOCS_CONTEXT_CONTENT_INVALID",
+            "ContextContent requires a public publication.",
+            { source: page.file },
+          )
+        document.contextDefaults = conditions.context
+        document.contextVariants = await Promise.all(
+          conditions.variants.map(async ({ context, text }) => {
+            const variant = await compileAuthored(
+              {
+                ...page,
+                text,
+                contextScope: {
+                  ...page.contextScope,
+                  values: { ...page.contextScope?.values, ...context },
+                },
+              },
+              compiler,
+            )
+            attachImports(variant, page.file)
+            return { context, document: { ...variant, contextScope: document.contextScope } }
+          }),
+        )
+      }
       completed.set(page, document)
       return document
     }
@@ -2229,6 +2270,14 @@ export function project(
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
     }
     function finishDocument(document: Document): Document {
+      if (document.contextVariants)
+        document = {
+          ...document,
+          contextVariants: document.contextVariants.map(({ context, document }) => ({
+            context,
+            document: finishDocument(document),
+          })),
+        }
       const axes = scoped
         ?.definitions(document.identity)
         .filter((axis) => axis.kind === "edition" && axis.derivation)

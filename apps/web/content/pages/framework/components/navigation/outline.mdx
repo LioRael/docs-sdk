@@ -11,10 +11,8 @@ description: "Link a document heading to its fragment and mark the reader's curr
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/outline`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Outline } from "@docs-sdk-dev/solid/outline"
@@ -27,6 +25,25 @@ export function Contents() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Outline } from "@docs-sdk-dev/react/outline"
+
+export function Contents() {
+  const entry = { anchor: "manifest", text: "Publication manifest", level: 2 }
+  return <Outline.Root aria-label="Guide contents"><Outline.List>
+    <Outline.Item><Outline.Label entry={entry} /></Outline.Item>
+  </Outline.List></Outline.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root` is a navigation region; `List` and `Item` group entries. `Label` takes an `entry` and an optional distinct `target`. `Indicator` marks the active state without adding an accessible label.
@@ -37,8 +54,27 @@ Mark only the active outline label with `current`, which emits `aria-current="lo
 
 ## Rendering and projection
 
-Static outline links work before hydration. Mount [the outline behavior](/framework/behaviors/navigation/#createoutlinebehavior) in the browser for tracking and reveal behavior. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Static outline links work before hydration. Mount [the outline behavior](/framework/behaviors/navigation/#createoutlinebehavior) in the browser for tracking and reveal behavior.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[Solid outline declarations](/reference/api/solid-outline/). [React outline declarations](/reference/api/react-outline/).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/outline`](/reference/api/solid-outline/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/outline`](/reference/api/react-outline/)
+
+</When>
+</ContextContent>

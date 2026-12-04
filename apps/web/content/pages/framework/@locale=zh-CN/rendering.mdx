@@ -1,12 +1,10 @@
 ---
-description: "在 Solid 应用的服务端渲染嵌入的帮助文章，并在内容块之间共享阅读选择。"
+description: "在应用的服务端渲染嵌入的帮助文章，并在内容块之间共享阅读选择。"
 ---
 
-# 将文档嵌入 Solid 应用
+# 将文档嵌入应用
 
-如果使用 React 或 Next.js，请先[选择 Web 宿主](/zh-CN/framework/hosts/)。
-
-当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。这里以 `@docs-sdk-dev/solid` 为例。早期版本的运行时入口见[软件包兼容性](/zh-CN/reference/compatibility/)。先构建文档，再将清单和一个读取发布文本的函数传给 Solid 运行时，或传入固定版本的 Reader 适配器。源内容发现和编译应在浏览器包之外完成。
+当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。先编译发布物，再把清单和文本读取函数交给文档运行时。源内容发现和编译应在浏览器包之外完成。
 
 ```ts
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -26,9 +24,27 @@ export function embeddedHelp(manifest: Manifest,
 
 ## 在服务端渲染指南 [#render-a-guide-on-the-server]
 
+<ContextContent>
+<When framework="solid">
+
 在 Solid 应用的服务端渲染帮助文章时，由应用的请求处理器把 URL 映射到文档标识。发布物没有匹配文章时返回 404，否则将指南嵌入宿主布局并返回 HTML。文档变更时重新构建发布物。用 `curl` 请求文章路由，在响应正文中查找指南中的一句话。
 
 [嵌入式 Solid 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid)的服务端入口在 `src/server.tsx`。`renderHelp` 将发布清单、文本读取函数和请求的文档标识交给 Solid 的 `renderToStream`。
+
+</When>
+<When framework="react">
+
+用 `docs prepare-web` 编译发布物。用宿主的[发布物运行时](/zh-CN/framework/application/)解析当前路由，再将页面传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。宿主负责路由、授权以及返回 HTML。查看[宿主接入](/zh-CN/framework/hosts/)。
+
+</When>
+<When framework="next">
+
+在 App Router 的服务端页面中调用 `docs.getPage(slug)`，再将返回的页面传给 `DocsPage`。用 `generateStaticParams` 枚举公开路由，并在 `generateMetadata` 中读取标题和规范 URL。查看[宿主接入](/zh-CN/framework/hosts/)。
+
+</When>
+</ContextContent>
+
+用 `curl` 请求文章路由，在响应正文中查找指南中的一句话。
 
 ## 绑定指南中的阅读选择 [#bind-a-choice-inside-a-guide]
 
@@ -89,6 +105,9 @@ export default defineConfig({
 
 ### 挂载小型岛组件 [#mount-a-small-island]
 
+<ContextContent>
+<When framework="solid">
+
 例如，在保留期限指南中，让读者按自己的天数估算存储占用。下面的实时示例会一直显示七天的估算值，直到读者打开计算器。
 
 <StorageEstimate dailyGB={8} />
@@ -124,6 +143,24 @@ export default function StorageEstimate(props: { dailyGB: number }) {
 ```
 
 在 MDX 页面写入 `<StorageEstimate dailyGB={8} />`。构建后禁用 JavaScript 检查，七天的估算仍应显示「56 GB」。重新启用 JavaScript，打开计算器并将天数改为三天，控件应显示「24 GB」。
+
+</When>
+<When framework="react next">
+
+注册一个示例并为实际运行的模块提供相应源码。展开下面预览的 **Code** 面板，查看当前示例运行的文件。
+
+<Example ref="framework-variant-playground" />
+
+</When>
+</ContextContent>
+
+<ContextContent>
+<When framework="next">
+
+这里运行的是用于客户端控件的 React 变体。应用需要 App Router 服务端能力时，使用真实的 Next.js 宿主。
+
+</When>
+</ContextContent>
 
 ### 调度岛组件资源 [#schedule-island-resources]
 

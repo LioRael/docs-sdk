@@ -11,10 +11,8 @@ description: "Show a file layout that opens with native browser disclosure."
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { FileList } from "@docs-sdk-dev/solid/content"
@@ -29,6 +27,25 @@ export function GuideFolder() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+import { FileList } from "@docs-sdk-dev/react/content"
+
+export function GuideFolder() {
+  return <FileList.Root><FileList.Node>
+    <FileList.Branch open>
+      <FileList.Label>content</FileList.Label>
+      <FileList.Children><FileList.Node>guide.mdx</FileList.Node></FileList.Children>
+    </FileList.Branch>
+  </FileList.Node></FileList.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root` and `Children` are lists. Use `Node` for each list item and nest `Branch` (details) around `Label` (summary) and its children.
@@ -39,8 +56,19 @@ The browser owns each branch's open state. Start with `open` when readers need t
 
 ## Rendering and projection
 
-Use the static entry from either a React component or a Next.js Server Component. Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Author `<Files>`, `<Folder>` and `<File>` when the tree should also be listed in Markdown.
+Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Author `<Files>`, `<Folder>` and `<File>` when the tree should also be listed in Markdown.
 
 ## API reference
 
-[React content declarations](/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/reference/api/react-content/)
+
+</When>
+</ContextContent>
