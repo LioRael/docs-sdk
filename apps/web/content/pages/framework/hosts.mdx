@@ -21,10 +21,12 @@ Pass the page's compiled Context contract to `DocsPage` to activate bound tabs, 
 
 Custom renderers receive each canonical heading ID in `node.anchor`. Pass that ID to the rendered element, or call `renderDefault()` to keep it. The React starter checks the final server HTML. In a custom server, call `checkRenderedDocumentAnchors(html)` from `@docs-sdk-dev/react/validation` before sending the response.
 
+The browser entry can import `SearchDialog` from `@docs-sdk-dev/react/search-dialog`, `ThemeSwitcher` from `@docs-sdk-dev/react/appearance`, and `ContextSurface` from `@docs-sdk-dev/react/context`. The React starter uses these entries to defer the search dialog until it opens.
+
 </Tab>
 <Tab value="next" title="Next.js">
 
-Create an App Router project with `docs init handbook --framework next`. The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `openPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes.
+Create an App Router project with `docs init handbook --framework next`. The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `openPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes. Import `@docs-sdk-dev/next/styles.css` in the root layout for the default styles, including on webpack builds.
 
 The generated `npm run dev` calls `devNext` from `@docs-sdk-dev/next/build`. It rebuilds the publication when a content file changes and starts `next dev`. Render `<DocsDevRefresh docs={docs} />` from `@docs-sdk-dev/next/server` once in the root layout. After each rebuild, open pages refresh in place and keep their scroll position and client state. A failed rebuild keeps the last good page and shows the error until a fix lands. The component renders nothing in production.
 

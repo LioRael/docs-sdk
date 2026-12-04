@@ -374,10 +374,16 @@ async function exerciseProductNavigation(origin: string, base = "") {
     const sections = page.getByRole("navigation", { name: "Documentation sections" })
     await expect(sections.getByRole("link", { name: "Help" })).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator("details.nav-mobile > summary:visible").first().click()
-    await expect(sections.getByRole("link", { name: "Help" })).toBeVisible()
-    await page.getByRole("button", { name: "Reference product", exact: true }).click()
-    await expect(page.getByRole("link", { name: "Guide", exact: true })).toBeVisible()
+    await expect(page.locator(".bar .docs-product-sections")).toBeHidden()
+    const drawer = page.locator("details.nav-mobile")
+    await drawer.locator(":scope > summary").click()
+    await expect(
+      drawer
+        .getByRole("navigation", { name: "Documentation sections" })
+        .getByRole("link", { name: "Help" }),
+    ).toBeVisible()
+    await drawer.getByRole("button", { name: "Reference product", exact: true }).click()
+    await expect(drawer.getByRole("link", { name: "Guide", exact: true })).toBeVisible()
   } finally {
     await context.close()
   }

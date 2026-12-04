@@ -117,7 +117,9 @@ export default defineNavigation([
       ).toHaveCount(0)
 
       const search = page.getByRole("button", { name: "Rechercher dans la documentation" })
-      await search.click()
+      await expect(search).toBeVisible()
+      await expect(page.locator(".bar button[data-slot=navigation-menu-trigger]")).toBeVisible()
+      await page.keyboard.press("ControlOrMeta+k")
       const dialog = page.getByRole("dialog", { name: "Rechercher dans la documentation" })
       const filter = dialog.getByRole("button", { name: "Guide" })
       await expect(filter).toHaveAttribute("aria-pressed", "true")

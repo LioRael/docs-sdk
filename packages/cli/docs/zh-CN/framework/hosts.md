@@ -14,9 +14,11 @@
 
   自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/react/validation` 的 `checkRenderedDocumentAnchors(html)` 检查。
 
+  浏览器入口可从 `@docs-sdk-dev/react/search-dialog` 导入 `SearchDialog`，从 `@docs-sdk-dev/react/appearance` 导入 `ThemeSwitcher`，从 `@docs-sdk-dev/react/context` 导入 `ContextSurface`。React 入门项目使用这些入口，首次打开搜索时才加载对话框。
+
 * **Next.js**
 
-  用 `docs init handbook --framework next` 创建 App Router 项目。生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `openPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。
+  用 `docs init handbook --framework next` 创建 App Router 项目。生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `openPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
 
   生成项目的 `npm run dev` 会调用 `@docs-sdk-dev/next/build` 的 `devNext`：内容文件变化时重新构建发布物，并启动 `next dev`。在根布局中渲染一次 `@docs-sdk-dev/next/server` 的 `<DocsDevRefresh docs={docs} />`，每次重新构建后，已打开的页面会原地刷新，并保留滚动位置和客户端状态。重新构建失败时，页面保留上一次成功的构建，并显示错误，直到修复生效。生产环境中该组件不渲染任何内容。
 

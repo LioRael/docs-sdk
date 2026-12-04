@@ -1,6 +1,7 @@
 import { createElement } from "react"
 import { PreparedDocsPage } from "@docs-sdk-dev/react/server"
-import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
+import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
+import { ThemeSwitcher } from "@docs-sdk-dev/react/appearance"
 
 export function Page({ page, islands }) {
   const base = page.resourceBase ?? ""

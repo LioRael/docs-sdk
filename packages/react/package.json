@@ -21,6 +21,18 @@
     "directory": "packages/react"
   },
   "exports": {
+    "./appearance": {
+      "types": "./dist/appearance.d.ts",
+      "default": "./dist/appearance.js"
+    },
+    "./context": {
+      "types": "./dist/context-client.d.ts",
+      "default": "./dist/context-client.js"
+    },
+    "./search-dialog": {
+      "types": "./dist/search-dialog.d.ts",
+      "default": "./dist/search-dialog.js"
+    },
     "./document": {
       "types": "./dist/document.d.ts",
       "default": "./dist/document.js"
