@@ -563,7 +563,6 @@ function mountVariants(
     const result = resolveContext(variants, context)
     const next = result.status === "exact" ? result.value : undefined
     if (lifetime && next === current) return
-    if (lifetime) element.removeAttribute("data-docs-example-code-open")
     if (next !== original) frame?.querySelector(":scope > [data-docs-example-prerender]")?.remove()
     lifetime?.abort()
     const controller = new AbortController()

@@ -187,6 +187,12 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(await readFile(resolve(root, "site/react-tailwind.tsx"), "utf8"))
     await tab("solid").click()
+    await expect(page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"))
+      .toContainText("Solid button")
+    const selectedExample = page.locator("[data-docs-example-frame]").filter({
+      has: page.getByRole("tabpanel", { name: "Code", exact: true }),
+    })
+    await selectedExample.getByRole("tab", { name: "Preview", exact: true }).click()
     await expect(page.getByRole("button", { name: "Solid button", exact: true })).toBeVisible()
     await expect(vue).toBeVisible()
     await expect(commands.getByText("npm install @acme/button-solid", { exact: true })).toHaveCount(
