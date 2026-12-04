@@ -117,24 +117,35 @@ function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
 
 async function prepareStylesheets(next: Document, url: URL, signal: AbortSignal) {
   const current = Array.from(document.head.querySelectorAll<HTMLLinkElement>(stylesheets))
-  const existing = new Map(current.map((link) => [link.href, link]))
-  const staged: { link: HTMLLinkElement; media: string }[] = []
-  const incoming = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets), (node) => {
-    const href = new URL(node.getAttribute("href")!, url).href
+  const existing = new Map(current.map((link, index) => [link.href, { link, index }]))
+  const staged: { link: HTMLLinkElement; media: string; before: Node | null }[] = []
+  const incoming = new Set<HTMLLinkElement>()
+  let before = current.at(-1)?.nextSibling ?? document.head.querySelector(nativeHeadStylesheets)
+  let previousIndex = current.length
+  const styles = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets))
+  for (const node of styles.reverse()) {
+    const source = node.getAttribute("href")!
+    const href = new URL(source, url).href
     const retained = existing.get(href)
-    if (retained) return retained
+    if (retained) {
+      if (retained.index >= previousIndex) return
+      previousIndex = retained.index
+      before = retained.link
+      incoming.add(retained.link)
+      continue
+    }
     const link = document.importNode(node, true)
-    staged.push({ link, media: link.media })
-    link.href = href
+    staged.push({ link, media: link.media, before })
+    if (new URL(source, document.baseURI).href !== href) link.href = href
     link.media = "not all"
-    return link
-  })
+    before = link
+  }
   const wait = new AbortController()
   const lifetime = AbortSignal.any([signal, wait.signal, AbortSignal.timeout(10_000)])
   try {
     await Promise.all(
       staged.map(
-        ({ link }) =>
+        ({ link, before }) =>
           new Promise<void>((resolve, reject) => {
             if (lifetime.aborted) return reject(lifetime.reason)
             lifetime.addEventListener("abort", () => reject(lifetime.reason), {
@@ -146,7 +157,7 @@ async function prepareStylesheets(next: Document, url: URL, signal: AbortSignal)
               once: true,
               signal: lifetime,
             })
-            document.head.append(link)
+            document.head.insertBefore(link, before)
           }),
       ),
     )
@@ -158,13 +169,13 @@ async function prepareStylesheets(next: Document, url: URL, signal: AbortSignal)
     wait.abort()
   }
   return () => {
-    const order = new Set(incoming)
-    const anchor = document.createComment("")
-    document.head.insertBefore(anchor, current[0] ?? null)
-    for (const link of incoming) anchor.before(link)
-    anchor.remove()
+    if (signal.aborted) {
+      for (const { link } of staged) link.remove()
+      signal.throwIfAborted()
+    }
+    // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
     for (const { link, media } of staged) link.media = media
-    for (const link of current) if (!order.has(link)) link.remove()
+    for (const link of current) if (!incoming.has(link)) link.remove()
   }
 }
 
@@ -305,6 +316,10 @@ export function mountRoutes(options: {
       const state = refresh ? captureState(layout!) : undefined
       if (styleHrefs(next) !== styleHrefs(document)) {
         const commitStyles = await prepareStylesheets(next, url, controller.signal)
+        if (!commitStyles) {
+          fallback()
+          return
+        }
         commitStyles()
       }
 

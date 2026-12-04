@@ -44,12 +44,32 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
     expect(await html("types")).toContain('data-docs-page-style="twoslash"')
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     try {
+      const requests = new Map<string, number>()
+      await page.route("**/*.css", async (route) => {
+        const url = route.request().url()
+        requests.set(url, (requests.get(url) ?? 0) + 1)
+        const response = await route.fetch()
+        await route.fulfill({
+          response,
+          headers: { ...response.headers(), "cache-control": "no-store" },
+        })
+      })
       await page.goto(new URL("/guide/start/", server.url).href)
       expect(await page.locator("head [data-docs-page-style]").count()).toBe(0)
       await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
-      await page.evaluate(() =>
-        document.documentElement.setAttribute("data-test-visit", "original"),
-      )
+      await page.evaluate(() => {
+        document.documentElement.setAttribute("data-test-visit", "original")
+        const observer = new MutationObserver(() => {
+          const annotated = document.querySelector("pre [data-docs-type]")
+          if (!annotated) return
+          document.documentElement.dataset.testAnnotationCursor = getComputedStyle(annotated).cursor
+          observer.disconnect()
+        })
+        observer.observe(document.querySelector("[data-docs-layout]")!, {
+          childList: true,
+          subtree: true,
+        })
+      })
       await page.getByRole("link", { name: "Open types" }).click()
       await expect(page.getByRole("heading", { name: "Annotated article" })).toBeVisible()
       await expect(page.locator("html")).toHaveAttribute("data-test-visit", "original")
@@ -58,8 +78,10 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
       expect(href).toMatch(/^\/assets\/style-/)
       const response = await page.request.head(new URL(href!, server.url).href)
       expect(response.headers()["cache-control"]).toBe("public, max-age=31536000, immutable")
+      await expect(page.locator("html")).toHaveAttribute("data-test-annotation-cursor", "help")
       await expect(page.locator("pre [data-docs-type]").first()).toHaveCSS("cursor", "help")
       await expect(page.locator("main")).toHaveCSS("--fixture-cascade", "after")
+      expect([...requests.values()]).toEqual(new Array(requests.size).fill(1))
       await page.goBack()
       await expect(page.getByRole("heading", { name: "Plain article" })).toBeVisible()
       await expect(page.locator("head [data-docs-page-style]")).toHaveCount(0)
