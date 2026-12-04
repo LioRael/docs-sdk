@@ -169,7 +169,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -254,7 +254,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -339,7 +339,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -424,7 +424,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
@@ -512,7 +512,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
@@ -670,7 +670,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -880,7 +880,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -965,7 +965,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -1050,7 +1050,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -1135,7 +1135,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
@@ -1223,7 +1223,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
@@ -1381,7 +1381,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;

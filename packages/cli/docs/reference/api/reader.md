@@ -523,7 +523,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             losses?: (ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
     };
     context(identity: Identity, request?: DimensionRequest): DimensionInspection<{
         key: string;
@@ -841,7 +841,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
     }) | {
         status: "unavailable";
         available: Context[];
@@ -929,7 +929,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
         status: "exact" | "fallback";
         value: import("./document-reader.js").PublishedMarkdownRead;
         identity: import("./model.js").Identity & {
@@ -1031,7 +1031,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
         entity: string;
         adaptation?: {
             provider: string;
@@ -1152,7 +1152,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1240,7 +1240,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1336,7 +1336,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1424,7 +1424,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1525,7 +1525,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -1966,7 +1966,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         };
         context(identity: import("./model.js").Identity, request?: import("./dimension-runtime.js").DimensionRequest): import("./dimension-runtime.js").DimensionInspection<{
             key: string;

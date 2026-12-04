@@ -110,6 +110,10 @@ for (const width of [1440, 390]) {
     const viewport = { width, height: 844 }
     const initialContext = await browser.newContext({ javaScriptEnabled: false, viewport })
     const address = new URL(hosts, site.url).href
+    // Compare server and enhanced controls with the same font. An optional face can legitimately
+    // use the bundled font in one navigation and the local face in another.
+    await initialContext.route(/Geist.*\.woff2$/, (route) => route.abort())
+    await page.route(/Geist.*\.woff2$/, (route) => route.abort())
 
     try {
       const initialPage = await initialContext.newPage()
@@ -194,6 +198,9 @@ test("late font responses keep cold header and sidebar text in place", async ({ 
       waitUntil: "commit",
     })
     await fontRequested
+    // Simulate a response after the optional font's short block period. The page's FCP can
+    // occur while header text is still within that period.
+    await new Promise<void>((done) => setTimeout(done, 250))
     await expect
       .poll(() =>
         page.evaluate(() => performance.getEntriesByName("first-contentful-paint").length),
