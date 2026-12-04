@@ -187,8 +187,9 @@ test("the Notion Button guide keeps its identity, bound commands and selected ex
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe(await readFile(resolve(root, "site/react-tailwind.tsx"), "utf8"))
     await tab("solid").click()
-    await expect(page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"))
-      .toContainText("Solid button")
+    await expect(
+      page.getByRole("tabpanel", { name: "Code", exact: true }).locator("code"),
+    ).toContainText("Solid button")
     const selectedExample = page.locator("[data-docs-example-frame]").filter({
       has: page.getByRole("tabpanel", { name: "Code", exact: true }),
     })
