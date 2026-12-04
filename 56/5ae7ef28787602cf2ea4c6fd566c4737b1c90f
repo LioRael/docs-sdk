@@ -1,0 +1,19 @@
+tests/watch-inputs.test.ts
+  s_e920095a86a73e::t_277c734614eddf 12,14,31-39,42-43,52,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "565ae7ef28787602cf2ea4c6fd566c4737b1c90f",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
