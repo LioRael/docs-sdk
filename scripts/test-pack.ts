@@ -1511,6 +1511,7 @@ try {
     const overrides = Object.fromEntries(
       [...tarballs].map(([name, path]) => ["@docs-sdk-dev/" + name, "file:" + path]),
     )
+    overrides["create-docs-sdk"] = "file:" + join(scratch, creator!.filename)
     // The published Site starter installed Site alone. Its scripts now delegate to the installed CLI.
     for (const name of new Set([...Object.keys(project.dependencies), "@docs-sdk-dev/cli"])) {
       const replacement = overrides[name]
