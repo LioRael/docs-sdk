@@ -30,6 +30,14 @@
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
     },
+    "./assets": {
+      "types": "./dist/assets.d.ts",
+      "default": "./dist/assets.js"
+    },
+    "./meilisearch": {
+      "types": "./dist/meilisearch.d.ts",
+      "default": "./dist/meilisearch.js"
+    },
     "./publication": {
       "types": "./dist/web-publication-reader.d.ts",
       "default": "./dist/web-publication-reader.js"

@@ -61,7 +61,13 @@ import {
   type EditionPolicy,
   type UrlPolicy,
 } from "@docs-sdk-dev/core"
-import { activatePublication, verifyLocalPublication, withPublicationLock } from "./publications.js"
+import {
+  activePublicationRecord,
+  activatePublication,
+  verifyLocalPublication,
+  withPublicationLock,
+  type PublicationRecord,
+} from "./publications.js"
 import { exampleVerificationReader } from "./example-verifications.js"
 import { inventoryPath, sealArtifacts } from "./artifacts.js"
 import { assetReaders } from "./asset-impact.js"
@@ -1531,6 +1537,7 @@ export async function publish(
   stateRoot = root,
   withWeb?: WithWeb,
   accessSsr = false,
+  observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
 ) {
   const targets = publicationTargets(options.publication)
   const definition = options.projectDefinition
@@ -1637,6 +1644,8 @@ export async function publish(
   let inventoryRevision = ""
   let compiledExamples = 0
   let webCache: "hit" | "miss" | "off" = "off"
+  let previousPublication: PublicationRecord | undefined
+  let currentPublication: PublicationRecord | undefined
   await withDelivery(
     root,
     snapshot,
@@ -1682,18 +1691,28 @@ export async function publish(
             await verifyLocalPublication(join(servers, revision), server.revision)
           }
         }
-        await activatePublication(stateRoot, {
+        if (observeDocuments && !plan)
+          previousPublication = await activePublicationRecord(stateRoot).catch(() => undefined)
+        const record: PublicationRecord = {
           schemaVersion: 1,
           revision: snapshot.revision,
           buildRevision: revision,
           inventoryRevision,
           files: snapshotSourceMap(snapshot),
-        })
+        }
+        await activatePublication(stateRoot, record)
+        currentPublication = record
       })
     },
     stateRoot,
     withWeb,
   )
+  if (
+    previousPublication &&
+    currentPublication &&
+    previousPublication.inventoryRevision !== currentPublication.inventoryRevision
+  )
+    await observeDocuments?.(previousPublication, currentPublication)
   // Assigned inside the callback, so TypeScript would narrow it to its initial value.
   const basePath = siteBasePath(options.site?.url)
   return {

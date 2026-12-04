@@ -32,6 +32,27 @@ export default defineConfig({
 
 设计仍沿用主题的其余布局时，只覆盖具名区域。若宿主管理正文、导航、目录和工具的整体布局，可以替换整个布局。保留发布物中的可分享链接，并确保交互控件尚未加载时仍能阅读正文。滚动容器和正文锚点见[构建文档布局](../framework/custom-layout.md)。
 
+## 启用 Site 插件
+
+此约定在源码发行版中可用。已安装版本支持的入口见[兼容性参考](../reference/compatibility.md)。
+
+运行 `docs add image-zoom` 预览启用文件，然后用 `docs add image-zoom --apply <review>` 应用返回的审查凭据，再按原方式构建。Site 注册表还提供 `page-actions`、`twoslash` 和 `ask-ai`。启用 Ask AI 前请检查端点。
+
+也可以自行编写启用文件。下面的示例启用页面操作及其样式和浏览器交互。
+
+```ts title="site/plugins/page-actions.ts"
+import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
+
+export default pageActions({
+  url: "https://docs.example.com",
+  targets: ["copy", "chatgpt", "claude"],
+})
+```
+
+Site 加载 `site/plugins/` 中直接存放的启用模块。删除启用文件即可禁用插件。已安装的包由本地文件显式导入后启用。现有的 `site/theme.tsx` 或主题包仍可提供基础主题。插件按文件名顺序组合，有依赖关系时先应用被依赖的插件。
+
+复用主题层时，可以用 [`defineThemePlugin`](../reference/api/site-theme-plugins.md) 导出 `theme` 和可选的 `requires`，其中填入必需插件的启用文件名，省略扩展名。样式和资源用普通 import 引入。同目录的 `<name>.client.ts` 可导出 `mountTheme(root, signal)`。页面包含 `data-docs-plugin="<name>"` 时，Site 才加载它。读者导航离开时，可用该信号清理监听器。Framework 宿主可以通过各自的入口组合相同的主题区域。
+
 ## 添加页面操作
 
 需要让读者复制页面 Markdown 或在助手中打开页面时，可以在 `site/theme.tsx` 中将 `pageActionsTheme` 组合进项目主题，并导入其样式表。默认主题需要显式启用此功能。

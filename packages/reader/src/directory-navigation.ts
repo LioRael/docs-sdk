@@ -62,7 +62,7 @@ export interface NavigationNode {
   active: boolean
 }
 export const scopeLabel = (scope: string) => {
-  const text = (scope.split("/").at(-1) ?? scope).replace(/[-_.]+/g, " ")
+  const text = scope.slice(scope.lastIndexOf("/") + 1).replace(/[-_.]+/g, " ")
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 const entityKey = (document: NavigableDocument) =>
@@ -80,7 +80,6 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
     if (editions) editions.push(document)
     else entities.set(key, [document])
   }
-  const order = [...entities]
   return {
     for(current: NavigableDocument, labels?: Record<string, string>) {
       const currentEntity = entityKey(current)
@@ -92,7 +91,9 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
         return count
       }
       const groups = new Map<string, NavigationGroup>()
-      for (const [entity, editions] of order) {
+      let selected: NavigationGroup | undefined
+      let position = 0
+      for (const [entity, editions] of entities) {
         const target =
           editions.length === 1
             ? editions[0]!
@@ -109,12 +110,12 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
             scope,
             (group = { scope, label: labels?.[scope] ?? scopeLabel(scope), items: [] }),
           )
-        group.items.push({
-          entity,
-          title: target.title,
-          route: target.route,
-          current: entity === currentEntity,
-        })
+        const isCurrent = entity === currentEntity
+        if (isCurrent) {
+          selected = group
+          position = group.items.length
+        }
+        group.items.push({ entity, title: target.title, route: target.route, current: isCurrent })
       }
       // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
       const nodes = new Map<string, NavigationNode>()
@@ -122,9 +123,8 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
       const node = (scope: string): NavigationNode => {
         const found = nodes.get(scope)
         if (found) return found
-        const parent = scope.includes("/")
-          ? node(scope.slice(0, scope.lastIndexOf("/")))
-          : undefined
+        const separator = scope.lastIndexOf("/")
+        const parent = separator < 0 ? undefined : node(scope.slice(0, separator))
         const created: NavigationNode = {
           scope,
           label: labels?.[scope] ?? scopeLabel(scope),
@@ -136,15 +136,18 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
         ;(parent ? parent.children : sections).push(created)
         return created
       }
-      for (const group of groups.values()) node(group.scope).items = group.items
-      const items = [...groups.values()].flatMap((group) => group.items)
-      const position = items.findIndex((item) => item.current)
+      const ordered = [...groups.values()]
+      for (const group of ordered) node(group.scope).items = group.items
+      const index = selected ? ordered.indexOf(selected) : -1
+      const previous =
+        selected && (selected.items[position - 1] ?? ordered[index - 1]?.items.at(-1))
+      const next = selected && (selected.items[position + 1] ?? ordered[index + 1]?.items[0])
       return {
         variants: entities.get(currentEntity) ?? [current],
-        groups: [...groups.values()],
+        groups: ordered,
         sections,
-        ...(position > 0 ? { previous: items[position - 1] } : {}),
-        ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
+        ...(previous && { previous }),
+        ...(next && { next }),
       }
     },
   }

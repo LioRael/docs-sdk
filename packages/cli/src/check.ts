@@ -33,7 +33,11 @@ export interface CheckOptions {
  * prop is included), plus the translations of documents it reaches. If impact cannot compare facts, every entity is
  * checked rather than guessed at.
  */
-export async function check(root: string, options: CheckOptions = {}) {
+export async function check(
+  root: string,
+  options: CheckOptions = {},
+  onImpact?: (report: Awaited<ReturnType<typeof impact>>) => void,
+) {
   let { against, baselinePin } = options
   if (
     options.base !== undefined &&
@@ -103,6 +107,7 @@ export async function check(root: string, options: CheckOptions = {}) {
       )
         throw error
     })
+    if (previous) onImpact?.(previous)
     baseline = previous?.baseline
     if (previous)
       affected = [

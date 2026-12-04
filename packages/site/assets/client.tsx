@@ -1,8 +1,13 @@
 import { loadDimensions, scoped } from "./package-manager.ts"
-import { loadThemeClient, themeClientOnReading } from "virtual:docs-theme-client"
+import {
+  loadThemeClient,
+  themeClientOnReading,
+  themePluginClients,
+} from "virtual:docs-theme-client"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
+import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 import type { IslandScheduling } from "./island-plan.ts"
 import type { IslandResource } from "@docs-sdk-dev/web/islands"
 import type { mountSearch } from "./search.tsx"
@@ -15,9 +20,10 @@ let navigation: typeof import("./navigation.tsx") | undefined
 let search: Awaited<ReturnType<typeof mountSearch>> | undefined
 let registerPlayground: ReturnType<typeof import("./agent.ts").connect> | undefined
 let lifecycle: AbortController | undefined
+let displayedProduct: string | undefined
 const loadExamples = () => import("./examples.tsx")
 
-async function mountPage(initial = false) {
+async function mountPage(initial = false, refresh = false) {
   const controller = new AbortController()
   lifecycle = controller
   const { signal } = controller
@@ -96,6 +102,50 @@ async function mountPage(initial = false) {
         if (!signal.aborted) module?.mountTheme?.(document, signal)
       })
       .catch(report)
+  const previous = displayedProduct
+  const product = themePluginClients.length
+    ? document.querySelector<HTMLElement>("[data-docs-search-product]")?.dataset.docsSearchProduct
+    : undefined
+  displayedProduct = product
+  let listeners: Map<DocumentationClientEvents["channel"], DocumentationClientEvents> | undefined
+  function reportCopy(format: "code" | "markdown") {
+    if (!listeners) return
+    for (const binding of listeners.values()) {
+      try {
+        const subject = binding.subject?.()
+        void binding.channel.emit(
+          "content.copied",
+          subject ? { format, subject } : { format },
+          binding,
+        )
+      } catch (error) {
+        report(error)
+      }
+    }
+  }
+  for (const [id, load] of themePluginClients)
+    if (document.querySelector(`[data-docs-plugin="${id}"]`))
+      enhance(load(), (module) => {
+        module.mountTheme?.(document, signal)
+        if (document.documentElement.hasAttribute("data-docs-request-authorized")) return
+        const binding = module.documentationEvents?.(document, signal)
+        if (binding?.visibility !== "public" || listeners?.has(binding.channel)) return
+        const options = {
+          ...binding,
+          signal: binding.signal ? AbortSignal.any([binding.signal, signal]) : signal,
+        }
+        listeners ??= new Map()
+        listeners.set(binding.channel, options)
+        if (!refresh && previous && product && product !== previous) {
+          const subject = options.subject?.()
+          if (subject)
+            void options.channel.emit(
+              "product.switched",
+              { subject, from: previous, product },
+              options,
+            )
+        }
+      })
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return
@@ -187,12 +237,16 @@ async function mountPage(initial = false) {
   if (document.querySelector("[data-docs-copy-page]")) {
     const module = await import("./page-copy.tsx")
     if (signal.aborted) return
-    module.mount(signal)
+    module.mount(signal, themePluginClients.length ? () => reportCopy("markdown") : undefined)
   }
   if (document.querySelector(".prose pre")) {
     const module = await import("./copy.tsx")
     if (signal.aborted) return
-    module.mount(signal)
+    module.mount(
+      signal,
+      undefined,
+      themePluginClients.length ? () => reportCopy("code") : undefined,
+    )
   }
   const diagrams = document.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
   if (diagrams && document.querySelector(".prose pre > code.language-mermaid")) {
@@ -232,7 +286,7 @@ async function start() {
       if (searchChanged) search?.update()
       navigation?.enhanceFolders()
       navigation?.revealCurrent()
-      return mountPage().catch(report)
+      return mountPage(false, refresh).catch(report)
     },
   })
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)

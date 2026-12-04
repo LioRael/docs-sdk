@@ -86,7 +86,8 @@ jobs:
         uses: ./.github/actions/docs-impact
         with:
           baseline-directory: apps/web/dist/site
-          impact: bun --silent run docs impact --root apps/web --format markdown --against
-          check: bun --silent run docs check --root apps/web
+          review: bun --silent run docs review --root apps/web
+          gate: report
+          upload-review: "true"
       - run: bunx playwright install --with-deps chromium
       - run: bunx playwright test

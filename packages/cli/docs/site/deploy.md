@@ -18,13 +18,34 @@ Open a deep page from the preview and reload it. Follow a heading link, search f
 
 ### Upload the publication
 
-Publish the **contents** of `dist/site`. This path points to the active revision under `dist/revisions`. An uploader that archives symlinks may send an empty site or a link whose target exists only on the build machine. In a clean CI workspace, copy the publication to a fresh upload directory and configure the static host to serve that directory.
+Stage the active publication for the deployment platform. The command returns the upload paths, build revision and SHA-256 of the publication inventory.
 
 ```sh
-cp -RL dist/site dist/deploy
+docs deploy static
+docs deploy verify static
 ```
 
-Configure the host to serve directory indexes and `404.html`. A client-side fallback to the homepage can hide missing routes. Deploy all files from a single build together so the manifest, search shards and Markdown agree. Use the host's deployment rollback to restore a complete earlier revision.
+Upload the files from `publicDirectory` at the configured URL prefix. If your host needs the prefix in the directory tree, upload `public/` inside the returned `directory`. Configure directory indexes and a 404 response for missing routes. Deploy every file together so that search, HTML and Markdown use one revision.
+
+Pass `--revision <build-sha256>` to stage or verify a specific build. Use `docs history` to find a prior revision and restore its complete deployment through the host's rollback.
+
+## Prepare Vercel or Cloudflare output
+
+```sh
+docs deploy vercel
+docs deploy cloudflare
+```
+
+The Vercel bundle includes `.vercel/output` in the returned `directory`. Use it as the deployment working directory with `vercel deploy --prebuilt`. The Cloudflare bundle contains `wrangler.jsonc` next to the assets. Use that directory with `wrangler deploy --name <your-worker>`. Run `docs deploy verify` with the same target and flags before uploading either bundle.
+
+Add `--hybrid` to support both HTML and Markdown at public page URLs. The adapter serves prebuilt HTML and reads the matching Markdown when the request prefers it. Markdown carries `Content-Location` and bypasses shared caches. Page responses vary on `Accept` and keep the canonical URL of the HTML page. On Vercel, ordinary HTML requests go directly to static output. On Cloudflare, the Worker delegates asset delivery to the platform's asset binding.
+
+```sh
+docs deploy cloudflare --hybrid
+docs deploy verify cloudflare --hybrid
+```
+
+These targets stage only the verified public publication. Use the Node deployment for protected pages, private assets and server-side authorization.
 
 ## Serve the site at request time
 
@@ -41,12 +62,6 @@ In another terminal, request a real route, such as `curl -fsS http://127.0.0.1:4
 
 The server also answers agents that ask for Markdown. A request whose `Accept` header names `text/markdown` at least as highly as HTML receives the page's published Markdown at the same route, with `Content-Location` naming the Markdown file. Browsers keep receiving HTML, and every page response varies on `Accept` so caches keep the two apart. Try `curl -fsS -H "Accept: text/markdown" http://127.0.0.1:4173/guide/recovery/`. `docs dev` answers the same way. Static hosts cannot choose by header; agents there read `/content/<route>index.md` or `llms.txt`. Pages behind [Access control](access.md) keep their current responses.
 
-For a container, run `docs build --ssr` during the build and `docs start --host 0.0.0.0` from the documentation project as the start command. Supply the port through the host's `PORT` environment variable or pass `--port` explicitly. Run on Node.js 22.12 or later. You can start directly in the build workspace. To deploy elsewhere, include the following from the same build:
-
-- The contents of `dist/site/` at that path, following its symlink when copying.
-- The `serverDirectory` printed by the SSR build, at `dist/server/<buildRevision>/`.
-- The matching Site CLI and its installed runtime dependencies.
-
-Start from the project directory containing `dist/`. An SSR build can also supply the public files for a static origin. For a project with [Access control](access.md), keep its matching server directory private and route requests for protected content to the Site server.
+For a container, run `docs build --ssr` and `docs deploy node` during image creation. Include the returned `directory` together with the matching CLI, Site package and project runtime dependencies. Start with `docs start --root <directory> --host 0.0.0.0` on Node.js 22.12 or newer. Set the port through `PORT` or `--port`. Keep the server directory private. If you serve public HTML through a CDN separately, route requests for protected content to the Site server.
 
 To render documentation inside an existing application, use its [Framework SSR route](../framework/rendering.md#render-a-guide-on-the-server). The application can reuse the same access definition and session store.

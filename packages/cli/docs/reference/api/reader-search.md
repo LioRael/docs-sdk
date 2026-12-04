@@ -10,6 +10,8 @@ One section edition in the search index. Terms are weighted counts; headings and
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchResult
 
 ### closestSubheading

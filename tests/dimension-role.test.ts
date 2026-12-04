@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
@@ -16,6 +17,8 @@ import {
   localeAlternates,
   splitSearchIndex,
 } from "@docs-sdk-dev/core/reader"
+import { openDocs } from "@docs-sdk-dev/reader"
+import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
 import { DocsPage, createPublishedDocumentPresenter } from "@docs-sdk-dev/react/server"
 import { translations } from "../packages/cli/src/check.ts"
 import { compileWebPublication } from "../packages/node/src/web-publication.ts"
@@ -56,6 +59,9 @@ export default defineConfig({
   urls: { editions: "values", omitDefaults: true },
   site: { url: "https://docs.example.test" },
 })`,
+    "site/labels/fr.json": '{"searchDocs":"Rechercher dans le guide"}',
+    "site/plugins/page-actions.ts": `import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
+export default pageActions({ targets: ["copy"] })`,
     "content/pages/guide/_meta.json": '{"title":{"en":"Guides","fr":"Guides pratiques"}}',
     "content/pages/guide/@language=en/install.md":
       "# Installing\n\nFind an installer for your machine.\n",
@@ -108,13 +114,38 @@ export default defineConfig({
   assert.match(reactPage, /href="\/guide\/install\/"[^>]*hreflang="en"/i)
   assert.equal(present(english).locale, "en")
 
-  const { directory } = await buildSite(root, { ssr: true })
+  const { directory, inventoryRevision } = await buildSite(root, { ssr: true })
+  const docs = await openDocs({
+    revision: inventoryRevision,
+    host: {
+      readBytes: (path) => readFile(resolve(root, directory, path)),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    },
+    publicSearch: defineSearch({
+      adapter: {
+        id: "locale-test",
+        query: () => search.entries.map(({ section }) => ({ section })),
+      },
+      fallback: "error",
+    }),
+  })
+  const retrieval = await docs.retrieve("programme", { context: { language: "fr" } })
+  assert.equal(retrieval.engine, "locale-test")
+  assert.ok(retrieval.hits.length)
+  assert.ok(
+    retrieval.hits.every(
+      ({ citation }) =>
+        citation.context.language === "fr" && citation.route.startsWith("/fr/guide/install/"),
+    ),
+  )
   const frenchMarkup = await readFile(
     resolve(root, directory, "fr/guide/install/index.html"),
     "utf8",
   )
   assert.match(frenchMarkup, /<html lang="fr"/)
   assert.match(frenchMarkup, /Guides pratiques/)
+  assert.match(frenchMarkup, /Rechercher dans le guide/)
+  assert.match(frenchMarkup, /data-docs-page-actions/)
   assert.match(frenchMarkup, /rel="alternate" hreflang="en"/)
   assert.match(frenchMarkup, /data-docs-search-index="\/search\/fr\/"/)
   assert.match(frenchMarkup, /data-docs-locale-dimension="language"/)

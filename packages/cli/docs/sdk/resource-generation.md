@@ -21,3 +21,32 @@ Static markup can carry preview content before the runtime is ready. Preload ret
 ## Interpret verification evidence
 
 Compile examples using the same package entry, language and options documented for readers. An example can carry its own verification receipt. Review the outcome and source revision that receipt records. A successful preview render does not establish that another framework's snippet type-checks. A green type check does not exercise focus, interactions or hydration. Use the production host and the relevant browser workflow for those claims.
+
+## Resolve files and media for a Source
+
+Use `createAssetResolver` from `@docs-sdk-dev/node/assets` in a producer. Discover local inputs with the Source context, then pass its captured `read` method. The resolver also accepts named external snapshots granted by the Source host, versioned generated inputs and HTTPS resources from the exact origins you enable.
+
+```ts
+import { createAssetResolver } from "@docs-sdk-dev/node/assets"
+import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+
+export async function resolveCover(context: SourceContext) {
+
+  const resolver = createAssetResolver({ read: context.read })
+  return resolver.resolve(
+    {
+      id: "operations-cover",
+      kind: "file",
+      path: "assets/operations.png",
+      mediaType: "image/png",
+    },
+    { signal: context.signal },
+  )
+}
+```
+
+Each asset uses a content-addressed path. Its metadata records source, input and output digests, byte size, media type and any transform version. Return the asset in the existing Source or provider output so publication records its dependency and applies your access policy. Set `access` on an asset to restrict delivery, and use the server only path for protected bytes. Keep authored private files outside `public/`.
+
+Remote retrieval is off by default. Set `remoteOrigins` to exact HTTPS origins to opt in. The Node transport checks DNS addresses, pins the connection to a public address, refuses redirects and sends each request without credentials. The resolver enforces byte and time limits and checks declared media types against signatures. Pin `sha256` when upstream supplies an expected digest. The optional bounded `cacheBytes` cache reuses verified remote inputs with pins and versioned transform output. A trusted producer can supply an optional transform for resizing or conversion.
+
+The Notion producer uses the same resolver when `assetOrigins` allows a signed attachment URL. Its snapshot keeps the captured bytes and stable content path. An `assetProxy` can instead supply an authenticated server URL for a private attachment.

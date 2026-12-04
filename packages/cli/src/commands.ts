@@ -137,6 +137,16 @@ export const commands: readonly Command[] = [
   },
   { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
   {
+    name: "deploy",
+    arguments: "<static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>]",
+    operation: "docs.deploy.prepare",
+  },
+  {
+    name: "deploy",
+    arguments: "verify <static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>]",
+    operation: "docs.deploy.verify",
+  },
+  {
     name: "build",
     arguments: "--isolated [--expected-snapshot <sha256>]",
     operation: "docs.build.isolated",
@@ -248,6 +258,12 @@ export const commands: readonly Command[] = [
     operation: "docs.eval",
   },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
+  {
+    name: "review",
+    arguments:
+      "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
+    operation: "docs.review",
+  },
   {
     name: "impact",
     arguments:
@@ -620,6 +636,32 @@ export function parseCommand(
           : {}),
       }
     }
+    case "deploy": {
+      const verify = args[0] === "verify"
+      const [target, ...flags] = verify ? args.slice(1) : args
+      let hybrid = false
+      let revision: string | undefined
+      const invalid = () =>
+        new Error(
+          "Expected docs deploy [verify] <static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>].",
+        )
+      if (!target || !["static", "node", "vercel", "cloudflare"].includes(target)) throw invalid()
+      for (let i = 0; i < flags.length; i++) {
+        if (flags[i] === "--hybrid" && !hybrid) hybrid = true
+        else if (
+          flags[i] === "--revision" &&
+          revision === undefined &&
+          flags[i + 1] &&
+          !flags[i + 1]!.startsWith("--")
+        )
+          revision = flags[++i]
+        else throw invalid()
+      }
+      return {
+        operation: verify ? "docs.deploy.verify" : "docs.deploy.prepare",
+        input: { target, ...(hybrid && { hybrid }), ...(revision !== undefined && { revision }) },
+      }
+    }
     case "prepare-web": {
       const input: { expectedSnapshot?: string; privateOutput?: string } = {}
       const fields = {
@@ -863,6 +905,23 @@ export function parseCommand(
           context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
           ...(args.includes("--include-editions") && { includeEditions: true }),
           ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }),
+        },
+      }
+    }
+    case "review": {
+      const flag = (name: string) => {
+        const index = args.indexOf(name)
+        return index < 0 ? undefined : (args[index + 1] ?? "")
+      }
+      return {
+        operation: "docs.review",
+        input: {
+          against: flag("--against"),
+          baselinePin: flag("--baseline-pin"),
+          ...(args.includes("--expected-snapshot") && {
+            expectedSnapshot: flag("--expected-snapshot"),
+          }),
+          ...(args.includes("--gate") && { gate: flag("--gate") }),
         },
       }
     }

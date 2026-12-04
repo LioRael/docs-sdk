@@ -28,6 +28,26 @@ try {
         await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin })
         const page = await context.newPage()
         page.setDefaultTimeout(12_000)
+        await page.addInitScript(() => {
+          const measurements = { lcp: null, longestInteraction: null }
+          window.docsBenchmarkPaint = measurements
+          if (PerformanceObserver.supportedEntryTypes.includes("largest-contentful-paint")) {
+            new PerformanceObserver((list) => {
+              const entry = list.getEntries().at(-1)
+              if (entry) measurements.lcp = entry.startTime
+            }).observe({ type: "largest-contentful-paint", buffered: true })
+          }
+          if (PerformanceObserver.supportedEntryTypes.includes("event")) {
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries())
+                if (entry.interactionId)
+                  measurements.longestInteraction = Math.max(
+                    measurements.longestInteraction ?? 0,
+                    entry.duration,
+                  )
+            }).observe({ type: "event", buffered: true, durationThreshold: 16 })
+          }
+        })
         const protocol = await context.newCDPSession(page)
         await protocol.send("Network.enable")
         await protocol.send("Network.setCacheDisabled", { cacheDisabled: true })
@@ -55,9 +75,16 @@ try {
         const clipboard = await page.evaluate(() => navigator.clipboard.readText())
         if (clipboard !== "npm install example" && clipboard !== "npm install example\n")
           throw new Error("The copy control returned unexpected content.")
-        const dclMs = await page.evaluate(() =>
-          Math.round(performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd),
-        )
+        const timing = await page.evaluate(() => {
+          const navigation = performance.getEntriesByType("navigation")[0]
+          const { lcp, longestInteraction } = window.docsBenchmarkPaint
+          return {
+            dclMs: Math.round(navigation.domContentLoadedEventEnd),
+            ttfbMs: Math.round(navigation.responseStart - navigation.requestStart),
+            lcpMs: lcp === null ? null : Math.round(lcp),
+            longestObservedInteractionMs: longestInteraction,
+          }
+        })
         const initialJS = await Promise.all(
           [...scripts.values()].map((response) => response.body()),
         )
@@ -75,7 +102,7 @@ try {
           JSON.stringify({
             host,
             trial,
-            dclMs,
+            ...timing,
             copyMs,
             navigationMs,
             scriptGzip,

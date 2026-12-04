@@ -6,19 +6,25 @@ import { doc, type ContentView, type packageDoc } from "./references.js"
 import type { CollectionRecord } from "./collection-view.js"
 import type { createSemanticLoader } from "./reader.js"
 import { resolveContext, type Context, type EntityType } from "./semantic.js"
-import type { createSearch, SearchIndex } from "./search.js"
+import type { createRetrieval, RetrievalQueryOptions, SearchDefinition } from "./retrieval.js"
 
 type LocalRef = string | ReturnType<typeof doc>
 type PackageRef = ReturnType<typeof packageDoc>
+type ContextBound<Reader> = Reader & {
+  withContext(dimensions: Context): ContextBound<Reader>
+}
 
 export async function openDocs({
   revision,
   host,
   packages = [],
+  publicSearch,
 }: {
   revision: string
   host: PublicationHost
   packages?: readonly OpenDocumentModule[]
+  /** Opt in only for pinned public artifacts. The adapter receives search queries. */
+  publicSearch?: SearchDefinition
 }) {
   const modules = new Map(packages.map((module) => [module.software.name, module]))
   if (modules.size !== packages.length)
@@ -27,7 +33,22 @@ export async function openDocs({
       "Select one publication per imported software package.",
     )
   const pinned = await openPinnedReader(revision, host)
-  let index: Promise<ReturnType<typeof createSearch>> | undefined
+  let retrieval: Promise<ReturnType<typeof createRetrieval>> | undefined
+  function searchEngine() {
+    retrieval ??= Promise.all([import("./retrieval.js"), import("./search-view.js")])
+      .then(async ([{ createRetrieval }, { readPublishedSearchIndex }]) => {
+        const index = await readPublishedSearchIndex(pinned)
+        const publication = { revision: pinned.buildRevision, inventoryRevision: revision, index }
+        return createRetrieval(
+          publicSearch ? { ...publication, audience: "public", search: publicSearch } : publication,
+        )
+      })
+      .catch((error) => {
+        retrieval = undefined
+        throw error
+      })
+    return retrieval
+  }
   let facts: Promise<ReturnType<typeof createSemanticLoader>> | undefined
   async function semantic() {
     const pointer = pinned.manifest.semantic
@@ -40,8 +61,7 @@ export async function openDocs({
       })
     return facts
   }
-  function scoped(requested: Context) {
-    const context = readingContext(pinned.manifest.preferences, requested)
+  function scoped(context: Context) {
     async function read(
       ref: string | ReturnType<typeof doc>,
       options?: { section?: string; fallback?: Context },
@@ -103,6 +123,22 @@ export async function openDocs({
         ),
       )
     }
+    async function retrieve(query: string, options: RetrievalQueryOptions = {}) {
+      options.signal?.throwIfAborted()
+      const requested = { ...context, ...options.context }
+      const retrieval = await searchEngine()
+      if (!pinned.manifest.dimensionDeclarations?.length)
+        return retrieval.query(query, { ...options, context: requested })
+      const edition = contextualSearch(pinned.manifest, pinned.reader, requested).options
+      return retrieval.query(query, {
+        ...options,
+        locale: options.locale ?? edition.locale,
+        context: undefined,
+        acceptDocument: (variant) =>
+          edition.acceptDocument(variant) &&
+          (!options.acceptDocument || options.acceptDocument(variant)),
+      })
+    }
     return {
       revision,
       read,
@@ -116,9 +152,6 @@ export async function openDocs({
         return loader
           ? loader.resolve(id, { ...context, ...dimensions })
           : { status: "not-found" as const }
-      },
-      withContext(dimensions: Context) {
-        return scoped({ ...context, ...dimensions })
       },
       /** Resolve only the members declared by a published facts collection, in its recorded order. */
       async collection<Value>(
@@ -175,21 +208,22 @@ export async function openDocs({
         }
         return records
       },
-      async search(query: string) {
-        const pointer = pinned.manifest.search
-        if (!pointer || !query.trim()) return []
-        index ??= Promise.all([import("./search.js"), pinned.readText(pointer.path)])
-          .then(([engine, raw]) => engine.createSearch(JSON.parse(raw) as SearchIndex))
-          .catch((error) => {
-            index = undefined
-            throw error
-          })
-        const options = pinned.manifest.dimensionDeclarations?.length
-          ? contextualSearch(pinned.manifest, pinned.reader, context).options
-          : { context }
-        return (await index).query(query, options).results
+      retrieve,
+      async search(query: string, options?: RetrievalQueryOptions) {
+        options?.signal?.throwIfAborted()
+        if (!pinned.manifest.search || !query.trim()) return []
+        return (await retrieve(query, options)).hits.map(({ result }) => result)
       },
     }
   }
-  return scoped({})
+  function bindContext(requested: Context): ContextBound<ReturnType<typeof scoped>> {
+    const context = readingContext(pinned.manifest.preferences, requested)
+    return {
+      ...scoped(context),
+      withContext(dimensions) {
+        return bindContext({ ...context, ...dimensions })
+      },
+    }
+  }
+  return bindContext({})
 }

@@ -52,6 +52,10 @@
       "types": "./dist/skills.d.ts",
       "default": "./dist/skills.js"
     },
+    "./retrieval": {
+      "types": "./dist/retrieval.d.ts",
+      "default": "./dist/retrieval.js"
+    },
     "./search": {
       "types": "./dist/search.d.ts",
       "default": "./dist/search.js"

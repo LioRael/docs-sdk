@@ -1,5 +1,6 @@
 import type { openDocs } from "./open-docs.js"
 import { doc } from "./references.js"
+import type { RetrievalCitation } from "./retrieval.js"
 import type { Context } from "./semantic.js"
 
 /** A section the answer may draw on, in ranked order. */
@@ -9,6 +10,7 @@ export interface AskSource {
   /** The site path of the section, such as `/guide/install/#requirements`. */
   route: string
   markdown: string
+  citation?: RetrievalCitation
 }
 
 export interface AskInput {
@@ -34,7 +36,7 @@ export interface AskHandlerOptions {
 /** What the handler returns for a question: the answer and the sections it was given. */
 export interface AskResponse {
   answer: string
-  sources: { title: string; heading?: string; route: string }[]
+  sources: Omit<AskSource, "markdown">[]
 }
 
 const json = (status: number, body: unknown) =>
@@ -84,27 +86,27 @@ export function createAskHandler(options: AskHandlerOptions) {
     if (!context) return json(400, { error: "The context must map dimension names to strings." })
     const docs = options.docs.withContext(context)
     const sources: AskSource[] = []
-    const seen = new Set<string>()
-    for (const result of await docs.search(question)) {
-      if (sources.length >= limit) break
-      if (seen.has(result.section)) continue
-      seen.add(result.section)
-      const path = result.document.replace(/^document:/, "")
-      const section = result.section.split("#")[1]
-      const read = await docs
-        .withContext(result.context)
-        .read(doc(path, section ? { section } : {}))
-        .catch(() => undefined)
-      if (read?.status !== "exact" && read?.status !== "fallback") continue
-      sources.push({
-        title: result.title,
-        ...(result.heading && { heading: result.heading }),
-        route: result.route,
-        markdown: read.value.markdown,
-      })
-    }
     let answer: string
     try {
+      const { hits } = await docs.retrieve(question, { limit, signal: request.signal })
+      for (const { result, citation } of hits) {
+        request.signal.throwIfAborted()
+        const path = result.document.split("@")[0]!.replace(/^document:/, "")
+        const section = result.section.split("@")[0]!.split("#")[1]
+        const heading = result.subheading ? result.route.split("#")[1] : undefined
+        const read = await docs.reader
+          .read({ ...doc(path), dimensions: result.context }, section, heading)
+          .catch(() => undefined)
+        if (!read) continue
+        sources.push({
+          title: result.title,
+          ...(result.heading && { heading: result.heading }),
+          route: result.route,
+          markdown: read.markdown,
+          citation,
+        })
+      }
+      request.signal.throwIfAborted()
       answer = await options.answer({ question, context, sources, signal: request.signal })
     } catch (error) {
       if (request.signal.aborted) return new Response(null, { status: 499 })
@@ -113,11 +115,7 @@ export function createAskHandler(options: AskHandlerOptions) {
     }
     const response: AskResponse = {
       answer,
-      sources: sources.map(({ title, heading, route }) => ({
-        title,
-        ...(heading && { heading }),
-        route,
-      })),
+      sources: sources.map(({ markdown: _markdown, ...source }) => source),
     }
     return json(200, response)
   }

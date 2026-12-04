@@ -52,6 +52,26 @@
     "./workbench-bundle": {
       "types": "./dist/workbench-bundle.d.ts",
       "default": "./dist/workbench-bundle.js"
+    },
+    "./theme-plugins": {
+      "types": "./dist/theme-plugins.d.ts",
+      "default": "./dist/theme-plugins.js"
+    },
+    "./plugins/image-zoom": {
+      "types": "./dist/plugin-image-zoom.d.ts",
+      "default": "./dist/plugin-image-zoom.js"
+    },
+    "./plugins/page-actions": {
+      "types": "./dist/plugin-page-actions.d.ts",
+      "default": "./dist/plugin-page-actions.js"
+    },
+    "./plugins/twoslash": {
+      "types": "./dist/plugin-twoslash.d.ts",
+      "default": "./dist/plugin-twoslash.js"
+    },
+    "./plugins/ask-ai": {
+      "types": "./dist/plugin-ask-ai.d.ts",
+      "default": "./dist/plugin-ask-ai.js"
     }
   },
   "dependencies": {
@@ -111,6 +131,38 @@
       "target": "site/renderers.tsx",
       "dependencies": [
         "@docs-sdk-dev/solid"
+      ]
+    },
+    "image-zoom": {
+      "kind": "theme",
+      "source": "assets/registry/image-zoom.ts",
+      "target": "site/plugins/image-zoom.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site"
+      ]
+    },
+    "page-actions": {
+      "kind": "theme",
+      "source": "assets/registry/page-actions.ts",
+      "target": "site/plugins/page-actions.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site"
+      ]
+    },
+    "twoslash": {
+      "kind": "theme",
+      "source": "assets/registry/twoslash.ts",
+      "target": "site/plugins/twoslash.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site"
+      ]
+    },
+    "ask-ai": {
+      "kind": "theme",
+      "source": "assets/registry/ask-ai.ts",
+      "target": "site/plugins/ask-ai.ts",
+      "dependencies": [
+        "@docs-sdk-dev/site"
       ]
     }
   }

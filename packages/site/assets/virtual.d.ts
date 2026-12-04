@@ -21,6 +21,10 @@ declare module "virtual:docs-math" {
 
 declare module "virtual:docs-theme-client" {
   export const themeClientOnReading: boolean
+  export const themePluginClients: readonly [
+    string,
+    () => Promise<import("@docs-sdk-dev/site/theme-plugins").SiteThemePluginClient>,
+  ][]
   export const loadThemeClient:
     | undefined
     | (() => Promise<{

@@ -224,6 +224,15 @@ function defaultHtmlPage(
   const localeKey = localeDimension(site.editions)
   const pageLocale = document.identity.dimensions[localeKey]
   const lang = pageLocale ?? site.editions?.defaultLocale ?? "en"
+  // An explicit script subtag takes precedence for languages written in several scripts.
+  let direction: "ltr" | "rtl" = "ltr"
+  try {
+    const script = new Intl.Locale(lang).maximize().script
+    if (script && /^(?:Adlm|Arab|Hebr|Mand|Nkoo|Rohg|Samr|Syrc|Thaa)$/.test(script))
+      direction = "rtl"
+  } catch {
+    // Sites can use a custom locale identifier outside BCP 47.
+  }
   const labels = readThemeLabels(lang, site.labels)
   const clientLabels = JSON.stringify(
     Object.fromEntries(clientLabelKeys.map((key) => [key, labels[key]])),
@@ -1782,6 +1791,7 @@ function defaultHtmlPage(
     <NoHydration>
       <html
         lang={lang}
+        dir={direction}
         data-docs-root="/"
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}
@@ -1792,6 +1802,7 @@ function defaultHtmlPage(
         data-docs-syntax-dark={assets.theme?.code.dark}
         data-docs-contrast={assets.theme?.contrast}
         data-docs-soft-navigation={softNavigation ? "" : undefined}
+        data-docs-request-authorized={auth?.dynamic ? "" : undefined}
       >
         <head>
           <meta charset="utf-8" />

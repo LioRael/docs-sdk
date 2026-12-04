@@ -53,7 +53,7 @@ function fixture() {
         return new Response(Uint8Array.of(73, 68, 51), {
           headers: { "Content-Type": "audio/mpeg" },
         })
-      return new Response(Uint8Array.of(137, 80, 78, 71), {
+      return new Response(Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), {
         headers: { "Content-Type": "image/png" },
       })
     }
@@ -299,7 +299,7 @@ export default { collections: [defineCollection({id:"handbook",from:source})] }
   const asset = snapshot.pages[0]!.assets.find((asset) => asset.path.endsWith(".png"))!
   assert.deepEqual(
     [...(await readFile(join(root, result.directory, asset.path)))],
-    [137, 80, 78, 71],
+    [137, 80, 78, 71, 13, 10, 26, 10],
   )
   assert.ok(doc.markdown.includes(asset.path))
   for (const path of await readdir(join(root, result.directory), { recursive: true })) {

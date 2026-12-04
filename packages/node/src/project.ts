@@ -1433,6 +1433,7 @@ export function project(
     !!options?.renderPlan ||
     !!definition.site?.theme?.module ||
     snapshot.files.has("site/theme.tsx") ||
+    siteThemePlugins(snapshot.files.keys()).length > 0 ||
     snapshot.files.has("site/renderers.tsx")
   const linkRevision = digest(
     JSON.stringify([[...authorRoutes], [...mountedAssets], origins, renderPlan]),
@@ -2495,4 +2496,26 @@ export function project(
         .filter((collection) => collection.templateConfig === file)
         .map((collection) => collection.id),
   }
+}
+
+/** Discover opt-in Site entries in the captured project, without importing them. */
+export function siteThemePlugins(files: Iterable<string>) {
+  const inventory = new Set([...files].filter((file) => file.startsWith("site/plugins/")))
+  const active = new Set<string>()
+  return [...inventory].sort().flatMap((server) => {
+    const match = /^site\/plugins\/([a-z0-9][a-z0-9-]*)\.(?:[jt]sx?|[cm][jt]s)$/.exec(server)
+    if (!match) return []
+    const id = match[1]!
+    if (active.has(id))
+      throw new DocsError("DOCS_SITE_INVALID", `Duplicate theme plugin ${id}.`, { source: server })
+    active.add(id)
+    const client = ["ts", "tsx", "js", "jsx", "mts", "mjs", "cts", "cjs"]
+      .map((extension) => `site/plugins/${id}.client.${extension}`)
+      .filter((path) => inventory.has(path))
+    if (client.length > 1)
+      throw new DocsError("DOCS_SITE_INVALID", "Keep one client entry per theme plugin.", {
+        source: server,
+      })
+    return [{ id, server, client: client[0] }]
+  })
 }

@@ -43,6 +43,7 @@ import type {
 import type { ContentProvider } from "./providers.js"
 import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
+import { isDocumentationEventName, type DocumentationEventHandlers } from "./events.js"
 
 export { defineContentType, createContent, content } from "./content-registry.js"
 
@@ -96,6 +97,8 @@ export interface Extension {
   redirects?: readonly import("./outputs.js").Redirect[]
   dimensions?: ReadingPreferences
   operations?: readonly Operation<any, any, any>[]
+  /** Event subscriptions installed explicitly by the applicable host. */
+  events?: DocumentationEventHandlers
   contentTypes?: readonly ContentType[]
   entityTypes?: readonly EntityDefinition[]
   relations?: readonly RelationDefinition[]
@@ -226,6 +229,13 @@ export function createRegistry<const E extends readonly Extension[]>({
       typeof extension.navigation.transform !== "function"
     )
       fail("Invalid navigation transform on " + id + ".", extension)
+    if (
+      extension.events &&
+      Object.entries(extension.events).some(
+        ([name, sink]) => !isDocumentationEventName(name) || typeof sink !== "function",
+      )
+    )
+      fail("Invalid documentation event subscription on " + id + ".", extension)
     const existing = definitions.get(id)
     if (existing) {
       if (existing !== extension)
@@ -423,6 +433,7 @@ export function createRegistry<const E extends readonly Extension[]>({
     ...(e.requires && { requires: e.requires }),
     ...(e.navigation?.transform && { hooks: ["navigation.transform"] }),
     ...(e.navigation?.views && { navigationViews: Object.keys(e.navigation.views).sort() }),
+    ...(e.events && { events: Object.keys(e.events).sort() }),
     components: (e.components ?? []).map((c) => c.name),
     contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({
       id,

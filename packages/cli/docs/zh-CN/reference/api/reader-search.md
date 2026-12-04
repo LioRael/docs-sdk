@@ -10,6 +10,8 @@
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchResult
 
 ### closestSubheading

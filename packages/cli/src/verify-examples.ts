@@ -2,6 +2,8 @@ import { createRequire } from "node:module"
 import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
+import { createDocumentationEvents } from "@docs-sdk-dev/core/events"
+import { planPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   capture,
@@ -104,6 +106,18 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
       "No declared verification checks for example " + id,
       { source: id },
     )
+  const subscriptions = definition.registry?.ordered.flatMap((extension) =>
+    extension.events?.["example.run"] || extension.events?.["example.failed"]
+      ? [extension.events]
+      : [],
+  )
+  // An access-dependent verification can exercise multiple editions. Emit only for a public build.
+  const events =
+    subscriptions?.length && !planPublicationAccess(definition, documents, snapshot)
+      ? createDocumentationEvents("build")
+      : undefined
+  for (const handlers of subscriptions ?? []) events?.use(handlers)
+  const delivery = { visibility: "public", signal } as const
   const requiresPublication = [...candidates.values()].some(({ module }) => module.verify?.render)
   const publication = requiresPublication
     ? await currentPublication(root, snapshot.revision)
@@ -112,13 +126,20 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
   for (const { module, route } of candidates.values()) {
     signal?.throwIfAborted()
     const checks = kinds.filter((kind) => module.verify?.[kind])
+    const data = { example: module.id, snapshotRevision: snapshot.revision }
+    if (events) await events.emit("example.run", data, delivery)
     const result = await verifyExample(root, module, {
       allowProjectCode: true,
       checks,
       route,
       context: module.context,
       signal,
+    }).catch(async (error) => {
+      if (events) await events.emit("example.failed", data, delivery)
+      throw error
     })
+    if (events && result.checks.some((check) => check.status !== "passed"))
+      await events.emit("example.failed", data, delivery)
     examples.push({
       id: module.id,
       context: module.context ?? {},

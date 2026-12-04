@@ -470,11 +470,14 @@ function mathPlugin(enabled: boolean): Plugin {
   }
 }
 
+type ThemePluginEntry = { id: string; server: string; client?: string }
+
 function themePlugin(
   file?: string,
   installed?: string,
   client = false,
   local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean },
+  plugins: readonly ThemePluginEntry[] = [],
 ): Plugin {
   if (
     file &&
@@ -510,22 +513,39 @@ function themePlugin(
       if (client) {
         const source = installed ?? (local?.client ? "/site/theme-client.ts" : undefined)
         const load = source ? `() => import(${JSON.stringify(source)})` : "undefined"
-        return `export const loadThemeClient = ${load}; export const themeClientOnReading = ${!!installed}`
+        const clients = plugins.flatMap(({ id, client }) =>
+          client ? [`[${JSON.stringify(id)}, () => import(${JSON.stringify("/" + client)})]`] : [],
+        )
+        return `export const loadThemeClient = ${load};
+export const themeClientOnReading = ${!!installed};
+export const themePluginClients = [${clients.join(",")}];`
       }
       const source = installed ?? (file && "/" + file)
       const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
+      const entries = plugins.map(
+        ({ server }, index) => `import plugin${index} from ${JSON.stringify("/" + server)}`,
+      )
+      const composed = entries.length
+        ? `import { composeSiteTheme } from "@docs-sdk-dev/site/theme-plugins"
+const activeTheme = composeSiteTheme(base, [${plugins
+            .map(
+              ({ id, server }, index) =>
+                `[${JSON.stringify(id)}, ${JSON.stringify(server)}, plugin${index}]`,
+            )
+            .join(",")}])`
+        : "const activeTheme = base"
       const theme = local?.renderers
         ? `import renderers from "/site/renderers.tsx"
 import { defineTheme } from "@docs-sdk-dev/solid/theme"
-export default defineTheme({ extends: base, renderers })`
-        : "export default base"
+export default defineTheme({ extends: activeTheme, renderers })`
+        : "export default activeTheme"
       const layout = local?.layout
         ? 'export { default as localLayout } from "/site/layout.tsx"'
         : "export const localLayout = undefined"
       const page = local?.page
         ? 'export { default as localPage } from "/site/render-page.ts"'
         : "export const localPage = undefined"
-      return [base, theme, layout, page].join("\n")
+      return [base, ...entries, composed, theme, layout, page].join("\n")
     },
   }
 }
@@ -787,6 +807,7 @@ export async function buildSite(
     components?: ComponentModules
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
+    themePlugins?: readonly ThemePluginEntry[]
     theme?: string
     themePackage?: string
     themeClientPackage?: string
@@ -836,6 +857,7 @@ export async function buildSite(
         adapter: adapterRevision,
         toolchain: cache.toolchain,
         theme: options.theme,
+        themePlugins: options.themePlugins,
         local: options.local,
         themePackage: options.themePackage,
         themeClientPackage: options.themeClientPackage,
@@ -908,6 +930,7 @@ export async function buildSite(
         noExternal: [
           "katex",
           "@docs-sdk-dev/solid",
+          ...(options.themePlugins?.length ? ["@docs-sdk-dev/site"] : []),
           ...(options.themePackage
             ? [
                 options.themePackage
@@ -923,7 +946,13 @@ export async function buildSite(
         inputPlugin,
         nativePagePlugin(nativePages, "server"),
         solid({ ...solidOptions, ssr: hydrateNative }),
-        themePlugin(options.theme, options.themePackage, false, options.local),
+        themePlugin(
+          options.theme,
+          options.themePackage,
+          false,
+          options.local,
+          options.themePlugins,
+        ),
         persistencePlugin(options.persistenceModules ?? []),
         mathPlugin(!!options.math),
         modulesPlugin(modules, captured, staged),
@@ -954,7 +983,13 @@ export async function buildSite(
         examplesPlugin(common.root, examples, options.exampleSources ?? [], compiledExamples),
         componentsPlugin(options.components ?? {}),
         islandRuntimesPlugin(options.components ?? {}),
-        themePlugin(undefined, options.themeClientPackage, true, options.local),
+        themePlugin(
+          undefined,
+          options.themeClientPackage,
+          true,
+          options.local,
+          options.themePlugins,
+        ),
         persistencePlugin(options.persistenceModules ?? []),
         modulesPlugin(modules, captured, staged),
       ],

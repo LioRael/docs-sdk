@@ -7,6 +7,7 @@ type CopyOptions = {
   failed: string
   feedbackMs?: number
   write?(text: string): Promise<void>
+  onCopied?(): void
 }
 
 type CopyState = { status: CopyStatus }
@@ -24,6 +25,7 @@ export const copyPrimitive: ReturnType<
     failed: "string",
     feedbackMs: "number",
     write: "action",
+    onCopied: "callback",
   },
   state: (_options: CopyOptions): { status: CopyStatus } => ({ status: "idle" }),
   api(context) {
@@ -48,7 +50,7 @@ export const copyPrimitive: ReturnType<
       async copy() {
         clearTimeout(timer)
         const id = ++request
-        const { text, copied, failed, feedbackMs = 1500, write } = context.options()
+        const { text, copied, failed, feedbackMs = 1500, write, onCopied } = context.options()
         let status: CopyStatus
         try {
           await (write ? write(text) : navigator.clipboard.writeText(text))
@@ -62,6 +64,7 @@ export const copyPrimitive: ReturnType<
         if (root) announce(status === "copied" ? copied : failed, { doc: root.ownerDocument })
         clearTimeout(timer)
         timer = setTimeout(reset, feedbackMs)
+        if (status === "copied") onCopied?.()
       },
     }
   },

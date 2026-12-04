@@ -1,3 +1,4 @@
+import { createAssetResolver } from "@docs-sdk-dev/node/assets"
 import { boundedBytes, readHttpResponse } from "@docs-sdk-dev/node/internal/source-http-response"
 import { createHash } from "node:crypto"
 import { canonicalJson, DocsError, type ProjectionLoss } from "@docs-sdk-dev/core"
@@ -76,6 +77,7 @@ function connect(options: ConnectionOptions) {
   const transport = options.fetch ?? fetch
   return {
     transport,
+    assetTransport: options.fetch,
     async request(path: string, signal?: AbortSignal, body?: JsonObject): Promise<JsonObject> {
       const token = typeof options.token === "string" ? options.token : options.token()
       if (!token) fail("A server-side Notion token is required.", path)
@@ -125,28 +127,6 @@ function safeUrl(value: unknown) {
   const url = URL.parse(value)
   if (url?.protocol === "https:" && !url.username && !url.password) return url.href
 }
-const extensions: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-  "audio/mpeg": "mp3",
-  "video/mp4": "mp4",
-  "application/pdf": "pdf",
-}
-async function attachment(response: Response, source: string, signal: AbortSignal) {
-  const ext = extensions[response.headers.get("content-type")?.split(";")[0] ?? ""]
-  if (!response.ok || !ext || !response.body)
-    fail("Attachment must be readable and have a supported media type.", source)
-  const bytes = await boundedBytes(
-    response,
-    32 * 1024 * 1024,
-    () => new DocsError("DOCS_NOTION_SOURCE", "Attachment exceeds 32 MiB.", { source }),
-    signal,
-  )
-  return { path: "notion-media/" + hash(bytes) + "." + ext, base64: bytes.toString("base64") }
-}
-
 type Block = { id: string; type: string; fields: JsonObject; position: number[] }
 type CapturedPage = { raw: JsonObject; blocks: Block[] }
 async function scan(options: NotionOptions): Promise<NotionSnapshot> {
@@ -182,6 +162,11 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
   if (!policy.audience || !policy.revision)
     fail("Declare the publication audience and policy revision.", "policy")
 
+  const attachments = createAssetResolver({
+    remoteOrigins: policy.assetOrigins,
+    remoteFetch: connection.assetTransport,
+    prefix: "notion-media",
+  })
   const captured = new Map<string, CapturedPage>(),
     visited = new Set<string>()
   const pending: (string | JsonObject)[] = []
@@ -432,17 +417,12 @@ async function captureNotion(options: NotionOptions, signal: AbortSignal): Promi
           const candidate = safeUrl(object(fields[String(fields.type)]).url),
             remote = candidate && URL.parse(candidate)
           if (remote && policy.assetOrigins?.includes(remote.origin)) {
-            const asset = await attachment(
-              await readHttpResponse(
-                () =>
-                  connection.transport(remote, { redirect: "error", signal, credentials: "omit" }),
-                signal,
-              ),
-              block.id,
-              signal,
+            const { asset, href } = await attachments.resolve(
+              { id: block.id, kind: "remote", url: remote.href },
+              { signal },
             )
-            assets.push(asset)
-            url = "/" + asset.path
+            assets.push({ path: asset.path, base64: Buffer.from(asset.bytes).toString("base64") })
+            url = href
           }
         }
         const player = type === "video" || type === "audio"

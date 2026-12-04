@@ -5,7 +5,7 @@ import { render } from "@solidjs/web"
 import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 /** Replace each page's script-only Copy page placeholder with a button that copies the page's published Markdown. */
-export function mount(signal: AbortSignal) {
+export function mount(signal: AbortSignal, onCopied?: () => void) {
   const labels = readClientLabels()
   for (const placeholder of document.querySelectorAll<HTMLButtonElement>(
     "[data-docs-page-actions] [data-docs-copy-page]",
@@ -22,6 +22,7 @@ export function mount(signal: AbortSignal) {
         <CopyButton
           class={placeholder.className}
           text={url}
+          onCopied={onCopied}
           copied={labels.copied}
           failed={labels.copyFailed}
           write={() => copyPageMarkdown(url)}

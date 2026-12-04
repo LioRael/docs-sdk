@@ -12,6 +12,7 @@ export * from "./template.js"
 export * from "./outputs.js"
 export * from "./semantic.js"
 export * from "./operations.js"
+export * from "./events.js"
 export * from "./pages.js"
 export * from "./metadata.js"
 export {

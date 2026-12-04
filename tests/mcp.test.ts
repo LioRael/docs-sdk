@@ -275,6 +275,7 @@ test("a host can allow published reads while excluding execution of project modu
       "docs_build",
       "docs_validate",
       "docs_impact",
+      "docs_review",
       "template_inspect",
       "contracts_check",
       "docs_translations",

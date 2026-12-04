@@ -37,6 +37,27 @@ Every override must use a supported key, nonempty text and the placeholders the 
 
 Override a named region when the new design still uses the rest of the theme layout. Replace the layout when your host owns how article, navigation, outline and tools fit together. Preserve shareable links through the publication and keep the article available before interactive controls load. See [Build a documentation layout](/framework/custom-layout/) for scroll roots and article anchors.
 
+## Enable a Site plugin
+
+This convention is available in the source distribution. Check the [compatibility reference](/reference/compatibility/) for your installed release.
+
+Run `docs add image-zoom` to review the activation file. Apply the returned review with `docs add image-zoom --apply <review>`, then run your usual build. The Site catalog also offers `page-actions`, `twoslash` and `ask-ai`. Review the Ask AI endpoint before enabling that plugin.
+
+You can write the activation file yourself. This example enables Page Actions with its stylesheet and browser behavior.
+
+```ts title="site/plugins/page-actions.ts"
+import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
+
+export default pageActions({
+  url: "https://docs.example.com",
+  targets: ["copy", "chatgpt", "claude"],
+})
+```
+
+The Site loads letter- and number-named modules directly in `site/plugins/`. To disable a plugin, remove its activation file. Installed packages are activated when a local file imports them. Existing `site/theme.tsx` and package themes supply the base. Plugins wrap that base in filename order, with required plugins applied before their dependents.
+
+For a reusable layer, export [`defineThemePlugin`](/reference/api/site-theme-plugins/) with a `theme` and optional `requires` containing the required activation filenames without extensions. Use ordinary imports for styles and assets. A sibling `<name>.client.ts` can export `mountTheme(root, signal)`. The Site loads it when the document contains `data-docs-plugin="<name>"`. Use the signal to release listeners when the reader navigates. Framework hosts can compose the same theme regions using their own framework entry points.
+
 ## Add page actions
 
 The default theme has no page actions. To let readers copy a page's Markdown or open it in an assistant, compose `pageActionsTheme` into the project theme in `site/theme.tsx` and import its stylesheet:

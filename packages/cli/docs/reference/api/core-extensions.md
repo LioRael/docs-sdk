@@ -42,6 +42,8 @@ export interface Extension {
     redirects?: readonly import("./outputs.js").Redirect[];
     dimensions?: ReadingPreferences;
     operations?: readonly Operation<any, any, any>[];
+    /** Event subscriptions installed explicitly by the applicable host. */
+    events?: DocumentationEventHandlers;
     contentTypes?: readonly ContentType[];
     entityTypes?: readonly EntityDefinition[];
     relations?: readonly RelationDefinition[];
@@ -144,6 +146,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         collections: string[];
         templates: string[];
         contracts: string[];
+        events?: string[] | undefined;
         navigationViews?: string[] | undefined;
         hooks?: string[] | undefined;
         requires?: Readonly<Record<string, string>> | undefined;

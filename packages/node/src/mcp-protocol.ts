@@ -3,10 +3,12 @@ import {
   documentEntityId,
   editionLabel,
   variantId,
+  type Identity,
   type Manifest,
   type Operation,
   type OperationResponse,
 } from "@docs-sdk-dev/core"
+import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
 import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
 import { digest } from "./digest.js"
 
@@ -69,6 +71,7 @@ interface ServerSpec {
   available(): readonly Operation[] | Promise<readonly Operation[]>
   /** Whether published resources and read tools are offered at all. */
   reads: boolean
+  events?: DocumentationServerEvents
   instructions(available: readonly Operation[]): string
   openWorld(operation: Operation): boolean
   call(operation: Operation, input: unknown): Promise<OperationResponse>
@@ -94,6 +97,7 @@ export function createProtocolServer(
     id,
     error: { code, message, ...(data === undefined ? {} : { data }) },
   })
+  const events = spec.events?.visibility === "public" ? spec.events : undefined
   const describe = (operation: Operation) =>
     tool(operation, negotiated >= structuredSince, spec.openWorld(operation))
 
@@ -150,6 +154,32 @@ export function createProtocolServer(
         }
         const response = await spec.call(operation, input)
         const ok = response.status === "ok"
+        if (events && ok && response.result && typeof response.result === "object") {
+          const result = response.result as { buildRevision?: string; results?: unknown[] }
+          if (
+            (operation.id === "docs.context" || operation.id === "docs.search") &&
+            typeof result.buildRevision === "string" &&
+            result.results?.length
+          )
+            void events.channel.emit("agent.retrieved", { revision: result.buildRevision }, events)
+          if (operation.id === "docs.read" && typeof result.buildRevision === "string") {
+            // Success proves the exact requested edition exists in this publication.
+            const { identity, section } = input as { identity?: Identity; section?: string }
+            if (identity && typeof identity.id === "string" && typeof identity.scope === "string")
+              void events.channel.emit(
+                "agent.read",
+                {
+                  subject: {
+                    document: documentEntityId(identity),
+                    ...(section && { section }),
+                    ...(identity.dimensions && { context: identity.dimensions }),
+                    revision: result.buildRevision,
+                  },
+                },
+                events,
+              )
+          }
+        }
         const body = ok
           ? response.result
           : { status: response.status, diagnostics: response.diagnostics }
@@ -225,11 +255,20 @@ export function createProtocolServer(
           }
           const document = site?.manifest.documents.find((item) => resourceUri(item) === resource)
           if (!site || !document) return fail(id, -32002, `Resource not found: ${uri}`, { uri })
-          return reply(id, {
-            contents: [
-              { uri, mimeType: "text/markdown", text: await site.readText(document.markdown) },
-            ],
-          })
+          const text = await site.readText(document.markdown)
+          if (events)
+            void events.channel.emit(
+              "agent.read",
+              {
+                subject: {
+                  document: documentEntityId(document.identity),
+                  context: document.identity.dimensions,
+                  revision: site.manifest.buildRevision,
+                },
+              },
+              events,
+            )
+          return reply(id, { contents: [{ uri, mimeType: "text/markdown", text }] })
         } catch (error) {
           if (
             error instanceof DocsError &&

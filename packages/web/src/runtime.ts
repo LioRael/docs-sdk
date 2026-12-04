@@ -7,6 +7,7 @@ import {
   createReader,
   createSearch,
   createSemanticLoader,
+  type SearchQueryOptions,
   type SearchResult,
   type SearchIndex,
   documentParts,
@@ -59,9 +60,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
   }
 }
 
-export type RuntimeSearchOptions = NonNullable<
-  Parameters<ReturnType<typeof createSearch>["query"]>[1]
-> & { signal?: AbortSignal; product?: string }
+export type RuntimeSearchOptions = SearchQueryOptions & { signal?: AbortSignal; product?: string }
 
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>
@@ -140,7 +139,7 @@ export function createDocsRuntime<R>(
     async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
       queryOptions?.signal?.throwIfAborted()
       if (search) {
-        const hits = await search(text, queryOptions)
+        const hits = await search(text, productSearchOptions(manifest, queryOptions))
         queryOptions?.signal?.throwIfAborted()
         return hits
       }

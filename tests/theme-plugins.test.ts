@@ -1,5 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { siteThemePlugins } from "@docs-sdk-dev/node/internal/project"
+import { composeSiteTheme, defineThemePlugin } from "@docs-sdk-dev/site/theme-plugins"
 import {
   composeThemes,
   isStaticRegion,
@@ -37,5 +39,45 @@ test("a region stays static only when every plugin wrapping it is static", () =>
   assert.equal(
     isStaticRegion(() => "x"),
     false,
+  )
+})
+
+test("Site discovers explicit plugins and composes their required layers before dependents", () => {
+  const files = [
+    "site/plugins/z-base.ts",
+    "site/plugins/alpha.ts",
+    "site/plugins/alpha.client.ts",
+    "site/plugins/unused.client.ts",
+    "site/plugins/nested/hidden.ts",
+    "node_modules/theme/site/plugins/installed.ts",
+  ]
+  assert.deepEqual(siteThemePlugins(files), [
+    { id: "alpha", server: "site/plugins/alpha.ts", client: "site/plugins/alpha.client.ts" },
+    { id: "z-base", server: "site/plugins/z-base.ts", client: undefined },
+  ])
+  assert.throws(
+    () => siteThemePlugins([...files, "site/plugins/alpha.js"]),
+    /Duplicate theme plugin/,
+  )
+  const base = { Header: () => "base" }
+  const themed = composeSiteTheme(base, [
+    [
+      "alpha",
+      files[1]!,
+      defineThemePlugin({
+        requires: ["z-base"],
+        theme: { Header: (region) => `${region.children}+alpha` },
+      }),
+    ],
+    ["z-base", files[0]!, { Header: (region) => `${region.children}+required` }],
+  ])
+  assert.equal(themed.Header!(props), "base+required+alpha")
+  assert.throws(
+    () => composeSiteTheme(base, [["alpha", files[1]!, { theme: base, requires: ["missing"] }]]),
+    /Enable required theme plugin missing/,
+  )
+  assert.throws(
+    () => composeSiteTheme(base, [["alpha", files[1]!, { theme: base, requires: ["alpha"] }]]),
+    /Theme plugin cycle/,
   )
 })

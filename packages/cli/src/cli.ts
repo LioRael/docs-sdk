@@ -370,6 +370,17 @@ try {
         const { documentationGapReport } = await import("./documentation-gaps.js")
         console.log(JSON.stringify(documentationGapReport(request.input, response.result), null, 2))
       } else if (
+        command === "review" &&
+        args.includes("--format") &&
+        args[args.indexOf("--format") + 1] === "markdown"
+      ) {
+        const { documentationReviewMarkdown } = await import("./maintenance.js")
+        process.stdout.write(
+          documentationReviewMarkdown(
+            response.result as Parameters<typeof documentationReviewMarkdown>[0],
+          ),
+        )
+      } else if (
         command === "impact" &&
         args.includes("--format") &&
         args[args.indexOf("--format") + 1] === "markdown"

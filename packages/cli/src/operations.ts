@@ -17,6 +17,7 @@ import {
   previewScaffold,
   type ScaffoldInput,
 } from "@docs-sdk-dev/node/internal/scaffold"
+import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import {
   contextualSearch,
@@ -1387,7 +1388,18 @@ const searchResults: JsonSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["section", "document", "route", "title", "context", "sources", "snippet", "score"],
+    required: [
+      "section",
+      "document",
+      "route",
+      "title",
+      "context",
+      "sources",
+      "snippet",
+      "score",
+      "rank",
+      "citation",
+    ],
     properties: {
       section: text,
       document: text,
@@ -1399,6 +1411,20 @@ const searchResults: JsonSchema = {
       sources: paths,
       snippet: { type: "string" },
       score: { type: "number" },
+      rank: { type: "integer", minimum: 1 },
+      citation: {
+        type: "object",
+        required: ["revision", "document", "section", "route", "context", "sources"],
+        properties: {
+          revision: text,
+          inventoryRevision: sha256,
+          document: text,
+          section: text,
+          route: text,
+          context,
+          sources: paths,
+        },
+      },
     },
   },
 }
@@ -1458,6 +1484,36 @@ const datasetSchema: JsonSchema = {
         },
       },
     },
+  },
+}
+const deploymentInput: JsonSchema = {
+  type: "object",
+  required: ["target"],
+  additionalProperties: false,
+  properties: {
+    target: { enum: ["static", "node", "vercel", "cloudflare"] },
+    revision: sha256,
+    hybrid: { type: "boolean" },
+  },
+}
+const deploymentOutput: JsonSchema = {
+  type: "object",
+  required: [
+    "directory",
+    "publicDirectory",
+    "target",
+    "buildRevision",
+    "inventoryRevision",
+    "hybrid",
+  ],
+  properties: {
+    directory: text,
+    publicDirectory: text,
+    serverDirectory: text,
+    target: { enum: ["static", "node", "vercel", "cloudflare"] },
+    buildRevision: sha256,
+    inventoryRevision: sha256,
+    hybrid: { type: "boolean" },
   },
 }
 const answersSchema: JsonSchema = {
@@ -2797,6 +2853,45 @@ export const operations = [
         sourceHost: { signal },
         ssr,
       })
+    },
+  }),
+  defineOperation({
+    id: "docs.deploy.prepare",
+    version: 1,
+    reads: ["output", "host-state"],
+    projectCode: "none",
+    summary: "Stage a verified local publication for a static host, Node, Vercel or Cloudflare.",
+    effect: "write",
+    changes: ["output"],
+    idempotent: true,
+    input: deploymentInput,
+    output: deploymentOutput,
+    async run(
+      input: import("@docs-sdk-dev/node/internal/deployment").DeploymentInput,
+      { root }: Host,
+    ) {
+      const { prepareDeployment } = await import("@docs-sdk-dev/node/internal/deployment")
+      return prepareDeployment(root, input)
+    },
+  }),
+  defineOperation({
+    id: "docs.deploy.verify",
+    version: 1,
+    reads: ["output", "host-state"],
+    projectCode: "none",
+    summary:
+      "Verify a staged deployment and its pinned public publication without loading project code.",
+    effect: "read",
+    changes: [],
+    idempotent: true,
+    input: deploymentInput,
+    output: deploymentOutput,
+    async run(
+      input: import("@docs-sdk-dev/node/internal/deployment").DeploymentInput,
+      { root }: Host,
+    ) {
+      const { verifyDeployment } = await import("@docs-sdk-dev/node/internal/deployment")
+      return verifyDeployment(root, input)
     },
   }),
   defineOperation({
@@ -4358,7 +4453,7 @@ export const operations = [
           })
         }
       const results = await Promise.all(
-        matches.results.map(async (match) => {
+        matches.results.map(async (match, position) => {
           const document = documents.get(match.document)!
           const section = document.sections.find(
             (section) =>
@@ -4375,9 +4470,18 @@ export const operations = [
             )
           const resolution = scoped.choices.get(documentEntityId(document.identity))
           const limit = 1600
+          const route = (manifest.basePath ?? "") + match.route
+          const { rank, citation } = retrievalHit(
+            { ...match, route },
+            receipt.buildRevision,
+            position + 1,
+            receipt.inventoryRevision,
+          )
           return {
             title: match.title,
-            route: (manifest.basePath ?? "") + match.route,
+            route,
+            rank,
+            citation,
             document: match.document,
             section: match.section,
             context: match.context,
@@ -4499,7 +4603,15 @@ export const operations = [
       if (offset && !found.results.length) throw invalid()
       return {
         ...found,
-        results: found.results.slice(0, limit),
+        results: found.results.slice(0, limit).map((result, position) => {
+          const { rank, citation } = retrievalHit(
+            result,
+            receipt.buildRevision,
+            offset + position + 1,
+            receipt.inventoryRevision,
+          )
+          return { ...result, rank, citation }
+        }),
         ...receipt,
         ...(found.results.length > limit && { nextCursor: scope + ":" + (offset + limit) }),
       }
@@ -4907,6 +5019,70 @@ export const operations = [
     },
     run: (input: Parameters<typeof applyMigration>[1], { root }: Host) =>
       applyMigration(root, input),
+  }),
+  defineOperation({
+    id: "docs.review",
+    version: 1,
+    reads: ["sources", "output", "host-state"],
+    projectCode: "required",
+    summary:
+      "Review a pinned publication against current sources, organize maintenance tasks, and check the documentation quality gate.",
+    effect: "read",
+    changes: [],
+    idempotent: true,
+    input: {
+      ...snapshotPinInput,
+      required: ["against", "baselinePin"],
+      properties: {
+        ...snapshotPinInput.properties,
+        against: text,
+        baselinePin: sha256,
+        gate: { enum: ["report", "errors", "strict"] },
+      },
+    },
+    output: {
+      type: "object",
+      required: [
+        "schemaVersion",
+        "status",
+        "gate",
+        "snapshotRevision",
+        "impact",
+        "contracts",
+        "tasks",
+      ],
+      properties: {
+        schemaVersion: { enum: [1] },
+        status: { enum: ["pass", "fail"] },
+        gate: {
+          type: "object",
+          required: ["policy", "reasons"],
+          properties: { policy: { enum: ["report", "errors", "strict"] }, reasons: paths },
+        },
+        snapshotRevision: sha256,
+        impact: { type: "object" },
+        contracts: { type: "object" },
+        tasks: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["action", "target"],
+            properties: {
+              action: { enum: ["restore-route", "review-document", "repair-contract"] },
+              target: text,
+              sectionIds: paths,
+              changedSources: paths,
+              dependencyCauses: paths,
+              finding: { type: "object" },
+            },
+          },
+        },
+      },
+    },
+    async run(input: import("./maintenance.js").DocumentationReviewOptions, { root }: Host) {
+      const { documentationReview } = await import("./maintenance.js")
+      return documentationReview(root, input)
+    },
   }),
   defineOperation({
     id: "docs.impact",

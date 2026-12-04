@@ -1,3 +1,4 @@
+import { acceptsSearchEntry, searchEntryResult } from "./search-view.js"
 import type { Context } from "./semantic.js"
 
 /** One section edition in the search index. Terms are weighted counts; headings and titles count more than body text. */
@@ -239,9 +240,13 @@ function statistics(index: SearchIndex) {
   }
 }
 
-/** Shared dimensions agree: a page without editions matches any request, a French page does not match an English one. */
-const compatible = (entry: Context, request: Context) =>
-  Object.entries(request).every(([key, value]) => !(key in entry) || entry[key] === value)
+export interface SearchQueryOptions {
+  context?: Context
+  locale?: string
+  limit?: number
+  offset?: number
+  acceptDocument?: (variant: string) => boolean
+}
 
 /** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
 const prefixLength = 4
@@ -284,16 +289,7 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(
-      text: string,
-      options: {
-        context?: Context
-        locale?: string
-        limit?: number
-        offset?: number
-        acceptDocument?: (variant: string) => boolean
-      } = {},
-    ) {
+    query(text: string, options: SearchQueryOptions = {}) {
       const terms = queryTerms(text, options.locale ?? options.context?.[localeKey])
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text))
@@ -353,8 +349,7 @@ export function createSearch(index: SearchIndex) {
       const scored: { entry: SearchEntry; score: number }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
         const entry = index.entries[position]!
-        if (options.acceptDocument && !options.acceptDocument(entry.document)) continue
-        if (options.context && !compatible(entry.context, options.context)) continue
+        if (!acceptsSearchEntry(entry, options)) continue
         const score = scores.get(position)!
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
@@ -366,17 +361,13 @@ export function createSearch(index: SearchIndex) {
       const offset = options.offset ?? 0
       const results: SearchResult[] = scored
         .slice(offset, offset + (options.limit ?? 5))
-        .map(({ entry, score }) => {
-          const { terms: _terms, length: _length, subheadings, ...rest } = entry
-          const best = closest(subheadings, expanded, entry.context[localeKey])
-          return {
-            ...rest,
-            ...(best
-              ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text }
-              : {}),
+        .map(({ entry, score }) =>
+          searchEntryResult(
+            entry,
             score,
-          }
-        })
+            closest(entry.subheadings, expanded, entry.context[localeKey]),
+          ),
+        )
       return { query: text, terms, results }
     },
   }

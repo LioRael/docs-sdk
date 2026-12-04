@@ -1,3 +1,7 @@
+import type {
+  DocumentationClientEvents,
+  DocumentationEventSubject,
+} from "@docs-sdk-dev/core/events"
 import { readingScrollRoot } from "./anchor-navigation.js"
 export { readingScrollRoot } from "./anchor-navigation.js"
 import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/core/reader"
@@ -5,6 +9,7 @@ import type { Context } from "@docs-sdk-dev/core"
 
 export interface ReadingPreferenceHost {
   read(): Context
+  events?: DocumentationClientEvents
   change?(name: string, value: string): void
   allowed?(name: string, value: string): boolean
   subscribe?(name: string, notify: () => void): () => void
@@ -29,7 +34,14 @@ export function createReadingPreferences(policy: ReadingPreferences, host: Readi
     },
     select(name: string, value: string) {
       if (!available(name, value)) return false
+      const before = host.read()[name]
       host.change!(name, value)
+      const events = host.events
+      if (before !== value && events?.visibility === "public") {
+        const subject = events.subject?.()
+        if (subject)
+          void events.channel.emit("context.changed", { subject, dimension: name }, events)
+      }
       return true
     },
   }
@@ -159,4 +171,33 @@ export function createReadingProgressBehavior(
     signal: options.signal ? AbortSignal.any([options.signal, lifetime.signal]) : lifetime.signal,
   })
   return { destroy: () => lifetime.abort() }
+}
+
+/** Pair one committed page with its outline observer using the same navigation lifetime. */
+export function documentationReading(
+  events: Omit<DocumentationClientEvents, "subject">,
+  subject: DocumentationEventSubject,
+  scope: object,
+  soft = false,
+) {
+  const deliver = (key: string) => ({ ...events, once: { scope, key } })
+  const documentKey = JSON.stringify([
+    subject.document,
+    subject.revision,
+    Object.entries(subject.context ?? {}).sort(),
+  ])
+  if (events.visibility === "public") {
+    void events.channel.emit("document.read", { subject }, deliver(documentKey))
+    if (soft) void events.channel.emit("navigation.changed", { subject }, deliver(documentKey))
+  }
+  return {
+    section(section: string | undefined) {
+      if (section && events.visibility === "public")
+        void events.channel.emit(
+          "section.read",
+          { subject: { ...subject, section } },
+          deliver(JSON.stringify([documentKey, section])),
+        )
+    },
+  }
 }
