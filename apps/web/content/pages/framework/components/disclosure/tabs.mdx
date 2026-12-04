@@ -11,13 +11,8 @@ description: "Switch between related panels with one selected value and keyboard
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
-
-<Tabs context="framework">
-<Tab value="solid" title="Solid">
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
@@ -34,18 +29,28 @@ export function Instructions() {
 }
 ```
 
-</Tab>
-<Tab value="react" title="React">
+</When>
+<When framework="react next">
 
-Import `ContentTabs` from `@docs-sdk-dev/react/content/client`. The same parts compose in the same order. With React state, pass `value={value}` where the Solid version would call its signal.
+```tsx
+"use client"
 
-</Tab>
-<Tab value="next" title="Next.js">
+import { ContentTabs } from "@docs-sdk-dev/react/content/client"
 
-Use the React entry from a Client Component and initialize it from a serializable default value. Use authored Context tabs if the publisher already owns the framework preference.
+export function Instructions() {
+  return <ContentTabs.Root defaultValue="reader" activation="manual">
+    <ContentTabs.List aria-label="Documentation role">
+      <ContentTabs.Trigger value="reader">Reader</ContentTabs.Trigger>
+      <ContentTabs.Trigger value="author">Author</ContentTabs.Trigger>
+    </ContentTabs.List>
+    <ContentTabs.Panel value="reader">Browse the published guide.</ContentTabs.Panel>
+    <ContentTabs.Panel value="author">Edit a source page and rebuild.</ContentTabs.Panel>
+  </ContentTabs.Root>
+}
+```
 
-</Tab>
-</Tabs>
+</When>
+</ContextContent>
 
 ## Anatomy
 
@@ -57,8 +62,29 @@ Set `defaultValue` for initial selection, or `value` with `onValueChange(value, 
 
 ## Rendering and projection
 
-Authored `<Tabs context="framework">` binds all permitted controls to the reading preference. The renderer keeps portable panels available before its enhancement and can reveal a panel that contains the requested article anchor. Native parts follow UI SDK's mounting and activation options. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Authored `<Tabs context="role">` binds all permitted controls to the reading preference. The renderer keeps portable panels available before its enhancement and can reveal a panel that contains the requested article anchor. Native parts follow UI SDK's mounting and activation options.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/). [Choice behavior](/framework/behaviors/content/#createchoicebehavior).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/choices`](/reference/api/solid-content-choices/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
+
+[Choice behavior](/framework/behaviors/content/#createchoicebehavior).

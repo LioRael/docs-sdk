@@ -6,11 +6,6 @@ Helpful writes to the browser. Reject writes to display error and then retry.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/feedback`       |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/solid/feedback"
 
@@ -38,8 +33,10 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 由接收方宿主配置提交和权限。渲染后的文档和 Markdown 可以独立于传输使用。
+由接收方宿主配置提交和权限。渲染后的文档和 Markdown 可以独立于传输使用。
 
 ## API 参考
 
-[React 反馈 API 声明](../../../reference/api/react-feedback.md)。[反馈行为](../../behaviors/reading.md#createfeedbackbehavior)。
+[`@docs-sdk-dev/solid/feedback`](../../../reference/api/solid-feedback.md)
+
+。[反馈行为](../../behaviors/reading.md#createfeedbackbehavior)。

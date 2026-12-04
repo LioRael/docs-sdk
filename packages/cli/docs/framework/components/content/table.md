@@ -6,11 +6,6 @@ The manifest resolves document identities and the search index finds sections by
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Table } from "@docs-sdk-dev/solid/content"
 
@@ -38,8 +33,8 @@ Set `scope="col"` on column headers and `scope="row"` on row headers. Preserve t
 
 ## Rendering and projection
 
-Use the static entry from either a React component or a Next.js Server Component. Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Use a Markdown table for simple authored rows. Use the semantic Content API when a generator owns the records.
+Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Use a Markdown table for simple authored rows. Use the semantic Content API when a generator owns the records.
 
 ## API reference
 
-[React content declarations](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

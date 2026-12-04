@@ -11,10 +11,8 @@ description: "Let readers inspect an authorized excerpt while keeping a direct l
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ReferencePreview } from "@docs-sdk-dev/solid/content/interactive"
@@ -34,6 +32,32 @@ export function RelatedReference() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { ReferencePreview } from "@docs-sdk-dev/react/content/client"
+import { Reference } from "@docs-sdk-dev/react/content"
+
+export function RelatedReference() {
+  return <>
+    <ReferencePreview.Root>
+      <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
+      <ReferencePreview.Content>
+        <p>Use Code Block for named code, exact-text copy and line selection.</p>
+        <ReferencePreview.Close>Close preview</ReferencePreview.Close>
+      </ReferencePreview.Content>
+    </ReferencePreview.Root>
+    <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
+  </>
+}
+```
+
+</When>
+</ContextContent>
+
 In a real resolver, load text lazily with [createReferenceBehavior](/framework/behaviors/content/#createreferencebehavior). The interactive example above reads its excerpt from the published Reader.
 
 ## Anatomy
@@ -46,8 +70,27 @@ On open, expose loading, empty and failure text next to the result. Keep preview
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Markdown keeps the link and authored explanation. The browser fetches an excerpt only on request.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+Markdown keeps the link and authored explanation. The browser fetches an excerpt only on request.
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/interactive`](/reference/api/solid-content-interactive/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

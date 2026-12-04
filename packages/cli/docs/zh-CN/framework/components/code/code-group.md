@@ -6,11 +6,6 @@ Choose Inspect or Build to read the corresponding command.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                  |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
-
 ```tsx
 import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/solid/content"
 
@@ -38,8 +33,8 @@ export function Commands() {
 
 ## 渲染与投影
 
-在 MDX 中，`<CodeGroup>` 接受各自带标签的字面量代码围栏，编写渲染器提供可读后备内容。原生组合需要复制或折叠时，为每个面板提供自己的 `CodeBlock` 行为。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+在 MDX 中，`<CodeGroup>` 接受各自带标签的字面量代码围栏，编写渲染器提供可读后备内容。原生组合需要复制或折叠时，为每个面板提供自己的 `CodeBlock` 行为。
 
 ## API 参考
 
-[React 交互内容 API 声明](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

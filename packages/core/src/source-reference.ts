@@ -1,3 +1,5 @@
+import { packageInstallCommands } from "./package-install.js"
+import type { ExampleSetup } from "./model.js"
 import {
   DocsError,
   contextKey,
@@ -221,7 +223,12 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
   files?: readonly string[]
   propsSchema?: import("./schema.js").PortableSchema<any, any>
   initialProps?: Record<string, string | number | boolean>
-  execution?: { framework: "solid" | "react" | "vue" | "svelte" }
+  execution?: {
+    framework: "solid" | "react" | "vue" | "svelte"
+    /** Skip the automatic Site preview for a browser-only module. */
+    serverPreview?: false
+  }
+  setup?: Omit<ExampleSetup, "installCommands">
   controls?: ExampleControls
   context?: Record<string, string>
 }
@@ -282,6 +289,26 @@ export function defineExample(
     typeof definition.source === "string"
       ? source.module(definition.source, { export: "default" })
       : definition.source
+  const setup = definition.setup
+  if (
+    setup !== undefined &&
+    (!setup ||
+      typeof setup.environment !== "string" ||
+      !setup.environment.trim() ||
+      !Array.isArray(setup.packages) ||
+      !setup.packages.length ||
+      !setup.packages.every((name) => typeof name === "string" && isSoftwarePackageName(name)))
+  ) {
+    throw new DocsError(
+      "DOCS_EXAMPLE_INVALID",
+      "Declare an environment and unpinned registry packages.",
+      {
+        source: module.path,
+        field: "setup",
+      },
+    )
+  }
+  const packages = setup && [...new Set(setup.packages)]
   const framework = definition.execution?.framework
   const files = definition.files?.map(localPath)
   let controls = definition.controls
@@ -330,7 +357,16 @@ export function defineExample(
       id,
       ...(preload && { preload }),
       ...(verify && { verify }),
+      ...(setup &&
+        packages && {
+          setup: {
+            environment: setup.environment.trim(),
+            packages,
+            installCommands: packageInstallCommands(packages),
+          },
+        }),
       ...(framework && framework !== "solid" && { framework }),
+      ...(definition.execution?.serverPreview === false && { serverPreview: false }),
       source: module.path,
       export: module.export,
       ...(files?.length && { files: [...new Set(files)] }),

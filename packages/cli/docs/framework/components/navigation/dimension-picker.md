@@ -6,11 +6,6 @@ The selector switches the example between Solid and React.
 
 ## Usage and source code
 
-| Host     | Import                                 |
-| -------- | -------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/dimension-picker` |
-| React 19 | `@docs-sdk-dev/react/content/client`   |
-
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
 
@@ -29,8 +24,10 @@ Mark the current value in the supplied choice records. Disabled choices stay una
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Provide edition links through a server-rendered navigation or `DimensionSwitcher` where readers need a route before JavaScript loads.
+Provide edition links through a server-rendered navigation or `DimensionSwitcher` where readers need a route before JavaScript loads.
 
 ## API reference
 
-[React dimension declarations](../../../reference/api/react-dimension-picker.md). [Dimension behavior](../../behaviors/navigation.md#createdimensionbehavior).
+[`@docs-sdk-dev/solid/dimension-picker`](../../../reference/api/solid-dimension-picker.md)
+
+[Dimension behavior](../../behaviors/navigation.md#createdimensionbehavior).

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "5caf19d58e79c08290bc40579247ba41cd2f53c6755245fdaba297dc2ac9efd4"
+translatedFrom: "8becf531143a2ba4a4a60abba8253735130b64d418f0caee0b00a29bb848a3f4"
 description: "在保留 Markdown 投影的同时，为已发布资源提供可执行预览。"
 ---
 
@@ -11,18 +11,19 @@ description: "在保留 Markdown 投影的同时，为已发布资源提供可�
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/web/resource-preview` |
-| React 19 | `@docs-sdk-dev/web/resource-preview` |
-
 ```mdx
 <Example ref="framework-resource-preview" />
 ```
 
 此预览由本站的构建配置资源提供方生成。配置会捕获入口并将其编译成 ESM 资源。`mount({ host, signal })` 读取实际发布清单并返回清理函数。展开源码可查看用于构建预览的捕获模块。
 
+<ContextContent>
+<When framework="next">
+
 Next.js 可以在生产端使用 `esbuildBuildProfile()`，再通过 App Router 资源路由提供编译后发布物中的资源。
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 

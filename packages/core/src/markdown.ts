@@ -12,6 +12,7 @@ import {
   mergeContentScope,
   projectExample,
 } from "./source-reference.js"
+import { packageInstallCommands } from "./package-install.js"
 import { planWebContent } from "./render-plan.js"
 import { decodeString } from "micromark-util-decode-string"
 import { parse, postprocess, preprocess } from "micromark"
@@ -106,6 +107,140 @@ const templateTablePrinter = blockPrinter().use(remarkGfm, { stringLength: () =>
 const createMdxParser = () => markdownParser().use(remarkMdx)
 let mdx: ReturnType<typeof createMdxParser> | undefined
 const parseMdx = (text: string) => (mdx ??= createMdxParser()).parse(text)
+/** Compile finite authoring conditions through the regular Markdown and MDX pipeline. */
+export function contextualMarkdown(
+  text: string,
+  source: string,
+  dimensions: readonly { name: string; values: readonly string[]; default?: string }[],
+  inherited: Record<string, string> = {},
+) {
+  if (!/\.mdx?$/.test(source) || !text.includes("<ContextContent")) return
+  const tree = parseMdx(maskMdxFrontmatter(text, source))
+  type Element = Jsx & {
+    position?: { start: { offset?: number; line?: number }; end: { offset?: number } }
+  }
+  const axes = new Map(dimensions.map((axis) => [axis.name, axis]))
+  const reads = new Set<string>()
+  const groups: {
+    from: number
+    to: number
+    cases: { selector: Record<string, string[]>; from: number; to: number }[]
+  }[] = []
+  function invalid(message: string, node: Element): never {
+    throw new DocsError("DOCS_CONTEXT_CONTENT_INVALID", message, {
+      source,
+      line: node.position?.start.line,
+    })
+  }
+  function range(node: Element) {
+    return { from: node.position!.start.offset!, to: node.position!.end.offset! }
+  }
+  function visit(node: Element) {
+    if (node.name === "When") invalid("When must be inside ContextContent.", node)
+    if (node.name !== "ContextContent") {
+      for (const child of node.children ?? []) visit(child as Element)
+      return
+    }
+    if (node.type !== "mdxJsxFlowElement" || node.attributes?.length || !node.children?.length)
+      invalid("ContextContent needs block-level When branches.", node)
+    const cases = node.children!.map((branch) => {
+      const item = branch as Element
+      if (item.type !== "mdxJsxFlowElement" || item.name !== "When")
+        invalid("Only When branches may appear directly inside ContextContent.", item)
+      const selector: Record<string, string[]> = Object.create(null)
+      for (const attribute of item.attributes ?? []) {
+        const name = attribute.name
+        const axis = typeof name === "string" ? axes.get(name) : undefined
+        const values =
+          typeof attribute.value === "string" ? attribute.value.trim().split(/\s+/) : []
+        if (!axis || !values.length || values.some((value) => !axis.values.includes(value)))
+          invalid("When needs declared Dimension values.", item)
+        if (Object.hasOwn(selector, axis.name)) invalid("When repeats " + axis.name + ".", item)
+        selector[axis.name] = values
+        reads.add(axis.name)
+      }
+      const children = (item.children ?? []) as Element[]
+      if (children.some((child) => JSON.stringify(child).includes('"name":"ContextContent"')))
+        invalid("Place ContextContent groups beside one another.", item)
+      const empty = range(item).to
+      return {
+        selector,
+        from: children[0] ? range(children[0]).from : empty,
+        to: children.length ? range(children.at(-1)!).to : empty,
+      }
+    })
+    groups.push({ ...range(node), cases })
+  }
+  visit(tree as Element)
+  if (!groups.length) return
+  const defaults = Object.fromEntries(
+    [...axes.values()].map(({ name, values, default: value }) => [
+      name,
+      inherited[name] ?? value ?? values[0],
+    ]),
+  )
+  const keys = [...reads].sort().filter((name) => !Object.hasOwn(inherited, name))
+  let selections: Record<string, string>[] = [{}]
+  for (const key of keys) {
+    const values = axes.get(key)!.values
+    if (selections.length * values.length > 64)
+      throw new DocsError(
+        "DOCS_CONTEXT_CONTENT_INVALID",
+        "A document can publish up to 64 context selections.",
+        { source },
+      )
+    selections = selections.flatMap((selection) =>
+      values.map((value) => ({ ...selection, [key]: value })),
+    )
+  }
+  const pad = (from: number, to: number) => text.slice(from, to).replace(/[^\r\n]/g, "")
+  function select(context: Record<string, string>) {
+    const effective = { ...defaults, ...context }
+    let from = 0
+    let output = ""
+    for (const group of groups) {
+      const matches = group.cases.filter(({ selector }) =>
+        Object.entries(selector).every(([name, values]) => values.includes(effective[name]!)),
+      )
+      const candidates = matches.filter(
+        ({ selector }) =>
+          !matches.some(
+            ({ selector: other }) =>
+              Object.entries(selector).every(([name, values]) =>
+                other[name]?.every((value) => values.includes(value)),
+              ) &&
+              (Object.keys(other).length > Object.keys(selector).length ||
+                Object.entries(selector).some(
+                  ([name, values]) => other[name]!.length < values.length,
+                )),
+          ),
+      )
+      if (candidates.length > 1)
+        throw new DocsError(
+          "DOCS_CONTEXT_CONTENT_INVALID",
+          "ContextContent has overlapping branches for " + JSON.stringify(context) + ".",
+          { source },
+        )
+      const selected = candidates[0]
+      output += text.slice(from, group.from)
+      output += selected
+        ? pad(group.from, selected.from) +
+          text.slice(selected.from, selected.to) +
+          pad(selected.to, group.to)
+        : pad(group.from, group.to)
+      from = group.to
+    }
+    return output + text.slice(from)
+  }
+  return {
+    context: Object.fromEntries(keys.map((key) => [key, defaults[key]!])),
+    text: select({}),
+    variants: selections
+      .filter((context) => keys.some((key) => defaults[key] !== context[key]))
+      .map((context) => ({ context, text: select(context) })),
+  }
+}
+
 /** Materialize Fumadocs show blocks for a host-declared static route. Unknown expressions remain for migration diagnostics. */
 export function materializeFumadocsConditions(
   text: string,
@@ -208,6 +343,7 @@ const componentHtml = {
             properties: {
               dataDocsPreload: example.preload,
               dataDocsExampleIsland: example.framework && exampleModuleKey(example),
+              dataDocsExampleFramework: example.framework,
               dataDocsExampleGroupFallback: example.groupFallbackHtml,
               dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope),
               dataDocsExampleVariants:
@@ -215,6 +351,8 @@ const componentHtml = {
               dataDocsExample: example.source,
               dataDocsExampleName: example.id,
               dataDocsExampleExport: example.export,
+              dataDocsExampleServerPreview: example.serverPreview === false ? "off" : undefined,
+              dataDocsExampleSetup: example.setup && JSON.stringify(example.setup),
               dataDocsExampleFiles:
                 !example.variants && example.files && JSON.stringify(example.files),
               dataDocsExampleContext: JSON.stringify(example.projectionContext ?? example.context),
@@ -338,8 +476,10 @@ const html = unified()
         "dataDocsExample",
         "dataDocsExampleName",
         "dataDocsExampleExport",
+        "dataDocsExampleServerPreview",
         "dataDocsExampleFiles",
         "dataDocsExampleIsland",
+        "dataDocsExampleFramework",
         "dataDocsExampleContext",
         "dataDocsExampleVariants",
         "dataDocsExampleGroupFallback",
@@ -1053,21 +1193,17 @@ function packageInstall(node: Jsx) {
   const registryPackage =
     /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[a-zA-Z0-9][a-zA-Z0-9._+-]*)?$/
   if (!packages.every((name) => registryPackage.test(name))) return
-  const commands = [
-    ["npm", "npm install"],
-    ["pnpm", "pnpm add"],
-    ["Yarn", "yarn add"],
-    ["Bun", "bun add"],
-  ]
+  const commands = packageInstallCommands(packages)
+  const labels = { npm: "npm", pnpm: "pnpm", yarn: "Yarn", bun: "Bun" } as const
   return codeGroup({
     ...node,
     name: "CodeGroup",
     attributes: [],
-    children: commands.map(([label, command]) => ({
+    children: Object.entries(commands).map(([manager, command]) => ({
       type: "code",
       lang: "sh",
-      meta: `title="${label}"`,
-      value: command + " " + packages.join(" "),
+      meta: `title="${labels[manager as keyof typeof commands]}"`,
+      value: command,
     })),
   })
 }

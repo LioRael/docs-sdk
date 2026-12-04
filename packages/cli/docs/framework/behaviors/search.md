@@ -19,7 +19,7 @@ Query the live publication and inspect the status sequence, result count, select
 
 ```ts
 import { createSearchStore } from "@docs-sdk-dev/web/search-behavior"
-import type { DocsRuntime } from "@docs-sdk-dev/solid"
+import type { DocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 export function sectionSearch(runtime: DocsRuntime, open: (route: string) => void) {
   return createSearchStore({
@@ -54,7 +54,7 @@ Import from `@docs-sdk-dev/solid/search`. It exposes the store state as Solid ac
 
 ## useSearchBehavior
 
-Import from `@docs-sdk-dev/react/search`. It bridges `createSearchStore` through `useSyncExternalStore` and starts an initial query after commit. The hook exposes the current snapshot and actions. Keep the callback and filter policy in the client host.
+For the current framework, use [the matching behavior](#createsearchbehavior).
 
 ## createRuntimeSearchBehavior
 
@@ -62,4 +62,4 @@ Import from `@docs-sdk-dev/solid/search` under `DocsProvider`. It supplies the p
 
 ## useRuntimeSearchBehavior
 
-Import from `@docs-sdk-dev/react/search` under the React runtime provider. It wraps the React search hook with the current publication's backend. The request's filters and signal are forwarded to that backend.
+For the current framework, use [the matching behavior](#createruntimesearchbehavior).

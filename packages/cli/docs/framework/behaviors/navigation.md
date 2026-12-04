@@ -53,4 +53,4 @@ Import from `@docs-sdk-dev/solid/outline`. Pass a marker accessor and optional `
 
 ## useDimensionBehavior
 
-Import from `@docs-sdk-dev/react/dimension-picker` in a Client Component. Pass the manifest to memoize a `createDimensionBehavior` instance for that revision. Pass it to `DocumentDimensionPicker` to render choices and route through the host callback.
+For the current framework, use [the matching behavior](#createdimensionbehavior).

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "c6713a18c3dd8d9dfb5a611a2e8eb56918b7cb6fc93136c1168026920a5fd0e2"
+translatedFrom: "c80d68ac926c1076b1f0fe28666712bd47823f4ae383ce58e4d1f319e3a00559"
 description: "根据读者选择的包管理器显示安装命令。"
 ---
 
@@ -15,10 +15,8 @@ description: "根据读者选择的包管理器显示安装命令。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { PackageInstall } from "@docs-sdk-dev/solid/content"
@@ -36,6 +34,30 @@ export function Install() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { PackageInstall } from "@docs-sdk-dev/react/content/client"
+
+export function Install() {
+  return <PackageInstall.Root defaultValue="bun">
+    <PackageInstall.List aria-label="Package manager">
+      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+    </PackageInstall.List>
+    <PackageInstall.Panel value="bun">
+      <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
+      <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">Copy Bun command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+  </PackageInstall.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Root`、`List`、`Trigger`、`Panel` 为选项卡部件。`Command` 渲染字面量命令。`CopyTrigger` 接收同一个值，也可以接收剪贴板写入器。
@@ -46,8 +68,27 @@ export function Install() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-编写的 `<PackageInstall>` 接受已发布包的字面量，并通过 Context 驱动选择。原生部件允许应用自行决定命令文本。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+编写的 `<PackageInstall>` 接受已发布包的字面量，并通过 Context 驱动选择。原生部件允许应用自行决定命令文本。
+
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
 
 ## API 参考 [#api-reference]
 
-[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

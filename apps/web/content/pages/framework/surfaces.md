@@ -9,6 +9,9 @@ Use a surface to place a document in your application. The document's identity a
 
 ## Use a ready-made surface
 
+<ContextContent>
+<When framework="solid">
+
 ```tsx
 import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { DocsEmbed, DocsPage } from "@docs-sdk-dev/solid/experience"
@@ -23,7 +26,36 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 }
 ```
 
-React offers the same surface components from `@docs-sdk-dev/react/experience`. Import its provider from `@docs-sdk-dev/react/client`. In a React Server Component, resolve the page on the server and pass it to `DocsPage` from `@docs-sdk-dev/react/server`.
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { DocsProvider } from "@docs-sdk-dev/react/client"
+import type { DocsRuntime } from "@docs-sdk-dev/web/runtime"
+import { DocsEmbed, DocsPage } from "@docs-sdk-dev/react/experience"
+
+export function Help({ runtime }: { runtime: DocsRuntime }) {
+  return (
+    <DocsProvider runtime={runtime}>
+      <DocsPage identity={{ scope: "guide", id: "setup" }} />
+      <DocsEmbed identity={{ scope: "api", id: "auth" }} section="api-key" />
+    </DocsProvider>
+  )
+}
+```
+
+</When>
+</ContextContent>
+
+<ContextContent>
+<When framework="next">
+
+For a Server Component, resolve the page on the server and pass it to `DocsPage` from `@docs-sdk-dev/react/server`.
+
+</When>
+</ContextContent>
 
 | Surface      | Placement                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------- |

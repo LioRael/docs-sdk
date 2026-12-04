@@ -38,8 +38,8 @@ The form reads GET /manifest.json and reports the HTTP status and response text.
 
 ## usePlaygroundBehavior
 
-从 `@docs-sdk-dev/react/content/client` 导入。传入规范化的控件元数据，得到响应式的属性值以及经校验的 `set` 和 `reset` 操作。更换控件对象会创建另一个 store，因此预览保持挂载时应复用同一个声明。
+当前框架请使用[对应的行为入口](#createplaygroundbehavior)。
 
 ## useApiRequestBehavior
 
-从 `@docs-sdk-dev/react/content/client` 导入。传入端点元数据和稳定的传输配置。Hook 返回 `{ request, state }`，订阅共享请求行为，并在该行为离开 React 组件树时清理。
+当前框架请使用[对应的行为入口](#createapirequestbehavior)。

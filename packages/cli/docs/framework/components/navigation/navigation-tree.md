@@ -6,11 +6,6 @@ The example tree has a Framework branch and links to Code Block and Tabs.
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/navigation-tree` |
-| React 19 | `@docs-sdk-dev/react/navigation-tree` |
-
 ```tsx
 import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
@@ -34,8 +29,10 @@ The UI SDK tree handles arrow keys, typeahead, expansion and keyboard focus. The
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The disclosure tree uses native links and details, including when the interactive tree cannot mount.
+The disclosure tree uses native links and details, including when the interactive tree cannot mount.
 
 ## API reference
+
+[`@docs-sdk-dev/solid/navigation-tree`](../../../reference/api/solid-navigation-tree.md)
 
 [Navigation behavior](../../behaviors/navigation.md#createnavigationbehavior).

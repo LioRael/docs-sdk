@@ -6,11 +6,6 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/document`       |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -24,7 +19,7 @@ export function EmbeddedGuide() {
 }
 ```
 
-在 Solid 组合外包一层 `DocsProvider`，用发布清单及其文本读取器初始化。
+在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
 
 ## 部件结构
 
@@ -40,4 +35,6 @@ React 和 Next.js 可以在服务端组件中组合静态框架，有需要时�
 
 ## API 参考
 
-[Solid Document 声明](../../../reference/api/solid-document.md)。[React 服务端 Document 声明](../../../reference/api/react-document.md)。[React 浏览器 Document 声明](../../../reference/api/react-document-client.md)。
+[`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)
+
+。。。

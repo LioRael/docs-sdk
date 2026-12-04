@@ -6,11 +6,6 @@ The labelled preview opens a larger view of the Docs SDK app icon.
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
-
 ```tsx
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
 
@@ -36,8 +31,8 @@ Keep the title and close control in the preview. Escape dismisses the dialog and
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Keep the original image, caption or transcript available in the document body.
+Keep the original image, caption or transcript available in the document body.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content/interactive`](../../../reference/api/solid-content-interactive.md)

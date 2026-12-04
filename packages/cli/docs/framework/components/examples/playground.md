@@ -6,11 +6,6 @@ Edit the link label or switch its destination between Hosts and Components.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```ts
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content"
 
@@ -23,7 +18,7 @@ export function labelControls() {
 }
 ```
 
-Bind a field's value to `behavior.values().label`; push changes through `behavior.set("label", value)`. Wire the reset button to `behavior.reset` and render the same value in the preview as in the source shown to readers.
+The preview and its source should use the controls of the same resolved example.
 
 ## Anatomy
 
@@ -35,8 +30,8 @@ Supported control kinds are string, text, number, boolean and select. Select val
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Register a portable fallback alongside the runnable module. The Web can enhance it after activation.
+Register a portable fallback alongside the runnable module. The Web can enhance it after activation.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

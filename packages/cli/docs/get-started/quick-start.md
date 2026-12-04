@@ -4,6 +4,8 @@ Choose **Site (static)** for a static host or **Site (SSR)** to serve the same s
 
 Select your starting point, then copy the task into a coding agent with access to your project.
 
+For an existing application, use [Framework agent quick start](../framework/agent-quick-start.md) with its framework selected.
+
 ## What are you building?
 
 Publish a documentation website to a static host.

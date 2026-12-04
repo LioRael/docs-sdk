@@ -21,17 +21,7 @@ Reader and Author select different documentation instructions. The status shows 
 
 ## Import components for your host
 
-* **Solid**
-
-  Use the pinned source workspace or pack its Solid and Web packages for a separate consumer. Solid 2 and `@solidjs/web` provide the matching renderer. With that distribution, import the feature from its public subpath, such as `@docs-sdk-dev/solid/content/code-block` or `@docs-sdk-dev/solid/search`. For published 0.3.0 runtime entry points, use the compatibility guide.
-
-* **React**
-
-  Use the pinned React workspace packages or their locally built tarballs with the matching React 19 and `react-dom` versions. Import static content from `@docs-sdk-dev/react/content` and interactive content from `@docs-sdk-dev/react/content/client`. Run `bun run test:framework-pack` in the source checkout to verify a fresh packed consumer.
-
-* **Next.js**
-
-  Use the pinned workspace or packed Next and React adapters. Import components from the React entries. The Next adapter integrates publication loading, routing and metadata with App Router. Keep publication opening and routing on the server, and define interactive parts and event handlers in a Client Component.
+Use the pinned source workspace or pack its Solid and Web packages for a separate consumer. Solid 2 and `@solidjs/web` provide the matching renderer. With that distribution, import the feature from its public subpath, such as `@docs-sdk-dev/solid/content/code-block` or `@docs-sdk-dev/solid/search`. For published 0.3.0 runtime entry points, use the compatibility guide.
 
 Use the server and framework versions listed in [package compatibility](../reference/compatibility.md). Compose the [headless parts](primitives.md) or [behaviors](behaviors.md) when your app needs to own a surface.
 

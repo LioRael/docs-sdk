@@ -43,7 +43,6 @@ body {
 
 .bar nav [aria-current] {
   text-decoration: none;
-  font-weight: 500;
 }
 .bar nav {
   gap: 1.5rem;
@@ -62,10 +61,10 @@ body {
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 .ui-header-actions .search {
-  margin-inline-start: 0;
+  margin-inline: 0;
 }
 .ui-quickstart,
 .ui-repository {
@@ -96,7 +95,8 @@ body {
   :is(
     .ui-repository,
     .search [data-slot="dialog-trigger"],
-    .docs-language-picker .docs-header-menu-trigger
+    .docs-language-picker .docs-header-menu-trigger,
+    .docs-header-preferences :is([data-slot="select-trigger"], .docs-preference-fallback)
   ) {
   box-sizing: border-box;
   block-size: 32px;
@@ -104,14 +104,19 @@ body {
   border-radius: 0;
   background: transparent;
 }
-.ui-header-actions .docs-language-picker .docs-header-menu-trigger {
+.ui-header-actions
+  :is(
+    .docs-language-picker .docs-header-menu-trigger,
+    .docs-header-preferences :is([data-slot="select-trigger"], .docs-preference-fallback)
+  ) {
   padding-inline: 10px;
 }
 .ui-header-actions
   :is(
     .ui-repository,
     .search [data-slot="dialog-trigger"],
-    .docs-language-picker .docs-header-menu-trigger
+    .docs-language-picker .docs-header-menu-trigger,
+    .docs-header-preferences [data-slot="select-trigger"]
   ):is(:hover, [data-open], details[open] > summary) {
   background: color-mix(in srgb, var(--fg) 6%, transparent);
   color: var(--fg);
@@ -120,11 +125,45 @@ body {
   :is(
     .ui-repository,
     .search [data-slot="dialog-trigger"],
-    .docs-language-picker .docs-header-menu-trigger
+    .docs-language-picker .docs-header-menu-trigger,
+    .docs-header-preferences [data-slot="select-trigger"]
   ):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--fg) 35%, transparent);
   outline-offset: 2px;
 }
+.docs-header-preferences {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.docs-header-preferences:empty {
+  display: none;
+}
+
+.docs-header-preferences .docs-reading-preference {
+  position: relative;
+  margin: 0;
+  min-block-size: 0;
+}
+
+.docs-header-preferences :is([data-slot="select-trigger"], .docs-preference-fallback) {
+  inline-size: fit-content;
+  min-block-size: 32px;
+}
+
+.docs-header-preferences .docs-reading-preference > [role="status"] {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+}
+
+.docs-header-preferences .docs-reading-preference > [role="status"]:not(:empty) {
+  padding: 0.25rem 0.5rem;
+  background: var(--bg);
+  white-space: nowrap;
+}
+
 .search [data-slot="dialog-trigger"] {
   inline-size: 192px;
   min-inline-size: 0;
@@ -276,7 +315,7 @@ body {
 .sidebar [aria-current] {
   background: transparent;
   box-shadow: none;
-  font-weight: 500;
+  font-weight: inherit;
 }
 .sidebar a:hover,
 .sidebar [data-collapsed] a:hover,
@@ -1417,7 +1456,6 @@ main .prose :not(pre) > code {
 
 .bar:has(.docs-product-brand) .ui-header-actions {
   flex: none;
-  gap: 0.65rem;
 }
 
 .docs-mobile-sections {
@@ -1489,7 +1527,8 @@ main .prose :not(pre) > code {
 
 @media (max-width: /* mobile */560px) {
   .bar > .docs-product-brand,
-  .ui-header-actions > .docs-language-picker {
+  .ui-header-actions > .docs-language-picker,
+  .ui-header-actions > .docs-header-preferences {
     display: none;
   }
 
@@ -1539,7 +1578,12 @@ main .prose :not(pre) > code {
     display: block;
   }
 
-  .docs-mobile-switchers .docs-header-menu-trigger {
+  .docs-mobile-switchers
+    :is(
+      .docs-header-menu-trigger,
+      .docs-reading-preference [data-slot="select-trigger"],
+      .docs-reading-preference > .docs-preference-fallback:not([hidden])
+    ) {
     display: flex;
     justify-content: space-between;
     inline-size: 100%;
@@ -1553,12 +1597,26 @@ main .prose :not(pre) > code {
     font-weight: 500;
   }
 
-  .docs-mobile-switchers .docs-header-menu-panel {
+  .docs-mobile-switchers .docs-reading-preference {
+    display: grid;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+  }
+
+  .docs-mobile-switchers .docs-reading-preference > ul {
+    align-items: center;
+  }
+
+  .docs-mobile-switchers
+    :is(.docs-header-menu-panel, .docs-reading-preference [data-slot="select-content"]) {
+    min-inline-size: 0;
     inline-size: var(--anchor-width, 100%);
     max-inline-size: 100%;
   }
 
-  .docs-mobile-switchers .docs-header-menu-link {
+  .docs-mobile-switchers
+    :is(.docs-header-menu-link, .docs-reading-preference [data-slot="select-item"]) {
     min-block-size: 44px;
     font-size: 16px;
   }

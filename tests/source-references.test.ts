@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { defineExample, source } from "@docs-sdk-dev/core"
+import { defineExample, source, webExampleVariants } from "@docs-sdk-dev/core"
 import { components } from "@docs-sdk-dev/typescript"
 
 test("typed component references resolve verified installed declarations and refuse version drift", async () => {
@@ -51,6 +51,45 @@ test("example definitions preserve named executable exports and portable content
     export: "Primary",
   })
   assert.throws(() => source.file("../secret.ts"), { code: "DOCS_SOURCE_REFERENCE" })
+})
+
+test("example variants publish independent environments and version-neutral commands", () => {
+  const define = (packages: readonly string[]) =>
+    defineExample({
+      id: "profile",
+      markdown: "A preview.",
+      variants: [
+        {
+          when: { platform: "web" },
+          source: "example.tsx",
+          setup: { environment: " Browser ", packages },
+        },
+        {
+          when: { platform: "desktop" },
+          source: "desktop.tsx",
+          setup: { environment: "Desktop", packages: ["desktop-sdk"] },
+        },
+      ],
+    })
+  const variants = webExampleVariants(
+    define(["@example/web", "@example/web", "browser-sdk"]).example.variants,
+  )
+  assert.deepEqual(variants?.find(({ context }) => context.platform === "web")?.setup, {
+    environment: "Browser",
+    packages: ["@example/web", "browser-sdk"],
+    installCommands: {
+      npm: "npm install @example/web browser-sdk",
+      pnpm: "pnpm add @example/web browser-sdk",
+      yarn: "yarn add @example/web browser-sdk",
+      bun: "bun add @example/web browser-sdk",
+    },
+  })
+  assert.equal(
+    variants?.find(({ context }) => context.platform === "desktop")?.setup?.installCommands.npm,
+    "npm install desktop-sdk",
+  )
+  assert.throws(() => define(["browser-sdk@1.2.3"]), { code: "DOCS_EXAMPLE_INVALID" })
+  assert.throws(() => define(["browser-sdk; echo malformed"]), { code: "DOCS_EXAMPLE_INVALID" })
 })
 
 test("an MDX Example reference resolves the same named asset and keeps its fallback in portable reads", async () => {

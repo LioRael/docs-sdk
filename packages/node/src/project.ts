@@ -11,6 +11,7 @@ import { createSourceCache, type SourceCacheTransaction } from "./source-cache.j
 import { folderInput } from "./folder-metadata.js"
 import {
   markdownDependencies,
+  contextualMarkdown,
   groupExamples,
   hasValueToken,
   variantId,
@@ -1881,6 +1882,7 @@ export function project(
     const pageEditions = validated.map((page) => ({
       identity: { scope: page.scope, id: page.id, dimensions: page.dimensions ?? {} },
       route: routeOfPage(page),
+      availability: page.availability,
     }))
     const localDeclarations = validated.flatMap((page) =>
       documentDimensions(page.scope, page, page.file),
@@ -1894,16 +1896,17 @@ export function project(
       ...Array.from(overlays.values()).flatMap((overlay) => overlay.dimensionDeclarations),
       ...entries.flatMap((entry) => entry.dimensionDeclarations ?? []),
     ]
-    scoped = declarations.length
-      ? createDimensionRegistry(
-          [...pageEditions, ...entries],
-          dimensionDeclarationsFor({
-            dimensionDeclarations: declarations,
-            preferences: definition.preferences,
-          }),
-          { ...policy, order: dimensions ?? [], axes: policy.axes ?? {} },
-        )
-      : undefined
+    scoped =
+      declarations.length || pageEditions.some((page) => page.availability !== undefined)
+        ? createDimensionRegistry(
+            [...pageEditions, ...entries],
+            dimensionDeclarationsFor({
+              dimensionDeclarations: declarations,
+              preferences: definition.preferences,
+            }),
+            { ...policy, order: dimensions ?? [], axes: policy.axes ?? {} },
+          )
+        : undefined
     const outputs: Document[][] = await Promise.all(
       prepared.map((group) => {
         if (group.pending) return []
@@ -2118,8 +2121,45 @@ export function project(
     async function compilePage(page: PageInput, chain: readonly Node[] = []): Promise<Document> {
       const cached = completed.get(page)
       if (cached) return cached
-      const document = await compileAuthored(page, scopeCompiler(page, chain))
+      const compiler = scopeCompiler(page, chain)
+      const raw = page.text ?? snapshot.files.get(page.file)?.text
+      const conditions =
+        raw &&
+        contextualMarkdown(raw, page.file, scoped?.definitions(page) ?? [], {
+          ...page.dimensions,
+          ...page.contextScope?.values,
+        })
+      const document = await compileAuthored(
+        conditions ? { ...page, text: conditions.text } : page,
+        compiler,
+      )
       attachImports(document, page.file)
+      if (conditions && conditions.variants.length) {
+        if (definition.access)
+          throw new DocsError(
+            "DOCS_CONTEXT_CONTENT_INVALID",
+            "ContextContent requires a public publication.",
+            { source: page.file },
+          )
+        document.contextDefaults = conditions.context
+        document.contextVariants = await Promise.all(
+          conditions.variants.map(async ({ context, text }) => {
+            const variant = await compileAuthored(
+              {
+                ...page,
+                text,
+                contextScope: {
+                  ...page.contextScope,
+                  values: { ...page.contextScope?.values, ...context },
+                },
+              },
+              compiler,
+            )
+            attachImports(variant, page.file)
+            return { context, document: { ...variant, contextScope: document.contextScope } }
+          }),
+        )
+      }
       completed.set(page, document)
       return document
     }
@@ -2250,6 +2290,14 @@ export function project(
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
     }
     function withOutline(document: Document): Document {
+      if (document.contextVariants)
+        document = {
+          ...document,
+          contextVariants: document.contextVariants.map(({ context, document }) => ({
+            context,
+            document: withOutline(document),
+          })),
+        }
       if (document.outline === undefined) return document
       const { outline, ...compiled } = document
       const source =

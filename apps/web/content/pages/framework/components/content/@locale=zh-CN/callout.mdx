@@ -1,5 +1,5 @@
 ---
-translatedFrom: "28f541a77911a20b12127432a0cf905a6df561ca59c4dec82f115ed85a36ad3d"
+translatedFrom: "2eb2e784bd6be39cd056365a3620c6e507dce78328d6386fe863d36d2106bfd9"
 description: "在对应的操作说明旁突出提示或约束。"
 ---
 
@@ -11,10 +11,8 @@ description: "在对应的操作说明旁突出提示或约束。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Callout } from "@docs-sdk-dev/solid/content"
@@ -27,9 +25,26 @@ export function PathNote() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+import { Callout } from "@docs-sdk-dev/react/content"
+
+export function PathNote() {
+  return <Callout.Root>
+    <Callout.Title>Keep artifact URLs stable</Callout.Title>
+    <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
+  </Callout.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
-`Root` 渲染语义角色为 note 的 `aside`。`Title` 突出主题，`Content` 放置具体说明。Solid 的根节点接受 `class`，React 则接受标准 `aside` 属性。
+`Root` 渲染语义角色为 note 的 `aside`。`Title` 突出主题，`Content` 放置具体说明。
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
@@ -37,8 +52,19 @@ export function PathNote() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 MDX 会把正文投影成 Markdown 提示块。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 MDX 会把正文投影成 Markdown 提示块。
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>

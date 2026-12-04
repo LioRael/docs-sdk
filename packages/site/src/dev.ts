@@ -5,7 +5,7 @@ import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/reader"
+import { createDimensionRuntime, sharedPageContext, type Manifest } from "@docs-sdk-dev/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
 import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
@@ -58,6 +58,32 @@ const ignored = (path: string) =>
     path,
   ) || /(^|[/\\])\.DS_Store$/.test(path)
 
+async function loadPublishedReading(base: string) {
+  const raw = await readFile(join(base, "dimensions.json"), "utf8").catch(() => undefined)
+  if (!raw) return
+  const manifest = JSON.parse(raw) as Parameters<typeof createDimensionRuntime>[0] & {
+    contextPages?: Record<string, { context: Record<string, string>; file: string }[]>
+  }
+  const contextPages = manifest.contextPages
+  if (!contextPages) return
+  const runtime = createDimensionRuntime(manifest)
+  const documents = new Map(manifest.documents.map(({ route, identity }) => [route, identity]))
+  return (path: string, parameters: URLSearchParams) => {
+    const variants = Object.hasOwn(contextPages, path) && contextPages[path]
+    const identity = documents.get(path)
+    if (!variants || !identity) return
+    const requested = sharedPageContext({}, parameters.get("pm"), parameters)
+    if (!Object.keys(requested).length) return
+    const state = runtime.inspect(identity, { requested, edition: identity.dimensions })
+    const values = { ...state.effective, ...state.resolved }
+    return variants.find(
+      ({ context }) =>
+        Object.keys(context).some((name) => Object.hasOwn(requested, name)) &&
+        Object.entries(context).every(([name, value]) => values[name] === value),
+    )?.file
+  }
+}
+
 async function servePublishedFile(
   request: IncomingMessage,
   response: ServerResponse,
@@ -65,6 +91,7 @@ async function servePublishedFile(
   base: string,
   basePath: string,
   transform?: (html: string, status: number) => string,
+  readingPage?: Awaited<ReturnType<typeof loadPublishedReading>>,
 ) {
   if (basePath && (url.pathname === "/" || url.pathname === basePath)) {
     response.writeHead(302, { location: basePath + "/" + url.search })
@@ -89,6 +116,10 @@ async function servePublishedFile(
       (await stat(markdown).catch(() => null))?.isFile()
     )
       file = markdown
+    else {
+      const variant = readingPage?.(path, url.searchParams)
+      if (variant) file = resolve(base, variant)
+    }
   }
   const actual = await realpath(file).catch(() => undefined)
   if (!actual || !actual.startsWith(base + sep)) return send404()
@@ -122,6 +153,7 @@ export async function servePreview(root: string, options: { port?: number; host?
     Manifest,
     "basePath"
   >
+  const readingPage = await loadPublishedReading(base)
   const host = options.host ?? "127.0.0.1"
   const server = createServer((request, response) => {
     Promise.resolve()
@@ -132,6 +164,8 @@ export async function servePreview(root: string, options: { port?: number; host?
           new URL(request.url ?? "/", "http://localhost"),
           base,
           manifest.basePath ?? "",
+          undefined,
+          readingPage,
         ),
       )
       .catch(() => {

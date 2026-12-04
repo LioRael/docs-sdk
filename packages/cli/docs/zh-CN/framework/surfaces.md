@@ -4,6 +4,9 @@
 
 ## 使用现成组件
 
+
+
+
 ```tsx
 import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { DocsEmbed, DocsPage } from "@docs-sdk-dev/solid/experience"
@@ -18,7 +21,36 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 }
 ```
 
-React 从 `@docs-sdk-dev/react/experience` 提供对应的组件，Provider 从 `@docs-sdk-dev/react/client` 导入。在 React Server Component 中，先在服务端解析页面，再传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | 组件         | 使用场景                                               |
 | ------------ | ------------------------------------------------------ |

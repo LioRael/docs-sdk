@@ -2,11 +2,6 @@
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                  |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/sandbox-preview` |
-| React 19 | `@docs-sdk-dev/solid/sandbox-preview` |
-
 ```ts
 import { mountSandboxPreview } from "@docs-sdk-dev/solid/sandbox-preview"
 import type { ContextController } from "@docs-sdk-dev/core/context"

@@ -57,7 +57,9 @@ export function pageContext(url = new URL(location.href)): Record<string, string
     return {
       ...(manager &&
         ["npm", "pnpm", "yarn", "bun"].includes(manager) && { packageManager: manager }),
-      ...current.state.resolved,
+      ...(current.state.reasons.some(({ reason }) => reason === "availability")
+        ? current.state.effective
+        : current.state.resolved),
     }
   }
   const choices = policy()

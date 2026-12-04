@@ -6,11 +6,6 @@ Code Block is the current page, and Tabs is the next page.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/navigation`     |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
@@ -38,4 +33,4 @@ The breadcrumb and pagination render native anchors. React and Next.js can provi
 
 ## API reference
 
-[React navigation declarations](../../../reference/api/react-navigation.md).
+[`@docs-sdk-dev/solid/navigation`](../../../reference/api/solid-navigation.md)

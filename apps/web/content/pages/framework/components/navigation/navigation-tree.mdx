@@ -11,10 +11,8 @@ description: "Render a published navigation view as disclosures or as a keyboard
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/navigation-tree` |
-| React 19 | `@docs-sdk-dev/react/navigation-tree` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
@@ -29,6 +27,27 @@ export function Sidebar(props: { view: PublishedNavigation; documentKey: string 
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { InteractiveNavigationTree } from "@docs-sdk-dev/react/navigation-tree"
+import type { PublishedNavigation } from "@docs-sdk-dev/reader"
+
+export function Sidebar(props: { view: PublishedNavigation; documentKey: string }) {
+  return <InteractiveNavigationTree
+    view={props.view}
+    documentKey={props.documentKey}
+    label="Documentation"
+  />
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `InteractiveNavigationTree` takes a resolved state, an explicit `view` and `documentKey`, or named views from `navigation`. React also exposes `NavigationTreeParts` and `useNavigationTreeModel`. Both adapters expose `Navigation.Tree` for disclosure-based navigation.
@@ -39,8 +58,29 @@ The UI SDK tree handles arrow keys, typeahead, expansion and keyboard focus. The
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The disclosure tree uses native links and details, including when the interactive tree cannot mount.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+The disclosure tree uses native links and details, including when the interactive tree cannot mount.
 
 ## API reference
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/navigation-tree`](/reference/api/solid-navigation-tree/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/navigation-tree`](/reference/api/react-navigation-tree/)
+
+</When>
+</ContextContent>
 
 [Navigation behavior](/framework/behaviors/navigation/#createnavigationbehavior).

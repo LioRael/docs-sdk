@@ -6,11 +6,6 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -22,7 +17,7 @@ export function GuideBody() {
 }
 ```
 
-通过 `DocsProvider` 提供发布物。定制原生页面时，在已注册的原生视图中调用 `Content`，让其作用域可以投影文档正文。
+在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
 
 ## 部件结构
 
@@ -38,4 +33,6 @@ React 服务端渲染器可以接收显式产物和自定义渲染器注册。�
 
 ## API 参考
 
-[React 内容 API 声明](../../../reference/api/react-content.md)。[文档组件](document.md)。
+[`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)
+
+。[文档组件](document.md)。

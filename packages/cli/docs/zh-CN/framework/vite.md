@@ -33,6 +33,9 @@ export default defineConfig({
 
 将 `@docs-sdk-dev/vite` 安装为开发依赖。保留宿主的框架编译器，将 `docsPlugin` 加到既有配置。下面以 Solid 应用为例。
 
+
+
+
 ```ts
 import solid from "@solidjs/vite-plugin"
 import { docsPlugin } from "@docs-sdk-dev/vite"
@@ -43,7 +46,32 @@ export default defineConfig({
 })
 ```
 
-React 应用使用相同的 Docs 插件和自己的 React 编译器。插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件通过宿主 Vite 服务重新编译并刷新页面。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件通过宿主 Vite 服务重新编译并刷新页面。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
 
 在应用已有的 Vite 声明文件里加入类型引用。
 

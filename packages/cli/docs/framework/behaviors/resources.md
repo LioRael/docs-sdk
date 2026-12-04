@@ -38,8 +38,8 @@ Import from `@docs-sdk-dev/solid/content/playground` within a Solid owner. The a
 
 ## usePlaygroundBehavior
 
-Import from `@docs-sdk-dev/react/content/client`. Pass normalized control metadata to get the reactive prop values and validated `set` and `reset` actions. A changed controls object starts another store, so keep the same declaration while its preview stays mounted.
+For the current framework, use [the matching behavior](#createplaygroundbehavior).
 
 ## useApiRequestBehavior
 
-Import from `@docs-sdk-dev/react/content/client`. Pass the endpoint metadata and stable transport settings. The hook returns `{ request, state }`, subscribes to the shared request behavior and disposes it when that behavior leaves the React tree.
+For the current framework, use [the matching behavior](#createapirequestbehavior).

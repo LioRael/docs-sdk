@@ -1,5 +1,5 @@
 ---
-translatedFrom: "1af2ccb37c6faa47ba528101ca1587cd34a990ebe716b05eb36c1b6a58004473"
+translatedFrom: "a8099e788ca60aa3c040dbc49ab91b61fa0ce9142397f2cfb231ee87d37ca5cd"
 description: "用 UI SDK 切换组提供跟随系统、浅色和深色外观。"
 ---
 
@@ -11,10 +11,8 @@ description: "用 UI SDK 切换组提供跟随系统、浅色和深色外观。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                         |
-| -------- | -------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/appearance` |
-| React 19 | `@docs-sdk-dev/react/client`     |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
@@ -23,6 +21,22 @@ export function AppearanceOptions() {
   return <ThemeSwitcher label="Appearance" renderOption={value => value} />
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { ThemeSwitcher } from "@docs-sdk-dev/react/client"
+
+export function AppearanceOptions() {
+  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -34,8 +48,29 @@ export function AppearanceOptions() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 启动脚本可以在水合前读取已有外观偏好。预览共享外观偏好，是否将其应用到示例根节点由宿主决定。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+启动脚本可以在水合前读取已有外观偏好。预览共享外观偏好，是否将其应用到示例根节点由宿主决定。
 
 ## API 参考 [#api-reference]
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/appearance`](/zh-CN/reference/api/solid-appearance/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/client`](/zh-CN/reference/api/react-client/)
+
+</When>
+</ContextContent>
 
 [外观行为](/zh-CN/framework/behaviors/reading/#createappearance)。

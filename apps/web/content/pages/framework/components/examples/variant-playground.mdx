@@ -11,10 +11,18 @@ description: "Choose a runnable example and its controls using the current docum
 
 ## Usage and source code
 
-| Host     | Import                                   |
-| -------- | ---------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/playground` |
-| React 19 | `@docs-sdk-dev/react/content/client`     |
+<ContextContent>
+<When framework="solid">
+
+Import from `@docs-sdk-dev/solid/content/playground`.
+
+</When>
+<When framework="react next">
+
+Import from `@docs-sdk-dev/react/content/client`.
+
+</When>
+</ContextContent>
 
 ```ts
 import { defineExample, source } from "@docs-sdk-dev/core"
@@ -42,8 +50,29 @@ Match all variant dimensions. An unavailable context preserves the fallback, whi
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The Next.js example variant uses a React client module for interactivity; Next itself is the host boundary.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+The Next.js example variant uses a React client module for interactivity; Next itself is the host boundary.
 
 ## API reference
+
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/playground`](/reference/api/solid-content-playground/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
 
 [Playground behavior](/framework/behaviors/resources/#createplaygroundstore).

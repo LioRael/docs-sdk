@@ -1,4 +1,5 @@
 import { DocsError } from "./model.js"
+import { availableForContext } from "./dimension-runtime.js"
 import type { Context } from "./semantic.js"
 
 export interface NavigationPlacement {
@@ -8,6 +9,7 @@ export interface NavigationPlacement {
   description?: string
   route?: string
   document?: string
+  availability?: Context
   children?: NavigationPlacement[]
 }
 export interface PublishedNavigation {
@@ -30,6 +32,35 @@ export function selectNavigationView(
       Object.keys(view.context).length === size &&
       Object.entries(view.context).every(([key, value]) => context[key] === value),
   )
+}
+
+/** Prune inapplicable destinations and groups that lose all their children. */
+export function filterNavigationView(
+  view: PublishedNavigation,
+  context: Context,
+): PublishedNavigation {
+  function filter(nodes: NavigationPlacement[]): NavigationPlacement[] {
+    const visible: NavigationPlacement[] = []
+    let changed = false
+    for (const node of nodes) {
+      if (!availableForContext(node.availability, context)) {
+        changed = true
+        continue
+      }
+      const children = node.children && filter(node.children)
+      if (node.children?.length && !children?.length) {
+        changed = true
+        continue
+      }
+      if (children !== node.children) {
+        changed = true
+        visible.push({ ...node, children })
+      } else visible.push(node)
+    }
+    return changed ? visible : nodes
+  }
+  const nodes = filter(view.nodes)
+  return nodes === view.nodes ? view : { ...view, nodes }
 }
 
 /** The first placement of a document is its default. A host retaining a placement may select its other path. */

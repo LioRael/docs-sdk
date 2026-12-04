@@ -1,5 +1,5 @@
 ---
-translatedFrom: "07ba485af89b026f172fc89eac9d96fbc3201b3b7bf7a27498f160e1703515c0"
+translatedFrom: "c71f313d4bf6baa568d68e93de2ef075798e84f00fe38f3166839b3507cf77d1"
 description: "用命令式界面在当前发布物中查找文档章节。"
 ---
 
@@ -11,10 +11,8 @@ description: "用命令式界面在当前发布物中查找文档章节。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/search`         |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
@@ -29,6 +27,36 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Search, useRuntimeSearchBehavior } from "@docs-sdk-dev/react/search"
+
+export function GuideSearch({ navigate }: { navigate(route: string): void }) {
+  const search = useRuntimeSearchBehavior({
+    select: hit => navigate(hit.route),
+  })
+
+  return <Search.Root behavior={search}>
+    <Search.Input aria-label="Search documentation" />
+    <Search.Results>
+      {search.results.map(hit => (
+        <Search.Item key={hit.section} value={hit.route} onSelect={() => search.select(hit)}>
+          {hit.title}
+        </Search.Item>
+      ))}
+    </Search.Results>
+    <Search.Empty>No results</Search.Empty>
+  </Search.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 预览在本站已发布的章节索引中搜索。输入查询后按向下键和 Enter 可打开结果。
 
 ## 部件结构 [#anatomy]
@@ -41,8 +69,29 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 自定义界面要保留目标的浏览器链接。搜索结果使用解析后的路由和章节片段进行导航。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+自定义界面要保留目标的浏览器链接。搜索结果使用解析后的路由和章节片段进行导航。
 
 ## API 参考 [#api-reference]
 
-[React 搜索 API 声明](/zh-CN/reference/api/react-search/)。[搜索行为](/zh-CN/framework/behaviors/search/)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/search-ui`](/zh-CN/reference/api/solid-search-ui/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/search`](/zh-CN/reference/api/react-search/)
+
+</When>
+</ContextContent>
+
+。[搜索行为](/zh-CN/framework/behaviors/search/)。

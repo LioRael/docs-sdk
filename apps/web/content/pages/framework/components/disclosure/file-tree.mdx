@@ -11,10 +11,8 @@ description: "Navigate a hierarchy of files with arrow keys, typeahead and a sin
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { FileTree, createFileTreeBehavior } from "@docs-sdk-dev/solid/content/interactive"
@@ -29,6 +27,28 @@ export function Files() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { FileTree, createFileTreeBehavior } from "@docs-sdk-dev/react/content/client"
+
+export function Files() {
+  const [tree] = useState(createFileTreeBehavior)
+  return <FileTree.Root
+    aria-label="Example source files"
+    items={[{ value: "content", label: "content", children: [{ value: "guide", label: "guide.mdx" }] }]}
+    controller={tree}
+  />
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root` accepts nested data via `items`. For a custom structure, compose `Node`, `Label`, `Indicator` and `Children` for each branch. `createFileTreeBehavior` creates its UI SDK tree controller.
@@ -39,8 +59,27 @@ Right expands a branch and Left closes it or returns to its parent. Up and Down 
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. When interactivity is unavailable, prefer the authored file-tree projection or native [File List](/framework/components/content/file-list/).
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+When interactivity is unavailable, prefer the authored file-tree projection or native [File List](/framework/components/content/file-list/).
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/interactive`](/reference/api/solid-content-interactive/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

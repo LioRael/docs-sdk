@@ -5,7 +5,37 @@ description: "Compose semantic content, code samples and interactive examples in
 
 # Compose content primitives
 
-Use published content for the body of a document. Compose primitives when a custom layout, renderer, or native page needs to choose the elements around that content. In React and Next.js, import static parts from `@docs-sdk-dev/react/content`. The same module works in a React Server Component.
+Use published content for the document body. Compose primitives when a custom layout, renderer, or native page needs to place elements around that content.
+
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { Callout, Heading, Table } from "@docs-sdk-dev/solid/content"
+
+export function SupportTable() {
+  return <>
+    <Heading.Root depth={2} anchor="support">Support</Heading.Root>
+    <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
+    <Callout.Root>
+      <Callout.Title>Supported formats</Callout.Title>
+      <Callout.Content>Both formats have a text projection.</Callout.Content>
+    </Callout.Root>
+    <Table.Root>
+      <caption>Export formats</caption>
+      <Table.Header>
+        <Table.Row><Table.HeaderCell scope="col">Format</Table.HeaderCell></Table.Row>
+      </Table.Header>
+      <Table.Body>
+        <Table.Row><Table.Cell>Markdown</Table.Cell></Table.Row>
+      </Table.Body>
+    </Table.Root>
+  </>
+}
+```
+
+</When>
+<When framework="react next">
 
 ```tsx react
 import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
@@ -31,11 +61,41 @@ export function SupportTable() {
 }
 ```
 
-Solid exposes these parts in `@docs-sdk-dev/solid/content` with native JSX attributes. Both adapters also expose `TypeTable`, `Steps`, `Cards`, `FileList`, `Media`, and `Reference.Link`. Use `FileList.Branch` and `FileList.Label` for a native disclosure that works before JavaScript loads.
+</When>
+</ContextContent>
+
+Other parts include `TypeTable`, `Steps`, `Cards`, `FileList`, `Media` and `Reference.Link`. Build a native disclosure with `FileList.Branch` and `FileList.Label`.
 
 ## Control interaction
 
-In React, import interactive parts from `@docs-sdk-dev/react/content/client`. In a Next.js application, compose them in a client component. Solid exports tabs, accordion, code, playground and request parts from `@docs-sdk-dev/solid/content`, and tree, zoom and popover parts from `@docs-sdk-dev/solid/content/interactive`.
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { createSignal } from "solid-js"
+import { PackageInstall } from "@docs-sdk-dev/solid/content"
+
+export function InstallExample() {
+  const [manager, setManager] = createSignal<string | null>("npm")
+  return <PackageInstall.Root value={manager()} onValueChange={setManager}>
+    <PackageInstall.List aria-label="Package manager">
+      <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
+      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+    </PackageInstall.List>
+    <PackageInstall.Panel value="npm">
+      <PackageInstall.Command value="npm install example" />
+      <PackageInstall.CopyTrigger value="npm install example">Copy npm command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+    <PackageInstall.Panel value="bun">
+      <PackageInstall.Command value="bun add example" />
+      <PackageInstall.CopyTrigger value="bun add example">Copy Bun command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+  </PackageInstall.Root>
+}
+```
+
+</When>
+<When framework="react next">
 
 ```tsx react
 "use client"
@@ -61,6 +121,9 @@ export function InstallExample() {
   </PackageInstall.Root>
 }
 ```
+
+</When>
+</ContextContent>
 
 For content that must expose every panel without JavaScript, use authored MDX tabs or supply your own static list before enhancing it. Authored accordion groups use native disclosures before enhancement, so their content is still available without JavaScript. Both hosts open an enhanced accordion when the reader follows a fragment link into it.
 

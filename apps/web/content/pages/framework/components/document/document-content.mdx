@@ -11,10 +11,8 @@ description: "Render compiled content or scoped sections inside a host layout."
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
@@ -27,7 +25,26 @@ export function GuideBody() {
 }
 ```
 
-Supply the publication through `DocsProvider`. When customizing a native page, call the `Content` component from a registered native view so its scope can project the document body.
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Document } from "@docs-sdk-dev/react/document/client"
+
+export function GuideBody() {
+  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }} anchorPrefix="help">
+    <Document.Title level={2} />
+    <Document.Content />
+  </Document.Root>
+}
+```
+
+</When>
+</ContextContent>
+
+Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
 
 ## Anatomy
 
@@ -43,4 +60,17 @@ React server renderers can receive explicit artifacts and custom renderer regist
 
 ## API reference
 
-[React content declarations](/reference/api/react-content/). [Documents](/framework/components/document/document/).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/document`](/reference/api/solid-document/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/document/client`](/reference/api/react-document-client/)
+
+</When>
+</ContextContent>
+
+[Documents](/framework/components/document/document/).

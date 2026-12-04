@@ -1,5 +1,5 @@
 ---
-translatedFrom: "c35a749b9c691c9f2aa2ee6511827ee2a1d62074a19af8079e84d930d32f01f9"
+translatedFrom: "7fd04b1839110e0a8e80ee6979240483b90cb2a712649b8e3def06482345e81a"
 description: "将具名阅读选项绑定到宿主允许的值。"
 ---
 
@@ -11,10 +11,8 @@ description: "将具名阅读选项绑定到宿主允许的值。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
@@ -23,6 +21,22 @@ export function Preference(props: { behavior: ReturnType<typeof createReadingPre
   return <Reading.Preference name="framework" label="Example framework" behavior={props.behavior} />
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Reading, createReadingPreferences } from "@docs-sdk-dev/react/reading"
+
+export function Preference(props: { behavior: ReturnType<typeof createReadingPreferences> }) {
+  return <Reading.Preference name="framework" label="Example framework" behavior={props.behavior} />
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -34,8 +48,29 @@ export function Preference(props: { behavior: ReturnType<typeof createReadingPre
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 示例使用阅读模式，框架或包管理器偏好遵循相同的行为契约。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+示例使用阅读模式，框架或包管理器偏好遵循相同的行为契约。
 
 ## API 参考 [#api-reference]
 
-[阅读 API 声明](/zh-CN/reference/api/react-reading/)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/reading`](/zh-CN/reference/api/solid-reading/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/reading`](/zh-CN/reference/api/react-reading/)
+
+</When>
+</ContextContent>
+
+。

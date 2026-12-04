@@ -1,6 +1,6 @@
 import type { MetadataDiagnostic, ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import { parse, type DefaultTreeAdapterTypes } from "parse5"
-import type { Manifest } from "@docs-sdk-dev/reader"
+import { createReader, type Context, type Manifest } from "@docs-sdk-dev/reader"
 
 function elementsOf(text: string) {
   const elements: DefaultTreeAdapterTypes.Element[] = []
@@ -42,6 +42,18 @@ export async function auditSite(
     : undefined
   const web = manifest.projections?.targets.some((target) => target.target === "web")
   if (web === false) return { status: "not-applicable", checked: 0, findings: [] }
+  const contextual = manifest.documents.some(
+    (page) => page.availability || page.contextVariants?.length,
+  )
+  const contextPages =
+    contextual && has?.("dimensions.json")
+      ? (
+          JSON.parse(await read("dimensions.json")) as {
+            contextPages?: Record<string, { context: Context; file: string }[]>
+          }
+        ).contextPages
+      : undefined
+  const reader = contextPages && createReader(manifest, read)
   for (const page of manifest.documents) {
     const file = page.route.slice(1) + "index.html"
     const elements = elementsOf(await read(file))
@@ -86,17 +98,30 @@ export async function auditSite(
     }
     if (elements.filter((el) => el.tagName === "title").length > 1)
       findings.push(problem("DOCS_SITE_METADATA_DUPLICATE", "Publish one title element."))
-    const anchors = new Set(elements.map((el) => attr(el, "id")).filter(Boolean))
-    for (const section of page.sections)
-      for (const heading of section.headings ?? []) {
-        if (!anchors.has(heading.id))
-          findings.push(
-            problem(
-              "DOCS_SITE_ANCHOR",
-              "Restore the published heading anchor #" + heading.id + " in the page renderer.",
-            ),
+    function checkHeadings(
+      sections: Manifest["documents"][number]["sections"],
+      pageElements: readonly DefaultTreeAdapterTypes.Element[],
+      artifact: string,
+    ) {
+      const anchors = new Set(pageElements.map((el) => attr(el, "id")).filter(Boolean))
+      for (const section of sections)
+        for (const heading of section.headings ?? []) {
+          if (anchors.has(heading.id)) continue
+          const finding = problem(
+            "DOCS_SITE_ANCHOR",
+            "Restore the published heading anchor #" + heading.id + " in the page renderer.",
           )
-      }
+          finding.detail.artifact = artifact
+          findings.push(finding)
+        }
+    }
+    if (!page.availability || reader?.projection(page.identity, {}))
+      checkHeadings(page.sections, elements, file)
+    for (const alternate of contextPages?.[page.route] ?? []) {
+      const projection = reader!.projection(page.identity, alternate.context)
+      if (projection)
+        checkHeadings(projection.sections, elementsOf(await read(alternate.file)), alternate.file)
+    }
     const title = elements.find((el) => el.tagName === "title")
     if (!title?.childNodes.some((n) => "value" in n && n.value.trim()))
       findings.push(problem("DOCS_SITE_TITLE", "Supply a readable HTML title.", title))

@@ -5,7 +5,18 @@ description: "Choose document root, title, section, metadata, provenance and out
 
 # Document parts
 
-`@docs-sdk-dev/solid/document` uses a Reader-backed scope provided with `DocsProvider`. The React server entry `@docs-sdk-dev/react/document` accepts compiled document data. The React client entry `@docs-sdk-dev/react/document/client` binds an identity to a runtime. In Next.js, use the server entry for an App Router page composed from its compiled publication.
+<ContextContent>
+<When framework="solid">
+
+Pass the current document identity to `@docs-sdk-dev/solid/document` under a publication runtime supplied by `DocsProvider`.
+
+</When>
+<When framework="react next">
+
+Pass the compiled document to `@docs-sdk-dev/react/document` on the server. The `@docs-sdk-dev/react/document/client` entry binds an identity to the client runtime.
+
+</When>
+</ContextContent>
 
 | Part                      | Use                                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -18,9 +29,28 @@ description: "Choose document root, title, section, metadata, provenance and out
 | `EditLink`                | Use the host's URL mapping to choose where an author can edit.                                     |
 | `Outline`                 | Render the chosen heading or section outline with a labelled navigation landmark.                  |
 
-## Use a Server Component
+## Render the document [#use-a-server-component]
 
-```tsx react
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { Document } from "@docs-sdk-dev/solid/document"
+import type { Identity } from "@docs-sdk-dev/reader"
+
+export function CustomArticle({ identity }: { identity: Identity }) {
+  return <Document.Root identity={identity}>
+    <Document.Title />
+    <Document.Description />
+    <Document.Content />
+  </Document.Root>
+}
+```
+
+</When>
+<When framework="react next">
+
+```tsx
 import { Document } from "@docs-sdk-dev/react/document"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 
@@ -33,7 +63,10 @@ export function CustomArticle({ document }: { document: CompiledDocument }) {
 }
 ```
 
-Get the compiled document from the trusted server publication. The static parts consume the explicit document prop. A client-bound document can update after routing and offers resolution states. Keep the server loader in the server module.
+</When>
+</ContextContent>
+
+Resolve the document through a trusted publication. Keep the loader in the server module.
 
 <Example ref="framework-document" />
 

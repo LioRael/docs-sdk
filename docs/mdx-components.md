@@ -120,3 +120,5 @@ export default defineConfig({ examples: [counter] })
 ```
 
 Use `<Example ref="counter" />` on its own line in MDX or return `counter` from a template section. Solid, React, Vue and Svelte examples retain their declared export. An optional `context: { packageManager: "bun" }` restricts the interactive preview to that reading choice. Switching away disposes it and keeps the Markdown readable.
+
+Site generates a first frame for compatible Solid and React examples from the same module, named export, and initial controls used in the browser. The browser mounts the interactive example when its JavaScript is ready. The first frame can read the published Context within the example’s grant. Examples that depend on browser-only state keep their portable fallback when server rendering fails. Use `execution: { framework: "solid", serverPreview: false }` for modules that must run only in the browser. Existing theme preview overrides still take precedence.

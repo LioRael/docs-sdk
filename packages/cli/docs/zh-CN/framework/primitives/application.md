@@ -16,10 +16,8 @@
 
 原生 `Search.Root` 使用 UI SDK Command。由外部 store 管理搜索和查询结果时，绑定其 `behavior`。保留焦点分组、可访问标签和每个条目的标识。同一路由有多条命中结果时，使用 `@docs-sdk-dev/web/search-behavior` 的结果格式化函数。
 
-```tsx react
-"use client"
-
-import { Search } from "@docs-sdk-dev/react/search"
+```tsx
+import { Search } from "@docs-sdk-dev/solid/search"
 
 export function Topics(props: { open(path: string): void }) {
   return <Search.Root>
@@ -29,7 +27,6 @@ export function Topics(props: { open(path: string): void }) {
         Choose a Web host
       </Search.Item>
     </Search.Results>
-    <Search.Empty>No matching topics</Search.Empty>
   </Search.Root>
 }
 ```

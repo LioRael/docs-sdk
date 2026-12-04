@@ -53,12 +53,24 @@ export function createReferenceBehavior(
           },
         }
       }
-      const result = runtime.reader.resolve({
-        ...target,
-        dimensions: { ...context, ...target.dimensions },
-      })
+      const requested = { ...context, ...target.dimensions }
+      const preferences = runtime.reader
+        .context(target)
+        .definitions.filter(
+          ({ kind, name }) => kind === "preference" && Object.hasOwn(requested, name),
+        )
+      const dimensions = { ...requested }
+      for (const { name } of preferences) delete dimensions[name]
+      const result = runtime.reader.resolve({ ...target, dimensions })
       if (result.status !== "exact") return result
-      const page = result.value
+      const page = preferences.length
+        ? runtime.reader.projection(result.value.identity, requested)
+        : result.value
+      if (!page)
+        return {
+          status: "unsupported-context",
+          available: [result.value.availability ?? result.value.identity.dimensions],
+        }
       const section =
         target.section === undefined
           ? undefined
@@ -77,7 +89,12 @@ export function createReferenceBehavior(
           provenance: section?.provenance ?? page.provenance,
           async preview() {
             if (!permitted()) return undefined
-            const value = await runtime.reader.read(page.identity, section?.id)
+            const value = await runtime.reader.read(
+              page.identity,
+              section?.id,
+              undefined,
+              preferences.length ? requested : undefined,
+            )
             return permitted() ? value?.markdown : undefined
           },
         },

@@ -1,11 +1,22 @@
 ---
-translatedFrom: "93a2b9eb49214e89a80248c847f92695c4c74e6c2f92c56df339a3c2ea701d69"
+translatedFrom: "8050c0f7c0d2b28d02f1932280106551023941fbcd84d257204828308bd7c56a"
 description: "为自定义布局选择文档根节点、标题、章节、元数据、来源和目录部件。"
 ---
 
 # 文档部件
 
-`@docs-sdk-dev/solid/document` 使用 `DocsProvider` 提供的 Reader 作用域。React 服务端入口 `@docs-sdk-dev/react/document` 接受已编译的文档数据，客户端入口 `@docs-sdk-dev/react/document/client` 将标识绑定到运行时。Next.js 的 App Router 页面若从编译后的发布物组合内容，请使用服务端入口。
+<ContextContent>
+<When framework="solid">
+
+将当前文档标识交给 `@docs-sdk-dev/solid/document`，并由 `DocsProvider` 提供发布物运行时。
+
+</When>
+<When framework="react next">
+
+服务端入口 `@docs-sdk-dev/react/document` 接收已编译的文档；客户端入口 `@docs-sdk-dev/react/document/client` 把文档标识绑定到运行时。
+
+</When>
+</ContextContent>
 
 | 部件                   | 用途                                                             |
 | ---------------------- | ---------------------------------------------------------------- |
@@ -18,9 +29,28 @@ description: "为自定义布局选择文档根节点、标题、章节、元数
 | `EditLink`             | 根据宿主的 URL 映射提供编辑地址。                                |
 | `Outline`              | 在带名称的导航区域中渲染所选的标题或章节目录。                   |
 
-## 使用服务端组件 [#use-a-server-component]
+## 渲染文档 [#use-a-server-component]
 
-```tsx react
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { Document } from "@docs-sdk-dev/solid/document"
+import type { Identity } from "@docs-sdk-dev/reader"
+
+export function CustomArticle({ identity }: { identity: Identity }) {
+  return <Document.Root identity={identity}>
+    <Document.Title />
+    <Document.Description />
+    <Document.Content />
+  </Document.Root>
+}
+```
+
+</When>
+<When framework="react next">
+
+```tsx
 import { Document } from "@docs-sdk-dev/react/document"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 
@@ -33,7 +63,10 @@ export function CustomArticle({ document }: { document: CompiledDocument }) {
 }
 ```
 
-从受信任的服务端发布物获取已编译的文档。静态部件接收显式传入的文档属性。客户端绑定的文档可在路由变化后更新，并提供解析状态。加载器留在服务端模块。
+</When>
+</ContextContent>
+
+从受信任的发布物解析文档。保持加载器在服务端模块内。
 
 <Example ref="framework-document" />
 

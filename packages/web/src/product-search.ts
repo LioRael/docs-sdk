@@ -1,5 +1,5 @@
 import { documentEntityId, variantId } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/reader"
+import { contextualSearch, createReader, type Manifest } from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "./navigation.js"
 import type { RuntimeSearchOptions } from "./runtime.js"
 
@@ -7,21 +7,44 @@ const productMembership = new WeakMap<Manifest, Map<string, Set<string>>>()
 
 /** Constrain a search to variants present in a product of the request's published view. */
 export function productSearchOptions(manifest: Manifest, options?: RuntimeSearchOptions) {
+  if (manifest.documents.some((page) => page.contextVariants?.length || page.availability)) {
+    const selector = contextualSearch(
+      manifest,
+      createReader(manifest, async () => ""),
+      options?.context ?? {},
+    ).options
+    const original = options?.acceptDocument
+    options = {
+      ...options,
+      locale: options?.locale ?? selector.locale,
+      acceptDocument: (variant) =>
+        selector.acceptDocument(variant) && (original?.(variant) ?? true),
+    }
+  }
   if (options?.product === undefined) return options
   let membership = productMembership.get(manifest)
   if (!membership) {
     const indexed = new Map<string, Set<string>>()
     const variants = new Map(
-      manifest.documents.map(({ key, identity }) => [
+      manifest.documents.map(({ key, identity, availability, contextVariants }) => [
         key,
-        variantId(documentEntityId(identity), identity.dimensions),
+        [
+          variantId(documentEntityId(identity), identity.dimensions),
+          ...(contextVariants ?? []).map(({ context }) =>
+            variantId(documentEntityId(identity), {
+              ...identity.dimensions,
+              ...context,
+              ...availability,
+            }),
+          ),
+        ],
       ]),
     )
     visitProductDocuments(manifest.navigationViews ?? [], (product, document) => {
-      const variant = variants.get(document)
-      if (!variant) return
+      const projected = variants.get(document)
+      if (!projected) return
       const documents = indexed.get(product) ?? new Set<string>()
-      documents.add(variant)
+      for (const variant of projected) documents.add(variant)
       indexed.set(product, documents)
     })
     membership = indexed

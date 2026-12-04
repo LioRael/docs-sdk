@@ -6,11 +6,6 @@ Choose Inspect or Build to read the corresponding command.
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
-
 ```tsx
 import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/solid/content"
 
@@ -38,8 +33,8 @@ The tab list owns focus semantics and accepts uncontrolled or controlled selecti
 
 ## Rendering and projection
 
-In MDX, use `<CodeGroup>` with individually labelled literal fences. The authored renderer provides a readable fallback. In native composition, supply the `CodeBlock` behavior for each panel if the reader needs its copy or collapse features. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+In MDX, use `<CodeGroup>` with individually labelled literal fences. The authored renderer provides a readable fallback. In native composition, supply the `CodeBlock` behavior for each panel if the reader needs its copy or collapse features.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

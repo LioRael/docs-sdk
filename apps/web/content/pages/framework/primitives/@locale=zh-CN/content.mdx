@@ -1,11 +1,22 @@
 ---
-translatedFrom: "be7bf4bd0d6b5cc14db4a9417308a8671eae1cff4e81234787f166f25560e9ed"
+translatedFrom: "6d18e631812a1d077c6a02049af1504f4634e7b123a708ddb223d08a453c5682"
 description: "用原生元素部件组合标题、提示、表格、媒体和引用链接。"
 ---
 
 # 内容部件
 
-Solid 2 使用 `@docs-sdk-dev/solid/content`。React 和 Next.js 服务端组件使用 `@docs-sdk-dev/react/content`。
+<ContextContent>
+<When framework="solid">
+
+从 `@docs-sdk-dev/solid/content` 导入这些部件。
+
+</When>
+<When framework="react next">
+
+从 `@docs-sdk-dev/react/content` 导入这些可在服务端渲染的部件。
+
+</When>
+</ContextContent>
 
 | 系列                                                                                                                 | 公开部件                                              | 组合方式                                                              |
 | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
@@ -21,6 +32,9 @@ Solid 2 使用 `@docs-sdk-dev/solid/content`。React 和 Next.js 服务端组件
 ## 组合展示面板 [#compose-a-display-panel]
 
 相同结构可在 React 中运行。使用其支持服务端的内容入口，并通过 `className` 设置样式。如果面板挂载两次，确保根节点的 ID 各不相同。
+
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Callout, Heading, Reference } from "@docs-sdk-dev/solid/content"
@@ -38,6 +52,29 @@ export function RenderNote() {
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Callout, Heading, Reference } from "@docs-sdk-dev/react/content"
+
+export function RenderNote() {
+  return <>
+    <Heading.Root depth={2} anchor="rendering">Rendering</Heading.Root>
+    <Callout.Root>
+      <Callout.Title>Build the publication first</Callout.Title>
+      <Callout.Content>
+        A native view reads compiled artifacts.
+        <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
+      </Callout.Content>
+    </Callout.Root>
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 要让 CLI 和语义消费者也能获得这段提示，在 MDX 或 Content API 中声明提示文字和链接，由宿主渲染生成的产物。
 

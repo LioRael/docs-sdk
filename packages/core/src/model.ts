@@ -91,7 +91,18 @@ export interface ExampleVerificationSummary {
   }[]
   readonly software?: Readonly<Record<string, string>>
 }
+export interface ExampleSetup {
+  /** The environment these sources expect, including the host where necessary. */
+  environment: string
+  /** Unpinned registry names. A verification receipt records tested versions separately. */
+  packages: readonly string[]
+  installCommands: ReturnType<typeof import("./package-install.js").packageInstallCommands>
+}
+
 export interface ExampleModule {
+  /** Keep a browser-only example out of Site server rendering. */
+  serverPreview?: false
+  setup?: ExampleSetup
   preload?: import("./source-reference.js").IslandPreload
   verify?: ExampleVerification
   files?: readonly string[]
@@ -202,6 +213,7 @@ export interface Template<Data> {
   validateData?: (data: unknown) => data is Data
 }
 interface EntryMetadata {
+  availability?: Record<string, string>
   access?: AccessRule
   editionAccess?: AccessRule
   inheritedAccess?: AccessRules
@@ -331,6 +343,9 @@ export interface NativePageView {
 }
 
 export interface Document {
+  contextDefaults?: Record<string, string>
+  contextVariants?: { context: Record<string, string>; document: Document }[]
+  availability?: Record<string, string>
   /** Authored folder when it differs from the document's semantic scope. Used during navigation compilation. */
   navigationDirectory?: string
   outlineView?: import("@docs-sdk-dev/reader").OutlineView | null

@@ -1,8 +1,6 @@
-# Embed documentation in a Solid application
+# Embed documentation in an application
 
-For React or Next.js, start with [Choose a Web host](hosts.md).
-
-Use the Framework when your application owns routing or a help panel needs to share its host's navigation. The example uses `@docs-sdk-dev/solid`. For earlier runtime entry points, see [package compatibility](../reference/compatibility.md). Build the documentation once. Give the Solid runtime the manifest and a function that reads publication text, or pass a pinned Reader adapter. Keep source discovery and compilation out of the browser bundle.
+Use the Framework when your application owns routing or a help panel needs the host's navigation. Build the publication, then give the document runtime its manifest and a text reader. Keep source discovery and compilation out of the browser bundle.
 
 ```ts
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -25,6 +23,8 @@ With `runtime.resolvePage({ identity, context })`, you can display a title, insp
 Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
 
 The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
+
+Fetch the article route with `curl` and look for a sentence from the article in the response.
 
 ## Bind a choice inside a guide
 

@@ -20,9 +20,18 @@ docs context --package @docs-sdk-dev/cli --export installation --from .
 
 包必须声明这个导出。旧版如果没有声明，仍可读取它随包安装的文件。
 
+任务涉及特定框架时，在检索或读取请求中传入对应偏好。还需要语言、版本或其他已声明的选项时，把它们放进同一请求。
+
+```sh
+docs context "render a guide on the server" '{"framework":"react","locale":"zh-CN"}'
+docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"zh-CN"}}' --context '{"framework":"react"}'
+```
+
+通过 MCP 查询时，把同样的值放入 Context 请求的 `context` 属性。独立进程用显式 Context 获取所需版本；浏览器保存的偏好只属于该浏览器。
+
 ## 将页面交给助手
 
-站点主题组合了[页面操作](../site/appearance.md#添加页面操作)时，页面标题下或页内目录下方会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制操作取得页面发布后的 Markdown。助手链接会请助手从站点读取该 Markdown。也可直接给出 `/content/<route>index.md` 下的页面 Markdown，或用 `llms.txt` 提供整站入口。
+站点主题组合了[页面操作](../site/appearance.md#添加页面操作)时，页面标题下或页内目录下方会显示 **Copy page**、**Open in ChatGPT** 和 **Open in Claude**。复制操作取得当前选择对应的 Markdown。助手链接使用相同产物地址。如需直接引用产物，可在清单中按文档和所选 Context 查找地址。用 `llms.txt` 查找发布物的主要入口。
 
 ## 连接 Agent 客户端
 

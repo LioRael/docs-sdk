@@ -34,49 +34,62 @@ function* searchSections(
   code: CodeSearchPolicy,
   extract: typeof searchText,
 ) {
-  for (const document of documents) {
-    const context = document.identity.dimensions
-    const outline = new Map<string, { anchor: string; text: string }[]>()
-    for (const { anchor, text, section } of semanticOutline(document)) {
-      if (anchor === section) continue
-      const entries = outline.get(section)
-      if (entries) entries.push({ anchor, text })
-      else outline.set(section, [{ anchor, text }])
-    }
-    for (const [position, section] of document.sections.entries()) {
-      const body = section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
-      const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
-      const projection = headings && projectedHeadings.get(headings)
-      const text = extract(
-        body,
-        code,
-        projection && projection.text === body + "\n" ? projection.words[code] : undefined,
-      )
-      const contributions = section.artifacts.flatMap((artifact) => artifact.outline ?? [])
-      const subheadings = outline.get(section.id)
-      const labels = contributions.flatMap((item) => (item.text ? [item.text] : []))
-      yield {
-        text: labels.length ? [text, ...labels].join(" ") : text,
-        // A description summarizes the whole page, so it guides page-level questions to the page's first section.
-        description: position === 0 ? document.description : undefined,
-        base: {
-          section: variantId(sectionEntityId(document.identity, section.id), context),
-          document: variantId(documentEntityId(document.identity), context),
-          route: `${document.route}#${section.id}`,
-          title: document.title,
-          ...(section.title ? { heading: section.title } : {}),
-          ...(subheadings?.length ? { subheadings } : {}),
-          context,
-          sources: [
-            ...new Set(
-              section.artifacts.flatMap((artifact) =>
-                artifact.provenance.map((item) => item.source),
-              ),
-            ),
-          ].sort(),
-        },
-        snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
-      }
+  for (const source of documents) {
+    yield* searchProjection(source, code, extract, source.contextDefaults, false)
+    for (const { document, context } of source.contextVariants ?? [])
+      yield* searchProjection(document, code, extract, context, true)
+  }
+}
+function* searchProjection(
+  document: Document,
+  code: CodeSearchPolicy,
+  extract: typeof searchText,
+  projection: Context | undefined,
+  alternative: boolean,
+) {
+  const context = { ...document.identity.dimensions, ...projection, ...document.availability }
+  const citation = alternative ? context : document.identity.dimensions
+  const required =
+    projection || document.availability ? { ...projection, ...document.availability } : undefined
+  const outline = new Map<string, { anchor: string; text: string }[]>()
+  for (const { anchor, text, section } of semanticOutline(document)) {
+    if (anchor === section) continue
+    const entries = outline.get(section)
+    if (entries) entries.push({ anchor, text })
+    else outline.set(section, [{ anchor, text }])
+  }
+  for (const [position, section] of document.sections.entries()) {
+    const body = section.artifacts.map((artifact) => artifact.markdown).join("\n\n")
+    const headings = section.artifacts.length === 1 && section.artifacts[0]!.headings
+    const projection = headings && projectedHeadings.get(headings)
+    const text = extract(
+      body,
+      code,
+      projection && projection.text === body + "\n" ? projection.words[code] : undefined,
+    )
+    const contributions = section.artifacts.flatMap((artifact) => artifact.outline ?? [])
+    const subheadings = outline.get(section.id)
+    const labels = contributions.flatMap((item) => (item.text ? [item.text] : []))
+    yield {
+      text: labels.length ? [text, ...labels].join(" ") : text,
+      // A description summarizes the whole page, so it guides page-level questions to the page's first section.
+      description: position === 0 ? document.description : undefined,
+      base: {
+        section: variantId(sectionEntityId(document.identity, section.id), citation),
+        document: variantId(documentEntityId(document.identity), citation),
+        route: `${document.route}#${section.id}`,
+        title: document.title,
+        ...(section.title ? { heading: section.title } : {}),
+        ...(subheadings?.length ? { subheadings } : {}),
+        context,
+        ...(required && { projection: required }),
+        sources: [
+          ...new Set(
+            section.artifacts.flatMap((artifact) => artifact.provenance.map((item) => item.source)),
+          ),
+        ].sort(),
+      },
+      snippet: text.length > 180 ? `${text.slice(0, 177)}…` : text,
     }
   }
 }

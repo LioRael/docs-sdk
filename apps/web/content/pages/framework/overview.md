@@ -7,11 +7,23 @@ description: "Choose the framework layer when your application already owns rout
 
 Use Docs Framework when your application owns the page around documentation. A customer portal can render a help article in its own layout, preserve its session, and use the SDK's navigation, outline and search contracts against one publication.
 
-| Host               | Rendering boundary                                                               | Start                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Solid 2            | Server markup and native Solid controls                                          | [Embed a publication](/framework/rendering/)                                               |
-| React              | Server document components and a separate client entry for interactive parts     | [Choose a Web host](/framework/hosts/)                                                     |
-| Next.js App Router | React components with a Next host for building publications, routes and metadata | [Runnable App Router example](https://github.com/LioRael/docs-sdk/tree/main/examples/next) |
+<ContextContent>
+<When framework="solid">
+
+Render server markup and native Solid controls. Start by [embedding a publication](/framework/rendering/).
+
+</When>
+<When framework="react">
+
+Render documents with the React server entry and interactive controls with its client entry. Start with [host setup](/framework/hosts/).
+
+</When>
+<When framework="next">
+
+Load the publication in App Router and generate routes and metadata for the documents. Start with [host setup](/framework/hosts/).
+
+</When>
+</ContextContent>
 
 Documentation remains a publication. Resolve the route and its edition against that publication, render the content, and hydrate the navigation and interactive reading controls that your app uses. Keep private publication loading and session evaluation on the server.
 

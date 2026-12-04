@@ -317,6 +317,17 @@ test("native RSC, client-authored pages and custom layouts share published seman
   await expect(button).toHaveAttribute("data-context-ready", "true")
   await button.click()
   await expect(page.getByRole("button", { name: "Next author count 1" })).toBeVisible()
+  await page.getByLabel("Published guide").selectOption("reference")
+  const action = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.request().headers()["next-action"] !== undefined,
+  )
+  await page.getByRole("button", { name: "Read guide on the server" }).click()
+  expect((await action).ok()).toBe(true)
+  await expect(page.getByRole("status").filter({ hasText: "Read on the server:" })).toHaveText(
+    "Read on the server: Reference",
+  )
   await page
     .getByRole("navigation", { name: "Documentation", exact: true })
     .getByRole("link", { name: "Getting started", exact: true })

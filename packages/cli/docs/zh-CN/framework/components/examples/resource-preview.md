@@ -6,18 +6,11 @@ This resource reads the current publication manifest to report its schema versio
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/web/resource-preview` |
-| React 19 | `@docs-sdk-dev/web/resource-preview` |
-
 ```mdx
 <Example ref="framework-resource-preview" />
 ```
 
 此预览由本站的构建配置资源提供方生成。配置会捕获入口并将其编译成 ESM 资源。`mount({ host, signal })` 读取实际发布清单并返回清理函数。展开源码可查看用于构建预览的捕获模块。
-
-Next.js 可以在生产端使用 `esbuildBuildProfile()`，再通过 App Router 资源路由提供编译后发布物中的资源。
 
 ## 部件结构
 

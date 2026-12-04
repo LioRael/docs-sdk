@@ -11,10 +11,8 @@ description: "Show progress through an article or display a controlled percentag
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Reading } from "@docs-sdk-dev/solid/reading"
@@ -23,6 +21,26 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
   return <Reading.Progress label="Article reading progress" article={props.article} viewport={props.viewport} />
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import type { RefObject } from "react"
+import { Reading } from "@docs-sdk-dev/react/reading"
+
+export function Progress(props: {
+  article: RefObject<HTMLElement | null>
+  viewport: RefObject<HTMLElement | null>
+}) {
+  return <Reading.Progress label="Article reading progress" article={props.article} viewport={props.viewport} />
+}
+```
+
+</When>
+</ContextContent>
 
 ## Anatomy
 
@@ -34,8 +52,27 @@ Scroll the inside panel to observe progress. In measured mode, calculations resp
 
 ## Rendering and projection
 
-A controlled value can render on the server; element observation starts once the browser owns the scroll surface. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+A controlled value can render on the server; element observation starts once the browser owns the scroll surface.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[Reading declarations](/reference/api/react-reading/).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/reading`](/reference/api/solid-reading/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/reading`](/reference/api/react-reading/)
+
+</When>
+</ContextContent>

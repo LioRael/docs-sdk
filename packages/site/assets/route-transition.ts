@@ -1,0 +1,202 @@
+const accordionHosts = "[data-docs-accordions]"
+
+/** What a refresh keeps from the page it replaces. */
+type PageState = {
+  scroll: [number, number]
+  focus?: {
+    id: string
+    tag: string
+    text: string | null
+    index: number
+    preference?: { name: string; placement: string }
+  }
+  accordions: string[][]
+  details?: boolean[]
+  exampleCode: Map<string, boolean[]>
+}
+
+const plainDetails = (scope: ParentNode) =>
+  Array.from(scope.querySelectorAll("details")).filter(
+    (details) => !details.closest(accordionHosts),
+  )
+
+const exampleCodeOpen = "data-docs-example-code-open"
+
+function pageExamples(scope: ParentNode) {
+  const groups = new Map<string, HTMLElement[]>()
+  for (const host of scope.querySelectorAll<HTMLElement>(
+    "[data-docs-example-name]:not([data-docs-example] [data-docs-example-name])",
+  )) {
+    const section = host.closest<HTMLElement>("[data-docs-context-section]")
+    const key = JSON.stringify([section?.dataset.docsContextSection, host.dataset.docsExampleName])
+    const group = groups.get(key)
+    if (group) group.push(host)
+    else groups.set(key, [host])
+  }
+  return groups
+}
+
+export function captureState(layout: HTMLElement): PageState {
+  const main = layout.querySelector("main")
+  const active = document.activeElement
+  let focus: PageState["focus"]
+  const preference = active?.closest<HTMLElement>('[data-docs-kind="preference"]')
+  if (active && active !== document.body && (main?.contains(active) || preference)) {
+    const tag = active.localName
+    const text = active.textContent
+    focus = {
+      id: active.id,
+      tag,
+      text,
+      preference:
+        preference?.dataset.docsSwitcher && preference.dataset.docsPreferencePlacement
+          ? {
+              name: preference.dataset.docsSwitcher,
+              placement: preference.dataset.docsPreferencePlacement,
+            }
+          : undefined,
+      index: Array.from(main?.querySelectorAll(tag) ?? [])
+        .filter((node) => node.textContent === text)
+        .indexOf(active),
+    }
+  }
+  const accordions = Array.from(layout.querySelectorAll<HTMLElement>(accordionHosts), (host) => {
+    const details = host.querySelectorAll<HTMLDetailsElement>(":scope > details")
+    // An accordion that is not enhanced yet still holds its server markup.
+    if (details.length)
+      return Array.from(details).flatMap((detail, index) => (detail.open ? [String(index)] : []))
+    return Array.from(host.querySelectorAll<HTMLElement>("[data-docs-accordion-value]"))
+      .filter(
+        (item) =>
+          item.parentElement?.closest(accordionHosts) === host &&
+          item.querySelector("[aria-expanded]")?.getAttribute("aria-expanded") === "true",
+      )
+      .map((item) => item.dataset.docsAccordionValue!)
+  })
+  return {
+    scroll: [scrollX, scrollY],
+    focus,
+    accordions,
+    details: main ? plainDetails(main).map((details) => details.open) : undefined,
+    exampleCode: new Map(
+      Array.from(pageExamples(layout), ([key, hosts]) => [
+        key,
+        hosts.map((host) => host.hasAttribute(exampleCodeOpen)),
+      ]),
+    ),
+  }
+}
+
+/** Restore open content panels before mounting the incoming page. */
+export function applyOpenPanels(incoming: HTMLElement, state: PageState) {
+  Array.from(incoming.querySelectorAll<HTMLElement>(accordionHosts)).forEach((host, index) => {
+    const open = state.accordions[index]
+    if (!open) return
+    host.querySelectorAll<HTMLDetailsElement>(":scope > details").forEach((details, value) => {
+      details.open = open.includes(String(value))
+    })
+  })
+  const main = incoming.querySelector(":scope > main")
+  const details = main ? plainDetails(main) : []
+  if (state.details?.length === details.length)
+    details.forEach((node, index) => {
+      node.open = state.details![index]!
+    })
+  for (const [key, hosts] of pageExamples(incoming)) {
+    const open = state.exampleCode.get(key)
+    if (open?.length !== hosts.length) continue
+    hosts.forEach((host, index) => host.toggleAttribute(exampleCodeOpen, open[index]))
+  }
+}
+
+export function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
+  if (!focus) return
+  const main = layout.querySelector("main")
+  const target =
+    (focus.preference &&
+      document.querySelector(
+        `[data-docs-switcher="${CSS.escape(focus.preference.name)}"][data-docs-preference-placement="${CSS.escape(focus.preference.placement)}"] [aria-haspopup="listbox"]`,
+      )) ||
+    (focus.id && document.getElementById(focus.id)) ||
+    (main &&
+      Array.from(main.querySelectorAll(focus.tag)).filter(
+        (node) => node.textContent === focus.text,
+      )[focus.index])
+  // Leave focus the reader moved during the update.
+  const active = document.activeElement
+  if (active && active !== document.body && active.isConnected) return
+  if (target instanceof HTMLElement || target instanceof SVGElement)
+    target.focus({ preventScroll: true })
+}
+
+export async function prepareStylesheets(
+  next: Document,
+  url: URL,
+  signal: AbortSignal,
+  stylesheets: string,
+  nativeHeadStylesheets: string,
+) {
+  const current = Array.from(document.head.querySelectorAll<HTMLLinkElement>(stylesheets))
+  const existing = new Map(current.map((link, index) => [link.href, { link, index }]))
+  const staged: { link: HTMLLinkElement; media: string; before: Node | null }[] = []
+  const incoming = new Set<HTMLLinkElement>()
+  let before = current.at(-1)?.nextSibling ?? document.head.querySelector(nativeHeadStylesheets)
+  let previousIndex = current.length
+  const styles = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets))
+  for (const node of styles.reverse()) {
+    const source = node.getAttribute("href")!
+    const href = new URL(source, url).href
+    const retained = existing.get(href)
+    if (retained) {
+      if (retained.index >= previousIndex) return
+      previousIndex = retained.index
+      before = retained.link
+      incoming.add(retained.link)
+      continue
+    }
+    const link = document.importNode(node, true)
+    staged.push({ link, media: link.media, before })
+    if (new URL(source, document.baseURI).href !== href) link.href = href
+    link.media = "not all"
+    before = link
+  }
+  const wait = new AbortController()
+  const lifetime = AbortSignal.any([signal, wait.signal, AbortSignal.timeout(10_000)])
+  try {
+    await Promise.all(
+      staged.map(
+        ({ link, before }) =>
+          new Promise<void>((resolve, reject) => {
+            if (lifetime.aborted) return reject(lifetime.reason)
+            lifetime.addEventListener("abort", () => reject(lifetime.reason), {
+              once: true,
+              signal: wait.signal,
+            })
+            link.addEventListener("load", () => resolve(), { once: true, signal: lifetime })
+            link.addEventListener("error", () => reject(new Error(`Could not load ${link.href}`)), {
+              once: true,
+              signal: lifetime,
+            })
+            document.head.insertBefore(link, before)
+          }),
+      ),
+    )
+    signal.throwIfAborted()
+  } catch (error) {
+    for (const { link } of staged) link.remove()
+    throw error
+  } finally {
+    wait.abort()
+  }
+  return () => {
+    if (signal.aborted) {
+      for (const { link } of staged) link.remove()
+      signal.throwIfAborted()
+    }
+    // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
+    for (const { link, media } of staged) link.media = media
+    // Activated Vite example modules reuse the stylesheets that were loaded for their first frame.
+    for (const link of current)
+      if (!incoming.has(link) && !link.hasAttribute("data-docs-example-style")) link.remove()
+  }
+}

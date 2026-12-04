@@ -245,6 +245,8 @@
 
 ### ExampleProjectionInput
 
+### ExampleSetup
+
 ### ExampleVariant
 
 ### ExampleVariantDefinition
@@ -684,6 +686,10 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 共用的 Svelte 可读和 React 外部 store 绑定。所有写入由原始控制器验证。
 
 ### contextKey
+
+### contextualMarkdown
+
+Compile finite authoring conditions through the regular Markdown and MDX pipeline.
 
 ### contractDiagnostic
 

@@ -6,11 +6,6 @@ Edit the link label or switch its destination between Hosts and Components.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```ts
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content"
 
@@ -23,7 +18,7 @@ export function labelControls() {
 }
 ```
 
-将字段值绑定到 `behavior.values().label`，通过 `behavior.set("label", value)` 写入变更。重置按钮调用 `behavior.reset`，让预览和读者看到的源码使用同一个值。
+预览和源码都应读取当前已解析示例的控件值。
 
 ## 部件结构
 
@@ -35,8 +30,8 @@ Solid 提供 `Preview`、`Control`、`Label`、`Input`、`Source`、`Reset` 以�
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 注册可运行模块时一起提供可移植后备内容，网页可在激活后增强。
+注册可运行模块时一起提供可移植后备内容，网页可在激活后增强。
 
 ## API 参考
 
-[React 交互内容 API 声明](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

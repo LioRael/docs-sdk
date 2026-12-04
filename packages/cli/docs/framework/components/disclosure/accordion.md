@@ -6,11 +6,6 @@ Expand Capture and Publish independently to compare the two phases.
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
-
 ```tsx
 import { Accordion } from "@docs-sdk-dev/solid/content/choices"
 
@@ -34,8 +29,8 @@ Controlled open values are an array; set `multiple` to allow independent branche
 
 ## Rendering and projection
 
-Authored accordions use native disclosures before enhancement. An enhanced article opens a panel when a reader follows a fragment into it. A native parts composition follows the UI SDK mounting and transition options you choose. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Authored accordions use native disclosures before enhancement. An enhanced article opens a panel when a reader follows a fragment into it. A native parts composition follows the UI SDK mounting and transition options you choose.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content/choices`](../../../reference/api/solid-content-choices.md)

@@ -39,12 +39,45 @@ Import from `@docs-sdk-dev/web/islands`. Pass the document, a lifetime signal an
 
 ## createPlaygroundBehavior
 
+<ContextContent>
+<When framework="solid">
+
 Import from `@docs-sdk-dev/solid/content/playground` within a Solid owner. The adapter exposes reactive `values`, `set` and `reset` over the declared controls. Importing `createPlaygroundBehavior` from React's content entries yields the Web Foundation store constructor instead.
+
+</When>
+<When framework="react next">
+
+For the current framework, use [the matching behavior](#useplaygroundbehavior).
+
+</When>
+</ContextContent>
 
 ## usePlaygroundBehavior
 
+<ContextContent>
+<When framework="react next">
+
 Import from `@docs-sdk-dev/react/content/client`. Pass normalized control metadata to get the reactive prop values and validated `set` and `reset` actions. A changed controls object starts another store, so keep the same declaration while its preview stays mounted.
+
+</When>
+<When framework="solid">
+
+For the current framework, use [the matching behavior](#createplaygroundbehavior).
+
+</When>
+</ContextContent>
 
 ## useApiRequestBehavior
 
+<ContextContent>
+<When framework="react next">
+
 Import from `@docs-sdk-dev/react/content/client`. Pass the endpoint metadata and stable transport settings. The hook returns `{ request, state }`, subscribes to the shared request behavior and disposes it when that behavior leaves the React tree.
+
+</When>
+<When framework="solid">
+
+For the current framework, use [the matching behavior](#createapirequestbehavior).
+
+</When>
+</ContextContent>

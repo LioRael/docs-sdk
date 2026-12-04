@@ -6,18 +6,11 @@ This resource reads the current publication manifest to report its schema versio
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/web/resource-preview` |
-| React 19 | `@docs-sdk-dev/web/resource-preview` |
-
 ```mdx
 <Example ref="framework-resource-preview" />
 ```
 
 This preview comes from the site's build-profile resource provider. The profile captures and compiles the entry as an ESM asset. Its `mount({ host, signal })` reads the actual publication manifest and returns a disposer. The source disclosure shows the captured module that builds the preview.
-
-For Next.js, use `esbuildBuildProfile()` in the producer and serve the compiled publication assets from the App Router resource route.
 
 ## Anatomy
 

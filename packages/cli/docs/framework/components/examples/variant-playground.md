@@ -2,14 +2,11 @@
 
 ## Interactive preview
 
-The preview links to the framework host guide. Change its label or choose a runtime variant.
+The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.
 
 ## Usage and source code
 
-| Host     | Import                                   |
-| -------- | ---------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/playground` |
-| React 19 | `@docs-sdk-dev/react/content/client`     |
+Import from `@docs-sdk-dev/solid/content/playground`.
 
 ```ts
 import { defineExample, source } from "@docs-sdk-dev/core"
@@ -37,8 +34,10 @@ Match all variant dimensions. An unavailable context preserves the fallback, whi
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. The Next.js example variant uses a React client module for interactivity; Next itself is the host boundary.
+The Next.js example variant uses a React client module for interactivity; Next itself is the host boundary.
 
 ## API reference
+
+[`@docs-sdk-dev/solid/content/playground`](../../../reference/api/solid-content-playground.md)
 
 [Playground behavior](../../behaviors/resources.md#createplaygroundstore).

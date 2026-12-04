@@ -1,6 +1,6 @@
 # Interactive parts
 
-Import Solid parts from `@docs-sdk-dev/solid/content` and `@docs-sdk-dev/solid/content/interactive` as appropriate. Import React parts from `@docs-sdk-dev/react/content/client` and compose them in a Client Component on Next.js.
+Import the parts from `@docs-sdk-dev/solid/content` or `@docs-sdk-dev/solid/content/interactive`, depending on the surface.
 
 | Parts                                                                                                   | Provider and local contract                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,9 +10,9 @@ Import Solid parts from `@docs-sdk-dev/solid/content` and `@docs-sdk-dev/solid/c
 | [Accordion](../components/disclosure/accordion.md)                                                | `Root`, `Item`, `Header`, `Trigger`, `Panel`. Open selections are an array.                                                                           |
 | [File Tree](../components/disclosure/file-tree.md)                                                | `Root`, `Node`, `Label`, `Indicator`, `Children`. Supply stable item values and label the root.                                                       |
 | [Media Zoom](../components/disclosure/media-zoom.md)                                              | `Root`, `Trigger`, `Preview`, `Title`, `Close`. Title and close are inside the dialog.                                                                |
-| [Reference Preview](../components/references/reference-preview.md)                                | `Root`, `Trigger`, `Content`, `Close`; React also has `Inline`.                                                                                       |
-| [Playground](../components/examples/playground.md)                                                | `Preview`, `Control`, `Label`, `Input`, `Source`, `Reset`; React also has `Root`.                                                                     |
-| [API Reference](../components/references/api-reference.md)                                        | `Endpoint`, `Parameter`, `Request`, `Control`, `Response`; React also exposes `Label`.                                                                |
+| [Reference Preview](../components/references/reference-preview.md)                                | `Root`, `Trigger`, `Content`, `Close`.                                                                                                                |
+| [Playground](../components/examples/playground.md)                                                | `Preview`, `Control`, `Label`, `Input`, `Source`, `Reset`.                                                                                            |
+| [API Reference](../components/references/api-reference.md)                                        | `Endpoint`, `Parameter`, `Request`, `Control`, `Response`.                                                                                            |
 
 ## Replace a default source viewer
 
