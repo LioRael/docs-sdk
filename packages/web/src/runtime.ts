@@ -1,4 +1,3 @@
-import type { RetrievalQueryOptions } from "@docs-sdk-dev/reader/retrieval"
 import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
 import {
   doc,
@@ -6,6 +5,7 @@ import {
   createReader,
   createSearch,
   createSemanticLoader,
+  type SearchQueryOptions,
   type SearchResult,
   type SearchIndex,
   documentParts,
@@ -56,7 +56,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
   }
 }
 
-export type RuntimeSearchOptions = RetrievalQueryOptions
+export type RuntimeSearchOptions = SearchQueryOptions & { signal?: AbortSignal }
 
 export interface DocsRuntime {
   reader: ReturnType<typeof createReader>

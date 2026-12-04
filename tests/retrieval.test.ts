@@ -191,7 +191,13 @@ test(
     const receipt = await publisher.publish(corpus)
     assert.equal(receipt.entries, corpus.index.entries.length)
     await publisher.publish(corpus)
-    const publicSearch = defineSearch({ adapter: meilisearch(request), fallback: "error" })
+    const publicSearch = defineSearch({
+      adapter: meilisearch({
+        ...request,
+        apiKey: process.env.DOCS_SDK_TEST_MEILISEARCH_SEARCH_KEY ?? request.apiKey,
+      }),
+      fallback: "error",
+    })
     const docs = await openDocs({ revision: inventoryRevision, host, publicSearch })
     const response = await docs.retrieve("hydromapping")
     assert.equal(response.engine, "meilisearch")
