@@ -108,6 +108,19 @@ test("a mobile drawer exposes the active product's sections and their groups", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
+test("the default theme shows the article outline only on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSite(page, "/sdk/reader-storage/")
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await expect(page.locator(".ui-mobile-outline")).toHaveCount(0)
+  const outline = page.getByRole("navigation", { name: "On this page" })
+  await expect(outline).toBeHidden()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await outline.getByRole("link", { name: "Select an adapter" }).click()
+  await expect(page).toHaveURL(/#select-an-adapter$/)
+})
+
 test("native brand and section links remain available with JavaScript disabled", async ({
   browser,
 }) => {

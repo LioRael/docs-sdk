@@ -939,7 +939,7 @@ test("the default header keeps the site name readable at 320 CSS pixels", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
-test("a phone reader can share a heading and immediately type into a cold search", async ({
+test("a phone reader can open a heading link and immediately type into a cold search", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -949,12 +949,9 @@ test("a phone reader can share a heading and immediately type into a cold search
   })
   try {
     const page = await context.newPage()
-    await openSite(page, "", "/guide/getting-started/")
-    await page.getByRole("button", { name: "On this page", exact: true }).tap()
-    await page
-      .getByRole("navigation", { name: "On this page" })
-      .getByRole("link", { name: "Start locally" })
-      .tap()
+    await openSite(page, "#start-locally", "/guide/getting-started/")
+    await expect(page.getByRole("button", { name: "On this page", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("navigation", { name: "On this page" })).toBeHidden()
     await expect(page.locator("h2:target")).toHaveText("Start locally")
     await page.reload()
     await expect(page.locator("h2:target")).toHaveText("Start locally")
