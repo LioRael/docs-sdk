@@ -43,17 +43,18 @@ export function OutlineLink({
   target?: string
   current?: boolean
 }) {
-  return createElement(
-    "a",
-    {
-      "data-level": entry.level,
-      "data-docs-outline-anchor": target && target !== entry.anchor ? entry.anchor : undefined,
-      "aria-current": current ? "location" : undefined,
-      ...props,
-      href: anchorHref(target ?? entry.anchor),
-    },
-    children ?? entry.text,
-  )
+  const anchor: ComponentProps<"a"> & {
+    href: string
+    "data-level": OutlineItem["level"]
+    "data-docs-outline-anchor"?: string
+  } = {
+    "data-level": entry.level,
+    "data-docs-outline-anchor": target && target !== entry.anchor ? entry.anchor : undefined,
+    "aria-current": current ? "location" : undefined,
+    ...props,
+    href: anchorHref(target ?? entry.anchor),
+  }
+  return createElement("a", anchor, children ?? entry.text)
 }
 
 function Indicator({
