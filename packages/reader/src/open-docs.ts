@@ -32,8 +32,8 @@ export async function openDocs({
   const pinned = await openPinnedReader(revision, host)
   let retrieval: Promise<ReturnType<typeof createRetrieval>> | undefined
   function searchEngine() {
-    retrieval ??= import("./retrieval.js")
-      .then(async ({ createRetrieval, readPublishedSearchIndex }) => {
+    retrieval ??= Promise.all([import("./retrieval.js"), import("./search-view.js")])
+      .then(async ([{ createRetrieval }, { readPublishedSearchIndex }]) => {
         const index = await readPublishedSearchIndex(pinned)
         return createRetrieval(
           publicSearch

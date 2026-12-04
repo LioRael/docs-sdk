@@ -93,6 +93,14 @@ test("a custom engine only ranks local candidates and cannot supply evidence or 
   assert.equal(output.hits[0]?.rank, 1)
   assert.equal(output.engine, "custom-engine")
   assert.doesNotMatch(JSON.stringify(output), /secret|forged|Count|total/)
+  const empty = createRetrieval({
+    revision,
+    index: { schemaVersion: 1, entries: [] },
+    audience: "public",
+    search: { adapter },
+  })
+  assert.deepEqual((await empty.query("install keys")).hits, [])
+  assert.deepEqual(offsets, [0, 50])
 })
 
 test("timeout falls back to native, while client cancellation stops the original query", async () => {

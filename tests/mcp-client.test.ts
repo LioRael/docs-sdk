@@ -579,7 +579,13 @@ test("CLI and MCP pin the active build from ranked search through document reads
     const updated = run()
     assert.notEqual(updated.buildRevision, first.buildRevision)
     assert.equal(updated.indexRevision, first.indexRevision)
-    assert.deepEqual(updated.results, all.results)
+    assert.deepEqual(
+      updated.results,
+      all.results.map((result: { citation: { revision: string } }) => ({
+        ...result,
+        citation: { ...result.citation, revision: updated.buildRevision },
+      })),
+    )
     const stale = await search({ cursor: first.nextCursor })
     assert.equal(stale.isError, true)
     assert.match(JSON.stringify(stale.content), /DOCS_SEARCH_CURSOR/)

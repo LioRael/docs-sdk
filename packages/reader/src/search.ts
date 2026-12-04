@@ -1,3 +1,4 @@
+import { acceptsSearchEntry, searchEntryResult } from "./search-view.js"
 import type { Context } from "./semantic.js"
 
 /** One section edition in the search index. Terms are weighted counts; headings and titles count more than body text. */
@@ -242,16 +243,6 @@ export interface SearchQueryOptions {
   acceptDocument?: (variant: string) => boolean
 }
 
-export function acceptsSearchEntry(entry: SearchEntry, options: SearchQueryOptions) {
-  return (
-    (!options.acceptDocument || options.acceptDocument(entry.document)) &&
-    (!options.context ||
-      Object.entries(options.context).every(
-        ([key, value]) => !(key in entry.context) || entry.context[key] === value,
-      ))
-  )
-}
-
 /** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
 const prefixLength = 4
 const prefixWeight = 0.5
@@ -272,21 +263,6 @@ function closest(
     if (score > bestScore) [best, bestScore] = [subheading, score]
   }
   return best
-}
-
-export function searchEntryResult(
-  entry: SearchEntry,
-  score: number,
-  best?: { anchor: string; text: string },
-): SearchResult {
-  const { terms: _terms, length: _length, subheadings: _subheadings, ...rest } = entry
-  return {
-    ...rest,
-    ...(best
-      ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text }
-      : {}),
-    score,
-  }
 }
 
 /**

@@ -1,10 +1,9 @@
 import { openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
+import { acceptsSearchEntry, readPublishedSearchIndex, searchEntryResult } from "./search-view.js"
 import {
-  acceptsSearchEntry,
   closestSubheading,
   createSearch,
-  searchEntryResult,
   type SearchEntry,
   type SearchIndex,
   type SearchQueryOptions,
@@ -40,8 +39,16 @@ export interface SearchDefinition {
 }
 
 export function defineSearch(definition: SearchDefinition): Readonly<SearchDefinition> {
-  if (!/^[a-z][a-z0-9.-]*$/.test(definition.adapter.id) || definition.adapter.id === "native")
-    throw new DocsError("DOCS_SEARCH_INVALID", "Expected a custom search adapter ID.")
+  const { adapter } = definition
+  if (
+    !/^[a-z][a-z0-9.-]*$/.test(adapter?.id ?? "") ||
+    adapter.id === "native" ||
+    typeof adapter.query !== "function"
+  )
+    throw new DocsError(
+      "DOCS_SEARCH_INVALID",
+      "Expected a named custom search adapter with a query method.",
+    )
   integer(definition.timeoutMs ?? 1500, 1, 120_000)
   integer(definition.scanLimit ?? 1000, 1, 100_000)
   return Object.freeze({ ...definition })
@@ -101,24 +108,6 @@ export interface RetrievalCorpus {
 
 export interface PublicSearchCorpus extends RetrievalCorpus {
   audience: "public"
-}
-
-export async function readPublishedSearchIndex(
-  publication: Pick<Awaited<ReturnType<typeof openPinnedReader>>, "manifest" | "readText">,
-): Promise<SearchIndex> {
-  const pointer = publication.manifest.search
-  if (!pointer) return { schemaVersion: 1, entries: [] }
-  const value = JSON.parse(await publication.readText(pointer.path))
-  if (
-    value?.schemaVersion !== 1 ||
-    !Array.isArray(value.entries) ||
-    value.entries.length !== pointer.entries
-  )
-    throw new DocsError(
-      "DOCS_SEARCH_INVALID",
-      "Published search index does not match its manifest.",
-    )
-  return value
 }
 
 /** Prepare a provider's corpus from a verified public publication's own search projection. */
@@ -183,7 +172,7 @@ export function createRetrieval(input: RetrievalInput) {
       options.signal?.throwIfAborted()
       const offset = integer(options.offset ?? 0, 0, 100_000)
       const limit = integer(options.limit ?? 5, 0, 1000)
-      if (!text.trim() || !limit)
+      if (!index.entries.length || !text.trim() || !limit)
         return response(external ? external.adapter.id : "native", [], offset)
       if (external) {
         const { adapter, timeoutMs = 1500, fallback = "native", scanLimit = 1000 } = external
