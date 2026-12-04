@@ -1,0 +1,25 @@
+docs/official-documentation-audit.md
+  s_3e0ea40769da90::t_78f48721364287 41-42
+scripts/package-docs.ts
+  s_3e0ea40769da90::t_a95231d5ed99a9 141-146
+tests/fixtures/framework-api.snapshot.json
+  s_3e0ea40769da90::t_d912a715a0c996 142
+tests/fixtures/site-resource-budgets.json
+  s_3e0ea40769da90::t_42531e2de43d63 12,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a5ee03bdefe1993277d64e644ab9a9b02238e497",
+  "prompts": {},
+  "sessions": {
+    "s_3e0ea40769da90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24025-1b37-7db3-9752-e2f20a9203b8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
