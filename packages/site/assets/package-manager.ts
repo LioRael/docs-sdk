@@ -1,6 +1,6 @@
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
-import { sharedPageContext } from "@docs-sdk-dev/reader"
+import { projectReadingChoices, sharedPageContext } from "@docs-sdk-dev/reader"
 
 export let scoped:
   Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined
@@ -47,7 +47,19 @@ function edition(page: Document) {
 function policy(): import("@docs-sdk-dev/reader").PreferenceChoices | undefined {
   const raw =
     document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
-  return raw ? JSON.parse(raw) : undefined
+  if (raw) return JSON.parse(raw)
+  const element = document.querySelector<HTMLElement>(
+    "[data-docs-dimensions][data-docs-context-bridge]",
+  )
+  const contract = element?.dataset.docsContextBridge
+    ? (JSON.parse(element.dataset.docsContextBridge) as PublishedContext)
+    : undefined
+  const selection = contract?.dimensionSelection?.policy
+  return selection
+    ? projectReadingChoices([
+        { owner: { kind: "project" }, source: "", definitions: selection.dimensions },
+      ])
+    : undefined
 }
 
 export function pageContext(url = new URL(location.href)): Record<string, string> {

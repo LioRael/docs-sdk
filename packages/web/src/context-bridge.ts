@@ -79,8 +79,8 @@ export function createContextBridge(
           },
         })
       : undefined
-  const bound = Object.entries(selection?.names ?? {}).filter(([key]) =>
-    Object.hasOwn(contract.dimensionBindings ?? {}, key),
+  const bound = Object.keys(contract.dimensionBindings ?? {}).map(
+    (key) => [key, selection?.names[key] ?? key] as const,
   )
   const projectedKeys = new Set(bound.map(([key]) => key))
   let previous: readonly unknown[] | undefined
@@ -128,17 +128,15 @@ export function createContextBridge(
       ),
     }),
     validateSelection(key, value, read, identity) {
-      const name = selection?.names[key]
+      const name = selection?.names[key] ?? key
       const changed = value ?? contract.keys.find(({ id }) => id === key)?.default
       if (
         selection?.policy &&
-        name &&
         typeof changed === "string" &&
         Object.hasOwn(contract.dimensionBindings ?? {}, key)
       ) {
         const values = { ...defaults, ...selection.edition }
-        for (const [id, axis] of Object.entries(selection.names)) {
-          if (!Object.hasOwn(contract.dimensionBindings ?? {}, id)) continue
+        for (const [id, axis] of bound) {
           const current = read(id)
           if (typeof current === "string") values[axis] = current
         }

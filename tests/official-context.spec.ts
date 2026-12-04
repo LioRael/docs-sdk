@@ -368,3 +368,15 @@ test("official search follows framework availability", async ({ page }) => {
   await query.fill("Next.js native preview")
   await expect(result.first()).toBeVisible()
 })
+
+test("the Site validates reading choices from inline context when dimensions cannot load", async ({
+  page,
+}) => {
+  await page.route("**/dimensions.json", (route) => route.abort())
+  await page.goto(new URL(hosts + "?ctx.framework=unknown", site.url).href)
+  await expect(article(page)).not.toHaveAttribute("data-docs-preferences")
+  await page.getByRole("button", { name: "Search", exact: true }).click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(article(page)).toContainText("Unavailable reading choice: framework=unknown")
+  await expect(article(page)).toContainText("--framework solid")
+})

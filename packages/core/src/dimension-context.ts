@@ -46,27 +46,35 @@ export function dimensionContext(
     url: axis.kind === "preference" ? axis.url !== false : false,
   }))
   const tabs = host?.grants.Tabs
-  const policy = selection?.policy && {
-    ...selection.policy,
-    dimensions: Object.fromEntries(
-      dimensions.map(({ name, id, owner, sources, dependencies, valueConditions, ...axis }) => [
-        name,
-        valueConditions
-          ? {
-              ...axis,
-              values: axis.values.map((value) =>
-                Object.hasOwn(valueConditions, value)
-                  ? { id: value, when: valueConditions[value] }
-                  : value,
-              ),
-            }
-          : axis,
-      ]),
-    ),
-  }
   const conditional = dimensions.some((axis) => axis.when || axis.defaults || axis.valueConditions)
-  const hasSelectionRules = conditional || !!(policy?.profiles || policy?.compatibility)
-  const names = [...bound].filter(([key, axis]) => hasSelectionRules || key !== axis.name)
+  const hasSelectionRules =
+    conditional || !!(selection?.policy.profiles || selection?.policy.compatibility)
+  const policy = hasSelectionRules &&
+    selection && {
+      profiles: selection.policy.profiles,
+      compatibility: selection.policy.compatibility,
+      dimensions: Object.fromEntries(
+        dimensions.map(
+          ({ name, kind, values, default: fallback, when, defaults, valueConditions }) => [
+            name,
+            {
+              kind: kind === "preference" ? kind : undefined,
+              values: valueConditions
+                ? values.map((value) =>
+                    Object.hasOwn(valueConditions, value)
+                      ? { id: value, when: valueConditions[value] }
+                      : value,
+                  )
+                : values,
+              default: fallback,
+              when,
+              defaults,
+            },
+          ],
+        ),
+      ),
+    }
+  const names = [...bound].filter(([key, axis]) => key !== axis.name)
   return {
     ...host,
     keys: [
@@ -84,9 +92,9 @@ export function dimensionContext(
       ...keys,
     ],
     dimensionBindings: bindings,
-    ...(names.length && {
+    ...((hasSelectionRules || names.length) && {
       dimensionSelection: {
-        ...(hasSelectionRules && { policy }),
+        ...(policy && { policy }),
         names: Object.fromEntries(names.map(([key, axis]) => [key, axis.name])),
         edition: hasSelectionRules
           ? { ...selection?.placement, ...selection?.identity.dimensions }

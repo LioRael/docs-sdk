@@ -1181,6 +1181,20 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
+  const preferences = manifest && projectReadingChoices(manifest.dimensionDeclarations)
+  const selectionPolicy = site.context?.dimensionSelection?.policy
+  const inlinePreferences =
+    selectionPolicy &&
+    projectReadingChoices([
+      { owner: { kind: "project" }, source: "", definitions: selectionPolicy.dimensions },
+    ])
+  const hasInlinePreferences =
+    preferences &&
+    inlinePreferences &&
+    Object.keys(preferences).length === Object.keys(inlinePreferences).length &&
+    Object.entries(preferences).every(
+      ([name, choice]) => JSON.stringify(choice) === JSON.stringify(inlinePreferences[name]),
+    )
   const articleMetadata = {
     "data-docs-markdown": markdownHref,
     "data-docs-context-page": contextPage,
@@ -1189,9 +1203,8 @@ function defaultHtmlPage(
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,
-    "data-docs-preferences": manifest
-      ? JSON.stringify(projectReadingChoices(manifest.dimensionDeclarations))
-      : undefined,
+    "data-docs-preferences":
+      preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
       ? JSON.stringify(document.identity.dimensions)
       : undefined,
