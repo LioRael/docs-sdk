@@ -1,4 +1,3 @@
-import { dynamic, type JSX } from "@solidjs/web"
 import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { pageActions, type PageActionTarget } from "@docs-sdk-dev/web/page-actions"
 import type { SolidDocsTheme, ThemeRegionProps } from "./theme.js"
@@ -19,19 +18,21 @@ export interface PageActionsOptions {
   labels?: Record<string, Partial<Record<"copyPage" | "openInChatGpt" | "openInClaude", string>>>
 }
 
-const element = (tag: string, props: Record<string, unknown>) => dynamic(() => tag)(props as never)
-
-const externalArrow = () =>
-  element("svg", {
-    width: 16,
-    height: 16,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": 2,
-    "aria-hidden": "true",
-    children: element("path", { d: "M7 17 17 7M7 7h10v10" }),
-  })
+function ExternalArrow() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M7 17 17 7M7 7h10v10" />
+    </svg>
+  )
+}
 
 /**
  * Opt-in page actions for copying published Markdown or opening it in ChatGPT or Claude.
@@ -57,34 +58,32 @@ export function pageActionsTheme(options: PageActionsOptions = {}): SolidDocsThe
       const labels = labelsFor(props.locale, options.labels, props.labels)
       const actionClass = inOutline ? "outline-action" : "page-action"
       // Copy needs a script, so its button stays hidden until the Site client enhances it; links work without one.
-      const group = element("div", {
-        class: inOutline ? "outline-page-actions" : "page-actions",
-        "data-docs-page-actions": "",
-        "data-docs-markdown": markdown,
-        children: actions.map((action) => {
-          if (action.kind === "copy") {
-            return element("button", {
-              type: "button",
-              class: actionClass,
-              "data-docs-copy-page": "",
-              hidden: true,
-              children: labels.copyPage,
-            })
-          }
-          const label = element("span", {
-            children: action.id === "chatgpt" ? labels.openInChatGpt : labels.openInClaude,
-          })
-          const arrow = externalArrow()
-          return element("a", {
-            class: actionClass,
-            href: action.href,
-            target: "_blank",
-            rel: "noreferrer",
-            children: inOutline ? [arrow, label] : [label, arrow],
-          })
-        }),
-      })
-      return [props.children, group] as unknown as JSX.Element
+      return (
+        <>
+          {props.children}
+          <div
+            class={inOutline ? "outline-page-actions" : "page-actions"}
+            data-docs-page-actions=""
+            data-docs-markdown={markdown}
+          >
+            {actions.map((action) =>
+              action.kind === "copy" ? (
+                <button type="button" class={actionClass} data-docs-copy-page="" hidden>
+                  {labels.copyPage}
+                </button>
+              ) : (
+                <a class={actionClass} href={action.href} target="_blank" rel="noreferrer">
+                  {inOutline && <ExternalArrow />}
+                  <span>
+                    {action.id === "chatgpt" ? labels.openInChatGpt : labels.openInClaude}
+                  </span>
+                  {!inOutline && <ExternalArrow />}
+                </a>
+              ),
+            )}
+          </div>
+        </>
+      )
     },
   }
 }

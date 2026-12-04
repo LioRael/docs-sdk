@@ -15,10 +15,11 @@ async function createStarter(target: string) {
     ...manifest,
     workspaces: ["packages/*"],
     scripts: {
-      docs: "tsc -b tsconfig.packages.json && node packages/cli/dist/cli.js",
+      "build:packages": "node scripts/build-packages.mjs",
+      docs: "bun --silent run build:packages && node packages/cli/dist/cli.js",
       build: "bun --silent run docs build",
       dev: "bun run docs dev",
-      check: "tsc -b tsconfig.packages.json && tsc --noEmit",
+      check: "bun --silent run build:packages && tsc --noEmit",
     },
   }
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", {
@@ -41,6 +42,8 @@ async function createStarter(target: string) {
     "bun.lock",
     "tsconfig.package.json",
     "tsconfig.packages.json",
+    "scripts/build-packages.mjs",
+    "scripts/workspace-check.mjs",
     "packages",
     "site",
     "content/templates/components.json",

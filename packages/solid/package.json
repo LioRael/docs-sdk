@@ -105,6 +105,7 @@
     },
     "./ask-ai": {
       "types": "./dist/ask-ai.d.ts",
+      "browser": "./dist/ask-ai.browser.js",
       "default": "./dist/ask-ai.js"
     },
     "./ask-ai.css": {
@@ -113,6 +114,7 @@
     },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
+      "browser": "./dist/verified-examples.browser.js",
       "default": "./dist/verified-examples.js"
     },
     "./verified-examples.css": {
@@ -129,6 +131,7 @@
     },
     "./banner": {
       "types": "./dist/banner.d.ts",
+      "browser": "./dist/banner.browser.js",
       "default": "./dist/banner.js"
     },
     "./banner.css": {
@@ -137,6 +140,7 @@
     },
     "./page-actions": {
       "types": "./dist/page-actions.d.ts",
+      "browser": "./dist/page-actions.browser.js",
       "default": "./dist/page-actions.js"
     },
     "./page-actions.css": {

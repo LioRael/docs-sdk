@@ -6,7 +6,7 @@ import { createRequire } from "node:module"
 import { canonicalJson } from "@docs-sdk-dev/core"
 import { capture, digest, snapshotSourceMap } from "../packages/node/src/project.ts"
 import { buildSite } from "../packages/site/src/build.ts"
-import { exampleOutcome } from "../packages/solid/src/verified-examples.ts"
+import { exampleOutcome } from "@docs-sdk-dev/solid/verified-examples"
 import { compileWebPublication, writeWebPublication } from "../packages/node/src/web-publication.ts"
 import {
   openWebPublicationView,

@@ -1,4 +1,3 @@
-import { dynamic, type JSX } from "@solidjs/web"
 import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { staticRegion } from "@docs-sdk-dev/web/theme"
 import { bannerHideScript } from "@docs-sdk-dev/web/banner"
@@ -20,7 +19,6 @@ export interface BannerOptions {
   labels?: Record<string, Partial<Record<"announcement" | "dismissBanner", string>>>
 }
 
-const element = (tag: string, props: Record<string, unknown>) => dynamic(() => tag)(props as never)
 const textFor = (value: BannerText, locale: string) =>
   typeof value === "string"
     ? value
@@ -43,40 +41,41 @@ export function bannerTheme(options: BannerOptions): SolidDocsTheme {
     Header: staticRegion((props) => {
       const labels = labelsFor(props.locale, options.labels, props.labels)
       const link = options.link
-      const banner = element("div", {
-        class: "docs-banner",
-        role: "region",
-        "aria-label": labels.announcement,
-        "data-docs-banner": options.id,
-        "data-tone": options.tone ?? "info",
-        children: [
-          element("p", {
-            children: [
-              textFor(options.message, props.locale),
-              link && [
-                " ",
-                element("a", { href: link.href, children: textFor(link.text, props.locale) }),
-              ],
-            ],
-          }),
-          dismissible &&
-            element("button", {
-              type: "button",
-              class: "docs-banner-dismiss",
-              "data-docs-banner-dismiss": "",
-              "aria-label": labels.dismissBanner,
-              hidden: true,
-              children: "×",
-            }),
-        ],
-      })
-      // Hide a dismissed banner before the page paints, so it never flashes.
-      const hide =
-        dismissible &&
-        element("script", {
-          innerHTML: bannerHideScript(options.id),
-        })
-      return [banner, hide, props.children] as unknown as JSX.Element
+      return (
+        <>
+          <div
+            class="docs-banner"
+            role="region"
+            aria-label={labels.announcement}
+            data-docs-banner={options.id}
+            data-tone={options.tone ?? "info"}
+          >
+            <p>
+              {textFor(options.message, props.locale)}
+              {link && (
+                <>
+                  {" "}
+                  <a href={link.href}>{textFor(link.text, props.locale)}</a>
+                </>
+              )}
+            </p>
+            {dismissible && (
+              <button
+                type="button"
+                class="docs-banner-dismiss"
+                data-docs-banner-dismiss=""
+                aria-label={labels.dismissBanner}
+                hidden
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {/* Hide a dismissed banner before the page paints. */}
+          {dismissible && <script innerHTML={bannerHideScript(options.id)} />}
+          {props.children}
+        </>
+      )
     }),
   }
 }
