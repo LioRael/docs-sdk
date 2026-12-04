@@ -9,7 +9,7 @@ import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
 import { render } from "@solidjs/web"
 import { readClientLabels } from "@docs-sdk-dev/web/labels"
 
-export function mount(signal: AbortSignal, source?: HTMLElement) {
+export function mount(signal: AbortSignal, source?: HTMLElement, onCopied?: () => void) {
   const labels = readClientLabels()
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
@@ -44,6 +44,7 @@ export function mount(signal: AbortSignal, source?: HTMLElement) {
         <CopyButton
           class={fumadocs ? "copy-button" : icon ? "copy copy-icon" : "copy"}
           text={code}
+          onCopied={onCopied}
           copied={labels.copied}
           failed={labels.copyFailed}
           feedbackMs={uiFrame ? 1500 : 2000}

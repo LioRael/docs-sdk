@@ -13,7 +13,7 @@ export interface DocumentationEventData {
   "document.read": { subject: DocumentationEventSubject }
   "section.read": { subject: DocumentationEventSubject & { section: string } }
   "navigation.changed": { subject: DocumentationEventSubject }
-  "product.switched": { subject: DocumentationEventSubject }
+  "product.switched": { subject: DocumentationEventSubject; from: string; product: string }
   "context.changed": { subject: DocumentationEventSubject; dimension: string }
   "search.query": Record<string, never>
   "search.miss": Record<string, never>

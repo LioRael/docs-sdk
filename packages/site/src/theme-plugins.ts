@@ -1,3 +1,4 @@
+import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
 import { DocsError } from "@docs-sdk-dev/core"
 import { composeThemes, type SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 
@@ -5,6 +6,12 @@ import { composeThemes, type SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 export interface SiteThemePlugin {
   theme: SolidDocsTheme
   requires?: readonly string[]
+}
+
+/** Optional browser hooks in a convention-discovered plugin's sibling client entry. */
+export interface SiteThemePluginClient {
+  mountTheme?(root: Document, signal: AbortSignal): void
+  documentationEvents?(root: Document, signal: AbortSignal): DocumentationClientEvents | undefined
 }
 
 /** Declare a theme layer. The filename supplies the stable plugin name. */

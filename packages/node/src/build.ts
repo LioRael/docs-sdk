@@ -20,6 +20,7 @@ import { openBuildCache, openProjectionCache } from "./projection-cache.js"
 import { publicationOptions, publish, type OutputBuilders } from "./web.js"
 import type { WithWeb } from "./web-adapter.js"
 import type { OgCacheObservation } from "./metadata-publication.js"
+import type { PublicationRecord } from "./publications.js"
 
 export interface BuildOptions {
   projections?: ProjectionCache
@@ -92,7 +93,10 @@ export async function buildSnapshot(
   })
   const compile = () =>
     project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
-  const deliver = (documents: Awaited<ReturnType<typeof compile>>) =>
+  const deliver = (
+    documents: Awaited<ReturnType<typeof compile>>,
+    observeDocuments?: (previous: PublicationRecord, current: PublicationRecord) => Promise<void>,
+  ) =>
     publish(
       root,
       snapshot,
@@ -102,6 +106,7 @@ export async function buildSnapshot(
       stateRoot,
       withWeb,
       accessSsr,
+      observeDocuments,
     )
   const finish = async () => {
     await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
@@ -117,6 +122,25 @@ export async function buildSnapshot(
   for (const extension of subscriptions ?? []) lifecycle?.use(extension.events!)
   const delivery = { visibility: "host", signal: sourceHost.signal } as const
   const current = { snapshotRevision: snapshot.revision }
+  const trackChanges =
+    lifecycle && (sink || subscriptions?.some(({ events }) => events?.["document.changed"]))
+      ? async (before: PublicationRecord, after: PublicationRecord) => {
+          try {
+            const { publicationDocumentChanges } = await import("./document-change-events.js")
+            for (const change of await publicationDocumentChanges(stateRoot, before, after))
+              await lifecycle.emit("document.changed", change, {
+                visibility: "public",
+                signal: sourceHost.signal,
+              })
+          } catch (error) {
+            try {
+              onEventError?.("document.changed", error)
+            } catch {
+              // A diagnostic sink does not affect publication.
+            }
+          }
+        }
+      : undefined
   const run = async () => {
     await lifecycle?.emit("build.started", current, delivery)
     try {
@@ -124,7 +148,7 @@ export async function buildSnapshot(
       if (sourceHost.signal?.aborted)
         throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
       await lifecycle?.emit("publication.started", current, delivery)
-      const result = await deliver(documents).catch(async (error) => {
+      const result = await deliver(documents, trackChanges).catch(async (error) => {
         await lifecycle?.emit("publication.failed", current, delivery)
         throw error
       })

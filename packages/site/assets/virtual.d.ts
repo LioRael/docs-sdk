@@ -23,7 +23,7 @@ declare module "virtual:docs-theme-client" {
   export const themeClientOnReading: boolean
   export const themePluginClients: readonly [
     string,
-    () => Promise<{ mountTheme?: (root: Document, signal: AbortSignal) => void }>,
+    () => Promise<import("@docs-sdk-dev/site/theme-plugins").SiteThemePluginClient>,
   ][]
   export const loadThemeClient:
     | undefined

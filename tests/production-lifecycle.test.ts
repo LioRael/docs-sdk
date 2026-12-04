@@ -283,3 +283,40 @@ test("example verification emits only public run and failure receipts", async (t
     "example.run demo\nexample.run demo\nexample.failed demo\n",
   )
 })
+
+test("document changes compare retained verified public editions and skip a corrupted baseline", async (t) => {
+  const root = await fixtureRoot(t)
+  await mkdir(resolve(root, "content/guide"), { recursive: true })
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'export default { publication: { targets: ["semantic"] } }\n',
+  )
+  const page = resolve(root, "content/guide/start.md")
+  const changes: DocumentationEvent<"document.changed">[] = []
+  const errors: string[] = []
+  const build = async () =>
+    buildSnapshot(root, await capture(root), {
+      events(event) {
+        if (event.name === "document.changed") changes.push(event)
+      },
+      onEventError(name) {
+        errors.push(name)
+      },
+    })
+  await writeFile(page, "# Start\n\nRead the starter guide.\n")
+  await build()
+  assert.equal(changes.length, 0)
+  await writeFile(page, "# Start\n\nRead the edited starter guide.\n")
+  const next = await build()
+  assert.equal(changes.length, 1)
+  assert.deepEqual(changes[0]?.data, {
+    change: "modified",
+    subject: { document: "document:guide/start", revision: next.buildRevision, context: {} },
+  })
+  await writeFile(resolve(root, "dist/site/artifacts.json"), "corrupt receipt")
+  await writeFile(page, "# Start\n\nA later editorial update.\n")
+  const later = await build()
+  assert.notEqual(later.buildRevision, next.buildRevision)
+  assert.equal(changes.length, 1)
+  assert.deepEqual(errors, ["document.changed"])
+})
