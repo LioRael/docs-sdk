@@ -1,0 +1,22 @@
+packages/reader/src/directory-navigation.ts
+  s_34765956b6958a::t_33db5f7766a82b 126-127
+  s_34765956b6958a::t_6615d086dc495e 65,114
+  s_34765956b6958a::t_da5b50e1d1de3c 96
+  s_34765956b6958a::t_b65e5582aed14a 94-95,115-117,141-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "778f07735c7dff42b702b69cfcee643090d8d657",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
