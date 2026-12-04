@@ -29,7 +29,11 @@ test("a request prefers Markdown only when it names text/markdown at least as hi
 test("docs start and docs dev answer a page route with its Markdown when the request prefers it", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(join(process.cwd(), ".docs-sdk/markdown-negotiation-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
+  const closeServers: (() => void | Promise<void>)[] = []
+  t.after(async () => {
+    for (const close of closeServers.reverse()) await close()
+    await rm(root, { recursive: true, force: true })
+  })
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(
     join(root, "package.json"),
@@ -48,7 +52,7 @@ export default defineConfig({ site: { title: "Negotiation", url: "https://exampl
   const published = await readFile(join(root, directory, "content/guide/intro/index.md"), "utf8")
 
   const { url, close } = await serveSite(root, { port: 0, host: "127.0.0.1" })
-  t.after(close)
+  closeServers.push(close)
   const page = new URL("manual/guide/intro/", url)
   const markdown = await fetch(page, { headers: { accept: "text/markdown" } })
   assert.equal(markdown.status, 200)
@@ -70,7 +74,7 @@ export default defineConfig({ site: { title: "Negotiation", url: "https://exampl
   assert.equal(head.headers.get("content-type"), "text/markdown; charset=utf-8")
 
   const dev = await serveDev(root, { port: 0, log() {} })
-  t.after(() => dev.close())
+  closeServers.push(() => dev.close())
   const fromDev = await fetch(new URL("manual/guide/intro/", dev.url), {
     headers: { accept: "text/markdown" },
   })
@@ -78,4 +82,5 @@ export default defineConfig({ site: { title: "Negotiation", url: "https://exampl
   assert.match(await fromDev.text(), /^# Introduction/m)
   const devHtml = await fetch(new URL("manual/guide/intro/", dev.url))
   assert.match(devHtml.headers.get("content-type") ?? "", /^text\/html/)
+  assert.match(await devHtml.text(), /Introduction/)
 })

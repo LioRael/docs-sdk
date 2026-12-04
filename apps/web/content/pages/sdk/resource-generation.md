@@ -33,20 +33,21 @@ Use `createAssetResolver` from `@docs-sdk-dev/node/assets` in a producer. Discov
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
+import type { SourceContext } from "@docs-sdk-dev/core/authoring"
 
-const resolver = createAssetResolver({ read: context.read })
-const cover = await resolver.resolve(
-  {
-    id: "operations-cover",
-    kind: "file",
-    path: "assets/operations.png",
-    mediaType: "image/png",
-  },
-  { signal: context.signal },
-)
+export async function resolveCover(context: SourceContext) {
 
-// Return cover.asset in a Source record's assets array.
-// Reference cover.href from that record's content.
+  const resolver = createAssetResolver({ read: context.read })
+  return resolver.resolve(
+    {
+      id: "operations-cover",
+      kind: "file",
+      path: "assets/operations.png",
+      mediaType: "image/png",
+    },
+    { signal: context.signal },
+  )
+}
 ```
 
 Each asset uses a content-addressed path. Its metadata records source, input and output digests, byte size, media type and any transform version. Return the asset in the existing Source or provider output so publication records its dependency and applies your access policy. Set `access` on an asset to restrict delivery, and use the server only path for protected bytes. Keep authored private files outside `public/`.

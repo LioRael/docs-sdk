@@ -71,6 +71,7 @@ try {
   const packed = Object.values<{
     name: string
     filename: string
+    version: string
     files: { path: string; size: number }[]
   }>(
     JSON.parse(
@@ -141,24 +142,40 @@ try {
     creator!.files.some((file) => file.path === "template/gitignore") &&
       creator!.files.some((file) => file.path === "dist/cli.js"),
   )
-  const install = (root: string, names: string[]) =>
-    run(
+  const localDependencies = new Map(
+    await Promise.all(
+      packages.map(async (name) => {
+        const pkg = JSON.parse(
+          await readFile(join(checkout, "packages", name, "package.json"), "utf8"),
+        )
+        const dependencies = Object.keys(pkg.dependencies ?? {}).flatMap((dependency) =>
+          dependency.startsWith("@docs-sdk-dev/") ? [dependency.split("/")[1]!] : [],
+        )
+        return [name, dependencies] as const
+      }),
+    ),
+  )
+  function install(root: string, names: string[]) {
+    const closure = new Set(names)
+    for (const name of closure)
+      for (const dependency of localDependencies.get(name) ?? []) closure.add(dependency)
+    return run(
       "npm",
       [
         "install",
         "--no-audit",
         "--no-fund",
-        ...new Set(
-          [...names, ...(names.includes("cli") ? ["node"] : [])].map((name) => tarballs.get(name)!),
-        ),
+        ...[...closure].map((name) => tarballs.get(name)!),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
       ],
       root,
     )
+  }
 
   await testInstalledExtension({
     scratch,
     compiler: join(checkout, "node_modules/typescript/bin/tsc"),
+    sdkVersion: packed.find(({ name }) => name === "@docs-sdk-dev/core")!.version,
     installSdk: install,
     run,
   })

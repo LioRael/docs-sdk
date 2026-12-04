@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { spawn, spawnSync } from "node:child_process"
 import {
   copyFile,
+  cp,
   mkdir,
   mkdtemp,
   readdir,
@@ -186,6 +187,9 @@ async function prepare(arm) {
       await copyFile(join(install, file), join(root, file))
     // Astro's compiler identifies style modules relative to the host project root.
     run("bun", ["install", "--frozen-lockfile"], root)
+    const fontCache = process.env.BENCH_BLUME_FONT_CACHE
+    if (arm === "blume" && fontCache)
+      await cp(resolve(fontCache), join(root, ".blume/.cache/astro/fonts"), { recursive: true })
   }
   if (arm === "starlight") {
     await writeFile(

@@ -33,20 +33,21 @@ description: "捕获示例源码、调度变体资源，并检查示例实际携
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
+import type { SourceContext } from "@docs-sdk-dev/core/authoring"
 
-const resolver = createAssetResolver({ read: context.read })
-const cover = await resolver.resolve(
-  {
-    id: "operations-cover",
-    kind: "file",
-    path: "assets/operations.png",
-    mediaType: "image/png",
-  },
-  { signal: context.signal },
-)
+export async function resolveCover(context: SourceContext) {
 
-// 在 Source 记录的 assets 数组中返回 cover.asset。
-// 在该记录的内容中引用 cover.href。
+  const resolver = createAssetResolver({ read: context.read })
+  return resolver.resolve(
+    {
+      id: "operations-cover",
+      kind: "file",
+      path: "assets/operations.png",
+      mediaType: "image/png",
+    },
+    { signal: context.signal },
+  )
+}
 ```
 
 资源路径包含内容哈希。元数据记录来源、输入与输出摘要、字节大小、媒体类型及转换版本。将资源放入已有的 Source 或 Provider 输出，发布流程便能记录依赖并应用访问策略。用资源的 `access` 声明访问限制，经服务端交付受保护的字节。私有源文件应存放在 `public/` 之外。

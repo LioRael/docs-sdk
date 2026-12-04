@@ -9,6 +9,7 @@ import { join } from "node:path"
 interface InstalledExtensionTest {
   scratch: string
   compiler: string
+  sdkVersion: string
   installSdk(root: string, names: string[]): unknown
   run(command: string, args: string[], cwd: string): string
 }
@@ -77,6 +78,7 @@ async function testRegistry(scratch: string) {
 export async function testInstalledExtension({
   scratch,
   compiler,
+  sdkVersion,
   installSdk,
   run,
 }: InstalledExtensionTest) {
@@ -92,7 +94,7 @@ export async function testInstalledExtension({
     type: "module",
     files: ["dist"],
     exports: { ".": "./dist/index.js", "./client": "./dist/client.js" },
-    peerDependencies: { "@docs-sdk-dev/core": "^0.3.0" },
+    peerDependencies: { "@docs-sdk-dev/core": sdkVersion },
     devDependencies: { "@types/node": "22.20.5" },
   }
   await writeFile(authorManifest, JSON.stringify(metadata))
@@ -122,7 +124,7 @@ export async function testInstalledExtension({
     })
     export function releaseNotes(instance: string) {
       return defineExtension({
-        id: "fixtures/release-notes", version: "1.2.0", sdk: "^0.3.0", instance,
+        id: "fixtures/release-notes", version: "1.2.0", sdk: ${JSON.stringify(sdkVersion)}, instance,
         components: [releaseBadge], templates: [baseTemplate],
         skill: {
           package: "docs-sdk-test-release-notes",
