@@ -42,3 +42,26 @@ preview.dispose()
 ## 解析请求的版本
 
 需要独立发布的文件时，按[多语言和多版本流程](../site/editions.md)操作。读取时检查解析结果，并应用发布物的回退策略。切换阅读偏好后若文档仍然提供原章节，应保留深层链接及片段。
+
+## 从导航派生阅读偏好
+
+可用现有 Navigation View 中的稳定节点 ID 作为阅读偏好值。对于[自动发现的产品视图](../site/navigation.md)，可从角色为 `product` 的分组派生产品偏好。
+
+```ts
+import { fromNavigation } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    product: {
+      kind: "preference",
+      values: fromNavigation("products", { role: "product" }),
+      default: "products/cloud",
+      persistence: "local",
+      url: false,
+    },
+  },
+})
+```
+
+为匹配的分组及其祖先设置稳定 ID。可选值及顺序由导航视图决定。依赖维度或其他上下文条件的分组不能提供可选值。构建阶段会解析并校验值，然后把结果写入发布物。失效的本地偏好值会回退到当前默认值。启用访问控制时，每次请求只提供当前读者可见的节点对应的选项。

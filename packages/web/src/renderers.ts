@@ -1,3 +1,4 @@
+import type { Labels } from "./labels-runtime.js"
 import type { Artifact, Document, RenderElement, RenderKind, Section } from "@docs-sdk-dev/core"
 
 export const anchorContractAttribute = "data-docs-anchor-contract"
@@ -42,6 +43,7 @@ export interface ContentRenderContext {
   readonly section: Pick<Section, "id" | "title">
   readonly source: Artifact["provenance"][number] | undefined
   readonly locale: string
+  readonly labels?: Labels
   readonly surface: "page" | "embedded" | "print"
   readonly profile?: string
   /** Published or composed view identity supplied by the embedding host. */

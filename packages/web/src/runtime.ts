@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
 import {
   doc,
@@ -27,10 +28,12 @@ export function createDocumentPresenter(
 }
 
 export function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions) {
+  const localeKey = localeDimension(manifest.dimensionPolicy)
   const presenters = new Map<string, ReturnType<typeof createDocumentPresenter>>()
   return (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
-    const locale = document.identity.dimensions.locale
-    const key = locale ?? ""
+    const locale =
+      document.identity.dimensions[localeKey] ?? manifest.dimensionPolicy?.defaultLocale ?? "en"
+    const key = locale
     let present = presenters.get(key)
     if (!present) {
       present = createDocumentPresenter(
@@ -51,7 +54,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
       )
       presenters.set(key, present)
     }
-    return present(document)
+    return { ...present(document), locale }
   }
 }
 

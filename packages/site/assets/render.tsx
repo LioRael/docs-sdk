@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
@@ -58,14 +59,24 @@ import {
   clientLabelKeys,
   editionTextFor as editionText,
   fill,
-  labelsFor,
+  createThemeLabelReader,
 } from "@docs-sdk-dev/web/labels"
+import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/theme-labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
 import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 export const nativeThemeTokens = theme.tokens
+
+const builtInThemeLabels = createThemeLabelReader()
+const siteThemeLabels = new WeakMap<ThemeLabelOverrides, ReturnType<typeof createThemeLabelReader>>()
+function readThemeLabels(locale: string, labels?: ThemeLabelOverrides) {
+  if (!labels) return builtInThemeLabels(locale)
+  let read = siteThemeLabels.get(labels)
+  if (!read) siteThemeLabels.set(labels, (read = createThemeLabelReader(labels)))
+  return read(locale)
+}
 
 // One grouping per document list, reused for every page of the build.
 // One navigation per page locale, since section titles may differ by language.
@@ -206,14 +217,16 @@ function defaultHtmlPage(
   const auth = site.auth
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const lang = document.identity.dimensions.locale ?? "en"
-  const labels = labelsFor(lang, site.labels)
+  const localeKey = localeDimension(site.editions)
+  const pageLocale = document.identity.dimensions[localeKey]
+  const lang = pageLocale ?? site.editions?.defaultLocale ?? "en"
+  const labels = readThemeLabels(lang, site.labels)
   const clientLabels = JSON.stringify(
     Object.fromEntries(clientLabelKeys.map((key) => [key, labels[key]])),
   )
   let byLocale = navigations.get(documents)
   if (!byLocale) navigations.set(documents, (byLocale = new Map()))
-  const locale = document.identity.dimensions.locale ?? ""
+  const locale = pageLocale ?? ""
   let navigator = byLocale.get(locale)
   if (!navigator)
     byLocale.set(
@@ -223,7 +236,7 @@ function defaultHtmlPage(
         {
           labels: localizedTitles(
             site.titles,
-            document.identity.dimensions.locale,
+            pageLocale,
             site.editions?.defaultLocale,
           ),
           views: site.navigationViews,
@@ -271,16 +284,16 @@ function defaultHtmlPage(
     ),
   }
   const state = runtime?.inspect(identity, contextOptions)
-  const localeAxis = site.editions?.axes?.locale
+  const localeAxis = site.editions?.axes?.[localeKey]
   const headerLanguages =
     localeAxis?.kind !== "preference" && localeAxis?.presentation?.regions.includes("header")
       ? (localeAxis.values ?? site.editions?.locales ?? [])
       : []
   const languageControl = (mobile = false) => {
     const entry = documents[0]
-    const current = identity.dimensions.locale ?? localeAxis?.default ?? lang
+    const current = pageLocale ?? localeAxis?.default ?? lang
     const routeIn = (page: Document, value: string) => {
-      const choice = editionModel!.switch(page, "locale", value)
+      const choice = editionModel!.switch(page, localeKey, value)
       return choice.via === "fallback" ? undefined : choice.route
     }
     const choices = headerLanguages.flatMap((value) => {
@@ -289,7 +302,7 @@ function defaultHtmlPage(
           ? document.route
           : (routeIn(document, value) ??
             (entry && routeIn(entry, value)) ??
-            documents.find((page) => page.identity.dimensions.locale === value)?.route)
+            documents.find((page) => page.identity.dimensions[localeKey] === value)?.route)
       return route ? [{ value, route, label: editionLabels.value("locale", value) }] : []
     })
     return (
@@ -300,7 +313,7 @@ function defaultHtmlPage(
           data-docs-language-menu
         >
           {mobile && <p class="docs-mobile-menu-label">{labels.editionLocale}</p>}
-          <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice="locale">
+          <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice={localeKey}>
             <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
               {editionLabels.value("locale", current)}
             </summary>
@@ -325,7 +338,7 @@ function defaultHtmlPage(
   }
   const dimensionControls = (placement: string) =>
     state?.definitions.map((axis) => {
-      if (axis.name === "locale" && placement === "header" && headerLanguages.length) return null
+      if (axis.name === localeKey && placement === "header" && headerLanguages.length) return null
       const regions =
         axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
       if (!regions.includes(placement)) return null
@@ -696,7 +709,7 @@ function defaultHtmlPage(
   const ArticleHeader = theme.ArticleHeader ?? fallback,
     Pagination = theme.Pagination ?? fallback
   const appearance = assets.theme?.appearance ?? "system"
-  const region = { dimensionControls, document, navigation, siteTitle: site.title, locale: lang }
+  const region = { dimensionControls, document, navigation, siteTitle: site.title, locale: lang, labels }
   const builtIn = fumadocs || uiSdk
   const sidebarIcon = () => (
     <svg
@@ -801,6 +814,7 @@ function defaultHtmlPage(
       <div
         class={fumadocs ? "search topbar-controls" : "search"}
         data-docs-search
+        data-docs-locale-dimension={localeKey === "locale" ? undefined : localeKey}
         data-docs-context={JSON.stringify(document.identity.dimensions)}
         data-docs-search-scope={fumadocs ? document.identity.scope : undefined}
         data-docs-search-product={products?.product.id}
@@ -1108,13 +1122,13 @@ function defaultHtmlPage(
   )
   const editionList =
     headerLanguages.length &&
-    editionState.dimensions.every(({ dimension }) => dimension === "locale")
+    editionState.dimensions.every(({ dimension }) => dimension === localeKey)
       ? undefined
       : editions.list
   const inlineEditionDimensions = state
     ? []
     : editions.dimensions.filter(
-        ({ attrs }) => !(headerLanguages.length && attrs["data-dimension"] === "locale"),
+        ({ attrs }) => !(headerLanguages.length && attrs["data-dimension"] === localeKey),
       )
   const editionNavigation = () =>
     (headerLanguages.length ? inlineEditionDimensions.length : editions.dimensions.length) ||
@@ -1367,6 +1381,7 @@ function defaultHtmlPage(
               section,
               source: artifact.provenance[0],
               locale: lang,
+              labels,
               surface: "page",
               profile,
             },
@@ -1394,7 +1409,7 @@ function defaultHtmlPage(
             const verifications = site.exampleVerifications?.[example.id]
             if (!verifications) return []
             const markup = renderToString(
-              () => theme.ExampleStatus!({ example: example.id, verifications, locale: lang }),
+              () => theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
               { noScripts: true },
             )
             return markup ? [[example.id, markup] as const] : []
@@ -1469,6 +1484,7 @@ function defaultHtmlPage(
                   example: artifact.example.id,
                   verifications: site.exampleVerifications[artifact.example.id]!,
                   locale: lang,
+                  labels,
                 })}
             </>
           ))}
@@ -1897,6 +1913,7 @@ function defaultHtmlPage(
                         }}
                         siteTitle={site.title}
                         locale={lang}
+                        labels={labels}
                         navigation={navigation}
                         regions={{
                           header,

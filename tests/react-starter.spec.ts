@@ -95,8 +95,23 @@ The second panel can be linked to directly.
       `import { defineConfig } from "@docs-sdk-dev/cli/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
 export default defineConfig({ site: { title: "Docs" },
+  dimensions: { locale: { values: ["en", "fr"], default: "en" } },
+  urls: { editions: "values", omitDefaults: true },
   collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" }, read)] })
 `,
+    )
+    await mkdir(join(directory, "content/guide/@locale=fr"), { recursive: true })
+    await writeFile(
+      join(directory, "content/guide/@locale=fr/introduction.md"),
+      "# Guide français\n\n## Installation locale\n\nInstallation locale du projet.\n",
+    )
+    await mkdir(join(directory, "site/labels"), { recursive: true })
+    await writeFile(
+      join(directory, "site/labels/fr.json"),
+      JSON.stringify({
+        searchDocumentation: "Chercher dans le guide",
+        documentationNavigation: "Manuel",
+      }),
     )
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "production", PORT: "0" }
     await run(process.execPath, [resolve("packages/cli/dist/cli.js"), "prepare-web"], {
@@ -129,6 +144,26 @@ export default defineConfig({ site: { title: "Docs" },
         headers: { "accept-encoding": "gzip;q=0" },
       })
       expect(uncompressed.headers()["content-encoding"]).toBeUndefined()
+      const clientBundle = await uncompressed.text()
+      for (const serverMessage of ["Fermer la recherche", "关闭搜索", "Chercher dans le guide"])
+        expect(clientBundle).not.toContain(serverMessage)
+      expect(clientBundle.toLowerCase()).not.toContain("\\u5173\\u95ed\\u641c\\u7d22")
+      await test.step("publish and hydrate only the active theme language", async () => {
+        const localized = await page.request.get(origin! + "/fr/guide/introduction/")
+        expect(localized.ok()).toBe(true)
+        const html = await localized.text()
+        expect(html).toContain('lang="fr"')
+        expect(html).toContain('aria-label="Manuel"')
+        expect(html).not.toContain("关闭搜索")
+        await page.goto(origin! + "/fr/guide/introduction/")
+        await page.getByRole("button", { name: "Chercher dans le guide" }).press("Enter")
+        const dialog = page.getByRole("dialog", { name: "Chercher dans le guide" })
+        await expect(dialog.getByRole("button", { name: "Fermer la recherche" })).toBeVisible()
+        await dialog.getByRole("combobox").fill("installation locale")
+        await expect(
+          dialog.getByRole("option", { name: /Guide français.*Installation locale/ }),
+        ).toBeVisible()
+      })
 
       const staticContext = await browser.newContext({ javaScriptEnabled: false })
       try {

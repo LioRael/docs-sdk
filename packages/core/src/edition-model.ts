@@ -1,3 +1,4 @@
+import { createLocaleResolver, localeGroupKey } from "./locale-editions.js"
 import type { Context, Resolution } from "./semantic.js"
 import type { EditionPolicy } from "./editions.js"
 import type { NavigableDocument } from "./navigation.js"
@@ -30,6 +31,7 @@ export interface EditionChoice {
 /** The choices for one dimension of the current document. */
 export interface EditionSwitcher {
   dimension: string
+  role?: "locale"
   label?: string
   choices: EditionChoice[]
 }
@@ -66,6 +68,7 @@ const natural = (left: string, right: string) => left.localeCompare(right, "en",
 export { resolveDocumentContext } from "@docs-sdk-dev/reader"
 import {
   createDimensionRuntime,
+  localeDimension,
   type DimensionDeclaration,
   type PersistenceRuntime,
   resolveDocumentContext,
@@ -76,7 +79,7 @@ export function createEditions<Document extends NavigableDocument>(
   options: EditionsOptions = {},
 ) {
   const policy = options.editions ?? {}
-  const dimensionOrder = options.dimensions ?? ["version", "locale"]
+  const dimensionOrder = options.dimensions ?? ["version", localeDimension(policy)]
   const rank = (key: string) => {
     const index = dimensionOrder.indexOf(key)
     return index === -1 ? dimensionOrder.length : index
@@ -90,6 +93,27 @@ export function createEditions<Document extends NavigableDocument>(
     },
     { persistence: options.persistence },
   )
+  const localeKey = runtime.registry.localeKey
+  const localeFor = createLocaleResolver(
+    documents,
+    localeKey,
+    policy.axes?.[localeKey]?.default ?? policy.defaultLocale,
+  )
+  function choiceLocale(page: NavigableDocument, selected: NavigableDocument) {
+    return (
+      selected.identity.dimensions[localeKey] ??
+      (localeGroupKey(page, localeKey) === localeGroupKey(selected, localeKey)
+        ? localeFor(selected)
+        : undefined)
+    )
+  }
+  function displayDimensions(page: NavigableDocument) {
+    const { dimensions } = page.identity
+    const locale = localeFor(page)
+    return locale && dimensions[localeKey] === undefined
+      ? { ...dimensions, [localeKey]: locale }
+      : dimensions
+  }
   const versionsOf = new Map<string, Set<string>>()
   for (const document of documents) {
     if (document.identity.dimensions.version !== undefined) {
@@ -139,7 +163,7 @@ export function createEditions<Document extends NavigableDocument>(
         if (state.status !== "fallback") return { status: "exact", document: state.document }
         attempts.push({
           policy:
-            state.reasons.every((r) => r.key === "locale") && policy.fallbackToDefaultLocale
+            state.reasons.every((r) => r.key === localeKey) && policy.fallbackToDefaultLocale
               ? "default-locale"
               : "dimension-fallback",
           context: state.resolved,
@@ -184,7 +208,8 @@ export function createEditions<Document extends NavigableDocument>(
 
   function choice(page: NavigableDocument, dimension: string, value: string): EditionChoice {
     const mine = page.identity.dimensions
-    const result = { value, current: mine[dimension] === value }
+    const current = dimension === localeKey ? localeFor(page) : mine[dimension]
+    const result = { value, current: current === value }
     const axis = configured(page, dimension)
     if (
       !axis &&
@@ -197,15 +222,24 @@ export function createEditions<Document extends NavigableDocument>(
       const selection = runtime.inspect(page.identity, {
         requested: { ...mine, [dimension]: value },
       })
-      const route = selection.document?.route
-      if (
-        !route ||
-        !Object.hasOwn(selection.resolved, dimension) ||
-        selection.reasons.some((reason) => reason.key !== dimension)
-      )
+      const { document } = selection
+      if (!document?.route || selection.reasons.some((reason) => reason.key !== dimension))
         return result
-      return selection.status === "fallback"
-        ? { ...result, route, via: "fallback", fallback: selection.resolved[dimension] }
+      const { route } = document
+      const resolved =
+        dimension === localeKey ? choiceLocale(page, document) : selection.resolved[dimension]
+      const fallback =
+        axis.fallback ?? (policy.fallbackToDefaultLocale ? policy.defaultLocale : undefined)
+      const viaFallback =
+        selection.status === "fallback" ||
+        (dimension === localeKey &&
+          fallback !== undefined &&
+          resolved === fallback &&
+          resolved !== value)
+      if (resolved === undefined || (dimension === localeKey && resolved !== value && !viaFallback))
+        return result
+      return viaFallback
+        ? { ...result, route, via: "fallback", fallback: resolved }
         : { ...result, route }
     }
     const { resolution } = explain(
@@ -214,10 +248,18 @@ export function createEditions<Document extends NavigableDocument>(
       dimension === "version",
     )
     if (!("document" in resolution)) return result
+    const resolved = dimension === localeKey ? choiceLocale(page, resolution.document) : undefined
+    const localeFallback =
+      dimension === localeKey &&
+      policy.fallbackToDefaultLocale &&
+      resolved !== undefined &&
+      resolved !== value &&
+      resolved === policy.defaultLocale
+    if (dimension === localeKey && resolved !== value && !localeFallback) return result
     return {
       ...result,
       route: resolution.document.route,
-      ...(resolution.status === "fallback"
+      ...(resolution.status === "fallback" || localeFallback
         ? { via: "fallback" as const, fallback: policy.defaultLocale }
         : resolution.status === "entry"
           ? { via: "entry" as const }
@@ -232,12 +274,12 @@ export function createEditions<Document extends NavigableDocument>(
     /** What switchers and edition lists show for a page. */
     state(page: Document): EditionsState<Document> {
       const editions = editionsOf(page).length ? editionsOf(page) : [page]
-      const mine = page.identity.dimensions
+      const mine = displayDimensions(page)
       const scopeVersions = [...(versionsOf.get(page.identity.scope) ?? [])]
       // Offered locales, or other versions of the section, make a switcher even for a page with one edition.
       const versioned = mine.version !== undefined && scopeVersions.length > 1
       const offered =
-        (!!policy.locales && mine.locale !== undefined) ||
+        (!!policy.locales && mine[localeKey] !== undefined) ||
         Object.keys(mine).some((key) => configured(page, key)?.values?.length)
       const names =
         editions.length < 2 && !offered && !versioned
@@ -255,8 +297,8 @@ export function createEditions<Document extends NavigableDocument>(
           axis?.values ??
           [
             ...new Set([
-              ...editions.flatMap((document) => document.identity.dimensions[dimension] ?? []),
-              ...(dimension === "locale" && policy.locales ? policy.locales : []),
+              ...editions.flatMap((document) => displayDimensions(document)[dimension] ?? []),
+              ...(dimension === localeKey && policy.locales ? policy.locales : []),
               ...(dimension === "version" ? scopeVersions : []),
             ]),
           ].sort(natural)
@@ -265,6 +307,8 @@ export function createEditions<Document extends NavigableDocument>(
           : [
               {
                 dimension,
+                ...(dimension === localeKey &&
+                  localeKey !== "locale" && { role: "locale" as const }),
                 ...(axis?.label && { label: axis.label }),
                 choices: values.map((value) => choice(page, dimension, value)),
               },
@@ -278,7 +322,7 @@ export function createEditions<Document extends NavigableDocument>(
             ? []
             : editions.map((document) => ({
                 document,
-                dimensions: document.identity.dimensions,
+                dimensions: displayDimensions(document),
                 current: document.key === page.key,
               })),
       }
@@ -379,12 +423,14 @@ export function editionParts(
   state: Pick<EditionsState, "dimensions"> &
     Partial<Pick<EditionsState, "current">> & {
       editions: readonly (Omit<EditionsState["editions"][number], "document"> & {
-        document: { route: string }
+        document: { route: string; title?: string }
       })[]
     },
   text: EditionText = englishEditionText,
   order: readonly string[] = ["version", "locale"],
 ) {
+  const localeKey = state.dimensions.find(({ role }) => role === "locale")?.dimension ?? "locale"
+  const semantic = (key: string) => (key === localeKey ? "locale" : key)
   const rank = (key: string) => {
     const index = order.indexOf(key)
     return index === -1 ? order.length : index
@@ -396,14 +442,14 @@ export function editionParts(
   return {
     root: { "data-slot": "editions" } as Record<string, string>,
     dimensions: state.dimensions.map((switcher) => ({
-      label: switcher.label ?? text.dimension(switcher.dimension),
+      label: switcher.label ?? text.dimension(semantic(switcher.dimension)),
       attrs: {
         "data-slot": "edition-dimension",
         "data-dimension": switcher.dimension,
-        "aria-label": switcher.label ?? text.dimension(switcher.dimension),
+        "aria-label": switcher.label ?? text.dimension(semantic(switcher.dimension)),
       } as Record<string, string>,
       choices: switcher.choices.map((choice): EditionPart => {
-        const label = editionChoiceText(switcher.dimension, choice, text)
+        const label = editionChoiceText(semantic(switcher.dimension), choice, text)
         if (!choice.route)
           return {
             element: "span",
@@ -419,7 +465,7 @@ export function editionParts(
             "aria-current": choice.current ? "page" : undefined,
             // A fallback opens the original, so it names the original's language.
             hreflang:
-              switcher.dimension === "locale" ? (choice.fallback ?? choice.value) : undefined,
+              switcher.dimension === localeKey ? (choice.fallback ?? choice.value) : undefined,
             "data-via": choice.via,
           },
         }
@@ -432,13 +478,19 @@ export function editionParts(
             attrs: { "data-slot": "edition-list" } as Record<string, string>,
             items: state.editions.map((edition): EditionPart => ({
               element: "a",
-              text: ordered(edition.dimensions)
-                .map(([key, value]) => `${text.dimension(key)}: ${text.value(key, value)}`)
-                .join(" · "),
+              text:
+                ordered(edition.dimensions)
+                  .map(
+                    ([key, value]) =>
+                      `${text.dimension(semantic(key))}: ${text.value(semantic(key), value)}`,
+                  )
+                  .join(" · ") ||
+                edition.document.title ||
+                edition.document.route,
               attrs: {
                 href: edition.document.route,
                 "aria-current": edition.current ? "page" : undefined,
-                hreflang: edition.dimensions.locale,
+                hreflang: edition.dimensions[localeKey],
               },
             })),
           }

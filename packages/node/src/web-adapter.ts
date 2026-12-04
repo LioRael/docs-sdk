@@ -110,7 +110,7 @@ export interface WebBuild {
   projectionInputs: Record<string, string | null>
   search(
     records: readonly (SearchRecord & { tags?: readonly string[]; products?: readonly string[] })[],
-    options?: { labels?: Readonly<Record<string, string>> },
+    options?: { labels?: Readonly<Record<string, string>>; localeDimension?: string },
   ): Promise<Map<string, Uint8Array>>
 }
 

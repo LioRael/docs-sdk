@@ -598,6 +598,26 @@ try {
       'import { notes } from "@docs-dx/notes"\nexport default notes({ title: "Release notes" })\n',
     )
     const guide = join(project, "content/guide")
+    await mkdir(join(guide, "@language=fr"), { recursive: true })
+    await writeFile(
+      join(guide, "@language=fr/localized.md"),
+      "---\noutline: full\n---\n\n# Guide français\n\n## Choisir une section\n\nTexte de vérification.\n\n## Consulter les notes\n\nNotes publiques.\n\n## Reprendre la lecture\n\nSuite du guide.",
+    )
+    await writeFile(
+      join(guide, "localized.md"),
+      "# Localized guide\n\n## Choose a section\n\nFixture text.",
+    )
+    await mkdir(join(project, "content/navigation"), { recursive: true })
+    await writeFile(
+      join(project, "content/navigation/handbook.navigation.ts"),
+      `import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([nav.directory("guide", { id: "guide", role: "handbook" })])`,
+    )
+    await mkdir(join(project, "site/labels"), { recursive: true })
+    await writeFile(
+      join(project, "site/labels/fr.json"),
+      JSON.stringify({ documentationNavigation: "Navigation du guide installé" }),
+    )
     if (framework === "solid") {
       await writeFile(
         join(guide, "package-counter.mdx"),
@@ -660,18 +680,24 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
     })
     await writeFile(
       config,
-      configSource.replace(
-        "defineConfig({",
-        `defineConfig({
+      'import { fromNavigation } from "@docs-sdk-dev/core"\n' +
+        configSource.replace(
+          "defineConfig({",
+          `defineConfig({
+        urls: { editions: "values", omitDefaults: true },
+        dimensions: {
+          language: { role: "locale", values: ["en", "fr"], default: "en" },
+          handbook: { kind: "preference", values: fromNavigation("handbook", { role: "handbook" }),
+            default: "handbook/guide", url: false, persistence: "local" },
+        },
         providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
           entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
             bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
         }) }],
       `,
-      ),
+        ),
     )
     if (framework === "solid") {
-      await mkdir(join(project, "site"))
       await writeFile(
         join(project, "site/theme.tsx"),
         `
@@ -700,7 +726,7 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
       const pageSource = await readFile(pageFile, "utf8")
       const themed =
         framework === "react"
-          ? pageSource.replace(/(createElement\(DocsPage, \{\s*page,)/, "$1 theme,")
+          ? pageSource.replace(/(createElement\(PreparedDocsPage, \{\s*page,)/, "$1 theme,")
           : pageSource.replace("page={page}", "page={page} theme={theme}")
       assert.notEqual(
         themed,
@@ -942,7 +968,13 @@ The second panel remains addressable.
       import { readFile } from "node:fs/promises"
       import { createReader, doc } from "@docs-sdk-dev/reader"
       const output = JSON.parse(await readFile(${JSON.stringify(manifestPath)}, "utf8"))
-      const reader = createReader(output.manifest ?? output, () => { throw Error("Outline reads only the manifest.") })
+      const manifest = output.manifest ?? output
+      assert.deepEqual(manifest.preferences.handbook.values, ["handbook/guide"])
+      const french = manifest.documents.find(({ identity }) => identity.id === "localized" && identity.dimensions.language === "fr")
+      assert.equal(french.route, "/fr/guide/localized/")
+      assert.ok(manifest.navigationViews.some(view => view.name === "handbook" && view.context.language === "fr" && view.nodes[0].children.some(node => node.document === french.key)))
+      assert.ok(manifest.navigationViews.some(view => view.name === "field/navigation"))
+      const reader = createReader(manifest, () => { throw Error("Outline reads only the manifest.") })
       assert.deepEqual(reader.outline(doc("guide/capability"), "field/evidence").map(({ anchor, parent }) => [anchor, parent]), [
         ["measurement", undefined], ["verification", "measurement"]
       ])
@@ -951,7 +983,7 @@ The second panel remains addressable.
       project,
     )
 
-    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 6 : 7}`))
+    assert.match(build, new RegExp(`"documents": ${framework === "solid" ? 8 : 9}`))
     const verifyDocument = (html: string) => {
       assert.match(html, /<h1[^>]*>Shared capability fixture<\/h1>/)
       assert.match(html, /id="install-the-reader"/)
@@ -970,8 +1002,21 @@ The second panel remains addressable.
         /<a[^>]+href="#installed-field-notes"[^>]*>Field: Installed field notes<\/a>/,
       )
     }
+    const localizedPath = "/fr/guide/localized/"
+    function verifyLocalized(html: string) {
+      assert.match(html, /lang="fr"/)
+      assert.match(html, /Guide français/)
+      assert.match(html, /aria-label="Navigation du guide installé"/)
+      assert.ok(
+        html.includes("Sommaire fourni par le paquet"),
+        "Expected the installed Extension label in the outline",
+      )
+    }
     let reactScriptBytes = 0
     if (framework === "solid") {
+      verifyLocalized(
+        await readFile(join(project, "dist/site", localizedPath, "index.html"), "utf8"),
+      )
       const native = await readFile(join(project, "dist/site/guide/author/index.html"), "utf8")
       assert.match(native, /data-packed-native="author"/)
       assert.match(native, /id="portable-body"/)
@@ -992,6 +1037,7 @@ The second panel remains addressable.
         `,
           ],
           async (origin) => {
+            verifyLocalized(await (await fetch(origin + localizedPath)).text())
             const { expect } = await import("@playwright/test")
             const context = await browser.newContext()
             try {
@@ -1057,6 +1103,7 @@ The second panel remains addressable.
         ["node_modules/next/dist/bin/next", "start", "--port", "0"],
         async (origin) => {
           await exerciseBrowser(origin, "/guide/capability/", mounted)
+          verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
           const ssr = await fetch(origin + mounted + "/guide/ssr/", {
@@ -1093,6 +1140,7 @@ The second panel remains addressable.
       )
     } else {
       await withHost(project, ["server.mjs"], async (origin) => {
+        verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
         await verifyGeneratedImage(origin, project)
         const generated = await fetch(origin + mounted + "/guide/release-notes/")
         assert.equal(generated.status, 200)

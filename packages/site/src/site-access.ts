@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { readFile, realpath, stat } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
@@ -329,10 +330,11 @@ export async function openSiteRequestAccess(
         ),
         200,
       )
+    const localeKey = localeDimension(manifest.dimensionPolicy)
     const context = Object.fromEntries(
       [...query].flatMap(([name, value]) =>
         name === "locale"
-          ? [[name, value]]
+          ? [[localeKey, value]]
           : /^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(name)
             ? [[name.slice(4), value]]
             : [],
@@ -342,7 +344,7 @@ export async function openSiteRequestAccess(
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
       const results = term
-        ? createSearch(publication.search).query(term, { context, limit: 30 }).results
+        ? createSearch(publication.search).query(term, { context, locale: context[localeKey], limit: 30 }).results
         : []
       if (operation === "search")
         return json({

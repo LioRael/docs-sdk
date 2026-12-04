@@ -35,11 +35,12 @@ export declare function Content({ content, document, context, projections, facts
 ### DocumentContent
 
 ```typescript
-export declare function DocumentContent({ document, renderers, locale, profile, surface, resourceBase, nativeBody, section, restricted, previews, }: {
+export declare function DocumentContent({ document, renderers, locale, labels, profile, surface, resourceBase, nativeBody, section, restricted, previews, }: {
     document: Document;
     section?: string;
     renderers?: Renderers;
     locale?: string;
+    labels?: Labels;
     profile?: string;
     surface?: ContentRenderContext["surface"];
     resourceBase?: string;

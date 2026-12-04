@@ -326,6 +326,8 @@ export interface NativePageView {
 }
 
 export interface Document {
+  /** Authored folder when it differs from the document's semantic scope. Used during navigation compilation. */
+  navigationDirectory?: string
   outlineView?: import("@docs-sdk-dev/reader").OutlineView | null
   outlineName?: string
   defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]

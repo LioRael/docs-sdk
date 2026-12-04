@@ -1,3 +1,4 @@
+import { defineNavigation, nav } from "@docs-sdk-dev/core"
 import { schema } from "@docs-sdk-dev/core"
 import { content, defineContentType, defineExtension } from "@docs-sdk-dev/core/extensions"
 
@@ -22,4 +23,7 @@ const observed = defineContentType({
   id: "field/observed", name: "observed", kind: "inline", version: 1, mdx: "Observed", schema: schema.object({}),
   project: () => ({ type: "strong" }),
 })
-export default defineExtension({ id: "field-notes", version: "1.0.0", outlines: [{ id: "field/evidence", include: ["field/measurement", "verification"] }], contentTypes: [measurement, note, observed] })
+export default defineExtension({ id: "field-notes", version: "1.0.0",
+  navigation: { views: { "field/navigation": defineNavigation([nav.link("Field notes", "https://example.test/field-notes")]) } },
+  themeLabels: [{ locale: "fr", labels: { onThisPage: "Sommaire fourni par le paquet" } }],
+  outlines: [{ id: "field/evidence", include: ["field/measurement", "verification"] }], contentTypes: [measurement, note, observed] })

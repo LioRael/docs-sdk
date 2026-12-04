@@ -6,6 +6,7 @@ export {
   decodeSemanticShard,
   type Resolution,
   type RegisteredDimension,
+  localeDimension,
   dimensionPersistenceBinding,
   createDimensionInspector,
   type ExternalReference,

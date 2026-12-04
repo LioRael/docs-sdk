@@ -1,6 +1,12 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { docs } from "../../../lib/docs.js"
 
 export async function GET(request) {
-  const query = new URL(request.url).searchParams.get("q")?.trim() ?? ""
-  return Response.json(query && query.length <= 200 ? await docs.search(query, { limit: 12 }) : [])
+  const { searchParams } = new URL(request.url)
+  const query = searchParams.get("q")?.trim() ?? ""
+  if (!query || query.length > 200) return Response.json([])
+  const view = await docs.forRequest(request)
+  const locale = searchParams.get("locale")?.slice(0, 64)
+  const context = locale ? { [localeDimension(view.manifest.dimensionPolicy)]: locale } : undefined
+  return Response.json(await view.search(query, { locale, context, limit: 12 }))
 }

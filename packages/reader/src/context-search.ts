@@ -1,3 +1,4 @@
+import { localeDimension } from "./dimensions.js"
 import type { createReader, Manifest } from "./document-reader.js"
 import { documentEntityId, variantId, type Context } from "./semantic.js"
 
@@ -67,7 +68,7 @@ export function contextualSearch(
     documents,
     choices,
     options: {
-      locale: requested.locale,
+      locale: requested[localeDimension(manifest.dimensionPolicy)],
       acceptDocument(variant: string) {
         const page = documents.get(variant)
         return !!page && resolution(page).document?.key === page.key

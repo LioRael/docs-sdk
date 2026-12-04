@@ -58,6 +58,8 @@
 
 ### DimensionRequest
 
+### DimensionRole
+
 ### DimensionSelection
 
 编写侧的选择定义，为 `defineDimensions` 声明的名称和字面量值提供补全。
@@ -797,6 +799,10 @@ export declare function doc(path: string, options?: {
 发布物中的原始文件名都相对于宿主管理的同一个目录。URL 宿主会分别编码各路径段。
 
 ### isSoftwarePackageName
+
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
 
 ### localizedText
 

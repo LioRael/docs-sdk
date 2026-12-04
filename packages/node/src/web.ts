@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
@@ -71,6 +72,7 @@ import {
   type PublicationAccessView,
 } from "./access-publication.js"
 import type { ProjectDefinition } from "./load-config.js"
+import { validateDerivedDimensionPlacements } from "./dimension-values.js"
 import {
   capture,
   digest,
@@ -146,9 +148,14 @@ export const siteBasePath = (root?: string) =>
  * Absolute page URLs for search engines, with `hreflang` alternates between the locale editions of a page.
  * Deterministic: no timestamps, so unchanged inputs give identical bytes.
  */
-export function sitemap(url: string, documents: readonly Document[]) {
+export function sitemap(
+  url: string,
+  documents: readonly Document[],
+  localeKey = "locale",
+  defaultLocale?: string,
+) {
   const root = siteRoot(url)
-  const alternates = localeAlternates(documents)
+  const alternates = localeAlternates(documents, localeKey, defaultLocale)
   const seen = new Set<string>()
   return sitemapXml(
     documents
@@ -456,7 +463,7 @@ function siteNavigation(site?: { navigation?: unknown }) {
   const navigation = site?.navigation as { sidebar?: unknown; titles?: unknown } | undefined
   if (navigation === undefined) return {}
   const keys = navigation && typeof navigation === "object" ? Object.keys(navigation) : null
-  if (!keys || keys.some((key) => key !== "sidebar" && key !== "titles" && key !== "views"))
+  if (!keys || keys.some((key) => !["sidebar", "titles", "views", "viewSources"].includes(key)))
     throw new DocsError("DOCS_SITE_INVALID", navigationError, { field: "site.navigation" })
   return navigation
 }
@@ -619,6 +626,7 @@ export async function writeOutputs(
   web: WebBuild | undefined,
   {
     ssr,
+    projectDefinition,
     snapshot,
     publication,
     registry,
@@ -691,6 +699,7 @@ export async function writeOutputs(
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (outlineViews) manifest.outlineViews = outlineViews
   if (registry) manifest.extensions = registry.descriptor
+  const localeKey = localeDimension(policy)
   const searchCode = site?.searchCode === "include" ? "include" : "exclude"
   manifest.projections = createPublicationProjectionCatalog(searchCode)
   manifest.projections.targets = manifest.projections.targets.filter((item) =>
@@ -713,7 +722,11 @@ export async function writeOutputs(
       ? { ...folderTitles, ...settings.titles }
       : undefined
   if (titles) manifest.navigationTitles = titles
-  if (site?.navigation?.views || registry?.ordered.some((extension) => extension.navigation))
+  if (accessDelivery) manifest.navigationViews = accessDelivery.view.navigationViews
+  else if (
+    site?.navigation?.views ||
+    registry?.ordered.some((extension) => extension.navigation?.transform)
+  )
     manifest.navigationViews = compileNavigationViews(
       site?.navigation?.views,
       documents,
@@ -721,9 +734,15 @@ export async function writeOutputs(
       registry?.ordered,
       titles,
       policy.defaultLocale,
+      localeKey,
+      site?.navigation?.viewSources,
     )
-  if (accessDelivery?.view.navigationViews)
-    manifest.navigationViews = accessDelivery.view.navigationViews
+  if (!accessDelivery && projectDefinition)
+    validateDerivedDimensionPlacements(
+      projectDefinition,
+      manifest.navigationViews,
+      "docs.config.ts",
+    )
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
@@ -849,7 +868,7 @@ export async function writeOutputs(
     : []
   const nativeHeadings = new Map<string, NonNullable<(typeof records)[number]["subheadings"]>>()
   function searchOutput(entries: Readonly<typeof records>) {
-    const search = indexSearchRecords(entries)
+    const search = indexSearchRecords(entries, localeKey)
     const text = canonicalJson(search)
     manifest.search = {
       path: "search.json",
@@ -863,7 +882,9 @@ export async function writeOutputs(
   // The site's search box reads a static, sharded index per locale (or one, "all", for a site in one language) and
   // fetches only what a query needs; search.json stays whole for agents and docs eval.
   const languages = [
-    ...new Set(records.flatMap((record) => (record.context.locale ? [record.context.locale] : []))),
+    ...new Set(
+      records.flatMap((record) => (record.context[localeKey] ? [record.context[localeKey]] : [])),
+    ),
   ].sort()
   const locales = languages.length > 1 ? languages : []
   // Pages narrow site search by their `tags` frontmatter. Only the site's index carries them, so search.json, agent
@@ -1112,7 +1133,8 @@ export async function writeOutputs(
       ? locales.map((locale) => [
           locale,
           siteRecords.filter(
-            (record) => record.context.locale === undefined || record.context.locale === locale,
+            (record) =>
+              record.context[localeKey] === undefined || record.context[localeKey] === locale,
           ),
         ])
       : [["all", siteRecords]]
@@ -1121,6 +1143,7 @@ export async function writeOutputs(
     if (web)
       for (const [key, set] of searchSets)
         for (const [path, bytes] of await web.search(set, {
+          localeDimension: localeKey,
           labels: localizedTitles(titles, key === "all" ? undefined : key, policy.defaultLocale),
         }))
           await write(`search/${key}/${path}`, bytes)
@@ -1136,7 +1159,7 @@ export async function writeOutputs(
       }
       await write("metadata.json", canonicalJson(metadata.pages) + "\n")
     } else if (web && site?.url !== undefined)
-      await write("sitemap.xml", sitemap(site.url, documents))
+      await write("sitemap.xml", sitemap(site.url, documents, localeKey, policy.defaultLocale))
     const deliveryRedirects = redirects.map(({ from, to }) => ({
       from,
       to: to.startsWith("/") ? prefix + to : to,
@@ -1597,6 +1620,7 @@ export async function publish(
       contractRules: undefined,
       registry: undefined,
       dimensionDeclarations: view.dimensionDeclarations,
+      preferences: view.preferences ?? options.preferences,
       editions: view.editions,
       site: site && {
         url: site.url,

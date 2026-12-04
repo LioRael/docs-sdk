@@ -24,6 +24,8 @@
 
 ### AuditRecord
 
+### AuthorDimensionDefinitions
+
 ### AuthoredPageData
 
 ### BrokenLink
@@ -126,15 +128,21 @@
 
 ### DerivedContextKey
 
+### DerivedDimensionValues
+
+A declarative reference to a build-time semantic resource.
+
 ### Diagnostic
 
 ### Dimension
 
 ### DimensionDefinitions
 
+### DimensionRole
+
 ### DimensionSelection
 
-编写侧的选择定义，为 `defineDimensions` 声明的名称和字面量值提供补全。
+Author-side selection uses literal values where declared and strings for derived choices.
 
 ### DiscoveredPage
 
@@ -849,6 +857,8 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 
 ### defineDimensions
 
+Declare project dimensions. Resource references are resolved and validated during project loading.
+
 ### defineDocument
 
 ### defineExample
@@ -991,6 +1001,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 语义变体和提供方输出回执共享的规范生产端字节。
 
+### fromNavigation
+
+Use the stable placement IDs of unconditional groups with the given role in a Navigation View.
+
 ### groupExamples
 
 ### hasPackageIslands
@@ -1047,6 +1061,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 页面语言替代链接指向同一文档中仅 `locale` 不同的版本。只有一种语言时不生成。搜索引擎用 `hreflang` 引导读者进入相应译文。
 
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
+
 ### localized
 
 判断值是普通文本，还是以语言标签为键、为各语言提供的文本。
@@ -1094,6 +1112,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 手写图片引用使用与其他发布资源相同的访问依赖。
 
 ### nav
+
+### navigationChoiceIds
+
+Placement IDs that have the declared role and a usable entry route in any visible edition.
 
 ### navigationPath
 

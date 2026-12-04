@@ -1252,11 +1252,11 @@ export { searchFields } from "@docs-sdk-dev/web/search-contract"
  */
 export async function searchFiles(
   records: readonly SiteSearchRecord[],
-  options: { labels?: Readonly<Record<string, string>> } = {},
+  options: { labels?: Readonly<Record<string, string>>; localeDimension?: string } = {},
 ) {
   const { files } = await buildStaticIndex({
     records: records.map((record) => {
-      const segment = (text: string) => segmentSearchText(text, record.context.locale)
+      const segment = (text: string) => segmentSearchText(text, record.context[options.localeDimension ?? "locale"])
       const labels = [record.title, record.heading].filter(Boolean).join(" ")
       const segmentedLabels = segment(labels)
       return {

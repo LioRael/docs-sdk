@@ -36,7 +36,7 @@ export declare const Search: {
 ### SearchDialog
 
 ```typescript
-export declare function SearchDialog({ endpoint, search, navigate, basePath, label, closeLabel, locale, ...section }: SearchDialogProps): ReactNode;
+export declare function SearchDialog({ endpoint, search, navigate, basePath, label: suppliedLabel, closeLabel: suppliedCloseLabel, locale: suppliedLocale, ...section }: SearchDialogProps): ReactNode;
 ```
 
 ### SearchDialogProps

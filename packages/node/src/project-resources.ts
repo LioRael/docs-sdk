@@ -1,5 +1,10 @@
 import { type OutlineDefinition } from "@docs-sdk-dev/reader"
-import { DocsError, type ContentProvider, type TemplateDefinition } from "@docs-sdk-dev/core"
+import {
+  DocsError,
+  type ContentProvider,
+  type NavigationDefinition,
+  type TemplateDefinition,
+} from "@docs-sdk-dev/core"
 import type {
   Connection,
   CollectionDefinition,
@@ -33,6 +38,7 @@ export async function loadProjectResources(
     contexts: [] as Located<ProjectContext>[],
     outlines: [] as Located<OutlineDefinition>[],
     extensions: [] as Located<Extension>[],
+    navigation: [] as Located<readonly NavigationDefinition[]>[],
     metadata: [] as (Located<MetadataDefinition> & { directory: boolean })[],
     ogRenderers: [] as Located<OgRendererDefinition>[],
     ogTemplates: [] as Located<OgTemplateDefinition>[],
@@ -113,6 +119,10 @@ export async function loadProjectResources(
         resources.views.push({ value, file, id })
         break
       }
+      case "navigation":
+        if (!Array.isArray(value)) throw invalid("a navigation tree from defineNavigation()")
+        resources.navigation.push({ value, file, id })
+        break
       case "component":
         if (!object || typeof object.name !== "string")
           throw invalid("a component with an MDX name from defineComponent()")

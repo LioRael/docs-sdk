@@ -41,10 +41,7 @@ export function askAiTheme(options: AskAiOptions): SolidDocsTheme {
   const maxLength = options.maxQuestionLength ?? 500
   return {
     Header: staticRegion((props) => {
-      const labels: Labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels: Labels = labelsFor(props.locale, options.labels, props.labels)
       const ask = element("div", {
         class: "docs-ask-ai",
         "data-docs-ask-ai": options.endpoint,

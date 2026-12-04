@@ -1,4 +1,7 @@
 {
-  "title": "Document Experience",
-  "pages": ["agent-actions", "document", "document-content", "search"]
+  "title": {
+    "en": "Document experience",
+    "zh-CN": "文档阅读体验"
+  },
+  "pages": ["document", "document-content", "search", "agent-actions", "..."]
 }

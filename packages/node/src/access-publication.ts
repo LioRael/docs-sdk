@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { accessRules, type AccessDefinition, type AccessRules } from "@docs-sdk-dev/core/access"
 import {
   compileNavigationViews,
@@ -16,6 +17,7 @@ import { isPublicationPath } from "@docs-sdk-dev/reader"
 import type { ProjectDefinition } from "./load-config.js"
 import type { Snapshot } from "./project.js"
 import { pageTitles, projectRedirects } from "./project.js"
+import { validateDerivedDimensionPlacements } from "./dimension-values.js"
 import { digest } from "./digest.js"
 import {
   metadataDocumentSidecars,
@@ -237,18 +239,40 @@ export function populateAccessPresentation(
     ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
   ]
   plan.editions = definition.editions
+  if (definition.derivedDimensionViews) {
+    plan.derivedDimensionViews = definition.derivedDimensionViews
+    plan.preferences = definition.preferences
+  }
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) plan.navigationTitles = titles
-  const views = definition.site?.navigation?.views
-  if (views || definition.registry?.ordered.some((extension) => extension.navigation))
-    plan.navigationViews = compileNavigationViews(
-      views,
-      documents,
-      index,
-      definition.registry?.ordered,
-      titles,
-      definition.editions?.defaultLocale,
-    )
+  plan.navigationViews = compileProjectNavigation(definition, documents, index, snapshot, titles)
+}
+
+export function compileProjectNavigation(
+  definition: ProjectDefinition,
+  documents: readonly Document[],
+  index: SemanticIndex,
+  snapshot: Snapshot,
+  titles?: ReturnType<typeof pageTitles>,
+) {
+  const navigation = definition.site?.navigation
+  if (
+    !navigation?.views &&
+    !definition.registry?.ordered.some((item) => item.navigation?.transform)
+  )
+    return
+  const views = compileNavigationViews(
+    navigation?.views,
+    documents,
+    index,
+    definition.registry?.ordered,
+    titles ?? { ...pageTitles(snapshot), ...navigation?.titles },
+    definition.editions?.defaultLocale,
+    localeDimension(definition.editions),
+    navigation?.viewSources,
+  )
+  validateDerivedDimensionPlacements(definition, views, "docs.config.ts")
+  return views
 }
 
 export function requestPublicationAccess(

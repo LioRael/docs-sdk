@@ -1,3 +1,4 @@
+import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
 import type { Navigation } from "@docs-sdk-dev/core/reader"
 import { composeTheme, type ThemeContent } from "./renderers.js"
@@ -9,6 +10,7 @@ type AccessRegionName =
   "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent"
 
 export interface ThemeAccessProps<Node> {
+  labels?: Labels
   login?: string
   logout?: string
   denied?: string
@@ -23,6 +25,7 @@ export interface ThemeRegionProps<Node> {
   document: Document
   navigation: Navigation
   locale: string
+  labels?: Labels
   siteTitle: string
   children: Node
 }
@@ -69,6 +72,7 @@ export interface DocsLayoutProps<Node> {
   document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
   navigation: Navigation
   locale: string
+  labels?: Labels
   siteTitle: string
   regions: DocsRegions<Node>
 }
@@ -80,6 +84,7 @@ export interface ExampleStatusProps {
   /** One entry per context variant the page shows, such as one per framework. */
   readonly verifications: readonly import("@docs-sdk-dev/core").ExampleVerificationSummary[]
   readonly locale: string
+  readonly labels?: Labels
 }
 
 export type NativeDocsTheme<Node> = Partial<

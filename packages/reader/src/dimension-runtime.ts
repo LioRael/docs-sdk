@@ -95,8 +95,10 @@ function buildDimensionRegistry<D extends Edition>(
   const byOwner = new Map<string, Map<string, RegisteredDimension>>()
   const declared = new Map<string, string>()
   const discovered = new Map<string, Set<string>>()
+  let localeKey = "locale"
   function add(owner: DimensionOwner, name: string, axis: Dimension, source: string) {
     const ownerKey = ownerId(owner)
+    if (ownerKey === "project" && axis.role === "locale") localeKey = name
     let map = byOwner.get(ownerKey)
     if (!map) byOwner.set(ownerKey, (map = new Map()))
     const id = ownerKey + ":" + name
@@ -141,34 +143,29 @@ function buildDimensionRegistry<D extends Edition>(
     const existing = project?.get(name)
     if (!existing) add({ kind: "project" }, name, axis, "editions.axes")
     else if (declared.get(existing.id) !== canonicalJson({ ...axis, kind: axis.kind ?? "edition" }))
-      invalid(existing.id, "The edition policy conflicts with the project declaration.")
+      invalid(existing.id, "Edition policy conflicts with project dimensions.")
   }
-  for (const name of ["locale", "version"]) {
-    const def = name === "locale" ? policy?.defaultLocale : policy?.defaultVersion
+  for (const [name, def, values, fallback] of [
+    [
+      localeKey,
+      policy?.defaultLocale,
+      policy?.locales,
+      policy?.fallbackToDefaultLocale ? policy.defaultLocale : undefined,
+    ],
+    ["version", policy?.defaultVersion],
+  ] as const) {
     const axis = byOwner.get("project")?.get(name)
     if (axis?.kind === "edition" && def !== undefined && axis.default === undefined) {
       const values = discovered.get(axis.id)
       if (values) values.add(def)
       else if (!axis.values.includes(def))
-        throw new DocsError(
-          "DOCS_PROJECT_INVALID",
-          "The default edition must be an offered value.",
-          { field: axis.id },
-        )
+        throw new DocsError("DOCS_PROJECT_INVALID", "Default edition is not offered.", {
+          field: axis.id,
+        })
       axis.default = def
     }
-    if ((def || (name === "locale" && policy?.locales)) && !axis) {
-      add(
-        { kind: "project" },
-        name,
-        {
-          default: def,
-          values: name === "locale" ? policy?.locales : undefined,
-          fallback: name === "locale" && policy?.fallbackToDefaultLocale ? def : undefined,
-        },
-        "editions",
-      )
-    }
+    if ((def || values) && !axis)
+      add({ kind: "project" }, name, { default: def, values, fallback }, "editions")
   }
   for (const map of byOwner.values())
     for (const axis of map.values()) {
@@ -243,6 +240,7 @@ function buildDimensionRegistry<D extends Edition>(
     return visiblePolicy
   }
   return {
+    localeKey,
     definitions,
     policyFor,
     editions: (identity: Identity): readonly D[] => groups.get(docKey(identity)) ?? [],
@@ -252,12 +250,32 @@ function buildDimensionRegistry<D extends Edition>(
   }
 }
 
+/** Role conflicts are authoring diagnostics. A sealed publication already passed these checks. */
+function validateLocaleOwnership(registry: {
+  localeKey: string
+  all: readonly RegisteredDimension[]
+}) {
+  const { localeKey, all } = registry
+  for (const axis of all) {
+    if (axis.kind === "preference") continue
+    if (axis.role === "locale" && axis.name !== "locale" && axis.owner.kind !== "project")
+      invalid(axis.id, "A renamed locale dimension must be declared at project level.")
+    if (
+      localeKey !== "locale" &&
+      (axis.name === "locale" || (axis.role === "locale" && axis.name !== localeKey))
+    )
+      invalid(axis.id, "Locale role conflicts with project:" + localeKey + ".")
+  }
+}
+
 export function createDimensionRegistry<D extends Edition>(
   documents: readonly D[],
   declarations: readonly DimensionDeclaration[] = [],
   policy?: PublishedDimensionPolicy,
 ) {
-  return buildDimensionRegistry(documents, declarations, policy, defineDimensions)
+  const registry = buildDimensionRegistry(documents, declarations, policy, defineDimensions)
+  validateLocaleOwnership(registry)
+  return registry
 }
 
 export interface DimensionRequest {
@@ -310,7 +328,7 @@ export function dimensionDeclarationsFor(
       existing.default !== preference.default ||
       canonicalJson(existing.values) !== canonicalJson(preference.values)
     )
-      invalid("project:" + name, "The reading preference conflicts with the project declaration.")
+      invalid("project:" + name, "Reading preference conflicts with project dimensions.")
   }
   if (Object.keys(preferences).length)
     declarations.push({
@@ -427,26 +445,21 @@ function buildDimensionInspector<D extends Edition>(
 
     // Rank only published editions. Missing axes may be supplied by a unique edition.
     // A mismatch can move only to the declared fallback for that axis.
-    const byName = new Map(definitions.map((axis) => [axis.name, axis]))
     let best = Infinity
     let matches: D[] = []
-    for (const page of pages) {
+    candidate: for (const page of pages) {
       let cost = 0
-      let applies = true
       for (const [name, value] of Object.entries(page.identity.dimensions)) {
         if (!Object.hasOwn(effective, name) || effective[name] === value) continue
-        const axis = byName.get(name)
         const fallback =
-          axis?.fallback ??
-          (name === "locale" && policy?.fallbackToDefaultLocale ? policy.defaultLocale : undefined)
-        if (value !== fallback) {
-          applies = false
-          break
-        }
+          rules.dimensions[name]?.fallback ??
+          (name === registry.localeKey && policy?.fallbackToDefaultLocale
+            ? policy.defaultLocale
+            : undefined)
+        if (value !== fallback) continue candidate
         cost++
       }
       if (
-        !applies ||
         cost > best ||
         !validateContext(rules, { ...effective, ...page.identity.dimensions }).valid
       )
@@ -524,6 +537,7 @@ export function createDimensionRuntime<D extends Edition>(
 ) {
   const reader = buildDimensionInspector(publication, defineDimensions)
   const { registry } = reader
+  validateLocaleOwnership(registry)
   const selectable = registry.all.filter((axis) => axis.values.length)
   const axes = new Map(selectable.map((axis) => [axis.id, axis]))
   const storage = Object.fromEntries(

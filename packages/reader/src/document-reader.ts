@@ -1,3 +1,4 @@
+import { localeDimension } from "./dimensions.js"
 import {
   DocsError,
   type Identity,
@@ -256,6 +257,7 @@ export function createReader(
   const documents = new Map(manifest.documents.map((document) => [document.key, document]))
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
+  const localeKey = localeDimension(manifest.dimensionPolicy)
   let dimensions:
     ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
   const runtime = () => (dimensions ??= createDimensionInspector(manifest))
@@ -265,7 +267,7 @@ export function createReader(
     const context = page.identity.dimensions
     const labels = localizedTitles(
       manifest.navigationTitles,
-      context.locale,
+      context[localeKey],
       manifest.dimensionPolicy?.defaultLocale,
     )
     function group(node: NavigationNode): NavigationPlacement {
@@ -392,18 +394,17 @@ export function createReader(
           ? document
           : document?.sections.find((section) => section.id === sectionId)
       if (!target) return null
-      if (headingId === undefined) return { ...target, markdown: await readText(target.markdown) }
+      if (headingId === undefined || ("id" in target && headingId === target.id))
+        return { ...target, markdown: await readText(target.markdown) }
       if (!("id" in target)) return null
-      if (headingId === target.id) return { ...target, markdown: await readText(target.markdown) }
       const semantic = target.outline?.find((item) => item.position && item.anchor === headingId)
       const semanticRange = semantic && target.outlineRanges?.[semantic.anchor]
-      const headings = target.headings ?? []
-      const index = headings.findIndex((heading) => heading.id === headingId)
+      const index = target.headings?.findIndex((heading) => heading.id === headingId) ?? -1
       if (index === -1 && !semanticRange) return null
       const heading =
         index === -1
           ? { id: semantic!.anchor, text: semantic!.text!, depth: semantic!.position!.level }
-          : headings[index]!
+          : target.headings![index]!
       const chunk = target.headingFiles?.[index]
       if (chunk) return { ...target, heading, markdown: await readText(chunk) }
       const markdown = await readText(target.markdown)
@@ -476,8 +477,10 @@ export async function* readPublicationArtifacts(inventoryRevision: string, host:
   yield { path: "artifacts.json", bytes: artifacts.inventoryBytes }
 }
 
+const decodeText = (bytes: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+
 function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
-  const manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+  const manifest = JSON.parse(decodeText(bytes))
   if (manifest?.buildRevision !== buildRevision)
     throw new DocsError(
       "DOCS_ARTIFACT_INTEGRITY",
@@ -502,7 +505,7 @@ export async function openPinnedReader(
     const pending = pendingText.get(path)
     if (pending) return pending
     const read = readBytes(path)
-      .then((bytes) => new TextDecoder("utf-8", { fatal: true }).decode(bytes))
+      .then(decodeText)
       .finally(() => pendingText.delete(path))
     pendingText.set(path, read)
     return read

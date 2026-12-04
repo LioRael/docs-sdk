@@ -1,5 +1,8 @@
 {
-  "title": "Components",
+  "title": {
+    "en": "Components",
+    "zh-CN": "组件"
+  },
   "pages": [
     "index",
     "content",
@@ -9,6 +12,7 @@
     "navigation",
     "reading",
     "examples",
-    "document"
+    "document",
+    "..."
   ]
 }

@@ -51,7 +51,7 @@ function loadFont(file: string) {
 }
 
 export function ogLanguage(document: OgCardInput) {
-  const locale = document.context.locale ?? document.context.language
+  const locale = document.locale ?? document.context.locale ?? document.context.language
   try {
     return locale && new Intl.Locale(locale).toString()
   } catch {

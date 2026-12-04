@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { DocsError } from "./model.js"
 import type { EditionPolicy } from "./editions.js"
 import type { SemanticIndex } from "./semantic.js"
@@ -47,17 +48,20 @@ export function translationReport(
       "A translation report needs editions.defaultLocale or an inherited locale default.",
       { field: "editions.defaultLocale" },
     )
+  const localeKey = localeDimension(policy)
   const defaults = new Set<string>()
   const documents = index.entities.filter((entity) => entity.type === "document")
   const scopeOf = (id: string) => id.slice("document:".length, id.lastIndexOf("/"))
   const published = new Map<string, Set<string>>()
   for (const entity of documents)
-    for (const variant of entity.variants)
-      if (variant.context.locale) {
-        const locales = published.get(scopeOf(entity.id)) ?? new Set<string>()
-        locales.add(variant.context.locale)
-        published.set(scopeOf(entity.id), locales)
-      }
+    for (const variant of entity.variants) {
+      const locale = variant.context[localeKey]
+      if (!locale) continue
+      const scope = scopeOf(entity.id)
+      const locales = published.get(scope) ?? new Set<string>()
+      locales.add(locale)
+      published.set(scope, locales)
+    }
   const rows: TranslationRow[] = []
   for (const entity of documents) {
     const scope = scopeOf(entity.id)
@@ -70,16 +74,16 @@ export function translationReport(
       (locale) => locale !== defaultLocale,
     )
     for (const original of entity.variants.filter(
-      (variant) => variant.context.locale === defaultLocale,
+      (variant) => variant.context[localeKey] === defaultLocale,
     )) {
-      const { locale: _locale, ...context } = original.context
+      const { [localeKey]: _locale, ...context } = original.context
       if (filter.version && context.version !== filter.version) continue
       const revision = (original.data as { authored?: string }).authored ?? ""
       for (const locale of targets) {
         if (filter.locale && locale !== filter.locale) continue
         const translated = entity.variants.find(
           (variant) =>
-            variant.context.locale === locale &&
+            variant.context[localeKey] === locale &&
             Object.keys(variant.context).length === Object.keys(original.context).length &&
             Object.entries(context).every(([key, value]) => variant.context[key] === value),
         )

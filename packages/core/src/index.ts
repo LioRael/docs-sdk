@@ -48,11 +48,18 @@ export * from "./source-reference.js"
 export * from "./navigation-builder.js"
 export { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
 export {
-  defineDimensions,
   type DimensionDefinitions,
-  type DimensionSelection,
   type Dimension,
+  type DimensionRole,
+  localeDimension,
 } from "@docs-sdk-dev/reader"
+export {
+  defineDimensions,
+  fromNavigation,
+  type AuthorDimensionDefinitions,
+  type DerivedDimensionValues,
+  type DimensionSelection,
+} from "./dimension-values.js"
 export * from "./context.js"
 export * from "./values.js"
 

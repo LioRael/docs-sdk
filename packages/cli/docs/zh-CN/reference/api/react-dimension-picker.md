@@ -57,6 +57,7 @@ export declare function DimensionPicker({ dimension, label, text, navigate, }: {
 export declare function useDimensionBehavior(manifest: Manifest): {
     runtime: {
         registry: {
+            localeKey: string;
             definitions: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/reader").RegisteredDimension[];
             policyFor: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/reader").ContextPolicy;
             editions: (identity: import("@docs-sdk-dev/core").Identity) => readonly {

@@ -140,7 +140,7 @@ export interface DocsConfig {
     /**
      * Shared definitions, or the order edition URLs name dimensions in. Unlisted edition axes follow alphabetically.
      */
-    dimensions?: readonly string[] | import("@docs-sdk-dev/reader").DimensionDefinitions;
+    dimensions?: readonly string[] | import("@docs-sdk-dev/core").AuthorDimensionDefinitions;
     /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */
     editions?: EditionPolicy;
     /**

@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
 import {
+  createCompiledPublication,
   createPageContextPresenter,
   createPublishedDocumentPresenter,
   DocsMetadata,
@@ -26,14 +27,32 @@ const reload =
   "new EventSource(new URL('events', document.currentScript.src)).addEventListener('change', () => location.reload())"
 
 async function openRuntime() {
-  const { manifest, documents, search, contexts, metadata, resources, og } = JSON.parse(
+  const publication = JSON.parse(
     await readFile(new URL(".docs-sdk/web-publication.json", import.meta.url), "utf8"),
   )
+  const { manifest, documents, search, contexts, metadata, resources, og } = publication
+  const { readLabels } = createCompiledPublication(publication)
   const readOg = og && createOgResourceHandler(og)
   const base = manifest.basePath ?? ""
   const pages = new Map(documents.map((page) => [page.route, page]))
   const redirects = new Map(manifest.redirects?.map(({ from, to }) => [from, to]))
   const present = createPublishedDocumentPresenter(manifest)
+  const localeKey = search.localeDimension ?? "locale"
+  const defaultLocale = manifest.dimensionPolicy?.defaultLocale
+  const first = documents[0]
+  const isDefault = ({ identity }) =>
+    identity.dimensions[localeKey] === undefined || identity.dimensions[localeKey] === defaultLocale
+  const landing =
+    first && defaultLocale && !isDefault(first)
+      ? (documents.find(
+          ({ identity }) =>
+            identity.scope === first.identity.scope &&
+            identity.id === first.identity.id &&
+            isDefault({ identity }),
+        ) ??
+        documents.find(isDefault) ??
+        first)
+      : first
   const contextFor = createPageContextPresenter(manifest)
   const styles = themeTokenStyles(resolveTheme())
   const contentTypes = new Map([
@@ -138,8 +157,10 @@ async function openRuntime() {
     }
     if (pathname === "/_docs/search") {
       const query = searchParams.get("q")?.slice(0, 200) ?? ""
+      const locale = searchParams.get("locale")?.slice(0, 64)
+      const context = locale ? { [localeKey]: locale } : undefined
       const hits = query.trim()
-        ? (searcher ??= createSearch(search)).query(query, { limit: 12 }).results
+        ? (searcher ??= createSearch(search)).query(query, { locale, context, limit: 12 }).results
         : []
       return response
         .writeHead(200, { "content-type": "application/json; charset=utf-8" })
@@ -166,7 +187,7 @@ async function openRuntime() {
     const route = pathname.endsWith("/") ? pathname : pathname + "/"
     const redirect = redirects.get(route)
     if (redirect) return response.writeHead(308, { location: base + redirect }).end()
-    const document = route === "/" ? documents[0] : pages.get(route)
+    const document = route === "/" ? landing : pages.get(route)
     if (!document) return response.writeHead(404).end("Document not found")
     const view = document.nativeView && views[document.nativeView.module]
     if (document.nativeView && !view) throw new Error("Missing native module for " + document.route)
@@ -183,8 +204,10 @@ async function openRuntime() {
     }).finally(() => response.off("close", stop))
     if (response.destroyed) return
     const { personalized, ...context } = prepared ?? {}
+    const presentation = present(document)
     const page = {
-      ...present(document),
+      ...presentation,
+      themeLabels: readLabels(presentation.locale),
       ...context,
       document,
       resourceBase: base,
@@ -250,7 +273,7 @@ async function openRuntime() {
     const markup = renderToString(
       createElement(
         "html",
-        { lang: document.identity.dimensions.locale ?? "en", "data-docs-preset": "default" },
+        { lang: page.locale, "data-docs-preset": "default" },
         createElement(
           "head",
           null,

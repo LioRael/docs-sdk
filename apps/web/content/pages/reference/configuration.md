@@ -35,7 +35,7 @@ export default defineConfig({
 | `redirects`            | Map an old route to its current destination.                                                                               |
 | `publication`          | Select delivery targets. The default builds a full website.                                                                |
 
-Use files under `content/` for resources. The default discovery recognizes `.template`, `.source`, `.connection`, `.view`, `.collection`, `.component`, `.context` and `.extension` files ending in `.ts`, `.mts`, `.js` or `.mjs`. These files can sit beside pages. Use `resourceDiscovery.roots` to choose other directories inside the project and `exclude` to omit a matching file. A project with `docs.inputs.json` must capture any custom directories outside the standard inputs. Embedded hosts can pass resource arrays directly. See [project structure](/get-started/project-structure/) and [extension activation](/framework/extensions/).
+Use files under `content/` for resources. The default discovery recognizes `.template`, `.source`, `.connection`, `.view`, `.collection`, `.component`, `.context`, `.navigation` and `.extension` files ending in `.ts`, `.mts`, `.js` or `.mjs`. These files can sit beside pages. Use `resourceDiscovery.roots` to choose other directories inside the project and `exclude` to omit a matching file. A project with `docs.inputs.json` must capture any custom directories outside the standard inputs. Embedded hosts can pass resource arrays directly. See [project structure](/get-started/project-structure/) and [extension activation](/framework/extensions/).
 
 Run `docs validate` from the project root to compile the configuration and check links. Use `docs lsp` with a compatible editor for located authoring diagnostics. Consult the generated [DocsConfig declaration](/reference/api/site-config/) for field types and additional options.
 
@@ -156,11 +156,11 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `site.migrateLegacyContext` | Imports legacy origin-wide preference keys when the entire origin belongs to this project.                         |
 | `site.persistenceId`        | Sets the stable project identity used for preferences. The project package name is the fallback.                   |
 | `site.theme`                | Selects the theme and its presentation settings.                                                                   |
-| `site.labels`               | Overrides localized strings in the site interface.                                                                 |
+| `site.labels`               | Overrides built-in or discovered interface labels programmatically.                                                |
 | `site.searchCode`           | Includes code in, or excludes it from, the search projection.                                                      |
 | `site.outline`              | Sets the publication's default outline view.                                                                       |
 | `site.navigation`           | Sets navigation presentation for the published site.                                                               |
-| `site.navigation.views`     | Adds named views over the same document identities.                                                                |
+| `site.navigation.views`     | Registers a named view explicitly. Use `*.navigation.ts` for file discovery.                                       |
 | `site.navigation.sidebar`   | Selects `all`, `section`, `window` or `auto` sidebar behavior.                                                     |
 | `site.navigation.titles`    | Assigns display titles to navigation scopes.                                                                       |
 | `site.access`               | Assigns the site's access rule. Pages and assets can also define rules.                                            |

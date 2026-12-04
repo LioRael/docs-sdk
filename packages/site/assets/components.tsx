@@ -1,4 +1,4 @@
-import { readClientLabels, fill } from "@docs-sdk-dev/web/labels"
+import { readClientLabels, fill } from "@docs-sdk-dev/web/labels-runtime"
 import { render } from "@solidjs/web"
 import { createSignal } from "solid-js"
 import {

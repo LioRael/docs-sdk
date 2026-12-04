@@ -42,7 +42,7 @@ export function AccessActions(props: {
   ) : (
     auth.login && <AccessLink href={auth.login} text={labels.accessSignIn} />
   )
-  return Region ? <Region {...auth}>{action}</Region> : action
+  return Region ? <Region {...auth} labels={labels}>{action}</Region> : action
 }
 
 export function AccessStatus(props: {
@@ -69,7 +69,7 @@ export function AccessStatus(props: {
       {action[0] && <AccessLink href={action[0]} text={action[1]!} />}
     </div>
   )
-  return Region ? <Region {...auth}>{body}</Region> : body
+  return Region ? <Region {...auth} labels={labels}>{body}</Region> : body
 }
 
 export function AccessSearch(props: {

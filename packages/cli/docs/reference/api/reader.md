@@ -58,6 +58,8 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### DimensionRequest
 
+### DimensionRole
+
 ### DimensionSelection
 
 Author-side selection with completion for the names and literal values in defineDimensions.
@@ -803,6 +805,10 @@ Project modules loaded in a separate module namespace can use another copy of th
 Raw publication filenames are relative to one host-owned directory. URL hosts encode the individual segments.
 
 ### isSoftwarePackageName
+
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
 
 ### localizedText
 

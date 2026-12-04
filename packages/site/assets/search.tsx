@@ -15,7 +15,7 @@ import {
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
 import { createSignal, flush, Show } from "solid-js"
-import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/labels-runtime"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
 const loadCommand = () => import("./search-command.tsx")
@@ -30,6 +30,7 @@ type SearchCommand = {
 
 function Search(props: {
   context: Record<string, string>
+  localeDimension: string
   baseUrl: string
   locales: string[]
   scope?: string
@@ -52,7 +53,7 @@ function Search(props: {
   const [contextOnly, setContextOnly] = createSignal(false)
   const [productOnly, setProductOnly] = createSignal(true)
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
-  const locale = () => selectedLocale() ?? props.context.locale
+  const locale = () => selectedLocale() ?? props.context[props.localeDimension]
   const [command, setCommand] = createSignal(props.command)
   let loading = false
 
@@ -288,7 +289,7 @@ function Search(props: {
             const context = {
               ...props.context,
               ...pageContext(),
-              ...(language && { locale: language }),
+              ...(language && { [props.localeDimension]: language }),
             }
             const baseUrl =
               scoped && !selectedLocale()
@@ -315,6 +316,7 @@ function Search(props: {
                 tags: tags(),
               },
               signal,
+              props.localeDimension,
             )
             // The index's filters arrive with its manifest, which the query has just read.
             const filters = await index.searchFilters(baseUrl)
@@ -325,7 +327,7 @@ function Search(props: {
           navigate={(route) => {
             const context = pageContext()
             const language = selectedLocale()
-            if (language) context.locale = language
+            if (language) context[props.localeDimension] = language
             setOpen(false)
             props.navigate(route, context)
           }}
@@ -381,11 +383,13 @@ export async function mountSearch(
   function readContext() {
     const context = pageContext()
     const locales = JSON.parse(container.dataset.docsSearchLocales ?? "[]") as string[]
-    const pageLocale = context.locale ?? document.documentElement.lang
+    const localeDimension = container.dataset.docsLocaleDimension ?? "locale"
+    const pageLocale = context[localeDimension] ?? document.documentElement.lang
     if (pageLocale)
-      context.locale ??= locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
+      context[localeDimension] ??= locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
     return {
       context,
+      localeDimension,
       locales,
       baseUrl: container.dataset.docsSearchIndex ?? "/search/all/",
       scope: container.dataset.docsSearchScope,
@@ -400,6 +404,7 @@ export async function mountSearch(
     () => (
       <Search
         context={settings().context}
+        localeDimension={settings().localeDimension}
         baseUrl={settings().baseUrl}
         locales={settings().locales}
         scope={settings().scope}

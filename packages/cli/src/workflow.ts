@@ -1,7 +1,6 @@
 import {
   buildSemanticIndex,
   canonicalJson,
-  compileNavigationViews,
   createNavigation,
   documentEntityId,
   DocsError,
@@ -9,6 +8,7 @@ import {
   markdownLinks,
   pageAnchors,
   localizedTitles,
+  localeDimension,
   parsePageFrontmatter,
   scopeBreadcrumbs,
 } from "@docs-sdk-dev/core"
@@ -23,6 +23,7 @@ import {
   projectRedirects,
 } from "@docs-sdk-dev/node/internal/project"
 import {
+  compileProjectNavigation,
   planPublicationAccess,
   populateAccessPresentation,
   publicPublicationAccess,
@@ -57,16 +58,7 @@ export async function inspectProject(root: string, expectedSnapshot?: string) {
     : { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   const views = view
     ? view.navigationViews
-    : definition.site?.navigation?.views ||
-        definition.registry?.ordered.some((extension) => extension.navigation)
-      ? compileNavigationViews(
-          definition.site?.navigation?.views,
-          documents,
-          index,
-          definition.registry?.ordered,
-          titles,
-        )
-      : undefined
+    : compileProjectNavigation(definition, documents, index, snapshot, titles)
   const redirects = view
     ? view.redirects
     : projectRedirects(
@@ -94,6 +86,7 @@ export async function inspectProject(root: string, expectedSnapshot?: string) {
         }).index
       : index,
     restricted: !!view,
+    accessView: view,
     privateSources: new Set(plan?.privateSources),
   }
 }
@@ -158,7 +151,13 @@ export async function explainProject(
         documents: state.documents,
         index: state.index,
       },
-      { publicOnly: true },
+      {
+        publicOnly: true,
+        visibility: state.accessView && {
+          view: state.accessView,
+          privateSources: state.privateSources,
+        },
+      },
     ).filter(
       ({ kind, id, file }) =>
         !["document", "section", "entity"].includes(kind) &&
@@ -205,7 +204,7 @@ export async function explainProject(
     views: state.views,
     labels: localizedTitles(
       state.titles,
-      page.identity.dimensions.locale,
+      page.identity.dimensions[localeDimension(state.editions)],
       state.editions?.defaultLocale,
     ),
     declarations: state.declarations,

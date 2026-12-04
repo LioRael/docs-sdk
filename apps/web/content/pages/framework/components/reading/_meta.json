@@ -1,4 +1,14 @@
 {
-  "title": "Reading",
-  "pages": ["appearance", "feedback", "reading-mode", "reading-preferences", "reading-progress"]
+  "title": {
+    "en": "Reading",
+    "zh-CN": "阅读"
+  },
+  "pages": [
+    "reading-progress",
+    "reading-mode",
+    "reading-preferences",
+    "feedback",
+    "appearance",
+    "..."
+  ]
 }

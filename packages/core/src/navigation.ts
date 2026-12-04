@@ -6,7 +6,7 @@ import {
   type OutlineView,
   type OutlineDocument,
 } from "@docs-sdk-dev/reader"
-import { documentKey } from "./document-reader.js"
+import { createLocaleResolver, localeGroupKey } from "./locale-editions.js"
 import type { EditionPolicy } from "./editions.js"
 import { createEditions, type EditionSwitcher } from "./edition-model.js"
 import {
@@ -98,7 +98,8 @@ export function createNavigation(
   const directory = createDirectoryNavigation(documents)
   return {
     for(current: NavigableDocument): Navigation {
-      const { variants: editions, ...navigation } = directory.for(current, options.labels)
+      const { variants: _variants, ...navigation } = directory.for(current, options.labels)
+      const editionState = editionModel.state(current)
       return {
         ...navigation,
         ...(options.views && {
@@ -109,17 +110,14 @@ export function createNavigation(
             }),
           ),
         }),
-        switchers: editionModel.state(current).dimensions,
-        editions:
-          editions.length < 2
-            ? []
-            : editions.map((document) => ({
-                label: editionLabel(document.identity.dimensions),
-                dimensions: document.identity.dimensions,
-                route: document.route,
-                title: document.title,
-                current: document.key === current.key,
-              })),
+        switchers: editionState.dimensions,
+        editions: editionState.editions.map(({ document, dimensions, current }) => ({
+          label: editionLabel(dimensions),
+          dimensions,
+          route: document.route,
+          title: document.title,
+          current,
+        })),
       }
     },
   }
@@ -173,21 +171,28 @@ export function pageOutline(document: OutlineDocument): OutlineItem[] {
  * Language alternates for each page: the editions of the same document that differ from it only in `locale`. Pages
  * with one locale have none. Search engines use these (`hreflang`) to send readers to their language's edition.
  */
-export function localeAlternates(documents: readonly NavigableDocument[]) {
+export function localeAlternates(
+  documents: readonly NavigableDocument[],
+  localeKey = "locale",
+  defaultLocale?: string,
+) {
+  const localeFor = createLocaleResolver(documents, localeKey, defaultLocale)
   const groups = new Map<string, NavigableDocument[]>()
   for (const document of documents) {
-    if (!document.identity.dimensions.locale) continue
-    const { locale: _locale, ...rest } = document.identity.dimensions
-    const key = documentKey({ ...document.identity, dimensions: rest })
+    if (!localeFor(document)) continue
+    const key = localeGroupKey(document, localeKey)
     const group = groups.get(key)
     if (group) group.push(document)
     else groups.set(key, [document])
   }
   const alternates = new Map<string, { locale: string; route: string }[]>()
   for (const group of groups.values()) {
-    if (new Set(group.map((document) => document.identity.dimensions.locale)).size < 2) continue
+    if (new Set(group.map(localeFor)).size < 2) continue
     const links = group
-      .map((document) => ({ locale: document.identity.dimensions.locale!, route: document.route }))
+      .map((document) => ({
+        locale: localeFor(document)!,
+        route: document.route,
+      }))
       .sort((left, right) => sort(left.locale, right.locale))
     for (const document of group) alternates.set(document.key, links)
   }

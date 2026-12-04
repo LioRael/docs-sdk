@@ -50,10 +50,7 @@ export function verifiedExamplesTheme(options: VerifiedExamplesOptions = {}): So
     ExampleStatus: (props) => {
       const outcome = exampleOutcome(props.verifications)
       if (!show.has(outcome)) return null as unknown as JSX.Element
-      const labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels = labelsFor(props.locale, options.labels, props.labels)
       const title = {
         passed: labels.exampleVerified,
         failed: labels.exampleVerificationFailed,

@@ -40,10 +40,7 @@ export function bannerTheme(options: BannerOptions): ReactDocsTheme {
   const dismissible = options.dismissible !== false
   return {
     Header: (props: ThemeRegionProps): ReactNode => {
-      const labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels = labelsFor(props.locale, options.labels, props.labels)
       const link = options.link
       return createElement(
         Fragment,

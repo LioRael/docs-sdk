@@ -159,7 +159,7 @@ export function editionSelectChoices(
   return dimension.choices.map((choice) => ({
     ...choice,
     available: !!choice.route,
-    label: editionChoiceText(dimension.dimension, choice, text),
+    label: editionChoiceText(dimension.role ?? dimension.dimension, choice, text),
   }))
 }
 

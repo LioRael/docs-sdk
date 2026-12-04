@@ -363,7 +363,7 @@ export function EditionNavigation({
       {
         dimensions: switchers,
         editions: editions.map((edition) => ({
-          document: { route: edition.route },
+          document: { route: edition.route, title: edition.title },
           dimensions: edition.dimensions,
           current: edition.current,
         })),

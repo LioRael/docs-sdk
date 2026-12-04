@@ -50,6 +50,8 @@ import {
 } from "@docs-sdk-dev/web/search-behavior"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
+import { fill } from "@docs-sdk-dev/web/labels-runtime"
+import { useThemeControls } from "./theme-controls.js"
 import { useDocsSearch } from "./runtime.js"
 
 export {
@@ -166,7 +168,8 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
     select: (hit) => props.navigate(hit.route),
   })
 
-  const label = props.label ?? sectionSearchLabel
+  const labels = useThemeControls()?.labels
+  const label = props.label ?? labels?.searchDocumentation ?? sectionSearchLabel
   const inputRef = useCallback(
     (element: HTMLElement | null) => {
       if (element instanceof HTMLInputElement) props.inputRef?.(element)
@@ -176,7 +179,7 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
   const input = createElement(CommandInput, {
     id: props.inputId,
     "aria-label": label,
-    placeholder: props.placeholder ?? label,
+    placeholder: props.placeholder ?? labels?.searchPlaceholder ?? label,
     ref: props.inputRef && inputRef,
   })
   const groups = useMemo(
@@ -190,7 +193,15 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
     createElement(
       CommandEmpty,
       { className: props.emptyClass },
-      sectionSearchMessage(state.status, state.text, props),
+      sectionSearchMessage(state.status, state.text, {
+        loading: props.loading ?? labels?.searchLoading,
+        failure: props.failure ?? labels?.searchFailed,
+        empty:
+          props.empty ??
+          (labels &&
+            ((query) =>
+              query.trim() ? fill(labels.searchNoResults, { query }) : labels.searchHint)),
+      }),
     ),
     createElement(
       CommandList,
@@ -240,11 +251,15 @@ export function SearchDialog({
   search,
   navigate,
   basePath = "",
-  label = sectionSearchLabel,
-  closeLabel = "Close search",
-  locale,
+  label: suppliedLabel,
+  closeLabel: suppliedCloseLabel,
+  locale: suppliedLocale,
   ...section
 }: SearchDialogProps): ReactNode {
+  const theme = useThemeControls()
+  const label = suppliedLabel ?? theme?.labels.searchDocumentation ?? sectionSearchLabel
+  const closeLabel = suppliedCloseLabel ?? theme?.labels.closeSearch ?? "Close search"
+  const locale = suppliedLocale ?? theme?.locale
   const inputId = useId()
   const [open, setOpen] = useState(false)
   return createElement(
@@ -313,6 +328,7 @@ export function SearchDialog({
             (async (text, signal) => {
               const query = new URL(endpoint!, location.href)
               query.searchParams.set("q", text)
+              if (locale) query.searchParams.set("locale", locale)
               const response = await fetch(query, { signal })
               if (!response.ok) throw new Error("Search request failed.")
               return response.json() as Promise<readonly SectionSearchHit[]>

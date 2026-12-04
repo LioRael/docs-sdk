@@ -24,6 +24,10 @@
 
 解码原生内容，并提供顶层块的确切 UTF-16 源范围。
 
+### parseJsonObject
+
+Decode a JSON object and report duplicate properties at their original source lines.
+
 ### replaceContentJsonBlock
 
 只有定位到的源码片段仍匹配已复核文本时才应用替换。

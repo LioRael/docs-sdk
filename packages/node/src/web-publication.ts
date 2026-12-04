@@ -1,9 +1,9 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { randomUUID } from "node:crypto"
 import {
   canonicalJson,
-  compileNavigationViews,
   createManifest,
   createManifestBuilder,
   createProjectionCache,
@@ -39,6 +39,7 @@ import {
 import { prepareMetadata, webMetadataResources } from "./metadata-publication.js"
 import { annotateDocuments } from "./code-annotations.js"
 import {
+  compileProjectNavigation,
   planPublicationAccess,
   populateAccessPresentation,
   publicationAssetBytes,
@@ -210,6 +211,7 @@ async function compilePublication(
     ]),
   )
   const presentation: AccessPresentation = {
+    themeLabels: definition.site?.labels,
     persistenceId: definition.site?.persistenceId,
     migrateLegacyContext: definition.site?.migrateLegacyContext,
     searchCode: definition.site?.searchCode,
@@ -235,7 +237,7 @@ async function compilePublication(
   const publication = createWebPublicationView(
     view,
     buildRevision,
-    presentation,
+    plan.siteRestricted ? { ...presentation, themeLabels: undefined } : presentation,
     Object.fromEntries(
       Object.entries(resources)
         .filter(([path]) => path.startsWith("/resource-assets/") && view.allowsAsset(path))
@@ -286,6 +288,7 @@ function ordinaryWebPublication(
   const hasResources = Object.keys(resources).length > 0
   const search = indexSearchRecords(
     (cache?.search ?? searchRecords)(documents, definition.site?.searchCode),
+    localeDimension(definition.editions),
   )
   const buildRevision = digest(
     canonicalJson([
@@ -294,6 +297,7 @@ function ordinaryWebPublication(
       documents,
       index,
       search,
+      definition.site?.labels,
       ...(hasResources
         ? [Object.entries(resources).map(([path, asset]) => [path, asset.sha256])]
         : []),
@@ -308,18 +312,8 @@ function ordinaryWebPublication(
   if (definition.outlineViews) manifest.outlineViews = definition.outlineViews
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) manifest.navigationTitles = titles
-  if (
-    definition.site?.navigation?.views ||
-    definition.registry?.ordered.some((extension) => extension.navigation)
-  )
-    manifest.navigationViews = compileNavigationViews(
-      definition.site?.navigation?.views,
-      documents,
-      index,
-      definition.registry?.ordered,
-      titles,
-      definition.editions?.defaultLocale,
-    )
+  const views = compileProjectNavigation(definition, documents, index, snapshot, titles)
+  if (views) manifest.navigationViews = views
   if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
   if (definition.registry) manifest.extensions = definition.registry.descriptor
   return {
@@ -327,6 +321,7 @@ function ordinaryWebPublication(
     documents,
     search,
     semantic: index,
+    ...(definition.site?.labels && { themeLabels: definition.site.labels }),
     ...(Object.keys(contexts).length && { contexts }),
     ...(hasResources && { resources }),
     ...(nativeInputs && { nativeInputs }),

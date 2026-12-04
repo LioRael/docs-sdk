@@ -1,4 +1,7 @@
 {
-  "title": "Code",
-  "pages": ["code-block", "code-group", "copy", "package-install"]
+  "title": {
+    "en": "Code",
+    "zh-CN": "代码"
+  },
+  "pages": ["code-block", "code-group", "package-install", "copy", "..."]
 }

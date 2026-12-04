@@ -42,3 +42,26 @@ Use `defineDerivedContext` for values computed from declared dependencies. A rea
 ## Resolve the requested edition
 
 Use the [edition workflow](../site/editions.md) for independently published files. At read time, examine the resolution result and apply the publication's fallback policy. Keep a deep link and its fragment when changing a reading preference on a document that still exposes the same section.
+
+## Derive reading choices from navigation
+
+Use the stable placement IDs of an existing Navigation View as reading choices. For the [discovered products view](../site/navigation.md#group-a-site-by-product), derive the product preference from the groups with the role `product`.
+
+```ts
+import { fromNavigation } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    product: {
+      kind: "preference",
+      values: fromNavigation("products", { role: "product" }),
+      default: "products/cloud",
+      persistence: "local",
+      url: false,
+    },
+  },
+})
+```
+
+Use stable IDs on matching groups and their ancestors. The view declares the order and membership. A group that depends on a dimension or other context cannot supply a choice. Builds resolve and validate the allowed values before publishing. A no-longer-available saved value falls back to the current default. Authorized publications offer only placements visible to the request.

@@ -1,0 +1,314 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { dirname, resolve } from "node:path"
+import test from "node:test"
+import {
+  compileNavigationViews,
+  defineNavigation,
+  documentKey,
+  nav,
+  type NavigationDefinition,
+} from "@docs-sdk-dev/core"
+import { compileWebPublication } from "@docs-sdk-dev/node/internal/web-publication"
+import { capture, loadProject } from "../packages/node/src/project.ts"
+import { diagnose } from "../packages/cli/src/diagnostics.ts"
+
+async function fixture() {
+  const base = resolve(".docs-sdk")
+  await mkdir(base, { recursive: true })
+  const root = await mkdtemp(resolve(base, "navigation-discovery-"))
+  return {
+    root,
+    async put(file: string, text: string) {
+      const path = resolve(root, file)
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, text)
+    },
+  }
+}
+
+test("a project can add a discovered navigation view without adding config", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await put("content/guide/start.md", "# Start\n\nStart here.")
+  await put("content/navigation/overview.md", "# Navigation handbook")
+  const before = await compileWebPublication(root)
+  assert.equal(before.manifest.navigationViews, undefined)
+  assert.deepEqual(before.manifest.documents.map(({ route }) => route).sort(), [
+    "/guide/start/",
+    "/navigation/overview/",
+  ])
+
+  await put(
+    "content/navigation/sidebar.navigation.ts",
+    `
+    import { defineNavigation, nav } from "@docs-sdk-dev/core"
+    export default defineNavigation([nav.directory("guide")])
+  `,
+  )
+  const after = await compileWebPublication(root)
+  assert.deepEqual(after.manifest.documents, before.manifest.documents)
+  assert.equal(after.manifest.navigationViews?.[0]?.name, "sidebar")
+  assert.equal(after.manifest.navigationViews?.[0]?.nodes[0]?.children?.[0]?.route, "/guide/start/")
+})
+
+test("discovered navigation composes physical folders, generated pages, variants and metadata order", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const navigation = "content/navigation/handbook.navigation.ts"
+  const configuration = `
+    import { defineConfig } from "@docs-sdk-dev/node/config"
+    export default defineConfig({
+      dimensions: { language: { role: "locale", values: ["en", "fr"], default: "en" } },
+      pages: [{
+        scope: "components/inputs",
+        id: "generated",
+        title: "Generated",
+        file: "docs.config.ts",
+        parts: [{ markdown: "Generated text." }],
+      }]
+    })
+  `
+  await Promise.all([
+    put("docs.config.ts", configuration),
+    put(
+      navigation,
+      `
+      import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([
+        nav.directory("components", {
+          role: "section",
+          children: [
+            nav.group({ en: "Start", fr: "Démarrer" }, [nav.document("components/index")], { id: "start" }),
+            nav.auto(),
+          ],
+        }),
+      ])
+    `,
+    ),
+    put(
+      "content/pages/components/_meta.ts",
+      `
+      import { defineMeta, nav } from "@docs-sdk-dev/core"
+      export default defineMeta({
+        title: { en: "Components", fr: "Composants" },
+        pages: ["index", "inputs", nav.auto({ sort: "path" }), "summary"],
+      })
+    `,
+    ),
+    put(
+      "content/pages/components/inputs/_meta.json",
+      JSON.stringify({
+        title: { en: "Inputs", fr: "Champs" },
+        pages: ["button", "..."],
+      }),
+    ),
+    put("content/pages/components/index.md", "# Overview\n\nOverview text."),
+    put("content/pages/components/summary.md", "# Summary\n\nSummary text."),
+    put(
+      "content/pages/components/other.md",
+      "---\nscope: alternate\n---\n# Another\n\nAnother text.",
+    ),
+    put("content/pages/components/@language=fr/index.md", "# Introduction\n\nTexte français."),
+    put(
+      "content/pages/components/inputs/button.md",
+      "---\ndimensions:\n  language: en\n---\n# Button\n\nButton text.",
+    ),
+    put("content/pages/components/inputs/internals/hidden.md", "# Hidden\n\nHidden text."),
+    put(
+      "content/pages/components/inputs/internals/_meta.json",
+      JSON.stringify({ defaults: { navigation: { hidden: true } } }),
+    ),
+  ])
+
+  async function inspect() {
+    const publication = await compileWebPublication(root)
+    return publication.manifest.navigationViews!
+  }
+  const views = await inspect()
+  const english = views.find(({ context }) => context.language === "en")?.nodes[0]!
+  assert.equal(english.id, "handbook/components")
+  assert.equal(english.kind, "section")
+  assert.deepEqual(
+    english.children?.map(({ title }) => title),
+    ["Start", "Inputs", "Another", "Summary"],
+  )
+  assert.deepEqual(
+    english.children?.[0]?.children?.map(({ title }) => title),
+    ["Overview"],
+  )
+  assert.deepEqual(
+    english.children?.[1]?.children?.map(({ title }) => title),
+    ["Button", "Generated"],
+  )
+  assert.equal(
+    english.children?.[2]?.document,
+    documentKey({ scope: "alternate", id: "other", dimensions: {} }),
+  )
+  const french = views.find(({ context }) => context.language === "fr")?.nodes[0]!
+  assert.equal(french.id, english.id)
+  assert.equal(french.title, "Composants")
+  assert.deepEqual(
+    french.children?.map(({ title }) => title),
+    ["Démarrer", "Champs", "Another", "Summary"],
+  )
+  assert.deepEqual(
+    french.children?.[0]?.children?.map(({ title }) => title),
+    ["Introduction"],
+  )
+  assert.deepEqual(
+    french.children?.[1]?.children?.map(({ title }) => title),
+    ["Generated"],
+  )
+
+  await put("content/pages/components/inputs/text.md", "# Text\n\nText input.")
+  const updated = await inspect()
+  assert.deepEqual(
+    updated
+      .find(({ context }) => context.language === "en")
+      ?.nodes[0]?.children?.[1]?.children?.map(({ title }) => title),
+    ["Button", "Generated", "Text"],
+  )
+  const definition = await loadProject(root, await capture(root))
+  assert.ok(
+    definition
+      .resourceOrigins?.()
+      .some(
+        ({ file, kind, id }) => kind === "navigation" && id === "handbook" && file === navigation,
+      ),
+  )
+})
+
+test("navigation resources support custom roots, explicit overrides and extension contributions", async (t) => {
+  const { root, put } = await fixture()
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const module = (label: string) => `
+    import { defineNavigation, nav } from "@docs-sdk-dev/core"
+    export default defineNavigation([nav.directory("guide", { title: ${JSON.stringify(label)} })])
+  `
+  await Promise.all([
+    put(
+      "docs.config.ts",
+      `
+      import { nav } from "@docs-sdk-dev/core"
+      export default {
+        resourceDiscovery: { roots: ["resources"] },
+        site: { navigation: { views: { explicit: [nav.directory("guide", { title: "Configured" })] } } },
+      }
+    `,
+    ),
+    put("content/pages/guide/start.md", "# Start\n\nStart here."),
+    put("resources/navigation/handbook.navigation.ts", module("Local")),
+    put("resources/navigation/explicit.navigation.ts", module("Implicit")),
+    put(
+      "resources/extensions/agency.extension.ts",
+      `
+      import { nav } from "@docs-sdk-dev/core"
+      import { defineExtension } from "@docs-sdk-dev/core/extensions"
+      export default defineExtension({
+        id: "agency", version: "1.0.0",
+        navigation: { views: {
+          handbook: [nav.directory("guide", { title: "Extension handbook" })],
+          support: [nav.directory("guide", { title: "Support" })],
+        } },
+      })
+    `,
+    ),
+  ])
+  const titles = async () =>
+    Object.fromEntries(
+      (await compileWebPublication(root)).manifest.navigationViews!.map(({ name, nodes }) => [
+        name,
+        nodes[0]?.title,
+      ]),
+    )
+  assert.deepEqual(await titles(), {
+    handbook: "Local",
+    explicit: "Configured",
+    support: "Support",
+  })
+  await rm(resolve(root, "resources/navigation/handbook.navigation.ts"))
+  assert.deepEqual(await titles(), {
+    handbook: "Extension handbook",
+    explicit: "Configured",
+    support: "Support",
+  })
+  await put("resources/navigation/explicit.navigation.mts", module("Duplicate"))
+  await assert.rejects(titles, { code: "DOCS_PROJECT_INVALID" })
+  await rm(resolve(root, "resources/navigation/explicit.navigation.mts"))
+  await put(
+    "resources/navigation/broken.navigation.ts",
+    `
+    import { nav } from "@docs-sdk-dev/core"
+    export default [nav.directory("absent")]
+  `,
+  )
+  const report = await diagnose(root)
+  assert.equal(report.status, "fail")
+  assert.ok(
+    report.diagnostics.some(
+      ({ code, location }) =>
+        code === "DOCS_NAVIGATION_INVALID" &&
+        location?.source === "resources/navigation/broken.navigation.ts",
+    ),
+  )
+
+  await put(
+    "resources/navigation/broken.navigation.ts",
+    `
+    import { nav } from "@docs-sdk-dev/core"
+    const nodes = []
+    nodes.push(nav.directory("guide", { children: nodes }))
+    export default nodes
+  `,
+  )
+  const cycle = await diagnose(root)
+  assert.ok(
+    cycle.diagnostics.some(
+      ({ code, location, message }) =>
+        code === "DOCS_NAVIGATION_INVALID" &&
+        location?.source === "resources/navigation/broken.navigation.ts" &&
+        message.includes("Cycle"),
+    ),
+  )
+  await rm(resolve(root, "resources/navigation/broken.navigation.ts"))
+  const invalid = "resources/navigation/broken.navigation.mjs"
+  await put(invalid, 'export default [{ kind: "directory", path: "guide", children: "invalid" }]')
+  const malformed = await diagnose(root)
+  assert.ok(
+    malformed.diagnostics.some(
+      ({ code, location, message }) =>
+        code === "DOCS_NAVIGATION_INVALID" &&
+        location?.source === invalid &&
+        message.includes("directory children"),
+    ),
+  )
+})
+
+test("directory definitions report repeated automatic segments and cyclic composition", () => {
+  const entries: NavigationDefinition[] = []
+  entries.push(nav.directory(".", { children: entries }))
+  const document = {
+    key: "document:guide/start",
+    identity: { scope: "guide", id: "start", dimensions: {} },
+    route: "/guide/start/",
+    title: "Start",
+    mode: "template" as const,
+    provenance: [],
+    omitted: [],
+    sections: [],
+  }
+  const index = { schemaVersion: 1 as const, entities: [], relations: [] }
+  assert.throws(() => compileNavigationViews({ guide: entries }, [document], index), /Cycle/)
+  assert.throws(
+    () =>
+      compileNavigationViews(
+        {
+          guide: defineNavigation([nav.directory("guide", { children: [nav.auto(), nav.auto()] })]),
+        },
+        [document],
+        index,
+      ),
+    /one automatic segment/,
+  )
+})

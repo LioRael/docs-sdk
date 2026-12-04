@@ -1,3 +1,4 @@
+import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
 import type { Document as CompiledDocument, Identity, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
@@ -15,7 +16,7 @@ import {
 } from "@docs-sdk-dev/web/context-bridge"
 import { ScrollSpy } from "./outline-binding.js"
 import { firstDirectoryRoute, navigationWindow } from "@docs-sdk-dev/web/navigation"
-import { editionTextFor, labelsFor } from "@docs-sdk-dev/web/labels"
+import { editionTextFor, labelsFor, englishLabels, type Labels } from "@docs-sdk-dev/web/labels"
 import { docsChrome, resolveDocsLayout, type RegionName } from "@docs-sdk-dev/web/theme"
 import {
   documentRendererProfile,
@@ -58,6 +59,8 @@ export {
 } from "@docs-sdk-dev/web/compiled-publication"
 
 export interface PresentedPage {
+  themeLabels?: Labels
+  locale?: string
   document: CompiledDocument
   navigation: Navigation
   outline: readonly OutlineItem[]
@@ -200,10 +203,11 @@ function documentShell({
   footer,
   access,
   surface,
-  labels: overrides,
+  labels,
   dimensionControls,
   islandPreviews,
-}: PageOptions & Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">>) {
+}: Omit<PageOptions, "labels"> &
+  Required<Pick<PageOptions, "theme" | "siteTitle" | "surface">> & { labels: Labels }) {
   const { document, navigation } = page
   const { native } = page
   const nativeLayout = (native && document.nativeView?.layout) ?? document.meta?.layout
@@ -211,11 +215,10 @@ function documentShell({
   const rendererProfile = profile ?? documentRendererProfile(document)
   const windowSize =
     navigation.groups.reduce((count, group) => count + group.items.length, 0) > 100 ? 20 : undefined
-  const locale = document.identity.dimensions.locale ?? "en"
-  const labels = labelsFor(locale, overrides)
+  const locale = page.locale ?? document.identity.dimensions.locale ?? "en"
   const sidebar = navigation.views?.sidebar
   const header = navigation.views?.header
-  const region = { document, navigation, locale, siteTitle, dimensionControls }
+  const region = { document, navigation, locale, labels, siteTitle, dimensionControls }
   const primaryNavigation = () => {
     if (header)
       return createElement(NavigationTree, {
@@ -257,6 +260,7 @@ function documentShell({
     createElement(Document.Content, {
       document,
       locale,
+      labels,
       profile: rendererProfile,
       surface,
       renderers: mergeRenderers(defaultRenderers, themeRenderers(theme, rendererProfile)),
@@ -335,7 +339,7 @@ function documentShell({
                         createElement(link ?? "a", { ...docsChrome.brand, children: siteTitle }),
                         primaryNavigation(),
                         search && createElement("div", docsChrome.headerActions, search),
-                        access && createElement(DocsAccess, { ...access, theme }),
+                        access && createElement(DocsAccess, { ...access, labels, theme }),
                         dimensionControls?.("header"),
                       ),
                     ),
@@ -382,11 +386,12 @@ function documentShell({
             outline: nativeLayout === "full" ? empty : desktopOutline,
           },
         })
-  return createElement(
+  const shell = createElement(
     "div",
     {
       className: nativeLayout === false ? undefined : "docs-ui-panel",
       "data-docs-page": "",
+      lang: locale,
       ...(native && { [nativeViewAnchorContractAttribute]: nativeViewAnchorContract(document) }),
     },
     body,
@@ -396,16 +401,62 @@ function documentShell({
       outline.length > 0 &&
       createElement(ScrollSpy),
   )
+  const {
+    appearance,
+    systemTheme,
+    lightTheme,
+    darkTheme,
+    searchDocumentation,
+    closeSearch,
+    searchPlaceholder,
+    searchHint,
+    searchLoading,
+    searchNoResults,
+    searchFailed,
+  } = labels
+  return createElement(ThemeControlsProvider, {
+    locale,
+    labels: {
+      appearance,
+      systemTheme,
+      lightTheme,
+      darkTheme,
+      searchDocumentation,
+      closeSearch,
+      searchPlaceholder,
+      searchHint,
+      searchLoading,
+      searchNoResults,
+      searchFailed,
+    },
+    children: shell,
+  })
 }
 
-export function DocsPage({
+export function DocsPage({ page, labels, ...options }: PageOptions): ReactNode {
+  const locale = page.locale ?? page.document.identity.dimensions.locale ?? "en"
+  return createElement(PreparedDocsPage, {
+    ...options,
+    page: { ...page, locale, themeLabels: labelsFor(locale, labels, page.themeLabels) },
+  })
+}
+
+/** Render the active language labels supplied with an already presented page. */
+export function PreparedDocsPage({
   page,
   theme = uiSdkTheme,
   siteTitle = "Documentation",
   surface = "page",
   ...options
-}: PageOptions): ReactNode {
-  const layout = documentShell({ page, theme, siteTitle, surface, ...options })
+}: Omit<PageOptions, "labels">): ReactNode {
+  const layout = documentShell({
+    page,
+    theme,
+    siteTitle,
+    surface,
+    ...options,
+    labels: page.themeLabels ?? englishLabels,
+  })
   const view = page.context
     ? createElement(ContextSurface, {
         key: page.document.key,

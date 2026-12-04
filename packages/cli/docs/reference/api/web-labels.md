@@ -8,21 +8,40 @@ Import from `@docs-sdk-dev/web/labels`. Inspect the installed entry’s TypeScri
 
 ### Labels
 
+### ResolvedThemeLabels
+
+### ThemeLabelCatalog
+
+### ThemeLabelError
+
+### ThemeLabelOrigin
+
+### ThemeLabelOverrides
+
+### ThemeLabelSource
+
 ### clientLabelKeys
 
 The labels the browser needs, embedded on each page so search and examples speak the page's language.
+
+### compileThemeLabels
+
+Validate and merge the sources captured for a project. Each label has one winning source.
+
+### createThemeLabelReader
+
+Resolve and reuse an active locale within one publication.
 
 ### editionTextFor
 
 ### englishLabels
 
-Interface text of the default site, per locale. `{query}` and `{name}` are filled in where they appear.
-
 ### fill
 
 ### labelsFor
 
-Labels for a locale: the project's overrides for it, then the built-in labels for its language (English and French
-ship), then English. Unknown keys and non-text values are configuration errors.
-
 ### readClientLabels
+
+### resolveThemeLabels
+
+### themeLabelSources

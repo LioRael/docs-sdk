@@ -25,3 +25,9 @@ The top-level `metadata` field now uses the Metadata API. Keep application data 
 ## Load a migration Skill
 
 The CLI's bundled Skills include `docs-sdk-migrate-fumadocs`, `docs-sdk-migrate-mintlify`, `docs-sdk-migrate-docusaurus`, `docs-sdk-migrate-starlight`, `docs-sdk-migrate-vitepress` and `docs-sdk-migrate-nextra`. Read the Skill from the CLI version installed in your project. Give the agent the source path, the destination host and one old route that must still resolve. Have it return the plan and diagnostics before applying the reviewed files.
+
+## Adopt file-based navigation and labels
+
+Move a programmatically registered named view to `content/navigation/<id>.navigation.ts`, default-export its definition, and remove the duplicate from `site.navigation.views`. Keep its ID and the explicit IDs of groups used by saved preferences. Use `nav.directory` for a folder already ordered in `_meta`. A customized product list can use `fromNavigation` for reading preference values.
+
+Remove a full theme dictionary when it only supplies the built-in English, French or Simplified Chinese text. Move the keys you intentionally customize to `site/labels/<locale>.json`, or retain `site.labels` for a programmatic override. Compare published URLs, alternate language links, product entry routes, and saved reading choices before publishing.
