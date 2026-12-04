@@ -1,5 +1,5 @@
 import { closestSubheading, queryTerms } from "@docs-sdk-dev/reader/search"
-import { scopeLabel } from "@docs-sdk-dev/reader"
+import { availableForContext, scopeLabel } from "@docs-sdk-dev/reader"
 import { createStaticSearchClient, type StaticSearchClient } from "@zbsearch/static"
 import { searchFields, type SearchFilterOptions } from "@docs-sdk-dev/web/search-contract"
 /** What a search record stores for a result; the index is built from these (see searchFiles). */
@@ -10,6 +10,7 @@ type Hit = {
   route: string
   snippet: string
   context: Partial<{ [key: string]: string }>
+  projection?: Record<string, string>
   subheadings?: { anchor: string; text: string }[]
   tags?: string[]
   products?: string[]
@@ -116,6 +117,7 @@ export async function search(
   const matches = filter.acceptRoute
   const matching = (record: Hit) =>
     (matches ? matches(record.route) : compatible(record.context, context)) &&
+    availableForContext(record.projection, context) &&
     (!filter.scope || within(record, filter.scope)) &&
     (!filter.product || !!record.products?.includes(filter.product)) &&
     (!section || within(record, section)) &&
@@ -130,8 +132,10 @@ export async function search(
       : 40
   const hits = await find(limit)
   let records = hits.map((hit) => hit.document).filter(matching)
-  if (limit === visibleHits && hits.length === visibleHits && records.length < visibleHits)
-    records = (await find(40)).map((hit) => hit.document).filter(matching)
+  if (hits.length === limit && records.length < visibleHits && limit < 100)
+    records = (await find(limit === visibleHits ? 40 : 100))
+      .map((hit) => hit.document)
+      .filter(matching)
   return records.slice(0, visibleHits).map((record): SearchResult => {
     const subheading = closestSubheading(record.subheadings, text, context[localeKey])
     return {

@@ -1,3 +1,6 @@
+import { availableForContext } from "./dimension-runtime.js"
+import type { Context } from "./semantic.js"
+
 /** Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`. */
 export type LocalizedText = string | Readonly<Record<string, string>>
 
@@ -34,6 +37,7 @@ export interface NavigableDocument {
   route: string
   title: string
   navigationHidden?: boolean
+  availability?: Context
   identity: { scope: string; id: string; dimensions: Record<string, string> }
 }
 
@@ -81,7 +85,7 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
     else entities.set(key, [document])
   }
   return {
-    for(current: NavigableDocument, labels?: Record<string, string>) {
+    for(current: NavigableDocument, labels?: Record<string, string>, context?: Context) {
       const currentEntity = entityKey(current)
       let here = current.identity.scope
       const shared = (document: NavigableDocument) => {
@@ -93,7 +97,11 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
       const groups = new Map<string, NavigationGroup>()
       let selected: NavigationGroup | undefined
       let position = 0
-      for (const [entity, editions] of entities) {
+      for (const [entity, all] of entities) {
+        const editions = context
+          ? all.filter((page) => availableForContext(page.availability, context))
+          : all
+        if (!editions.length) continue
         const target =
           editions.length === 1
             ? editions[0]!

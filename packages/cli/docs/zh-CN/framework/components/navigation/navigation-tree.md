@@ -6,11 +6,6 @@ The example tree has a Framework branch and links to Code Block and Tabs.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                  |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/navigation-tree` |
-| React 19 | `@docs-sdk-dev/react/navigation-tree` |
-
 ```tsx
 import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
@@ -34,8 +29,10 @@ UI SDK 树支持方向键、键入匹配、展开和键盘焦点。根据稳定�
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 展开式导航使用原生链接和 details，交互树无法挂载时也保留可用的导航。
+展开式导航使用原生链接和 details，交互树无法挂载时也保留可用的导航。
 
 ## API 参考
+
+[`@docs-sdk-dev/solid/navigation-tree`](../../../reference/api/solid-navigation-tree.md)
 
 [导航行为](../../behaviors/navigation.md#createnavigationbehavior)。

@@ -29,7 +29,14 @@ export interface RegisteredDimension extends Dimension {
   values: readonly string[]
   sources: readonly string[]
 }
+/** A document can require a reading preference without changing its edition identity or route. */
+export function availableForContext(requirements: Context | undefined, context: Context) {
+  return (
+    !requirements || Object.entries(requirements).every(([key, value]) => context[key] === value)
+  )
+}
 interface Edition {
+  availability?: Context
   identity: Identity & { dimensions: Context }
   route: string
 }
@@ -275,6 +282,19 @@ export function createDimensionRegistry<D extends Edition>(
 ) {
   const registry = buildDimensionRegistry(documents, declarations, policy, defineDimensions)
   validateLocaleOwnership(registry)
+  for (const page of documents) {
+    if (!page.availability) continue
+    const definitions = registry.definitions(page.identity)
+    for (const [name, value] of Object.entries(page.availability)) {
+      const axis = definitions.find((axis) => axis.name === name)
+      if (axis?.kind !== "preference" || !axis.values.includes(value))
+        throw new DocsError(
+          "DOCS_PAGE_AVAILABILITY_INVALID",
+          "Expected a declared preference Dimension value.",
+          { source: page.route, field: "availability." + name },
+        )
+    }
+  }
   return registry
 }
 
@@ -286,7 +306,7 @@ export interface DimensionRequest {
 }
 export type DimensionReason = {
   key: string
-  reason: "value" | "compatibility" | "profile" | "fallback" | "explicit-edition"
+  reason: "value" | "compatibility" | "profile" | "fallback" | "explicit-edition" | "availability"
   requested?: string
   resolved?: string
 }
@@ -299,7 +319,7 @@ export interface DimensionInspection<D extends Edition> {
   effective: Context
   resolved: Context
   definitions: readonly RegisteredDimension[]
-  availability: { route: string; dimensions: Context }[]
+  availability: { route: string; dimensions: Context; requires?: Context }[]
   document?: D
   reasons: DimensionReason[]
   candidates?: readonly Context[]
@@ -379,6 +399,7 @@ function buildDimensionInspector<D extends Edition>(
       availability: pages.map((page) => ({
         route: page.route,
         dimensions: page.identity.dimensions,
+        ...(page.availability && { requires: page.availability }),
       })),
       reasons,
     }
@@ -395,6 +416,13 @@ function buildDimensionInspector<D extends Edition>(
         document,
         resolved: { ...preferences, ...document.identity.dimensions },
       }
+    }
+    function unavailable(choices: readonly D[]): DimensionInspection<D> {
+      const alternate = choices[0]?.availability
+      for (const [key, value] of Object.entries(alternate ?? {}))
+        if (effective[key] !== value)
+          reasons.push({ key, reason: "availability", requested: effective[key], resolved: value })
+      return { ...base, status: "unavailable" }
     }
     if (edition !== undefined) {
       const editionKey = canonicalJson(edition)
@@ -427,10 +455,13 @@ function buildDimensionInspector<D extends Edition>(
             reason: "explicit-edition",
           })
       }
-      return assigned(selected, "exact")
+      return availableForContext(selected.availability, effective)
+        ? assigned(selected, "exact")
+        : unavailable([selected])
     }
     if (reasons.length) return { ...base, status: "unavailable" }
-    const strict = resolveDocumentContext(pages, effective)
+    const eligible = pages.filter((page) => availableForContext(page.availability, effective))
+    const strict = resolveDocumentContext(eligible, effective)
     if (strict.status === "ambiguous")
       return { ...base, status: "ambiguous", candidates: strict.candidates }
     if (strict.status === "exact") {
@@ -447,7 +478,7 @@ function buildDimensionInspector<D extends Edition>(
     // A mismatch can move only to the declared fallback for that axis.
     let best = Infinity
     let matches: D[] = []
-    candidate: for (const page of pages) {
+    candidate: for (const page of eligible) {
       let cost = 0
       for (const [name, value] of Object.entries(page.identity.dimensions)) {
         if (!Object.hasOwn(effective, name) || effective[name] === value) continue
@@ -494,7 +525,7 @@ function buildDimensionInspector<D extends Edition>(
         }
     }
     const document = matches[0]
-    if (!document) return { ...base, status: "unavailable" }
+    if (!document) return unavailable(eligible.length ? [] : pages)
     for (const [key, value] of Object.entries(document.identity.dimensions))
       if (Object.hasOwn(effective, key) && effective[key] !== value)
         reasons.push({ key, reason: "fallback", requested: effective[key], resolved: value })
@@ -629,7 +660,9 @@ export function createDimensionRuntime<D extends Edition>(
         !inspect(identity, {
           requested: { ...inspect(identity, input).effective, [name]: value },
           locked: input.locked,
-        }).reasons.every((reason) => reason.reason === "fallback")
+        }).reasons.every(
+          (reason) => reason.reason === "fallback" || reason.reason === "availability",
+        )
       )
         throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
           field: name,
@@ -648,11 +681,13 @@ export function createDimensionRuntime<D extends Edition>(
         })
         const available =
           (!input.locked || !Object.hasOwn(input.locked, name) || input.locked[name] === value) &&
-          !!next.document &&
-          (axis!.kind === "preference" || next.resolved[name] === value)
+          ((!!next.document && (axis!.kind === "preference" || next.resolved[name] === value)) ||
+            (axis!.kind === "preference" &&
+              next.reasons.length > 0 &&
+              next.reasons.every(({ reason }) => reason === "availability")))
         return {
           value,
-          current: state.resolved[name] === value,
+          current: (state.resolved[name] ?? state.effective[name]) === value,
           requested: state.requested[name] === value,
           available,
           route: next.document?.route,

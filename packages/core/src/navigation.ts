@@ -2,6 +2,8 @@ import {
   semanticOutline,
   outlineViews,
   selectNavigationView,
+  filterNavigationView,
+  type Context,
   type PublishedNavigation,
   type OutlineView,
   type OutlineDocument,
@@ -97,8 +99,12 @@ export function createNavigation(
   const names = [...new Set(options.views?.map((view) => view.name))]
   const directory = createDirectoryNavigation(documents)
   return {
-    for(current: NavigableDocument): Navigation {
-      const { variants: _variants, ...navigation } = directory.for(current, options.labels)
+    for(current: NavigableDocument, requested?: Context): Navigation {
+      const context =
+        requested ??
+        editionModel.runtime.inspect(current.identity, { edition: current.identity.dimensions })
+          .effective
+      const { variants: _variants, ...navigation } = directory.for(current, options.labels, context)
       const editionState = editionModel.state(current)
       return {
         ...navigation,
@@ -106,7 +112,7 @@ export function createNavigation(
           views: Object.fromEntries(
             names.flatMap((name) => {
               const view = selectNavigationView(options.views!, name, current.identity.dimensions)
-              return view ? [[name, view]] : []
+              return view ? [[name, filterNavigationView(view, context)]] : []
             }),
           ),
         }),
@@ -212,9 +218,10 @@ export function documentParts(
   document: NavigableDocument & Parameters<typeof pageOutline>[0],
   navigation: ReturnType<typeof createNavigation>,
   view?: OutlineView,
+  requested?: Context,
 ) {
   return {
-    navigation: navigation.for(document),
+    navigation: navigation.for(document, requested),
     outline: (document.outlineView === undefined ? view : document.outlineView)
       ? semanticOutline(document, document.outlineView ?? view)
       : pageOutline(document),

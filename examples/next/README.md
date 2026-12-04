@@ -7,6 +7,7 @@ Run `bun install --frozen-lockfile` and `bun run build:packages` from the reposi
 - `/private/north/handbook` and `/private/south/handbook` use the verified session's organization. The same request-scoped Reader backs pages, Markdown, search, Agent excerpts, semantic facts, and the MCP handler at `/api/mcp`.
 - `/guide/preview` loads its Solid, Vue or Svelte runtime and module when the corresponding island is activated. Vue and Svelte source files are compiled to JavaScript by the example's Next loaders.
 - `/guide/runtime` binds authored tabs and a separate content variant to the document's Context. Its URL accepts `?ctx.runtime=bun`.
+- `/guide/native-author/` combines a Server Component, an interactive counter, and a Server Action that reads a selected guide from the published Docs SDK artifacts.
 - `/guide/reference` selects the named view in `content/outlines/reference.outline.ts`. Its nested heading remains a direct fragment link before hydration.
 - `/guide/profiles` previews two Build Profiles. Activation loads the selected entry and its styles, and opening the source loads the captured file.
 

@@ -1,10 +1,17 @@
+import { availableForContext } from "./dimension-runtime.js"
 import { localeDimension } from "./dimensions.js"
 import type { createReader, Manifest } from "./document-reader.js"
 import { documentEntityId, variantId, type Context } from "./semantic.js"
 
 type Reader = ReturnType<typeof createReader>
 type Page = Manifest["documents"][number]
-const indexes = new WeakMap<Manifest, Map<string, Page>>()
+const indexes = new WeakMap<
+  Manifest,
+  {
+    documents: Map<string, Page>
+    projections: Map<string, Context>
+  }
+>()
 
 /** Filter ranked sections by the Reader's choice for their logical document. */
 export function contextualSearch(
@@ -14,16 +21,29 @@ export function contextualSearch(
   from?: Page,
   remembered: Context = {},
 ) {
-  let documents = indexes.get(manifest)
-  if (!documents) {
-    documents = new Map(
-      manifest.documents.map((page) => [
-        variantId(documentEntityId(page.identity), page.identity.dimensions),
-        page,
-      ]),
-    )
-    indexes.set(manifest, documents)
+  let index = indexes.get(manifest)
+  if (!index) {
+    const documents = new Map<string, Page>()
+    const projections = new Map<string, Context>()
+    for (const page of manifest.documents) {
+      const id = documentEntityId(page.identity)
+      const edition = page.identity.dimensions
+      const selectors = [
+        page.contextDefaults,
+        ...(page.contextVariants ?? []).map(({ context }) => context),
+      ]
+      for (const [position, selector] of selectors.entries()) {
+        const key = variantId(
+          id,
+          position ? { ...edition, ...selector, ...page.availability } : edition,
+        )
+        documents.set(key, page)
+        if (selector) projections.set(key, selector)
+      }
+    }
+    indexes.set(manifest, (index = { documents, projections }))
   }
+  const { documents, projections } = index
   const origin =
     manifest.dimensionDeclarations?.length && from
       ? reader.context(from.identity, { edition: from.identity.dimensions })
@@ -71,7 +91,15 @@ export function contextualSearch(
       locale: requested[localeDimension(manifest.dimensionPolicy)],
       acceptDocument(variant: string) {
         const page = documents.get(variant)
-        return !!page && resolution(page).document?.key === page.key
+        if (!page) return false
+        const selected = resolution(page)
+        return (
+          selected.document?.key === page.key &&
+          availableForContext(projections.get(variant), {
+            ...page.contextDefaults,
+            ...selected.effective,
+          })
+        )
       },
     },
   }

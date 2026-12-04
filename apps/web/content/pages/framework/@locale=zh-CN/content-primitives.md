@@ -1,11 +1,41 @@
 ---
-translatedFrom: "15757c59f0f25ef672beccc2bb31f0da83352b20ad6a08acdbf99ea594f6dfc2"
+translatedFrom: "da57f97747ab99adbce22880bc7e2b08ab4b7d9a469378c69e35c9a6329dc53a"
 description: "在自定义 Solid、React 或 Next.js 视图里组合语义内容、代码和交互示例。"
 ---
 
 # 组合内容基础部件
 
-文档正文应使用已发布的内容。自定义布局、渲染器或原生页面需要决定如何安排正文周围的元素时，可使用基础部件。在 React 和 Next.js 中，从 `@docs-sdk-dev/react/content` 导入静态部件。同一模块也支持 React 服务端组件。
+文档正文应使用已发布的内容。自定义布局、渲染器或原生页面可以用基础部件安排正文周围的元素。
+
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { Callout, Heading, Table } from "@docs-sdk-dev/solid/content"
+
+export function SupportTable() {
+  return <>
+    <Heading.Root depth={2} anchor="support">Support</Heading.Root>
+    <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
+    <Callout.Root>
+      <Callout.Title>Supported formats</Callout.Title>
+      <Callout.Content>Both formats have a text projection.</Callout.Content>
+    </Callout.Root>
+    <Table.Root>
+      <caption>Export formats</caption>
+      <Table.Header>
+        <Table.Row><Table.HeaderCell scope="col">Format</Table.HeaderCell></Table.Row>
+      </Table.Header>
+      <Table.Body>
+        <Table.Row><Table.Cell>Markdown</Table.Cell></Table.Row>
+      </Table.Body>
+    </Table.Root>
+  </>
+}
+```
+
+</When>
+<When framework="react next">
 
 ```tsx react
 import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
@@ -31,11 +61,41 @@ export function SupportTable() {
 }
 ```
 
-Solid 从 `@docs-sdk-dev/solid/content` 提供这些部件，并接受原生 JSX 属性。两个适配器也都提供 `TypeTable`、`Steps`、`Cards`、`FileList`、`Media` 和 `Reference.Link`。用 `FileList.Branch` 和 `FileList.Label` 可构建 JavaScript 加载前就能展开的原生控件。
+</When>
+</ContextContent>
+
+还可使用 `TypeTable`、`Steps`、`Cards`、`FileList`、`Media` 和 `Reference.Link`。用 `FileList.Branch` 和 `FileList.Label` 构建原生折叠控件。
 
 ## 管理交互 [#control-interaction]
 
-在 React 中，从 `@docs-sdk-dev/react/content/client` 导入交互部件。Next.js 应在客户端组件中组合这些部件。Solid 从 `@docs-sdk-dev/solid/content` 导出选项卡、手风琴、代码、示例和请求部件，再从 `@docs-sdk-dev/solid/content/interactive` 导出树、缩放和弹出层部件。
+<ContextContent>
+<When framework="solid">
+
+```tsx
+import { createSignal } from "solid-js"
+import { PackageInstall } from "@docs-sdk-dev/solid/content"
+
+export function InstallExample() {
+  const [manager, setManager] = createSignal<string | null>("npm")
+  return <PackageInstall.Root value={manager()} onValueChange={setManager}>
+    <PackageInstall.List aria-label="Package manager">
+      <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
+      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+    </PackageInstall.List>
+    <PackageInstall.Panel value="npm">
+      <PackageInstall.Command value="npm install example" />
+      <PackageInstall.CopyTrigger value="npm install example">Copy npm command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+    <PackageInstall.Panel value="bun">
+      <PackageInstall.Command value="bun add example" />
+      <PackageInstall.CopyTrigger value="bun add example">Copy Bun command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+  </PackageInstall.Root>
+}
+```
+
+</When>
+<When framework="react next">
 
 ```tsx react
 "use client"
@@ -61,6 +121,9 @@ export function InstallExample() {
   </PackageInstall.Root>
 }
 ```
+
+</When>
+</ContextContent>
 
 如果希望禁用 JavaScript 时仍可阅读每个面板，使用编写时声明的 MDX 选项卡，或先提供自己的静态列表再增强交互。编写的手风琴组在增强前使用原生展开控件，禁用 JavaScript 时仍可读。读者跟随片段链接跳到手风琴内部时，两种宿主都会打开增强后的面板。
 

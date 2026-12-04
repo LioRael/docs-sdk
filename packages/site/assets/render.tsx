@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/reader"
+import { availableForContext, localeDimension } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
@@ -224,6 +224,49 @@ function defaultHtmlPage(
   snapshot?: ContextSnapshot,
 ) {
   const auth = site.auth
+  const canonicalDocument = document
+  // Edition switching is Core's Editions primitive; this adapter only renders its parts.
+  let editionModel = editionModels.get(documents)
+  if (!editionModel) {
+    editionModel = createEditions(documents, {
+      dimensions: site.dimensions,
+      declarations: site.dimensionManifest?.dimensionDeclarations,
+      editions: site.editions,
+    })
+    editionModels.set(documents, editionModel)
+  }
+  const reading = {
+    ...Object.fromEntries(
+      Object.entries({
+        ...site.editions?.axes,
+        ...site.dimensionManifest?.preferences,
+        ...site.preferences,
+      }).flatMap(([name, preference]) =>
+        preference.default === undefined ? [] : [[name, preference.default]],
+      ),
+    ),
+    ...Object.fromEntries(
+      editionModel.runtime.registry.definitions(document.identity).flatMap((axis) => {
+        const fallback = axis.default ?? axis.values[0]
+        return axis.kind === "preference" && fallback !== undefined ? [[axis.name, fallback]] : []
+      }),
+    ),
+    ...Object.fromEntries(
+      Object.entries(snapshot?.values ?? {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    ),
+    ...site.renderContext,
+    ...document.identity.dimensions,
+  }
+  const selected = document.contextVariants?.find(({ context }) =>
+    availableForContext(context, reading),
+  )
+  if (selected) document = selected.document
+  const applicable = availableForContext(canonicalDocument.availability, reading)
+  const contextPage =
+    site.contextPage ??
+    site.contextPages?.find(({ context }) => availableForContext(context, reading))?.file
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
   const localeKey = localeDimension(site.editions)
@@ -261,7 +304,7 @@ function defaultHtmlPage(
         site.outlineView,
       )),
     )
-  const { navigation, outline } = navigator(document)
+  const { navigation, outline } = navigator(document, reading)
   const viewState = (name: string) => {
     const model = navigation.views?.[name]
     return model && createNavigationBehavior(model, document.key)
@@ -269,20 +312,19 @@ function defaultHtmlPage(
   const sidebarView = viewState("sidebar")
   const headerView = viewState("header")
   const productsView = navigation.views?.products
+  const sourceProducts = site.navigationViews?.find(
+    (view) =>
+      view.name === "products" &&
+      Object.keys(view.context).length === Object.keys(document.identity.dimensions).length &&
+      availableForContext(view.context, document.identity.dimensions),
+  )
   const products =
     assets.theme?.preset === "default" && productsView
       ? productNavigation(productsView, document.key)
       : undefined
-  // Edition switching is Core's Editions primitive; this adapter only renders its parts.
-  let editionModel = editionModels.get(documents)
-  if (!editionModel) {
-    editionModel = createEditions(documents, {
-      dimensions: site.dimensions,
-      declarations: site.dimensionManifest?.dimensionDeclarations,
-      editions: site.editions,
-    })
-    editionModels.set(documents, editionModel)
-  }
+  const activeProduct = applicable
+    ? products?.product.id
+    : sourceProducts && productNavigation(sourceProducts, document.key)?.product.id
   const editionState = editionModel.state(document)
   const editionLabels = editionText(labels)
   const editions = editionParts(editionState, editionLabels, site.dimensions)
@@ -291,11 +333,7 @@ function defaultHtmlPage(
   const identity = document.identity
   const contextOptions = {
     edition: identity.dimensions,
-    requested: Object.fromEntries(
-      Object.entries(snapshot?.values ?? {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    ),
+    requested: reading,
   }
   const state = runtime?.inspect(identity, contextOptions)
   const localeAxis = site.editions?.axes?.[localeKey]
@@ -353,12 +391,17 @@ function defaultHtmlPage(
       )
     )
   }
-  const dimensionControls = (placement: string) =>
+  const dimensionControls = (placement: string, mobile = false) =>
     state?.definitions.map((axis) => {
       if (axis.name === localeKey && placement === "header" && headerLanguages.length) return null
       const regions =
         axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
-      if (!regions.includes(placement)) return null
+      if (
+        !regions.includes(placement) ||
+        (axis.presentation?.products &&
+          (!activeProduct || !axis.presentation.products.includes(activeProduct)))
+      )
+        return null
       if (axis.kind === "edition") {
         const index = editionState.dimensions.findIndex(
           (dimension) => dimension.dimension === axis.name,
@@ -391,27 +434,35 @@ function defaultHtmlPage(
           </nav>
         )
       }
-      const label = axis.label ?? editionText(labels).dimension(axis.name)
+      const label = axis.label ?? editionLabels.dimension(axis.name)
+      const choices = runtime!.choices(identity, axis.name, contextOptions)
+      const valueLabel = (value: string) => axis.presentation?.valueLabels?.[value] ?? value
       return (
         <nav
           data-slot="edition-dimension"
+          class="docs-reading-preference"
           data-docs-kind="preference"
           data-docs-switcher={axis.name}
+          data-docs-preference-placement={mobile ? "drawer" : placement}
           data-dimension={axis.name}
           aria-label={label}
         >
-          <span>{label}</span>
+          {(placement !== "header" || mobile) && (
+            <span class={mobile ? "docs-mobile-menu-label" : undefined}>{label}</span>
+          )}
           <ul>
-            {runtime!.choices(identity, axis.name, contextOptions).map((choice) => (
-              <li>
-                <span
-                  data-slot="edition-choice"
-                  data-unavailable={choice.available ? undefined : ""}
-                >
-                  {choice.available ? choice.value : editionText(labels).unavailable(choice.value)}
-                </span>
-              </li>
-            ))}
+            {choices
+              .filter((choice) => choice.current)
+              .map((choice) => (
+                <li>
+                  <span
+                    data-slot="edition-choice"
+                    data-unavailable={choice.available ? undefined : ""}
+                  >
+                    {valueLabel(choice.value)}
+                  </span>
+                </li>
+              ))}
           </ul>
         </nav>
       )
@@ -593,11 +644,11 @@ function defaultHtmlPage(
       </nav>
     )
   const mobileSwitchers = () =>
-    uiSdk &&
-    (products || headerLanguages.length > 1) && (
+    uiSdk && (
       <div class="docs-mobile-switchers">
         {productBrand(true)}
         {languageControl(true)}
+        {dimensionControls("header", true)}
       </div>
     )
   const groups = (desktop: boolean) =>
@@ -1025,6 +1076,9 @@ function defaultHtmlPage(
             </a>
           )}
           {languageControl()}
+          <div class="docs-header-preferences" data-docs-nav="header-preferences">
+            {dimensionControls("header")}
+          </div>
           {!customLayout && searchControl()}
           {repository && (
             <a
@@ -1050,7 +1104,7 @@ function defaultHtmlPage(
       {auth && !auth.status && <AccessActions auth={auth} theme={theme} labels={labels} />}
       {!uiSdk && languageControl()}
       {fumadocs && sectionPicker(true)}
-      {dimensionControls("header")}
+      {!uiSdk && dimensionControls("header")}
     </>
   )
   const header = () => (
@@ -1120,7 +1174,13 @@ function defaultHtmlPage(
   const outlineLinks = () =>
     grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
   const markdownHref =
-    auth?.status || auth?.search ? undefined : `/content${document.route}index.md`
+    auth?.status || auth?.search || !applicable
+      ? undefined
+      : "/" +
+        (site.dimensionManifest?.documents
+          .find(({ key }) => key === document.key)
+          ?.contextVariants?.find(({ context }) => availableForContext(context, reading))
+          ?.markdown ?? `content${document.route}index.md`)
   const agentLinks = () => (
     <>
       <a href={agentIndexHref}>llms.txt</a>
@@ -1461,6 +1521,7 @@ function defaultHtmlPage(
       "data-docs-example": example.source,
       "data-docs-example-name": example.id,
       "data-docs-example-export": example.export,
+      "data-docs-example-setup": example.setup && JSON.stringify(example.setup),
       "data-docs-example-files":
         !example.variants && example.files ? JSON.stringify(example.files) : undefined,
       "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
@@ -1531,7 +1592,24 @@ function defaultHtmlPage(
     <>
       {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
       {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
-      {nativeView ? nativeView.content() : semanticBody()}
+      {applicable ? (
+        nativeView ? nativeView.content() : semanticBody()
+      ) : (
+        <p role="status" data-docs-context-unavailable>
+          {lang === "zh-CN" ? "此文档适用于 " : "This document is available for "}
+          {Object.entries(canonicalDocument.availability ?? {})
+            .map(
+              ([key, value]) =>
+                state?.definitions.find((axis) => axis.name === key)?.presentation?.valueLabels?.[
+                  value
+                ] ?? value,
+            )
+            .join(", ")}
+          {lang === "zh-CN"
+            ? "。可在全站菜单中切换阅读偏好。"
+            : ". Use the site navigation to switch the reading choice."}
+        </p>
+      )}
       {fumadocs && (
         <div class="source-links fumadocs-source-links">
           {markdownHref && (
@@ -1614,6 +1692,7 @@ function defaultHtmlPage(
     )
   const articleMetadata = {
     "data-docs-markdown": markdownHref,
+    "data-docs-context-page": contextPage,
     "data-docs-dimensions": manifest ? "" : undefined,
     "data-docs-context-bridge": site.context ? JSON.stringify(site.context) : undefined,
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
@@ -1641,7 +1720,8 @@ function defaultHtmlPage(
     </main>
   )
   const desktopOutline = () =>
-    !home && (
+    !home &&
+    applicable && (
       <Outline {...region}>
         {uiSdk ? (
           <div

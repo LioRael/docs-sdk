@@ -1396,6 +1396,7 @@ export async function searchFiles(
         route: record.route,
         snippet: record.snippet,
         context: record.context,
+        ...(record.projection && { projection: record.projection }),
         ...(record.subheadings ? { subheadings: record.subheadings } : {}),
         ...(record.tags?.length ? { tags: record.tags } : {}),
         ...(record.products?.length ? { products: record.products } : {}),

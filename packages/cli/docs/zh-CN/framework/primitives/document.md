@@ -1,6 +1,6 @@
 # 文档部件
 
-`@docs-sdk-dev/solid/document` 使用 `DocsProvider` 提供的 Reader 作用域。React 服务端入口 `@docs-sdk-dev/react/document` 接受已编译的文档数据，客户端入口 `@docs-sdk-dev/react/document/client` 将标识绑定到运行时。Next.js 的 App Router 页面若从编译后的发布物组合内容，请使用服务端入口。
+将当前文档标识交给 `@docs-sdk-dev/solid/document`，并由 `DocsProvider` 提供发布物运行时。
 
 | 部件                    | 用途                               |
 | --------------------- | -------------------------------- |
@@ -13,22 +13,22 @@
 | `EditLink`            | 根据宿主的 URL 映射提供编辑地址。              |
 | `Outline`             | 在带名称的导航区域中渲染所选的标题或章节目录。          |
 
-## 使用服务端组件
+## 渲染文档
 
-```tsx react
-import { Document } from "@docs-sdk-dev/react/document"
-import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+```tsx
+import { Document } from "@docs-sdk-dev/solid/document"
+import type { Identity } from "@docs-sdk-dev/reader"
 
-export function CustomArticle({ document }: { document: CompiledDocument }) {
-  return <Document.Root>
-    <Document.Title document={document} />
-    <Document.Description document={document} />
-    <Document.Content document={document} />
+export function CustomArticle({ identity }: { identity: Identity }) {
+  return <Document.Root identity={identity}>
+    <Document.Title />
+    <Document.Description />
+    <Document.Content />
   </Document.Root>
 }
 ```
 
-从受信任的服务端发布物获取已编译的文档。静态部件接收显式传入的文档属性。客户端绑定的文档可在路由变化后更新，并提供解析状态。加载器留在服务端模块。
+从受信任的发布物解析文档。保持加载器在服务端模块内。
 
 The example resolves the Compose content primitives guide and renders its title, body excerpt and outline.
 

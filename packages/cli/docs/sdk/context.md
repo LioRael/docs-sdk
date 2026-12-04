@@ -14,6 +14,8 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
+  dimensions: [runtime],
+  preferences: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -21,6 +23,29 @@ export default defineContext({
 Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. A Markdown projection should carry the labeled instructions for both choices.
 
 See [Persist Context and Dimension choices](persistence.md) to share one reading preference between controls and recover it in a later visit.
+
+## Select content with a reading preference
+
+Declare the dimension and its allowed values. Place general instructions outside the variant group. Use a local group when prose, code, or a resource changes with the selected value:
+
+```mdx
+<ContextContent>
+<When runtime="node">
+
+Use Node.js to open the local publication files.
+
+</When>
+<When runtime="bun">
+
+Use Bun to open the local publication files.
+
+</When>
+</ContextContent>
+```
+
+A space-separated list matches any of its values. Conditions on different dimensions must all match. A `<When>` with no attributes supplies an explicit fallback for the group. An unmatched group without a fallback contributes no content. Put headings shared across selections outside the group so their anchors stay stable.
+
+The selected blocks contribute to HTML, Markdown, the outline and retrieval. Use published document availability when the whole guide only applies to one value. Set `availability: { runtime: bun }` in the frontmatter and keep the logical document ID and route. Example registrations can use the same dimension in their `when` selectors so their executable module and displayed source are resolved together.
 
 ## Isolate a preview
 

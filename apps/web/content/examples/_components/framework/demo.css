@@ -1,3 +1,10 @@
+[data-docs-example-frame]:has(
+    > [data-docs-example-variants] > [data-docs-example-shared-fallback] .framework-demo
+  )
+  > [data-docs-example-fallback] {
+  display: none;
+}
+
 .framework-demo {
   display: grid;
   gap: 0.9rem;

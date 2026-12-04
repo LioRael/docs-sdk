@@ -6,11 +6,6 @@ Expand the content branch or reveal guide.mdx. Activating the file displays its 
 
 ## Usage and source code
 
-| Host     | Import                                    |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
-
 ```tsx
 import { FileTree, createFileTreeBehavior } from "@docs-sdk-dev/solid/content/interactive"
 
@@ -34,8 +29,8 @@ Right expands a branch and Left closes it or returns to its parent. Up and Down 
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. When interactivity is unavailable, prefer the authored file-tree projection or native [File List](../content/file-list.md).
+When interactivity is unavailable, prefer the authored file-tree projection or native [File List](../content/file-list.md).
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content/interactive`](../../../reference/api/solid-content-interactive.md)

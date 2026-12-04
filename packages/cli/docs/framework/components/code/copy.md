@@ -6,11 +6,6 @@ Copy writes <https://docs-sdk.dev/> and reports whether the write succeeded.
 
 ## Usage and source code
 
-| Host     | Import                             |
-| -------- | ---------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/copy` |
-| React 19 | `@docs-sdk-dev/react/copy`         |
-
 ```tsx
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 
@@ -33,8 +28,10 @@ The primitive exposes `data-copy-status` and state accessible to its renderer. I
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. A printed or Markdown representation should keep the original text visible. Copy runs when the reader presses the button on the Web.
+A printed or Markdown representation should keep the original text visible. Copy runs when the reader presses the button on the Web.
 
 ## API reference
+
+[`@docs-sdk-dev/solid/content/copy`](../../../reference/api/solid-content-copy.md)
 
 [Copy primitive](../../behaviors/content.md#copyprimitive).

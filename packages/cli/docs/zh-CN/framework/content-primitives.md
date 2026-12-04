@@ -1,9 +1,9 @@
 # 组合内容基础部件
 
-文档正文应使用已发布的内容。自定义布局、渲染器或原生页面需要决定如何安排正文周围的元素时，可使用基础部件。在 React 和 Next.js 中，从 `@docs-sdk-dev/react/content` 导入静态部件。同一模块也支持 React 服务端组件。
+文档正文应使用已发布的内容。自定义布局、渲染器或原生页面可以用基础部件安排正文周围的元素。
 
-```tsx react
-import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
+```tsx
+import { Callout, Heading, Table } from "@docs-sdk-dev/solid/content"
 
 export function SupportTable() {
   return <>
@@ -26,21 +26,17 @@ export function SupportTable() {
 }
 ```
 
-Solid 从 `@docs-sdk-dev/solid/content` 提供这些部件，并接受原生 JSX 属性。两个适配器也都提供 `TypeTable`、`Steps`、`Cards`、`FileList`、`Media` 和 `Reference.Link`。用 `FileList.Branch` 和 `FileList.Label` 可构建 JavaScript 加载前就能展开的原生控件。
+还可使用 `TypeTable`、`Steps`、`Cards`、`FileList`、`Media` 和 `Reference.Link`。用 `FileList.Branch` 和 `FileList.Label` 构建原生折叠控件。
 
 ## 管理交互
 
-在 React 中，从 `@docs-sdk-dev/react/content/client` 导入交互部件。Next.js 应在客户端组件中组合这些部件。Solid 从 `@docs-sdk-dev/solid/content` 导出选项卡、手风琴、代码、示例和请求部件，再从 `@docs-sdk-dev/solid/content/interactive` 导出树、缩放和弹出层部件。
-
-```tsx react
-"use client"
-
-import { useState } from "react"
-import { PackageInstall } from "@docs-sdk-dev/react/content/client"
+```tsx
+import { createSignal } from "solid-js"
+import { PackageInstall } from "@docs-sdk-dev/solid/content"
 
 export function InstallExample() {
-  const [manager, setManager] = useState<string | null>("npm")
-  return <PackageInstall.Root value={manager} onValueChange={setManager}>
+  const [manager, setManager] = createSignal<string | null>("npm")
+  return <PackageInstall.Root value={manager()} onValueChange={setManager}>
     <PackageInstall.List aria-label="Package manager">
       <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
       <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>

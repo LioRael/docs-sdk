@@ -39,6 +39,9 @@ export default defineConfig({
 
 将 `@docs-sdk-dev/vite` 安装为开发依赖。保留宿主的框架编译器，将 `docsPlugin` 加到既有配置。下面以 Solid 应用为例。
 
+<ContextContent>
+<When framework="solid">
+
 ```ts
 import solid from "@solidjs/vite-plugin"
 import { docsPlugin } from "@docs-sdk-dev/vite"
@@ -49,7 +52,32 @@ export default defineConfig({
 })
 ```
 
-React 应用使用相同的 Docs 插件和自己的 React 编译器。插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件通过宿主 Vite 服务重新编译并刷新页面。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
+</When>
+<When framework="react">
+
+保留应用现有的 React 插件（例如 `@vitejs/plugin-react`），把 Docs 插件加入已有的 `plugins` 列表。
+
+```ts
+import { docsPlugin } from "@docs-sdk-dev/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [
+    // 保留现有的 React 插件和其他插件。
+    docsPlugin({ root: "./docs", typegen: true }),
+  ],
+})
+```
+
+</When>
+<When framework="next">
+
+App Router 管理 Next.js 构建。按[宿主接入](/zh-CN/framework/hosts/)的步骤准备发布物。
+
+</When>
+</ContextContent>
+
+插件使用 Node Producer 编译 `docs/content/` 和自动发现的资源。输入变化后，插件通过宿主 Vite 服务重新编译并刷新页面。宿主保有路由、HTML、编译器和输出配置。插件将文档的公开资源写入宿主产物，并报告文件冲突。
 
 在应用已有的 Vite 声明文件里加入类型引用。
 

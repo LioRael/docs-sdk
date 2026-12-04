@@ -1,5 +1,5 @@
 ---
-translatedFrom: "a182d90dbe70870f284af3bbff8579527e11c5180ed5f80c569a9ab0b54453bc"
+translatedFrom: "654bf65b65d7d108e97ae5a5922df7577dc212a338df19d1cc737c0ecbb311e0"
 description: "解析导航位置、跳转到锚点、绑定滚动位置并应用维度变化。"
 ---
 
@@ -54,8 +54,30 @@ export function jumpToManifest(article: HTMLElement, scrollRoot: HTMLElement) {
 
 ## createOutlineBinding [#createoutlinebinding]
 
+<ContextContent>
+<When framework="solid">
+
 从 `@docs-sdk-dev/solid/outline` 导入。传入标记 accessor，可选传入 `scrollRoot`、`onChange` 或 `navigated` 回调。返回的 accessor 读取当前锚点。事件由最近的文档区域管理，作用域变化或卸载时，Solid effect 会取消处理。
+
+</When>
+<When framework="react next">
+
+当前框架请使用[对应的行为入口](#createscrollspybehavior)。
+
+</When>
+</ContextContent>
 
 ## useDimensionBehavior [#usedimensionbehavior]
 
+<ContextContent>
+<When framework="react next">
+
 在客户端组件中从 `@docs-sdk-dev/react/dimension-picker` 导入。传入清单，可为该修订版记忆一个 `createDimensionBehavior` 实例。将实例传给 `DocumentDimensionPicker`，即可渲染选项并通过宿主回调导航。
+
+</When>
+<When framework="solid">
+
+当前框架请使用[对应的行为入口](#createdimensionbehavior)。
+
+</When>
+</ContextContent>

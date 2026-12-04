@@ -6,11 +6,6 @@ The heading Published artifacts has a stable section link.
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Heading } from "@docs-sdk-dev/solid/content"
 
@@ -36,4 +31,6 @@ React and Next.js use the static `Heading.Root` and `Heading.Anchor`; import `He
 
 ## API reference
 
-[React content declarations](../../../reference/api/react-content.md). [Heading behavior](../../behaviors/navigation.md#createheadingbehavior).
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)
+
+[Heading behavior](../../behaviors/navigation.md#createheadingbehavior).

@@ -53,4 +53,4 @@ The selector switches the example between Solid and React.
 
 ## useDimensionBehavior
 
-在客户端组件中从 `@docs-sdk-dev/react/dimension-picker` 导入。传入清单，可为该修订版记忆一个 `createDimensionBehavior` 实例。将实例传给 `DocumentDimensionPicker`，即可渲染选项并通过宿主回调导航。
+当前框架请使用[对应的行为入口](#createdimensionbehavior)。

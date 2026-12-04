@@ -1,5 +1,5 @@
 ---
-translatedFrom: "b10a67c17eb37bf5d2019ccab1aeaca8f9a6364bd7805cc930ad909fcf2890bb"
+translatedFrom: "d3ea2b37a506cd5c048c232aca0bf72a458df852bc45e94ed770c6c96c72f01b"
 description: "校验示例控件和请求输入，管理预览、激活与资源预热。"
 ---
 
@@ -39,12 +39,45 @@ description: "校验示例控件和请求输入，管理预览、激活与资源
 
 ## createPlaygroundBehavior [#createplaygroundbehavior]
 
+<ContextContent>
+<When framework="solid">
+
 在 Solid 响应式作用域内从 `@docs-sdk-dev/solid/content/playground` 导入。它按声明的控件提供响应式的 `values`、`set` 和 `reset`。从 React 的内容入口导入同名的 `createPlaygroundBehavior` 会得到 Web Foundation store 的构造函数。
+
+</When>
+<When framework="react next">
+
+当前框架请使用[对应的行为入口](#useplaygroundbehavior)。
+
+</When>
+</ContextContent>
 
 ## usePlaygroundBehavior [#useplaygroundbehavior]
 
+<ContextContent>
+<When framework="react next">
+
 从 `@docs-sdk-dev/react/content/client` 导入。传入规范化的控件元数据，得到响应式的属性值以及经校验的 `set` 和 `reset` 操作。更换控件对象会创建另一个 store，因此预览保持挂载时应复用同一个声明。
+
+</When>
+<When framework="solid">
+
+当前框架请使用[对应的行为入口](#createplaygroundbehavior)。
+
+</When>
+</ContextContent>
 
 ## useApiRequestBehavior [#useapirequestbehavior]
 
+<ContextContent>
+<When framework="react next">
+
 从 `@docs-sdk-dev/react/content/client` 导入。传入端点元数据和稳定的传输配置。Hook 返回 `{ request, state }`，订阅共享请求行为，并在该行为离开 React 组件树时清理。
+
+</When>
+<When framework="solid">
+
+当前框架请使用[对应的行为入口](#createapirequestbehavior)。
+
+</When>
+</ContextContent>

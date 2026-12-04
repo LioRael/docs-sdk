@@ -6,11 +6,6 @@ A note titled Keep artifact URLs stable reminds readers to use the manifest's Ma
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Callout } from "@docs-sdk-dev/solid/content"
 
@@ -24,7 +19,7 @@ export function PathNote() {
 
 ## 部件结构
 
-`Root` 渲染语义角色为 note 的 `aside`。`Title` 突出主题，`Content` 放置具体说明。Solid 的根节点接受 `class`，React 则接受标准 `aside` 属性。
+`Root` 渲染语义角色为 note 的 `aside`。`Title` 突出主题，`Content` 放置具体说明。
 
 ## 状态、样式和可访问性
 
@@ -32,8 +27,8 @@ export function PathNote() {
 
 ## 渲染与投影
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 MDX 会把正文投影成 Markdown 提示块。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 MDX 会把正文投影成 Markdown 提示块。
 
 ## API 参考
 
-[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

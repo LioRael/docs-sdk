@@ -6,11 +6,6 @@ The figure shows the Docs SDK app icon and its caption.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Media } from "@docs-sdk-dev/solid/content"
 
@@ -32,8 +27,8 @@ export function AppIcon() {
 
 ## 渲染与投影
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写 `<Audio>` 和 `<Video>` 时，可以提供字面量媒体地址和文字稿地址，供 Markdown 消费者读取。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写 `<Audio>` 和 `<Video>` 时，可以提供字面量媒体地址和文字稿地址，供 Markdown 消费者读取。
 
 ## API 参考
 
-[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

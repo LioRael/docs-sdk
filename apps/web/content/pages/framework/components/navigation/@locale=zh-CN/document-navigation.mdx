@@ -1,5 +1,5 @@
 ---
-translatedFrom: "578ad738bd0054a22935aec760b63f112e607c59088769e0364c2a4a5f0060c5"
+translatedFrom: "23fb9ad46574279d7f986917b2cb2832e56a4d03ea34c226e981ae9e7d88d779"
 description: "从同一导航位置渲染面包屑及上一篇、下一篇链接。"
 ---
 
@@ -11,10 +11,8 @@ description: "从同一导航位置渲染面包屑及上一篇、下一篇链接
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                             |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/navigation`     |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/solid/navigation"
@@ -28,6 +26,27 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/react/navigation"
+import type { PublishedNavigation } from "@docs-sdk-dev/reader"
+
+export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: string }) {
+  const state = createNavigationBehavior(props.view, props.documentKey)
+  return <>
+    <Breadcrumb label="Breadcrumb" state={state} />
+    <Pagination label="Adjacent pages" state={state} />
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -43,4 +62,17 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
 
 ## API 参考 [#api-reference]
 
-[React 导航 API 声明](/zh-CN/reference/api/react-navigation/)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/navigation`](/zh-CN/reference/api/solid-navigation/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/navigation`](/zh-CN/reference/api/react-navigation/)
+
+</When>
+</ContextContent>
+
+。

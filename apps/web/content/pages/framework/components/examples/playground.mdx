@@ -11,10 +11,8 @@ description: "Connect a sample's declared props to editable controls and a reset
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```ts
 import { createPlaygroundBehavior } from "@docs-sdk-dev/solid/content"
@@ -28,7 +26,34 @@ export function labelControls() {
 }
 ```
 
-Bind a field's value to `behavior.values().label`; push changes through `behavior.set("label", value)`. Wire the reset button to `behavior.reset` and render the same value in the preview as in the source shown to readers.
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { usePlaygroundBehavior } from "@docs-sdk-dev/react/content/client"
+
+const controls = {
+  source: "examples/link.tsx",
+  export: "ExampleLink",
+  props: [{ name: "label", kind: "string", value: "Read the guide" }],
+} as const
+
+export function LabelControl() {
+  const { values, set } = usePlaygroundBehavior(controls)
+  return <input
+    aria-label="Link label"
+    value={String(values.label)}
+    onChange={event => set("label", event.currentTarget.value)}
+  />
+}
+```
+
+</When>
+</ContextContent>
+
+The preview and its source should use the controls of the same resolved example.
 
 ## Anatomy
 
@@ -40,8 +65,27 @@ Supported control kinds are string, text, number, boolean and select. Select val
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Register a portable fallback alongside the runnable module. The Web can enhance it after activation.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+Register a portable fallback alongside the runnable module. The Web can enhance it after activation.
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

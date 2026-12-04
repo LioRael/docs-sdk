@@ -3659,7 +3659,7 @@ export const operations = [
     reads: ["output"],
     projectCode: "none",
     summary:
-      "Read the Markdown of an exact document edition, or one section of it. Null when absent.",
+      "Read published Markdown by document, section or heading. Pass context to select a reading projection. Null when unavailable.",
     effect: "read",
     changes: [],
     idempotent: true,
@@ -3673,6 +3673,10 @@ export const operations = [
           description:
             documentIdentity.description +
             ' To read the whole guide, pass docs.read the input {"identity":{"scope":"guide","id":"overview"}}.',
+        },
+        context: {
+          ...context,
+          description: "Explicit reading context, including preference Dimensions.",
         },
         expectedBuildRevision: buildRevisionPin,
         expectedInventoryRevision: markdownInventoryPin,
@@ -3700,12 +3704,14 @@ export const operations = [
     async run(
       {
         identity,
+        context,
         section,
         heading,
         expectedBuildRevision,
         expectedInventoryRevision,
       }: {
         identity: Identity
+        context?: Context
         section?: string
         heading?: string
         expectedBuildRevision?: string
@@ -3728,7 +3734,8 @@ export const operations = [
         "reader" in publication
           ? publication.reader
           : createReader(publication.manifest, publication.readText)
-      const result = await reader.read(identity, section, heading)
+      const requested = context ?? (reader.lookup(identity)?.availability ? {} : undefined)
+      const result = await reader.read(identity, section, heading, requested)
       const inventoryRevision = verifiedInventory(publication, expectedInventoryRevision)
       return (
         result && {
@@ -3917,6 +3924,7 @@ export const operations = [
       additionalProperties: false,
       properties: {
         identity: documentIdentity,
+        context,
         section: text,
         cursor: text,
         expectedBuildRevision: buildRevisionPin,
@@ -3941,6 +3949,7 @@ export const operations = [
     async run(
       {
         identity,
+        context,
         section,
         cursor,
         maxBytes = 8192,
@@ -3948,6 +3957,7 @@ export const operations = [
         expectedInventoryRevision,
       }: {
         identity: Identity
+        context?: Context
         section?: string
         cursor?: string
         maxBytes?: number
@@ -3972,6 +3982,7 @@ export const operations = [
           identity.id,
           identity.dimensions ?? {},
           section ?? null,
+          ...((context && [context]) || []),
           ...(expectedInventoryRevision === undefined ? [] : [expectedInventoryRevision]),
         ]),
       )
@@ -3980,8 +3991,10 @@ export const operations = [
           field: "input.cursor",
         })
       const offset = chunkOffset(cursor, scope, invalidCursor)
-      const key = documentKey(identity)
-      const doc = manifest.documents.find((doc) => doc.key === key)
+      const reader =
+        "reader" in publication ? publication.reader : createReader(manifest, publication.readText)
+      const requested = context ?? (reader.lookup(identity)?.availability ? {} : undefined)
+      const doc = reader.projection(identity, requested)
       const target = section === undefined ? doc : doc?.sections.find((item) => item.id === section)
       if (!target) return { ...receipt, status: "not-found" }
       const expected = "artifact" in publication ? publication.artifact(target.markdown) : undefined
@@ -4490,13 +4503,25 @@ export const operations = [
       const results = await Promise.all(
         matches.results.map(async (match, position) => {
           const document = documents.get(match.document)!
-          const section = document.sections.find(
-            (section) =>
-              variantId(sectionEntityId(document.identity, section.id), match.context) ===
-              match.section,
-          )
+          const projection = match.projection
+            ? reader.projection(document.identity, match.context)
+            : document
+          const section = projection?.sections.find((section) => {
+            const id = sectionEntityId(document.identity, section.id)
+            return (
+              variantId(id, match.context) === match.section ||
+              variantId(id, document.identity.dimensions) === match.section
+            )
+          })
           const heading = match.subheading ? match.route.split("#")[1] : undefined
-          const excerpt = section && (await reader.read(document.identity, section.id, heading))
+          const excerpt =
+            section &&
+            (await reader.read(
+              document.identity,
+              section.id,
+              heading,
+              match.projection ? match.context : undefined,
+            ))
           if (!excerpt)
             throw new DocsError(
               "DOCS_SEARCH_INVALID",
@@ -4631,7 +4656,9 @@ export const operations = [
         offset = Number(match[2])
       }
       const filters =
-        manifest.dimensionDeclarations?.length && Object.keys(context).length
+        manifest.dimensionDeclarations?.length &&
+        (Object.keys(context).length ||
+          manifest.documents.some((page) => page.availability || page.contextVariants?.length))
           ? contextualSearch(manifest, createReader(manifest, readText), context).options
           : { context }
       const found = search.query(query, { ...filters, offset, limit: limit + 1 })
@@ -4782,6 +4809,8 @@ export const operations = [
       const {
         search,
         receipt,
+        manifest,
+        readText,
         path: indexPath,
       } = await searchIndex({ root: runRoot }, undefined, expectedInventoryRevision)
       if (expectedIndexRevision && expectedIndexRevision !== receipt.indexRevision)
@@ -4804,9 +4833,22 @@ export const operations = [
           "Each answer needs at least one text or citation assertion.",
           { source: dataset },
         )
+      const reader = manifest.dimensionDeclarations?.length
+        ? createReader(manifest, readText)
+        : undefined
       const retrieval = evaluateRetrieval(
         threshold === undefined ? tasks : { ...tasks, minimumRecall: threshold },
-        search,
+        reader
+          ? {
+              query(query, options) {
+                const requested = readingContext(manifest.preferences, options?.context)
+                return search.query(query, {
+                  ...contextualSearch(manifest, reader, requested).options,
+                  limit: options?.limit,
+                })
+              },
+            }
+          : search,
       )
       let submission: EvaluationAnswers | undefined
       let answersRevision: string | undefined

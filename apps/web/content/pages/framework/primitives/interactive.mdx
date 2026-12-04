@@ -5,7 +5,18 @@ description: "Bind headless code, tabs, accordion, playground and request parts 
 
 # Interactive parts
 
-Import Solid parts from `@docs-sdk-dev/solid/content` and `@docs-sdk-dev/solid/content/interactive` as appropriate. Import React parts from `@docs-sdk-dev/react/content/client` and compose them in a Client Component on Next.js.
+<ContextContent>
+<When framework="solid">
+
+Import the parts from `@docs-sdk-dev/solid/content` or `@docs-sdk-dev/solid/content/interactive`, depending on the surface.
+
+</When>
+<When framework="react next">
+
+Import interactive parts from `@docs-sdk-dev/react/content/client`.
+
+</When>
+</ContextContent>
 
 | Parts                                                                                                   | Provider and local contract                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,13 +26,16 @@ Import Solid parts from `@docs-sdk-dev/solid/content` and `@docs-sdk-dev/solid/c
 | [Accordion](/framework/components/disclosure/accordion/)                                                | `Root`, `Item`, `Header`, `Trigger`, `Panel`. Open selections are an array.                                                                           |
 | [File Tree](/framework/components/disclosure/file-tree/)                                                | `Root`, `Node`, `Label`, `Indicator`, `Children`. Supply stable item values and label the root.                                                       |
 | [Media Zoom](/framework/components/disclosure/media-zoom/)                                              | `Root`, `Trigger`, `Preview`, `Title`, `Close`. Title and close are inside the dialog.                                                                |
-| [Reference Preview](/framework/components/references/reference-preview/)                                | `Root`, `Trigger`, `Content`, `Close`; React also has `Inline`.                                                                                       |
-| [Playground](/framework/components/examples/playground/)                                                | `Preview`, `Control`, `Label`, `Input`, `Source`, `Reset`; React also has `Root`.                                                                     |
-| [API Reference](/framework/components/references/api-reference/)                                        | `Endpoint`, `Parameter`, `Request`, `Control`, `Response`; React also exposes `Label`.                                                                |
+| [Reference Preview](/framework/components/references/reference-preview/)                                | `Root`, `Trigger`, `Content`, `Close`.                                                                                                                |
+| [Playground](/framework/components/examples/playground/)                                                | `Preview`, `Control`, `Label`, `Input`, `Source`, `Reset`.                                                                                            |
+| [API Reference](/framework/components/references/api-reference/)                                        | `Endpoint`, `Parameter`, `Request`, `Control`, `Response`.                                                                                            |
 
 ## Replace a default source viewer
 
 Use a Code Block root to share source, selection and visibility across custom parts. This example keeps a line switch outside the header and supplies application-specific DOM style hooks inside the viewport. `Line` reads the current source automatically if it has no children.
+
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { For } from "solid-js"
@@ -40,6 +54,32 @@ export function Commands() {
   </CodeBlock.Root>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { Button } from "@ui-sdk/react/button"
+import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
+
+export function Commands() {
+  const [code] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run check\nbun run build" })))
+  return <CodeBlock.Root behavior={code}>
+    <Button onClick={() => code.selectLine(2)}>Show build command</Button>
+    <CodeBlock.Viewport><code>
+      {code.lines().map((_, index) => (
+        <CodeBlock.Line key={index} number={index + 1} className="command-line" />
+      ))}
+    </code></CodeBlock.Viewport>
+  </CodeBlock.Root>
+}
+```
+
+</When>
+</ContextContent>
 
 Set each custom line to a block or add explicit line breaks. Style `.command-line[data-selected]` and include `LineNumbers` only if the reader needs a visual gutter. The original source remains the clipboard buffer.
 

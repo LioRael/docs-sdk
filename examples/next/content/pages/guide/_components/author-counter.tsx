@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { useIslandContext } from "@docs-sdk-dev/react/client"
+import { readPublishedGuide } from "./author-action"
 
 export function AuthorCounter() {
   const [count, setCount] = useState(0)
@@ -20,5 +21,28 @@ export function AuthorCounter() {
     >
       Next author count {count}
     </button>
+  )
+}
+
+export function PublishedGuideForm() {
+  const [message, submit, pending] = useActionState(
+    readPublishedGuide,
+    "Choose a guide to read from the publication.",
+    "/guide/native-author/",
+  )
+  return (
+    <form action={submit}>
+      <label>
+        Published guide
+        <select name="guide" defaultValue="start">
+          <option value="start">Getting started</option>
+          <option value="reference">Reference</option>
+        </select>
+      </label>
+      <button type="submit" disabled={pending}>
+        Read guide on the server
+      </button>
+      <p role="status">{message}</p>
+    </form>
   )
 }

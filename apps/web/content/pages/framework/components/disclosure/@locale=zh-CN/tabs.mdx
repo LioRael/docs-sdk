@@ -1,5 +1,5 @@
 ---
-translatedFrom: "e39301055b43f414d955c23cb653a453bab277f1b4fc2b6d1405f4998686dfe2"
+translatedFrom: "6c3e6f0ce23f18b80bf5d8f96b56545a8e6c32091948623cb8a835f2a020b59c"
 description: "用同一个选中值和键盘导航在相关面板之间切换。"
 ---
 
@@ -11,13 +11,8 @@ description: "用同一个选中值和键盘导航在相关面板之间切换。
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                              |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
-
-<Tabs context="framework">
-<Tab value="solid" title="Solid">
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ContentTabs } from "@docs-sdk-dev/solid/content/choices"
@@ -34,18 +29,28 @@ export function Instructions() {
 }
 ```
 
-</Tab>
-<Tab value="react" title="React">
+</When>
+<When framework="react next">
 
-从 `@docs-sdk-dev/react/content/client` 导入 `ContentTabs`。相同部件按同样顺序组合。用 React state 时，Solid 调用 signal 的位置传 `value={value}`。
+```tsx
+"use client"
 
-</Tab>
-<Tab value="next" title="Next.js">
+import { ContentTabs } from "@docs-sdk-dev/react/content/client"
 
-在客户端组件使用 React 入口，并从可序列化默认值初始化。如果框架偏好由发布端管理，可用编写的 Context 选项卡。
+export function Instructions() {
+  return <ContentTabs.Root defaultValue="reader" activation="manual">
+    <ContentTabs.List aria-label="Documentation role">
+      <ContentTabs.Trigger value="reader">Reader</ContentTabs.Trigger>
+      <ContentTabs.Trigger value="author">Author</ContentTabs.Trigger>
+    </ContentTabs.List>
+    <ContentTabs.Panel value="reader">Browse the published guide.</ContentTabs.Panel>
+    <ContentTabs.Panel value="author">Edit a source page and rebuild.</ContentTabs.Panel>
+  </ContentTabs.Root>
+}
+```
 
-</Tab>
-</Tabs>
+</When>
+</ContextContent>
 
 ## 部件结构 [#anatomy]
 
@@ -57,8 +62,29 @@ export function Instructions() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-编写的 `<Tabs context="framework">` 将获准控件绑定到同一阅读偏好。渲染器会在增强前保留可移植面板，并可揭示包含文章目标锚点的面板。原生部件遵循 UI SDK 的挂载和激活选项。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+编写的 `<Tabs context="role">` 将获准控件绑定到同一阅读偏好。渲染器会在增强前保留可移植面板，并可揭示包含文章目标锚点的面板。原生部件遵循 UI SDK 的挂载和激活选项。
+
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
 
 ## API 参考 [#api-reference]
 
-[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)。[选择行为](/zh-CN/framework/behaviors/content/#createchoicebehavior)。
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/choices`](/zh-CN/reference/api/solid-content-choices/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
+
+。[选择行为](/zh-CN/framework/behaviors/content/#createchoicebehavior)。

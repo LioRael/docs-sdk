@@ -1,5 +1,5 @@
 ---
-translatedFrom: "d732c60d4c56e1b372d22eb119758d87fba8b115f63f3f3f72c03f3d175f96b3"
+translatedFrom: "913601db1e30534844a03a5f2f1b5017a62bdca97107d43d9b0bf830610434b4"
 description: "为后续步骤和相关页面提供少量清晰的入口。"
 ---
 
@@ -11,10 +11,8 @@ description: "为后续步骤和相关页面提供少量清晰的入口。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Cards } from "@docs-sdk-dev/solid/content"
@@ -26,6 +24,22 @@ export function Related() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+import { Cards } from "@docs-sdk-dev/react/content"
+
+export function Related() {
+  return <Cards.Root>
+    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
+  </Cards.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Root` 为列表，`Item` 为列表项，`Link` 渲染实际链接。原生适配器中的各部件接受相应的元素属性。
@@ -36,8 +50,19 @@ export function Related() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Cards>` 和 `<Card>` 编写时，Markdown 会保留链接及相关文字。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 用 `<Cards>` 和 `<Card>` 编写时，Markdown 会保留链接及相关文字。
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>

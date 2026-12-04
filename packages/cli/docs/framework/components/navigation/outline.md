@@ -6,11 +6,6 @@ The outline link points to the Publication manifest heading.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/outline`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Outline } from "@docs-sdk-dev/solid/outline"
 
@@ -32,8 +27,8 @@ Mark only the active outline label with `current`, which emits `aria-current="lo
 
 ## Rendering and projection
 
-Static outline links work before hydration. Mount [the outline behavior](../../behaviors/navigation.md#createoutlinebehavior) in the browser for tracking and reveal behavior. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Static outline links work before hydration. Mount [the outline behavior](../../behaviors/navigation.md#createoutlinebehavior) in the browser for tracking and reveal behavior.
 
 ## API reference
 
-[Solid outline declarations](../../../reference/api/solid-outline.md). [React outline declarations](../../../reference/api/react-outline.md).
+[`@docs-sdk-dev/solid/outline`](../../../reference/api/solid-outline.md)

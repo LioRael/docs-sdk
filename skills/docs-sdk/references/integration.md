@@ -10,6 +10,8 @@ For a native React or Next.js host, run `docs prepare-web` if the installed CLI 
 
 The default Site, React, and Next.js shells use a discovered `products` view for product and section navigation. A custom React or Next.js search endpoint can forward the optional `product` filter to the authorized publication’s search. Test both a product-scoped search and a search across all visible products.
 
+For a framework-specific guide, pass a preference such as `{"framework":"next"}` to Context retrieval when the publication declares it. Verify that the guide, imports and selected example belong to that context. Run App Router Server Components and Server Actions in Next.js. A React client preview can exercise the shared client parts.
+
 Use the page's published Context contract for bound React content. Resolve example variants with the effective Context and keep preview loaders in a trusted client registry. For a Next deployment, open the public guide, try the preview and search, then verify that the unauthorized private page returns 404 with no shared cache. Trace the compiled publication as a server build input.
 
 When overriding a React heading, retain `node.anchor` and check the emitted HTML. The Next starter imports `@docs-sdk-dev/next/styles.css` in its root layout and audits prerendered HTML after the build. For resource previews, register a Build Profile with the provider and verify that the chosen variant alone fetches its entry, styles and source. Supply an import map if a profile declares external runtime modules.

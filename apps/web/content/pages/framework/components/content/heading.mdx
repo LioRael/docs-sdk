@@ -11,10 +11,8 @@ description: "Give a section a stable fragment link and a heading level appropri
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Heading } from "@docs-sdk-dev/solid/content"
@@ -26,6 +24,23 @@ export function ArtifactsHeading() {
   </>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Heading } from "@docs-sdk-dev/react/content"
+
+export function ArtifactsHeading() {
+  return <>
+    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
+    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+  </>
+}
+```
+
+</When>
+</ContextContent>
 
 ## Anatomy
 
@@ -41,4 +56,17 @@ React and Next.js use the static `Heading.Root` and `Heading.Anchor`; import `He
 
 ## API reference
 
-[React content declarations](/reference/api/react-content/). [Heading behavior](/framework/behaviors/navigation/#createheadingbehavior).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+[Heading behavior](/framework/behaviors/navigation/#createheadingbehavior).

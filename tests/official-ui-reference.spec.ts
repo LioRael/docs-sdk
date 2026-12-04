@@ -114,7 +114,8 @@ test("the official Table opens the preview and offers source without props", asy
   await expect(frame.getByRole("button", { name: "属性", exact: true })).toHaveCount(0)
 
   await frame.getByRole("tab", { name: "源码", exact: true }).click()
-  const code = frame.getByRole("tabpanel", { name: "源码", exact: true }).locator("code")
+  const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
+  const code = source.locator("figure").filter({ hasText: "table.solid.tsx" }).locator("code")
   await expect(code).toContainText("export function TableExample()")
   await expect(table).toBeHidden()
   await preview.click()
@@ -264,7 +265,10 @@ test("the official Steps example switches between its live preview and actual so
   await expect(code).toHaveAttribute("aria-selected", "true")
   await expect(list).toBeHidden()
   await expect(start).toBeHidden()
-  const source = frame.getByRole("tabpanel", { name: "源码", exact: true })
+  const source = frame
+    .getByRole("tabpanel", { name: "源码", exact: true })
+    .locator("figure")
+    .filter({ hasText: "steps.solid.tsx" })
   await expect(source.locator("code")).toContainText("export function StepsExample")
   await expect(source.locator("code")).toContainText(
     "<Steps.Root start={Math.trunc(props.start ?? 1)}>",
@@ -327,10 +331,33 @@ test("the Code Block copies exact source and preserves collapsed and selected st
 test("React and Next.js previews use the React example with manual keyboard activation", async ({
   page,
 }) => {
-  await page.goto(base + components + "disclosure/tabs/?ctx.framework=react")
+  const exampleModules = new Set<string>()
+  page.on("request", (request) => {
+    const file = new URL(request.url()).pathname.split("/").at(-1)
+    if (file && /^(?:controls\.(?:solid|react)|_virtual_docs-react-islands)-/.test(file))
+      exampleModules.add(file)
+  })
+  const route = components + "disclosure/tabs/"
+  await page.goto(base + route + "?pm=bun")
   const demo = page.locator(".framework-demo")
   const reader = demo.getByRole("tab", { name: "Reader" })
   const author = demo.getByRole("tab", { name: "Author" })
+  const selector = page.getByRole("combobox", { name: "Framework", exact: true })
+  const select = async (framework: string) => {
+    await selector.click()
+    await page.getByRole("option", { name: framework, exact: true }).click()
+  }
+  await expect(reader).toBeVisible()
+  expect([...exampleModules].some((file) => file.startsWith("controls.solid-"))).toBe(true)
+  expect([...exampleModules].some((file) => file.startsWith("controls.react-"))).toBe(false)
+  expect([...exampleModules].some((file) => file.startsWith("_virtual_docs-react-islands-"))).toBe(
+    false,
+  )
+
+  await select("React")
+  await expect(page).toHaveURL(/ctx\.framework=react/)
+  await expect(reader).toBeVisible()
+  expect([...exampleModules].some((file) => file.startsWith("controls.react-"))).toBe(true)
   await expect(reader).toHaveAttribute("aria-selected", "true")
   await reader.focus()
   await reader.press("ArrowRight")
@@ -345,14 +372,41 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
   ).toBeVisible()
+  await frame.getByText("Setup", { exact: true }).click()
+  await expect(frame.getByText(/^bun add react react-dom @docs-sdk-dev\/react/)).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
   await expect(author).toHaveAttribute("aria-selected", "true")
 
-  await page.getByRole("tab", { name: "Next.js", exact: true }).click()
+  await select("Next.js")
   await expect(page).toHaveURL(/ctx\.framework=next/)
   await expect(reader).toHaveAttribute("aria-selected", "true")
   await author.click()
   await expect(demo.getByText("Selected tab author")).toBeVisible()
+  await frame.getByRole("tab", { name: "Code", exact: true }).click()
+  await expect(
+    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
+  ).toBeVisible()
+
+  await select("SolidJS")
+  await expect(reader).toBeVisible()
+  await frame.getByRole("tab", { name: "Code", exact: true }).click()
+  await expect(
+    frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
+  ).toBeVisible()
+})
+
+test("the React preview exposes a retry after its module request fails", async ({ page }) => {
+  const pattern = /\/assets\/controls\.react-[^/]+\.js$/
+  await page.route(pattern, (route) => route.abort())
+  await page.goto(base + components + "disclosure/tabs/?ctx.framework=react")
+  const frame = page.locator("[data-docs-example-frame]")
+  const retry = frame.getByRole("button", { name: "Retry preview", exact: true })
+  await expect(retry).toBeVisible()
+  await expect(frame.getByRole("tab", { name: "Reader", exact: true })).toHaveCount(0)
+
+  await page.unroute(pattern)
+  await retry.click()
+  await expect(frame.getByRole("tab", { name: "Reader", exact: true })).toBeVisible()
 })
 
 test("feedback reports authorization, pending, rejection and a successful retry", async ({
@@ -445,7 +499,7 @@ test("the document and resource previews load data from the published revision",
   await page.goto(base + components + "document/document-content/")
   const document = page.locator(".framework-demo")
   await expect(document.getByRole("heading", { name: "Compose content primitives" })).toBeVisible()
-  await expect(document.getByText(/Use published content for the body/)).toBeVisible()
+  await expect(document.getByText(/Use published content for the document body/)).toBeVisible()
 
   await page.goto(base + "/zh-CN" + components + "document/document-content/")
   await expect(document.getByRole("heading", { name: "组合内容基础部件" })).toBeVisible()

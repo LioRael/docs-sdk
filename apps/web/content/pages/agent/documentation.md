@@ -25,9 +25,18 @@ docs context --package @docs-sdk-dev/cli --export installation --from .
 
 The package must declare that export. Earlier releases without a declaration still have their installed files.
 
+For a task tied to a framework, include the preference when querying or reading. Put language, version, and other declared choices in the same request when the task needs them.
+
+```sh
+docs context "render a guide on the server" '{"framework":"react"}'
+docs read '{"scope":"framework","id":"hosts","dimensions":{"locale":"en"}}' --context '{"framework":"react"}'
+```
+
+Use the corresponding `context` property for an MCP Context request. A browser's saved choice belongs to that browser. An explicit Context lets a separate process retrieve the intended instructions.
+
 ## Bring a page to an assistant
 
-A site whose theme composes [page actions](/site/appearance/#add-page-actions) offers **Copy page**, **Open in ChatGPT** and **Open in Claude** under each page’s title or below its table of contents. Copy page copies the page's published Markdown. The assistant links ask the assistant to read that Markdown from the site's address. Without them, give an assistant the page's Markdown at `/content/<route>index.md`, or `llms.txt` for the whole site.
+A site whose theme composes [page actions](/site/appearance/#add-page-actions) offers **Copy page**, **Open in ChatGPT** and **Open in Claude** under each page’s title or below its table of contents. Copy page copies the selected published Markdown. The assistant links use the same artifact URL. To address an artifact directly, look up the document and its selected Context in the manifest. Use `llms.txt` to discover the publication's main entries.
 
 ## Connect an agent client
 

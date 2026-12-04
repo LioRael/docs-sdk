@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@ui-sdk/solid/select"
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
-import type { ExampleControls, IslandPreload } from "@docs-sdk-dev/core"
+import type { ExampleControls, ExampleSetup, IslandPreload } from "@docs-sdk-dev/core"
 import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
@@ -123,15 +123,40 @@ type ExampleEditor = {
   reset(): void
 }
 
+function SetupInstructions(props: { setup: ExampleSetup }) {
+  const labels = readClientLabels()
+  const [manager, setManager] = createSignal(pageContext().packageManager)
+  const lifetime = new AbortController()
+  onCleanup(() => lifetime.abort())
+  watchPackageManager(() => setManager(pageContext().packageManager), lifetime.signal)
+  const command = () => {
+    const commands = props.setup.installCommands
+    const name = manager()
+    return name && Object.hasOwn(commands, name)
+      ? commands[name as keyof typeof commands]
+      : commands.npm
+  }
+  return (
+    <details class="example-body">
+      <summary>{labels.exampleSetup}</summary>
+      <p>{props.setup.environment}</p>
+      <pre>
+        <code>{command()}</code>
+      </pre>
+    </details>
+  )
+}
+
 function ExampleWorkspace(props: {
   editor?: ExampleEditor
   files: readonly ExampleSource[]
+  setup?: ExampleSetup
   children: JSX.Element
 }) {
   const labels = readClientLabels()
   const [view, setView] = createSignal("preview")
   const [editing, setEditing] = createSignal(false)
-  const hasCode = () => props.files.length > 0
+  const hasCode = () => props.files.length > 0 || !!props.setup
   const workspace = () => (
     <div
       class="example-playground"
@@ -182,6 +207,7 @@ function ExampleWorkspace(props: {
         </TabsPanel>
         <TabsPanel value="code">
           <For each={props.files}>{(source) => <ExampleCode source={source} />}</For>
+          <Show when={props.setup}>{(setup) => <SetupInstructions setup={setup()} />}</Show>
         </TabsPanel>
       </Show>
     </div>
@@ -308,6 +334,7 @@ function Playground(props: {
   foreign?: string
   controls?: ExampleControls
   files: readonly ExampleSource[]
+  setup?: ExampleSetup
   component?: () => Promise<Record<string, unknown>>
 }) {
   const labels = readClientLabels()
@@ -389,8 +416,8 @@ function Playground(props: {
   const editor = props.controls?.props.length
     ? { controls: props.controls, values, set, reset }
     : undefined
-  return editor || props.files.length ? (
-    <ExampleWorkspace editor={editor} files={props.files}>
+  return editor || props.files.length || props.setup ? (
+    <ExampleWorkspace editor={editor} files={props.files} setup={props.setup}>
       {preview()}
     </ExampleWorkspace>
   ) : (
@@ -404,6 +431,8 @@ function FrameworkExample(props: {
   context?: import("@docs-sdk-dev/core/context").ContextController
   inputs?: Record<string, unknown>
 }) {
+  const labels = readClientLabels()
+  const [failed, setFailed] = createSignal(false)
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   let surface!: HTMLDivElement
@@ -418,24 +447,27 @@ function FrameworkExample(props: {
             undefined,
             undefined,
             () => {
-              surface.dataset.docsExampleSettled = ""
+              setFailed(true)
             },
           )
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
-          surface.dataset.docsExampleSettled = ""
+          setFailed(true)
           console.error("Could not load the example adapter.", error)
         }
       })
   })
   return (
-    <div ref={surface}>
+    <div ref={surface} data-docs-example-settled={failed() ? "" : undefined}>
       <div
         data-docs-island=""
         data-docs-component={props.moduleKey}
         data-docs-props={JSON.stringify(props.inputs ?? {})}
       />
+      <Show when={failed()}>
+        <Button onClick={() => location.reload()}>{labels.retryExample}</Button>
+      </Show>
     </div>
   )
 }
@@ -564,6 +596,12 @@ function mountVariants(
     const host = document.createElement("div")
     host.dataset.docsExample = next.source
     host.dataset.docsExampleName = next.id
+    if (
+      variants.every(
+        ({ fallbackHtml }) => fallbackHtml === element.dataset.docsExampleGroupFallback,
+      )
+    )
+      host.dataset.docsExampleSharedFallback = ""
     host.dataset.docsExampleVariantContext = JSON.stringify(next.context)
     controller.signal.addEventListener(
       "abort",
@@ -576,6 +614,7 @@ function mountVariants(
     if (next.preload) host.dataset.docsPreload = next.preload
     if (next.island) host.dataset.docsExampleIsland = next.island
     if (next.controls) host.dataset.docsControls = JSON.stringify(next.controls)
+    if (next.setup) host.dataset.docsExampleSetup = JSON.stringify(next.setup)
     element.append(host)
     if (next.resource) {
       const resource = next.resource
@@ -591,7 +630,7 @@ function mountVariants(
       ]
       const dispose = render(
         () => (
-          <ExampleWorkspace files={files}>
+          <ExampleWorkspace files={files} setup={next.setup}>
             <div
               class="example-body"
               ref={(surface) => {
@@ -675,6 +714,9 @@ export function mount(
       controls && Object.hasOwn(examples, controls.source)
         ? (examples[controls.source] as unknown as () => Promise<Record<string, unknown>>)
         : undefined
+    const setup = element.dataset.docsExampleSetup
+      ? (JSON.parse(element.dataset.docsExampleSetup) as ExampleSetup)
+      : undefined
     const foreign = element.dataset.docsExampleIsland
     if (load || foreign) {
       element.replaceChildren()
@@ -727,8 +769,8 @@ export function mount(
         }
         if (foreign && !controls) {
           const preview = () => <FrameworkExample moduleKey={foreign} context={context} />
-          return files.length ? (
-            <ExampleWorkspace files={files}>
+          return files.length || setup ? (
+            <ExampleWorkspace files={files} setup={setup}>
               <div class="example-body">{preview()}</div>
             </ExampleWorkspace>
           ) : (
@@ -745,6 +787,7 @@ export function mount(
             controls={foreign || component ? controls : undefined}
             component={component}
             files={files}
+            setup={setup}
           />
         )
       }

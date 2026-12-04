@@ -236,7 +236,7 @@ function report(error: unknown) {
 
 async function start() {
   if (document.querySelector("[data-docs-example]")) void loadExamples().catch(() => {})
-  let navigate: ReturnType<typeof mountRoutes> = (href, context) =>
+  let navigate: ReturnType<typeof mountRoutes>["navigate"] = (href, context) =>
     location.assign(withPageContext(href, context))
   const searchReady = container
     ? import("./search.tsx")
@@ -244,7 +244,7 @@ async function start() {
           search = await mountSearch(
             container,
             (href, context) => navigate(href, context),
-            agentMode,
+            agentMode || document.documentElement.dataset.docsPreset !== "default",
           )
           container.hidden = false
         })
@@ -263,7 +263,7 @@ async function start() {
     ])
   } else await dimensions
   search?.update()
-  navigate = mountRoutes({
+  const routes = mountRoutes({
     beforeChange(refresh) {
       lifecycle?.abort()
       // A `docs dev` update keeps the menus and search the reader has open.
@@ -279,8 +279,19 @@ async function start() {
       return mountPage(false, refresh).catch(report)
     },
   })
+  navigate = routes.navigate
   if (agentMode) registerPlayground = (await import("./agent.ts")).connect(navigate)
-  await Promise.all([mountPage(true), searchReady])
+  await Promise.all([
+    routes.syncContext()
+      .then((updated) => {
+        if (!updated) return mountPage(true)
+      })
+      .catch((error) => {
+        report(error)
+        return mountPage(true)
+      }),
+    searchReady,
+  ])
 }
 
 syncAppearance()

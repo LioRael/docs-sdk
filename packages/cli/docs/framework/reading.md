@@ -1,6 +1,6 @@
 # Outline, reading and feedback
 
-Solid and React expose the same outline data and interaction contracts. In Next.js, import the React primitives directly. Use plain links for the outline and add the client binding to highlight the active location and follow nested scroll containers.
+Use plain links for the outline and a client binding to highlight the active location and follow nested scroll containers.
 
 ## Select an outline view
 
@@ -36,25 +36,53 @@ Call `reader.outline(identity, "api-topics")` to select the same named policy ex
 
 Inside a Reader-bound `Document.Root`, use `<Document.Outline />` for the current page's outline. Pass `view="full"` or another view name to render a second outline using the same anchors. The bound outline renders groups and nested lists when selected by the view. Use the primitives to change the markup or compose a custom indicator.
 
-```tsx react
-import { Outline } from "@docs-sdk-dev/react/outline"
+
+
+
+```tsx
+import { For } from "solid-js"
+import { Outline } from "@docs-sdk-dev/solid/outline"
 
 export function DocumentOutline({ entries }: { entries: readonly { anchor: string; text: string; level: number }[] }) {
   return (
     <Outline.Root aria-label="On this page">
       <Outline.List>
-        {entries.map(entry => (
-          <Outline.Item key={entry.anchor}>
+        <For each={entries}>{entry => (
+          <Outline.Item>
             <Outline.Label entry={entry} />
           </Outline.Item>
-        ))}
+        )}</For>
       </Outline.List>
     </Outline.Root>
   )
 }
 ```
 
-The same parts are available from `@docs-sdk-dev/solid/outline`. `DocsPage` and the Runtime-bound `Document.Root` attach outline tracking to their document surface. In a custom host, mark the container `data-docs-page` and add `<ScrollSpy />` inside it. Mark a nested scrolling pane `data-docs-scroll-root` or pass it explicitly. Use `useOutline` in React or `createOutlineBinding` in Solid when composing a custom active indicator. Each surface tracks its links independently. When rendering the same document twice, pass a distinct `anchorPrefix` to each Reader-bound `Document.Root`. The built-in Outline, Content and Section parts use instance-local DOM IDs. The Reader and search continue to use the original anchors. For React and Next.js server parts, pass the same `anchorPrefix` to `Document.Outline` and `Document.Content` along with the resolved `reader` state. Custom renderers can use `documentAnchorId` from `@docs-sdk-dev/web/document` to match the built-in parts.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+`DocsPage` and the Runtime-bound `Document.Root` attach outline tracking to their document surface. In a custom host, mark the container `data-docs-page` and add `<ScrollSpy />` inside it. Mark a nested scrolling pane `data-docs-scroll-root` or pass it explicitly. Use `useOutline` in React or `createOutlineBinding` in Solid when composing a custom active indicator. Each surface tracks its links independently. When rendering the same document twice, pass a distinct `anchorPrefix` to each Reader-bound `Document.Root`. The built-in Outline, Content and Section parts use instance-local DOM IDs. The Reader and search continue to use the original anchors. For React and Next.js server parts, pass the same `anchorPrefix` to `Document.Outline` and `Document.Content` along with the resolved `reader` state. Custom renderers can use `documentAnchorId` from `@docs-sdk-dev/web/document` to match the built-in parts.
 
 The default portable Content renders escaped text and uses publication offsets to place targets. For a custom Markdown renderer, mount the published heading and semantic block IDs in the rendered document. Use distinct DOM IDs for every target in a page so direct links work without JavaScript.
 
@@ -62,10 +90,11 @@ The default portable Content renders escaped text and uses publication offsets t
 
 `Reading.Progress` measures the nearest document article and its scroll pane. Pass a numerical `value` for a controlled progress indicator or `null` for indeterminate progress. `Reading.Mode` uses the `mode` preference, and `Reading.Preference` accepts another preference name. A host supplies the values, current choice, allowed actions and persistence through `createReadingPreferences`.
 
-```tsx react
-"use client"
 
-import { createReadingPreferences, Reading } from "@docs-sdk-dev/react/reading"
+
+
+```tsx
+import { createReadingPreferences, Reading } from "@docs-sdk-dev/solid/reading"
 
 export function ReadingControls({ preferences }: { preferences: ReturnType<typeof createReadingPreferences> }) {
   return <>
@@ -74,6 +103,25 @@ export function ReadingControls({ preferences }: { preferences: ReturnType<typeo
   </>
 }
 ```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Send feedback through the host
 

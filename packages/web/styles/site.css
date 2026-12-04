@@ -1545,3 +1545,52 @@ tr:last-child td {
   border: solid currentColor;
   border-width: 0 0 1px 1px;
 }
+
+.docs-reading-preference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: fit-content;
+  min-block-size: 2.125rem;
+  margin-block: 1rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.docs-reading-preference > span {
+  min-inline-size: 0;
+}
+
+.docs-reading-preference > [role="status"] {
+  order: 1;
+}
+
+.docs-reading-preference > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-reading-preference > ul[hidden] {
+  display: none;
+}
+
+.docs-reading-preference [data-slot="select-trigger"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 2.125rem;
+  min-inline-size: 6.75rem;
+  padding-inline: 0.65rem;
+}
+
+.docs-reading-preference [data-slot="select-trigger"]::after {
+  content: "";
+  inline-size: 0.35rem;
+  block-size: 0.35rem;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: translateY(-0.1rem) rotate(45deg);
+}

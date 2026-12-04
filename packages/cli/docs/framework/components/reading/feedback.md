@@ -6,11 +6,6 @@ Helpful writes to the browser. Reject writes to display error and then retry.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/feedback`       |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/solid/feedback"
 
@@ -38,8 +33,10 @@ The preview writes its authorized value to this browser's storage. Enable **Reje
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. Configure submission and permission in the receiving host. A rendered document and its Markdown can stand alone without a transport.
+Configure submission and permission in the receiving host. A rendered document and its Markdown can stand alone without a transport.
 
 ## API reference
 
-[React feedback declarations](../../../reference/api/react-feedback.md). [Feedback behavior](../../behaviors/reading.md#createfeedbackbehavior).
+[`@docs-sdk-dev/solid/feedback`](../../../reference/api/solid-feedback.md)
+
+[Feedback behavior](../../behaviors/reading.md#createfeedbackbehavior).

@@ -11,10 +11,8 @@ description: "Keep alternative commands or implementations together without repe
 
 ## Usage and source code
 
-| Host     | Import                                |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/solid/content"
@@ -33,6 +31,32 @@ export function Commands() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { useState } from "react"
+import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
+
+export function Commands() {
+  const [check] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run check", language: "sh" })))
+  const [build] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run build", language: "sh" })))
+  return <CodeGroup.Root defaultValue="check">
+    <CodeGroup.List aria-label="Commands">
+      <CodeGroup.Trigger value="check">Check</CodeGroup.Trigger>
+      <CodeGroup.Trigger value="build">Build</CodeGroup.Trigger>
+    </CodeGroup.List>
+    <CodeGroup.Panel value="check"><CodeBlock.Root behavior={check}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
+    <CodeGroup.Panel value="build"><CodeBlock.Root behavior={build}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
+  </CodeGroup.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root`, `List`, `Trigger` and `Panel` are aliases of [Content Tabs](/framework/components/disclosure/tabs/). Pair each trigger and panel with the same value.
@@ -43,8 +67,27 @@ The tab list owns focus semantics and accepts uncontrolled or controlled selecti
 
 ## Rendering and projection
 
-In MDX, use `<CodeGroup>` with individually labelled literal fences. The authored renderer provides a readable fallback. In native composition, supply the `CodeBlock` behavior for each panel if the reader needs its copy or collapse features. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+In MDX, use `<CodeGroup>` with individually labelled literal fences. The authored renderer provides a readable fallback. In native composition, supply the `CodeBlock` behavior for each panel if the reader needs its copy or collapse features.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

@@ -6,11 +6,6 @@ Quick mode shows a summary. Detailed mode also shows which artifacts are publish
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                 |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/reading`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 
@@ -29,8 +24,10 @@ export function ModeControl(props: { behavior: ReturnType<typeof createReadingPr
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 模式控制阅读偏好。发布可移植投影时携带默认或已选的上下文值。
+模式控制阅读偏好。发布可移植投影时携带默认或已选的上下文值。
 
 ## API 参考
+
+[`@docs-sdk-dev/solid/reading`](../../../reference/api/solid-reading.md)
 
 [阅读偏好行为](../../behaviors/reading.md#createreadingpreferences)。

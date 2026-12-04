@@ -11,10 +11,8 @@ description: "Link to a resolved document, section or entity with a normal ancho
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Reference } from "@docs-sdk-dev/solid/content"
@@ -23,6 +21,20 @@ export function CodeExampleLink() {
   return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
 }
 ```
+
+</When>
+<When framework="react next">
+
+```tsx
+import { Reference } from "@docs-sdk-dev/react/content"
+
+export function CodeExampleLink() {
+  return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
+}
+```
+
+</When>
+</ContextContent>
 
 ## Anatomy
 
@@ -34,8 +46,21 @@ An anchor preserves browser navigation and modified-click behavior. Retain the l
 
 ## Rendering and projection
 
-Use the static entry from either a React component or a Next.js Server Component. Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Use a semantic reference in authored content when the destination is resolved by identity rather than a hand-authored URL.
+Supply authored content when the same material must appear in Markdown, retrieval and portable Reader output. Use a semantic reference in authored content when the destination is resolved by identity rather than a hand-authored URL.
 
 ## API reference
 
-[Reference behavior](/framework/behaviors/content/#createreferencebehavior). [React content declarations](/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+[Reference behavior](/framework/behaviors/content/#createreferencebehavior).

@@ -11,10 +11,8 @@ description: "Compose an endpoint summary with parameter semantics and an option
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ApiReference } from "@docs-sdk-dev/solid/content"
@@ -31,6 +29,28 @@ export function ManifestEndpoint() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { ApiReference } from "@docs-sdk-dev/react/content/client"
+
+export function ManifestEndpoint() {
+  return <ApiReference.Endpoint aria-label="Read the manifest">
+    <h3>GET /manifest.json</h3>
+    <ApiReference.Parameter>
+      <ApiReference.Label>Accept</ApiReference.Label>
+      <ApiReference.Control value="application/json" readOnly />
+    </ApiReference.Parameter>
+  </ApiReference.Endpoint>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Endpoint` is a section, `Parameter` is a UI SDK Field, `Control` is its native control, `Request` is a form, and `Response` is an output. React adds `Label`; in Solid import `FieldLabel` from `@ui-sdk/solid/field`.
@@ -41,8 +61,29 @@ Share the same endpoint identifier between generated facts and the page. Label f
 
 ## Rendering and projection
 
-Use the OpenAPI provider for reference facts and Markdown output. The native parts compose a host-owned interface. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Use the OpenAPI provider for reference facts and Markdown output. The native parts compose a host-owned interface.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[OpenAPI declarations](/reference/api/openapi/). [React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
+
+[OpenAPI declarations](/reference/api/openapi/).

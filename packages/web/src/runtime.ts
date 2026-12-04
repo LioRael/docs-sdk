@@ -38,14 +38,22 @@ export function createDocumentPresenter(
   outline?: Manifest["outlineView"],
 ) {
   let navigation: ReturnType<typeof createNavigation> | undefined
-  return (document: Parameters<typeof documentParts>[0]) =>
-    documentParts(document, (navigation ??= createNavigation(documents, options)), outline)
+  return (document: Parameters<typeof documentParts>[0], requested?: Context) =>
+    documentParts(
+      document,
+      (navigation ??= createNavigation(documents, options)),
+      outline,
+      requested,
+    )
 }
 
 export function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions) {
   const localeKey = localeDimension(manifest.dimensionPolicy)
   const presenters = new Map<string, ReturnType<typeof createDocumentPresenter>>()
-  return (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
+  return (
+    document: Parameters<ReturnType<typeof createDocumentPresenter>>[0],
+    requested?: Context,
+  ) => {
     const locale =
       document.identity.dimensions[localeKey] ?? manifest.dimensionPolicy?.defaultLocale ?? "en"
     let present = presenters.get(locale)
@@ -68,7 +76,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
       )
       presenters.set(locale, present)
     }
-    return { ...present(document), locale }
+    return { ...present(document, requested), locale }
   }
 }
 
@@ -208,6 +216,9 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
   const reader =
     publication.reader ?? createReader(manifest, (path) => publication.readText(path, { signal }))
   const search = options.search ?? publication.search?.bind(publication)
+  const contextual = manifest.documents.some(
+    (page) => page.availability || page.contextVariants?.length,
+  )
   const present = createPublishedDocumentPresenter(manifest, options.navigation)
   const readCache = createReadCache(signal)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
@@ -217,21 +228,22 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     document: PageEntry,
     section?: string,
     { signal: request, heading }: PageReadOptions = {},
+    requested?: Context,
   ) {
     return readCache.load(
-      JSON.stringify(["markdown", document.key, section, heading]),
-      () => reader.read(document.identity, section, heading),
+      JSON.stringify(["markdown", document.markdown, section, heading]),
+      () => reader.read(document.identity, section, heading, requested),
       request,
     )
   }
 
-  function page(document: PageEntry): ResolvedDocument {
+  function page(document: PageEntry, requested?: Context): ResolvedDocument {
     let presentation: ReturnType<typeof present> | undefined
-    const parts = () => (presentation ??= present(document))
+    const parts = () => (presentation ??= present(document, requested))
     async function loadCompiledDocument({ signal: request }: { signal?: AbortSignal } = {}) {
       if (!publication.readDocument) return
       return readCache.load(
-        "compiled:" + document.key,
+        "compiled:" + document.markdown,
         async () => {
           const body = await publication.readDocument!(document, { signal })
           if (document.key !== body.key || document.route !== body.route)
@@ -244,7 +256,7 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     const model: PageModel = {
       document,
       revision: manifest.buildRevision,
-      context: document.identity.dimensions,
+      context: requested ?? document.identity.dimensions,
       access: visibility,
       metadata:
         publication.metadata && Object.hasOwn(publication.metadata, document.key)
@@ -276,9 +288,11 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
         return parts().outline
       },
       selectOutline: (view) =>
-        view === undefined ? parts().outline : (reader.outline(document.identity, view) ?? []),
+        view === undefined
+          ? parts().outline
+          : (reader.outline(document.identity, view, requested) ?? []),
       async read(section, { signal: request, heading } = {}) {
-        const value = await readMarkdown(document, section, { signal: request, heading })
+        const value = await readMarkdown(document, section, { signal: request, heading }, requested)
         if (events && value) {
           const subject = {
             document: document.key,
@@ -345,13 +359,42 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
         : { ...options.context, ...target.dimensions, ...context }
     const resolve: typeof reader.resolveEdition =
       match === "exact" ? reader.resolve : reader.resolveEdition
-    const selection = resolve({ ...target, dimensions })
+    const keys =
+      contextual && match === "exact"
+        ? new Set(
+            reader
+              .context(target)
+              .definitions.filter((axis) => axis.kind === "preference")
+              .map((axis) => axis.name),
+          )
+        : undefined
+    const select = (values: Context) =>
+      resolve({
+        ...target,
+        dimensions: keys
+          ? Object.fromEntries(Object.entries(values).filter(([key]) => !keys.has(key)))
+          : values,
+      })
+    const selection = select(dimensions)
     const retry = selection.status === "unsupported-context" && fallback !== undefined
-    const result = retry
-      ? resolve({ ...target, dimensions: { ...dimensions, ...fallback } })
-      : selection
+    const requested = retry ? { ...dimensions, ...fallback } : dimensions
+    const result = retry ? select(requested) : selection
     if (result.status !== "exact") return result
-    const view = page(result.value)
+    const effective = contextual
+      ? reader.context(result.value.identity, {
+          requested,
+          edition: result.value.identity.dimensions,
+        }).effective
+      : undefined
+    const projection = effective
+      ? reader.projection(result.value.identity, effective)
+      : result.value
+    if (!projection)
+      return {
+        status: "unsupported-context" as const,
+        available: [result.value.availability ?? result.value.identity.dimensions],
+      }
+    const view = page(projection, effective)
     return Object.assign(view, {
       status:
         retry || result.resolution?.status === "fallback"
@@ -387,7 +430,12 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
       await Promise.all([
         format === "compiled" && result.capabilities.compiled
           ? result.loadCompiledDocument({ signal: request })
-          : readMarkdown(result.document, section, { signal: request }),
+          : readMarkdown(
+              result.document,
+              section,
+              { signal: request },
+              contextual ? result.context : undefined,
+            ),
         ...resources.map((path) => result.resources.read(path, { signal: request })),
       ])
       return result.status

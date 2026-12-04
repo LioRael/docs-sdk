@@ -1,6 +1,6 @@
 import { content } from "@docs-sdk-dev/core/content"
 import { Content, type NativePageProps } from "@docs-sdk-dev/react/server"
-import { AuthorCounter } from "./_components/author-counter"
+import { AuthorCounter, PublishedGuideForm } from "./_components/author-counter"
 import { status } from "./_components/author-server"
 
 export const meta = {
@@ -23,6 +23,7 @@ export default function NativeAuthor({ document, children }: NativePageProps) {
         document={document}
       />
       <AuthorCounter />
+      <PublishedGuideForm />
     </div>
   )
 }

@@ -11,10 +11,18 @@ description: "Present an API field's type and description in a reader-friendly t
 
 ## Usage and source code
 
-| Host     | Import                        |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
+
+Import from `@docs-sdk-dev/solid/content`.
+
+</When>
+<When framework="react next">
+
+Import from `@docs-sdk-dev/react/content`.
+
+</When>
+</ContextContent>
 
 ```mdx
 <TypeTable type={{
@@ -37,4 +45,17 @@ Use the static entry from either a React component or a Next.js Server Component
 
 ## API reference
 
-[MDX syntax](/reference/syntax/). [React content declarations](/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/reference/api/react-content/)
+
+</When>
+</ContextContent>
+
+[MDX syntax](/reference/syntax/).

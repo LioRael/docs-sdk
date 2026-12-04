@@ -1,10 +1,11 @@
-import { createDocs, openAccessPublication, publicPublication } from "@docs-sdk-dev/next/server"
+import { createDocs, openAccessPublication } from "@docs-sdk-dev/next/server"
 import { access } from "./access"
+import { openPublicDocs } from "./public-docs"
 
 const openProtected = openAccessPublication(".docs-sdk/next-private.json", access)
 
 export const docs = createDocs({
-  publicPublication: publicPublication(".docs-sdk/next-publication.json"),
+  publicPublication: openPublicDocs,
   async accessPublication(request, revision) {
     const publication = await openProtected(request, revision)
     return {

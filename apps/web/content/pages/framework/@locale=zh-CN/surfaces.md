@@ -9,6 +9,9 @@ description: "在现有应用中渲染完整页面、嵌入文档、侧栏、对
 
 ## 使用现成组件
 
+<ContextContent>
+<When framework="solid">
+
 ```tsx
 import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { DocsEmbed, DocsPage } from "@docs-sdk-dev/solid/experience"
@@ -23,7 +26,36 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 }
 ```
 
-React 从 `@docs-sdk-dev/react/experience` 提供对应的组件，Provider 从 `@docs-sdk-dev/react/client` 导入。在 React Server Component 中，先在服务端解析页面，再传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { DocsProvider } from "@docs-sdk-dev/react/client"
+import type { DocsRuntime } from "@docs-sdk-dev/web/runtime"
+import { DocsEmbed, DocsPage } from "@docs-sdk-dev/react/experience"
+
+export function Help({ runtime }: { runtime: DocsRuntime }) {
+  return (
+    <DocsProvider runtime={runtime}>
+      <DocsPage identity={{ scope: "guide", id: "setup" }} />
+      <DocsEmbed identity={{ scope: "api", id: "auth" }} section="api-key" />
+    </DocsProvider>
+  )
+}
+```
+
+</When>
+</ContextContent>
+
+<ContextContent>
+<When framework="next">
+
+在服务端组件中解析页面，再把它传给 `@docs-sdk-dev/react/server` 的 `DocsPage`。
+
+</When>
+</ContextContent>
 
 | 组件         | 使用场景                                               |
 | ------------ | ------------------------------------------------------ |

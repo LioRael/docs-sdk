@@ -36,6 +36,7 @@ import { validateMetadataInput } from "./metadata-authoring.js"
  */
 export interface DiscoveredPage {
   access?: AccessRule
+  availability?: Record<string, string>
   inheritedAccess?: AccessRules
   defaultOrigins?: readonly ScopedDefaultOrigin[]
   contextScope?: import("./model.js").ContentScope
@@ -115,6 +116,7 @@ const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
 /** The frontmatter fields Docs SDK reads; any other field is kept as the page's `meta`. */
 export const pageFields = [
   "outline",
+  "availability",
   "title",
   "description",
   "order",
@@ -485,6 +487,9 @@ export function readPage(
     scope: scope as string,
     id,
     ...(dimensionDefinitions && { dimensionDefinitions }),
+    ...(values.availability !== undefined && {
+      availability: values.availability as Record<string, string>,
+    }),
     ...(slug && slug !== id ? { slug } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     ...(access && { access }),

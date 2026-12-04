@@ -6,11 +6,6 @@ The selector switches the example between Solid and React.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                                   |
-| -------- | -------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/dimension-picker` |
-| React 19 | `@docs-sdk-dev/react/content/client`   |
-
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
 
@@ -29,8 +24,10 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 如果读者在 JavaScript 加载前就需要路由，通过服务端渲染导航或 `DimensionSwitcher` 提供版本链接。
+如果读者在 JavaScript 加载前就需要路由，通过服务端渲染导航或 `DimensionSwitcher` 提供版本链接。
 
 ## API 参考
 
-[React 维度 API 声明](../../../reference/api/react-dimension-picker.md)。[维度行为](../../behaviors/navigation.md#createdimensionbehavior)。
+[`@docs-sdk-dev/solid/dimension-picker`](../../../reference/api/solid-dimension-picker.md)
+
+。[维度行为](../../behaviors/navigation.md#createdimensionbehavior)。

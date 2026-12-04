@@ -4,6 +4,9 @@ Use a surface to place a document in your application. The document's identity a
 
 ## Use a ready-made surface
 
+
+
+
 ```tsx
 import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { DocsEmbed, DocsPage } from "@docs-sdk-dev/solid/experience"
@@ -18,7 +21,36 @@ export function Help({ runtime }: { runtime: DocsRuntime }) {
 }
 ```
 
-React offers the same surface components from `@docs-sdk-dev/react/experience`. Import its provider from `@docs-sdk-dev/react/client`. In a React Server Component, resolve the page on the server and pass it to `DocsPage` from `@docs-sdk-dev/react/server`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 | Surface      | Placement                                                                                       |
 | ------------ | ----------------------------------------------------------------------------------------------- |

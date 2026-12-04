@@ -11,6 +11,8 @@ export interface SearchEntry {
   /** Headings inside the section, so a result can point at the one the query names. */
   subheadings?: { anchor: string; text: string }[]
   context: Context
+  /** Preference constraints for this projected result, independent of the document edition. */
+  projection?: Context
   /** Sources of the section's content, for citation checks. */
   sources: string[]
   /** Limited observations from published static Web markup. */

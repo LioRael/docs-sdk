@@ -19,7 +19,7 @@ Query the live publication and inspect the status sequence, result count, select
 
 ```ts
 import { createSearchStore } from "@docs-sdk-dev/web/search-behavior"
-import type { DocsRuntime } from "@docs-sdk-dev/solid"
+import type { DocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 export function sectionSearch(runtime: DocsRuntime, open: (route: string) => void) {
   return createSearchStore({
@@ -54,7 +54,7 @@ export function sectionSearch(runtime: DocsRuntime, open: (route: string) => voi
 
 ## useSearchBehavior
 
-从 `@docs-sdk-dev/react/search` 导入。它通过 `useSyncExternalStore` 连接 `createSearchStore`，在提交后开始初始查询。Hook 提供当前快照和操作。回调和筛选策略由客户端宿主管理。
+当前框架请使用[对应的行为入口](#createsearchbehavior)。
 
 ## createRuntimeSearchBehavior
 
@@ -62,4 +62,4 @@ export function sectionSearch(runtime: DocsRuntime, open: (route: string) => voi
 
 ## useRuntimeSearchBehavior
 
-在 React 运行时提供者下使用 `@docs-sdk-dev/react/search` 的此导出。它封装 React 搜索 Hook，并接入当前发布物的后端。请求的筛选条件和信号会转发到后端。
+当前框架请使用[对应的行为入口](#createruntimesearchbehavior)。

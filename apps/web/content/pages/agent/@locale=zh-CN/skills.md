@@ -1,5 +1,5 @@
 ---
-translatedFrom: "f805bc1100de037b7fa79548810b818fc543e1e0d548ae42b9a1b70e2e9cf881"
+translatedFrom: "3055ccc6462d6623309388e1678708bb2e13912641582647b55cc80eb9d2b6da"
 description: "从与项目版本一致的 npm 包加载官方 Docs SDK Skill。"
 ---
 
@@ -25,6 +25,8 @@ cp -R node_modules/@docs-sdk-dev/cli/skills/docs-sdk .agents/skills/
 ```
 
 重新加载客户端，确认它所加载的 Skill 和 CLI 版本。SDK 升级后，应指向新的安装包或刷新复制的目录。在 `AGENTS.md` 中添加 Skill 指引时，保留已有项目说明。
+
+接入 Framework 时，先在 [Framework Agent 快速入门](/zh-CN/framework/agent-quick-start/)中选择应用框架，再复制任务。Skill 从同一已安装的 CLI 加载，并引导 Agent 查阅适用的适配器契约。
 
 ## 项目尚未建立时 [#before-a-project-exists]
 

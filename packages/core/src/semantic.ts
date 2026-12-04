@@ -19,6 +19,7 @@ import {
   type SemanticPointer,
   type SemanticShard,
   type SemanticDiagnostic,
+  contextKey,
   variantId,
   relationId,
   isEntityId,
@@ -119,28 +120,64 @@ function collectInputs(
    * Revision of what people wrote in an edition: title, description and every artifact not generated from code. Keyed
    * by section, so moving a section (which translated editions inherit from the shared template) is not a change.
    */
-  const authored = (document: Document) =>
-    options.digest(
-      canonicalJson({
-        title: document.title,
-        description: document.description,
-        sections: Object.fromEntries(
-          document.sections.map((section) => [
-            section.id,
-            [
-              section.title ?? null,
-              section.artifacts
-                .filter((artifact) => !generated.has(artifact.provenance[0]?.source ?? ""))
-                .map((artifact) => artifact.markdown),
-            ],
-          ]),
-        ),
-      }),
+  const authorFields = (document: Document) => ({
+    title: document.title,
+    description: document.description,
+    sections: Object.fromEntries(
+      document.sections.map((section) => [
+        section.id,
+        [
+          section.title ?? null,
+          section.artifacts
+            .filter((artifact) => !generated.has(artifact.provenance[0]?.source ?? ""))
+            .map((artifact) => artifact.markdown),
+        ],
+      ]),
+    ),
+  })
+  const authored = (document: Document) => {
+    const baseline = authorFields(document)
+    const variants = document.contextVariants
+    return options.digest(
+      canonicalJson(
+        variants?.length
+          ? {
+              ...baseline,
+              selections: Object.fromEntries(
+                variants.map(({ context, document }) => [
+                  contextKey(context),
+                  authorFields(document),
+                ]),
+              ),
+            }
+          : baseline,
+      ),
     )
+  }
 
-  for (const document of documents) {
+  for (const source of documents) {
+    const authoredRevision = authored(source)
+    const projections = [
+      { document: source, selector: undefined },
+      ...(source.contextDefaults ? [{ document: source, selector: source.contextDefaults }] : []),
+      ...(source.contextVariants ?? []).map(({ document, context }) => ({
+        document,
+        selector: context,
+      })),
+      ...(!source.contextDefaults && source.availability
+        ? [{ document: source, selector: source.availability }]
+        : []),
+    ]
+    for (const { document, selector } of projections) {
+      const context = selector
+        ? { ...document.identity.dimensions, ...document.availability, ...selector }
+        : document.identity.dimensions
+      addDocument(document, context, authoredRevision)
+    }
+    for (const entity of source.entities ?? []) add(entity, source.key)
+  }
+  function addDocument(document: Document, context: Context, authoredRevision: string) {
     const documentId = documentEntityId(document.identity)
-    const context = document.identity.dimensions
     add(
       {
         id: documentId,
@@ -153,8 +190,9 @@ function collectInputs(
           mode: document.mode,
           template: document.template?.id,
           ...(document.origin && { origin: document.origin }),
+          ...(document.availability && { availability: document.availability }),
           ...(document.description ? { description: document.description } : {}),
-          authored: authored(document),
+          authored: authoredRevision,
           ...(document.translation ? { translation: document.translation } : {}),
           ...(document.meta ? { meta: document.meta } : {}),
           ...(document.references ? { references: document.references } : {}),
@@ -208,6 +246,8 @@ function collectInputs(
           ...(example.export && { export: example.export }),
           ...(example.context && { context: example.context }),
           ...(example.framework && { framework: example.framework }),
+          ...(example.files && { files: example.files }),
+          ...(example.setup && { setup: example.setup }),
         }))
       add(
         {
@@ -244,7 +284,6 @@ function collectInputs(
         document.key,
       )
     }
-    for (const entity of document.entities ?? []) add(entity, document.key)
   }
 
   for (const entity of options.entities ?? [])

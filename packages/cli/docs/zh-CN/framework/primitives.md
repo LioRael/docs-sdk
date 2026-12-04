@@ -13,17 +13,7 @@
 
 ## 选择渲染器
 
-* **Solid**
-
-  为当前发布物安装受支持版本的 `@docs-sdk-dev/solid`、`solid-js` 和 `@solidjs/web`。通过领域入口导入，例如 `@docs-sdk-dev/solid/content/choices`。在 JSX 中调用 accessor，将 signal 传给受控属性，并在拥有响应式生命周期的作用域中注册浏览器观察器。
-
-* **React**
-
-  从 `@docs-sdk-dev/react/content` 导入静态内容，从 `@docs-sdk-dev/react/content/client` 或领域入口导入交互部件。组件使用订阅时保持同一个 store 实例。React 的 JSX 元素属性使用 `className` 和 `tabIndex`。
-
-* **Next.js**
-
-  在服务端组件中组合可用于服务端的静态部件。动态部件对象、Hook 和宿主处理器放在以 `"use client"` 开头的模块中。把字符串、ID 和其他可序列化值传给该模块，再在客户端绑定行为。
+为当前发布物安装受支持版本的 `@docs-sdk-dev/solid`、`solid-js` 和 `@solidjs/web`。通过领域入口导入，例如 `@docs-sdk-dev/solid/content/choices`。在 JSX 中调用 accessor，将 signal 传给受控属性，并在拥有响应式生命周期的作用域中注册浏览器观察器。
 
 ## 自定义部件
 

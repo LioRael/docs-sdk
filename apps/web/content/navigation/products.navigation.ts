@@ -74,7 +74,7 @@ export default defineNavigation([
       section("overview", { en: "Overview", "zh-CN": "概览" }, [
         nav.group(
           { en: "Choose a host", "zh-CN": "选择宿主" },
-          pages("framework/overview", "framework/hosts"),
+          pages("framework/overview", "framework/hosts", "framework/hosts/next-native-preview"),
         ),
         nav.group(
           { en: "Render a document", "zh-CN": "渲染文档" },

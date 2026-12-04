@@ -121,7 +121,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             name: `${string}/${string}`;
             from: string;
             to: string;
-            context: "explicit" | "compatible";
+            context: "compatible" | "explicit";
             impact: "none" | "dependants";
             cardinality: "one" | "many" | undefined;
             ordered: boolean | undefined;

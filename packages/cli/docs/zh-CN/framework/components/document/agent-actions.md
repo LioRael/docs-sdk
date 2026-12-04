@@ -6,11 +6,6 @@ The document action resolves Code Block and denies an unlisted route.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                         |
-| -------- | ---------------------------- |
-| Solid 2  | `@docs-sdk-dev/web/agent`    |
-| React 19 | `@docs-sdk-dev/react/client` |
-
 ```ts
 import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 

@@ -23,7 +23,16 @@ test("official examples compile as consumers of the public packages", async () =
         const [, language, info = "", source] = block
         const label = info.match(/title="([^"\n]+)"/)
         const title = label?.[1]
-        const react = (label ? info.replace(label[0], "") : info).trim() === "react"
+        const react =
+          (label ? info.replace(label[0], "") : info).trim() === "react" ||
+          /@jsxImportSource\s+react\b/.test(source!) ||
+          ts
+            .preProcessFile(source!, true, true)
+            .importedFiles.some(({ fileName }) =>
+              /^(?:react(?:-dom)?|@docs-sdk-dev\/(?:react|next)|@ui-sdk\/react)(?:\/|$)/.test(
+                fileName,
+              ),
+            )
         const line = text.slice(0, block.index).split("\n").length
         if (language === "json") {
           assert.doesNotThrow(() => JSON.parse(source!), file + ":" + line)

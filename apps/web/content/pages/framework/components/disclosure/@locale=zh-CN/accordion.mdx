@@ -1,5 +1,5 @@
 ---
-translatedFrom: "909cef0902a7ea104c6280f5c04ed855a9fd80ee72d6117fc871b68d571576f5"
+translatedFrom: "0d80d75247703cd7526f84840695e9d93e2a6ab07453747810e1cbe5f56e653b"
 description: "展开一个或多个标题，按需阅读文章中的章节。"
 ---
 
@@ -11,10 +11,8 @@ description: "展开一个或多个标题，按需阅读文章中的章节。"
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                              |
-| -------- | ------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/choices` |
-| React 19 | `@docs-sdk-dev/react/content/client`  |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Accordion } from "@docs-sdk-dev/solid/content/choices"
@@ -29,6 +27,27 @@ export function CaptureDetails() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Accordion } from "@docs-sdk-dev/react/content/client"
+
+export function CaptureDetails() {
+  return <Accordion.Root defaultValue={["capture"]} multiple>
+    <Accordion.Item value="capture">
+      <Accordion.Header><Accordion.Trigger>Capture</Accordion.Trigger></Accordion.Header>
+      <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
+    </Accordion.Item>
+  </Accordion.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Root` 管理已展开的值。每个 `Item` 包含带 `Trigger` 的 `Header`，后接 `Panel`。`createAccordionBehavior` 提供 UI SDK 控制器。
@@ -39,8 +58,27 @@ export function CaptureDetails() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-编写的手风琴在增强前使用原生展开控件。读者跟随片段链接进入面板时，增强后的文章会打开该面板。原生部件遵循组合时选择的 UI SDK 挂载和过渡选项。在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+编写的手风琴在增强前使用原生展开控件。读者跟随片段链接进入面板时，增强后的文章会打开该面板。原生部件遵循组合时选择的 UI SDK 挂载和过渡选项。
+
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
 
 ## API 参考 [#api-reference]
 
-[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/choices`](/zh-CN/reference/api/solid-content-choices/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

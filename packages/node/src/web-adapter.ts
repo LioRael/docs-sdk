@@ -59,6 +59,10 @@ export type SiteRender = (
     saveData?: boolean
     persistenceId?: string
     migrateLegacyContext?: boolean
+    /** Materialized reading context for this delivery, independent of the document edition. */
+    renderContext?: Record<string, string>
+    contextPage?: string
+    contextPages?: readonly { context: Record<string, string>; file: string }[]
     dimensionManifest?: import("@docs-sdk-dev/reader").Manifest
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "ad87a37bb59a296347891773e1b0df1ad3973fe8d60daf083c3b6ce86a0d32a4"
+translatedFrom: "51907dbd87230afd7dc8a2a1426bd63e1cfd8dc5d53593373283fcbf58d3498e"
 description: "在保留来源直达链接的同时，让读者查看获准的摘录。"
 ---
 
@@ -11,10 +11,8 @@ description: "在保留来源直达链接的同时，让读者查看获准的摘
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                                  |
-| -------- | ----------------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/interactive` |
-| React 19 | `@docs-sdk-dev/react/content/client`      |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { ReferencePreview } from "@docs-sdk-dev/solid/content/interactive"
@@ -34,6 +32,32 @@ export function RelatedReference() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { ReferencePreview } from "@docs-sdk-dev/react/content/client"
+import { Reference } from "@docs-sdk-dev/react/content"
+
+export function RelatedReference() {
+  return <>
+    <ReferencePreview.Root>
+      <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
+      <ReferencePreview.Content>
+        <p>Use Code Block for named code, exact-text copy and line selection.</p>
+        <ReferencePreview.Close>Close preview</ReferencePreview.Close>
+      </ReferencePreview.Content>
+    </ReferencePreview.Root>
+    <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
+  </>
+}
+```
+
+</When>
+</ContextContent>
+
 真实的解析器可用 [createReferenceBehavior](/zh-CN/framework/behaviors/content/#createreferencebehavior) 按需加载文字。上面的交互示例通过发布 Reader 读取摘录。
 
 ## 部件结构 [#anatomy]
@@ -46,8 +70,27 @@ export function RelatedReference() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 Markdown 保留链接和编写的说明。只有请求时才由浏览器获取摘录。
+<ContextContent>
+<When framework="next">
+
+在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
+
+</When>
+</ContextContent>
+
+Markdown 保留链接和编写的说明。只有请求时才由浏览器获取摘录。
 
 ## API 参考 [#api-reference]
 
-[React 交互内容 API 声明](/zh-CN/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content/interactive`](/zh-CN/reference/api/solid-content-interactive/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/zh-CN/reference/api/react-content-client/)
+
+</When>
+</ContextContent>

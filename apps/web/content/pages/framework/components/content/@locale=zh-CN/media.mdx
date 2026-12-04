@@ -1,5 +1,5 @@
 ---
-translatedFrom: "da24224d8e0486d8165c7bd4e949771130c2bd17837d491160f686eed996fcf7"
+translatedFrom: "8f8da6a983491cb067027f604e76c79542a894e9cdb3241e568f9f74b1352c3e"
 description: "嵌入图片、音频或视频，并提供可访问的图注或文字稿。"
 ---
 
@@ -11,10 +11,8 @@ description: "嵌入图片、音频或视频，并提供可访问的图注或文
 
 ## 用法和源码 [#usage-and-source-code]
 
-| 宿主     | 导入路径                      |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { Media } from "@docs-sdk-dev/solid/content"
@@ -27,6 +25,23 @@ export function AppIcon() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+import { Media } from "@docs-sdk-dev/react/content"
+
+export function AppIcon() {
+  return <Media.Root>
+    <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+    <Media.Caption>The Docs SDK app icon.</Media.Caption>
+  </Media.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## 部件结构 [#anatomy]
 
 `Root` 是 figure，`Caption` 是 figcaption。`Image`、`Audio`、`Video` 渲染对应的原生元素。
@@ -37,8 +52,19 @@ export function AppIcon() {
 
 ## 渲染与投影 [#rendering-and-projection]
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写 `<Audio>` 和 `<Video>` 时，可以提供字面量媒体地址和文字稿地址，供 Markdown 消费者读取。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 编写 `<Audio>` 和 `<Video>` 时，可以提供字面量媒体地址和文字稿地址，供 Markdown 消费者读取。
 
 ## API 参考 [#api-reference]
 
-[React 内容 API 声明](/zh-CN/reference/api/react-content/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/zh-CN/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
+</When>
+</ContextContent>

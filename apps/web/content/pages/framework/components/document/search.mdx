@@ -11,10 +11,8 @@ description: "Find documentation sections in the current publication from a comm
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/search`         |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
@@ -29,6 +27,36 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { Search, useRuntimeSearchBehavior } from "@docs-sdk-dev/react/search"
+
+export function GuideSearch({ navigate }: { navigate(route: string): void }) {
+  const search = useRuntimeSearchBehavior({
+    select: hit => navigate(hit.route),
+  })
+
+  return <Search.Root behavior={search}>
+    <Search.Input aria-label="Search documentation" />
+    <Search.Results>
+      {search.results.map(hit => (
+        <Search.Item key={hit.section} value={hit.route} onSelect={() => search.select(hit)}>
+          {hit.title}
+        </Search.Item>
+      ))}
+    </Search.Results>
+    <Search.Empty>No results</Search.Empty>
+  </Search.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 The preview searches this site's published section index. Enter a query and use Arrow Down and Enter to open a result.
 
 ## Anatomy
@@ -41,8 +69,29 @@ Name the input or dialog, keep status and results distinct, and pass the request
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
+
+In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
 
 ## API reference
 
-[React search declarations](/reference/api/react-search/). [Search behavior](/framework/behaviors/search/).
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/search-ui`](/reference/api/solid-search-ui/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/search`](/reference/api/react-search/)
+
+</When>
+</ContextContent>
+
+[Search behavior](/framework/behaviors/search/).

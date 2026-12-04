@@ -114,17 +114,16 @@ test("the published manual links to the generated API declarations and installed
 
 test("the same guide switches between native Web host instructions", async ({ page }) => {
   await page.goto("http://localhost/framework/hosts/")
+  const selector = page.getByRole("combobox", { name: "Framework", exact: true })
   for (const [name, framework] of [
     ["Next.js", "next"],
     ["React", "react"],
   ]) {
-    const tab = page.getByRole("tab", { name, exact: true })
-    await expect(tab).toBeEnabled()
-    await tab.click()
-    await expect(tab).toHaveAttribute("aria-selected", "true")
-    const panel = page.locator(`[id="${await tab.getAttribute("aria-controls")}"]`)
+    await selector.click()
+    await page.getByRole("option", { name, exact: true }).click()
+    await expect(selector).toHaveText(name!)
     await expect(
-      panel.getByText("docs init handbook --framework " + framework, { exact: true }),
+      page.locator("main pre").filter({ hasText: "--framework " + framework }),
     ).toBeVisible()
   }
 })

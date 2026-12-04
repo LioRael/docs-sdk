@@ -6,11 +6,6 @@ The manifest resolves document identities and the search index finds sections by
 
 ## 用法和源码
 
-| 宿主       | 导入路径                          |
-| -------- | ----------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content` |
-| React 19 | `@docs-sdk-dev/react/content` |
-
 ```tsx
 import { Table } from "@docs-sdk-dev/solid/content"
 
@@ -38,8 +33,8 @@ export function ArtifactTable() {
 
 ## 渲染与投影
 
-React 组件或 Next.js 服务端组件可直接使用静态入口。需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 简单的手写数据可以用 Markdown 表格。记录由生成器负责时，使用语义 Content API。
+需要让 Markdown、检索和可移植 Reader 输出也能读取相同材料时，请编写对应的语义内容。 简单的手写数据可以用 Markdown 表格。记录由生成器负责时，使用语义 Content API。
 
 ## API 参考
 
-[React 内容 API 声明](../../../reference/api/react-content.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

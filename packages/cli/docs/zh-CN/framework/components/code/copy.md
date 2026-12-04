@@ -6,11 +6,6 @@ Copy writes <https://docs-sdk.dev/> and reports whether the write succeeded.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                               |
-| -------- | ---------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/content/copy` |
-| React 19 | `@docs-sdk-dev/react/copy`         |
-
 ```tsx
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 
@@ -33,8 +28,10 @@ export function CopyDocsUrl() {
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 打印或 Markdown 输出应保留可见的原文。网页上的复制动作由读者按下按钮触发。
+打印或 Markdown 输出应保留可见的原文。网页上的复制动作由读者按下按钮触发。
 
 ## API 参考
+
+[`@docs-sdk-dev/solid/content/copy`](../../../reference/api/solid-content-copy.md)
 
 [复制基础部件](../../behaviors/content.md#copyprimitive)。

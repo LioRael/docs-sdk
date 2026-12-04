@@ -6,11 +6,6 @@ Choose System, Light or Dark and inspect the stored appearance preference.
 
 ## 用法和源码
 
-| 宿主       | 导入路径                             |
-| -------- | -------------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/appearance` |
-| React 19 | `@docs-sdk-dev/react/client`     |
-
 ```tsx
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 
@@ -29,8 +24,10 @@ export function AppearanceOptions() {
 
 ## 渲染与投影
 
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。 启动脚本可以在水合前读取已有外观偏好。预览共享外观偏好，是否将其应用到示例根节点由宿主决定。
+启动脚本可以在水合前读取已有外观偏好。预览共享外观偏好，是否将其应用到示例根节点由宿主决定。
 
 ## API 参考
+
+[`@docs-sdk-dev/solid/appearance`](../../../reference/api/solid-appearance.md)
 
 [外观行为](../../behaviors/reading.md#createappearance)。

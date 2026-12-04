@@ -1,11 +1,13 @@
 import { isPrimaryNavigation } from "@docs-sdk-dev/web/anchor-navigation"
-import { canonicalContextUrl, managerChange, withPageContext } from "./package-manager.ts"
+import { canonicalContextUrl, managerChange, scoped, withPageContext } from "./package-manager.ts"
 import { fragment } from "./fragment.ts"
 import { patchChildren } from "./navigation-tree.ts"
 
 const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
-  Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
+  Array.from(page.querySelectorAll("[data-docs-switcher]")).some(
+    (node) => !node.closest("main, [data-docs-nav]"),
+  )
 const metadata =
   'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
 const stylesheets = "link[data-docs-style], link[data-docs-native-style]"
@@ -27,12 +29,18 @@ const identity = (page: Document) =>
   ])
 
 /** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
-type ChangeMode = "push" | "traversal" | "refresh"
+type ChangeMode = "push" | "traversal" | "refresh" | "context"
 
 /** What a refresh keeps from the page it replaces. */
 type PageState = {
   scroll: [number, number]
-  focus?: { id: string; tag: string; text: string | null; index: number }
+  focus?: {
+    id: string
+    tag: string
+    text: string | null
+    index: number
+    preference?: { name: string; placement: string }
+  }
   accordions: string[][]
   details?: boolean[]
 }
@@ -49,14 +57,22 @@ function captureState(layout: HTMLElement): PageState {
   const main = layout.querySelector("main")
   const active = document.activeElement
   let focus: PageState["focus"]
-  if (active && active !== document.body && main?.contains(active)) {
+  const preference = active?.closest<HTMLElement>('[data-docs-kind="preference"]')
+  if (active && active !== document.body && (main?.contains(active) || preference)) {
     const tag = active.localName
     const text = active.textContent
     focus = {
       id: active.id,
       tag,
       text,
-      index: Array.from(main.querySelectorAll(tag))
+      preference:
+        preference?.dataset.docsSwitcher && preference.dataset.docsPreferencePlacement
+          ? {
+              name: preference.dataset.docsSwitcher,
+              placement: preference.dataset.docsPreferencePlacement,
+            }
+          : undefined,
+      index: Array.from(main?.querySelectorAll(tag) ?? [])
         .filter((node) => node.textContent === text)
         .indexOf(active),
     }
@@ -103,6 +119,10 @@ function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
   if (!focus) return
   const main = layout.querySelector("main")
   const target =
+    (focus.preference &&
+      document.querySelector(
+        `[data-docs-switcher="${CSS.escape(focus.preference.name)}"][data-docs-preference-placement="${CSS.escape(focus.preference.placement)}"] [aria-haspopup="listbox"]`,
+      )) ||
     (focus.id && document.getElementById(focus.id)) ||
     (main &&
       Array.from(main.querySelectorAll(focus.tag)).filter(
@@ -183,7 +203,7 @@ export function mountRoutes(options: {
   beforeChange: (refresh: boolean) => void
   /** May return a promise of the page's enhancement, which a refresh awaits before restoring focus and scroll. */
   afterChange: (searchChanged: boolean, refresh: boolean) => void | Promise<void>
-}): (href: string, context?: Record<string, string>) => void {
+}) {
   const current = canonicalContextUrl(new URL(location.href), document)
   if (current.href !== location.href) history.replaceState(history.state, "", current.href)
   document.addEventListener(
@@ -215,7 +235,11 @@ export function mountRoutes(options: {
   )
   const layout = document.querySelector<HTMLElement>("[data-docs-layout]")
   if (!layout || !document.documentElement.hasAttribute("data-docs-soft-navigation"))
-    return (href, context) => location.assign(withPageContext(href, context))
+    return {
+      navigate: (href: string, context?: Record<string, string>) =>
+        location.assign(withPageContext(href, context)),
+      syncContext: async () => false,
+    }
 
   let build = identity(document)
   const scrollPositions = new Map<number, [number, number]>()
@@ -259,17 +283,23 @@ export function mountRoutes(options: {
    */
   async function change(url: URL, mode: ChangeMode = "push"): Promise<string | undefined> {
     const refresh = mode === "refresh"
+    const contextChange = mode === "context"
+    const preserve = refresh || contextChange
     if (mode === "push") remember()
     request?.abort()
     const controller = new AbortController()
     request = controller
     const fallback = () => {
-      if (refresh) throw new Error("The updated page cannot replace the displayed one in place.")
+      if (preserve) throw new Error("The updated page cannot replace the displayed one in place.")
       if (mode === "traversal" || location.href === url.href) location.reload()
       else location.assign(url.href)
     }
     try {
-      const response = await fetch(url.href, {
+      const file = scoped?.contextPage(url)
+      const address = file
+        ? new URL((document.documentElement.dataset.docsRoot ?? "/") + file, url.origin).href
+        : url.href
+      const response = await fetch(address, {
         signal: controller.signal,
         headers: { Accept: "text/html" },
         ...(refresh && { cache: "no-store" as const }),
@@ -313,7 +343,7 @@ export function mountRoutes(options: {
         fallback()
         return
       }
-      const state = refresh ? captureState(layout!) : undefined
+      const state = preserve ? captureState(layout!) : undefined
       if (styleHrefs(next) !== styleHrefs(document)) {
         const commitStyles = await prepareStylesheets(next, url, controller.signal)
         if (!commitStyles) {
@@ -325,7 +355,7 @@ export function mountRoutes(options: {
 
       canonicalContextUrl(url, next)
       const preferenceChanged = displayed.search !== url.search
-      options.beforeChange(refresh)
+      options.beforeChange(preserve)
       if (mode === "push") history.pushState({ [stateKey]: ++nextId }, "", url.href)
       else if (refresh && url.href !== location.href)
         history.replaceState(history.state, "", url.href)
@@ -367,7 +397,7 @@ export function mountRoutes(options: {
         const restoreScroll = () =>
           scrollTo({ left: state.scroll[0], top: state.scroll[1], behavior: "instant" })
         restoreScroll()
-        await options.afterChange(searchChanged, true)
+        await options.afterChange(searchChanged || contextChange, refresh)
         if (controller.signal.aborted) return revision
         // Enhancers replace server markup, so focus and scroll return once they finish.
         restoreFocus(layout!, state.focus)
@@ -465,5 +495,26 @@ export function mountRoutes(options: {
     displayed = url
     entry = markEntry()
   })
-  return navigate
+  let pendingContext: string | undefined
+  async function syncContext() {
+    const url = new URL(location.href)
+    const file = scoped?.contextPage(url)
+    const rendered = document.querySelector<HTMLElement>("main")?.dataset.docsContextPage
+    if (file === rendered && pendingContext === undefined) return false
+    const selection = file ?? ""
+    if (pendingContext === selection) return false
+    pendingContext = selection
+    try {
+      await run(url, "context")
+      return document.querySelector<HTMLElement>("main")?.dataset.docsContextPage === file
+    } finally {
+      if (pendingContext === selection) pendingContext = undefined
+    }
+  }
+  window.addEventListener(managerChange, () => {
+    void syncContext().catch((error) =>
+      console.error("Could not load the selected reading context.", error),
+    )
+  })
+  return { navigate, syncContext }
 }

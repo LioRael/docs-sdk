@@ -37,7 +37,10 @@ For local API development, pass `server: { proxy: { "/api": "http://127.0.0.1:30
 
 ## Add docs to a Vite application
 
-Install `@docs-sdk-dev/vite` as a development dependency. Keep the host's framework compiler and add `docsPlugin` in the existing host configuration. This example uses a Solid application's compiler.
+Install `@docs-sdk-dev/vite` as a development dependency. Keep the host's framework compiler and add `docsPlugin` in the existing host configuration.
+
+<ContextContent>
+<When framework="solid">
 
 ```ts
 import solid from "@solidjs/vite-plugin"
@@ -49,7 +52,32 @@ export default defineConfig({
 })
 ```
 
-Use the same Docs plugin in React with the React application's compiler. The plugin runs the Node Producer on `docs/content/` and its discovered resources. Changes rebuild the publication and reload the host page through its Vite dev server. Vite retains the host routes, HTML, compiler and output configuration. The plugin emits documented public assets into that output and reports conflicts with host files.
+</When>
+<When framework="react">
+
+Keep the application's existing React plugin, such as `@vitejs/plugin-react`, and add the Docs plugin to its `plugins` list.
+
+```ts
+import { docsPlugin } from "@docs-sdk-dev/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [
+    // Keep the existing React plugin and any other plugins.
+    docsPlugin({ root: "./docs", typegen: true }),
+  ],
+})
+```
+
+</When>
+<When framework="next">
+
+Next.js App Router owns its build. Follow [host setup](/framework/hosts/) to prepare the publication.
+
+</When>
+</ContextContent>
+
+The plugin runs the Node Producer on `docs/content/` and its discovered resources. Changes rebuild the publication and reload the host page through its Vite dev server. Vite retains the host routes, HTML, compiler and output configuration. The plugin emits documented public assets into that output and reports conflicts with host files.
 
 Include a type reference in the application's existing Vite declarations file.
 

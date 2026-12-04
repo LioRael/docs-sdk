@@ -32,11 +32,6 @@ Choose npm or Bun and copy the exact install command for that manager.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { PackageInstall } from "@docs-sdk-dev/solid/content"
 
@@ -63,8 +58,8 @@ A native group takes `value` and `onValueChange` when the host owns manager sele
 
 ## Rendering and projection
 
-Use an authored `<PackageInstall>` for literal published packages and Context-driven selection. Native parts let your application choose its command strings. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Use an authored `<PackageInstall>` for literal published packages and Context-driven selection. Native parts let your application choose its command strings.
 
 ## API reference
 
-[React interactive content declarations](../../../reference/api/react-content-client.md)
+[`@docs-sdk-dev/solid/content`](../../../reference/api/solid-content.md)

@@ -269,12 +269,22 @@ export async function openDocumentModule(
       }
       const result = pinned.reader.resolveEdition({ ...target, dimensions })
       if (result.status !== "exact") return result
-      const value = await pinned.reader.read(result.value.identity, target.section)
-      if (!value) throw new Error(`Missing published export ${name}.`)
+      const request =
+        result.value.contextVariants || result.value.availability
+          ? (result.resolution?.effective ?? dimensions)
+          : undefined
+      const value = await pinned.reader.read(
+        result.value.identity,
+        target.section,
+        undefined,
+        request,
+      )
+      const projection = pinned.reader.projection(result.value.identity, request)
+      if (!value || !projection) throw new Error(`Missing published export ${name}.`)
       const path =
         target.section === undefined
-          ? result.value.markdown
-          : result.value.sections.find((section) => section.id === target.section)!.markdown
+          ? projection.markdown
+          : projection.sections.find((section) => section.id === target.section)!.markdown
       return {
         status: "exact" as const,
         kind: "markdown" as const,

@@ -6,11 +6,6 @@ Search loads the published index and finds sections matching the reader's query.
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/search`         |
-| React 19 | `@docs-sdk-dev/react/content/client` |
-
 ```tsx
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import type { DocsRuntime } from "@docs-sdk-dev/solid"
@@ -36,8 +31,10 @@ Name the input or dialog, keep status and results distinct, and pass the request
 
 ## Rendering and projection
 
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module. In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
+In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
 
 ## API reference
 
-[React search declarations](../../../reference/api/react-search.md). [Search behavior](../../behaviors/search.md).
+[`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md)
+
+[Search behavior](../../behaviors/search.md).

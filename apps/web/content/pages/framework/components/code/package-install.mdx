@@ -15,10 +15,8 @@ The authored control remembers the package manager across pages on this site. To
 
 ## Usage and source code
 
-| Host     | Import                               |
-| -------- | ------------------------------------ |
-| Solid 2  | `@docs-sdk-dev/solid/content`        |
-| React 19 | `@docs-sdk-dev/react/content/client` |
+<ContextContent>
+<When framework="solid">
 
 ```tsx
 import { PackageInstall } from "@docs-sdk-dev/solid/content"
@@ -36,6 +34,30 @@ export function Install() {
 }
 ```
 
+</When>
+<When framework="react next">
+
+```tsx
+"use client"
+
+import { PackageInstall } from "@docs-sdk-dev/react/content/client"
+
+export function Install() {
+  return <PackageInstall.Root defaultValue="bun">
+    <PackageInstall.List aria-label="Package manager">
+      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+    </PackageInstall.List>
+    <PackageInstall.Panel value="bun">
+      <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
+      <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">Copy Bun command</PackageInstall.CopyTrigger>
+    </PackageInstall.Panel>
+  </PackageInstall.Root>
+}
+```
+
+</When>
+</ContextContent>
+
 ## Anatomy
 
 `Root`, `List`, `Trigger` and `Panel` are tab parts. `Command` renders a command literal. `CopyTrigger` accepts that same value and an optional clipboard writer.
@@ -46,8 +68,27 @@ A native group takes `value` and `onValueChange` when the host owns manager sele
 
 ## Rendering and projection
 
-Use an authored `<PackageInstall>` for literal published packages and Context-driven selection. Native parts let your application choose its command strings. Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+Use an authored `<PackageInstall>` for literal published packages and Context-driven selection. Native parts let your application choose its command strings.
+
+<ContextContent>
+<When framework="next">
+
+Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
+
+</When>
+</ContextContent>
 
 ## API reference
 
-[React interactive content declarations](/reference/api/react-content-client/)
+<ContextContent>
+<When framework="solid">
+
+[`@docs-sdk-dev/solid/content`](/reference/api/solid-content/)
+
+</When>
+<When framework="react next">
+
+[`@docs-sdk-dev/react/content/client`](/reference/api/react-content-client/)
+
+</When>
+</ContextContent>
