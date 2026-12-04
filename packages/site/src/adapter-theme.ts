@@ -36,6 +36,11 @@ export async function themeStyles(
     theme.preset === "default"
       ? await Promise.all([
           readShared("fonts.css").then((bytes) => bytes.toString("utf8")),
+          readShared("fonts/Geist-OFL.txt").then(async (notice) => {
+            const file = `Geist-OFL-${digest(notice).slice(0, 12)}.txt`
+            await writeFile(join(output, "assets", file), notice)
+            return file
+          }),
           Promise.all(
             fontFiles.map(async (source) => {
               const font = await readShared(`fonts/${source}.woff2`)
@@ -44,15 +49,16 @@ export async function themeStyles(
               return [source, file] as const
             }),
           ),
-        ]).then(([css, files]) =>
-          files.reduce(
+        ]).then(([css, noticeFile, files]) => ({
+          css: files.reduce(
             (stylesheet, [source, file]) =>
               stylesheet.replace(`./fonts/${source}.woff2`, `./${file}`),
             css,
           ),
-        )
-      : ""
-  const notice = fonts ? (await readShared("fonts/Geist-OFL.txt")).toString("utf8") : license
+          notice: `Geist: SIL Open Font License 1.1, see ./${noticeFile}`,
+        }))
+      : undefined
+  const notice = fonts?.notice ?? license
   const { mobileBreakpoint, narrowBreakpoint } = theme.light.layout
   const lensoStyles = upstream
     .join("\n")
@@ -74,7 +80,7 @@ ${lensoStyles}
     .replaceAll("/* mobile */560px", mobileBreakpoint)
     .replaceAll("/* narrow */900px", narrowBreakpoint)
   return `${notice ? `/*!\n${notice}\n*/\n` : ""}@layer docs.tokens, docs.components;
-${fonts}
+${fonts?.css ?? ""}
 ${themeTokenStyles(theme)}
 @layer docs.components {
 ${responsive}
