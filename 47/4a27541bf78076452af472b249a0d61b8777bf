@@ -1,0 +1,73 @@
+packages/web/docs/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,22,30,65-68,72-95,99,129-140
+packages/linker/docs/sdk/linker.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 17-19
+packages/react/docs/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 45-51
+packages/reader/docs/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 21-23,47-48
+packages/solid/docs/framework/vite.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 15-22
+packages/node/docs/zh-CN/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 21-23,47-48
+packages/next/docs/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 49-55
+packages/solid/docs/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 55-61
+packages/solid/docs/zh-CN/framework/vite.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 15-22
+packages/web/docs/zh-CN/framework/application.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 18-21
+packages/react/docs/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,28,63-66,70-93,97
+packages/solid/docs/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,22,30,65-68,72-95,99,129-140
+packages/web/docs/zh-CN/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,65-68,72-95,129-140
+packages/next/docs/zh-CN/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 49-55
+packages/reader/docs/zh-CN/sdk/reader.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 15-16,44-45,80-84
+packages/reader/docs/sdk/composition.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 10-14
+packages/react/docs/zh-CN/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,63-66,70-93
+packages/node/docs/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 21-23,47-48
+packages/reader/docs/zh-CN/sdk/reader-storage.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 21-23,47-48
+packages/node/docs/zh-CN/sdk/publication.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 65-80,102-106,129-139
+packages/solid/docs/zh-CN/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 55-61
+packages/reader/docs/zh-CN/sdk/composition.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 10-14
+packages/solid/docs/zh-CN/framework/rendering.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 9,65-68,72-95,129-140
+packages/web/docs/framework/application.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 18-21
+packages/node/docs/sdk/publication.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 65-80,102-106,129-139
+packages/reader/docs/sdk/reader.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 15-16,44-45,80-84
+packages/linker/docs/zh-CN/sdk/linker.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 17-19
+packages/react/docs/zh-CN/framework/hosts.md
+  s_6c5624fa96c12e::t_44e036d5b4ab31 45-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "474a27541bf78076452af472b249a0d61b8777bf",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
