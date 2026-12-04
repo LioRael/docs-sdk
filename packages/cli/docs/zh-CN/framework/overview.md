@@ -12,11 +12,11 @@
 
 ## 选择接入方式
 
-* 需要用主题呈现完整文章时，使用 Framework 提供的文档渲染器。
+* 使用[现成的展示组件](surfaces.md)呈现完整页面、侧栏、对话框或内嵌文章。
 * 需要将正文放进应用自己的布局时，组合[文档与内容部件](content-primitives.md)。
 * 应用自己管理标记和状态时，可基于公开的[行为契约](behaviors.md)构建控件。
 * 只需要文件字节、章节、引用或搜索结果时，用 [Reader](../sdk/reader.md) 打开发布物。
 
 先核对[安装与兼容性](../reference/compatibility.md)，确认当前版本提供的入口，然后[选择 Web 宿主](hosts.md)。
 
-可直接使用[现成的页面、侧栏、对话框或嵌入组件](surfaces.md)。需要按请求选择访问权限或持久化策略时，使用[应用作用域](application.md)。已有 Vite 应用可接入 [Vite 构建插件](vite.md)。
+需要按请求选择访问权限或持久化策略时，使用[应用作用域](application.md)。已有 Vite 应用可接入 [Vite 构建插件](vite.md)。

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "f5a4c2b624053707a8037d34673f7cbb205083b99d3d3eec92ce6024deb56bc4"
+translatedFrom: "e0dda72105c1159c0a755f8156767f9b4571eea61ecec348701eb282752d7584"
 description: "编写并发布 Markdown、MDX、JSON 和 TypeScript 页面，或用 Solid、React 和 Next.js 渲染原生视图。"
 ---
 

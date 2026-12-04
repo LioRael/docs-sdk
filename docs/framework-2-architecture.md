@@ -73,7 +73,7 @@ In the six paired 1,000-page Site edit trials against `c870dc5b`, the candidate'
 
 The separate request projection benchmark used 300 documents and 1,200 sections with 18 interleaved samples per condition. Metadata-only median changed from 93.00 ms to 1.30 ms and P95 from 101.87 ms to 3.32 ms. Materialized median changed from 92.19 ms to 95.13 ms and P95 from 101.48 ms to 107.95 ms. These samples measure the projection in-process. Run `node scripts/bench-request-publication.mjs BASELINE CANDIDATE` to reproduce.
 
-The independent Solid Vite fixture built in 1,411 ms and emitted 151,473 bytes of gzip JavaScript across all chunks. React Vite built in 877 ms and emitted 189,970 bytes. The separate generated starter fixtures measured initial script size, with 11,672 bytes for Solid, 21,178 for React and 302,010 for Next. These are local fixture samples.
+The independent Solid Vite fixture built in 4,067 ms and emitted 187,306 bytes of gzip JavaScript across all chunks. React Vite built in 2,128 ms and emitted 189,970 bytes. The separate generated starter fixtures measured initial script size, with 11,672 bytes for Solid, 21,178 for React and 301,993 for Next. These are local fixture samples.
 
 ## Remaining boundaries
 

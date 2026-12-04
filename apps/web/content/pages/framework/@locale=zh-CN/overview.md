@@ -1,5 +1,5 @@
 ---
-translatedFrom: "189913e3a94316174400af0777656a7bd4b3199b554cc2019b4cbb4fc0a1c10f"
+translatedFrom: "7f39e697aac6f3f6fa4d614c3a61e42d52ba720fadd7677b77c14fb24e685c73"
 description: "应用已管理路由、布局、会话和数据加载时，用 Framework 将文档嵌入应用。"
 ---
 
@@ -17,11 +17,11 @@ description: "应用已管理路由、布局、会话和数据加载时，用 Fr
 
 ## 选择接入方式 [#choose-the-integration-level]
 
-- 需要用主题呈现完整文章时，使用 Framework 提供的文档渲染器。
+- 使用[现成的展示组件](/zh-CN/framework/surfaces/)呈现完整页面、侧栏、对话框或内嵌文章。
 - 需要将正文放进应用自己的布局时，组合[文档与内容部件](/zh-CN/framework/content-primitives/)。
 - 应用自己管理标记和状态时，可基于公开的[行为契约](/zh-CN/framework/behaviors/)构建控件。
 - 只需要文件字节、章节、引用或搜索结果时，用 [Reader](/zh-CN/sdk/reader/) 打开发布物。
 
 先核对[安装与兼容性](/zh-CN/reference/compatibility/)，确认当前版本提供的入口，然后[选择 Web 宿主](/zh-CN/framework/hosts/)。
 
-可直接使用[现成的页面、侧栏、对话框或嵌入组件](/zh-CN/framework/surfaces/)。需要按请求选择访问权限或持久化策略时，使用[应用作用域](/zh-CN/framework/application/)。已有 Vite 应用可接入 [Vite 构建插件](/zh-CN/framework/vite/)。
+需要按请求选择访问权限或持久化策略时，使用[应用作用域](/zh-CN/framework/application/)。已有 Vite 应用可接入 [Vite 构建插件](/zh-CN/framework/vite/)。

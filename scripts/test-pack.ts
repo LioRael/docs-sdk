@@ -725,7 +725,9 @@ try {
   const coreInstallStart = performance.now()
   install(headless, ["reader", "core"])
   const coreInstallMs = Math.round(performance.now() - coreInstallStart)
-  install(headless, ["reader", "core", "web"])
+  const headlessWeb = join(scratch, "headless-web")
+  await createProject(headlessWeb)
+  install(headlessWeb, ["reader", "core", "web"])
   run(
     process.execPath,
     [
@@ -766,7 +768,7 @@ try {
       assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
   `,
     ],
-    headless,
+    headlessWeb,
   )
   const installedCore = join(headless, "node_modules/@docs-sdk-dev/core")
   const coreReadme = await readFile(join(installedCore, "README.md"), "utf8")
@@ -904,30 +906,15 @@ try {
   const chunks: Record<string, Chunk> = JSON.parse(
     await readFile(join(headless, "pinned.json"), "utf8"),
   ).outputs
-  const initialChunks = new Set<string>()
-  function collectStatic(path: string) {
-    if (initialChunks.has(path)) return
-    initialChunks.add(path)
-    for (const edge of chunks[path]!.imports)
-      if (edge.kind !== "dynamic-import") collectStatic(edge.path)
-  }
-  const entry = Object.keys(chunks).find((path) => chunks[path]!.entryPoint === "pinned.mjs")
-  assert.ok(entry)
-  collectStatic(entry)
-  const contributesParser = (chunk: Chunk) =>
-    Object.entries(chunk.inputs).some(
-      ([path, input]) =>
-        input.bytesInOutput > 0 &&
-        /(?:^|\/)(?:markdown-parser\.js$|(?:remark-parse|micromark|unified)\/)/.test(path),
-    )
-  assert.ok(
-    ![...initialChunks].some((path) => contributesParser(chunks[path]!)),
-    "ordinary document reads must not eagerly load the heading parser",
-  )
-  assert.ok(
-    Object.values(chunks).some(contributesParser),
-    "heading reads retain the Markdown parser",
-  )
+  assert.ok(Object.values(chunks).some(({ entryPoint }) => entryPoint === "pinned.mjs"))
+  for (const chunk of Object.values(chunks))
+    for (const [path, input] of Object.entries(chunk.inputs))
+      if (input.bytesInOutput > 0)
+        assert.doesNotMatch(
+          path,
+          /(?:^|\/)(?:markdown-parser\.js$|(?:remark-parse|micromark|unified)\/)/,
+          "Indexed heading reads use publication offsets and require no Markdown parser",
+        )
   const artifactRoot = join(headless, "dist/site")
   await cp(await realpath(output), artifactRoot, { recursive: true })
   run(

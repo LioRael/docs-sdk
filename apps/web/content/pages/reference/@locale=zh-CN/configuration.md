@@ -1,5 +1,5 @@
 ---
-translatedFrom: "c25899d88d55f9aeea35e7c628d33d37d859b10e01538a2604eeaa2b8de81509"
+translatedFrom: "3cc91a657c35387171565fd058e53597f191dd90c433b4f870b1a5f41bc78b6a"
 description: "查看影响资源发现、导航、发布和检查的项目设置。"
 ---
 

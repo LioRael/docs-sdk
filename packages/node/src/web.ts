@@ -1240,7 +1240,7 @@ export async function withDelivery(
       stateRoot,
       options.accessDelivery?.plan,
       options.projectDefinition?.persistenceModules,
-      options.site,
+      options.projectDefinition?.site ?? options.site,
       options.dev,
     )
   }
@@ -1404,6 +1404,8 @@ export async function preparePublication(
     metadataRoot,
     metadata: _metadata,
     onOgCache,
+    dev: _dev,
+    site: configuredSite,
     ...settings
   } = options
   const assetDigests = Object.fromEntries(
@@ -1449,6 +1451,12 @@ export async function preparePublication(
       semantics.report,
       {
         ...settings,
+        // The rendered bundles and captured inputs pin advanced build options.
+        ...(configuredSite && {
+          site: Object.fromEntries(
+            Object.entries(configuredSite).filter(([name]) => name !== "vite"),
+          ),
+        }),
         ...(serverRevision && { serverRevision }),
         ...(metadataRevision && { metadataRevision }),
         ...(accessDelivery && {
