@@ -1417,6 +1417,7 @@ const searchResults: JsonSchema = {
         required: ["revision", "document", "section", "route", "context", "sources"],
         properties: {
           revision: text,
+          inventoryRevision: sha256,
           document: text,
           section: text,
           route: text,
@@ -4471,6 +4472,7 @@ export const operations = [
             { ...match, route },
             receipt.buildRevision,
             position + 1,
+            receipt.inventoryRevision,
           )
           return {
             title: match.title,
@@ -4603,6 +4605,7 @@ export const operations = [
             result,
             receipt.buildRevision,
             offset + position + 1,
+            receipt.inventoryRevision,
           )
           return { ...result, rank, citation }
         }),

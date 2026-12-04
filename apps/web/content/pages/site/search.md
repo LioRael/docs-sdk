@@ -80,7 +80,7 @@ export async function search(request: Request, inventoryRevision: string, host: 
 }
 ```
 
-A custom adapter implements `SearchAdapter.query` and returns ranked section edition IDs, optionally with scores. The host resolves those IDs against the local index, applies edition and document filters, and supplies the title, snippet, route and evidence. The adapter receives the query text and a revision, plus pagination and a cancellation signal. A retrieval response contains the rank in the filtered result list and a revision-pinned citation. Scores are comparable within a ranking engine. A bounded candidate scan can end before filling the page.
+A custom adapter implements `SearchAdapter.query` and returns ranked section edition IDs, optionally with scores. The host resolves those IDs against the local index, applies edition and document filters, and supplies the title, snippet, route and evidence. The adapter receives the query text and a revision, plus pagination and a cancellation signal. A retrieval response contains the rank in the filtered result list and a citation pinned to the build revision. A verified inventory SHA is included when the host has it, and is the revision used for provider indexing. Scores are comparable within a ranking engine. A bounded candidate scan can end before filling the page.
 
 Use external providers for public corpora only. For request-authorized views, the built-in Site and HTTP MCP search run against the filtered local index. Keep publisher credentials on the publication host and pass a search-only key to the query server. Enabling an external provider sends public search queries to that service.
 

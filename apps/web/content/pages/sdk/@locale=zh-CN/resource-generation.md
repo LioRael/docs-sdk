@@ -1,5 +1,5 @@
 ---
-translatedFrom: "7cb5d44eeebd64e883949a7a050a615f46a079a075d0dd1d5feac0b26070325b"
+translatedFrom: "fbdbf509aee1a9f701236ba88eb1ce6c6fdb17f0aa979e9a2b37b32401ee0fac"
 description: "捕获示例源码、调度变体资源，并检查示例实际携带的证据。"
 ---
 
