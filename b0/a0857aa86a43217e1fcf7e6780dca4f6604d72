@@ -1,0 +1,37 @@
+apps/web/content/pages/site/@locale=zh-CN/deploy.md
+  s_e920095a86a73e::t_fecbc97bbfee35 2,80
+skills/docs-sdk/references/islands.md
+  s_e920095a86a73e::t_ee9cb1c3350996 11
+apps/web/content/pages/site/deploy.md
+  s_e920095a86a73e::t_ee9cb1c3350996 78
+packages/cli/docs/site/deploy.md
+  s_c39f534c956063::t_63b4d49dd8bbee 73
+packages/cli/docs/zh-CN/site/deploy.md
+  s_c39f534c956063::t_1a8432fc020475 75
+packages/cli/skills/docs-sdk/references/islands.md
+  s_c39f534c956063::t_718beabd68a382 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0a0857aa86a43217e1fcf7e6780dca4f6604d72",
+  "prompts": {},
+  "sessions": {
+    "s_c39f534c956063": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f51-4367-77c2-8448-37ebf2d20bb1",
+        "model": "unknown"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    },
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
