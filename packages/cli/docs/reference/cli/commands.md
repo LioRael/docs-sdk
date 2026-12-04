@@ -53,6 +53,8 @@
 | `docs sources restore <name>` | Restore a registered source cache from its tracked lock. |
 | `docs module publish [--expected-snapshot <sha256>]` | Publish declared public document exports to a local content-addressed release in dist/docs. |
 | `docs build [--ssr] [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer. |
+| `docs deploy <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Stage a verified local publication for a static host, Node, Vercel or Cloudflare. |
+| `docs deploy verify <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Verify a staged deployment and its pinned public publication without loading project code. |
 | `docs build --isolated [--expected-snapshot <sha256>]` | Build an independently pinned publication and caches in a fresh private run directory for verification. |
 | `docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>]` | Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization. |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers. |
@@ -96,6 +98,7 @@
 | `docs search <query> [context-json] [--limit <count>] [--cursor <cursor>]` | Find the sections that answer a question, ranked by BM25, in the editions the context allows. Use it when you do not know an entity ID; results include section and document IDs for docs_read and semantic_trace. |
 | `docs eval [dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]` | Run the retrieval evaluation: does search find the expected section, in the asked edition, citing the expected source? |
 | `docs impact-page <request-json>` | Read one page of an impact section. Continue with the same options, the returned current snapshot as expectedSnapshot, and nextCursor. |
+| `docs review --against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report\|errors\|strict] [--format markdown]` | Review a pinned publication against current sources, organize maintenance tasks, and check the documentation quality gate. |
 | `docs impact [--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]` | Explain changes to documents, sections, entities and their public asset links. Semantic mode compares facts and section content; files mode attributes changes to the published sources and asset links. |
 | `docs context --changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]` | Check documentation contracts, optionally only for what changed since the last build. |
 | `docs check [--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]` | Check documentation contracts, optionally only for what changed since the last build. |

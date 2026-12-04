@@ -1,5 +1,5 @@
 ---
-translatedFrom: "3d2bda29046ff092691bc9d87f01efa1b8a216ecfd229e3bf3c385fb6ba0ddc4"
+translatedFrom: "ebcffcbffba1d4e6bd69108cb5ba9617c02d07d9943babb67e0f49d500519410"
 description: "根据读者的实际问题调整标题和描述，并评估检索效果。"
 ---
 

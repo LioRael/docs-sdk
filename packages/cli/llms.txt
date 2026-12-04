@@ -5,6 +5,8 @@ Use the matching installed guides in docs/index.md and skills/docs-sdk/SKILL.md.
 Use `docs context QUERY [context-json]` to find published sections with source evidence. Use `docs context --document <identity-json> [context-json]` to inspect editions and inherited dimensions.
 Run `docs check --changed` after edits, `docs build` to publish, or `docs dev` to preview. For a private preview build, use `docs build --isolated` and `docs eval --run <run>`.
 
+For API changes with a retained baseline, use `docs review --against <dist-dir> --baseline-pin <sha256> --json` for documentation maintenance tasks and evidence.
+
 Preview reviewed changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Pass the review with `--apply` when authorized. Use `docs typegen --project` for editor types and `docs skills` for enabled extension guidance.
 
 Read installed package docs with `docs context --package <name> --export <name> --from <consumer>`. Use `--batch <json>` with `from` directories and `queries` to compare installations.

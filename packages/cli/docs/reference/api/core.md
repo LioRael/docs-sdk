@@ -166,7 +166,25 @@ lines in diagnostics and provenance still point into the file.
 
 ### Document
 
+### DocumentationClientEvents
+
 ### DocumentationDiagnostic
+
+### DocumentationEvent
+
+### DocumentationEventData
+
+### DocumentationEventHandlers
+
+### DocumentationEventName
+
+### DocumentationEventPhase
+
+### DocumentationEventSink
+
+### DocumentationEventSubject
+
+### DocumentationServerEvents
 
 ### EditionChoice
 
@@ -595,6 +613,8 @@ One section edition in the search index. Terms are weighted counts; headings and
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchRecord
 
 A section edition's searchable text, for engines that tokenize and score text themselves, such as the site's static
@@ -819,6 +839,10 @@ A request owns its session and must create a fresh one after authorization chang
 ### createDimensionInspector
 
 Read-only context inspection also serves pinned hosts that do not own any mutable selection state.
+
+### createDocumentationEvents
+
+Each host owns its subscriptions. Event data is limited to facts approved for that scope.
 
 ### createEditions
 
@@ -1117,6 +1141,8 @@ frontmatter, so lines point into the original file.
 ### isDocsError
 
 Project modules loaded in a separate module namespace can use another copy of this class.
+
+### isDocumentationEventName
 
 ### isEntityId
 

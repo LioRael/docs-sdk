@@ -164,6 +164,8 @@ One section edition in the search index. Terms are weighted counts; headings and
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchRecord
 
 A section edition's searchable text, for engines that tokenize and score text themselves, such as the site's static

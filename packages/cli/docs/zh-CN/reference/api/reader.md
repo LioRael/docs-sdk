@@ -819,11 +819,13 @@ Find the edition dimension that carries locale semantics, including older public
 ### openDocs
 
 ```typescript
-export declare function openDocs({ revision, host, packages, }: {
+export declare function openDocs({ revision, host, packages, publicSearch, }: {
     revision: string;
     host: PublicationHost;
     packages?: readonly OpenDocumentModule[];
-}): Promise<{
+    /** Opt in only for pinned public artifacts. The adapter receives search queries. */
+    publicSearch?: SearchDefinition;
+}): Promise<ContextBound<{
     revision: string;
     read: (ref: string | ReturnType<typeof doc>, options?: {
         section?: string;
@@ -1751,14 +1753,14 @@ export declare function openDocs({ revision, host, packages, }: {
     } | {
         status: "not-found";
     }>;
-    withContext(dimensions: Context): any;
     /** Resolve only the members declared by a published facts collection, in its recorded order. */
     collection<Value>(name: string, project: (data: unknown, id: string) => Value, options?: {
         type?: EntityType;
     }): Promise<CollectionRecord<Value>[]>;
     entities<Value>(type: EntityType, project: (data: unknown, id: string) => Value, subjectPrefix?: string): Promise<CollectionRecord<Value>[]>;
-    search(query: string): Promise<import("./search.js").SearchResult[]>;
-}>;
+    retrieve: (query: string, options?: RetrievalQueryOptions) => Promise<import("./retrieval.js").RetrievalResponse>;
+    search(query: string, options?: RetrievalQueryOptions): Promise<import("./search.js").SearchResult[]>;
+}>>;
 ```
 
 ### openDocumentModule

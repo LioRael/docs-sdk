@@ -53,6 +53,8 @@
 | `docs sources restore <name>` | 根据追踪的锁定记录恢复已注册来源的缓存。 |
 | `docs module publish [--expected-snapshot <sha256>]` | 将声明的公开文档导出发布为 `dist/docs` 下按内容寻址的本地发布版本。 |
 | `docs build [--ssr] [--expected-snapshot <sha256>]` | 编译项目并原子发布 HTML、Markdown、清单及索引，可选用请求时 Site 渲染器。 |
+| `docs deploy <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Stage a verified local publication for a static host, Node, Vercel or Cloudflare. |
+| `docs deploy verify <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Verify a staged deployment and its pinned public publication without loading project code. |
 | `docs build --isolated [--expected-snapshot <sha256>]` | 在全新的私有运行目录构建独立固定的发布物和缓存，供验证使用。 |
 | `docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>]` | 编译公开 Web 发布物；使用 `privateOutput` 时另编译仅供请求授权的服务端发布物。 |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | 比较两个已验证发布物的产物字节、路由、重定向、语义事实、证据及传递使用方。 |
@@ -96,6 +98,7 @@
 | `docs search <query> [context-json] [--limit <count>] [--cursor <cursor>]` | 在上下文允许的版本中用 BM25 排序，查找回答问题的章节。适合未知实体 ID 时使用。结果含供 `docs_read` 和 `semantic_trace` 使用的章节及文档 ID。 |
 | `docs eval [dataset] [--run <isolated-run>] [--threshold <recall>] [--answers <file>] [--fix]` | 评估检索是否在请求版本中命中预期章节并引用预期来源。 |
 | `docs impact-page <request-json>` | 读取一页影响报告中的指定部分。以相同选项、作为 `expectedSnapshot` 的当前快照和 `nextCursor` 续读。 |
+| `docs review --against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report\|errors\|strict] [--format markdown]` | 将固定发布物与当前来源对比，整理维护任务，并检查文档质量门禁。 |
 | `docs impact [--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]` | 说明文档、章节、实体及公开资源链接的变化。语义模式比较事实和章节内容，文件模式将变化归因到发布来源与资源链接。 |
 | `docs context --changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]` | 检查文档契约，可限定为上次构建后变化的内容。 |
 | `docs check [--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]` | 检查文档契约，可限定为上次构建后变化的内容。 |

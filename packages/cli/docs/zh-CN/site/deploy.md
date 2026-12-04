@@ -18,13 +18,34 @@ docs preview
 
 ### 上传发布物
 
-发布 `dist/site` 的**内容**。该路径指向 `dist/revisions` 下的当前修订版。若上传工具将符号链接本身打包，可能上传空站点，或上传一个目标只存在于构建机上的链接。在干净的 CI 工作目录中，将发布物复制到新的上传目录，并让静态托管服务使用该目录。
+按部署平台整理当前发布物。命令会返回上传目录、构建修订号和发布物清单的 SHA-256。
 
 ```sh
-cp -RL dist/site dist/deploy
+docs deploy static
+docs deploy verify static
 ```
 
-配置托管服务为目录地址返回索引页，并在找不到页面时返回 `404.html`。将所有缺失路由交给客户端回退到首页可能掩盖问题。一次部署应包含同一次构建的全部文件，让清单、搜索分片和 Markdown 保持一致。回滚时，使用托管服务的部署回滚功能恢复一份完整的旧修订版。
+将 `publicDirectory` 中的文件部署到配置的 URL 前缀。如果托管平台用上传目录的结构来决定 URL 前缀，请上传返回的 `directory` 下的 `public/`。为目录地址配置索引页，并为不存在的路由返回 404。一次部署应上传全部文件，确保搜索、HTML 和 Markdown 使用同一修订版。
+
+用 `--revision <build-sha256>` 指定要准备或校验的构建。用 `docs history` 查找旧修订版，再使用托管平台的回滚功能恢复对应的完整部署。
+
+## 准备 Vercel 或 Cloudflare 部署产物
+
+```sh
+docs deploy vercel
+docs deploy cloudflare
+```
+
+Vercel 的 `.vercel/output` 位于返回的 `directory` 下。从该目录运行 `vercel deploy --prebuilt`。Cloudflare 的 `wrangler.jsonc` 与资源目录同级。从该目录运行 `wrangler deploy --name <your-worker>`。上传前，用相同的目标和参数运行 `docs deploy verify`。
+
+加上 `--hybrid` 后，公开页面可在同一 URL 返回 HTML 或 Markdown。适配器默认提供预构建 HTML，并根据请求的偏好读取同一版本的 Markdown。Markdown 响应包含 `Content-Location`，并绕过共享缓存。页面响应按 `Accept` 区分，HTML 保留规范 URL。Vercel 的普通 HTML 请求直接走静态产物。Cloudflare Worker 通过平台的静态资源绑定交付文件。
+
+```sh
+docs deploy cloudflare --hybrid
+docs deploy verify cloudflare --hybrid
+```
+
+这些部署目标只包含已校验的公开发布物。受保护的页面、私有资源与服务端鉴权使用 Node 部署。
 
 ## 在请求时渲染站点
 
@@ -41,13 +62,7 @@ docs start --host 127.0.0.1 --port 4173
 
 服务也会响应 Agent 的 Markdown 请求。如果请求的 `Accept` 头中 `text/markdown` 的优先级不低于 HTML，同一路由会返回已发布的 Markdown，`Content-Location` 会指向对应的 Markdown 文件。浏览器仍会收到 HTML。所有页面响应都按 `Accept` 区分，以便缓存分别保存两种格式。可运行 `curl -fsS -H "Accept: text/markdown" http://127.0.0.1:4173/guide/recovery/` 试用。`docs dev` 的响应方式相同。静态托管无法按请求头选择格式，Agent 可直接读取 `/content/<route>index.md` 或 `llms.txt`。受[访问控制](access.md)保护的页面继续遵循原有响应规则。
 
-容器部署时，在构建阶段运行 `docs build --ssr`，并从文档项目目录执行 `docs start --host 0.0.0.0` 启动。通过宿主的 `PORT` 环境变量提供端口，或显式传入 `--port`。使用 Node.js 22.12 或更高版本。可以直接在构建目录中启动。如果部署到其他环境，请带上同一次构建的以下内容：
-
-* 保持 `dist/site/` 路径，并在复制时跟随符号链接复制实际内容。
-* SSR 构建输出的 `serverDirectory`，位于 `dist/server/<buildRevision>/`。
-* 与之匹配的 Site CLI 及已安装的运行时依赖。
-
-从包含 `dist/` 的项目目录启动。SSR 构建也可以为静态源站提供公开文件。如果项目启用了[访问控制](access.md)，请将对应的服务端目录保存在私有存储中，并将受保护内容的请求转发给 Site 服务。
+构建容器镜像时运行 `docs build --ssr`，再运行 `docs deploy node`。将返回的 `directory`、匹配的 CLI 和 Site 包以及项目运行时依赖一同打入镜像。在 Node.js 22.12 或更高版本上用 `docs start --root <directory> --host 0.0.0.0` 启动。通过 `PORT` 或 `--port` 设置端口。请将服务端目录保存在私有存储中。如果 CDN 单独交付公开 HTML，将受保护内容的请求转发给 Site 服务。
 
 需要在已有应用中渲染文档时，使用它的 [Framework SSR 路由](../framework/rendering.md#render-a-guide-on-the-server)。应用可以共用同一份访问定义和会话存储。
 

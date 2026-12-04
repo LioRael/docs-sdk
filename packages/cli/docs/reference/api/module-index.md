@@ -21,6 +21,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/core/context`](core-context.md) |
 | [`@docs-sdk-dev/core/document-reader`](core-document-reader.md) |
 | [`@docs-sdk-dev/core/edit`](core-edit.md) |
+| [`@docs-sdk-dev/core/events`](core-events.md) |
 | [`@docs-sdk-dev/core/extensions`](core-extensions.md) |
 | [`@docs-sdk-dev/core/metadata`](metadata.md) |
 | [`@docs-sdk-dev/core/presets`](core-presets.md) |
@@ -42,7 +43,9 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/next/config`](next-config.md) |
 | [`@docs-sdk-dev/next/server`](next-server.md) |
 | [`@docs-sdk-dev/node`](node.md) |
+| [`@docs-sdk-dev/node/assets`](node-assets.md) |
 | [`@docs-sdk-dev/node/config`](node-config.md) |
+| [`@docs-sdk-dev/node/meilisearch`](node-meilisearch.md) |
 | [`@docs-sdk-dev/node/publication`](node-publication.md) |
 | [`@docs-sdk-dev/openapi`](openapi.md) |
 | [`@docs-sdk-dev/openapi/asyncapi`](openapi-asyncapi.md) |
@@ -79,6 +82,7 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/reader/evidence`](reader-evidence.md) |
 | [`@docs-sdk-dev/reader/node`](reader-node.md) |
 | [`@docs-sdk-dev/reader/search`](reader-search.md) |
+| [`@docs-sdk-dev/reader/retrieval`](reader-retrieval.md) |
 | [`@docs-sdk-dev/reader/skills`](reader-skills.md) |
 | [`@docs-sdk-dev/site`](site.md) |
 | [`@docs-sdk-dev/site/adapter`](site-adapter.md) |
@@ -87,6 +91,11 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/site/config`](site-config.md) |
 | [`@docs-sdk-dev/site/dev`](site-dev.md) |
 | [`@docs-sdk-dev/site/server`](site-server.md) |
+| [`@docs-sdk-dev/site/theme-plugins`](site-theme-plugins.md) |
+| [`@docs-sdk-dev/site/plugins/ask-ai`](site-plugin-ask-ai.md) |
+| [`@docs-sdk-dev/site/plugins/image-zoom`](site-plugin-image-zoom.md) |
+| [`@docs-sdk-dev/site/plugins/page-actions`](site-plugin-page-actions.md) |
+| [`@docs-sdk-dev/site/plugins/twoslash`](site-plugin-twoslash.md) |
 | [`@docs-sdk-dev/site/workbench-bundle`](site-workbench-bundle.md) |
 | [`@docs-sdk-dev/solid`](solid.md) |
 | [`@docs-sdk-dev/solid/agent`](solid-agent.md) |
