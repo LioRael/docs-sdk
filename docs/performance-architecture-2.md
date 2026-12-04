@@ -1,5 +1,7 @@
 # Performance Architecture 2.0 evidence
 
+This work starts from the Framework 2.0 merge `5b93b96c`. Core and Reader stay independent of the DOM and CSS toolchain. Site continues to own static and request-time HTML, and embedded hosts keep their native rendering and bundling boundaries. Extension and Context resolution stay inside their existing request and registry contracts. [Framework 2.0](https://chatgpt.com/space/page_881c366632b08191baec34acb870bcd2) · [Island scheduling](https://chatgpt.com/space/page_3d64a532107c81918495d91dabec0e73) · [Context persistence](https://chatgpt.com/space/page_01feec58140c8191a7a855b931a1390d) · [Theme System 2.0](https://chatgpt.com/space/page_eebd23d7a0c4819180aee90b9f462d15) · [External Extensions](https://chatgpt.com/space/page_4b4fe3ae957c81919645c8c385a609a8)
+
 ## Browser baseline on the official site
 
 Lighthouse 13.7.0 and Chrome 157.0.8103.79 measured [Introduction](https://docs-sdk.dev/get-started/introduction/) on December 4, 2026. The published document identified build `498224548dd4`, matching the clean static build from `5b93b96c`. All 20 Lighthouse document responses returned the same ETag, Vercel cache HIT and Brotli encoding. A fresh Chrome profile started each pair. The second navigation retained browser cache. The published page used the Lighthouse desktop and mobile presets with simulated throttling. The observed trace metrics below come from the same runs before simulation.
@@ -11,7 +13,20 @@ Lighthouse 13.7.0 and Chrome 157.0.8103.79 measured [Introduction](https://docs-
 | Mobile cold              |       5 |           96 (91–100) |                    975 ms |             2,240 ms |        5 ms |        0.02 |         1,290 ms (339–4,237) |
 | Mobile warm              |       5 |         100 (100–100) |                  1,070 ms |             1,286 ms |        2 ms |           0 |           604 ms (338–1,102) |
 
-The reported one-shot score of 75 did not recur. Lighthouse's document response-time audit had medians of 153 ms on cold Desktop and 205 ms on cold Mobile. The first cold desktop trace measured two render-blocking stylesheets at 16,146 B and 773 B transferred. The dependency tree repeatedly reached five nodes from the HTML through the client, preload helper and navigation chunk to a menu, layout or context module. The range in observed LCP and mobile Speed Index limits causal conclusions from an individual run. The browser host also ran repository work during the live sample window. These are lab samples from one location and one route. They establish neither field Core Web Vitals nor a production result for the candidate.
+The reported one-shot score of 75 did not recur. Lighthouse's document response-time audit had medians of 153 ms on cold Desktop and 205 ms on cold Mobile. The first cold desktop trace measured two render-blocking stylesheets at 16,146 B and 773 B transferred. The dependency tree repeatedly reached five nodes from the HTML through the client, preload helper and navigation chunk to a menu, layout or context module. The range in observed LCP and mobile Speed Index limits causal conclusions from an individual run. The browser host also ran repository work during the live sample window. These are lab samples from one location and one route. Field Core Web Vitals and a candidate production rollout remain unverified.
+
+## Cold local browser comparison
+
+Twenty Lighthouse navigations compared the same two device presets against frozen static Introduction artifacts `498224548dd4` and `b664b75b`. Each artifact received five cold Desktop and five cold Mobile trials. The runner alternated artifact order and used a new Chrome profile for every trial. Repository tests and builds overlapped on the same host.
+
+| Device and artifact | Score, median (range) | Simulated FCP/LCP, median | SI, median | TBT, median | CLS, median | Observed LCP, median (range) | Requests |
+| ------------------- | --------------------: | ------------------------: | ---------: | ----------: | ----------: | ---------------------------: | -------: |
+| Desktop baseline    |         100 (100–100) |                    245 ms |     319 ms |        0 ms |       0.000 |             187 ms (101–288) |       62 |
+| Desktop candidate   |         100 (100–100) |                    247 ms |     252 ms |        0 ms |       0.000 |             200 ms (124–681) |       61 |
+| Mobile baseline     |           99 (97–100) |                    906 ms |     939 ms |      145 ms |       0.000 |              174 ms (99–683) |       61 |
+| Mobile candidate    |          100 (99–100) |                    903 ms |     903 ms |       34 ms |       0.016 |              116 ms (89–177) |       60 |
+
+The candidate made one fewer request in every trial. The English Introduction transferred 153 B more in each device cohort including response headers. Simulated FCP/LCP medians stayed close and observed ranges overlapped. The candidate's median mobile layout shift increased to 0.016 and stayed below the RFC's 0.02 lab target. These measurements cover cold loopback delivery of one static page. Raw reports, traces and coverage are in `/tmp/docs-sdk-perf-2/final-local-lighthouse`.
 
 ## Site stylesheet requests and deterministic budgets
 
@@ -26,7 +41,7 @@ A clean static `5b93b96c` build and candidate publication `4815dd63` were served
 | Simplified Chinese Introduction HTML         | 5,245 B gzip                              | 5,228 B gzip                           |
 | Introduction head-declared JS                | 8,897 B gzip                              | 9,072 B gzip                           |
 
-Final publication `b664b75b` still loads one blocking stylesheet on Introduction and passes both checks. Its compressed stylesheet is 14,939 B, including the final font declarations, and its head-declared script is 9,107 B. An English browser diagnostic that ran through network idle measured 55 script requests on each build, at 165,445 B gzip baseline and 165,664 B gzip candidate. This sample does not show a reduction in startup JavaScript bytes.
+Final publication `b664b75b` still loads one blocking stylesheet on Introduction and passes both checks. Its compressed stylesheet is 14,939 B, including the final font declarations, and its head-declared script is 9,107 B. An English browser diagnostic that ran through network idle measured 55 script requests on each build, at 165,445 B gzip baseline and 165,664 B gzip candidate. In that window, startup JavaScript increased by 219 B and the request count held steady.
 
 The CI check budgets each Introduction at 8 KiB gzip HTML, 24 KiB gzip blocking CSS and 16 KiB gzip scripts/module preloads declared directly in the head. These static totals exclude later JS imports and other requests discovered during execution. The gate rejects island hints and Twoslash CSS on both Introduction routes, and requires Twoslash CSS with the annotated Appearance article. The optional paired check allows the greater of 5% and 256 bytes of growth per metric by default. A zero-growth comparison rejected the 175 B bootstrap increase as expected.
 
@@ -48,7 +63,7 @@ node scripts/bench-page-load.mjs \
   --lighthouse-root /tmp/docs-sdk-lighthouse/node_modules/lighthouse \
   --directory /tmp/docs-sdk-perf-2/baseline-site \
   --compare-directory /tmp/docs-sdk-perf-2/candidate-site \
-  --output /tmp/docs-sdk-perf-2/local-lighthouse
+  --output /tmp/docs-sdk-perf-2/final-local-lighthouse --cache cold
 node scripts/check-site-startup.mjs /tmp/docs-sdk-perf-2/candidate-site \
   --baseline /tmp/docs-sdk-perf-2/baseline-site
 ```
@@ -70,6 +85,8 @@ Opt in to timings with `docs build --profile --json`. This uses the normal opera
 
 An independent repeat over 11 alternating fresh-process pairs measured cache opening at 341 ms (241–1,036 ms) before bounded compiler fingerprint reads and 245 ms (134–862 ms) after. Every process read the same entry seeded by the baseline. Peak RSS medians were 70,832 KiB and 70,656 KiB. The installed-compiler invalidation test also passed. Run `node scripts/bench-cache-open.mjs <baseline-worktree> <candidate-worktree>` after building the packages.
 
+Six alternating runs edited one page in a Site corpus with 1,000 generated pages. The baseline median was 1,923 ms (1,746–2,623 ms). The candidate median was 1,897 ms (1,785–4,086 ms), with a median paired ratio of 0.983×. Both implementations reused 1,006 assemblies, rebuilt one page, reused the Web bundle, and reproduced their own clean inventories. The existing 1.25× guard passed. The ranges overlap, and this experiment measures an incremental build through publication. Browser HMR delivery requires its own measurement. Run `DOCS_BENCH_MAX_SLOWDOWN=1.25 node scripts/bench-site-pair.mjs BASELINE CANDIDATE BASELINE 6 edit`. Raw results are in `/tmp/docs-sdk-perf-2/site-pair-1000.log`.
+
 A baseline 1,000-page CPU profile sampled Reader search and canonical serialization among the larger SDK costs. The bounded-ranking experiment changed ties for duplicate sections. A second scoring-loop experiment preserved result bytes and failed to improve the paired timings. Both experiments were removed. CLI and Reader fresh-process startup measurements overlapped between revisions. Their medians were about 42 versus 40 ms for CLI help and 7.9 versus 7.7 ms for the Reader import. Raw samples and CPU profiles are in `/tmp/docs-sdk-performance-evidence`.
 
 ## Delivery and verification scope
@@ -81,5 +98,7 @@ Site emits theme CSS against its Vite browser baseline. A standalone stylesheet 
 The Site server negotiates Brotli and gzip for public text assets, validates public inventory ETags and streams media ranges. Protected delivery remains private and bypasses compression and public validators. The official Vercel config scopes immutable caching to generated files under the asset route. The deployed baseline responded with Brotli and revalidation headers on both Introduction and its hashed CSS and JS. Candidate production headers require a production rollout.
 
 Independent packed browser qualification passed for Solid, React and Next. Initial script sizes were 11,833, 21,178 and 301,994 B gzip respectively under the existing per-host budgets. These are candidate measurements. The Next fixture includes its application framework runtime. The packed fixtures verify real rendered components, an external extension, Context and navigation, search and access. Five focused Next production tests covered public hints, adjacent navigation intent, actual Vue hydration, Context and authorization.
+
+Local verification passed 21 official and 61 Site/Playground Chromium cases and 20 focused Node cases. Documentation contracts checked 2,304 conditions with zero errors or warnings. The static audit covered all 572 routes and the retrieval evaluation returned all 25 expected citations. Package compilation, formatting, guide generation and CLI documentation packaging also passed.
 
 The current gates cover ordinary Site startup bytes, feature CSS reachability, selected framework islands, static and request-time reading, installed native hosts, extensions and access behavior. The complete semantic style inventory for custom UI components, shared scheduling for all browser resources, and the repeated build, HMR, Memory and interaction matrix across all fixtures remain open. Precise SSR and ISR latency comparisons, production rollout of this branch, and field p75 LCP, INP and CLS are also open.
