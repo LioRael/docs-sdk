@@ -10,6 +10,7 @@ export function watchInputs(
 ) {
   const watchers = new Map<string, { watcher: FSWatcher; inode: number }>()
   let timer: NodeJS.Timeout | undefined
+  let structuralChange = false
   let closed = false
 
   function refresh() {
@@ -22,10 +23,19 @@ export function watchInputs(
       seen.add(directory)
       if (watchers.get(directory)?.inode !== stat.ino) {
         watchers.get(directory)?.watcher.close()
-        const watcher = watch(path, (_kind, name) => {
+        const watcher = watch(path, (kind, name) => {
           if (closed || (name && !includes(join(directory, name.toString())))) return
+          // Known content writes can settle sooner. Keep the longer quiet period through
+          // the whole burst when an editor replaces a file or the directory tree changes.
+          structuralChange ||= kind !== "change" || !name
           clearTimeout(timer)
-          timer = setTimeout(onChange, 80)
+          timer = setTimeout(
+            () => {
+              structuralChange = false
+              onChange()
+            },
+            structuralChange ? 80 : 40,
+          )
         })
         watchers.set(directory, { watcher, inode: stat.ino })
       }
