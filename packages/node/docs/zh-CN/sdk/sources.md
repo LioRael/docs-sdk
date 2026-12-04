@@ -29,6 +29,24 @@
 
 保留锁定记录或输入修订版，使其他检出也能复现编译。需要身份验证的请求在同步过程中发出。构建读取已验证的快照，并执行来源授权。Reader 读取已发布的数据及其出处。
 
+## 从固定的 Git 目录重新构建
+
+在 `docs.sources.json` 中为来源声明名称、`repository`、`ref` 和文档所在的 `directory`。运行 `docs sources sync handbook` 解析引用、写入锁文件，再提交锁文件。新构建机有仓库访问权限时，运行 `docs sources restore handbook`，再按恢复的字节构建。即使分支已向前移动，恢复仍会使用锁定的提交。
+
+如果成品文档已在项目快照中，直接用 `files()`。如果输入是抓取的 GitHub Releases JSON，且发布内容要跟随发布记录，使用 `githubReleases({ file })`。验证 Git 锁时，推进上游引用，确认恢复后的文档和资源仍与第一次构建一致，再进行新一轮同步。
+
+## 发布抓取的 CMS 指南
+
+根据响应格式选择适配器。`notionDocs` 根据一个父级的直接内容块生成文档。`sanityDocuments` 读取 GROQ 返回的记录。`contentfulEntries` 读取某个语言下完整的 entries 响应。适配器保留上游标识和输入修订。发布事实包含选中的来源记录，请只选需要发行的字段。
+
+[CMS 消费项目](https://github.com/LioRael/docs-sdk/tree/main/examples/cms)用 Collection 和 `cmsTemplate()` 接入适配器。复现单个来源时，在 `docs.sources.json` 配置捕获任务，运行 `docs sources sync <name>` 和 `docs build`。本地 JSON 也可以作为适配器的 `file`。从独立 Reader 验证一篇文章的可移植内容及其来源事实。不支持的内容块、富引用或嵌套对象需要项目提供投影。
+
+## 从目录生成参考页
+
+[Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).provider`，再在 `collections` 调用该目录的 `reference(entities, entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
+
+对于集中维护的设计 Token，参考 [Token 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)。调用 `designTokenCatalog({ scope, source, title })`、注册它的 Provider，再用 `reference(entities)` 生成参考页。改动来源后，比较一个 Token 的页面和事实。输入不合法时，根据目录生成的诊断定位并修复。
+
 ## 编写来源适配器
 
 枚举与提取分开时，使用 `defineSource({ discover, extract })`。发现结果应包含稳定 ID 和源路径。通过 `context.read` 提取记录，以追踪输入修订版。适配器需要可复用且需验证的选项时，为选项提供 Standard Schema，并实现 `load(options, context)` 或可配置的 `discover`、`extract`。需要校验适配器输出时，同时提供 `record` schema。

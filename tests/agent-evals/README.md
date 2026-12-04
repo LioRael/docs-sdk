@@ -1,18 +1,19 @@
 # Consumer Skill evaluation
 
-Run real downstream jobs with the same model, SDK, time limit and fixture in three conditions. A receives installed public declarations and CLI help. B also receives the official Markdown guides for the installed version. C receives those guides and the discoverable project Skill. The coding agent has shell access and uses its usual file tools. A separate grader builds and reads the resulting publication. Authentication and model access for Codex CLI are required.
+Compare downstream jobs under the same model, candidate tarballs, time limit and fixtures. Arm A receives public declarations and local tool help. Arm B also receives the installed guides. Arm C receives the same guides and the discoverable product Skill. Arm D uses the previous Skill with the same guides. A separate grader executes the finished project and checks its outputs. Authenticate Codex CLI before running the suite.
 
-From the repository root, build the packages, generate the local manual and prepare a private temporary toolchain. The preparation script installs the candidate npm tarballs and a separate published 0.2.0 Site. The latter exercises a release that predates some current APIs. The scratch projects never need to fetch dependencies during an agent turn.
+Build the packages, generate the manuals and prepare a private toolchain. The runtime includes a separate published 0.2.0 Site for the compatibility task and supplies production artifacts so Reader and React jobs can run with the CLI package and executable absent.
 
 ```sh
 bun run check
 bun run docs:package
 run_dir=$(mktemp -d)
 bash tests/agent-evals/prepare.sh "$run_dir/runtime"
-python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/results"
+python3 tests/agent-evals/run.py --runtime "$run_dir/runtime" --out "$run_dir/results" \
+  --tasks new-site site-ssr reader-only react-render-only skill-publication migration --arms A B C
 ```
 
-Select a smaller experiment with `--tasks new-site existing-host --arms A B C`. Pass `--docs` and `--skill` to test an immutable content snapshot. The default model is `gpt-6.2-sol` at low reasoning effort, with 300 seconds per agent and three parallel cases. Repeat with new output paths to measure variance. Host contention and provider caching affect elapsed time and charged tokens. A matching model name does not freeze a hosted model deployment.
+Add `--arms A C D --legacy-skill /absolute/path/to/archived/docs-sdk` for a paired comparison against the previous immutable Skill. Pass `--docs` and `--skill` to use an archived manual or product Skill set. Arm C records observed Skill file access when it appears in a command trace. This measure omits automatic context loads that issue no file command. The default is `gpt-6.2-sol` at low reasoning effort, with 300 seconds per job and three parallel jobs. Use new output directories for repeats. Host contention and provider caching affect elapsed time and charged tokens. A model name does not freeze a hosted deployment.
 
 ## Content-centric authoring
 

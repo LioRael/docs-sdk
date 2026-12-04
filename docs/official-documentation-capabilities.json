@@ -437,14 +437,24 @@
     {
       "id": "configuration",
       "product": "Site",
-      "guide": "/reference/configuration/",
-      "evidence": ["packages/node/src/config.ts"]
+      "guide": "/reference/configuration/#body",
+      "evidence": ["packages/node/src/config.ts"],
+      "review": {
+        "environment": "Zero-config Site and trusted configured project",
+        "example": "Build the content directory with defaults, add the first project setting in a typed config, then run validate and follow a located diagnostic. Consult the generated type for individual options.",
+        "exports": ["@docs-sdk-dev/site/config#defineConfig"]
+      }
     },
     {
       "id": "cli",
       "product": "Site",
-      "guide": "/reference/cli/",
-      "evidence": ["packages/cli/src/commands.ts", "packages/cli/src/operations.ts"]
+      "guide": "/reference/cli/#body",
+      "evidence": ["packages/cli/src/commands.ts", "packages/cli/src/operations.ts"],
+      "review": {
+        "environment": "Local project and installed CLI",
+        "example": "From the owning project, check the supported forms, validate content, check contracts, build, and verify the selected revision. Use --root if the calling directory differs.",
+        "exports": []
+      }
     },
     {
       "id": "editor-lsp",
@@ -705,8 +715,13 @@
     {
       "id": "filesystem-git-releases",
       "product": "SDK",
-      "guide": "/sdk/sources/",
-      "evidence": ["tests/git-source.test.ts", "packages/core/src/github-releases.ts"]
+      "guide": "/sdk/sources/#rebuild-git-source",
+      "evidence": ["tests/git-source.test.ts", "packages/core/src/github-releases.ts"],
+      "review": {
+        "environment": "Trusted producer and a restored Git source cache",
+        "example": "Sync a Git pin, advance the upstream branch, and verify restored documentation and binary bytes before syncing a new version.",
+        "exports": ["@docs-sdk-dev/cli/git-source#restoreGitSource"]
+      }
     },
     {
       "id": "remote-data",
@@ -726,18 +741,35 @@
     {
       "id": "cms-adapters",
       "product": "SDK",
-      "guide": "/sdk/sources/",
-      "evidence": ["tests/cms-sources.test.ts", "tests/notion-source.test.ts"]
+      "guide": "/sdk/sources/#publish-cms-guide",
+      "evidence": ["tests/cms-sources.test.ts", "tests/notion-source.test.ts"],
+      "review": {
+        "environment": "Offline producer with captured vendor responses",
+        "example": "Capture one CMS response, publish a selected guide, and read its body and original CMS fact without fetching vendor data.",
+        "exports": [
+          "@docs-sdk-dev/core/sources#notionDocs",
+          "@docs-sdk-dev/core/sources#sanityDocuments",
+          "@docs-sdk-dev/core/sources#contentfulEntries"
+        ]
+      }
     },
     {
       "id": "catalog-adapters",
       "product": "SDK",
-      "guide": "/sdk/sources/",
+      "guide": "/sdk/sources/#publish-catalog-reference",
       "evidence": [
         "tests/storybook-catalog.test.ts",
         "tests/design-token-catalog.test.ts",
         "tests/catalog-sources.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Trusted producer with a captured index or design token document",
+        "example": "Choose the Storybook entries to publish and verify unselected facts stay queryable. Generate the token catalog and compare a page and its fact after a source change.",
+        "exports": [
+          "@docs-sdk-dev/core/sources#storybookCatalog",
+          "@docs-sdk-dev/core/sources#designTokenCatalog"
+        ]
+      }
     },
     {
       "id": "collections-templates-views",

@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from tasks import DEFAULT_TASKS, DX_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
+from tasks import DEFAULT_TASKS, DX_TASKS, SDK_TASKS, FRAMEWORK_TASKS, TASKS, WORKFLOW_TASKS, grade, prepare, snapshots
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -20,15 +20,18 @@ ARGS = argparse.ArgumentParser()
 ARGS.add_argument("--runtime", required=True, type=Path)
 ARGS.add_argument("--out", required=True, type=Path)
 ARGS.add_argument("--tasks", nargs="+", choices=TASKS, default=DEFAULT_TASKS)
-ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C"], default=["A", "B", "C"])
+ARGS.add_argument("--arms", nargs="+", choices=["A", "B", "C", "D"], default=["A", "B", "C"])
 ARGS.add_argument("--docs", type=Path, default=ROOT / "packages/cli/docs")
-ARGS.add_argument("--skill", type=Path, default=ROOT / "skills/docs-sdk")
+ARGS.add_argument("--skill", type=Path, default=ROOT / "skills")
+ARGS.add_argument("--legacy-skill", type=Path)
 ARGS.add_argument("--model", default="gpt-6.2-sol")
 ARGS.add_argument("--jobs", type=int, default=3)
 ARGS.add_argument("--seconds", type=int, default=300)
 args = ARGS.parse_args()
 args.out = args.out.resolve()
 args.runtime = args.runtime.resolve()
+if "D" in args.arms and not args.legacy_skill:
+    ARGS.error("--legacy-skill is required for arm D")
 
 
 def digest(path):
@@ -39,7 +42,7 @@ def save(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
-def setup_modules(root, runtime, arm, old):
+def setup_modules(root, runtime, arm, old, skill):
     modules = root / "node_modules"
     modules.mkdir()
     for dependency in runtime.iterdir():
@@ -48,27 +51,32 @@ def setup_modules(root, runtime, arm, old):
     scope = modules / "@docs-sdk-dev"
     scope.mkdir()
     for package in (runtime / scope.name).iterdir():
-        dest = scope / package.name
-        if package.name != "cli":
-            dest.symlink_to(package)
+        if skill != "docs-site" and package.name in {"cli", "site", "create-docs-sdk"}:
             continue
-        shutil.copytree(
-            package,
-            dest,
-            ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md"),
-        )
-        if arm in ("B", "C"):
+        dest = scope / package.name
+        if arm == "A" or package.name == "cli":
+            shutil.copytree(
+                package, dest, ignore=shutil.ignore_patterns("docs", "skills", "llms.txt", "README.md")
+            )
+        else:
+            dest.symlink_to(package)
+        if package.name == "cli" and arm in ("B", "C", "D"):
             docs = package / "docs" if old else args.docs
             if docs.exists():
                 shutil.copytree(docs, dest / "docs")
-        if arm == "C":
-            # A current discoverable skill must cope with a project pinned to an old SDK.
-            shutil.copytree(args.skill, root / ".agents/skills/docs-sdk")
+    if arm in ("C", "D"):
+        source = args.legacy_skill if arm == "D" else args.skill / skill
+        if arm == "C" and (args.skill / "SKILL.md").is_file():
+            source = args.skill
+        label = "docs-sdk" if arm == "D" else skill
+        shutil.copytree(source, root / ".agents/skills" / label)
     bins = modules / ".bin"
     bins.mkdir()
     for binary in (runtime / ".bin").iterdir():
         if binary.name not in {"docs", "docs-site"}:
             (bins / binary.name).symlink_to(binary)
+            continue
+        if skill != "docs-site":
             continue
         wrapper = bins / binary.name
         wrapper.write_text(
@@ -87,14 +95,16 @@ def run_case(case):
     root = Path(tempfile.mkdtemp(prefix="docs-sdk-consumer-")).resolve()
     old = task == "old-version"
     modules = args.runtime / ("old" if old else "current") / "node_modules"
-    bins = setup_modules(root, modules, arm, old)
-    prepare(root, task)
+    skill = "docs-sdk" if task in SDK_TASKS else "docs-framework" if task in FRAMEWORK_TASKS else "docs-site"
+    bins = setup_modules(root, modules, arm, old, skill)
+    prepare(root, task, args.runtime)
     initial = snapshots(root)
     events_path = root / ".build-events"
     env = {
         **os.environ,
         "PATH": str(bins) + ":" + os.environ["PATH"],
         "BUILD_EVENTS": str(events_path),
+        "NEXT_TELEMETRY_DISABLED": "1",
     }
     intro = (
         "Work only in the current consumer directory. The matching npm dependencies and binaries are preinstalled offline. "
@@ -103,10 +113,16 @@ def run_case(case):
         "Public package declarations, package metadata, CLI help and build diagnostics are available. "
         "Do not inspect package implementation or framework source. Run the build and report the outcome. "
     )
+    manual = (
+        "Official guides ship in the installed product package's docs/ directory when available."
+        if skill != "docs-site"
+        else "Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version."
+    )
     context = {
         "A": "No official guides or Skill are supplied.",
-        "B": "Official guides are available under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
-        "C": "Use the official docs-sdk Skill in .agents/skills/docs-sdk/SKILL.md and the official guides under node_modules/@docs-sdk-dev/cli/docs when shipped for this version.",
+        "B": manual,
+        "C": manual + " Use the official product Skill discoverable under the project .agents/skills directory.",
+        "D": manual + " Use the previous official Skill discoverable under the project .agents/skills directory.",
     }
     prompt = intro + context[arm] + "\n\n" + TASKS[task]
     (case_dir / "prompt.txt").write_text(prompt)
@@ -246,6 +262,11 @@ def run_case(case):
     outcome = {
         "task": task,
         "arm": arm,
+        "productSkill": skill,
+        "skillReadEvidence": arm in ("C", "D") and any(
+            ("/skills/" + ("docs-sdk" if arm == "D" else skill)) in json.dumps(event)
+            for event in events if event.get("item", {}).get("type") == "command_execution"
+        ),
         "model": args.model,
         "effort": "low",
         "seconds": elapsed,
@@ -293,6 +314,10 @@ save(
         "skill": {
             str(p.relative_to(args.skill)): digest(p) for p in args.skill.rglob("*.md")
         },
+        "legacySkill": {
+            str(p.relative_to(args.legacy_skill)): digest(p)
+            for p in args.legacy_skill.rglob("*.md")
+        } if args.legacy_skill else None,
         "packages": {p.name: digest(p) for p in (args.runtime / "packs").glob("*.tgz")},
     },
 )

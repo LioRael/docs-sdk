@@ -4,6 +4,15 @@ set -euo pipefail
 output=${1:?Usage: bash tests/agent-evals/prepare.sh /absolute/new/path}
 [[ "$output" == /* && ! -e "$output" ]]
 mkdir -p "$output/packs" "$output/current" "$output/old"
-npm pack --silent --pack-destination "$output/packs" ./packages/{create,core,cli,node,reader,linker,site,web,solid,typescript,openapi}
-npm install --prefix "$output/current" --no-audit --no-fund "$output"/packs/*.tgz
-npm install --prefix "$output/old" --no-audit --no-fund @docs-sdk-dev/site@0.2.0
+npm pack --silent --pack-destination "$output/packs" ./packages/{create,core,cli,node,reader,linker,site,web,solid,react,next,typescript,openapi}
+npm install --prefix "$output/current" --prefer-offline --no-audit --no-fund "$output"/packs/*.tgz
+npm install --prefix "$output/old" --prefer-offline --no-audit --no-fund @docs-sdk-dev/site@0.2.0
+
+mkdir -p "$output/fixture/content/manual"
+printf '# Harbor credentials\n\n## Renewal\n\nReview with Harbor support.\n' > "$output/fixture/content/manual/keys.md"
+(
+  cd "$output/fixture"
+  ln -s "$output/current/node_modules" node_modules
+  ./node_modules/.bin/docs build > receipt.json
+  ./node_modules/.bin/docs prepare-web
+)
