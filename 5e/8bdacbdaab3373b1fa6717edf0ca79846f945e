@@ -1,0 +1,42 @@
+packages/solid/src/ask-ai.tsx
+  s_6c5624fa96c12e::t_e239909f18b76b 73
+  s_6c5624fa96c12e::t_14301470ff4ff5 42-72,74-91
+bun.lock
+  s_6c5624fa96c12e::t_401902b8b6ad1d 24,541,543,545,689,1825,1827,1829,1867
+docs/thousand-page-build.md
+  s_6c5624fa96c12e::t_86358c67548de6 59
+package.json
+  s_6c5624fa96c12e::t_c3d6ca770eb7b1 17-18,22,25-26,29-33,36,60
+packages/solid/package.json
+  s_6c5624fa96c12e::t_e5b41f36780181 108,117,134,143
+packages/solid/src/banner.tsx
+  s_6c5624fa96c12e::t_e16b13b49e3247 44-78
+packages/solid/src/page-actions.tsx
+  s_6c5624fa96c12e::t_a07195470f0d18 21-35,61-86
+packages/solid/src/verified-examples.tsx
+  s_6c5624fa96c12e::t_a07afa56e02174 18-31
+packages/solid/tsconfig.json
+  s_6c5624fa96c12e::t_2242afd9f6524c 5-6
+scripts/build-packages.mjs
+  s_6c5624fa96c12e::t_13369f35137dba 1-43
+scripts/starter.ts
+  s_6c5624fa96c12e::t_a549cd91400f25 18-19,22,45-46
+tests/verified-examples.test.ts
+  s_6c5624fa96c12e::t_f7ff42faedd63a 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e8bdacbdaab3373b1fa6717edf0ca79846f945e",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
