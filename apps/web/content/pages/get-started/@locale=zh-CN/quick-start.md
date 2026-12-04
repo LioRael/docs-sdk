@@ -1,5 +1,4 @@
 ---
-translatedFrom: "9c1ff2f27251ca34878f67a734ef3c3c04954d28755c7eaad8567899879a1cbe"
 template: agent-task-zh-cn
 description: "为编码 Agent 选择一项任务，或按步骤手动安装。"
 ---

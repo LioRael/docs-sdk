@@ -287,12 +287,24 @@ export const commands: readonly Command[] = [
   },
   { name: "check-page", arguments: "<request-json>", operation: "contracts.check.page" },
   {
-    name: "translations",
+    name: "derivations",
     arguments:
-      "[--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]",
-    operation: "docs.translations",
+      "[--document <id>...] [--scope <scope>] [--dimension <name>] [--context <json>] [--source <id>] [--status <state>] [--require-current] [--expected-snapshot <sha256>]",
+    operation: "docs.derivations",
   },
-  { name: "translations-page", arguments: "<request-json>", operation: "docs.translations.page" },
+  { name: "derivations-page", arguments: "<request-json>", operation: "docs.derivations.page" },
+  {
+    name: "derivations",
+    arguments:
+      "plan [--source-review <sourceReview>] [--document <id>...] [--scope <scope>] [--dimension <name>] [--context <json>] [--source <id>] [--expected-snapshot <sha256>]",
+    operation: "docs.derivations.plan",
+  },
+  { name: "derivations", arguments: "confirm <review>", operation: "docs.derivations.confirm" },
+  {
+    name: "derivations",
+    arguments: "migrate <legacy-publication>",
+    operation: "docs.derivations.migrate",
+  },
   {
     name: "migrate",
     arguments:
@@ -400,7 +412,7 @@ const everyday: readonly [string, string][] = [
     "verify-examples --allow-execute",
     "Run the type, build and render checks requested by trusted examples.",
   ],
-  ["translations", "Report missing and stale translations."],
+  ["derivations", "Report missing and stale derived editions and review synchronization."],
   ["doctor | audit", "Inspect installed capabilities or check project diagnostics."],
   ["add | eject | upgrade", "Preview and apply a versioned Site resource or template."],
   ["sync <source>", "Fetch a registered source and pin its content."],
@@ -710,8 +722,8 @@ export function parseCommand(
     }
     case "check-page":
       return { operation: "contracts.check.page", input: json(args[0], null) }
-    case "translations-page":
-      return { operation: "docs.translations.page", input: json(args[0], null) }
+    case "derivations-page":
+      return { operation: "docs.derivations.page", input: json(args[0], null) }
     case "impact-page":
       return { operation: "docs.impact.page", input: json(args[0], null) }
     case "plan-read":
@@ -1128,21 +1140,51 @@ export function parseCommand(
       }
       return { operation: "docs.eval", input }
     }
-    case "translations": {
-      const value = (flag: string) => {
-        const index = args.indexOf(flag)
-        return index === -1 ? undefined : (args[index + 1] ?? "")
+    case "derivations": {
+      if (args[0] === "confirm") {
+        if (args.length !== 2) throw new Error("Expected one derivation review token.")
+        return { operation: "docs.derivations.confirm", input: { review: args[1] } }
       }
-      const input = {
-        scope: value("--scope"),
-        locale: value("--locale"),
-        version: value("--version"),
-        expectedSnapshot: value("--expected-snapshot"),
+      if (args[0] === "migrate") {
+        if (args.length !== 2) throw new Error("Expected one legacy publication directory.")
+        return { operation: "docs.derivations.migrate", input: { publication: args[1] } }
       }
-      return {
-        operation: "docs.translations",
-        input: Object.fromEntries(Object.entries(input).filter(([, item]) => item !== undefined)),
+      const plan = args[0] === "plan"
+      const flags: Record<string, string> = {
+        "--document": "document",
+        "--scope": "scope",
+        "--dimension": "dimension",
+        "--context": "context",
+        "--source": "source",
+        "--expected-snapshot": "expectedSnapshot",
+        ...(plan ? { "--source-review": "sourceReview" } : { "--status": "status" }),
       }
+      const input: Record<string, unknown> = {}
+      for (let index = plan ? 1 : 0; index < args.length; index++) {
+        const flag = args[index]!
+        if (!plan && flag === "--require-current") {
+          input.requireCurrent = true
+          continue
+        }
+        const key = flags[flag]
+        const value = args[++index]
+        if (
+          !Object.hasOwn(flags, flag) ||
+          !key ||
+          !value ||
+          value.startsWith("--") ||
+          (key !== "document" && Object.hasOwn(input, key))
+        )
+          throw new Error(`Invalid derivation argument ${flag}.`)
+        const previous = input[key]
+        input[key] =
+          key === "context"
+            ? json(value, {})
+            : key === "document" && previous !== undefined
+              ? [previous].flat().concat(value)
+              : value
+      }
+      return { operation: plan ? "docs.derivations.plan" : "docs.derivations", input }
     }
     default:
       return null

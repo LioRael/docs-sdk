@@ -43,6 +43,8 @@ function validateReadingChoice(
     invalidReadingChoice(name)
 }
 
+const editionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
+
 export type DimensionRole = "locale"
 
 export interface Dimension {
@@ -54,6 +56,8 @@ export interface Dimension {
   values?: readonly string[]
   default?: string
   fallback?: string
+  /** Track each edition on this axis against the specified source value. */
+  derivation?: { from: string; track?: "revision" | "authored" }
   persistence?: PublishedPersistencePolicy
   /** Explicitly disable URL synchronization for a reading choice. */
   url?: boolean
@@ -95,6 +99,7 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
             "url",
             "contextKey",
             "presentation",
+            "derivation",
           ].includes(key),
       ) ||
       (axis.role !== undefined &&
@@ -112,6 +117,22 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
       (!axis.presentation ||
         !Array.isArray(axis.presentation.regions) ||
         axis.presentation.regions.some((region) => typeof region !== "string" || !region.trim()))
+    )
+      invalidDimension(name)
+    const derivation = axis.derivation
+    if (
+      derivation !== undefined &&
+      (axis.kind === "preference" ||
+        !derivation ||
+        typeof derivation !== "object" ||
+        Array.isArray(derivation) ||
+        Object.keys(derivation).some((key) => key !== "from" && key !== "track") ||
+        typeof derivation.from !== "string" ||
+        !editionValue.test(derivation.from) ||
+        (axis.values !== undefined && !axis.values.includes(derivation.from)) ||
+        (derivation.track !== undefined &&
+          derivation.track !== "revision" &&
+          derivation.track !== "authored"))
     )
       invalidDimension(name)
     if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim()))
@@ -139,7 +160,6 @@ function invalidDimension(name: string): never {
 
 /** The edition resolver checks only fields it uses, leaving browser policy validation to its host. */
 export function validatePublishedDimensions(definitions: DimensionDefinitions) {
-  const token = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
   if (!definitions || typeof definitions !== "object" || Array.isArray(definitions))
     invalidDimension("")
   for (const [name, axis] of Object.entries(definitions)) {
@@ -162,7 +182,7 @@ export function validatePublishedDimensions(definitions: DimensionDefinitions) {
       axis.values !== undefined &&
       (!Array.isArray(axis.values) ||
         !axis.values.length ||
-        axis.values.some((value) => typeof value !== "string" || !token.test(value)) ||
+        axis.values.some((value) => typeof value !== "string" || !editionValue.test(value)) ||
         new Set(axis.values).size !== axis.values.length)
     )
       invalidDimension(name)
@@ -171,7 +191,7 @@ export function validatePublishedDimensions(definitions: DimensionDefinitions) {
       if (
         value !== undefined &&
         (typeof value !== "string" ||
-          !token.test(value) ||
+          !editionValue.test(value) ||
           (axis.values && !axis.values.includes(value)))
       )
         invalidDimension(name)

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "a9ca76576b0297eb5afaf34bda00de96cda31e132c4c81cf6fa060ff1e4af932"
 description: "为编程 Agent 提供正确的项目、已安装的文档和可验证的目标。"
 ---
 

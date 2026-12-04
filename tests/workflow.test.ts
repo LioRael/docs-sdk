@@ -484,7 +484,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
       }),
       { code: "DOCS_CONTRACT_FAILED" },
     )
-    // Editing English prose reaches the French edition through its translation, not through a file it reads.
+    // Editing English prose reaches the French edition through its derivation, not through a file it reads.
     const projectFile = resolve(fixture, "content/reference-collections.ts")
     await writeFile(
       projectFile,
@@ -494,7 +494,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.ok(
       stale.findings.some(
         (finding) =>
-          finding.contract === "translation-current" &&
+          finding.contract === "derivation-current" &&
           finding.entity === "document:components/disclosure@locale=fr,version=v1",
       ),
       JSON.stringify(stale.findings),

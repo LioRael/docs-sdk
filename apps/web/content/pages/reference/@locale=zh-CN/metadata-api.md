@@ -1,5 +1,4 @@
 ---
-translatedFrom: "bea89b67f8df37b51e05db400ad35efc840274efc7bc68641a687b7ad0c2fe7e"
 description: "编写和提供 SEO 元数据、社交分享图和爬虫资源的共享契约。"
 ---
 
@@ -16,6 +15,14 @@ description: "编写和提供 SEO 元数据、社交分享图和爬虫资源的�
 | `ResolvedMetadata`                 | 首次 HTML 渲染所用的可序列化宿主契约。                                                  |
 | `defineOgTemplate(definition)`     | 根据文档、属性和已捕获资源，声明具名且带版本的布局。                                    |
 | `defineOgRenderer(definition)`     | 为已核验的尺寸声明带版本的 PNG 渲染器。                                                 |
+
+## 读取并渲染自定义元数据 [#read-and-render-custom-metadata]
+
+从 `manifest.documents` 的文档条目中读取经过验证的 `meta`。发布物含语义索引时，文档实体的 `data.meta` 提供相同的字段。用 [Reader](/zh-CN/sdk/reader/) 解析到所需版本后，再读取对应字段。
+
+编写时，为 `frontmatter` 提供 Standard Schema，或者在 `metadataSchemas` 注册具名 schema 并用 `metadataSchema` 在目录或文档中选择。类型化页面的 `meta` 导出包含页面字段，包括 `showMetadata`。集合条目可以通过其 `meta` 属性提供自定义字段。宿主自行实现视图时，可以向 `Document.Metadata` 传入 `fields`，也可以从 `@docs-sdk-dev/web/document` 导入 `documentMetadataEntries(document, fields)`，为自定义标记选择值。模板通过 `meta` 读取已验证的字段。组合视图及扩展视图可以提供 `meta` 和 `showMetadata`。
+
+## 解析展示元数据 [#resolve-presentation-metadata]
 
 编写用导出位于 `@docs-sdk-dev/core`。纯解析器及其类型也可从 `@docs-sdk-dev/core/metadata` 导入。自定义 HTML 宿主可用 `@docs-sdk-dev/web/metadata` 的 `metadataHead` 或 `metadataHtml`。
 

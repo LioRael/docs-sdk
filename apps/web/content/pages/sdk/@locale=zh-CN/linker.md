@@ -1,5 +1,4 @@
 ---
-translatedFrom: "181341412db900b8e7133fdd170f8e3759e35a3b16dfcb8a4eef90ad99240ee0"
 description: "根据已安装依赖解析文档，检查接入缺口并比较升级前后的锁定记录。"
 ---
 

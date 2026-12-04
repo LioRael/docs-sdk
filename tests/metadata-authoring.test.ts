@@ -3,7 +3,15 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
-import { readPage, resolveMetadata } from "@docs-sdk-dev/core"
+import { createHash } from "node:crypto"
+import {
+  buildSemanticIndex,
+  createCompiler,
+  defineTemplate,
+  readPage,
+  resolveMetadata,
+} from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { discoverProjectResources } from "@docs-sdk-dev/core/resources"
 import {
   planPublicationAccess,
@@ -44,6 +52,13 @@ test("SEO declarations follow project discovery and coexist with application fro
   )
   assert.deepEqual(document.meta, { productCode: "docs" })
   assert.deepEqual(document.metadata, { openGraph: { image: "./cover.png" }, indexing: false })
+  assert.throws(
+    () => readPage("guide/intro.md", "---\nshowMetadata: [provenance]\n---\n# Title", "intro.md"),
+    {
+      code: "DOCS_METADATA_INVALID",
+      location: { source: "intro.md", field: "showMetadata", line: 2 },
+    },
+  )
   assert.throws(
     () =>
       readPage(
@@ -155,6 +170,8 @@ test("metadata is unified across page formats, view generation and installed ext
       id: "generated",
       title: "Generated",
       metadata: { title: "Generated card" },
+      meta: { audience: "maintainers", provenance: "bad-field" },
+      showMetadata: ["audience"],
       content: [{ markdown: "Generated page." }],
     }
   `,
@@ -180,6 +197,9 @@ test("metadata is unified across page formats, view generation and installed ext
     ["Portable", "Portable card"],
     ["Semantic", "Semantic card"],
   ])
+  const view = documents.find(({ identity }) => identity.id === "generated")!
+  assert.deepEqual(view.meta, { audience: "maintainers" })
+  assert.deepEqual(view.showMetadata, ["audience"])
   const entry = documents.find(({ identity }) => identity.id === "renamed")!
   const published = resolveMetadata({
     site: { name: "Docs" },
@@ -219,6 +239,49 @@ test("metadata is unified across page formats, view generation and installed ext
   await put("content/branding/title.ts", 'export const title = "New brand"')
   const changed = await loadProject(root, await capture(root))
   assert.notEqual(changed.ogTemplates?.[0]?.revision, revision)
+})
+
+test("templates and semantic queries consume JSON custom fields without publishing assembly metadata", async () => {
+  const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+  const compiler = createCompiler(async () => ({ text: "", revision: digest("") }))
+  const template = defineTemplate({
+    id: "review",
+    source: "content/review.template.ts",
+    sections: [
+      {
+        id: "audience",
+        build({ meta }) {
+          assert.deepEqual(meta, { author: "Docs team", audience: "Maintainers" })
+          const audience = typeof meta?.audience === "string" ? meta.audience : "All readers"
+          return { markdown: `Audience: ${audience}` }
+        },
+      },
+    ],
+  })
+  const entry = {
+    id: "start",
+    title: "Start",
+    data: {},
+    meta: { author: "Docs team", audience: "Maintainers", fingerprint: "internal", layout: "full" },
+  }
+  const collection = { id: "guide", scope: "guide", template, load: () => [entry] }
+  const options = { definitionRevision: digest(template.source) }
+  const documents = await compiler.collection(collection, [entry], options)
+  const [page] = documents
+  assert.deepEqual(page?.presentation, { layout: "full" })
+  assert.equal(page?.sections[0]?.artifacts[0]?.markdown.trim(), "Audience: Maintainers")
+  const { index } = buildSemanticIndex(documents, { digest })
+  const fact = createSemanticReader(index).resolve("document:guide/start", {})
+  assert.equal(fact.status, "exact")
+  if (fact.status === "exact")
+    assert.deepEqual((fact.value.data as { meta: unknown }).meta, {
+      author: entry.meta.author,
+      audience: entry.meta.audience,
+    })
+  await assert.rejects(
+    compiler.collection(collection, [{ ...entry, meta: { author: Infinity } }], options),
+    { code: "DOCS_METADATA_INVALID" },
+  )
 })
 
 test("anonymous metadata cannot enumerate private sidecars or publish an authored private public-dir image", async (t) => {

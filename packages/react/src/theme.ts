@@ -50,7 +50,10 @@ function pageLayout({ document, regions }: DocsLayoutProps, full = false) {
     ...docsPageRegions.before.map((region) => regions[region]()),
     createElement(
       "div",
-      { ...docsChrome.grid, "data-layout": docsLayoutMode(document.meta?.layout === "home", full) },
+      {
+        ...docsChrome.grid,
+        "data-layout": docsLayoutMode(document.presentation?.layout === "home", full),
+      },
       ...docsPageRegions.grid.map((region) => regions[region]()),
     ),
     ...docsPageRegions.after.map((region) => regions[region]()),

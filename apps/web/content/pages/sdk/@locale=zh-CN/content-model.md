@@ -1,5 +1,4 @@
 ---
-translatedFrom: "2ebca3072b93f224c8bdcca7ab40cfb5e2c147fcee61595c8075de16919993d4"
 description: "构建结构化内容块，解析 Markdown 或 MDX，并检查各投影目标的内容损失。"
 ---
 

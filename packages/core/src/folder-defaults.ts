@@ -221,7 +221,7 @@ export function applyFolderDefaults<
     scopedComponents?: readonly string[]
     metadataSchema?: string
     defaultOrigins?: readonly ScopedDefaultOrigin[]
-    meta?: Document["meta"]
+    meta?: Record<string, unknown>
     references?: Document["references"]
   },
 >(record: T, defaults: ResolvedFolderDefaults, source: string, allowTemplate = false): T {

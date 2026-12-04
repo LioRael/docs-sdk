@@ -1,5 +1,4 @@
 ---
-translatedFrom: "7083accfce25d0f0f6cdc92d9b039951cd8460e3239d2ffb2a5d1567b93f823f"
 description: "让 Agent 从指定发布物或已安装的包导出读取并验证一个章节。"
 ---
 

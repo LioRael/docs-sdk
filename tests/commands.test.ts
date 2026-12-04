@@ -108,8 +108,11 @@ const samples: Record<string, string[]> = {
   "docs.impact.page": ['{"section":"documents"}'],
   "contracts.check": ["--changed"],
   "contracts.check.page": ['{"limit":1}'],
-  "docs.translations": ["--locale", "fr"],
-  "docs.translations.page": ['{"locale":"fr","limit":1}'],
+  "docs.derivations": ["--dimension", "language", "--context", '{"language":"fr"}'],
+  "docs.derivations.page": ['{"context":{"language":"fr"},"limit":1}'],
+  "docs.derivations.plan": ["plan", "--source-review", "confirmed-source-receipt"],
+  "docs.derivations.confirm": ["confirm", "review"],
+  "docs.derivations.migrate": ["migrate", "dist/legacy"],
   "docs.migrate": ["fumadocs"],
   "docs.migrate.apply": ["fumadocs", "--write"],
 }

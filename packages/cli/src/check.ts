@@ -1,13 +1,9 @@
-import { localeDimension } from "@docs-sdk-dev/reader"
-import { createDimensionRegistry } from "@docs-sdk-dev/reader"
 import {
   buildSemanticIndex,
   canonicalJson,
   DocsError,
   documentEntityId,
-  editionPolicy,
   isDocsError,
-  translationReport,
   variantId,
 } from "@docs-sdk-dev/core"
 import { checkContracts } from "@docs-sdk-dev/core"
@@ -18,6 +14,8 @@ import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
+import { derivationLockFile } from "@docs-sdk-dev/node/internal/derivation-lock"
 import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/access-publication"
 
 export interface CheckOptions {
@@ -31,7 +29,7 @@ export interface CheckOptions {
 /**
  * Check documentation contracts against the current project, without building the site. With `changed`, only the
  * entities whose facts changed since the last build are checked, from the semantic impact report (so a newly added
- * prop is included), plus the translations of documents it reaches. If impact cannot compare facts, every entity is
+ * prop is included), plus the editions that derive from it. If impact cannot compare facts, every entity is
  * checked rather than guessed at.
  */
 export async function check(
@@ -66,11 +64,12 @@ export async function check(
     assetFiles(snapshot, definition.providerAssets),
     definition,
   )
-  const { index, diagnostics } = buildSemanticIndex(documents, {
+  const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
     digest,
     registry: definition.registry,
     relations: definition.relations,
     entities: definition.entities,
+    derivations: projectDerivationOptions(snapshot, definition),
   })
   if (diagnostics.length)
     throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
@@ -80,11 +79,13 @@ export async function check(
   const reader = createSemanticReader(index)
   const contractOptions = {
     config: definition.contracts,
+    derivations: derivations?.rows,
     additionalContracts: definition.contractRules,
   }
   const contracts = checkContracts(index, reader, contractOptions)
 
   let only: Set<string> | undefined
+  let acknowledgementsChanged = false
   let affected: string[] | undefined
   let baseline: Awaited<ReturnType<typeof impact>>["baseline"] | undefined
   let scope: { mode: "all" | "changed"; reason?: string; changes?: number; entities?: number } = {
@@ -110,6 +111,9 @@ export async function check(
     })
     if (previous) onImpact?.(previous)
     baseline = previous?.baseline
+    acknowledgementsChanged =
+      (previous?.changes.some(({ path }) => path === derivationLockFile) ?? false) ||
+      (previous?.mode === "semantic" && previous.contractsChanged && against !== undefined)
     if (previous)
       affected = [
         ...new Set([
@@ -155,14 +159,10 @@ export async function check(
     }
   }
   if (only) {
-    // A source edition's change makes its translations stale, though their own files did not change.
-    for (const entity of index.entities)
-      if (
-        entity.type === "document" &&
-        entity.variants.some((variant) => only!.has(variant.variantId))
-      )
-        for (const variant of entity.variants)
-          if ((variant.data as { translation?: unknown }).translation) only.add(variant.variantId)
+    // Acknowledgement edits can change the check without changing document facts.
+    if (acknowledgementsChanged)
+      for (const { target } of contractOptions.derivations ?? [])
+        if (target.revision) only.add(target.variantId)
     scope.entities = only.size
     affected = [
       ...new Set([...(affected ?? []), ...[...only].filter((id) => id.startsWith("document:"))]),
@@ -201,84 +201,5 @@ export async function checkPage(
     total: findings.length,
     findings: findings.slice(offset, end),
     ...(end < findings.length && { nextCursor: `${reportRevision}:${end}` }),
-  }
-}
-
-export interface TranslationOptions {
-  expectedSnapshot?: string
-  scope?: string
-  locale?: string
-  version?: string
-}
-
-/** Check the current authored revisions of translations without publishing the project. */
-export async function translations(
-  root: string,
-  { expectedSnapshot, ...filter }: TranslationOptions = {},
-) {
-  const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot)
-  const documents = await project(snapshot, definition).compile()
-  const { index, diagnostics } = buildSemanticIndex(documents, {
-    digest,
-    registry: definition.registry,
-    relations: definition.relations,
-    entities: definition.entities,
-  })
-  if (diagnostics.length)
-    throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
-      source: diagnostics[0]!.source,
-    })
-  const policy = editionPolicy(definition.editions)
-  const declarations = [
-    ...(definition.dimensionDeclarations ?? []),
-    ...documents.flatMap((page) => page.dimensionDeclarations ?? []),
-  ]
-  const localeKey = localeDimension(policy)
-  const scoped = declarations.some(
-    (item) => item.owner.kind !== "project" && item.definitions[localeKey]?.default,
-  )
-    ? createDimensionRegistry(documents, declarations)
-    : undefined
-  return {
-    snapshotRevision: snapshot.revision,
-    ...translationReport(
-      index,
-      policy,
-      filter,
-      scoped &&
-        ((scope, id) =>
-          scoped
-            .definitions({ scope, id })
-            .find((axis) => axis.name === localeKey && axis.kind === "edition" && axis.default)),
-    ),
-  }
-}
-
-/** Read a page of translations while keeping the filters and checked report attached to its continuation. */
-export async function translationsPage(
-  root: string,
-  { limit = 25, cursor, ...options }: TranslationOptions & { limit?: number; cursor?: string },
-) {
-  const report = await translations(root, options)
-  const reportRevision = digest(
-    canonicalJson([options.scope, options.locale, options.version, report]),
-  )
-  const invalid = () =>
-    new DocsError(
-      "DOCS_TRANSLATIONS_CURSOR",
-      "Invalid or stale translations cursor. Restart the report.",
-      { field: "input.cursor" },
-    )
-  const offset = chunkOffset(cursor, reportRevision, invalid)
-  const { rows, ...summary } = report
-  if (offset > 0 && offset >= rows.length) throw invalid()
-  const end = Math.min(rows.length, offset + limit)
-  return {
-    ...summary,
-    reportRevision,
-    total: rows.length,
-    rows: rows.slice(offset, end),
-    ...(end < rows.length && { nextCursor: reportRevision + ":" + end }),
   }
 }

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
 description: "了解文档从源文件到发布章节的过程。"
 ---
 

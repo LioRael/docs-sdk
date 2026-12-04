@@ -44,7 +44,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -96,7 +105,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -148,7 +166,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -200,7 +227,16 @@ export declare function createDocs(settings: {
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
-                    meta?: Record<string, unknown>;
+                    meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                    showMetadata?: readonly string[];
+                    presentation?: {
+                        layout?: string | false;
+                        actions?: readonly {
+                            text: string;
+                            href: string;
+                        }[];
+                        rendererProfile?: string;
+                    };
                     origin?: {
                         kind: "generated" | "overlay" | "authored";
                         collection: string;
@@ -241,7 +277,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
@@ -253,7 +289,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -323,7 +368,16 @@ export declare function createDocs(settings: {
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
-                    meta?: Record<string, unknown>;
+                    meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                    showMetadata?: readonly string[];
+                    presentation?: {
+                        layout?: string | false;
+                        actions?: readonly {
+                            text: string;
+                            href: string;
+                        }[];
+                        rendererProfile?: string;
+                    };
                     origin?: {
                         kind: "generated" | "overlay" | "authored";
                         collection: string;
@@ -402,7 +456,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -454,7 +517,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -506,7 +578,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -558,7 +639,16 @@ export declare function createDocs(settings: {
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
-                    meta?: Record<string, unknown>;
+                    meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                    showMetadata?: readonly string[];
+                    presentation?: {
+                        layout?: string | false;
+                        actions?: readonly {
+                            text: string;
+                            href: string;
+                        }[];
+                        rendererProfile?: string;
+                    };
                     origin?: {
                         kind: "generated" | "overlay" | "authored";
                         collection: string;
@@ -599,7 +689,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+                }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
             };
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
@@ -611,7 +701,16 @@ export declare function createDocs(settings: {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -681,7 +780,16 @@ export declare function createDocs(settings: {
                     navigationHidden?: boolean;
                     outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                     description?: string;
-                    meta?: Record<string, unknown>;
+                    meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                    showMetadata?: readonly string[];
+                    presentation?: {
+                        layout?: string | false;
+                        actions?: readonly {
+                            text: string;
+                            href: string;
+                        }[];
+                        rendererProfile?: string;
+                    };
                     origin?: {
                         kind: "generated" | "overlay" | "authored";
                         collection: string;

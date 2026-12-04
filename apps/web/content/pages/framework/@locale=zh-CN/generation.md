@@ -1,5 +1,4 @@
 ---
-translatedFrom: "ed238c3066dce4552c97fb4568612c551bbfd39db9b5804dbec97fcac7f5b208"
 description: "为 OpenAPI 或 TypeScript 选择生成器，并用模板为记录复用结构。"
 ---
 

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "ca8e6e0c1f9dbb42b9d8c52a0bdb2e0cbd300b14772aacf7bea317826970fd79"
 description: "用 Solid 或 React 组合语义目录、阅读偏好、进度和反馈。"
 outline: reading
 ---

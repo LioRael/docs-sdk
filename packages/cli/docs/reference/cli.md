@@ -47,6 +47,26 @@ A remote server uses the artifact inventory to verify bytes and can pin an exact
 
 For captured example checks and their receipts, see [Generate and verify resources](../sdk/resource-generation.md).
 
+## Automate derivation review
+
+Use `docs op docs.derivations '{"context":{"locale":"fr"},"status":"stale"}'` to get the rows, source snapshot and diagnostics in a structured operation result. For a large project, start with `docs derivations-page '{"context":{"locale":"fr"},"limit":25}'`. Pass the same selection plus the returned `snapshotRevision` as `expectedSnapshot` and `nextCursor` as `cursor` to continue. Restart if the snapshot has changed.
+
+The operation registry exposes `docs.derivations`, `docs.derivations.page`, `docs.derivations.plan`, `docs.derivations.confirm` and `docs.derivations.migrate`. Report, plan, and migration export are read-only. Confirmation changes the acknowledgement file and requires write permission. See [edition review](../site/editions.md) before applying a plan.
+
+For Node integrations, import `reportDerivations`, `planDerivationConfirmation` and `confirmDerivations` from `@docs-sdk-dev/node`. Pass a documentation project root to each. The confirmation method accepts the plan's opaque `review` token after review. Compiler integrations can use `analyzeDerivations` from `@docs-sdk-dev/core` with compiled documents and their semantic index. Published semantic consumers can query `derivesFrom` relations through the [Reader](../sdk/reader.md).
+
+```ts
+import { reportDerivations } from "@docs-sdk-dev/node"
+
+const review = await reportDerivations(process.cwd(), {
+  context: { locale: "fr" },
+  status: "stale",
+})
+for (const { source, target } of review.rows) {
+  console.log(source.file ?? source.variantId, target.file ?? target.variantId)
+}
+```
+
 ## Executable entry points
 
 The main executable is `docs`, installed by `@docs-sdk-dev/cli`. The `docs-site` executable delegates to the same CLI resolved from the active project through `@docs-sdk-dev/cli/command`. Use this subpath for executable forwarding. An application that calls compiler operations should use the typed CLI package entry.

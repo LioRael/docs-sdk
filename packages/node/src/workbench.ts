@@ -69,7 +69,7 @@ export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
     assetFiles(snapshot, definition.providerAssets),
     definition,
   )
-  validateSemantics(after, definition)
+  validateSemantics(after, { ...definition, snapshot })
   const documents = new Map(before.map((page) => [page.key, canonicalJson(page)]))
   const pages = after
     .filter((page) => documents.get(page.key) !== canonicalJson(page))

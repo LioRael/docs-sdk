@@ -1,5 +1,4 @@
 ---
-translatedFrom: "58067200d847fa0fb2be57610a7833b151c2540c63571369a8f780afb6c8ae05"
 description: "复制提示词，让 Agent 编写备份恢复指南并验证发布后的 Docs Site。"
 ---
 

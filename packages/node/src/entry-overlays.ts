@@ -21,6 +21,7 @@ interface Overlay {
   outline?: PageInput["outline"]
   outlineOrigins?: PageInput["defaultOrigins"]
   metadata?: PageInput["metadata"]
+  showMetadata?: PageInput["showMetadata"]
   dimensionDeclarations: ReturnType<typeof documentDimensions>
   patch: TemplateConfig
   data?: Record<string, unknown>
@@ -66,6 +67,7 @@ export function entryOverlays(input: PageInput[]) {
       outline: page.outline,
       outlineOrigins: page.defaultOrigins?.filter(({ field }) => field === "outline"),
       metadata: page.metadata,
+      showMetadata: page.showMetadata,
       dimensionDeclarations: documentDimensions(
         target.scope,
         { ...page, id: target.id },
@@ -167,6 +169,7 @@ export function generatedCompiler(
               ],
             }),
             ...(overlay.metadata && { metadata: overlay.metadata, metadataSource: overlay.file }),
+            ...(overlay.showMetadata !== undefined && { showMetadata: overlay.showMetadata }),
             ...(overlay.dimensionDeclarations.length && {
               dimensionDeclarations: [
                 ...(result!.dimensionDeclarations ?? []),

@@ -1,6 +1,10 @@
 ---
 order: 10
 description: Use the same published documentation in three native hosts.
+audience: Application developers
+category: SDK guides
+provenance: Reserved metadata fixture
+showMetadata: [audience]
 ---
 
 # Getting started

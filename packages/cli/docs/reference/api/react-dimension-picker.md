@@ -70,7 +70,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -135,7 +144,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -214,7 +232,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             navigationHidden?: boolean;
             outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
             description?: string;
-            meta?: Record<string, unknown>;
+            meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+            showMetadata?: readonly string[];
+            presentation?: {
+                layout?: string | false;
+                actions?: readonly {
+                    text: string;
+                    href: string;
+                }[];
+                rendererProfile?: string;
+            };
             origin?: {
                 kind: "generated" | "overlay" | "authored";
                 collection: string;
@@ -280,7 +307,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
-        meta?: Record<string, unknown>;
+        meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+        showMetadata?: readonly string[];
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -331,7 +367,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
-        meta?: Record<string, unknown>;
+        meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+        showMetadata?: readonly string[];
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -383,7 +428,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
-        meta?: Record<string, unknown>;
+        meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+        showMetadata?: readonly string[];
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -447,7 +501,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
-        meta?: Record<string, unknown>;
+        meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+        showMetadata?: readonly string[];
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;
@@ -499,7 +562,16 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         navigationHidden?: boolean;
         outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
         description?: string;
-        meta?: Record<string, unknown>;
+        meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
+        showMetadata?: readonly string[];
+        presentation?: {
+            layout?: string | false;
+            actions?: readonly {
+                text: string;
+                href: string;
+            }[];
+            rendererProfile?: string;
+        };
         origin?: {
             kind: "generated" | "overlay" | "authored";
             collection: string;

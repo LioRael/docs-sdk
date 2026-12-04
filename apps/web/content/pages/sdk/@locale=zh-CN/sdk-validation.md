@@ -1,5 +1,4 @@
 ---
-translatedFrom: "8679a2be41405cd75a0066c5e1baf2775b16b7234ed7394612a7f9e994ec9a93"
 description: "验证实际交付的公开语义承诺、覆盖范围、修订版及示例证据。"
 ---
 

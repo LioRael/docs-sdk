@@ -27,6 +27,20 @@ Keep `site.title` and `site.url` as the project's identity and deployment addres
 
 The top-level `metadata` field now uses the Metadata API. Keep application data under `meta`, or in another application-owned frontmatter field.
 
+## Preserve existing translation reviews
+
+Before upgrading, retain a full local publication, including its artifact inventory and semantic index, built by the old compiler from the current content. Run this from the documentation project with the new CLI.
+
+```sh
+docs derivations migrate /path/to/legacy/site --json > derivations.candidate.json
+```
+
+The export keeps the originally acknowledged source revisions, including stale reviews, keyed by their source and target variants. Inspect the candidate and install it as `docs.derivations.json`. In a project that already tracks derivations, merge the records by variant and review any conflict before replacing the file.
+
+Declare the former source-language policy with `derivation: { from: "en", track: "authored" }`, substituting the project's source language. If a legacy collection entry followed a different source context, give it an equivalent explicit `derivedFrom` reference with `track: "authored"`. Remove the old `translatedFrom` and collection `translation` fields. Run the new [derivation report](/site/editions/) and compare it with the previous status report before editing prose or confirming anything.
+
+If an existing theme relied on the automatic metadata table, add `showMetadata` with the fields readers should see. Check the article, portable Markdown and SEO output independently.
+
 ## Load a migration Skill
 
 The CLI's bundled Skills include `docs-sdk-migrate-fumadocs`, `docs-sdk-migrate-mintlify`, `docs-sdk-migrate-docusaurus`, `docs-sdk-migrate-starlight`, `docs-sdk-migrate-vitepress` and `docs-sdk-migrate-nextra`. Read the Skill from the CLI version installed in your project. Give the agent the source path, the destination host and one old route that must still resolve. Have it return the plan and diagnostics before applying the reviewed files.

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "f805bc1100de037b7fa79548810b818fc543e1e0d548ae42b9a1b70e2e9cf881"
 description: "从与项目版本一致的 npm 包加载官方 Docs SDK Skill。"
 ---
 

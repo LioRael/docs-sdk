@@ -12,6 +12,7 @@ export const relationTypes = [
   "supersedes",
   "derivedFrom",
   "localizedFrom",
+  "derivesFrom",
   "variantOf",
 ] as const
 export type RelationType = (typeof relationTypes)[number] | `${string}/${string}`
@@ -31,7 +32,7 @@ export interface RelationInput {
   evidence?: Evidence
   /** Limits the relation to a context. Omit when it holds wherever the source variant holds. */
   context?: Context
-  /** Exact target variant of a localizedFrom, supersedes or variantOf edge. */
+  /** Exact target variant for an edition relation. */
   targetContext?: Context
   /** Position among the source's relations of the same type, when order is meaningful (sections, props). */
   order?: number
@@ -153,7 +154,11 @@ export interface SemanticDiagnostic {
     | "DOCS_RELATION_CONFLICT"
     | "DOCS_RELATION_CONTEXT"
     | "DOCS_RELATION_UNKNOWN"
-  severity: "error"
+    | "DOCS_DERIVATION_CONFLICT"
+    | "DOCS_DERIVATION_SOURCE_MISSING"
+    | "DOCS_DERIVATION_AMBIGUOUS"
+    | "DOCS_DERIVATION_CYCLE"
+  severity: "error" | "warning"
   message: string
   entity?: string
   relation?: string

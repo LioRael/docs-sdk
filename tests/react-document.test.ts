@@ -47,6 +47,7 @@ test("headless React document parts render the data supplied by the Reader runti
         createElement(Document.Metadata, {
           key: "meta",
           document,
+          fields: ["verified"],
           render: (key, value) =>
             key === "verified" && value === true ? "Verified" : String(value),
         }),
@@ -71,6 +72,8 @@ test("headless React document parts render the data supplied by the Reader runti
   )
   assert.match(html, /<article class="guide"><h2>Install<\/h2><p>Install the Reader\.<\/p>/)
   assert.match(html, /<dt>verified<\/dt><dd>Verified<\/dd>/)
+  assert.doesNotMatch(html, /<dt>updatedAt/)
+  assert.equal(renderToStaticMarkup(createElement(Document.Metadata, { document: page })), "")
   assert.match(html, /href="\/source\/content\/guide\/install.md">content\/guide\/install.md:3–6/)
   assert.match(html, /<time dateTime="2026-12-03T00:00:00.000Z">2026<\/time>/i)
   assert.match(html, /href="\/edit\/content\/guide\/install.md">Edit this page/)

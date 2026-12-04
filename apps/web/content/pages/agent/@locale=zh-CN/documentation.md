@@ -1,5 +1,4 @@
 ---
-translatedFrom: "f8764e07e61797d503242b5daf5b99fb3d29914e5856089cd2269771d6abbf3e"
 description: "读取已安装的手册，或查询特定产品的发布物。"
 ---
 

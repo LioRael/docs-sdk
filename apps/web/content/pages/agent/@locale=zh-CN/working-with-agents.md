@@ -1,5 +1,4 @@
 ---
-translatedFrom: "512cadb4085867b6160c0696981ec7763db239f3f5b8eb4eaaae4d55bdd068b6"
 description: "明确要改什么、由谁管理，并给出可验证的验收条件。"
 ---
 

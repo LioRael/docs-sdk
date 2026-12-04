@@ -76,6 +76,7 @@ function ExperienceLayout({
       null,
       createElement(Document.Title, { level: model.local ? 2 : 1 }),
       createElement(Document.Description),
+      createElement(Document.Metadata),
     )
   const content = () =>
     createElement(

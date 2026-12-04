@@ -31,6 +31,12 @@ For a custom content type, supply its schema and projections where the content n
 
 Custom source adapters should read from captured inputs. Providers can declare emitted kinds and entity types so the compiler can validate new and cached output alike. For computed assets, declare a derivation with `defineDerivation` and include it through `resourceProvider`. See [resource generation](resource-generation.md) for build profiles and example evidence.
 
+## Track a dependency on an extension source
+
+Emit a stable entity ID and a revision-sensitive payload for each captured source that a document needs to follow. Give a generated Collection entry a `derivedFrom` declaration the same way you would give one to an authored page. Reference a published document with its document ID, or use `{ entity: "record:operations/retention", context: { product: "backup" } }` when a Provider emits the referenced fact. Enable the Extension and capture its inputs before validating the consumer project.
+
+Use the generated relation to investigate changes or [review a dependent edition](../site/editions.md). Provenance identifies the input location, while the derivation relationship identifies which documents need review when that entity changes.
+
 For preference storage, register a [persistence adapter](persistence.md#register-an-adapter). Site loads the extension's declared runtime module. A custom host can pass the registry's persistence contributions into its own runtime.
 
 ## Verify an upgrade

@@ -1,3 +1,4 @@
+import { validateContentDerivation } from "./content-derivation.js"
 import { projectCallbackContent } from "./bound-tabs.js"
 import { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
 import { createDimensionRegistry, type RegisteredDimension } from "@docs-sdk-dev/reader"
@@ -48,7 +49,11 @@ import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import { isEntityId, type Context } from "./semantic.js"
 import { createSemanticReader, documentKey } from "@docs-sdk-dev/reader"
-import { validateMetadataInput } from "./metadata-authoring.js"
+import {
+  splitDocumentMetadata,
+  validateMetadataDisplay,
+  validateMetadataInput,
+} from "./metadata-authoring.js"
 
 export interface PageInput {
   access?: AccessRule
@@ -72,21 +77,21 @@ export interface PageInput {
   nativeView?: Document["nativeView"]
   description?: string
   metadata?: Document["metadata"]
+  showMetadata?: readonly string[]
   dimensions?: Record<string, string>
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   slug?: string
   placementRoute?: string
-  meta?: Document["meta"]
+  meta?: Record<string, unknown>
   references?: Document["references"]
-  translatedFrom?: string
-  translation?: Document["translation"]
+  derivedFrom?: Document["derivedFrom"]
   git?: Provenance["git"]
   /** Prepared source with the original line numbers, e.g. after blanking frontmatter. */
   text?: string
   content?: ContentTree
   /** Upstream facts that supplied the native body. */
-  derivedFrom?: readonly string[]
+  contentDependencies?: readonly string[]
   /** Ordered producer-side fragments used by an authored document view. */
   parts?: readonly Content[]
 }
@@ -1300,6 +1305,7 @@ export function createCompiler(
       title: string
       description?: string
       metadata?: Document["metadata"]
+      showMetadata?: readonly string[]
       slug?: string
       placementRoute?: string
       access?: AccessRule
@@ -1309,7 +1315,7 @@ export function createCompiler(
       contextScope?: ContentScope
       navigationHidden?: boolean
       outline?: import("@docs-sdk-dev/reader").OutlineSetting
-      meta?: Document["meta"]
+      meta?: Record<string, unknown>
       references?: Document["references"]
       accessOrigins?: readonly AccessOrigin[]
       dimensionDeclarations?: Document["dimensionDeclarations"]
@@ -1317,7 +1323,7 @@ export function createCompiler(
       dimensions?: Record<string, string>
       source?: string
       entities?: Document["entities"]
-      translation?: Document["translation"]
+      derivedFrom?: Document["derivedFrom"]
       provenance?: readonly Provenance[]
     },
     fallback: string,
@@ -1330,21 +1336,14 @@ export function createCompiler(
       (typeof entry.description !== "string" || !entry.description.trim())
     )
       invalid("A description must be non-empty text.", source, "description")
-    const translation = entry.translation
-    if (
-      translation !== undefined &&
-      (!object(translation) ||
-        !object(translation.from) ||
-        !Object.keys(translation.from).length ||
-        Object.values(translation.from).some((value) => typeof value !== "string") ||
-        typeof translation.revision !== "string" ||
-        !translation.revision)
-    )
+    if ("translation" in entry || "translatedFrom" in entry)
       invalid(
-        "A translation needs from (the differing dimensions) and the source revision it was made from.",
+        "Migrate the retired translation field to derivedFrom and the derivation review records.",
         source,
         "translation",
       )
+    const showMetadata = validateMetadataDisplay(entry.showMetadata, source)
+    const derivedFrom = validateContentDerivation(entry.derivedFrom, source)
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
     const contextScope = entry.contextScope && {
       ...entry.contextScope,
@@ -1387,7 +1386,8 @@ export function createCompiler(
       ...(contextScope && { contextScope }),
       ...(entry.outline !== undefined && { outline: entry.outline }),
       ...(entry.navigationHidden && { navigationHidden: true }),
-      ...(entry.meta && Object.keys(entry.meta).length ? { meta: entry.meta } : {}),
+      ...(entry.meta && splitDocumentMetadata(entry.meta, source)),
+      ...(showMetadata?.length && { showMetadata }),
       ...(entry.references?.length ? { references: entry.references } : {}),
       ...(entry.placementRoute && { placementRoute: entry.placementRoute }),
       ...(declarations.length && { dimensionDeclarations: declarations }),
@@ -1397,7 +1397,7 @@ export function createCompiler(
         metadata: validateMetadataInput(entry.metadata, source),
         metadataSource: source,
       }),
-      ...(translation ? { translation } : {}),
+      ...(derivedFrom !== undefined && { derivedFrom }),
       provenance: [
         { source, layer: "entry" as const },
         ...(entry.provenance ?? []),
@@ -1421,7 +1421,7 @@ export function createCompiler(
   ) {
     const blocks: LiteralBlock[] = []
     let renderGroups: import("@docs-sdk-dev/reader/composition").ContentRenderGroup[] | undefined
-    const dependencies = [...(page.derivedFrom ?? [])]
+    const dependencies = [...(page.contentDependencies ?? [])]
     let exact: ReturnType<typeof compositionContexts> = []
     const values = valueProjection(context, page.file)
     if (facts) {
@@ -1485,7 +1485,7 @@ export function createCompiler(
       ...(values.reads.length && { valueReads: values.reads }),
       derivedFrom: [...new Set([...dependencies, ...values.entities])],
       losses: [...rendered.losses, ...losses],
-      ...dependencyContexts(exact, [...(page.derivedFrom ?? []), ...values.entities]),
+      ...dependencyContexts(exact, [...(page.contentDependencies ?? []), ...values.entities]),
       provenance: [
         {
           source: page.file,
@@ -1803,7 +1803,7 @@ export function createCompiler(
               const replace = select("replace")
               const after = select("after")
               const defaultBody = replace.value == null
-              const sectionInput = { data, source, context }
+              const sectionInput = { data, source, context, meta: base.meta }
               let body: Contents | null
               if (!defaultBody) body = replace.value === false ? null : replace.value!
               else if (definition.prepare) {

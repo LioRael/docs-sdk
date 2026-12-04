@@ -1,0 +1,209 @@
+import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import test from "node:test"
+import {
+  analyzeDerivations,
+  analyzeImpact,
+  buildSemanticIndex,
+  buildSourceIndex,
+  createCompiler,
+  createSemanticIndexBuilder,
+  defineDimensions,
+  type Context,
+  type ContentDerivation,
+  type Document,
+} from "@docs-sdk-dev/core"
+import { createSemanticReader, doc } from "@docs-sdk-dev/reader"
+
+const digest = (text: string) => createHash("sha256").update(text).digest("hex")
+const compiler = createCompiler(async () => ({ text: "", revision: "file" }))
+const page = (
+  id: string,
+  context: Context = {},
+  derivedFrom?: ContentDerivation,
+  text = id,
+  scope = "guide",
+) =>
+  compiler.page({
+    scope,
+    id,
+    title: id,
+    dimensions: context,
+    derivedFrom,
+    file: [id, ...Object.values(context)].join("-") + ".md",
+    text,
+  })
+
+const axes = defineDimensions({
+  language: { role: "locale", values: ["en", "zh-CN"], default: "en", derivation: { from: "en" } },
+  platform: { values: ["web", "mobile"], derivation: { from: "web" } },
+})
+const options = { editions: { axes } }
+const report = (documents: Document[], selection = options) => {
+  const result = buildSemanticIndex(documents, { digest, derivations: selection })
+  return { ...analyzeDerivations(documents, result.index, selection), index: result.index }
+}
+
+test("an unqualified page can be the default source on arbitrary axes, with exact cross-dimension edges", async () => {
+  const documents = await Promise.all([
+    page("install"),
+    page("install", { language: "zh-CN" }),
+    page("install", { platform: "mobile" }),
+    page("install", { language: "zh-CN", platform: "mobile" }),
+  ])
+  assert.deepEqual(report(documents, { editions: { axes: {} as typeof axes } }).rows, [])
+  const { rows, diagnostics, index } = report(documents)
+  assert.deepEqual(diagnostics, [])
+  assert.deepEqual(
+    rows.map((row) => [row.target.variantId, row.source.variantId]),
+    [
+      ["document:guide/install@language=zh-CN", "document:guide/install"],
+      [
+        "document:guide/install@language=zh-CN,platform=mobile",
+        "document:guide/install@language=zh-CN",
+      ],
+      [
+        "document:guide/install@language=zh-CN,platform=mobile",
+        "document:guide/install@platform=mobile",
+      ],
+      ["document:guide/install@platform=mobile", "document:guide/install"],
+    ],
+  )
+  const incremental = createSemanticIndexBuilder()
+  const semanticOptions = { digest, derivations: options }
+  assert.deepEqual(incremental.build(documents, semanticOptions).index, index)
+  const changed = [await page("install", {}, undefined, "Edited base."), ...documents.slice(1)]
+  assert.deepEqual(
+    incremental.build(changed, semanticOptions),
+    buildSemanticIndex(changed, semanticOptions),
+  )
+  const affected = await analyzeImpact({
+    changes: [{ path: "install-zh-CN.md", change: "modified" }],
+    sources: buildSourceIndex(index),
+    semantic: createSemanticReader(index),
+  })
+  assert.deepEqual(affected.documents.map((item) => item.variant).sort(), [
+    "document:guide/install@language=zh-CN",
+    "document:guide/install@language=zh-CN,platform=mobile",
+  ])
+})
+
+test("scoped strategies inherit, capture expected targets, and allow an edition to opt out or replace its sources", async () => {
+  const documents = await Promise.all([
+    page("install", {}, undefined, "base", "guide/advanced"),
+    page("install", { language: "zh-CN" }, false, "independent", "guide/advanced"),
+    page("global"),
+    page(
+      "article",
+      { language: "zh-CN" },
+      [doc("guide/global"), { document: "guide/advanced/install", context: { language: "zh-CN" } }],
+      "article",
+      "guide/advanced",
+    ),
+  ])
+  const derivations = {
+    dimensionDeclarations: [
+      {
+        owner: { kind: "scope" as const, scope: "guide" },
+        definitions: { language: { ...axes.language, role: undefined } },
+        source: "docs.config.ts",
+      },
+    ],
+  }
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, derivations })
+  assert.deepEqual(diagnostics, [])
+  const result = analyzeDerivations(documents, index, derivations)
+  assert.deepEqual(
+    result.rows.map((row) => [row.status, row.target.document, row.source.document]),
+    [
+      ["untracked", "document:guide/advanced/article", "document:guide/advanced/install"],
+      ["untracked", "document:guide/advanced/article", "document:guide/global"],
+      ["missing", "document:guide/global", "document:guide/global"],
+    ],
+  )
+  assert.equal(
+    analyzeDerivations(documents, index, {
+      ...derivations,
+      filter: { context: { language: "zh-CN" }, status: "missing" },
+    }).rows.length,
+    1,
+  )
+})
+
+test("captured Extension facts participate in revision checks alongside generated document content", async () => {
+  const documents = await Promise.all([
+    page("upstream"),
+    page("consumer", {}, [{ entity: "release:external/changelog" }, "guide/upstream"]),
+  ])
+  const fact = {
+    id: "release:external/changelog",
+    type: "release",
+    data: { text: "Original record" },
+    provenance: [{ source: "content/import.json" }],
+  }
+  const before = buildSemanticIndex(documents, { digest, entities: [fact] }).index
+  const initial = analyzeDerivations(documents, before)
+  const acknowledgements = {
+    "document:guide/consumer": Object.fromEntries(
+      initial.rows.map((row) => [row.source.variantId, row.source.revision!]),
+    ),
+  }
+  assert.deepEqual(analyzeDerivations(documents, before, { acknowledgements }).summary, {
+    current: 2,
+    stale: 0,
+    untracked: 0,
+    missing: 0,
+  })
+  const after = buildSemanticIndex(documents, {
+    digest,
+    entities: [{ ...fact, data: { text: "Changed record" } }],
+  }).index
+  assert.deepEqual(
+    analyzeDerivations(documents, after, { acknowledgements }).rows.map((row) => row.status),
+    ["current", "stale"],
+  )
+  assert.equal(initial.rows[1]?.source.file, "content/import.json")
+})
+
+test("missing sources, ambiguous matches and exact edition cycles have located diagnostics", async () => {
+  const documents = await Promise.all([
+    page("first", {}, "guide/second"),
+    page("second", {}, "guide/first"),
+    page("missing", {}, "guide/nonexistent"),
+    page("tied", { language: "en" }),
+    page("tied", { platform: "web" }),
+    page("ambiguous", { language: "en", platform: "web" }, "guide/tied"),
+  ])
+  const { diagnostics } = buildSemanticIndex(documents, { digest })
+  assert.deepEqual(diagnostics.map((diagnostic) => [diagnostic.code, diagnostic.source]).sort(), [
+    ["DOCS_DERIVATION_AMBIGUOUS", "ambiguous-en-web.md"],
+    ["DOCS_DERIVATION_CYCLE", "second.md"],
+    ["DOCS_DERIVATION_SOURCE_MISSING", "missing.md"],
+  ])
+})
+
+test("compatible dimension policies skip impossible targets and report missing source variants", async () => {
+  const documents = await Promise.all([
+    page("guide"),
+    page("guide", { platform: "mobile" }),
+    page("example", { platform: "mobile" }),
+  ])
+  const derivations = {
+    editions: {
+      axes,
+      compatibility: [{ when: { platform: "mobile" }, allow: { language: ["en"] } }],
+    },
+  }
+  const { index, diagnostics } = buildSemanticIndex(documents, { digest, derivations })
+  assert.deepEqual(diagnostics, [])
+  const result = analyzeDerivations(documents, index, derivations)
+  assert.deepEqual(
+    result.rows
+      .filter((row) => row.status === "missing")
+      .map((row) => [row.missing, row.target.variantId, row.source.variantId]),
+    [
+      ["source", "document:guide/example@platform=mobile", "document:guide/example@platform=web"],
+      ["target", "document:guide/guide@language=zh-CN", "document:guide/guide"],
+    ],
+  )
+})

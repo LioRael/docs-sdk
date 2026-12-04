@@ -19,10 +19,11 @@ export declare const Document: {
     Description({ document, ...props }: import("react").ComponentPropsWithoutRef<"p"> & {
         document: Pick<Parts.DocumentDetails, "description">;
     }): ReactElement<import("react").ComponentPropsWithoutRef<"p">> | null;
-    Metadata({ document, render, ...props }: import("react").ComponentPropsWithoutRef<"dl"> & {
-        document: Pick<Parts.DocumentDetails, "meta">;
+    Metadata({ document, fields, render, ...props }: import("react").ComponentPropsWithoutRef<"dl"> & {
+        document: Pick<Parts.DocumentDetails, "meta" | "showMetadata">;
+        fields?: readonly string[];
         render?(key: string, value: unknown): ReactNode;
-    }): ReactElement<import("react").ComponentPropsWithoutRef<"dl">>;
+    }): ReactElement<import("react").ComponentPropsWithoutRef<"dl">> | null;
     Source<D extends Parts.DocumentDetails>({ document, section, href, label, ...props }: import("react").ComponentPropsWithoutRef<"ul"> & {
         document: D;
         section?: string;
@@ -48,6 +49,7 @@ export interface DocumentDetails {
     title: string;
     description?: string;
     meta?: Record<string, unknown>;
+    showMetadata?: readonly string[];
     provenance: readonly Provenance[];
     sections: readonly {
         id: string;

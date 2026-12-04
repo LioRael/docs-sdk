@@ -6,6 +6,7 @@ import {
   type ProjectionLoss,
   type Provenance,
 } from "./model.js"
+import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
@@ -155,8 +156,16 @@ export interface Manifest {
     navigationHidden?: boolean
     outlineView?: OutlineView | null
     description?: string
-    /** Frontmatter fields Docs SDK does not define, as the author wrote them. */
-    meta?: Record<string, unknown>
+    /** Validated user-defined metadata for structured consumers. */
+    meta?: Record<string, JsonValue>
+    /** Author-selected custom metadata fields for the article header. */
+    showMetadata?: readonly string[]
+    /** Layout instructions consumed by Web hosts independently of custom metadata. */
+    presentation?: {
+      layout?: string | false
+      actions?: readonly { text: string; href: string }[]
+      rendererProfile?: string
+    }
     origin?: {
       kind: "generated" | "overlay" | "authored"
       collection: string

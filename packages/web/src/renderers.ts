@@ -116,8 +116,8 @@ export interface ThemeContent<Node> {
   profiles?: Record<string, RendererProfile<Node>>
 }
 
-export function documentRendererProfile(document: Pick<Document, "meta" | "template">) {
-  if (typeof document.meta?.rendererProfile === "string") return document.meta.rendererProfile
+export function documentRendererProfile(document: Pick<Document, "presentation" | "template">) {
+  if (document.presentation?.rendererProfile) return document.presentation.rendererProfile
   return document.template ? "reference" : "page"
 }
 

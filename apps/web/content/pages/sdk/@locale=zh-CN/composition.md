@@ -1,5 +1,4 @@
 ---
-translatedFrom: "e9dc5e976bdf1c904d25df322140d9e36fe538848ebda24c9ef72da88e615ac9"
 description: "通过来源集合、显式集合、共享模板和视图组合内容，并保留文档标识。"
 ---
 

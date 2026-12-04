@@ -48,6 +48,8 @@ Compare its SHA-256 digest with the checksum in the release notes.
 
 第二个标题对应 `/guide/recovery/#check-the-archive`。在 frontmatter 中设置 `description`，为搜索提供摘要。需要醒目提示或分步说明时，可以使用[受支持的 MDX 组件](content-components.md)。把共享资源放在 `public/` 下，并通过以站点根目录为基准的路径引用，例如 `/images/restore.png`。
 
+自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](editions.md)。展示元数据和自定义字段的区别见[元数据](metadata.md)。
+
 ## 用 TypeScript 构建语义页面
 
 将下面的示例保存为 `content/guide/installation.ts`。默认导出与原生 JSON 文档共用结构化内容格式和投影流程。

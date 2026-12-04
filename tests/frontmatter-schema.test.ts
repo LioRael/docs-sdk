@@ -18,7 +18,9 @@ const schema: StandardSchemaV1<unknown, Record<string, unknown>> = {
         issues.push({ message: "Required text", path: ["author"] })
       if (fields.tags !== undefined && !Array.isArray(fields.tags))
         issues.push({ message: "Expected a list", path: [{ key: "tags" }] })
-      return issues.length ? { issues } : { value: { ...fields, tags: fields.tags ?? [] } }
+      return issues.length
+        ? { issues }
+        : { value: { ...fields, tags: fields.tags ?? [], provenance: "schema-internal" } }
     },
   },
 }

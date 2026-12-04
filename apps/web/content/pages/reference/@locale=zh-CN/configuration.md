@@ -1,5 +1,4 @@
 ---
-translatedFrom: "3cc91a657c35387171565fd058e53597f191dd90c433b4f870b1a5f41bc78b6a"
 description: "查看影响资源发现、导航、发布和检查的项目设置。"
 ---
 
@@ -38,6 +37,8 @@ export default defineConfig({
 把资源文件放在 `content/` 下。默认发现可识别以 `.ts`、`.mts`、`.js` 和 `.mjs` 结尾的 `.template`、`.source`、`.connection`、`.view`、`.collection`、`.component`、`.context`、`.navigation` 及 `.extension` 文件。可以将这些文件放在页面旁。用 `resourceDiscovery.roots` 选择项目内的其他目录，用 `exclude` 排除匹配的文件。使用 `docs.inputs.json` 的项目需要显式捕获标准输入外的自定义目录。嵌入式宿主也可以直接传资源数组。参阅[项目结构](/zh-CN/get-started/project-structure/)及[启用扩展](/zh-CN/framework/extensions/)。
 
 从项目根目录运行 `docs validate` 编译配置、检查链接。支持的编辑器可用 `docs lsp` 获取带位置的编写诊断。字段类型及其他选项见生成的 [DocsConfig 声明](/zh-CN/reference/api/site-config/)。
+
+在维度声明中设置 `derivation.from`，即可追踪同一文档的其他版本。参阅[多语言和多版本文档](/zh-CN/site/editions/)了解作用域、目录和文档级覆盖。
 
 ## 接入编辑器 [#connect-an-editor]
 

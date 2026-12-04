@@ -70,6 +70,12 @@
       "evidence": ["tests/site-search.test.ts", "tests/search.test.ts"]
     },
     {
+      "id": "custom-metadata",
+      "product": "Site",
+      "guide": "/site/metadata/#set-and-display-custom-fields",
+      "evidence": ["tests/metadata-authoring.test.ts", "tests/frontmatter-schema.test.ts"]
+    },
+    {
       "id": "metadata-and-seo",
       "product": "Site",
       "guide": "/site/metadata/",
@@ -354,6 +360,12 @@
       "product": "SDK",
       "guide": "/sdk/linker/",
       "evidence": ["packages/linker/src/upgrade.ts", "packages/linker/src/lock.ts"]
+    },
+    {
+      "id": "content-derivation",
+      "product": "SDK",
+      "guide": "/site/editions/#review-a-translation",
+      "evidence": ["tests/content-derivation.test.ts", "tests/derivations-workflow.test.ts"]
     },
     {
       "id": "contracts-and-impact",

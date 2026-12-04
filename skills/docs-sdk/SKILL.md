@@ -1,6 +1,6 @@
 ---
 name: docs-sdk
-description: Create, maintain, migrate or extend a Docs SDK documentation project. Use for Markdown, MDX, JSON and TS/TSX authoring, Solid or React/Next.js hosting, or reading a Docs SDK publication.
+description: Create, maintain, migrate or extend a Docs SDK documentation project. Use for Markdown, MDX, JSON and TS/TSX authoring, Solid or React/Next.js hosting, reviewing derived editions, or reading a Docs SDK publication.
 ---
 
 # Work with Docs SDK
@@ -15,17 +15,18 @@ For a Reader-only or Framework-only project, verify imports against the installe
 
 ## Choose the smallest change
 
-| Requested result                                                                   | Start here                                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Static or server-rendered Docs Site, or a handbook beside an existing app          | [Set up a project](references/setup.md)                 |
-| Write a page, add an edition, change appearance, SEO, indexing, or social previews | [Maintain a site](references/site.md)                   |
-| Render documentation inside Solid, React or Next.js                                | [Integrate a framework host](references/integration.md) |
-| Read a publication or resolve installed documentation                              | [Use the Reader or Linker](references/sdk.md)           |
-| Author or diagnose an island, example preload, or host resource manifest           | [Schedule island resources](references/islands.md)      |
-| Remember a reading choice, integrate cookie snapshots, or register an adapter      | [Persist reading choices](references/persistence.md)    |
-| Protect content or reuse host sessions                                             | [Configure access control](references/access.md)        |
-| Bring in external records, generate references or share an extension               | [Connect and extend](references/extension.md)           |
-| Move a site from another documentation system                                      | [Review a migration](references/migrate.md)             |
+| Requested result                                                                   | Start here                                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Static or server-rendered Docs Site, or a handbook beside an existing app          | [Set up a project](references/setup.md)                             |
+| Write a page, add an edition, change appearance, SEO, indexing, or social previews | [Maintain a site](references/site.md)                               |
+| Find missing or stale editions and confirm reviewed derived content                | [Review derived content](references/site.md#review-derived-content) |
+| Render documentation inside Solid, React or Next.js                                | [Integrate a framework host](references/integration.md)             |
+| Read a publication or resolve installed documentation                              | [Use the Reader or Linker](references/sdk.md)                       |
+| Author or diagnose an island, example preload, or host resource manifest           | [Schedule island resources](references/islands.md)                  |
+| Remember a reading choice, integrate cookie snapshots, or register an adapter      | [Persist reading choices](references/persistence.md)                |
+| Protect content or reuse host sessions                                             | [Configure access control](references/access.md)                    |
+| Bring in external records, generate references or share an extension               | [Connect and extend](references/extension.md)                       |
+| Move a site from another documentation system                                      | [Review a migration](references/migrate.md)                         |
 
 Keep prose in Markdown. For TypeScript content or a native TSX view, use the [site authoring workflow](references/site.md). Add a Template when multiple documents need the same generated structure. A Collection can publish documents without a Template. Locate the author-owned source with `docs explain TARGET` before changing a generated page. For moves, renames, and safe link repairs, read the preview and pass its review to apply when authorized.
 

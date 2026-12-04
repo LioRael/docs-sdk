@@ -1,5 +1,4 @@
 ---
-translatedFrom: "6b2c6644b0bae9e5b83a79acaf2bd313bd04b18b4d7c930d66a2f5b7761aac85"
 description: "将导航修改、内容类型和其他可复用功能打包成带版本的扩展。"
 ---
 

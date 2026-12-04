@@ -8,6 +8,7 @@ import {
 import type { Provenance } from "@docs-sdk-dev/core"
 import {
   documentEditHref,
+  documentMetadataEntries,
   documentSection,
   documentSources,
   documentUpdated,
@@ -78,24 +79,29 @@ export function Section<D extends DocumentDetails>({
 
 export function Metadata({
   document,
+  fields,
   render,
   ...props
 }: ComponentPropsWithoutRef<"dl"> & {
-  document: Pick<DocumentDetails, "meta">
+  document: Pick<DocumentDetails, "meta" | "showMetadata">
+  fields?: readonly string[]
   render?(key: string, value: unknown): ReactNode
-}): ReactElement<ComponentPropsWithoutRef<"dl">> {
-  return createElement(
-    "dl",
-    props,
-    Object.entries(document.meta ?? {}).map(([key, value]) =>
-      createElement(
-        Fragment,
-        { key },
-        createElement("dt", null, key),
-        createElement("dd", null, render ? render(key, value) : metadataLabel(value)),
-      ),
-    ),
-  )
+}): ReactElement<ComponentPropsWithoutRef<"dl">> | null {
+  const entries = documentMetadataEntries(document, fields)
+  return entries.length
+    ? createElement(
+        "dl",
+        { "data-slot": "docs-metadata", ...props },
+        entries.map(([key, value]) =>
+          createElement(
+            Fragment,
+            { key },
+            createElement("dt", null, key),
+            createElement("dd", null, render ? render(key, value) : metadataLabel(value)),
+          ),
+        ),
+      )
+    : null
 }
 
 export function Source<D extends DocumentDetails>({

@@ -24,10 +24,10 @@ export declare const Callout: {
 
 ```typescript
 /** Render a semantic fragment in a React view. Native page children already carry the compiled document body. */
-export declare function Content({ content, document, context, projections, facts, renderers, profile, source, }: ContentProps): import("react").FunctionComponentElement<import("react").FragmentProps> | import("react").DetailedReactHTMLElement<{
+export declare function Content({ content, document, context, projections, facts, renderers, profile, source, }: ContentProps): import("react").DetailedReactHTMLElement<{
     key: number | undefined;
     className: string;
-}, HTMLElement>;
+}, HTMLElement> | import("react").FunctionComponentElement<import("react").FragmentProps>;
 ```
 
 ### ContentProps

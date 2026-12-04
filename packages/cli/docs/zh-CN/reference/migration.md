@@ -22,6 +22,20 @@ docs migrate fumadocs content/docs --source-base /docs --scope handbook --previe
 
 顶层 `metadata` 字段现在遵循 Metadata API。应用数据可以放在 `meta` 或应用拥有的其他 frontmatter 字段。
 
+## 保留现有的译文审核记录
+
+升级前，用旧编译器基于当前内容构建并保留完整的本地发布物，包括产物清单和语义索引。然后在文档项目中使用新版 CLI 执行以下命令。
+
+```sh
+docs derivations migrate /path/to/legacy/site --json > derivations.candidate.json
+```
+
+导出会按来源和目标版本保留原先确认的来源修订，包括已经过期的记录。检查候选文件，将其保存为 `docs.derivations.json`。如果项目已有派生确认记录，按版本合并检查，解决冲突后再替换原文件。
+
+用 `derivation: { from: "en", track: "authored" }` 声明原有的来源语言策略，把 `en` 换成项目实际使用的来源语言。若旧集合条目使用不同的来源上下文，添加等效的 `derivedFrom` 引用并指定 `track: "authored"`。移除旧的 `translatedFrom` 和集合条目的 `translation` 字段。编辑正文或确认记录前，运行新的[派生报告](../site/editions.md)，与迁移前的状态报告对照。
+
+如果现有主题依赖自动显示的元数据表格，请用 `showMetadata` 选择需要展示的字段，并分别检查正文、可移植 Markdown 和 SEO 输出。
+
 ## 加载迁移 Skill
 
 CLI 随包的 Skill 包括 `docs-sdk-migrate-fumadocs`、`docs-sdk-migrate-mintlify`、`docs-sdk-migrate-docusaurus`、`docs-sdk-migrate-starlight`、`docs-sdk-migrate-vitepress` 和 `docs-sdk-migrate-nextra`。从项目已安装的 CLI 版本读取 Skill；提供源路径、目标宿主及一条必须继续可用的旧路由。在应用已复核的文件前，先让它返回计划和诊断。

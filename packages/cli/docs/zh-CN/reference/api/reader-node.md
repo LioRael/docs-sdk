@@ -99,7 +99,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -126,7 +135,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -140,7 +151,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -155,7 +166,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -182,7 +202,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -196,7 +218,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -211,7 +233,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -238,7 +269,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -252,7 +285,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -267,7 +300,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -294,7 +336,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -308,13 +352,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "template" | "replacement" | "markdown";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -326,7 +370,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -353,7 +406,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -367,14 +422,14 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -455,7 +510,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -482,7 +546,9 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -496,7 +562,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -636,7 +702,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -663,7 +738,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -677,7 +754,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -692,7 +769,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -719,7 +805,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -733,7 +821,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -748,7 +836,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -775,7 +872,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -789,7 +888,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -804,7 +903,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -831,7 +939,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -845,13 +955,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "template" | "replacement" | "markdown";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -863,7 +973,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -890,7 +1009,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -904,14 +1025,14 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -992,7 +1113,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 navigationHidden?: boolean;
                 outlineView?: import("./outline.js").OutlineView | null;
                 description?: string;
-                meta?: Record<string, unknown>;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: string | false;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
                 origin?: {
                     kind: "generated" | "overlay" | "authored";
                     collection: string;
@@ -1019,7 +1149,9 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                         text: string;
                         depth: number;
                     }[];
-                    headingRanges?: readonly (readonly [
+                    headingRanges
+                    /** Resolve documentation relative to an importing module, including nested installs. */
+                    ?: readonly (readonly [
                         number,
                         number
                     ])[];
@@ -1033,7 +1165,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;

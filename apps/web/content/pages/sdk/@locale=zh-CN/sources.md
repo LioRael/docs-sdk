@@ -1,5 +1,4 @@
 ---
-translatedFrom: "81cd9682e9f18103cff50bda00b58b5888f03f759210d388da35d89db6bf56eb"
 description: "接入捕获的输入、发现来源记录，并将来源与编译提供方组合。"
 ---
 

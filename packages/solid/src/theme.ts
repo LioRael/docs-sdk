@@ -43,7 +43,7 @@ function pageLayout(props: DocsLayoutProps, full = false) {
       class: docsChrome.grid.className,
       "data-docs-layout": docsChrome.grid["data-docs-layout"],
       get "data-layout"() {
-        return docsLayoutMode(props.document.meta?.layout === "home", full)
+        return docsLayoutMode(props.document.presentation?.layout === "home", full)
       },
       get children() {
         return docsPageRegions.grid.map((region) => props.regions[region]())

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "0f5cf0a1e5cfb2b27c5ddeafa090b2945e96b36b42f301f3ac6944436cc9534d"
 description: "复用文档结构、展示筛选后的集合，并为正文保留唯一可编辑的源文件。"
 ---
 

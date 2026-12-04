@@ -53,6 +53,8 @@ Compare its SHA-256 digest with the checksum in the release notes.
 
 The second heading links to `/guide/recovery/#check-the-archive`. Add a `description` in frontmatter to supply a search summary. Use a supported MDX block when readers need a callout or a set of steps. Keep shared assets in `public/` and link to them with site-root paths such as `/images/restore.png`.
 
+Custom frontmatter such as `author` or `difficulty` is available to templates and structured queries. Select fields with `showMetadata` when readers should see them. Use [content derivation](/site/editions/) for documents that follow another source, and [metadata](/site/metadata/) for presentation and custom fields.
+
 ## Build a semantic page in TypeScript
 
 Save this as `content/guide/installation.ts`. The default export uses the same structured content and projection pipeline as a native JSON document.

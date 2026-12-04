@@ -21,6 +21,7 @@ import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
 import { DocumentSectionFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
+import { Document as DocumentParts } from "@docs-sdk-dev/solid/document"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import {
   Breadcrumb,
@@ -428,7 +429,7 @@ function defaultHtmlPage(
   const profile = documentRendererProfile(document)
   const renderers = themeRenderers(theme, profile)
   const native = auth?.dynamic ? undefined : nativePage(document)
-  const full = (native?.view.layout ?? document.meta?.layout) === "full"
+  const full = (native?.view.layout ?? document.presentation?.layout) === "full"
   const bare = native?.view.layout === false
   const customLayout =
     native?.view.layout === "custom"
@@ -440,18 +441,8 @@ function defaultHtmlPage(
         : theme.Layout === uiSdkTheme.Layout && assets.theme?.preset === "default"
           ? undefined
           : theme.Layout
-  const home = document.meta?.layout === "home"
-  const actions =
-    home && Array.isArray(document.meta?.actions)
-      ? (document.meta.actions as unknown[]).flatMap((item) =>
-          typeof item === "object" &&
-          item !== null &&
-          typeof (item as { text?: unknown }).text === "string" &&
-          typeof (item as { href?: unknown }).href === "string"
-            ? [item as { text: string; href: string }]
-            : [],
-        )
-      : []
+  const home = document.presentation?.layout === "home"
+  const actions = home ? (document.presentation?.actions ?? []) : []
   const source = site.editUrl && editSource(document)
   const edit = source
     ? site.editUrl!.replaceAll("{path}", source.split("/").map(encodeURIComponent).join("/"))
@@ -899,10 +890,10 @@ function defaultHtmlPage(
       </div>
     )
   if (!homePages.has(documents))
-    homePages.set(documents, documents.find((page) => page.meta?.layout === "home") ?? null)
+    homePages.set(documents, documents.find((page) => page.presentation?.layout === "home") ?? null)
   const homePage = homePages.get(documents)
   const quickstartActions: unknown =
-    uiSdk && homePage?.meta?.layout === "home" ? homePage.meta.actions : undefined
+    uiSdk && homePage?.presentation?.layout === "home" ? homePage.presentation.actions : undefined
   const quickstartHref =
     Array.isArray(quickstartActions) && typeof quickstartActions[0]?.href === "string"
       ? quickstartActions[0].href
@@ -1292,6 +1283,7 @@ function defaultHtmlPage(
             {document.description && (
               <p class={fumadocs ? "intro" : "lead"}>{document.description}</p>
             )}
+            <DocumentParts.Metadata document={document} />
             {actions.length > 0 && (
               <div class="actions">
                 {actions.map((action, index) => (
@@ -1386,6 +1378,7 @@ function defaultHtmlPage(
                 {document.description}
               </p>
             )}
+            <DocumentParts.Metadata document={document} />
           </Heading>
         )}
       </ArticleHeader>
@@ -1931,6 +1924,8 @@ function defaultHtmlPage(
                           description: document.description,
                           route: document.route,
                           meta: document.meta,
+                          showMetadata: document.showMetadata,
+                          presentation: document.presentation,
                           template: document.template,
                         }}
                         siteTitle={site.title}

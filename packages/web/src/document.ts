@@ -8,6 +8,7 @@ export interface DocumentDetails {
   title: string
   description?: string
   meta?: Record<string, unknown>
+  showMetadata?: readonly string[]
   provenance: readonly Provenance[]
   sections: readonly {
     id: string
@@ -52,6 +53,18 @@ export function documentEditHref<D extends DocumentDetails>(
 ) {
   const source = editSource(document)
   return source ? href(source, document) : undefined
+}
+
+/** Select custom metadata in author or theme order, skipping absent fields. */
+export function documentMetadataEntries(
+  document: Pick<DocumentDetails, "meta" | "showMetadata">,
+  fields = document.showMetadata,
+): readonly (readonly [string, unknown])[] {
+  const meta = document.meta
+  if (!meta || !fields?.length) return []
+  return [...new Set(fields)].flatMap((key) =>
+    Object.hasOwn(meta, key) && meta[key] !== undefined ? [[key, meta[key]] as const] : [],
+  )
 }
 
 export function metadataLabel(value: unknown) {

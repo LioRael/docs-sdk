@@ -8,6 +8,31 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { title: "Acme Docs", url: "https://acme.example/manual" } })
 ```
 
+## 设置并展示自定义字段
+
+| 类型     | 示例                                         | 用途                        |
+| ------ | ------------------------------------------ | ------------------------- |
+| 展示元数据  | `title`、`description`、`metadata.openGraph` | 页面标题、搜索摘要、HTML head 和社交预览 |
+| 自定义元数据 | `author`、`difficulty`、`category`           | 模板、视图、扩展和结构化 Reader 查询    |
+| 语义元数据  | 文档标识、维度、引用和派生关系                            | 版本选择和语义查询                 |
+| 系统元数据  | 修订、指纹、出处和审核状态                              | 发布物验证、诊断和审核               |
+
+通过 `showMetadata` 选择正文中展示的字段。Site、Solid、React 和 Next.js 的默认文档渲染器使用同一份选择。
+
+```yaml
+---
+title: 恢复备份
+author: 运维团队
+difficulty: 中级
+category: 灾难恢复
+showMetadata: [author, difficulty]
+---
+```
+
+这个示例展示作者和难度，分类仍可通过结构化 API 读取。自定义字段默认在正文中隐藏。用项目的 `frontmatter` Standard Schema 或具名 `metadataSchema` 验证字段并补充默认值。验证过的自定义字段以 `meta` 提供给模板、视图和扩展。自定义主题可以通过文档元数据原语显式挑选字段。
+
+发布的 Markdown、LLM 文本和搜索正文来自文档内容，SEO 使用展示元数据。需要向读者解释修订或来源时，把信息写入页面，或在相应宿主中显式渲染。公开发布物的清单可以向消费者提供结构化字段，因此凭据和私有编辑数据应存放在受保护的来源中。
+
 ## 发布社交分享图
 
 将 PNG 放在 `content/og.png`，可作为全站分享图。将 `installation.og.png` 放在 `installation.md` 旁，可作为该页面专用的分享图。支持 PNG、JPEG、WebP、AVIF 和 GIF。通过 Markdown 的 frontmatter 可以设置某一版本的标题、描述或图片。
@@ -140,13 +165,13 @@ npm 启用方式和注册表见[扩展指南](../framework/extensions.md)，共�
 
 ## 发布和验证
 
-| 宿主                     | 元数据                                 | 图片                                                      |
-| ------------------------ | -------------------------------------- | --------------------------------------------------------- |
-| Docs Site SSG            | 初始 HTML、站点地图、robots            | 可通过 CDN 提供的预构建静态文件                           |
-| Docs Site SSR 和混合部署 | 通过相同的解析流程生成初始 HTML        | 预构建，或在 Node 中按需运行 `mode: "dynamic"` 的内置任务 |
-| React SSR 入门项目       | 共享的文档头部渲染器生成初始 HTML      | 预构建，或在 Node 中按需生成                              |
-| Next.js Node             | 原生元数据、静态路由、请求时渲染和 ISR | 预构建，或在 Node 中按需生成                              |
-| Edge 和静态托管          | 使用预构建发布物                       | 提供静态图片。Takumi 原生运行时需要 Node。                |
+| 宿主                  | 元数据                   | 图片                                        |
+| ------------------- | --------------------- | ----------------------------------------- |
+| Docs Site SSG       | 初始 HTML、站点地图、robots   | 可通过 CDN 提供的预构建静态文件                        |
+| Docs Site SSR 和混合部署 | 通过相同的解析流程生成初始 HTML    | 预构建，或在 Node 中按需运行 `mode: "dynamic"` 的内置任务 |
+| React SSR 入门项目      | 共享的文档头部渲染器生成初始 HTML   | 预构建，或在 Node 中按需生成                         |
+| Next.js Node        | 原生元数据、静态路由、请求时渲染和 ISR | 预构建，或在 Node 中按需生成                         |
+| Edge 和静态托管          | 使用预构建发布物              | 提供静态图片。Takumi 原生运行时需要 Node。               |
 
 按需处理 HTML 请求时，会直接输出图片 URL，无需等待生成 PNG。访问公开的图片 URL 时才执行渲染，并使用发布白名单及按内容寻址的缓存。自定义模板和渲染器会在发布时准备就绪。需要身份验证的材料不会进入公开图片、站点地图和语言版本链接关系。
 

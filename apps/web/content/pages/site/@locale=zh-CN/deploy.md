@@ -1,5 +1,4 @@
 ---
-translatedFrom: "68db917242a6a3817b3ac8c70376913a73689c661c9072761c2b593d388bd752"
 description: "发布当前修订版，包括 Markdown、重定向页面、静态资源及搜索索引。"
 ---
 

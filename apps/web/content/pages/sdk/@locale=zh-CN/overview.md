@@ -1,5 +1,4 @@
 ---
-translatedFrom: "adf842920a21169ffa849b660a3df942ea8c2e6a6246e776995d5aef124fd13b"
 description: "无需网站渲染器即可构建和使用带版本的文档。"
 ---
 

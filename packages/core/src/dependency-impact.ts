@@ -15,6 +15,28 @@ export function collectDependants(
   documents: Map<string, Set<string>>,
 ) {
   if (!changedVariants.size && !changedEdges.size) return
+  const derivations = new Map<string, string[]>()
+  for (const edge of index.relations) {
+    if (edge.type !== "derivesFrom") continue
+    const source = variantId(edge.target, edge.targetContext)
+    const targets = derivations.get(source) ?? []
+    if (!targets.length) derivations.set(source, targets)
+    targets.push(variantId(edge.source, edge.context))
+  }
+  for (const source of changedVariants) {
+    if (!derivations.has(source)) continue
+    const seen = new Set([source])
+    const queue = [source]
+    for (let index = 0; index < queue.length; index++)
+      for (const target of derivations.get(queue[index]!) ?? []) {
+        if (seen.has(target)) continue
+        seen.add(target)
+        queue.push(target)
+        const causes = documents.get(target) ?? new Set()
+        causes.add(source)
+        documents.set(target, causes)
+      }
+  }
   const incoming = new Map<string, Relation[]>()
   const edges = index.relations.filter((edge) => changedEdges.has(edge.id))
   const entities = new Map(index.entities.map((entity) => [entity.id, entity]))

@@ -188,6 +188,7 @@ export interface Template<Data> {
       data: Data
       source: string
       context?: Readonly<Record<string, string>>
+      meta?: Readonly<NonNullable<Document["meta"]>>
     }) => Contents | null
     prepare?: (context: import("./generation.js").TemplateInputs<Data>) => {
       plan?: import("./generation.js").GenerationPlan
@@ -211,7 +212,8 @@ interface EntryMetadata {
   scopedComponents?: readonly string[]
   metadataSchema?: string
   defaultOrigins?: readonly import("./folder-defaults.js").ScopedDefaultOrigin[]
-  meta?: Document["meta"]
+  meta?: Record<string, unknown>
+  showMetadata?: readonly string[]
   references?: Document["references"]
   accessOrigins?: readonly AccessOrigin[]
   sectionAccess?: Readonly<Record<string, AccessRule>>
@@ -220,11 +222,7 @@ interface EntryMetadata {
   /** One or two sentences for search results, link previews and the HTML description. */
   description?: string
   metadata?: import("./metadata.js").MetadataInput
-  /**
-   * This edition translates another: `from` names the dimensions that differ (such as `{ locale: "en" }`) and
-   * `revision` pins the source edition's authored-content revision the translation was made from.
-   */
-  translation?: Translation
+  derivedFrom?: import("./content-derivation.js").ContentDerivation
   slug?: string
   dimensions?: Record<string, string>
   dimensionDefinitions?: import("@docs-sdk-dev/reader").DimensionDefinitions
@@ -316,11 +314,6 @@ export interface Section {
   title?: string
   artifacts: Artifact[]
 }
-export interface Translation {
-  from: Record<string, string>
-  revision: string
-}
-
 /** A trusted producer-side module. Native hosts compile it with their own JSX and server/client rules. */
 export interface NativePageView {
   module: string
@@ -352,9 +345,18 @@ export interface Document {
   /** Build-side SEO input, resolved against the public publication before delivery. */
   metadata?: import("./metadata.js").MetadataInput
   metadataSource?: string
-  translation?: Translation
-  /** Frontmatter fields Docs SDK does not define, as the author wrote them, for themes, plugins and agents. */
-  meta?: Record<string, unknown>
+  /** Authoring declaration; kept out of presentation and resolved against the compiled edition graph. */
+  derivedFrom?: import("./content-derivation.js").ContentDerivation
+  /** Applicable revision policies captured by the project compiler for this identity. */
+  derivationDimensions?: readonly Pick<
+    import("@docs-sdk-dev/reader").RegisteredDimension,
+    "name" | "values" | "default" | "derivation"
+  >[]
+  /** Validated user-defined metadata for themes, plugins and Reader queries. */
+  meta?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["meta"]
+  /** Author-selected custom metadata fields for the article header. */
+  showMetadata?: readonly string[]
+  presentation?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["presentation"]
   /** Entities the page describes, pinned to the entity revision it was written against. */
   references?: readonly { object: string; revision?: string }[]
   origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]

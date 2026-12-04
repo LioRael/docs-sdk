@@ -1,5 +1,4 @@
 ---
-translatedFrom: "2d817d77405176504ae5b372fd8753d4e6880244f8b8f6ce67ed02e1f707700a"
 description: "创建文档项目，或在现有应用旁添加文档。"
 ---
 

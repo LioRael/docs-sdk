@@ -1,5 +1,4 @@
 ---
-translatedFrom: "e4d866cf70df0f20d17ebb3fd090b54f9b42a21c466fe672840496420c707179"
 description: "根据路由、渲染和发布由谁负责，选择合适的方式。"
 ---
 

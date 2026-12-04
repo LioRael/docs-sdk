@@ -1,3 +1,4 @@
+import { projectDerivationOptions } from "./derivations.js"
 import { localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
@@ -589,10 +590,42 @@ export function validateSemantics(
     contracts,
     contractRules,
     registry,
-  }: Pick<OutputOptions, "registry" | "entities" | "relations" | "contracts" | "contractRules">,
+    snapshot,
+    dimensions,
+    dimensionDeclarations,
+    editions,
+    accessDelivery,
+  }: Pick<
+    OutputOptions,
+    | "registry"
+    | "entities"
+    | "relations"
+    | "contracts"
+    | "contractRules"
+    | "snapshot"
+    | "dimensions"
+    | "dimensionDeclarations"
+    | "editions"
+    | "accessDelivery"
+  >,
   build = buildSemanticIndex,
 ) {
-  const { index, diagnostics } = build(documents, { digest, entities, relations, registry })
+  const { index, diagnostics, derivations } = build(documents, {
+    digest,
+    entities,
+    relations,
+    registry,
+    // The complete project was already validated. A delivery subset must not reconstruct denied dependencies.
+    ...(accessDelivery
+      ? {}
+      : {
+          derivations: projectDerivationOptions(snapshot, {
+            dimensions,
+            dimensionDeclarations,
+            editions,
+          }),
+        }),
+  })
   if (diagnostics.length) {
     const [first] = diagnostics
     throw new DocsError(first!.code, first!.message, {
@@ -603,6 +636,7 @@ export function validateSemantics(
   const report = checkContracts(index, createSemanticReader(index), {
     config: contracts,
     additionalContracts: contractRules,
+    derivations: derivations?.rows,
   })
   const failed = report.findings.find(
     (finding) => finding.severity === "error" && finding.waived === undefined,
@@ -660,6 +694,11 @@ export async function writeOutputs(
     contracts,
     contractRules,
     registry,
+    snapshot,
+    dimensions,
+    dimensionDeclarations,
+    editions,
+    accessDelivery,
   }),
 ) {
   if (ssr) documents = web?.prepareCode?.(documents) ?? documents
@@ -1413,7 +1452,11 @@ export async function preparePublication(
   )
   const semantics = validateSemantics(
     documents,
-    accessDelivery ? { ...options, registry: accessDelivery.definition.registry } : options,
+    {
+      ...options,
+      snapshot,
+      ...(accessDelivery && { registry: accessDelivery.definition.registry }),
+    },
     builders.entities?.build,
   )
   const serverRevision =
@@ -1567,7 +1610,11 @@ export async function publish(
         "DOCS_ACCESS_DELIVERY",
         "Custom publication targets require an access-aware delivery host.",
       )
-    const { index } = validateSemantics(documents, options, builders.entities?.build)
+    const { index } = validateSemantics(
+      documents,
+      { ...options, snapshot },
+      builders.entities?.build,
+    )
     populateAccessPresentation(plan, definition, documents, index, snapshot)
     const files = [
       ...(assetFiles(snapshot, definition.providerAssets) ?? []),

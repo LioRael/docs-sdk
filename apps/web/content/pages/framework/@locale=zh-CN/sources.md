@@ -1,5 +1,4 @@
 ---
-translatedFrom: "325d0151e94efdf09ebad9b8718638f1d5c06942839624bb4a35ea515eecc63e"
 description: "用来源读取已有记录，再将记录放进集合或筛选后的视图。"
 ---
 

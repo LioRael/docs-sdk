@@ -1,5 +1,4 @@
 ---
-translatedFrom: "9e4f05ab1ed0e4c7bee290de58a46a1a94674c998289b292d7483e7ed0bafd78"
 description: "导出可移植发布物，声明公开文档，并从实际使用方解析。"
 ---
 

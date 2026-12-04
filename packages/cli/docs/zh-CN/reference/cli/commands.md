@@ -103,8 +103,11 @@
 | `docs context --changed [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>]` | 检查文档契约，可限定为上次构建后变化的内容。 |
 | `docs check [--changed] [--base <git-ref>] [--against <dist-dir> --baseline-pin <sha256>] [--expected-snapshot <sha256>]` | 检查文档契约，可限定为上次构建后变化的内容。 |
 | `docs check-page <request-json>` | 分页读取契约发现项。使用相同请求、作为 `expectedSnapshot` 的 `snapshotRevision` 及 `nextCursor` 续读。 |
-| `docs translations [--scope <scope>] [--locale <locale>] [--version <version>] [--expected-snapshot <sha256>]` | 报告项目预期的各项译文。比较默认语言中的每篇原文与其他可用语言，标记缺失、未追踪、落后或最新，并提供 `translatedFrom` 应记录的修订号。 |
-| `docs translations-page <request-json>` | 读取一页翻译报告。使用相同筛选条件、源快照和 `nextCursor` 续读。 |
+| `docs derivations [--document <id>...] [--scope <scope>] [--dimension <name>] [--context <json>] [--source <id>] [--status <state>] [--require-current] [--expected-snapshot <sha256>]` | 报告缺失、未追踪、过期及已同步的派生版本及其来源，可按目标上下文筛选，或查看某个来源影响的版本。 |
+| `docs derivations-page <request-json>` | 分页读取派生记录。继续读取时沿用筛选条件和源快照，并传入 nextCursor。 |
+| `docs derivations plan [--source-review <sourceReview>] [--document <id>...] [--scope <scope>] [--dimension <name>] [--context <json>] [--source <id>] [--expected-snapshot <sha256>]` | 核对要批量确认的来源和目标的具体修订。 |
+| `docs derivations confirm <review>` | 重新验证来源、目标和确认文件后，写入一批已经复核的确认记录。 |
+| `docs derivations migrate <legacy-publication>` | 导出派生确认文件，保留旧发布物中记录的来源修订。 |
 | `docs migrate <fumadocs\|mintlify\|docusaurus\|starlight\|vitepress\|nextra\|gitbook\|lenso> [source] [--scope <scope>] [--source-base <path>] [--locales <en,fr> [--default-locale <en>] [--i18n-parser dot\|dir] [--hide-locale never\|default-locale\|always]] [--preview]` | 将其他文档系统的内容编译为 Docs SDK 迁移计划。列出页面 ID、路由、顺序、变更 URL 的重定向，以及无法迁移部分的带位置诊断。只读。 |
 | `docs migrate-page <request-json>` | 分页复核 Fumadocs 迁移的一个部分。续读或切换部分时，将返回的 `planRevision` 传作 `expectedPlan`。 |
 | `docs migrate-file <request-json>` | 将固定迁移计划中的一个候选文件按 UTF-8 分块读取。带 `nextCursor` 重复同一请求并拼接文本。 |

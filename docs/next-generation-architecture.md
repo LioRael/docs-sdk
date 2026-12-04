@@ -35,6 +35,14 @@ Start resolution at the actual importing location; record the installed software
 - **Evidence.** Keep extracted facts, human assertions, unverified content and checked facts distinct. A check identifies its subject, content digest, software version, validator and environment. Revalidate when any changes. Scope success to the checked subject.
 - **Feedback.** Structured local documentation gaps record failed references, unavailable versions/examples and dependency conflicts. Export is explicit. No default telemetry.
 
+## Content derivation and metadata
+
+Document identity and variant context identify both ends of a content derivation. A scoped edition policy infers the source by changing one dimension and preserving the rest of the context. A document can override that policy with semantic references, including facts emitted by a captured Extension. Existing provenance continues to identify the owner and evidence behind the content. Derivation edges participate in semantic queries and change impact.
+
+Current portable content revisions come from compilation. A tracked source's last reviewed revision is a separate acknowledgement, persisted in the optional project `docs.derivations.json`. A deterministic file keyed by variant identities supports review in Git and keeps records stable when routes move. Confirmation compares the reviewed sources and targets with a fresh capture. Existing prose reviews keep their recorded values and use authored tracking to preserve their meaning.
+
+Presentation metadata owns HTML head and crawler output. Custom metadata is schema-validated author data available to structured consumers. A page or theme can explicitly choose custom fields to render in an article. Identity, context, references, revisions, and provenance remain available to structured diagnostics and Reader interfaces. The portable document projection supplies the bodies for Markdown, search, and Agent output.
+
 ## Phases and acceptance
 
 0. Audit current main and existing design, measure costs, reduce default Agent surface.

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "a820eff0ea6d8235da6aae17d7656e8a4dec2672002faa3ce2b6c94ca4d2bc9f"
 description: "为开源手册、API 文档、多语言文档或私有手册选择发布方式。"
 ---
 

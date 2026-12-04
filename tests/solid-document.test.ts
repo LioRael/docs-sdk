@@ -16,7 +16,8 @@ const page = {
   title: "Host help",
   description: "Reader description",
   mode: "markdown" as const,
-  meta: { audience: "operators", updatedAt: "2026-12-01" },
+  meta: { audience: "operators", category: "Hidden custom text", updatedAt: "2026-12-01" },
+  showMetadata: ["audience"],
   provenance: [
     { source: "content/intro.md", layer: "entry" as const, range: { start: 2, end: 8 } },
   ],
@@ -111,6 +112,7 @@ test("an independent Solid SSR host composes a Reader document, source links and
   ])
     assert.ok(html.includes(content), content)
   assert.match(html, /<option[^>]*value="compact"[^>]*selected/)
+  assert.doesNotMatch(html, /Hidden custom text|<dt>updatedAt|<dt>provenance/)
   assert.match(html, /<button[^>]*disabled[^>]*>No<\/button>/)
   const missing = renderToString(() =>
     createComponent(DocsProvider, {

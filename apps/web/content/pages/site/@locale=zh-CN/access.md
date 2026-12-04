@@ -1,5 +1,4 @@
 ---
-translatedFrom: "0c461e83b9a087d7dd9c859f4230874ec4530c1875f8c703899a2d8acb368c0d"
 description: "使用已有会话、策略和租户权限保护文档站点。"
 ---
 

@@ -1,5 +1,4 @@
 ---
-translatedFrom: "e0dda72105c1159c0a755f8156767f9b4571eea61ecec348701eb282752d7584"
 description: "编写并发布 Markdown、MDX、JSON 和 TypeScript 页面，或用 Solid、React 和 Next.js 渲染原生视图。"
 ---
 
@@ -52,6 +51,8 @@ Compare its SHA-256 digest with the checksum in the release notes.
 ```
 
 第二个标题对应 `/guide/recovery/#check-the-archive`。在 frontmatter 中设置 `description`，为搜索提供摘要。需要醒目提示或分步说明时，可以使用[受支持的 MDX 组件](/zh-CN/site/content-components/)。把共享资源放在 `public/` 下，并通过以站点根目录为基准的路径引用，例如 `/images/restore.png`。
+
+自定义 frontmatter，例如 `author` 或 `difficulty`，可供模板与结构化查询使用。需要让读者看到某个字段时，用 `showMetadata` 显式选择。需要追踪其他来源时，查看[内容派生](/zh-CN/site/editions/)。展示元数据和自定义字段的区别见[元数据](/zh-CN/site/metadata/)。
 
 ## 用 TypeScript 构建语义页面
 

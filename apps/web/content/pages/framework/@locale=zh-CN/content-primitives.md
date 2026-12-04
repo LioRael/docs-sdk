@@ -1,5 +1,4 @@
 ---
-translatedFrom: "15757c59f0f25ef672beccc2bb31f0da83352b20ad6a08acdbf99ea594f6dfc2"
 description: "在自定义 Solid、React 或 Next.js 视图里组合语义内容、代码和交互示例。"
 ---
 

@@ -71,7 +71,7 @@ export async function publishDocumentation(options: {
   const inputs = options.facts?.length
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
     : projectDefinition
-  let { index } = validateSemantics(compiled, inputs)
+  let { index } = validateSemantics(compiled, { ...inputs, snapshot })
   if (projectDefinition.derivedDimensionSources)
     compileProjectNavigation(projectDefinition, compiled, index, snapshot)
   const access = planPublicationAccess(inputs, compiled, snapshot)

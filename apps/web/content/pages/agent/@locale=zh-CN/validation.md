@@ -1,5 +1,4 @@
 ---
-translatedFrom: "a28f8eab8dde66ccbe89892435f3b17ee3b37608fd09c0b7fdd633b24d050d3a"
 description: "通过本地构建，核验读者实际能看到的结果。"
 ---
 

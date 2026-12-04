@@ -238,6 +238,24 @@ export function populateAccessPresentation(
     ...(definition.dimensionDeclarations ?? []),
     ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
   ]
+  plan.relations = [
+    ...plan.relations.filter((edge) => edge.type !== "derivesFrom"),
+    ...index.relations.flatMap((edge) =>
+      edge.type === "derivesFrom"
+        ? [
+            {
+              type: edge.type,
+              source: edge.source,
+              sourceContext: edge.context,
+              target: edge.target,
+              targetContext: edge.targetContext,
+              evidence: edge.evidence,
+              provenance: edge.provenance,
+            },
+          ]
+        : [],
+    ),
+  ]
   plan.editions = definition.editions
   if (definition.derivedDimensionSources) {
     plan.derivedDimensionSources = definition.derivedDimensionSources

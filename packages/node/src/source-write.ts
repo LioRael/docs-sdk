@@ -10,7 +10,7 @@ export async function withSourceLock<T>(root: string, run: () => Promise<T>) {
   const lockPath = resolve(state, "template.lock")
   const lock = await open(lockPath, "wx").catch((error) => {
     if (error.code === "EEXIST")
-      throw new DocsError("DOCS_WRITE_CONFLICT", "Another template writer holds the project lock.")
+      throw new DocsError("DOCS_WRITE_CONFLICT", "Another writer holds the project source lock.")
     throw error
   })
   try {

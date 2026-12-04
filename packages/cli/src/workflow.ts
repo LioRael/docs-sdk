@@ -218,7 +218,7 @@ export async function explainProject(
     ? authored
     : page.provenance.find(({ source }) => publicSource(source))?.source
   const templateSource = page.template && state.definition.templates?.get(page.template.id)?.source
-  const layout = page.nativeView?.layout ?? page.meta?.layout
+  const layout = page.nativeView?.layout ?? page.presentation?.layout
   const projectSource = discoverConfig(snapshot.files).entry
   const outlineName =
     page.outlineView === undefined ? state.definition.outlineDefault : page.outlineName

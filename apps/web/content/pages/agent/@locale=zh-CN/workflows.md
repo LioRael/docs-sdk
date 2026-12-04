@@ -1,5 +1,4 @@
 ---
-translatedFrom: "4027b4a8ec88a3ee09f8d4e81ccfc58e6d809cf3974e1eed073c3ae511adb07e"
 description: "为四种常见任务选择第一步及相应的验证方式。"
 ---
 

@@ -127,7 +127,7 @@ function source(
                 file: options.file,
                 sourceRevision: file.revision,
                 ...(file.git && { git: file.git }),
-                derivedFrom: [entity.id],
+                contentDependencies: [entity.id],
                 content: { schemaVersion: 1 as const, blocks: article.blocks },
               }
             : undefined
@@ -141,7 +141,7 @@ function source(
         }
       })
     },
-    { sourceId: kind, cache: { version: "2", inputs: "context" as const, options } },
+    { sourceId: kind, cache: { version: "3", inputs: "context" as const, options } },
   )
 }
 

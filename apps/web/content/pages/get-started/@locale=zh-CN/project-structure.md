@@ -1,5 +1,4 @@
 ---
-translatedFrom: "50f6fcd2dba775c86fb92e9795e158cd659b54cf8967617ed689df99f9b10096"
 description: "了解 Docs Site 项目的目录，以及应该修改哪些文件。"
 ---
 

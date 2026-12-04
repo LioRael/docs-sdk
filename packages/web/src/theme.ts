@@ -69,7 +69,17 @@ export function docsLayoutMode(home: boolean, full = false) {
 }
 
 export interface DocsLayoutProps<Node> {
-  document: Pick<Document, "identity" | "title" | "description" | "route" | "meta" | "template">
+  document: Pick<
+    Document,
+    | "identity"
+    | "title"
+    | "description"
+    | "route"
+    | "meta"
+    | "showMetadata"
+    | "presentation"
+    | "template"
+  >
   navigation: Navigation
   locale: string
   labels?: Labels

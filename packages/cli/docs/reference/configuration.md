@@ -22,7 +22,7 @@ export default defineConfig({
 | `site.editUrl`         | Sets the edit-link pattern. Include `{path}` for the source file.                                                          |
 | `site.theme`           | Sets appearance, tokens, renderers or layout. Start with [appearance](../site/appearance.md).                                  |
 | `site.navigation`      | Controls sidebar scope, titles and named navigation views. Folder ordering belongs in `_meta.json`.                        |
-| `dimensions`, `scopes` | Declare editions globally or in a specific scope.                                                                          |
+| `dimensions`, `scopes` | Declare [editions and their source policies](../site/editions.md) globally or within a scope.                                  |
 | `preferences`          | Declare choices that select instructions within an edition.                                                                |
 | `resourceDiscovery`    | Override the roots, include patterns or exclude patterns used to find resource files. Patterns use project-relative paths. |
 | `components`           | Register named MDX components with portable output.                                                                        |

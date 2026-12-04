@@ -46,6 +46,9 @@ export interface ComposedView {
   id: string
   title?: string
   metadata?: import("./metadata.js").MetadataInput
+  meta?: PageInput["meta"]
+  showMetadata?: PageInput["showMetadata"]
+  derivedFrom?: PageInput["derivedFrom"]
   route?: string
   dimensions?: Record<string, string>
   content: readonly Content[]

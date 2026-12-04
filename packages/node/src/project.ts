@@ -1730,8 +1730,8 @@ export function project(
             type: "fragment" as const,
             context: page.dimensions ?? {},
             data,
-            ...(page.derivedFrom?.length && {
-              relations: page.derivedFrom.map((target) => ({
+            ...(page.contentDependencies?.length && {
+              relations: page.contentDependencies.map((target) => ({
                 type: "derivedFrom" as const,
                 target,
               })),
@@ -1894,16 +1894,17 @@ export function project(
       ...Array.from(overlays.values()).flatMap((overlay) => overlay.dimensionDeclarations),
       ...entries.flatMap((entry) => entry.dimensionDeclarations ?? []),
     ]
-    scoped = declarations.length
-      ? createDimensionRegistry(
-          [...pageEditions, ...entries],
-          dimensionDeclarationsFor({
-            dimensionDeclarations: declarations,
-            preferences: definition.preferences,
-          }),
-          { ...policy, order: dimensions ?? [], axes: policy.axes ?? {} },
-        )
-      : undefined
+    scoped =
+      declarations.length || Object.values(policy.axes ?? {}).some((axis) => axis.derivation)
+        ? createDimensionRegistry(
+            [...pageEditions, ...entries],
+            dimensionDeclarationsFor({
+              dimensionDeclarations: declarations,
+              preferences: definition.preferences,
+            }),
+            { ...policy, order: dimensions ?? [], axes: policy.axes ?? {} },
+          )
+        : undefined
     const outputs: Document[][] = await Promise.all(
       prepared.map((group) => {
         if (group.pending) return []
@@ -2175,31 +2176,9 @@ export function project(
       page: (typeof validated)[number],
       compiler: ReturnType<typeof makeCompiler>,
     ) {
-      if (page.translatedFrom !== undefined) {
-        const localeKey = localeDimension(policy)
-        const locale =
-          scoped
-            ?.definitions(page)
-            .find((axis) => axis.kind === "edition" && axis.name === localeKey)?.default ??
-          policy.defaultLocale
-        if (!locale || !page.dimensions?.[localeKey] || page.dimensions[localeKey] === locale)
-          throw new DocsError(
-            "DOCS_PAGE_INVALID",
-            !locale
-              ? "translatedFrom needs editions.defaultLocale or an inherited locale dimension default."
-              : !page.dimensions?.[localeKey]
-                ? "translatedFrom belongs on a page with a locale."
-                : "translatedFrom marks a translation; this page is in the default locale.",
-            { source: page.file, field: "translatedFrom" },
-          )
-        page = {
-          ...page,
-          translation: { from: { [localeKey]: locale }, revision: page.translatedFrom },
-        }
-      }
       const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {
-        const { template: id, data, sections, sectionOrder, ...meta } = page.meta
+        const { template: id, data, sections, sectionOrder } = page.meta
         const registered = typeof id === "string" && definition.templates?.get(id)
         if (!registered)
           throw new DocsError("DOCS_TEMPLATE_UNKNOWN", `Unknown page template ${String(id)}.`, {
@@ -2241,7 +2220,7 @@ export function project(
           )
         const host = collectionHost.get(definition)
         const [document] = await (host ? host.verifyResult(build) : build())
-        return compiler.withNativeView({ ...document!, meta, references: page.references }, page)
+        return compiler.withNativeView(document!, page)
       }
       const compiled = await compiler.page(page, native ? facts : undefined)
       return native ? { ...compiled, entities: [native] } : compiled
@@ -2249,7 +2228,20 @@ export function project(
     for (const [index, entries] of discovered.entries()) {
       if (entries) for (const entry of entries) outputs[index]!.push(await compileEntry(entry))
     }
-    function withOutline(document: Document): Document {
+    function finishDocument(document: Document): Document {
+      const axes = scoped
+        ?.definitions(document.identity)
+        .filter((axis) => axis.kind === "edition" && axis.derivation)
+      if (axes?.length)
+        document = {
+          ...document,
+          derivationDimensions: axes.map(({ name, values, default: defaultValue, derivation }) => ({
+            name,
+            values,
+            default: defaultValue,
+            derivation,
+          })),
+        }
       if (document.outline === undefined) return document
       const { outline, ...compiled } = document
       const source =
@@ -2262,7 +2254,7 @@ export function project(
         ...(typeof outline === "string" && { outlineName: outline }),
       }
     }
-    if (draftPage) return [withOutline(await compilePage(draftPage))]
+    if (draftPage) return [finishDocument(await compilePage(draftPage))]
     const applied = new Set(
       outputs
         .flat()
@@ -2292,7 +2284,7 @@ export function project(
                 : snapshot.files.get(page.file)?.revision
             const content = page.content
             const readsFacts =
-              page.derivedFrom?.length ||
+              page.contentDependencies?.length ||
               (content &&
                 (content.blocks.some(
                   (block) =>
@@ -2429,7 +2421,7 @@ export function project(
           line: broken.line,
         },
       )
-    return discovery.documentOrder(documents.map(withOutline))
+    return discovery.documentOrder(documents.map(finishDocument))
   }
 
   /**
@@ -2492,10 +2484,11 @@ export function project(
     const page = await validatePage(pageInput(discovered), text)
     const reads = markdownDependencies(page.text ?? text, file)
     const composed =
-      page.translatedFrom ||
+      page.derivedFrom !== undefined ||
       page.dimensionDefinitions ||
       page.contextScope ||
       definition.dimensionDeclarations?.length ||
+      Object.values(policy.axes ?? {}).some((axis) => axis.derivation) ||
       /\{\{context[.:]|bind:/.test(text) ||
       page.meta?.template ||
       reads.facts ||

@@ -6,6 +6,7 @@ export default defineConfig({
     locale: {
       values: ["en", "zh-CN"],
       default: "en",
+      derivation: { from: "en", track: "authored" },
       persistence: { adapter: "local", sync: true },
       presentation: { regions: ["header"] },
     },

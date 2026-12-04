@@ -46,7 +46,7 @@ Use `defineDerivedContext` for values computed from declared dependencies. A rea
 
 ## Resolve the requested edition
 
-Use the [edition workflow](/site/editions/) for independently published files. At read time, examine the resolution result and apply the publication's fallback policy. Keep a deep link and its fragment when changing a reading preference on a document that still exposes the same section.
+Use the [edition workflow](/site/editions/) for separately published files. Set a derivation policy only on edition axes whose variants should follow a source. The resolver keeps the other context values when deriving the source for each axis. At read time, examine the resolution result and apply the publication's fallback policy. Keep a deep link and its fragment when changing a reading preference on a document that still exposes the same section.
 
 ## Derive reading choices from navigation
 

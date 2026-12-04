@@ -1,6 +1,7 @@
 import { lstat, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
+import { derivationLockFile } from "./derivation-lock.js"
 
 export const inputConfig = "docs.inputs.json"
 export const registryActivationHeader = "/* docs-sdk package activation "
@@ -31,6 +32,7 @@ const standard = [
   "protected-assets",
   inputConfig,
   "docs.sources.json",
+  derivationLockFile,
   "package.json",
   ...lockfiles,
 ]

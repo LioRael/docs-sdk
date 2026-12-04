@@ -103,6 +103,9 @@ test("Next publishes RSC static routes, Reader Markdown and a private request-ti
   const staticHtml = await readFile(join(app, ".next/server/app/guide/start.html"), "utf8")
   expect(staticHtml).toContain("This content is compiled by Docs SDK")
   expect(staticHtml).not.toContain(privateText)
+  expect(staticHtml).toContain("<dt>audience</dt><dd>Application developers</dd>")
+  expect(staticHtml).not.toContain("<dt>category</dt>")
+  expect(staticHtml).not.toContain("Reserved metadata fixture")
   // The site theme's image renderer opts pages into the build's anchor check.
   expect(staticHtml).toContain("data-docs-anchor-contract=")
   const scripts = [...staticHtml.matchAll(/<script[^>]+src="\/_next\/(static\/[^"?]+\.js)"/g)].map(

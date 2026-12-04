@@ -8,6 +8,31 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({ site: { title: "Acme Docs", url: "https://acme.example/manual" } })
 ```
 
+## Set and display custom fields
+
+| Field type   | Examples                                                 | Where it is used                                            |
+| ------------ | -------------------------------------------------------- | ----------------------------------------------------------- |
+| Presentation | `title`, `description`, `metadata.openGraph`             | Page heading, search summary, HTML head and social previews |
+| Custom       | `author`, `difficulty`, `category`                       | Templates, Views, Extensions and structured Reader queries  |
+| Semantic     | Document identity, dimensions, references and derivation | Edition selection and semantic queries                      |
+| System       | Revision, fingerprint, provenance and review state       | Publication verification, diagnostics and review            |
+
+Choose what to show in the article with `showMetadata`. The default document renderers use the same selection in Site, Solid, React and Next.js.
+
+```yaml
+---
+title: Restore a backup
+author: Operations team
+difficulty: Intermediate
+category: Disaster recovery
+showMetadata: [author, difficulty]
+---
+```
+
+The example shows the author and difficulty. The category remains available through structured APIs. Custom fields are hidden in the article by default. Use the project’s `frontmatter` Standard Schema or a named `metadataSchema` to validate fields and supply defaults. The schema’s validated custom fields are available as `meta` to Templates, Views and Extensions. A custom theme can choose fields explicitly through its document metadata primitive.
+
+Published Markdown, LLM text and search bodies are derived from document content. SEO uses presentation fields. To explain a revision or source to a reader, write it in the page or explicitly render it in the appropriate host. A published manifest can expose structured fields to its consumers, so keep credentials and private editorial data in protected sources.
+
 ## Publish a social image
 
 Put a PNG at `content/og.png` to use it across the site. Put `installation.og.png` beside `installation.md` to use it for that page. PNG, JPEG, WebP, AVIF, and GIF are recognized. Use Markdown frontmatter to set a title, description, or image for an edition.

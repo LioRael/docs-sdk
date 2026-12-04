@@ -7,6 +7,8 @@ Run `docs check --changed` after edits, `docs build` to publish, or `docs dev` t
 
 For API changes with a retained baseline, use `docs review --against <dist-dir> --baseline-pin <sha256> --json` for documentation maintenance tasks and evidence.
 
+For derived content, run `docs derivations --status stale --json`. Compare the listed sources, update and validate the targets, review a scoped `docs derivations plan`, then pass its review to `docs derivations confirm`. Commit the acknowledgement file alongside the content.
+
 Preview reviewed changes with `docs new`, `docs move`, `docs rename` or `docs fix`. Pass the review with `--apply` when authorized. Use `docs typegen --project` for editor types and `docs skills` for enabled extension guidance.
 
 Read installed package docs with `docs context --package <name> --export <name> --from <consumer>`. Use `--batch <json>` with `from` directories and `queries` to compare installations.

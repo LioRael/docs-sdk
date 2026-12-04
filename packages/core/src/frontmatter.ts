@@ -1,10 +1,6 @@
 import { DocsError } from "./model.js"
-import {
-  contentPageFields,
-  pageFields,
-  parsePageFrontmatter,
-  type AuthoredPageData,
-} from "./pages.js"
+import { contentPageFields, parsePageFrontmatter, type AuthoredPageData } from "./pages.js"
+import { remainingPageFields } from "./metadata-authoring.js"
 
 /**
  * The Standard Schema interface (standardschema.dev) that Zod, Valibot, ArkType and others implement. Docs SDK depends
@@ -95,7 +91,5 @@ export async function validateFrontmatter(
       "A frontmatter schema returns an object of fields.",
       { source: page.file, field: "frontmatter" },
     )
-  return Object.fromEntries(
-    Object.entries(value).filter(([name]) => !(pageFields as readonly string[]).includes(name)),
-  )
+  return remainingPageFields(value)
 }

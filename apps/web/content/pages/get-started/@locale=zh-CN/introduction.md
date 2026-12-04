@@ -1,5 +1,4 @@
 ---
-translatedFrom: "46dfa4910e8a1d16bfeb92bcce0465a02e6ee81e901bf22ef33ed09736aadfba"
 description: "发布可供读者浏览、也可供应用读取的文档。"
 ---
 
