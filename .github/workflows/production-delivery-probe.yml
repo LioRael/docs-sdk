@@ -1,0 +1,34 @@
+name: Independent production delivery probe
+on:
+  push:
+    branches: [bench/production-delivery-independent]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - name: Measure public Site from the runner
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lighthouse" --no-audit --no-fund lighthouse@13.7.0
+          mkdir -p "$RUNNER_TEMP/production"
+          real_chrome="$(command -v google-chrome)"
+          cat > "$RUNNER_TEMP/chrome-for-probe" <<EOF_SCRIPT
+          #!/usr/bin/env bash
+          exec "$real_chrome" --no-sandbox "\$@"
+          EOF_SCRIPT
+          chmod +x "$RUNNER_TEMP/chrome-for-probe"
+          CHROME_PATH="$RUNNER_TEMP/chrome-for-probe" node scripts/bench-page-load.mjs \
+            --lighthouse-root "$RUNNER_TEMP/lighthouse/node_modules/lighthouse" \
+            --url https://docs-sdk.dev --route /get-started/introduction/ \
+            --cache cold --repeats 3 --output "$RUNNER_TEMP/production"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-production-delivery
+          path: ${{ runner.temp }}/production/
+          if-no-files-found: ignore
