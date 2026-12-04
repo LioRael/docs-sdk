@@ -1,0 +1,23 @@
+apps/web/content/extensions/api-comments.zh-CN.json
+  s_da435c7b8b0908::t_765b4fffacba10 9,80,133,160,230,368,410,435
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_da435c7b8b0908::t_a82125e76fecac 133,145,149,864,1010,1182
+packages/cli/docs/zh-CN/reference/api/web-navigation.md
+  s_da435c7b8b0908::t_1476e044e34817 19,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "39b76724be71811704ab0093942a3854414ebb63",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
