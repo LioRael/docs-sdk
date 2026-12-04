@@ -1325,38 +1325,6 @@
       "guide": "/sdk/composition/"
     }
   ],
-  "gaps": [
-    {
-      "id": "option-and-state-depth",
-      "scope": "Individual props, method parameters, state values and configuration fields",
-      "detail": "The matrix inventories named settings and declaration members. It contains no per-field behavioral assertion for the entire public surface."
-    },
-    {
-      "id": "example-depth",
-      "scope": "Runnable examples and previews",
-      "detail": "Evidence paths identify implementation or regression tests. Sandbox Preview requires a separately served origin and has a host integration guide. The published guide examples are not all independently extracted and executed by the coverage gate."
-    },
-    {
-      "id": "framework-depth",
-      "scope": "Solid, React and Next.js rendering parity",
-      "detail": "Package and browser tests verify selected host contracts. Each component and behavior needs a separate record of server output, hydration and fallback behavior before claiming full parity."
-    },
-    {
-      "id": "version-depth",
-      "scope": "Release provenance",
-      "detail": "The pinned npm snapshot compares exact declaration text and import availability at the recorded date. Matching declarations establish an import and its public signature, while behavior can still differ between distributions."
-    },
-    {
-      "id": "experimental-and-internal",
-      "scope": "Internal Node wildcard imports, WebMCP and workbench",
-      "detail": "The Node wildcard serves workspace implementation entrypoints. WebMCP and workbench maturity depend on the installed distribution and host. The public declaration inventory does not promote re-exports to stability guarantees."
-    },
-    {
-      "id": "diagnostic-depth",
-      "scope": "Diagnostic codes",
-      "detail": "The diagnostic guide covers procedures and the CLI supplies a machine-readable inventory for a specific project. There is no complete per-code explanation."
-    }
-  ],
   "uiComponents": [
     {
       "name": "Code Block",
@@ -1714,6 +1682,69 @@
     {
       "name": "createIslandPreloader",
       "guide": "/framework/behaviors/resources/#createislandpreloader"
+    }
+  ],
+  "coverageReviews": [
+    {
+      "id": "option-and-state-depth",
+      "scope": "Individual props, method parameters, state values and configuration fields",
+      "guide": "/reference/api/#read-a-member-contract",
+      "check": "Publish resolved SDK members, input and return types, and declared defaults in both locales. Verify package-resolved declarations and exercise default publication targets and component state transitions.",
+      "evidence": [
+        "tests/typescript-sdk-reference.test.ts",
+        "tests/publication-targets.test.ts",
+        "tests/official-ui-reference.spec.ts"
+      ]
+    },
+    {
+      "id": "example-depth",
+      "scope": "Runnable examples and previews",
+      "guide": "/framework/components/catalog/",
+      "check": "Type-check the published source bundles and their declared dependencies. Execute pinned Reader recipes and exercise each registered native example.",
+      "evidence": [
+        "tests/official-examples.test.ts",
+        "tests/official-ui-reference.spec.ts",
+        "tests/official-guides.test.ts"
+      ]
+    },
+    {
+      "id": "framework-depth",
+      "scope": "Solid, React and Next.js rendering parity",
+      "guide": "/framework/hosts/",
+      "check": "Run component interactions in Solid, React and Next context, and exercise production Next rendering and independent host builds.",
+      "evidence": [
+        "tests/official-ui-reference.spec.ts",
+        "tests/next.spec.ts",
+        "scripts/test-framework-pack.ts"
+      ]
+    },
+    {
+      "id": "version-depth",
+      "scope": "Release provenance",
+      "guide": "/reference/compatibility/#release-behavior",
+      "check": "Compare identical build, validation and draft operations in pinned public npm consumers and the source distribution. Retain the exact package integrity and source revision.",
+      "evidence": [
+        "scripts/check-registry-behavior.ts",
+        "docs/official-documentation-release-behavior.json"
+      ]
+    },
+    {
+      "id": "experimental-and-internal",
+      "scope": "Internal Node wildcard imports, WebMCP and workbench",
+      "guide": "/reference/compatibility/#internal-node-entrypoints",
+      "check": "Verify Workbench opt-in, browser WebMCP setup and Markdown fallback, and the source-only internal entry in the installed release comparison.",
+      "evidence": [
+        "tests/workbench.spec.ts",
+        "tests/webmcp.spec.ts",
+        "scripts/check-registry-behavior.ts"
+      ]
+    },
+    {
+      "id": "diagnostic-depth",
+      "scope": "Diagnostic codes",
+      "guide": "/reference/diagnostics/#project-configuration",
+      "check": "Require cause and remediation for every SDK-emitted diagnostic code in both locales, and verify the generated search and agent index.",
+      "evidence": ["scripts/check-official-coverage.ts", "tests/project-contract-rules.test.ts"]
     }
   ]
 }

@@ -19,6 +19,9 @@ export interface SdkReferenceModuleData {
   facts: readonly EntityInput<SdkExport>[]
   introduction?: string
   descriptions?: Readonly<Record<string, string>>
+  memberLabels?: Readonly<
+    Record<"property" | "parameter" | "result" | "index" | "optional" | "default", string>
+  >
 }
 
 export interface SdkReferenceModuleText {
@@ -30,6 +33,9 @@ export interface SdkReferenceModuleText {
   titles?: Readonly<Record<string, string>>
   /** Translated display prose, keyed by the declaration's original JSDoc. */
   descriptions?: Readonly<Record<string, string>>
+  memberLabels?: Readonly<
+    Record<"property" | "parameter" | "result" | "index" | "optional" | "default", string>
+  >
 }
 
 export interface SdkModuleReferenceOptions {
@@ -40,19 +46,21 @@ export interface SdkModuleReferenceOptions {
   template?: Template<SdkReferenceModuleData>
   locale?: string
   localizations?: Readonly<Record<string, SdkReferenceModuleText>>
+  /** List SDK-owned parameters and members separately from emitted signatures. */
+  includeMembers?: boolean
 }
 
 const provider = "@docs-sdk-dev/typescript"
 const packageSource = (file: string) =>
   file.slice(file.lastIndexOf("/node_modules/") + "/node_modules/".length)
 
-function codeBlock(declaration: string) {
+function codeBlock(declaration: string, language = "typescript") {
   const length = (declaration.match(/`+/g) ?? []).reduce(
     (longest, ticks) => Math.max(longest, ticks.length + 1),
     3,
   )
   const fence = "`".repeat(length)
-  return `${fence}typescript\n${declaration}\n${fence}`
+  return `${fence}${language}\n${declaration}\n${fence}`
 }
 
 function declarationBlocks(symbol: SdkExport): string[] {
@@ -74,7 +82,7 @@ function declarationBlocks(symbol: SdkExport): string[] {
 
 const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
   id: "public-declarations",
-  revision: "sdk-module-reference-v2",
+  revision: "sdk-module-reference-v4",
   source: provider,
   sections: {
     exports: {
@@ -88,6 +96,33 @@ const groupedTemplate = defineTemplate<SdkReferenceModuleData>({
             `### ${symbol.name}`,
             data.descriptions?.[symbol.name] ?? symbol.description,
             ...declarationBlocks(symbol),
+            symbol.members?.length
+              ? codeBlock(
+                  symbol.members
+                    .map((member) => {
+                      const labels = data.memberLabels
+                      const label = labels?.[member.kind] ?? member.kind
+                      const optional = member.optional ? (labels?.optional ?? "optional") : ""
+                      const fallback = member.default
+                        ? (labels?.default ?? "Default") + " " + member.default
+                        : ""
+                      const detail = [
+                        member.type,
+                        data.descriptions?.[member.description ?? ""] ?? member.description,
+                        fallback,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                      return [
+                        member.path,
+                        "(" + [label, optional].filter(Boolean).join(", ") + ")",
+                        detail.replace(/\s*\n\s*/g, " "),
+                      ].join("\t")
+                    })
+                    .join("\n"),
+                  "text",
+                )
+              : undefined,
           ]),
         ]
           .filter(Boolean)
@@ -104,6 +139,7 @@ export function moduleReference({
   template = groupedTemplate,
   locale,
   localizations,
+  includeMembers = false,
 }: SdkModuleReferenceOptions) {
   const declarations: [string, SdkReferenceModule][] = Array.isArray(modules)
     ? modules.map((specifier) => [specifier, {}])
@@ -128,7 +164,12 @@ export function moduleReference({
         const entry = captured.modules.get(specifier)!
         const facts = extractSdkExports(
           captured.program,
-          { source: entry, scope: `${symbolScope}/${id}`, exports: configuration.exports },
+          {
+            source: entry,
+            scope: `${symbolScope}/${id}`,
+            exports: configuration.exports,
+            includeMembers,
+          },
           (file) => ({
             source: packageSource(file.fileName),
             revision: captured.sources.get(file.fileName)!.revision,
@@ -159,10 +200,18 @@ export function moduleReference({
               specifier,
               facts,
               introduction: text.introduction.replaceAll("{specifier}", specifier),
+              memberLabels: text.memberLabels,
               descriptions: Object.fromEntries(
                 facts.flatMap(({ data }) => {
                   const translated = text.descriptions?.[data.description]
-                  return translated === undefined ? [] : [[data.name, translated]]
+                  const members = (data.members ?? []).flatMap(({ description }) => {
+                    const value = description && text.descriptions?.[description]
+                    return description && value ? [[description, value]] : []
+                  })
+                  return [
+                    ...(translated === undefined ? [] : [[data.name, translated]]),
+                    ...members,
+                  ]
                 }),
               ),
             },
@@ -175,9 +224,9 @@ export function moduleReference({
     },
     {
       cache: {
-        version: "2",
+        version: "4",
         inputs: "context" as const,
-        options: { declarations, symbolScope, locale, localizations },
+        options: { declarations, symbolScope, locale, localizations, includeMembers },
       },
     },
   )

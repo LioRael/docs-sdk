@@ -198,16 +198,18 @@ export function ReferenceLinkExample() {
 
 export function ReferencePreviewExample({ docsContext }: PreviewContextProps = {}) {
   const [excerpt, setExcerpt] = createSignal("Open the preview to read a section excerpt.")
-  let sequence = 0
-  onCleanup(() => {
-    sequence++
-  })
+  let pending: AbortController | undefined
+  onCleanup(() => pending?.abort())
   async function load(open: boolean) {
-    const current = ++sequence
+    pending?.abort()
+    pending = undefined
     if (!open) return
+    const controller = new AbortController()
+    pending = controller
+    const { signal } = controller
     setExcerpt("Loading excerpt…")
     try {
-      const runtime = await openRuntime()
+      const runtime = await openRuntime(signal)
       const target = {
         scope: "framework/components/code",
         id: "code-block",
@@ -218,17 +220,15 @@ export function ReferencePreviewExample({ docsContext }: PreviewContextProps = {
         exampleContext(docsContext),
       )
       const markdown = resolved.status === "exact" ? await resolved.value.preview() : undefined
-      if (current === sequence)
-        setExcerpt(
-          typeof markdown === "string"
-            ? (markdown
-                .split("\n\n")
-                .filter((part) => !part.startsWith("#"))
-                .find((part) => part.trim()) ?? "No excerpt")
-            : "No excerpt",
-        )
+      if (signal.aborted) return
+      setExcerpt(
+        typeof markdown === "string"
+          ? (markdown.split("\n\n").find((part) => part.trim() && !part.startsWith("#")) ??
+              "No excerpt")
+          : "No excerpt",
+      )
     } catch {
-      if (current === sequence) setExcerpt("Excerpt unavailable.")
+      if (!signal.aborted) setExcerpt("Excerpt unavailable.")
     }
   }
   return (
@@ -449,13 +449,15 @@ export function AppearanceExample() {
 
 export function SearchExample({ docsContext }: PreviewContextProps = {}) {
   let runtime: Promise<DocsRuntime> | undefined
+  const lifetime = new AbortController()
+  onCleanup(() => lifetime.abort())
   return (
     <div class="framework-demo">
       <SectionSearch
         label="Search the current publication"
         placeholder="Try document, rendering, or feedback"
         search={async (query, signal) => {
-          runtime ??= openRuntime().catch((error) => {
+          runtime ??= openRuntime(lifetime.signal).catch((error) => {
             runtime = undefined
             throw error
           })
@@ -472,9 +474,10 @@ export function SearchExample({ docsContext }: PreviewContextProps = {}) {
 
 export function SearchTraceExample({ docsContext }: PreviewContextProps = {}) {
   let publication: Promise<DocsRuntime> | undefined
+  const lifetime = new AbortController()
   const search = createSearchStore({
     async search(text, { signal }) {
-      publication ??= openRuntime().catch((error) => {
+      publication ??= openRuntime(lifetime.signal).catch((error) => {
         publication = undefined
         throw error
       })
@@ -500,6 +503,7 @@ export function SearchTraceExample({ docsContext }: PreviewContextProps = {}) {
     )
   })
   onCleanup(() => {
+    lifetime.abort()
     unsubscribe()
     search.destroy()
   })
@@ -563,19 +567,17 @@ export function PreviewLabel(props: { label: string }) {
 export function DocumentExample({ docsContext }: PreviewContextProps = {}) {
   const [runtime, setRuntime] = createSignal<DocsRuntime>()
   const [error, setError] = createSignal(false)
-  let active = true
-  onCleanup(() => {
-    active = false
-  })
+  const lifetime = new AbortController()
+  onCleanup(() => lifetime.abort())
   createEffect(
     () => undefined,
     () => {
-      void openRuntime().then(
+      void openRuntime(lifetime.signal).then(
         (value) => {
-          if (active) setRuntime(value)
+          if (!lifetime.signal.aborted) setRuntime(value)
         },
         () => {
-          if (active) setError(true)
+          if (!lifetime.signal.aborted) setError(true)
         },
       )
     },

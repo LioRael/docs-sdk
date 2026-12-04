@@ -22,15 +22,11 @@ const solidPackages = [
 const reactPackages = ["react", "react-dom", "@docs-sdk-dev/react", "@ui-sdk/react", "@ui-sdk/core"]
 const publicationPackages = ["@docs-sdk-dev/web", "@docs-sdk-dev/reader", "@docs-sdk-dev/core"]
 
-function nativeVariants(
-  name: string,
-  solidModule: string,
-  reactModule: string,
-  extra: readonly string[] = [],
-) {
+function nativeVariants(name: string, solidModule: string, reactModule: string) {
   return (["solid", "react", "next"] as const).map((framework) => {
     const file = framework === "solid" ? solidModule : reactModule
     const runtime = framework === "solid" ? "solid" : "react"
+    const publication = file === surfaces || file === reactSurfaces
     const environment =
       framework === "solid"
         ? "Browser with Solid JSX"
@@ -40,7 +36,7 @@ function nativeVariants(
     return {
       when: { framework },
       source: source.module(file, { export: name }),
-      files: [file, ...extra, styles],
+      files: publication ? [file, sharedData, styles] : [file, styles],
       execution: { framework: runtime },
       setup: {
         environment:
@@ -49,7 +45,7 @@ function nativeVariants(
         packages: [
           ...(framework === "solid" ? solidPackages : reactPackages),
           ...(framework === "next" ? ["next"] : []),
-          ...(file === surfaces || file === reactSurfaces ? publicationPackages : []),
+          ...(publication ? publicationPackages : []),
         ],
       },
     } as const
@@ -157,12 +153,7 @@ const examples = [
 ].map(([id, name, markdown, file = surfaces]) =>
   defineExample({
     id: "framework-" + id,
-    variants: nativeVariants(
-      name,
-      file,
-      file === table ? reactTable : reactSurfaces,
-      file === table ? [] : [sharedData],
-    ),
+    variants: nativeVariants(name, file, file === table ? reactTable : reactSurfaces),
     markdown,
     preload: "intent",
   }),
@@ -265,17 +256,15 @@ const variantsWithControls = defineExample({
   markdown:
     "The preview links to the framework host guide. Change its label or select a framework to load the corresponding component.",
   preload: "intent",
-  variants: nativeVariants("PreviewLabel", surfaces, reactSurfaces, [sharedData]).map(
-    (variant) => ({
-      ...variant,
-      initialProps: { label: "Choose a Web host" },
-      controls: {
-        source: variant.source.path,
-        export: "PreviewLabel",
-        props: [{ name: "label", kind: "string", value: "Choose a Web host" }],
-      },
-    }),
-  ),
+  variants: nativeVariants("PreviewLabel", surfaces, reactSurfaces).map((variant) => ({
+    ...variant,
+    initialProps: { label: "Choose a Web host" },
+    controls: {
+      source: variant.source.path,
+      export: "PreviewLabel",
+      props: [{ name: "label", kind: "string", value: "Choose a Web host" }],
+    },
+  })),
 })
 
 export default defineExtension({

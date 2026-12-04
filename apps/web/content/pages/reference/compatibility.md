@@ -30,6 +30,43 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/read
 
 Substitute the package you plan to use for Reader in the first command. For a package or entry unavailable from your registry, use a matching workspace checkout or a complete set of locally built tarballs from the same source revision. The [public module index](/reference/api/module-index/) covers this source tree. `docs guide` describes the installed CLI.
 
+## Compare the published and source contracts [#release-behavior]
+
+The recorded public npm release of Core, CLI, and Site is 0.3.0. The source packages also declare 0.3.0. Select all runtime packages from one distribution. A version string alone cannot identify the API layout.
+
+| Task                  | Public npm 0.3.0                                                                                         | Current source distribution                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Edit a Markdown draft | Use `@docs-sdk-dev/core/edit` with a ContentStore.                                                       | The same entry supports the checked edit and revision-conflict workflow.                      |
+| Read a publication    | Choose an available Reader entry such as `@docs-sdk-dev/core/reader` and use its installed declarations. | Use the standalone `@docs-sdk-dev/reader`.                                                    |
+| Check authored pages  | Run `docs check --json` to check the fixture and report a source location for an invalid link.           | The same command returned the same pass status and invalid-link diagnostic in the comparison. |
+| Serve a built Site    | Use the static output. The CLI release has no `docs start` command.                                      | Static output and request-time Site SSR are available.                                        |
+
+The comparison installed the exact registry tarballs in a clean project, checked their integrity in the npm lockfile, and ran the same fixtures with the workspace build. It checked a Markdown edit with retained line endings and a stale write, a pinned public revision, configuration exports, and the development Workbench route. Scope these results to those fixtures.
+
+## Workbench [#workbench]
+
+Workbench is an opt-in local editor in the source distribution. In a trusted source workspace, run `docs dev --workbench --port 4173` and open `http://localhost:4173/__docs/workbench`. Preview a change to an authored Markdown, MDX or supported template document before saving. Workbench validates the preview against the source revision when applying it. If the source changed during review, inspect the new file and produce a fresh preview. For generated pages, use the scaffold review to create an authored document when appropriate.
+
+The server serves Workbench only on loopback and accepts edit requests from that local origin. The client bundle loads on demand. The route is off by default and the published Site omits it. Public CLI 0.3.0 does not expose the Workbench option. The source `@docs-sdk-dev/site/workbench-bundle` subpath is a development bundle entry used by the Site, without an application editor contract.
+
+## Browser WebMCP [#webmcp]
+
+`publish.webMcp()` from the source distribution's `@docs-sdk-dev/node/config` or `@docs-sdk-dev/cli/config` opts into a separate browser tool page. The public CLI 0.3.0 config export does not provide `publish`. The WebMCP target requires Markdown and does not load scripts on ordinary documentation pages.
+
+```ts
+import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
+
+export default defineConfig({
+  publication: definePublication({ targets: [publish.web(), publish.webMcp()] }),
+})
+```
+
+Build and serve the Site, then open `delivery/webmcp/index.html` under the deployment base path. A browser with `document.modelContext.registerTool` registers `read_documentation`. Call it with an empty object to list public document keys and titles or with `{ key }` to read one exact key's Markdown. Unknown keys fail. The tool uses the published manifest and same-publication paths, and offers read-only access. A browser without that API can follow the page's documentation index and full Markdown links. Use the [CLI's MCP transport](/reference/cli/#integrate-with-another-tool) when an agent client needs a server connection.
+
+## Internal Node entries [#internal-node-entrypoints]
+
+The source Node package maps `@docs-sdk-dev/node/internal/*` to its compiled Node implementation for packages in this workspace. For example, the Site and CLI share project capture through `internal/project`. A resolvable wildcard entry has no consumer compatibility guarantee. Use public Node configuration, assets or publication entries for host integration, Core for compilation, or Reader for consuming an artifact. The standalone Node package was absent in the recorded public registry release.
+
 ## Stylesheets and assets
 
 For an application that uses React document components, import `@docs-sdk-dev/react/styles.css` from the host's stylesheet entry. In a Next.js App Router root layout, import `@docs-sdk-dev/next/styles.css` for the default styles. `@docs-sdk-dev/react/ui-sdk-layout.css` and `@docs-sdk-dev/solid/ui-sdk-layout.css` expose the shared interaction layout styles for integrations with a custom visual theme.

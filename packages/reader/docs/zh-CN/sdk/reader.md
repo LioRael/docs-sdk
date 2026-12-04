@@ -16,13 +16,13 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
       sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
     },
   })
-  const result = await docs.withContext({ locale: "en" }).read("cli/install")
+  const result = await docs.withContext({ locale: "zh-CN" }).read("get-started/installation")
   if (result.status === "exact") return result.value.markdown
   throw new Error("Install guide unavailable: " + result.status)
 }
 ```
 
-读取单个章节时，将 `{ section: "requirements" }` 传给 `read`。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](https://docs-sdk.dev/zh-CN/reference/api/reader-node/)的 `openPackageDocs` 打开，再根据返回状态处理。
+读取单个章节时，将 `{ section: "body" }` 传给 `read`。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](https://docs-sdk.dev/zh-CN/reference/api/reader-node/)的 `openPackageDocs` 打开，再根据返回状态处理。
 
 浏览器宿主可以获取字节并通过 Web Crypto 计算哈希。应独立于这些待验证文件确定预期的产物清单修订版。若预期哈希直接从待验证的同一响应取得，便无法据此确认来源。
 

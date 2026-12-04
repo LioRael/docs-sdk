@@ -137,6 +137,15 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `urls`                  | Selects how edition routes are formed and which compatibility routes are published.        |
 | `redirects`             | Maps specific moved URLs to their canonical target.                                        |
 
+### Defaults worth checking
+
+- With no `publication` setting, the publisher writes web, Markdown, semantic and search targets. An explicit list still retains Markdown and semantic output. Adding `web` also adds search. Open the publication's projection catalog to confirm what a portable build carries.
+- The default title is `Documentation`. An explicit title must contain non-whitespace text and is trimmed. Leaving `site.url` unset keeps routes relative to the publication and omits deployment-only absolute metadata such as the sitemap.
+- The search projection excludes fenced code by default. Set `site.searchCode` to `"include"` if readers search for complete commands or code tokens in your project. It does not remove code from the Markdown or HTML.
+- Legacy origin-wide Context keys are read only with `site.migrateLegacyContext: true`. Use it on a dedicated origin and set a stable `site.persistenceId` if the site moves between path prefixes.
+- The default edition URL layout names each axis and its value, such as `/guide/version/v2/install/`. `urls.omitDefaults` and `urls.redirectPairs` are opt-in. The first needs a default locale or version. The second needs `urls.editions: "values"`.
+- When `site.navigation.sidebar` is omitted the default Site widget scopes the sidebar to the active section where applicable. Set `"all"` explicitly when every section should be shown together. `"auto"` enables the windowed policy for a large navigation tree.
+
 ### Presentation and delivery
 
 | Field                       | What it controls                                                                                                   |

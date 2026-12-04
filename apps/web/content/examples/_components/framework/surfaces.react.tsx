@@ -507,9 +507,19 @@ export function AppearanceExample() {
 
 function usePublicationSearch(limit: number, docsContext?: PreviewContextProps["docsContext"]) {
   const runtime = useRef<ReturnType<typeof openRuntime>>(null)
-  return async (query: string, signal?: AbortSignal) => {
-    runtime.current ??= openRuntime().catch((error) => {
+  const lifetime = useRef<AbortController>(null)
+  useEffect(
+    () => () => {
+      lifetime.current?.abort()
+      lifetime.current = null
       runtime.current = null
+    },
+    [],
+  )
+  return async (query: string, signal?: AbortSignal) => {
+    const controller = (lifetime.current ??= new AbortController())
+    runtime.current ??= openRuntime(controller.signal).catch((error) => {
+      if (lifetime.current === controller) runtime.current = null
       throw error
     })
     return (await runtime.current).search(query, {

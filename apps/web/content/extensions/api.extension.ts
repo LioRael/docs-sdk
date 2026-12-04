@@ -7,8 +7,17 @@ export default sdkReference({
   symbolScope: "reference",
   modules: apiModules,
   locale: "en",
+  includeMembers: true,
   localizations: {
     "zh-CN": {
+      memberLabels: {
+        property: "属性",
+        parameter: "参数",
+        result: "返回值",
+        index: "索引",
+        optional: "可选",
+        default: "默认值",
+      },
       exportsTitle: "导出",
       introduction: "从 `{specifier}` 导入。",
       moduleDescription: "`{specifier}` 提供的公开声明，包括 {exports}。",

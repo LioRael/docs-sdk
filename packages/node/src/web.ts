@@ -1,3 +1,4 @@
+import { digestCanonicalArray } from "./digest.js"
 import { projectDerivationOptions } from "./derivations.js"
 import { createDimensionInspector, localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
@@ -1603,48 +1604,46 @@ export async function preparePublication(
       ]),
     )
   const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
-  const revision = digest(
-    canonicalJson([
-      "artifact-inventory-v11",
-      snapshot.revision,
-      documents,
-      web?.identity ?? "portable",
-      web?.projectionInputs ?? {},
-      semantics.report,
-      {
-        ...settings,
-        // The rendered bundles and captured inputs pin advanced build options.
-        ...(configuredSite && {
-          site: Object.fromEntries(
-            Object.entries(configuredSite).filter(([name]) => name !== "vite"),
-          ),
-        }),
-        ...(serverRevision && { serverRevision }),
-        ...(metadataRevision && { metadataRevision }),
-        ...(accessDelivery && {
-          accessRevision: digest(
-            canonicalJson([
-              accessDelivery.plan,
-              accessDelivery.documents,
-              web!.accessBundleRevision,
-              [...(accessDelivery.definition.providerAssets ?? [])].map(([path, bytes]) => [
-                path,
-                digest(bytes),
-              ]),
+  const revision = digestCanonicalArray([
+    "artifact-inventory-v11",
+    snapshot.revision,
+    documents,
+    web?.identity ?? "portable",
+    web?.projectionInputs ?? {},
+    semantics.report,
+    {
+      ...settings,
+      // The rendered bundles and captured inputs pin advanced build options.
+      ...(configuredSite && {
+        site: Object.fromEntries(
+          Object.entries(configuredSite).filter(([name]) => name !== "vite"),
+        ),
+      }),
+      ...(serverRevision && { serverRevision }),
+      ...(metadataRevision && { metadataRevision }),
+      ...(accessDelivery && {
+        accessRevision: digest(
+          canonicalJson([
+            accessDelivery.plan,
+            accessDelivery.documents,
+            web!.accessBundleRevision,
+            [...(accessDelivery.definition.providerAssets ?? [])].map(([path, bytes]) => [
+              path,
+              digest(bytes),
             ]),
-          ),
-        }),
-        ...(registry && { registry: registry.descriptor }),
-        ...(publication && {
-          publication: publication.targets.map((item) =>
-            typeof item === "string" ? item : [item.id, item.version, item.requires],
-          ),
-        }),
-        ...(defaultSidebar && { defaultSidebar }),
-        ...(providerAssets?.size && { assetDigests }),
-      },
-    ]),
-  )
+          ]),
+        ),
+      }),
+      ...(registry && { registry: registry.descriptor }),
+      ...(publication && {
+        publication: publication.targets.map((item) =>
+          typeof item === "string" ? item : [item.id, item.version, item.requires],
+        ),
+      }),
+      ...(defaultSidebar && { defaultSidebar }),
+      ...(providerAssets?.size && { assetDigests }),
+    },
+  ])
   const publicFiles =
     accessDelivery &&
     new Map(
