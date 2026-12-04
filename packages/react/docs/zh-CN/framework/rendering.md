@@ -6,8 +6,7 @@
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
-export function embeddedHelp(manifest: Manifest,
-  readText: (path: string) => Promise<string>) {
+export function embeddedHelp(manifest: Manifest, readText: (path: string) => Promise<string>) {
   return createDocsRuntime({ reader: { manifest, readText } })
 }
 ```
@@ -61,21 +60,37 @@ import { defineContextKey } from "@docs-sdk-dev/core/context"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const runtime = defineContextKey({
-  id: "runtime", values: ["node", "browser"], default: "node", writable: true,
+  id: "runtime",
+  values: ["node", "browser"],
+  default: "node",
+  writable: true,
 })
 
 export default defineConfig({
-  site: { context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } } },
-  views: [defineView({
-    id: "read-help", title: "Read the help article",
-    content: [content.tabs({
-      bind: value.bind(value.context(runtime)),
-      items: ({ context }) => context.options(runtime).map(choice => ({
-        value: choice, label: choice,
-        content: content.paragraph(choice === "node" ? "Read from an installed package." : "Fetch the published bytes."),
-      })),
-    })],
-  })],
+  site: {
+    context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } },
+  },
+  views: [
+    defineView({
+      id: "read-help",
+      title: "Read the help article",
+      content: [
+        content.tabs({
+          bind: value.bind(value.context(runtime)),
+          items: ({ context }) =>
+            context.options(runtime).map((choice) => ({
+              value: choice,
+              label: choice,
+              content: content.paragraph(
+                choice === "node"
+                  ? "Read from an installed package."
+                  : "Fetch the published bytes.",
+              ),
+            })),
+        }),
+      ],
+    }),
+  ],
 })
 ```
 

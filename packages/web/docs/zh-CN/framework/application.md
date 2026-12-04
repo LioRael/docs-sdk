@@ -15,7 +15,10 @@ import type { RuntimeReader } from "@docs-sdk-dev/web/runtime"
 
 export function documentHandler(
   openPublicPublication: () => Promise<RuntimeReader>,
-  authorizePublication: (request: Request, publicView: RuntimeReader) => Promise<RuntimeReader | null>,
+  authorizePublication: (
+    request: Request,
+    publicView: RuntimeReader,
+  ) => Promise<RuntimeReader | null>,
 ) {
   const docs = createDocs({
     publication: openPublicPublication,

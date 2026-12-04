@@ -46,11 +46,13 @@ import { Document } from "@docs-sdk-dev/react/document"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 
 export function HelpArticle({ document }: { document: CompiledDocument }) {
-  return <Document.Root>
-    <Document.Title document={document} />
-    <Document.Description document={document} />
-    <Document.Content document={document} />
-  </Document.Root>
+  return (
+    <Document.Root>
+      <Document.Title document={document} />
+      <Document.Description document={document} />
+      <Document.Content document={document} />
+    </Document.Root>
+  )
 }
 ```
 
