@@ -36,6 +36,7 @@ export type AssetInput = {
   sha256?: string
 } & (
   | { kind: "file"; path: string; mediaType: AssetMediaType }
+  | { kind: "external"; name: string; mediaType: AssetMediaType }
   | { kind: "remote"; url: string; mediaType?: AssetMediaType }
   | {
       kind: "generated"
@@ -85,6 +86,7 @@ function check(bytes: Uint8Array, type: string, limit: number, id: string) {
 type Captured = { bytes: Uint8Array; mediaType: AssetMediaType }
 type Source =
   | { kind: "file"; path: string }
+  | { kind: "external"; name: string }
   | { kind: "remote"; origin: string }
   | { kind: "generated"; revision: string }
 
@@ -199,12 +201,23 @@ export function createAssetResolver(options: AssetResolverOptions = {}) {
         throw invalid(id, "Remote asset origin is not approved.")
       source = { kind: "remote", origin: url.origin }
       read = () => remote(url, signal, id)
-    } else if (input.kind === "file") {
-      if (!isProviderAssetPath(input.path) || !options.read)
-        throw invalid(id, "Local assets need a relative source path and a captured file reader.")
-      source = { kind: "file", path: input.path }
+    } else if (input.kind === "file" || input.kind === "external") {
+      const reader = options.read
+      if (input.kind === "file") {
+        if (!isProviderAssetPath(input.path) || !reader)
+          throw invalid(id, "Local assets need a relative source path and a captured file reader.")
+        source = { kind: "file", path: input.path }
+      } else {
+        if (!input.name?.trim() || !reader?.external)
+          throw invalid(
+            id,
+            "External assets need a named input granted by the captured source host.",
+          )
+        source = { kind: "external", name: input.name }
+      }
       read = async () => {
-        const file = await options.read!(input.path)
+        const file =
+          input.kind === "file" ? await reader(input.path) : await reader.external!(input.name)
         if (!file.bytes)
           throw invalid(id, "The source host does not expose captured binary inputs.")
         return { bytes: file.bytes(), mediaType: input.mediaType }
@@ -216,7 +229,7 @@ export function createAssetResolver(options: AssetResolverOptions = {}) {
       read = async () => ({ bytes: await input.generate(signal), mediaType: input.mediaType })
     }
 
-    // Local readers must still be called on each build so that capture sees the input dependency.
+    // Always read captured inputs so their dependencies are recorded for the build.
     const key =
       input.kind === "remote" && input.sha256
         ? JSON.stringify(["remote", digest(Buffer.from(input.url)), input.mediaType, input.sha256])

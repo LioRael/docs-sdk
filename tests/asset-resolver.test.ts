@@ -59,6 +59,32 @@ test("asset resolver uses captured inputs, verifies media and shares identical p
   await assert.rejects(assets.resolve({ ...file, mediaType: "image/jpeg" }), /do not match/)
 })
 
+test("named external assets read the captured host grant and keep its source identity", async () => {
+  const names: string[] = []
+  const read = Object.assign(
+    async () => {
+      throw Error("Unexpected local read")
+    },
+    {
+      async external(name: string) {
+        names.push(name)
+        return { text: "", revision: sha256, bytes: () => png.slice() }
+      },
+    },
+  )
+  const input = {
+    id: "cover",
+    kind: "external",
+    name: "operations-cover",
+    mediaType: "image/png",
+  } as const
+  const result = await createAssetResolver({ read }).resolve(input)
+  assert.deepEqual(names, ["operations-cover"])
+  assert.deepEqual(result.metadata.source, { kind: "external", name: "operations-cover" })
+  assert.equal(result.metadata.inputRevision, sha256)
+  await assert.rejects(createAssetResolver().resolve(input), /granted by the captured source host/)
+})
+
 test("only approved remote inputs are fetched, with no credentials or signed URLs in results", async () => {
   let reads = 0
   const assets = createAssetResolver({

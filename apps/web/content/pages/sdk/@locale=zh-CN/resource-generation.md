@@ -1,5 +1,5 @@
 ---
-translatedFrom: "e919c4cf08289d816412bdd39f0fac2d05e8d74de4d5f2dfc4d27f3767876fb5"
+translatedFrom: "7cb5d44eeebd64e883949a7a050a615f46a079a075d0dd1d5feac0b26070325b"
 description: "捕获示例源码、调度变体资源，并检查示例实际携带的证据。"
 ---
 
@@ -29,7 +29,7 @@ description: "捕获示例源码、调度变体资源，并检查示例实际携
 
 ## 解析 Source 引用的文件与媒体 [#resolve-files-and-media]
 
-在生产端从 `@docs-sdk-dev/node/assets` 导入 `createAssetResolver`。通过 Source 上下文发现本地输入，并将其中的 `read` 传给解析器。解析器也接受带实现版本的生成式输入，以及来自显式授权 HTTPS 源的资源。
+在生产端从 `@docs-sdk-dev/node/assets` 导入 `createAssetResolver`。通过 Source 上下文发现本地输入，并将其中的 `read` 传给解析器。解析器也接受 Source 宿主授权的具名外部快照、带实现版本的生成式输入，以及来自显式授权 HTTPS 源的资源。
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"

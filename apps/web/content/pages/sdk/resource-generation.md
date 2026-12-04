@@ -29,7 +29,7 @@ Compile examples using the same package entry, language and options documented f
 
 ## Resolve files and media for a Source [#resolve-files-and-media]
 
-Use `createAssetResolver` from `@docs-sdk-dev/node/assets` in a producer. Discover local inputs with the Source context, then pass its captured `read` method. The resolver also accepts versioned generated inputs and HTTPS resources from the exact origins you enable.
+Use `createAssetResolver` from `@docs-sdk-dev/node/assets` in a producer. Discover local inputs with the Source context, then pass its captured `read` method. The resolver also accepts named external snapshots granted by the Source host, versioned generated inputs and HTTPS resources from the exact origins you enable.
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
