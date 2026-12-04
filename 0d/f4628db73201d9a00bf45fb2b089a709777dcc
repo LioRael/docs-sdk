@@ -1,0 +1,139 @@
+packages/cli/docs/reference/api/reader-search.md
+  s_34765956b6958a::t_0ed45851881ad8 13-14
+packages/cli/docs/zh-CN/reference/api/site-theme-plugins.md
+  s_34765956b6958a::t_0ed45851881ad8 1-21
+packages/cli/docs/reference/cli/commands.md
+  s_34765956b6958a::t_0ed45851881ad8 56-57,101
+packages/cli/docs/zh-CN/site/appearance.md
+  s_34765956b6958a::t_0ed45851881ad8 35-55
+packages/cli/docs/reference/api/reader-retrieval.md
+  s_34765956b6958a::t_0ed45851881ad8 1-43
+packages/cli/docs/reference/api/core.md
+  s_34765956b6958a::t_0ed45851881ad8 169-170,173-188,616-617,843-846,1145
+  s_34765956b6958a::t_09e5c718f49b7f 1146
+packages/cli/docs/reference/api/core-extensions.md
+  s_34765956b6958a::t_0ed45851881ad8 45-46,149
+packages/cli/docs/zh-CN/site/search.md
+  s_34765956b6958a::t_0ed45851881ad8 24-82
+packages/cli/docs/agent/maintenance.md
+  s_34765956b6958a::t_0ed45851881ad8 1-18
+packages/cli/docs/zh-CN/sdk/resource-generation.md
+  s_34765956b6958a::t_0ed45851881ad8 24-52
+packages/cli/docs/zh-CN/agent/maintenance.md
+  s_34765956b6958a::t_0ed45851881ad8 1-18
+packages/cli/docs/zh-CN/reference/api/site-plugin-twoslash.md
+  s_34765956b6958a::t_0ed45851881ad8 1-9
+packages/cli/docs/reference/api/reader.md
+  s_34765956b6958a::t_0ed45851881ad8 829,833-835,1768-1770
+packages/cli/docs/zh-CN/reference/api/node-meilisearch.md
+  s_34765956b6958a::t_0ed45851881ad8 1-15
+packages/cli/docs/zh-CN/reference/api/core-reader.md
+  s_34765956b6958a::t_0ed45851881ad8 159-160
+packages/cli/docs/zh-CN/framework/events.md
+  s_34765956b6958a::t_0ed45851881ad8 1-52
+packages/cli/docs/zh-CN/reference/api/node-assets.md
+  s_34765956b6958a::t_0ed45851881ad8 1-15
+packages/cli/docs/reference/api/site-plugin-ask-ai.md
+  s_34765956b6958a::t_0ed45851881ad8 1-12
+packages/cli/docs/site/search.md
+  s_34765956b6958a::t_0ed45851881ad8 24-82
+packages/cli/docs/zh-CN/reference/api/site-plugin-page-actions.md
+  s_34765956b6958a::t_0ed45851881ad8 1-9
+packages/cli/docs/reference/api/site-plugin-twoslash.md
+  s_34765956b6958a::t_0ed45851881ad8 1-12
+packages/cli/docs/zh-CN/reference/cli/operations.md
+  s_34765956b6958a::t_0ed45851881ad8 55-56,91
+packages/cli/docs/reference/api/node-meilisearch.md
+  s_34765956b6958a::t_0ed45851881ad8 1-15
+packages/cli/docs/reference/api/web-reading.md
+  s_34765956b6958a::t_0ed45851881ad8 15-18
+packages/cli/docs/zh-CN/reference/api/core.md
+  s_34765956b6958a::t_0ed45851881ad8 161-162,165-180,594-595,788-791,1064
+  s_34765956b6958a::t_e615fd9276fe57 1065
+packages/cli/docs/zh-CN/get-started/choosing-an-approach.md
+  s_34765956b6958a::t_0ed45851881ad8 10-20
+packages/cli/docs/index.md
+  s_34765956b6958a::t_0ed45851881ad8 30,36,78,84,268-269,312-313,316-317,390-391,408-417
+packages/cli/docs/get-started/choosing-an-approach.md
+  s_34765956b6958a::t_0ed45851881ad8 10-20
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_34765956b6958a::t_0ed45851881ad8 45-46,149
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_34765956b6958a::t_0ed45851881ad8 822,826-828,1761-1763
+packages/cli/docs/zh-CN/site/deploy.md
+  s_34765956b6958a::t_0ed45851881ad8 21,24-25,28-48,65
+packages/cli/docs/zh-CN/reference/api/site-plugin-image-zoom.md
+  s_34765956b6958a::t_0ed45851881ad8 1-9
+packages/cli/docs/reference/api/site-plugin-page-actions.md
+  s_34765956b6958a::t_0ed45851881ad8 1-11
+packages/cli/docs/zh-CN/reference/api/site-plugin-ask-ai.md
+  s_34765956b6958a::t_0ed45851881ad8 1-9
+packages/cli/docs/zh-CN/reference/cli/commands.md
+  s_34765956b6958a::t_0ed45851881ad8 56-57,101
+packages/cli/docs/zh-CN/reference/api/core-events.md
+  s_34765956b6958a::t_0ed45851881ad8 1-29
+packages/cli/docs/zh-CN/reference/api/reader-search.md
+  s_34765956b6958a::t_0ed45851881ad8 13-14
+packages/cli/docs/reference/api/site-theme-plugins.md
+  s_34765956b6958a::t_0ed45851881ad8 1-21
+packages/cli/docs/reference/api/core-reader.md
+  s_34765956b6958a::t_0ed45851881ad8 167-168
+packages/cli/docs/reference/api/node-assets.md
+  s_34765956b6958a::t_0ed45851881ad8 1-15
+packages/cli/docs/framework/events.md
+  s_34765956b6958a::t_0ed45851881ad8 1-52
+packages/cli/docs/zh-CN/reference/api/reader-retrieval.md
+  s_34765956b6958a::t_0ed45851881ad8 1-43
+packages/cli/skills/docs-sdk/references/site.md
+  s_34765956b6958a::t_0ed45851881ad8 17-20,30-33
+packages/cli/docs/site/appearance.md
+  s_34765956b6958a::t_0ed45851881ad8 35-55
+packages/cli/docs/zh-CN/reference/api/module-index.md
+  s_34765956b6958a::t_0ed45851881ad8 24,46,48,85,94-98
+packages/cli/docs/reference/api/site-plugin-image-zoom.md
+  s_34765956b6958a::t_0ed45851881ad8 1-11
+packages/cli/docs/site/deploy.md
+  s_34765956b6958a::t_0ed45851881ad8 21,24-25,28-48,65
+packages/cli/docs/reference/api/core-events.md
+  s_34765956b6958a::t_0ed45851881ad8 1-29
+packages/cli/docs/reference/api/module-index.md
+  s_34765956b6958a::t_0ed45851881ad8 24,46,48,85,94-98
+packages/cli/docs/zh-CN/index.md
+  s_34765956b6958a::t_0ed45851881ad8 20,47,143,165,167,204,213-217
+packages/cli/docs/reference/cli/operations.md
+  s_34765956b6958a::t_0ed45851881ad8 55-56,91
+packages/cli/docs/sdk/resource-generation.md
+  s_34765956b6958a::t_0ed45851881ad8 24-52
+packages/cli/skills/docs-sdk/references/verification.md
+  s_34765956b6958a::t_0ed45851881ad8 10-11
+packages/cli/docs/zh-CN/reference/api/web-reading.md
+  s_34765956b6958a::t_0ed45851881ad8 15-18
+apps/web/content/pages/reference/@locale=zh-CN/compatibility.md
+  s_34765956b6958a::t_cde45ffe17cf81 2
+apps/web/content/pages/site/@locale=zh-CN/appearance.md
+  s_34765956b6958a::t_67604fc5db13ae 2
+apps/web/content/pages/site/@locale=zh-CN/search.md
+  s_34765956b6958a::t_a245dd137ee5ad 2
+packages/cli/llms.txt
+  s_34765956b6958a::t_86b8c004cf19cf 8-9
+packages/cli/docs/reference/compatibility.md
+  s_34765956b6958a::t_a7a84f4fda38d6 35-36
+packages/cli/docs/zh-CN/reference/compatibility.md
+  s_34765956b6958a::t_fd16f906e980b3 35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0df4628db73201d9a00bf45fb2b089a709777dcc",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
