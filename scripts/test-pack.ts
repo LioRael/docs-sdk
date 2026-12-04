@@ -1374,7 +1374,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     }))
     assert.match(fact.data.declaration, /defineConfig.*DocsConfigFactory/)
     assert.deepEqual([...new Set(fact.provenance.map(item => item.source))].sort(),
-      ["node_modules/@docs-sdk-dev/node/dist/config.d.ts", "node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
+      ["node_modules/@docs-sdk-dev/site/dist/config.d.ts"])
   `,
     ],
     created,

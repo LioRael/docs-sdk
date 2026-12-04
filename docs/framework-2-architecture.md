@@ -69,6 +69,12 @@ The architecture gate checks package edges, source and generated imports, comput
 | Framework runtime without Vite, standalone Reader, custom headless scope, extension install and activation  | `bun run test:pack`                                    |
 | Multiple instances with Context, local URLs, scoped search, island disposal and restored dialog focus       | `bunx playwright test tests/document-surfaces.spec.ts` |
 
+A fresh checkout compiled and typechecked the workspace, passed all four architecture gates and packed 14 tarballs. The independently installed Reader had zero transitive packages and a pinned-reader browser bundle of 8,151 gzip bytes.
+
+The full Node suite passed 884 tests. The live Meilisearch case requires a disposable endpoint and was skipped. Chromium passed 214 of 215 cases in the full run. The remaining resource-preload case passed on its individual rerun and passed three times after giving its pointer test a deterministic starting position. The Site, native framework and Vite installed-consumer suites completed successfully.
+
+The official build checked 286 English and Chinese pairs and 2,284 declaration anchors. The documentation contracts and Site audit passed with zero warnings, and the retrieval evaluation reached Recall@3 of 1.0 with 25 correct citations.
+
 In the six paired 1,000-page Site edit trials against `c870dc5b`, the candidate's median runtime was **0.783×** the baseline. Both checkouts reproduced their own clean inventories. Use `DOCS_BENCH_MAX_SLOWDOWN=1.25 node scripts/bench-site-pair.mjs BASELINE CANDIDATE BASELINE 6 edit` after building the package declarations in both worktrees.
 
 The separate request projection benchmark used 300 documents and 1,200 sections with 18 interleaved samples per condition. Metadata-only median changed from 93.00 ms to 1.30 ms and P95 from 101.87 ms to 3.32 ms. Materialized median changed from 92.19 ms to 95.13 ms and P95 from 101.48 ms to 107.95 ms. These samples measure the projection in-process. Run `node scripts/bench-request-publication.mjs BASELINE CANDIDATE` to reproduce.

@@ -190,6 +190,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
           .sort(),
       )
       .toEqual(["/dependency.js", "/entry.js", "/example.css"])
+    await page.locator("#activate").hover()
     await page.locator("#second").hover()
     await expect
       .poll(() =>
