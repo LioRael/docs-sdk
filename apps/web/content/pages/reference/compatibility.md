@@ -37,6 +37,8 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core
 
 A package name, subpath and export name can survive an API change. Read the declaration from your installation and run its bundled `docs guide` for version-matched workflows. The [Site, Framework and SDK overview](/get-started/choosing-an-approach/) explains which runtime each use case needs.
 
+An older starter may declare only `@docs-sdk-dev/site`. When upgrading to a release with a separate CLI, add the matching `@docs-sdk-dev/cli` dependency. Existing `docs-site` scripts delegate to that CLI. You can also use `docs` in your project scripts. Build the upgraded project and verify its existing routes.
+
 ## Stylesheets and assets
 
 For an application that uses React document components, import `@docs-sdk-dev/react/styles.css` from the host's stylesheet entry. `@docs-sdk-dev/react/ui-sdk-layout.css` and `@docs-sdk-dev/solid/ui-sdk-layout.css` expose the shared interaction layout styles for integrations with a custom visual theme.
