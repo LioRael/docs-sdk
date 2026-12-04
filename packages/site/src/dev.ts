@@ -5,7 +5,12 @@ import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
-import { createDimensionRuntime, sharedPageContext, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createDimensionRuntime,
+  selectContextProjection,
+  sharedPageContext,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/project-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/site-build"
 import { watchInputs } from "@docs-sdk-dev/node/internal/project-inputs"
@@ -62,6 +67,7 @@ async function loadPublishedReading(base: string) {
   const raw = await readFile(join(base, "dimensions.json"), "utf8").catch(() => undefined)
   if (!raw) return
   const manifest = JSON.parse(raw) as Parameters<typeof createDimensionRuntime>[0] & {
+    contextPageDefaults?: Record<string, Record<string, string>>
     contextPages?: Record<string, { context: Record<string, string>; file: string }[]>
   }
   const contextPages = manifest.contextPages
@@ -76,11 +82,7 @@ async function loadPublishedReading(base: string) {
     if (!Object.keys(requested).length) return
     const state = runtime.inspect(identity, { requested, edition: identity.dimensions })
     const values = { ...state.effective, ...state.resolved }
-    return variants.find(
-      ({ context }) =>
-        Object.keys(context).some((name) => Object.hasOwn(requested, name)) &&
-        Object.entries(context).every(([name, value]) => values[name] === value),
-    )?.file
+    return selectContextProjection(variants, values, manifest.contextPageDefaults?.[path])?.file
   }
 }
 

@@ -22,7 +22,7 @@ import type { AccessDefinition } from "@docs-sdk-dev/core/access"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { digest } from "./digest.js"
-import { publishDimensions } from "./published-dimensions.js"
+import { publishDimensionPlacements, publishDimensions } from "./published-dimensions.js"
 import { attachExampleVerifications } from "./example-verifications.js"
 import { mountMarkdown } from "./site-mount.js"
 
@@ -111,6 +111,7 @@ export type AccessPresentation = {
   dimensions?: readonly string[]
   basePath?: string
   persistenceId?: string
+  derivedDimensionSources?: import("./load-config.js").ProjectDefinition["derivedDimensionSources"]
 }
 
 export function publicationContexts(
@@ -130,6 +131,7 @@ export function publicationContexts(
         dimensions && {
           policy: dimensions.policyFor(document.identity),
           identity: document.identity,
+          placement: manifest.dimensionPlacements?.[document.route],
         },
       ),
       document.contextScope,
@@ -186,6 +188,8 @@ export function createWebPublicationView(
     revision,
     presentation.basePath ? (text) => mountMarkdown(text, presentation.basePath!) : undefined,
   )
+  if (view.navigationViews?.length) manifest.navigationViews = view.navigationViews
+  publishDimensionPlacements(manifest, presentation.derivedDimensionSources)
   const contexts = publicationContexts(
     documents,
     manifest,
@@ -196,7 +200,6 @@ export function createWebPublicationView(
     },
     presentation.context,
   )
-  if (view.navigationViews?.length) manifest.navigationViews = view.navigationViews
   if (view.navigationTitles) manifest.navigationTitles = view.navigationTitles
   if (redirects.length) manifest.redirects = redirects
   if (presentation.outline) manifest.outlineView = presentation.outline
@@ -274,5 +277,10 @@ export async function openWebPublicationView(
       .filter(([path]) => view.allowsAsset(path))
       .map(([path, asset]) => [path.slice(1), asset]),
   )
-  return createWebPublicationView(view, expectedRevision, value.presentation, resources)
+  return createWebPublicationView(
+    view,
+    expectedRevision,
+    { ...value.presentation, derivedDimensionSources: value.access.derivedDimensionSources },
+    resources,
+  )
 }

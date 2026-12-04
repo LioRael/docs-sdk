@@ -8,7 +8,12 @@ import {
   type NavigationDefinition,
   type NavigationViewDefinition,
 } from "@docs-sdk-dev/core"
-import { defineDimensions, type Dimension, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import {
+  dimensionValueIds,
+  defineDimensions,
+  type Dimension,
+  type DimensionDefinitions,
+} from "@docs-sdk-dev/reader"
 
 interface AuthoredResources {
   navigationViews?: Readonly<Record<string, NavigationViewDefinition>>
@@ -60,7 +65,8 @@ function navigationValues(
           ? node.path.split("/").at(-1)
           : undefined)
       const placement = parent && key ? parent + "/" + encodeURIComponent(key) : undefined
-      const when = conditional || !!Object.keys(node.context ?? {}).length
+      const when =
+        conditional || node.when !== undefined || !!Object.keys(node.context ?? {}).length
       if (visiting.has(node)) return fail("Cycle in navigation view " + id + ".")
       if (node.role === role) {
         if (when)
@@ -143,7 +149,7 @@ export function validatePublishedDimensionValues(
   for (const [name, reference] of Object.entries(derivedDimensionSources ?? {})) {
     const ids = publishedDimensionValueIds(reference, resources)
     const values = preferences?.[name]?.values ?? editions?.axes?.[name]?.values
-    const missing = values?.filter((value) => !ids.has(value))
+    const missing = values && dimensionValueIds(values).filter((value) => !ids.has(value))
     if (missing?.length)
       dimensionValueError(
         name,

@@ -7,6 +7,7 @@ import { createSemanticReader, openDocs } from "@docs-sdk-dev/reader"
 import { buildSemanticIndex, type Document } from "../packages/core/src/index.ts"
 import { createMcpServer } from "../packages/cli/src/mcp.ts"
 import { buildSite } from "../packages/site/src/build.ts"
+import { servePreview } from "../packages/site/src/dev.js"
 import { serveSite } from "../packages/site/src/site-server.ts"
 
 test(
@@ -89,6 +90,17 @@ order: 10
 serverassemblytoken aggregate query
 `,
     )
+    await file("content/pages/guide/navigation-only.md", "# Navigation only")
+    await file(
+      "content/navigation/sidebar.navigation.ts",
+      `
+      import { defineNavigation, nav } from "@docs-sdk-dev/core"
+      export default defineNavigation([
+        nav.directory("guide"),
+        nav.link("React deployment resources", "https://example.com/deployment", { when: { framework: "react" } }),
+      ])
+    `,
+    )
     const { inventoryRevision } = await buildSite(root, { ssr: true })
     const docs = await openDocs({
       revision: inventoryRevision,
@@ -144,6 +156,12 @@ serverassemblytoken aggregate query
       assert.ok(!result.isError, JSON.stringify(result.content))
       return JSON.parse(result.content[0]!.text)
     }
+    const preview = await servePreview(root, { host: "127.0.0.1", port: 0 })
+    t.after(preview.close)
+    const previewPage = (query: string) =>
+      fetch(preview.url + "guide/navigation-only/" + query).then((response) => response.text())
+    assert.doesNotMatch(await previewPage(""), /React deployment resources/)
+    assert.match(await previewPage("?ctx.framework=react"), /React deployment resources/)
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     t.after(server.close)
     const markdownResponse = (query: string, route = "guide/setup/") =>

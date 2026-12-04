@@ -1,7 +1,6 @@
 import type { HostOperation } from "./operations-contracts.js"
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
-import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import { contextualSearch } from "@docs-sdk-dev/reader"
 import { readFile, realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 import {
@@ -227,7 +226,7 @@ export const retrievalOperations: readonly HostOperation[] = [
         expectedBuildRevision,
         expectedInventoryRevision,
       )
-      context = readingContext(projectReadingChoices(manifest.dimensionDeclarations), context)
+      context ??= {}
       const scope = digest(
         canonicalJson([
           receipt.buildRevision,
@@ -433,10 +432,7 @@ export const retrievalOperations: readonly HostOperation[] = [
         reader
           ? {
               query(query, options) {
-                const requested = readingContext(
-                  projectReadingChoices(manifest.dimensionDeclarations),
-                  options?.context,
-                )
+                const requested = options?.context ?? {}
                 return search.query(query, {
                   ...contextualSearch(manifest, reader, requested).options,
                   limit: options?.limit,

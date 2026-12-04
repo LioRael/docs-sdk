@@ -61,6 +61,7 @@ export type SiteRender = (
     /** Materialized reading context for this delivery, independent of the document edition. */
     renderContext?: Record<string, string>
     contextPage?: string
+    contextPageDefault?: Record<string, string>
     contextPages?: readonly { context: Record<string, string>; file: string }[]
     dimensionManifest?: import("@docs-sdk-dev/reader").Manifest
     context?: import("@docs-sdk-dev/core/context").PublishedContext

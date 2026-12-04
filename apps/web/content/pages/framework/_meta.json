@@ -1,5 +1,6 @@
 {
   "title": "Docs Framework",
+  "defaults": { "context": { "values": { "product": "products/framework" } } },
   "pages": [
     "sources",
     "generation",

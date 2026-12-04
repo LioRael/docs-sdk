@@ -18,7 +18,10 @@ import {
 } from "@docs-sdk-dev/reader/node"
 import { writeDocumentMarkdown } from "@docs-sdk-dev/node/internal/authoring"
 import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/publication"
-import { publishDimensions } from "@docs-sdk-dev/node/internal/publication"
+import {
+  publishDimensionPlacements,
+  publishDimensions,
+} from "@docs-sdk-dev/node/internal/publication"
 import { validateSemantics } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {
@@ -70,7 +73,8 @@ export async function publishDocumentation(options: {
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
     : projectDefinition
   let { index } = validateSemantics(compiled, { ...inputs, snapshot })
-  if (projectDefinition.derivedDimensionSources)
+  const navigation =
+    projectDefinition.derivedDimensionSources &&
     compileProjectNavigation(projectDefinition, compiled, index, snapshot)
   const access = planPublicationAccess(inputs, compiled, snapshot)
   if (access) {
@@ -197,23 +201,28 @@ export async function publishDocumentation(options: {
     : undefined
   const manifest = createManifest(documents, "")
   const publicScopes = new Set(documents.map((document) => document.identity.scope))
-  if (!access) {
-    // Package exports contain selected documents and facts without the host resource projections.
-    const derived = new Set(Object.keys(projectDefinition.derivedDimensionSources ?? {}))
-    const publicAxes = <T>(axes: Readonly<Record<string, T>>) =>
-      Object.fromEntries(Object.entries(axes).filter(([name]) => !derived.has(name)))
-    publishDimensions(manifest, {
-      ...projectDefinition,
-      dimensionDeclarations: projectDefinition.dimensionDeclarations
-        ?.filter((item) => item.owner.kind === "project" || publicScopes.has(item.owner.scope))
-        .map((item) =>
-          item.owner.kind === "project" && derived.size
-            ? { ...item, definitions: publicAxes(item.definitions) }
-            : item,
-        )
-        .filter(({ definitions }) => Object.keys(definitions).length),
-    })
-  }
+  const view = access && publicPublicationAccess(access, compiled)
+  publishDimensions(manifest, {
+    ...projectDefinition,
+    editions: view ? view.editions : projectDefinition.editions,
+    dimensionDeclarations: (view
+      ? view.dimensionDeclarations
+      : projectDefinition.dimensionDeclarations
+    )?.filter(
+      ({ owner }) =>
+        owner.kind === "project" ||
+        [...publicScopes].some(
+          (scope) =>
+            scope === owner.scope ||
+            (owner.kind === "scope" && scope.startsWith(owner.scope + "/")),
+        ),
+    ),
+  })
+  publishDimensionPlacements(
+    manifest,
+    projectDefinition.derivedDimensionSources,
+    view ? view.navigationViews : navigation,
+  )
   if (receipts?.length) manifest.sources = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(

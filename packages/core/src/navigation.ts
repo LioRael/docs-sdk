@@ -83,6 +83,7 @@ export interface NavigationOptions {
   dimensions?: readonly string[]
   /** The project's edition policy: offered locales, fallback to the default locale, and version entry pages. */
   declarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
+  dimensionPlacements?: Readonly<Record<string, Context>>
   editions?: EditionPolicy
 }
 
@@ -95,24 +96,52 @@ export function createNavigation(
     dimensions: options.dimensions,
     editions: options.editions,
     declarations: options.declarations,
+    dimensionPlacements: options.dimensionPlacements,
   })
   const names = [...new Set(options.views?.map((view) => view.name))]
   const directory = createDirectoryNavigation(documents)
+  const conditionalEditions = documents.filter(({ identity }) =>
+    editionModel.runtime.registry
+      .definitions(identity)
+      .some(
+        (axis) =>
+          Object.hasOwn(identity.dimensions, axis.name) && (axis.when || axis.valueConditions),
+      ),
+  )
   return {
     for(current: NavigableDocument, requested?: Context): Navigation {
       const context =
         requested ??
         editionModel.runtime.inspect(current.identity, { edition: current.identity.dimensions })
           .effective
-      const { variants: _variants, ...navigation } = directory.for(current, options.labels, context)
-      const editionState = editionModel.state(current)
+      const excluded = new Set(
+        conditionalEditions
+          .filter((page) => !editionModel.runtime.includesEdition(page, context))
+          .map((page) => page.key),
+      )
+      const visible = excluded.size
+        ? createDirectoryNavigation(documents.filter(({ key }) => !excluded.has(key)))
+        : directory
+      const { variants: _variants, ...navigation } = visible.for(current, options.labels, context)
+      const editionState = editionModel.state(current, context)
       return {
         ...navigation,
         ...(options.views && {
           views: Object.fromEntries(
             names.flatMap((name) => {
               const view = selectNavigationView(options.views!, name, current.identity.dimensions)
-              return view ? [[name, filterNavigationView(view, context)]] : []
+              return view
+                ? [
+                    [
+                      name,
+                      filterNavigationView(
+                        view,
+                        context,
+                        (node) => !node.document || !excluded.has(node.document),
+                      ),
+                    ],
+                  ]
+                : []
             }),
           ),
         }),

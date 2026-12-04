@@ -1,11 +1,7 @@
+import { factContext } from "./document-reader.js"
 import { createDocumentSelector } from "./document-selection.js"
 import { contextualSearch } from "./context-search.js"
-import {
-  projectReadingChoices,
-  readingContext,
-  openPinnedReader,
-  type PublicationHost,
-} from "./document-reader.js"
+import { openPinnedReader, type PublicationHost } from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { OpenDocumentModule } from "./module.js"
 import { doc, type ContentView, type packageDoc } from "./references.js"
@@ -155,7 +151,7 @@ export async function openDocs({
       async resolve(id: string, dimensions: Context = {}) {
         const loader = await semantic()
         return loader
-          ? loader.resolve(id, { ...context, ...dimensions })
+          ? loader.resolve(id, factContext(pinned.reader, id, { ...context, ...dimensions }))
           : { status: "not-found" as const }
       },
       /** Resolve only the members declared by a published facts collection, in its recorded order. */
@@ -166,15 +162,22 @@ export async function openDocs({
       ) {
         const loader = await semantic()
         const catalog = "catalog:" + name
-        if (!loader || (await loader.resolve(catalog, context)).status !== "exact")
+        if (
+          !loader ||
+          (await loader.resolve(catalog, factContext(pinned.reader, catalog, context))).status !==
+            "exact"
+        )
           throw new DocsError("DOCS_QUERY_SOURCE", "Missing published collection " + name + ".")
-        const membership = await loader.relations(catalog, { type: "contains", context })
+        const membership = await loader.relations(catalog, {
+          type: "contains",
+          context: factContext(pinned.reader, catalog, context),
+        })
         const ids = [...new Set(membership.map((edge) => edge.target))].filter(
           (id) => !options.type || id.startsWith(options.type + ":"),
         )
         const records: CollectionRecord<Value>[] = []
         for (const id of ids) {
-          const selected = await loader.resolve(id, context)
+          const selected = await loader.resolve(id, factContext(pinned.reader, id, context))
           if (selected.status === "ambiguous")
             throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + id + ".")
           if (selected.status !== "exact") continue
@@ -198,7 +201,10 @@ export async function openDocs({
         const loader = await semantic()
         if (!loader) return records
         for await (const entity of loader.entities({ type, subjectPrefix })) {
-          const selected = resolveContext(entity.variants, context)
+          const selected = resolveContext(
+            entity.variants,
+            factContext(pinned.reader, entity.id, context),
+          )
           if (selected.status === "ambiguous")
             throw new DocsError("DOCS_QUERY_AMBIGUOUS", "Ambiguous editions of " + entity.id + ".")
           if (selected.status !== "exact") continue
@@ -222,14 +228,21 @@ export async function openDocs({
     }
   }
   function bindContext(requested: Context): ContextBound<ReturnType<typeof scoped>> {
-    const context = readingContext(
-      projectReadingChoices(pinned.manifest.dimensionDeclarations),
-      requested,
-    )
+    const invalid = pinned.reader
+      .context({ scope: "", id: "" }, { requested })
+      .reasons.find(({ reason }) => reason === "value")
+    if (invalid)
+      throw new DocsError(
+        "DOCS_CONTEXT_UNAVAILABLE",
+        "Unsupported " + invalid.key + " choice: " + invalid.requested,
+        {
+          field: invalid.key,
+        },
+      )
     return {
-      ...scoped(context),
+      ...scoped(requested),
       withContext(dimensions) {
-        return bindContext({ ...context, ...dimensions })
+        return bindContext({ ...requested, ...dimensions })
       },
     }
   }

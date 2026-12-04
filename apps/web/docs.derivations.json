@@ -642,7 +642,7 @@
         "variant": "document:reference/diagnostics@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "1e813d4b29029ea121b5d4d26fa14323f786187d89e938346c98d54bf3430e1d"
+        "revision": "22cdbf94bcf5ab09dbbf4053b914c83ae2d0a2528cea173e6485b3d4c3145228"
       }
     },
     "document:reference/metadata-api@locale=zh-CN": {
@@ -701,7 +701,7 @@
         "variant": "document:sdk/context@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "29db5fa9d6accf8b625615c3a169bf8fed2b8a4a4af5ce97f8ca9357f9abcce9"
+        "revision": "657343fe85d9cca7e3fcbad46bfe09608871aba196be6c0ec5cc770f7058547e"
       }
     },
     "document:sdk/contracts@locale=zh-CN": {
@@ -750,7 +750,7 @@
         "variant": "document:sdk/persistence@locale=en",
         "domain": "authored",
         "version": 1,
-        "revision": "ed49ed5e83361d84137afd8b7677e8a61ac94b869cba3cf2fd9250965b4af584"
+        "revision": "cb24d2908b73be617ece379ee013be231ecf6151ed99634ded0c89f24d92b5f7"
       }
     },
     "document:sdk/publication@locale=zh-CN": {

@@ -220,13 +220,16 @@ function collectInputs(
 
   for (const source of documents) {
     const authoredRevision = contentRevision(source, authorFields)
+    const emptyVariant = source.contextVariants?.find(({ context }) => !Object.keys(context).length)
     const projections = [
-      { document: source, selector: undefined },
+      { document: emptyVariant?.document ?? source, selector: undefined },
       ...(source.contextDefaults ? [{ document: source, selector: source.contextDefaults }] : []),
-      ...(source.contextVariants ?? []).map(({ document, context }) => ({
-        document,
-        selector: context,
-      })),
+      ...(source.contextVariants ?? [])
+        .filter((item) => item !== emptyVariant || source.availability)
+        .map(({ document, context }) => ({
+          document,
+          selector: context,
+        })),
       ...(!source.contextDefaults && source.availability
         ? [{ document: source, selector: source.availability }]
         : []),

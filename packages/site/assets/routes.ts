@@ -364,10 +364,9 @@ export function mountRoutes(options: {
       if (pendingContext === selection) pendingContext = undefined
     }
   }
-  scoped?.setChoiceTransition((name, url, commit) => {
+  scoped?.setChoiceTransition((url, commit) => {
     const main = layout.querySelector("main")
-    if (name !== "framework" || !main || scoped?.contextPage(url) === main.dataset.docsContextPage)
-      return false
+    if (!main || scoped?.contextPage(url) === main.dataset.docsContextPage) return false
     void run(url, "context", commit).catch((error) =>
       console.error("Could not load the selected reading context.", error),
     )

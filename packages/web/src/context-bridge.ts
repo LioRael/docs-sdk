@@ -1,3 +1,4 @@
+import type { Context } from "@docs-sdk-dev/reader"
 import {
   createDimensionInspector,
   DocsError,
@@ -59,26 +60,83 @@ export function createContextBridge(
       axis.default === undefined ? [] : [[name, axis.default]],
     ),
   )
+  const policy = selection?.policy
+  const conditional = Object.values(policy?.dimensions ?? {}).some(
+    (axis) =>
+      axis.when ||
+      axis.defaults ||
+      axis.values?.some((value) => typeof value !== "string" && value.when),
+  )
+  const resolver =
+    conditional && selection && policy
+      ? createDimensionInspector({
+          documents: [],
+          dimensionPolicy: {
+            order: [],
+            axes: policy.dimensions,
+            profiles: policy.profiles,
+            compatibility: policy.compatibility,
+          },
+        })
+      : undefined
+  const bound = Object.keys(contract.dimensionBindings ?? {}).map(
+    (key) => [key, selection?.names[key] ?? key] as const,
+  )
+  const projectedKeys = new Set(bound.map(([key]) => key))
+  let previous: readonly unknown[] | undefined
+  let projected: ReturnType<NonNullable<StoreOptions["resolveSelection"]>["resolve"]>
+  const catalog = { scope: "", id: "" }
   const root = createContextStore(contract.keys, {
     ...options,
-    ...(locked.size && {
-      locked: [...locked],
+    ...(resolver &&
+      selection && {
+        resolveSelection: {
+          keys: projectedKeys,
+          resolve(raw) {
+            const entries = bound.map(([key, axis]) => [key, axis, raw(key)] as const)
+            const signature = entries.map(([, , value]) => value)
+            if (previous?.every((value, index) => value === signature[index])) return projected
+            const requested = Object.fromEntries(
+              entries.flatMap(([, axis, value]) =>
+                typeof value === "string" ? [[axis, value]] : [],
+              ),
+            )
+            const { effective, available } = resolver.inspect(catalog, {
+              requested,
+              locked: selection.edition,
+            })
+            previous = signature
+            return (projected = {
+              values: Object.fromEntries(
+                bound.flatMap(([key, axis]) =>
+                  Object.hasOwn(effective, axis) ? [[key, effective[axis]!]] : [],
+                ),
+              ),
+              choices: Object.fromEntries(bound.map(([key, axis]) => [key, available[axis] ?? []])),
+            })
+          },
+        },
+      }),
+    ...(locked.size && { locked: [...locked] }),
+    ...((locked.size || resolver) && {
       values: Object.fromEntries(
-        Object.entries(options.values ?? {}).filter(([id]) => !contract.locked?.includes(id)),
+        Object.entries(options.values ?? {}).filter(
+          ([id, value]) =>
+            !contract.locked?.includes(id) &&
+            !(resolver && projectedKeys.has(id) && value === null),
+        ),
       ),
     }),
     validateSelection(key, value, read, identity) {
-      const name = selection?.names[key]
+      const name = selection?.names[key] ?? key
       const changed = value ?? contract.keys.find(({ id }) => id === key)?.default
       if (
         selection?.policy &&
-        name &&
         typeof changed === "string" &&
         Object.hasOwn(contract.dimensionBindings ?? {}, key)
       ) {
         const values = { ...defaults, ...selection.edition }
-        for (const [id, axis] of Object.entries(selection.names)) {
-          if (!Object.hasOwn(contract.dimensionBindings ?? {}, id)) continue
+        for (const [id, axis] of bound) {
           const current = read(id)
           if (typeof current === "string") values[axis] = current
         }
@@ -155,6 +213,7 @@ type ContextInputs = Pick<
 export interface ContextSnapshot {
   values: NonNullable<StoreOptions["values"]>
   requested: NonNullable<StoreOptions["requested"]>
+  persisted?: Context
   persistence?: PersistenceSnapshot
 }
 
@@ -214,9 +273,16 @@ export async function createContextSnapshot(
       await (cancelled ? Promise.race([restoring, cancelled]) : restoring)
     }
     signal.throwIfAborted()
+    const persisted = Object.fromEntries(
+      contract.keys.flatMap(({ id }) => {
+        const value = root.resolution(id).persisted
+        return typeof value === "string" ? [[id, value]] : []
+      }),
+    )
     return {
       values: Object.fromEntries(contract.keys.map(({ id }) => [id, root.get(id)])),
       requested: { ...requested },
+      ...(Object.keys(persisted).length && { persisted }),
       ...(input.persistence && { persistence: root.persistenceSnapshot() }),
     }
   } finally {

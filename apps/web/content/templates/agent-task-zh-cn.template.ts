@@ -1,3 +1,4 @@
+import { content } from "@docs-sdk-dev/core/content"
 import { agentTaskTemplate } from "./agent-task.template.ts"
 
 export default agentTaskTemplate({
@@ -97,6 +98,11 @@ export default agentTaskTemplate({
   manualTitle: "手动搭建",
   setup: "使用现有锁文件对应的包管理器。下列命令以 npm 为例。",
   useHostSelector: "接入 Framework 时，在页面顶部选择 SolidJS、React 或 Next.js。",
+  frameworkShortcut: content.paragraph([
+    "此任务使用 SolidJS。使用 React 或 Next.js 时，请打开",
+    content.link("/zh-CN/framework/agent-quick-start/", "Framework 的 Agent 快速开始"),
+    "。",
+  ]),
   newProject: "新项目",
   existingProject: "现有项目",
   inspect: "检查现有包清单和脚本，保留当前版本、路由和脚本。在负责文档的工作区包内操作。",

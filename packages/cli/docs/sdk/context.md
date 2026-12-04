@@ -24,6 +24,65 @@ See [Persist Context and Dimension choices](persistence.md) to share one reading
 
 For a finite reading choice, define the values once in the project, scope, or document Dimension declaration. Use `kind: "preference"` and `contextKey: "runtime"` when the Dimension binds to an existing Context capability. The bound Dimension supplies the available values and default.
 
+## Activate dimensions and resolve their choices
+
+Declare the dependency where you define the Dimension. For example, a reference manual can offer rendering modes only for runtimes that support them.
+
+```ts title="docs.config.ts"
+import { all, any, defineDimensions, match, not } from "@docs-sdk-dev/core"
+
+const dimensions = defineDimensions({
+  product: { kind: "preference", values: ["manual", "support"], default: "manual" },
+  runtime: {
+    kind: "preference",
+    values: ["node", "bun", "edge"],
+    when: { product: "manual" },
+    persistence: "local",
+  },
+  rendering: {
+    kind: "preference",
+    values: ["static", { id: "streaming", when: { runtime: ["node", "bun"] } }],
+    when: all({ product: "manual" }, not({ runtime: "edge" })),
+    defaults: [{ when: { runtime: "bun" }, value: "streaming" }],
+    default: "static",
+  },
+})
+
+const showDeployment = any(
+  match({ product: "support" }),
+  match({ product: "manual", rendering: "streaming" }),
+)
+
+export { dimensions, showDeployment }
+```
+
+Fields in a match must all agree. An array accepts any listed value. A literal value or array requires an effective value, while `null` matches an absent one. `not({ runtime: "edge" })` is true when runtime is absent, so pair it with a positive condition when runtime must be present. `all()` is true and `any()` is false. These expressions are JSON data and survive publication.
+
+A valid URL or other explicit selection takes precedence over a valid remembered value. Ordered `defaults` rules use the first matching, available choice. The resolver then tries `default` and the first available choice for a reading preference. An inactive Dimension contributes no value, and an active Dimension with zero available choices also contributes no value. Neither case overwrites saved intent. See [how preferences are restored](persistence.md).
+
+### Declare a document-local dependency
+
+Declare `dimensionDefinitions` in a document's frontmatter or generated entry. Sibling choices on the same document can depend on each other in one direction. Folder definitions can also use inherited choices. A project Dimension can reference only project Dimensions.
+
+```yaml
+dimensionDefinitions:
+  language:
+    kind: preference
+    values: [typescript, javascript]
+    default: typescript
+    when:
+      runtime: [node, bun]
+  diagnostics:
+    kind: preference
+    values: [brief, verbose]
+    when:
+      language: typescript
+```
+
+In navigation, pass a shared expression as `nav.link("Deployment", "/deploy/", { when: showDeployment })`. A build-time placement selector still determines which published edition supplies the link. An Extension declares the same `when` and `defaults` fields under `dimensions`. The project validates its references after collecting all declarations.
+
+Use conditions for relevance and reading state. Apply [Access](../site/access.md) to authorize delivery of private content and artifacts.
+
 ## Select content with a reading preference
 
 Declare the dimension and its allowed values. Place general instructions outside the variant group. Use a local group when prose, code, or a resource changes with the selected value:

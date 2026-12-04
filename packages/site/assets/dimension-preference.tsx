@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import { DimensionSelect } from "@docs-sdk-dev/solid/dimension-picker"
 import { watchPackageManager } from "./package-manager.ts"
@@ -16,13 +16,20 @@ export function mountPreference(
   host.append(container)
   const dispose = render(() => {
     const [choices, refresh] = createSignal(context.choices(name))
-    watchPackageManager(() => refresh(context.choices(name)), signal)
+    watchPackageManager(() => {
+      const next = context.choices(name)
+      host.hidden = !next.length
+      refresh(next)
+    }, signal)
+    host.hidden = !context.choices(name).length
     return (
-      <DimensionSelect
-        label={label}
-        choices={choices()}
-        select={(value) => context.choose(name, value)}
-      />
+      <Show when={choices().length}>
+        <DimensionSelect
+          label={label}
+          choices={choices()}
+          select={(value) => context.choose(name, value)}
+        />
+      </Show>
     )
   }, container)
   if (fallback) fallback.hidden = true

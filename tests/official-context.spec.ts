@@ -99,7 +99,27 @@ test("a narrow viewport retains orthogonal language and framework choices", asyn
   expect(location.searchParams.get("ctx.framework")).toBe("next")
   await page.goto(new URL("/sdk/overview/", site.url).href)
   await page.getByRole("button", { name: "Menu", exact: true }).click()
+  await expect(selector(page)).toHaveCount(0)
+  await page.goto(new URL(hosts, site.url).href)
+  await page.getByRole("button", { name: "Menu", exact: true }).click()
   await expect(selector(page)).toHaveText("Next.js")
+})
+
+test("desktop product changes preserve the remembered framework and independent language", async ({
+  page,
+}) => {
+  await page.goto(new URL(hosts, site.url).href)
+  await choose(page, "React")
+  await expect(selector(page)).toHaveText("React")
+  await expect(article(page)).toContainText("--framework react")
+  for (const route of ["/site/authoring/", "/sdk/overview/"]) {
+    await page.goto(new URL(route + "?ctx.framework=next", site.url).href)
+    await expect(selector(page)).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Language", exact: true })).toBeVisible()
+  }
+  await page.goto(new URL(hosts, site.url).href)
+  await expect(selector(page)).toHaveText("React")
+  await expect(article(page)).toContainText("--framework react")
 })
 
 for (const width of [1440, 390]) {
@@ -347,4 +367,16 @@ test("official search follows framework availability", async ({ page }) => {
   await search.click()
   await query.fill("Next.js native preview")
   await expect(result.first()).toBeVisible()
+})
+
+test("the Site validates reading choices from inline context when dimensions cannot load", async ({
+  page,
+}) => {
+  await page.route("**/dimensions.json", (route) => route.abort())
+  await page.goto(new URL(hosts + "?ctx.framework=unknown", site.url).href)
+  await expect(article(page)).not.toHaveAttribute("data-docs-preferences")
+  await page.getByRole("button", { name: "Search", exact: true }).click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(article(page)).toContainText("Unavailable reading choice: framework=unknown")
+  await expect(article(page)).toContainText("--framework solid")
 })

@@ -32,6 +32,7 @@ export function createDimensionBehavior(
     dimensions: policy?.order,
     editions: policy,
     declarations: manifest.dimensionDeclarations,
+    dimensionPlacements: manifest.dimensionPlacements,
     persistence: options.persistence,
   })
   const pages = new Map(manifest.documents.map((page) => [documentKey(page.identity), page]))
@@ -72,7 +73,9 @@ export function createDimensionBehavior(
           label: text.value(dimension, choice.value),
         }))
       }
-      const switcher = editions.state(page).dimensions.find((axis) => axis.dimension === dimension)
+      const switcher = editions
+        .state(page, editions.runtime.inspect(page.identity, pickerRequest(page)).effective)
+        .dimensions.find((axis) => axis.dimension === dimension)
       const locked = pageRequest(page)?.locked
       if (!switcher) return []
       const choices = editionSelectChoices(switcher, text)
@@ -101,7 +104,12 @@ export function createDimensionBehavior(
         }
         return { value, current: !!choice?.available }
       }
-      const choice = editions.switch(page, dimension, value)
+      const choice = editions.switch(
+        page,
+        dimension,
+        value,
+        editions.runtime.inspect(page.identity, input).effective,
+      )
       if (choice.route) {
         if (axis?.values.includes(value))
           editions.runtime.select(page.identity, dimension, value, input)

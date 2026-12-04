@@ -170,7 +170,7 @@ function assembleManifest(
         ...(document.contextDefaults && { contextDefaults: document.contextDefaults }),
         ...(document.contextVariants && {
           contextVariants: document.contextVariants.map(({ context, document }) => {
-            const directory = base + "_contexts/" + contextKey(context) + "/"
+            const directory = base + "_contexts/" + (contextKey(context) || "absent") + "/"
             return {
               context,
               markdown: directory + "index.md",

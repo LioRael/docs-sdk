@@ -159,7 +159,12 @@ test("serialized resource dependencies filter by the authorized projection, incl
           values: ["products/private", "products/public"],
           default: "products/private",
         },
-        theme: { kind: "preference", values: ["light", "dark"], default: "light" },
+        theme: {
+          kind: "preference",
+          values: ["light", "dark"],
+          default: "light",
+          when: { product: "products/private" },
+        },
       },
     },
   ]
@@ -187,15 +192,35 @@ test("serialized resource dependencies filter by the authorized projection, incl
 
   plan.derivedDimensionSources = { product: fromNavigation("products", { role: "product" }) }
   const serialized = JSON.parse(JSON.stringify(plan)) as typeof plan
-  const publicChoices = projectReadingChoices(
-    publicAccessView(serialized, documents).dimensionDeclarations,
+  const publicView = publicAccessView(serialized, documents)
+  const publicChoices = projectReadingChoices(publicView.dimensionDeclarations)
+  assert.doesNotMatch(JSON.stringify(publicView.dimensionDeclarations), /products\/private/)
+  const publicRuntime = createDimensionRuntime(publicView)
+  assert.equal(
+    publicRuntime.inspect(documents[0]!.identity, {
+      requested: { product: "products/private", theme: "dark" },
+    }).effective.theme,
+    undefined,
   )
+  assert.deepEqual(
+    publicView.documents.map(({ key }) => key),
+    ["public"],
+  )
+  publicRuntime.dispose()
   assert.deepEqual(publicChoices, {
     product: { values: ["products/public"], default: "products/public" },
     theme: { values: ["light", "dark"], default: "light" },
   })
   const request = new Request("https://docs.example.test", { headers: { authorization: "member" } })
   const privateView = await requestAccessView(serialized, documents, access, request)
+  const memberRuntime = createDimensionRuntime(privateView)
+  assert.equal(
+    memberRuntime.inspect(documents[1]!.identity, {
+      requested: { product: "products/private", theme: "dark" },
+    }).effective.theme,
+    "dark",
+  )
+  memberRuntime.dispose()
   assert.deepEqual(
     projectReadingChoices(privateView.dimensionDeclarations),
     projectReadingChoices(plan.dimensionDeclarations),

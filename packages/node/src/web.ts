@@ -8,7 +8,8 @@ import { sep } from "node:path"
 import { relative } from "node:path"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { publicationTargets, type PublicationConfig } from "./publication-targets.js"
-import { publishDimensions } from "./published-dimensions.js"
+import { conditionReferences } from "@docs-sdk-dev/reader"
+import { publishDimensionPlacements, publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
 import { dimensionContext, scopedContext, compileNavigationViews } from "@docs-sdk-dev/core"
@@ -783,6 +784,7 @@ export async function writeOutputs(
       { navigationViews: manifest.navigationViews },
       "docs.config.ts",
     )
+  publishDimensionPlacements(manifest, projectDefinition?.derivedDimensionSources)
   if (prefix) manifest.basePath = prefix
   const labels = site?.labels
   // The adapter owns its interface text and reports label mistakes as plain errors; they are site configuration errors.
@@ -816,52 +818,57 @@ export async function writeOutputs(
       visibilityAxes.set(group, axes)
     }
   }
+  const navigationAxes = new Map<string, Set<string>>()
+  for (const view of manifest.navigationViews ?? []) {
+    const key = canonicalJson(view.context)
+    const keys = navigationAxes.get(key) ?? new Set<string>()
+    function collect(nodes: typeof view.nodes) {
+      for (const node of nodes) {
+        conditionReferences(
+          node.when,
+          (message) => {
+            throw new DocsError("DOCS_NAVIGATION_INVALID", message, { field: view.name })
+          },
+          (name) => keys.add(name),
+        )
+        if (node.children) collect(node.children)
+      }
+    }
+    collect(view.nodes)
+    if (keys.size) navigationAxes.set(key, keys)
+  }
+  const contextPageDefaults: Record<string, Record<string, string>> = {}
   const contextualPages = new Map(
     documents.flatMap((document) => {
-      const axes = new Set([
+      const keys = new Set([
         ...Object.keys(document.contextDefaults ?? {}),
+        ...(document.contextVariants ?? []).flatMap(({ context }) => Object.keys(context)),
         ...Object.keys(document.availability ?? {}),
+        ...(navigationAxes.get(canonicalJson(document.identity.dimensions)) ?? []),
         ...[...visibilityGroups(document)].flatMap((group) => [
           ...(visibilityAxes.get(group) ?? []),
         ]),
       ])
-      if (!axes.size) return []
-      let selections: Record<string, string>[] = [{}]
-      for (const axis of scoped?.definitions(document.identity) ?? []) {
-        if (axis.kind !== "preference" || !axes.has(axis.name)) continue
-        if (selections.length * axis.values.length > 64)
-          throw new DocsError(
-            "DOCS_CONTEXT_CONTENT_INVALID",
-            "A page can render up to 64 reading contexts.",
-            {
-              document: document.key,
-            },
-          )
-        selections = selections.flatMap((selection) =>
-          axis.values.map((value) => ({ ...selection, [axis.name]: value })),
-        )
+      if (!keys.size || !scoped) return []
+      const fixed = {
+        ...manifest.dimensionPlacements?.[document.route],
+        ...document.identity.dimensions,
+        ...document.contextScope?.values,
       }
-      if (selections.length < 2) return []
-      const defaults = Object.fromEntries(
-        (scoped?.definitions(document.identity) ?? []).map((axis) => [
-          axis.name,
-          axis.default ?? axis.values[0],
-        ]),
-      )
+      const { current, variants } = scoped.projections(document.identity, keys, fixed)
+      if (!variants.length) return []
+      contextPageDefaults[document.route] = current
       return [
         [
           document.route,
-          selections
-            .filter((context) =>
-              Object.entries(context).some(([name, value]) => defaults[name] !== value),
-            )
-            .map((context) => ({
-              context,
-              file:
-                "__docs-context/" +
-                digest(canonicalJson([document.route, context])).slice(0, 24) +
-                ".html",
-            })),
+          variants.map(({ context, requested }) => ({
+            context,
+            requested,
+            file:
+              "__docs-context/" +
+              digest(canonicalJson([document.route, context])).slice(0, 24) +
+              ".html",
+          })),
         ] as const,
       ]
     }),
@@ -887,6 +894,7 @@ export async function writeOutputs(
         renderContext,
         contextPage,
         contextPages: contextualPages.get(document.route),
+        contextPageDefault: contextPageDefaults[document.route],
         title,
         labels,
         persistenceId: site?.persistenceId,
@@ -906,6 +914,7 @@ export async function writeOutputs(
             scoped && {
               policy: scoped.policyFor(document.identity),
               identity: document.identity,
+              placement: manifest.dimensionPlacements?.[document.route],
             },
           ),
           document.contextScope,
@@ -1093,14 +1102,29 @@ export async function writeOutputs(
         canonicalJson({
           dimensionDeclarations: manifest.dimensionDeclarations,
           dimensionPolicy: manifest.dimensionPolicy,
+          dimensionPlacements: manifest.dimensionPlacements,
+          ...(contextualPages.size && { contextPageDefaults }),
           persistenceId: manifest.persistenceId,
           redirects: manifest.redirects,
-          ...(contextualPages.size && { contextPages: Object.fromEntries(contextualPages) }),
-          documents: manifest.documents.map(({ identity, route, availability }) => ({
-            identity,
-            route,
-            ...(availability && { availability }),
-          })),
+          ...(contextualPages.size && {
+            contextPages: Object.fromEntries(
+              [...contextualPages].map(([route, pages]) => [
+                route,
+                pages.map(({ context, file }) => ({ context, file })),
+              ]),
+            ),
+          }),
+          documents: manifest.documents.map(
+            ({ identity, route, availability, contextDefaults, contextVariants }) => ({
+              identity,
+              route,
+              ...(availability && { availability }),
+              ...(contextDefaults && { contextDefaults }),
+              ...(contextVariants && {
+                contextVariants: contextVariants.map(({ context }) => ({ context })),
+              }),
+            }),
+          ),
         }),
       )
     let home: string | undefined
@@ -1145,13 +1169,13 @@ export async function writeOutputs(
           if (headings.length) nativeHeadings.set(document.route, headings)
         }
         await write(`${document.route}index.html`, rendered)
-        for (const { context, file } of contextualPages.get(document.route) ?? [])
+        for (const { requested, file } of contextualPages.get(document.route) ?? [])
           await write(
             file,
             render(web, document, {
               root,
               preview: true,
-              renderContext: context,
+              renderContext: requested,
               contextPage: file,
             }),
           )

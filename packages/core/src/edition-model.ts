@@ -57,6 +57,7 @@ export interface EditionsOptions {
   dimensions?: readonly string[]
   /** The project's edition policy. */
   declarations?: readonly DimensionDeclaration[]
+  dimensionPlacements?: Readonly<Record<string, Context>>
   persistence?: PersistenceRuntime
   editions?: EditionPolicy
 }
@@ -67,6 +68,7 @@ const natural = (left: string, right: string) => left.localeCompare(right, "en",
 export { resolveDocumentContext } from "@docs-sdk-dev/reader"
 import {
   createDimensionRuntime,
+  dimensionValueIds,
   localeDimension,
   type DimensionDeclaration,
   type PersistenceRuntime,
@@ -87,6 +89,7 @@ export function createEditions<Document extends NavigableDocument>(
     {
       documents,
       dimensionDeclarations: options.declarations,
+      dimensionPlacements: options.dimensionPlacements,
       dimensionPolicy: { ...policy, axes: policy.axes ?? {}, order: dimensionOrder },
     },
     { persistence: options.persistence },
@@ -204,7 +207,12 @@ export function createEditions<Document extends NavigableDocument>(
     return { requested, strict, attempts, resolution: navigate() }
   }
 
-  function choice(page: NavigableDocument, dimension: string, value: string): EditionChoice {
+  function choice(
+    page: NavigableDocument,
+    dimension: string,
+    value: string,
+    context: Context = {},
+  ): EditionChoice {
     const mine = page.identity.dimensions
     const current = dimension === localeKey ? localeFor(page) : mine[dimension]
     const result = { value, current: current === value }
@@ -216,9 +224,9 @@ export function createEditions<Document extends NavigableDocument>(
     )
       return result
     if (axis) {
-      if (axis.values && !axis.values.includes(value)) return result
+      if (axis.values && !dimensionValueIds(axis.values).includes(value)) return result
       const selection = runtime.inspect(page.identity, {
-        requested: { ...mine, [dimension]: value },
+        requested: { ...context, ...mine, [dimension]: value },
       })
       const { document } = selection
       if (!document?.route || selection.reasons.some((reason) => reason.key !== dimension))
@@ -242,7 +250,7 @@ export function createEditions<Document extends NavigableDocument>(
     }
     const { resolution } = explain(
       page.identity,
-      { ...mine, [dimension]: value },
+      { ...context, ...mine, [dimension]: value },
       dimension === "version",
     )
     if (!("document" in resolution)) return result
@@ -270,9 +278,15 @@ export function createEditions<Document extends NavigableDocument>(
     of: (page: { identity: { scope: string; id: string } }) => editionsOf(page),
 
     /** What switchers and edition lists show for a page. */
-    state(page: Document): EditionsState<Document> {
+    state(page: Document, context?: Context): EditionsState<Document> {
       const editions = editionsOf(page).length ? editionsOf(page) : [page]
       const mine = displayDimensions(page)
+      const dependencyChoices = runtime.registry
+        .definitions(page.identity)
+        .some((axis) => axis.kind === "edition" && (axis.when || axis.valueConditions))
+        ? runtime.inspect(page.identity, { requested: context, edition: page.identity.dimensions })
+            .available
+        : undefined
       const scopeVersions = [...(versionsOf.get(page.identity.scope) ?? [])]
       // Offered locales, or other versions of the section, make a switcher even for a page with one edition.
       const versioned = mine.version !== undefined && scopeVersions.length > 1
@@ -292,7 +306,7 @@ export function createEditions<Document extends NavigableDocument>(
         // Versions are those the section publishes; languages are the page's own, plus the ones the project offers.
         const axis = configured(page, dimension)
         const values =
-          axis?.values ??
+          (axis?.values && dimensionValueIds(axis.values)) ??
           [
             ...new Set([
               ...editions.flatMap((document) => displayDimensions(document)[dimension] ?? []),
@@ -300,7 +314,11 @@ export function createEditions<Document extends NavigableDocument>(
               ...(dimension === "version" ? scopeVersions : []),
             ]),
           ].sort(natural)
-        return values.length < 2
+        const offered =
+          axis?.when || (axis && "valueConditions" in axis && axis.valueConditions)
+            ? (dependencyChoices?.[dimension] ?? [])
+            : values
+        return offered.length < 2
           ? []
           : [
               {
@@ -308,7 +326,7 @@ export function createEditions<Document extends NavigableDocument>(
                 ...(dimension === localeKey &&
                   localeKey !== "locale" && { role: "locale" as const }),
                 ...(axis?.label && { label: axis.label }),
-                choices: values.map((value) => choice(page, dimension, value)),
+                choices: offered.map((value) => choice(page, dimension, value, context)),
               },
             ]
       })
@@ -327,8 +345,8 @@ export function createEditions<Document extends NavigableDocument>(
     },
 
     /** Change one dimension of the page and keep the others, as a switcher's link does. */
-    switch: (page: Document, dimension: string, value: string): EditionChoice =>
-      choice(page, dimension, value),
+    switch: (page: Document, dimension: string, value: string, context?: Context): EditionChoice =>
+      choice(page, dimension, value, context),
 
     /**
      * The edition of a document for a reader's context, such as `{ version: "v1", locale: "de" }`. Dimensions the

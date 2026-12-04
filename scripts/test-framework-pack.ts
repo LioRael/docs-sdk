@@ -831,6 +831,12 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
             default: "handbook/guide", url: false, persistence: "local" },
           product: { kind: "preference", values: fromNavigation("products", { role: "product" }),
             default: "products/guide", url: false, persistence: "local" },
+          guidance: {
+            kind: "preference", when: { product: "products/guide" },
+            values: ["portable", { id: "native", when: { language: "en" } }],
+            default: "portable",
+            defaults: [{ value: "native", when: { language: "en" } }],
+          },
         },
         sources: [defineSource({ sourceId: "framework-parity", implementationRevision: "1", inputs: [], cache: { version: "1", inputs: "context" }, load: () => ({
           facts: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
@@ -1176,6 +1182,11 @@ The second panel remains addressable.
       assert.ok(manifest.navigationViews.some(view => view.name === "handbook" && view.context.language === "fr" && view.nodes[0].children.some(node => node.document === french.key)))
       assert.ok(manifest.navigationViews.some(view => view.name === "field/navigation"))
       const reader = createReader(manifest, () => { throw Error("Outline reads only the manifest.") })
+      const inspect = (identity, requested) => reader.context(identity, { edition: identity.dimensions ?? {}, requested })
+      assert.equal(inspect(doc("guide/capability")).effective.guidance, "native")
+      assert.deepEqual(inspect(french.identity, { guidance: "native" }).available.guidance, ["portable"])
+      assert.equal(inspect(french.identity, { guidance: "native" }).effective.guidance, "portable")
+      assert.equal(inspect(doc("support/faq"), { guidance: "native" }).effective.guidance, undefined)
       assert.deepEqual(reader.outline(doc("guide/capability"), "field/evidence").map(({ anchor, parent }) => [anchor, parent]), [
         ["measurement", undefined], ["verification", "measurement"]
       ])

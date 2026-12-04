@@ -1634,6 +1634,7 @@ tr:last-child td {
   list-style: none;
 }
 
+.docs-reading-preference[data-docs-switcher][hidden],
 .docs-reading-preference > ul[hidden] {
   display: none;
 }

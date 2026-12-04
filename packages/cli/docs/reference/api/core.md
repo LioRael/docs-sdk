@@ -65,6 +65,10 @@ The props a projection receives: required ones always, the others when the page 
 
 A JSON value, the only kind of prop a page can pass: pages never run code.
 
+### Condition
+
+### ConditionMatch
+
 ### Content
 
 ### ContentCallbackHost
@@ -583,6 +587,8 @@ An interactive part of a page that only the web shows, such as an API request pa
 empty `<div data-docs-widget="name" data-docs-props="…">` that a Web host can mount; Markdown keeps the fragment's
 text and records an `info` projection loss.
 
+### all
+
 ### analyzeDerivations
 
 Resolve canonical edition dependencies against captured documents and Extension facts.
@@ -593,6 +599,8 @@ Explain which documents, sections and entities a set of file changes affects. Se
 provenance names a changed file; impact then flows backwards along derivedFrom (a fact changed, so what was
 generated from it changed) and contains (a part changed, so its whole changed), matching edition contexts so a
 French fragment does not mark the English page. The report is explainable: every document lists its causes.
+
+### any
 
 ### applyFolderDefaults
 
@@ -981,6 +989,10 @@ Discover graph reads using the same syntax tree as projection. Code is literal u
 Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
 link. Includes the destinations of semantic cards and media. Lines account for removed frontmatter.
 
+### match
+
+### matchesCondition
+
 ### matchesMetadataSelector
 
 ### materializeFumadocsConditions
@@ -1004,6 +1016,8 @@ Authored image references use the same access dependencies as other publication 
 Placement IDs that have the declared role and a usable entry route in any visible edition.
 
 ### nonPublicMetadata
+
+### not
 
 ### operationDiagnostic
 

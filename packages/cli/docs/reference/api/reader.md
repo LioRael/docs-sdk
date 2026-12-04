@@ -10,6 +10,10 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### CodeSearchPolicy
 
+### Condition
+
+### ConditionMatch
+
 ### ContentView
 
 ### Context
@@ -63,6 +67,10 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 Author-side selection with completion for the names and literal values in defineDimensions.
 
 ### DimensionStatus
+
+### DimensionValue
+
+### DimensionValueId
 
 ### DocsError
 
@@ -281,13 +289,13 @@ Producer-side evidence, excluding raw record values and credential values.
 
 ### TraceStep
 
+### all
+
+### any
+
 ### availableContextValues
 
 Choices consistent with selections on the other axes. Never enumerate a product of dimensions.
-
-### availableForContext
-
-A document can require a reading preference without changing its edition identity or route.
 
 ### canonicalJson
 
@@ -300,6 +308,8 @@ Classify a resolved link for rendering. URL acceptance and sanitization belong t
 ### compareDocumentExports
 
 Report removals and narrowing that can break an existing name. Internal identity moves are compatible.
+
+### conditionReferences
 
 ### contextKey
 
@@ -765,6 +775,8 @@ Stable paths, including assets only one publication contains.
 
 Address a Context key explicitly bound to this Dimension's semantic selection.
 
+### dimensionValueIds
+
 ### doc
 
 ```typescript
@@ -786,6 +798,10 @@ export declare function doc(path: string, options?: {
 ### entityRevision
 
 ### entityRevisionDomains
+
+### factContext
+
+Use the applicable Dimension Context for a semantic entity request.
 
 ### filterNavigationView
 
@@ -820,11 +836,17 @@ default locale), then the first one given. Plain text reads the same in every lo
 
 Section and folder titles resolved for one locale.
 
+### match
+
+### matchesCondition
+
 ### matchesEntityPin
 
 ### navigationPath
 
 The first placement of a document is its default. A host retaining a placement may select its other path.
+
+### not
 
 ### openDocs
 
@@ -2470,6 +2492,10 @@ Select the most specific compatible published selector. Incomparable matches sta
 ### scopeLabel
 
 ### sectionEntityId
+
+### selectContextProjection
+
+A materialized projection records absent keys by omission across the candidate family.
 
 ### selectNavigationView
 

@@ -278,7 +278,8 @@ export const semanticsOperations: readonly HostOperation[] = [
       },
       host: Host,
     ) {
-      const { reader, receipt } = await semantic(host, pins)
+      const { reader, receipt, factContext } = await semantic(host, pins)
+      context = factContext(id, context)
       const entity = await reader.entity(id)
       if (!entity) return { id, status: "not-found" as const, ...receipt }
       return {
@@ -445,11 +446,11 @@ export const semanticsOperations: readonly HostOperation[] = [
       },
       host: Host,
     ) {
-      const { reader, receipt } = await semantic(host, pins)
+      const { reader, receipt, factContext } = await semantic(host, pins)
       return {
         id,
         ...receipt,
-        ...(await reader.trace(id, context, { maxSteps, includeEditions })),
+        ...(await reader.trace(id, factContext(id, context), { maxSteps, includeEditions })),
         shardsRead: reader.loaded().length,
       }
     },

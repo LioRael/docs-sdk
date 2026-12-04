@@ -137,7 +137,7 @@ body {
   gap: inherit;
 }
 
-.docs-header-preferences:empty {
+.docs-header-preferences:not(:has(> :not([hidden]))) {
   display: none;
 }
 

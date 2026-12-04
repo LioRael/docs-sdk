@@ -22,4 +22,4 @@ export {
   verifyLocalPublication,
   verifyPublicationInputs,
 } from "./publications.js"
-export { publishDimensions } from "./published-dimensions.js"
+export { publishDimensionPlacements, publishDimensions } from "./published-dimensions.js"

@@ -1,4 +1,9 @@
-import { defineDimensions, localeDimension } from "@docs-sdk-dev/reader"
+import {
+  defineDimensions,
+  dimensionValueIds,
+  conditionReferences,
+  localeDimension,
+} from "@docs-sdk-dev/reader"
 import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
 import { editionEntries, editionPrefix, editionRoute, type RouteStyle } from "./template.js"
@@ -84,7 +89,7 @@ export function editionPolicy(input: unknown): EditionPolicy {
       policy.compatibility.some(
         (rule) =>
           !record(rule) ||
-          !assignment(rule.when) ||
+          rule.when === undefined ||
           !record(rule.allow) ||
           Object.entries(rule.allow).some(
             ([key, choices]) =>
@@ -99,6 +104,12 @@ export function editionPolicy(input: unknown): EditionPolicy {
     fail(
       "compatibility rules need a when assignment and allowed values by dimension.",
       "compatibility",
+    )
+  for (const rule of (policy.compatibility ?? []) as NonNullable<EditionPolicy["compatibility"]>)
+    conditionReferences(
+      rule.when,
+      (message) => fail(message, "compatibility"),
+      () => {},
     )
   const axes = policy.axes as EditionPolicy["axes"]
   const localeAxis = axes?.[localeDimension({ axes })]
@@ -118,7 +129,7 @@ export function editionPolicy(input: unknown): EditionPolicy {
   )
     fail("fallbackToDefaultLocale is true or false.", "fallbackToDefaultLocale")
   const defaultLocale = locale?.default ?? policy.defaultLocale
-  const locales = locale?.values ?? declaredLocales
+  const locales = (locale?.values && dimensionValueIds(locale.values)) ?? declaredLocales
   if (policy.fallbackToDefaultLocale && defaultLocale === undefined)
     fail(
       "fallbackToDefaultLocale needs defaultLocale, the language to fall back to.",

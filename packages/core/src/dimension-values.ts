@@ -1,6 +1,7 @@
 import {
   defineDimensions as defineResolvedDimensions,
   type Dimension,
+  type DimensionValueId,
   type DimensionDefinitions,
   type PublishedNavigation,
 } from "@docs-sdk-dev/reader"
@@ -44,8 +45,8 @@ export type AuthorDimensionDefinitions = Readonly<
 
 /** Author-side selection uses literal values where declared and strings for derived choices. */
 export type DimensionSelection<D extends AuthorDimensionDefinitions> = {
-  [Name in keyof D]?: D[Name] extends { values: readonly (infer Value extends string)[] }
-    ? Value
+  [Name in keyof D]?: D[Name] extends { values: readonly (infer Value)[] }
+    ? DimensionValueId<Value>
     : string
 }
 
@@ -58,7 +59,17 @@ export function fromNavigation(
 }
 
 /** Declare project dimensions. Resource references are resolved and validated during project loading. */
-export function defineDimensions<const D extends AuthorDimensionDefinitions>(definitions: D): D {
+export function defineDimensions<const D extends AuthorDimensionDefinitions>(
+  definitions: D & {
+    [Name in keyof D]: {
+      default?: NoInfer<DimensionSelection<D>[Name]>
+      defaults?: readonly {
+        value: NonNullable<NoInfer<DimensionSelection<D>[Name]>>
+        when: NonNullable<Dimension["when"]>
+      }[]
+    }
+  },
+): D {
   if (!Object.values(definitions ?? {}).some((axis) => axis?.values && !Array.isArray(axis.values)))
     defineResolvedDimensions(definitions as DimensionDefinitions)
   return definitions

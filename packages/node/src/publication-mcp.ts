@@ -1,4 +1,3 @@
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { readFileSync } from "node:fs"
 import {
   checkContracts,
@@ -15,7 +14,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { createReader } from "@docs-sdk-dev/reader"
-import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import { contextualSearch } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import type { WebPublication } from "./web-publication-reader.js"
 import { createProtocolServer, type Message } from "./mcp-protocol.js"
@@ -113,10 +112,7 @@ const operations = [
           ),
         ),
       )
-      const requested = readingContext(
-        projectReadingChoices(manifest.dimensionDeclarations),
-        input.context,
-      )
+      const requested = input.context ?? {}
       const filters = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
         : { context: requested }
