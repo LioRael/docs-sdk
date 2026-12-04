@@ -89,11 +89,47 @@ Six alternating runs edited one page in a Site corpus with 1,000 generated pages
 
 A baseline 1,000-page CPU profile sampled Reader search and canonical serialization among the larger SDK costs. The bounded-ranking experiment changed ties for duplicate sections. A second scoring-loop experiment preserved result bytes and failed to improve the paired timings. Both experiments were removed. CLI and Reader fresh-process startup measurements overlapped between revisions. Their medians were about 42 versus 40 ms for CLI help and 7.9 versus 7.7 ms for the Reader import. Raw samples and CPU profiles are in `/tmp/docs-sdk-performance-evidence`.
 
+## Request delivery and browser hot updates
+
+On Apple M2 Pro with Node 26.10.0 and Chromium 159.0.8154.6, seven alternating edits across fresh 100-page Site projects preserved the existing browser document in every run. Median save-to-visible text fell from 298.97 ms (282.86–332.99) to 249.31 ms (230.15–314.97). Server rebuild medians were 185 ms (171–204) and 175 ms (165–209). The watcher waits 40 ms for a quiet period after named content changes and retains 80 ms for a burst with a rename or unknown event. The watcher test covers several writes in one turn, atomic replacement of a watched directory and continued edits inside the replacement.
+
+Eighteen alternating trials projected an authorized 300-document, 1,200-section view without displayed examples. The internal read phase fell from 21.72 ms (20.25–56.28) to 1.36 ms (0.86–2.69). Reading the document can leave the filtered semantic graph lazy when there are no examples to annotate. Authorization still runs per request. Tests cover denied facts and access-filtered example verification variants.
+
+For a request-time Site page served on loopback, 13 warm requests per encoding returned identical decoded HTML. On this fixture Brotli reduced the response body by 75.8% with 0.315 ms additional median TTFB. Transfer sizes exclude HTTP headers.
+
+| Public SSR encoding | Response body |    Median TTFB (range) |
+| ------------------- | ------------: | ---------------------: |
+| Identity            |      11,293 B | 0.509 ms (0.417–0.662) |
+| Brotli              |       2,735 B | 0.824 ms (0.691–1.271) |
+| Gzip                |       2,857 B | 0.621 ms (0.562–1.867) |
+
+Request-time HTML uses the same negotiation and 1 KiB threshold as published text assets. Negotiated HEAD responses contain headers without a body. Protected or personalized HTML remains private and uncompressed. Both encodings, identity, HEAD and no-store were covered in the eight production and access tests.
+
+Separate Next.js 16.4.6 production builds of the same example were copied into independent deployment directories. Expiring the prerendered entry exercised the native 60-second ISR policy. Both served a stale page and then a cache hit. Authorized and denied private responses had `no-store`, and a previously authorized session returned 404 after revocation. The 11 alternating warm request pairs had overlapping latency ranges.
+
+| Next route case      | Baseline median TTFB (range) | Candidate median TTFB (range) |
+| -------------------- | ---------------------------: | ----------------------------: |
+| Public ISR cache hit |       2.203 ms (1.518–3.963) |        1.984 ms (1.559–4.620) |
+| Authorized SSR       |      9.320 ms (8.227–19.975) |       9.675 ms (8.025–64.800) |
+| Denied request       |       7.147 ms (5.934–9.816) |       8.699 ms (6.228–47.826) |
+
+Build the packages in both checkouts first. The HMR runner uses Playwright Chromium. The Next runner takes one or two already built example directories. Run `bun run build` from each checkout's `examples/next` before measuring. For the Site transport check, use `bun run docs build --ssr --root PROJECT` and `bun run docs start --root PROJECT`. Request the same page with `curl -w '%{size_download} %{time_starttransfer}\n' -o /dev/null` and set `Accept-Encoding` explicitly to `identity`, `br` or `gzip`.
+
+```sh
+node scripts/bench-site-hmr.mjs BASELINE CANDIDATE
+node scripts/bench-request-publication.mjs BASELINE CANDIDATE
+node scripts/bench-next-isr.mjs BASELINE/examples/next CANDIDATE/examples/next
+```
+
+The local samples are in `/tmp/docs-sdk-performance-evidence/hosts` as `hmr-verified.json`, `request-projections-after.jsonl`, `ssr-compression.json` and `next-isr-paired.json`.
+
 ## Delivery and verification scope
 
 The existing Web island scheduler reserves capacity for intent and waits through the initial load and paint opportunity before draining speculation. A browser regression delayed an initial image and observed speculative requests on the baseline. The candidate held those requests while still admitting the reader's deliberate interaction. Late LCP candidates can still occur after that gate. Server hints and explicitly eager work keep their existing semantics.
 
-Site emits theme CSS against its Vite browser baseline. A standalone stylesheet equivalent to the shipped Twoslash rules can follow the annotated document. Mixed theme or extension styles and unknown dynamic SSR imports remain conservative. Native route styles follow their own graph, and soft navigation loads incoming styles before swapping the article. The Inspector shows which styles, bootstrap and native entry the rendered page selected.
+Site emits theme CSS against its Vite browser baseline. Lightning CSS identifies complete SDK-owned feature rules in emitted stylesheets. The planner can omit those rules on pages without their compiled feature, including when the rules originally shared a Vite output with theme styles. The emitted partitions retain their exact bytes and order. Styles with custom client behavior, global declarations, unresolved SSR branches or unsafe partition boundaries remain shared. Native route styles follow their own graph. For soft navigation, Site loads incoming styles before swapping the article. The development Inspector attributes those styles, the bootstrap and the native entry, and reports raw byte sizes from the verified inventory.
+
+The shared Web scheduler coordinates Island hints, search dialog preparation in Site and React, and public Next navigation resource requests. It uses a per-document concurrency and byte budget, reference-counted cancellation, request deduplication and network admission. Reading-critical CSS and necessary interaction stay on their normal delivery paths. Site and the embedded hosts use the same rules to determine which edition or locked example variant can be hinted. With an unresolved Framework choice, the host waits until it has resolved the actual selection.
 
 The Site server negotiates Brotli and gzip for public text assets, validates public inventory ETags and streams media ranges. Protected delivery remains private and bypasses compression and public validators. The official Vercel config scopes immutable caching to generated files under the asset route. The deployed baseline responded with Brotli and revalidation headers on both Introduction and its hashed CSS and JS. Candidate production headers require a production rollout.
 
@@ -101,4 +137,4 @@ Independent packed browser qualification passed for Solid, React and Next. Initi
 
 Local verification passed 21 official and 61 Site/Playground Chromium cases and 20 focused Node cases. Documentation contracts checked 2,304 conditions with zero errors or warnings. The static audit covered all 572 routes and the retrieval evaluation returned all 25 expected citations. Package compilation, formatting, guide generation and CLI documentation packaging also passed.
 
-The current gates cover ordinary Site startup bytes, feature CSS reachability, selected framework islands, static and request-time reading, installed native hosts, extensions and access behavior. The complete semantic style inventory for custom UI components, shared scheduling for all browser resources, and the repeated build, HMR, Memory and interaction matrix across all fixtures remain open. Precise SSR and ISR latency comparisons, production rollout of this branch, and field p75 LCP, INP and CLS are also open.
+The [performance regression matrix](./performance-regression-matrix.md) extends this evidence with additional routes, constrained first interactions and independent host budgets. The remaining coverage includes semantic style ownership for custom UI and extensions, host-owned CSS and non-island image and font dependencies, and scheduler adoption in the other optional subsystems. A repeated browser, build and peak-RSS comparison across every adapter, feature and Dimension combination remains open. The public Vercel site still serves the baseline. Field p75 LCP, INP and CLS require production samples.
