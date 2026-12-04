@@ -836,7 +836,6 @@ test("authored accordions use the SDK keyboard navigation and single selection",
   page,
   browserName,
 }) => {
-  const readClipboard = await clipboardReader(page, browserName)
   await openSite(page, "", "/guide/authoring/")
   const first = page.getByRole("button", { name: "How do I keep only one answer open?" })
   const second = page.getByRole("button", { name: "What will a Markdown reader see?" })

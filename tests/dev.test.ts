@@ -5,7 +5,6 @@ import fs, { writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { syncBuiltinESMExports } from "node:module"
 import { resolve } from "node:path"
-import { setTimeout as delay } from "node:timers/promises"
 import { serveDev, type DevMessage } from "../packages/cli/src/dev.ts"
 import { rollbackPublication } from "../packages/node/src/publications.ts"
 

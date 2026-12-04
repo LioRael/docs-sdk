@@ -1,4 +1,3 @@
-import { inlineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {

@@ -1,6 +1,6 @@
 import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
-import { markdown, value, type ReadSource } from "@docs-sdk-dev/core"
+import { markdown, value } from "@docs-sdk-dev/core"
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { componentReference } from "@docs-sdk-dev/solid/component-reference"

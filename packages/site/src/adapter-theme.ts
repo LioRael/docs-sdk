@@ -3,8 +3,6 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { ResolvedTheme } from "@docs-sdk-dev/core/theme"
 
-import type { SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
-
 export async function themeStyles(
   theme: ResolvedTheme,
   output: string,

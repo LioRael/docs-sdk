@@ -10,8 +10,6 @@ import {
 } from "@docs-sdk-dev/core"
 import { capture, digest, loadProject } from "@docs-sdk-dev/node/internal/project"
 
-import { type Host } from "./operations-contracts.js"
-
 import { authoringWorkflowsOperations } from "./operations-authoring-workflows.js"
 import { registryOperations } from "./operations-registry.js"
 import { sourcesOperations } from "./operations-sources.js"

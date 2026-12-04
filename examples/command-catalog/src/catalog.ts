@@ -1,7 +1,7 @@
 import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { defineSource } from "@docs-sdk-dev/core/sources"
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
-import { DocsError, inlineCode, type EntityInput } from "@docs-sdk-dev/core"
+import { DocsError, inlineCode } from "@docs-sdk-dev/core"
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 
 type JsonObject = Record<string, unknown>

@@ -1,4 +1,3 @@
-import { localeDimension } from "@docs-sdk-dev/reader"
 import { validateNativePresentation } from "./source-views.js"
 import {
   createDimensionRegistry,
@@ -6,7 +5,7 @@ import {
   validPersistenceId,
 } from "@docs-sdk-dev/reader"
 import { sourceAccess, type SourceAccess } from "./source-access.js"
-import { createSourceCache, type SourceCacheTransaction } from "./source-cache.js"
+import { type SourceCacheTransaction } from "./source-cache.js"
 import { folderInput } from "./folder-metadata.js"
 import {
   markdownDependencies,
@@ -101,12 +100,7 @@ import type {
 import { digest } from "./digest.js"
 export { digest } from "./digest.js"
 
-import {
-  materializeSnapshot,
-  snapshotDigest,
-  toolchainState,
-  type Snapshot,
-} from "./project-snapshot.js"
+import { snapshotDigest, toolchainState, type Snapshot } from "./project-snapshot.js"
 import type { createPageAssemblyCache } from "./page-assembly-cache.js"
 
 export {
