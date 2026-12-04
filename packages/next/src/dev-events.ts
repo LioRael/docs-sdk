@@ -1,5 +1,7 @@
 import { createServer, type ServerResponse } from "node:http"
 import { once } from "node:events"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { isDocsError } from "@docs-sdk-dev/core"
 
 /** The environment variable that tells the Next dev server where `devNext` publishes build events. */
@@ -19,6 +21,27 @@ export function devFailure(error: unknown): Extract<DevMessage, { type: "failed"
     message: error instanceof Error ? error.message : String(error),
     ...(location.source ? { source: location.source } : {}),
     ...(location.line ? { line: location.line } : {}),
+  }
+}
+
+const layouts = ["app", "src/app"].flatMap((folder) =>
+  ["tsx", "jsx", "ts", "js"].map((extension) => join(folder, "layout." + extension)),
+)
+
+/**
+ * The hint `devNext` prints when open pages would not refresh after a rebuild: the App Router's root layout exists
+ * but never names `DocsDevRefresh`. Undefined when the layout renders it or no root layout is found.
+ */
+export async function devRefreshHint(root: string) {
+  for (const layout of layouts) {
+    const source = await readFile(join(root, layout), "utf8").catch(() => undefined)
+    if (source === undefined) continue
+    if (source.includes("DocsDevRefresh")) return
+    return (
+      `Open pages won't refresh after rebuilds: ${layout} doesn't render DocsDevRefresh. Add ` +
+      `\`import { DocsDevRefresh } from "@docs-sdk-dev/next/server"\` and render ` +
+      `\`<DocsDevRefresh docs={docs} />\` in its <body>.`
+    )
   }
 }
 
@@ -75,6 +98,8 @@ export async function serveDevEvents() {
   }
   return {
     url: `http://${host}/__docs/events`,
+    /** How many open pages are listening for builds. */
+    listeners: () => clients.size,
     built(revision: string, documents: number) {
       built = { type: "built", revision, documents }
       failed = undefined
