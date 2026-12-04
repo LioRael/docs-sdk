@@ -70,7 +70,10 @@ import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 export const nativeThemeTokens = theme.tokens
 
 const builtInThemeLabels = createThemeLabelReader()
-const siteThemeLabels = new WeakMap<ThemeLabelOverrides, ReturnType<typeof createThemeLabelReader>>()
+const siteThemeLabels = new WeakMap<
+  ThemeLabelOverrides,
+  ReturnType<typeof createThemeLabelReader>
+>()
 function readThemeLabels(locale: string, labels?: ThemeLabelOverrides) {
   if (!labels) return builtInThemeLabels(locale)
   let read = siteThemeLabels.get(labels)
@@ -234,11 +237,7 @@ function defaultHtmlPage(
       (navigator = createDocumentPresenter(
         documents,
         {
-          labels: localizedTitles(
-            site.titles,
-            pageLocale,
-            site.editions?.defaultLocale,
-          ),
+          labels: localizedTitles(site.titles, pageLocale, site.editions?.defaultLocale),
           views: site.navigationViews,
           declarations: site.dimensionManifest?.dimensionDeclarations,
           dimensions: site.dimensions,
@@ -313,7 +312,10 @@ function defaultHtmlPage(
           data-docs-language-menu
         >
           {mobile && <p class="docs-mobile-menu-label">{labels.editionLocale}</p>}
-          <details data-docs-header-menu={mobile ? "drawer" : ""} data-docs-reading-choice={localeKey}>
+          <details
+            data-docs-header-menu={mobile ? "drawer" : ""}
+            data-docs-reading-choice={localeKey}
+          >
             <summary class="docs-header-menu-trigger" aria-label={labels.editionLocale}>
               {editionLabels.value("locale", current)}
             </summary>
@@ -709,7 +711,14 @@ function defaultHtmlPage(
   const ArticleHeader = theme.ArticleHeader ?? fallback,
     Pagination = theme.Pagination ?? fallback
   const appearance = assets.theme?.appearance ?? "system"
-  const region = { dimensionControls, document, navigation, siteTitle: site.title, locale: lang, labels }
+  const region = {
+    dimensionControls,
+    document,
+    navigation,
+    siteTitle: site.title,
+    locale: lang,
+    labels,
+  }
   const builtIn = fumadocs || uiSdk
   const sidebarIcon = () => (
     <svg
@@ -1409,7 +1418,8 @@ function defaultHtmlPage(
             const verifications = site.exampleVerifications?.[example.id]
             if (!verifications) return []
             const markup = renderToString(
-              () => theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
+              () =>
+                theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
               { noScripts: true },
             )
             return markup ? [[example.id, markup] as const] : []

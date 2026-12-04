@@ -386,7 +386,8 @@ export async function mountSearch(
     const localeDimension = container.dataset.docsLocaleDimension ?? "locale"
     const pageLocale = context[localeDimension] ?? document.documentElement.lang
     if (pageLocale)
-      context[localeDimension] ??= locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
+      context[localeDimension] ??=
+        locales.length && !locales.includes(pageLocale) ? locales[0]! : pageLocale
     return {
       context,
       localeDimension,

@@ -1256,7 +1256,8 @@ export async function searchFiles(
 ) {
   const { files } = await buildStaticIndex({
     records: records.map((record) => {
-      const segment = (text: string) => segmentSearchText(text, record.context[options.localeDimension ?? "locale"])
+      const segment = (text: string) =>
+        segmentSearchText(text, record.context[options.localeDimension ?? "locale"])
       const labels = [record.title, record.heading].filter(Boolean).join(" ")
       const segmentedLabels = segment(labels)
       return {

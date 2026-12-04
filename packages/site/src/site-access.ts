@@ -344,7 +344,11 @@ export async function openSiteRequestAccess(
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
       const results = term
-        ? createSearch(publication.search).query(term, { context, locale: context[localeKey], limit: 30 }).results
+        ? createSearch(publication.search).query(term, {
+            context,
+            locale: context[localeKey],
+            limit: 30,
+          }).results
         : []
       if (operation === "search")
         return json({
