@@ -19,7 +19,7 @@ async function createStarter(target: string) {
       docs: "bun --silent run build:packages && node packages/cli/dist/cli.js",
       build: "bun --silent run docs build",
       dev: "bun run docs dev",
-      check: "bun --silent run build:packages && tsc --noEmit",
+      check: "bun --silent run build:packages && bun check --no-script -p tsconfig.json",
     },
   }
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", {

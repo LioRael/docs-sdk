@@ -61,7 +61,7 @@ export function SectionSearch(props: SectionSearchProps) {
     get query() {
       return text()
     },
-    onQueryChange: query,
+    onQueryChange: (next) => void query(next),
     get children() {
       const input = createComponent(CommandInput, {
         get id() {

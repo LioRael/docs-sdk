@@ -325,7 +325,7 @@ test("with a pinned producer revision only the changed CMS recording is extracte
       { cache: transaction, hostRevision: "pinned" },
     )
     await session.collect(groups)
-    transaction.commit()
+    await transaction.commit()
   }
   await select()
   await select()

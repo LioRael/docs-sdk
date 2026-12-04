@@ -4,7 +4,7 @@ import { metadataHead, metadataRobots } from "@docs-sdk-dev/web/metadata"
 import { renderMetadataHead } from "@docs-sdk-dev/react/server"
 
 // Next fills absent social fields from OG and the page. Emit the resolved tags directly when a user disabled such a field.
-function useExactSocial(metadata: ResolvedMetadata) {
+function needsExactSocial(metadata: ResolvedMetadata) {
   const { description, openGraph, twitter } = metadata
   return Boolean(
     (openGraph && (!twitter || (!openGraph.description && description))) ||
@@ -16,7 +16,7 @@ function useExactSocial(metadata: ResolvedMetadata) {
 
 export function toNextMetadata(metadata: ResolvedMetadata): Metadata {
   const { title, description, canonical, alternates, openGraph, twitter } = metadata
-  const exactSocial = useExactSocial(metadata)
+  const exactSocial = needsExactSocial(metadata)
   return {
     title: { absolute: title },
     description: description ?? null,
@@ -55,7 +55,7 @@ export function toNextMetadata(metadata: ResolvedMetadata): Metadata {
 /** Render JSON-LD and social fields that require exact output from an App Router page. */
 export function DocsMetadata({ metadata }: { metadata?: ResolvedMetadata }) {
   if (!metadata) return null
-  const exactSocial = useExactSocial(metadata)
+  const exactSocial = needsExactSocial(metadata)
   return renderMetadataHead(
     metadataHead(metadata).filter(
       (entry) =>

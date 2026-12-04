@@ -202,7 +202,7 @@ if (
   process.argv[1] &&
   pathToFileURL(process.argv[1]).href === import.meta.url
 ) {
-  process.once("message", async ({ root, stage, example }: BuildRequest) => {
+  async function reply({ root, stage, example }: BuildRequest) {
     const environment: Record<string, string> = {}
     let outcome: Outcome
     try {
@@ -211,6 +211,12 @@ if (
       outcome = { status: "failed", detail: error instanceof Error ? error.message : String(error) }
     }
     process.send!({ outcome, environment } satisfies BuildReply, () => process.exit(0))
+  }
+  process.once("message", (request: BuildRequest) => {
+    void reply(request).catch((error) => {
+      console.error(error)
+      process.exit(1)
+    })
   })
 }
 

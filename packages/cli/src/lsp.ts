@@ -593,21 +593,19 @@ export function createLanguageServer(options: LanguageServerOptions) {
   function schedule(open: OpenDocument, reason: "open" | "change" | "save") {
     clearTimeout(open.timer)
     const version = open.version
-    open.timer = setTimeout(
-      async () => {
-        try {
-          const diagnostics = await diagnose(open, reason)
-          // A newer edit has its own run; only the result for the text on screen is published.
-          if (documents.get(open.uri) === open && open.version === version)
-            notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
-        } catch (error) {
-          process.stderr.write(
-            `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
-          )
-        }
-      },
-      reason === "change" ? debounce : 0,
-    )
+    async function publish() {
+      try {
+        const diagnostics = await diagnose(open, reason)
+        // A newer edit has its own run; only the result for the text on screen is published.
+        if (documents.get(open.uri) === open && open.version === version)
+          notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
+      } catch (error) {
+        process.stderr.write(
+          `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
+        )
+      }
+    }
+    open.timer = setTimeout(() => void publish(), reason === "change" ? debounce : 0)
   }
 
   /** The page a link names, from the current page, by site route, relative file or a redirect. */

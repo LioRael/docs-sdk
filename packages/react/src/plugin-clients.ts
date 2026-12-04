@@ -13,7 +13,6 @@ function useMount(mount: (signal: AbortSignal) => void, dependencies: readonly u
     const controller = new AbortController()
     mount(controller.signal)
     return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, dependencies)
 }
 

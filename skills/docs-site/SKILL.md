@@ -25,3 +25,5 @@ Check the project's existing configuration and file conventions before adding a 
 ## Verify the result
 
 Use the package's normal scripts or installed `docs check`, `docs dev` and `docs build`. Test the requested route and Markdown for each affected edition. For Node SSR, fetch a real response from `docs start` with the matching build. For protected guides, verify anonymous and authorized requests and check that the public artifact omits protected content. Record the edition, build artifact or route, and checks that actually ran.
+
+When a guide demonstrates running code, use the runnable example as the source of its displayed snippet where the host supports it. Preserve Twoslash caret columns and any specimen whose original source bytes are verified.

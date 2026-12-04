@@ -48,7 +48,7 @@ test("source reuse revalidates observed inputs, scope, permissions, versions and
       { cache: transaction, hostRevision },
     )
     const result = await session.select(group)
-    transaction.commit()
+    await transaction.commit()
     return { result, receipt: session.receipts[0]! }
   }
   const cold = await run()
@@ -113,8 +113,8 @@ test("failed, abandoned and overlapping captures never replace a successful newe
   value = "new"
   const b = stage()
   await b.result
-  b.transaction.commit()
-  a.transaction.commit()
+  await b.transaction.commit()
+  await a.transaction.commit()
   await stage().result
   assert.equal(loads, 2)
   value = "fail"
@@ -124,7 +124,7 @@ test("failed, abandoned and overlapping captures never replace a successful newe
   value = "new"
   const retry = stage()
   await retry.result
-  retry.transaction.commit()
+  await retry.transaction.commit()
   assert.equal(loads, 4)
 })
 
@@ -209,7 +209,7 @@ test("caught missing reads and file inventories invalidate results, and callback
       { cache: transaction, hostRevision: "1" },
     )
     const records = await session.select(group)
-    transaction.commit()
+    await transaction.commit()
     return records
   }
   await run(source({}))
@@ -260,7 +260,7 @@ test("same file bytes under a different Git pin refresh source provenance", asyn
     )
     const [record] = await session.select(group)
     assert.equal(record?.data, commit)
-    transaction.commit()
+    await transaction.commit()
   }
   assert.deepEqual(cache.stats(), { hits: 0, loads: 2 })
 })
@@ -318,7 +318,7 @@ test("a fact Source and two native placements share one capture, provider extrac
     const placement = session.receipts.find(({ adapter }) => adapter === "placement")!
     assert.equal(placement.upstream?.[0]?.source, "upstream")
     assert.deepEqual(placement.consumers, ["one", "two"])
-    transaction.commit()
+    await transaction.commit()
   }
   assert.deepEqual(
     { reads, extractions, projections },
