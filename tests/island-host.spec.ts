@@ -135,7 +135,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
       writeFile(
         resolve(root, "index.html"),
         `<!doctype html><title>Resource scheduling</title>
-        <section id="first" tabindex="0" data-docs-component="Example" data-docs-island data-docs-activation="manual">First fallback</section>
+        <section id="first" tabindex="0" data-docs-example-name="setup-preview" data-docs-component="Example" data-docs-island data-docs-activation="manual">First fallback</section>
         <section id="second" tabindex="0" data-docs-component="Example" data-docs-island data-docs-activation="manual">Second fallback</section>
         <section id="none" tabindex="0" data-docs-component="Disabled" data-docs-island data-docs-preload="none" data-docs-activation="manual">Disabled fallback</section>
         <button id="activate">Activate</button><script type="module" src="/host.js"></script>`,
@@ -144,6 +144,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
         resolve(root, "host.js"),
         `
         import { mountContentIslands } from "@docs-sdk-dev/web/islands"
+        import { createDocumentationEvents } from "@docs-sdk-dev/core/events"
         const resource = (href, kind = "module") => ({ href, kind, bytes: 256 })
         const entry = Object.assign(() => import("/entry.js").then(module => module.mount), {
           resources: { revision: "revision", files: [resource("/dependency.js"), resource("/entry.js"), resource("/example.css", "style")] }
@@ -153,8 +154,12 @@ test("resource-only intent preloads the closure once without evaluation or activ
         })
         const controller = new AbortController()
         window.events = []
+        window.exampleEvents = []
+        const channel = createDocumentationEvents("client")
+        channel.subscribe(event => window.exampleEvents.push([event.name, event.data.example]))
         const controls = mountContentIslands(document, { Example: entry, Disabled: disabled }, {
-          signal: controller.signal, onPreload: event => window.events.push(event)
+          signal: controller.signal, onPreload: event => window.events.push(event),
+          exampleEvents: { channel, visibility: "public" }
         }, () => () => {})
         window.prepareOnly = () => controls.prepare(document.querySelector("#first"))
         document.querySelector("#activate").onclick = () => controls.activate(document.querySelector("#first"))
@@ -202,9 +207,16 @@ test("resource-only intent preloads the closure once without evaluation or activ
     await page.evaluate(() => Reflect.get(window, "prepareOnly")())
     expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
     await expect(page.locator("[data-docs-mounted]")).toHaveCount(0)
+    expect(await page.evaluate(() => Reflect.get(window, "exampleEvents"))).toEqual([])
     await page.locator("#activate").click()
     await expect(page.locator("#first")).toHaveText("Island mounted")
     await expect(page.locator("#second")).toHaveText("Second fallback")
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "exampleEvents")))
+      .toEqual([
+        ["example.activated", "setup-preview"],
+        ["example.run", "setup-preview"],
+      ])
     expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
   } finally {
     await server.close()

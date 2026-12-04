@@ -6,6 +6,8 @@ import { createDocumentationEvents, type DocumentationEvent } from "@docs-sdk-de
 import { createFeedbackBehavior } from "@docs-sdk-dev/web/feedback"
 import { documentationReading } from "@docs-sdk-dev/web/reading"
 import { createSearchStore } from "@docs-sdk-dev/web/search-behavior"
+import { createMcpServer } from "../packages/cli/src/mcp.js"
+import { verifyExamples } from "../packages/cli/src/verify-examples.js"
 import { documentationReview } from "../packages/cli/src/maintenance.js"
 import { buildSnapshot } from "../packages/node/src/build.js"
 import { capture } from "../packages/node/src/project.js"
@@ -194,4 +196,90 @@ test("the pinned review quality gate can block a removed route without publishin
   assert.equal((await documentationReview(root, { ...options, gate: "report" })).status, "pass")
   await assert.rejects(documentationReview(root, { ...options, baselinePin: "0".repeat(64) }))
   assert.equal(await realpath(resolve(root, "dist/site")), directory)
+})
+
+test("MCP sinks see successful reads and retrieval revisions only in public scope", async (t) => {
+  const root = await fixtureRoot(t)
+  await mkdir(resolve(root, "content/guide"), { recursive: true })
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'export default { publication: { targets: ["search"] } }\n',
+  )
+  await writeFile(
+    resolve(root, "content/guide/start.md"),
+    "# Start\n\nInstall the toolkit first.\n",
+  )
+  const build = await buildSnapshot(root, await capture(root))
+  const observed: DocumentationEvent[] = []
+  const channel = createDocumentationEvents("server")
+  channel.subscribe((event) => {
+    observed.push(event)
+  })
+  for (const visibility of ["public", "protected"] as const) {
+    const mcp = createMcpServer({
+      root,
+      advanced: true,
+      allow: ["read"],
+      events: { channel, visibility },
+    })
+    for (const [name, args] of [
+      ["docs_search", { query: "toolkit" }],
+      ["docs_read", { identity: { scope: "guide", id: "start" } }],
+      ["docs_read", { identity: { scope: "guide", id: "unknown" } }],
+    ] as const)
+      await mcp.handle({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      })
+  }
+  assert.deepEqual(
+    observed.map(({ name }) => name),
+    ["agent.retrieved", "agent.read"],
+  )
+  assert.deepEqual(observed[0]?.data, { revision: build.buildRevision })
+  assert.doesNotMatch(JSON.stringify(observed), /toolkit|unknown/)
+})
+
+test("example verification emits only public run and failure receipts", async (t) => {
+  const root = await fixtureRoot(t)
+  await mkdir(resolve(root, "content"))
+  await mkdir(resolve(root, ".docs-sdk"))
+  await writeFile(resolve(root, "package.json"), '{"type":"module"}')
+  const file = resolve(root, "sample.ts")
+  const log = resolve(root, ".docs-sdk/event-log")
+  const config = resolve(root, "docs.config.ts")
+  const configSource = [
+    'import { appendFile } from "node:fs/promises"',
+    'import { defineExample, defineAccess } from "@docs-sdk-dev/core"',
+    "const access = defineAccess({ context: () => false, policies: { reader: (allowed) => allowed } })",
+    "const save = (event) => appendFile(" +
+      JSON.stringify(log) +
+      ', event.name + " " + event.data.example + "\\n")',
+    'const examples = [defineExample({id:"demo", markdown:"Demo", source:"sample.ts", verify:{types:true}})]',
+    'export default { examples, extensions: [{ id: "receipt", version: "1.0.0", events: {"example.run": save, "example.failed": save} }] }',
+  ].join("\n")
+  await writeFile(resolve(root, "content/start.md"), "# Start\n")
+  await writeFile(config, configSource)
+  await writeFile(file, "export default () => 42")
+  assert.equal((await verifyExamples(root, ["--allow-execute"])).status, "pass")
+  await writeFile(file, "export default () => { const value: number = false; return value }")
+  assert.equal((await verifyExamples(root, ["--allow-execute"])).status, "fail")
+  assert.equal(
+    await readFile(log, "utf8"),
+    "example.run demo\nexample.run demo\nexample.failed demo\n",
+  )
+  await writeFile(
+    config,
+    configSource.replace(
+      "export default { examples,",
+      'export default { access, site: { access: access.rule("reader") }, examples,',
+    ),
+  )
+  assert.equal((await verifyExamples(root, ["--allow-execute"])).status, "fail")
+  assert.equal(
+    await readFile(log, "utf8"),
+    "example.run demo\nexample.run demo\nexample.failed demo\n",
+  )
 })

@@ -8,6 +8,7 @@ import {
   type Operation,
   type OperationEffect,
 } from "@docs-sdk-dev/core"
+import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
 import {
   createProtocolServer,
   toolName,
@@ -42,6 +43,7 @@ interface McpOptions {
   root: string
   allow: readonly OperationEffect[]
   allowProjectCode?: boolean
+  events?: DocumentationServerEvents
 }
 
 export function createMcpServer(
@@ -63,6 +65,7 @@ export function createMcpServer(
     {
       enabled,
       reads,
+      events: options.events,
       available: () => available,
       openWorld: (operation) => operation.projectCode !== "none",
       instructions: () =>
@@ -155,6 +158,7 @@ function remoteContext(operation: Operation): Operation {
 export interface RemoteMcpOptions extends Omit<RemoteSiteOptions, "url"> {
   /** The URL the static site is served from, including its mount path. */
   url: string | URL
+  events?: DocumentationServerEvents
 }
 
 /**
@@ -198,6 +202,7 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
     {
       enabled,
       reads: true,
+      events: options.events,
       available,
       openWorld: () => true,
       instructions: (tools) =>
