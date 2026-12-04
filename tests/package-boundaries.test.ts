@@ -57,6 +57,29 @@ test("package dependency edges preserve the standalone and framework boundaries"
   )
 })
 
+test("Node exposes only named workspace host capabilities", async () => {
+  const { exports }: { exports: Record<string, unknown> } = JSON.parse(
+    await readFile("packages/node/package.json", "utf8"),
+  )
+  assert.deepEqual(
+    Object.keys(exports)
+      .filter((key) => key.startsWith("./internal/"))
+      .sort(),
+    [
+      "authoring",
+      "deployment",
+      "mcp",
+      "project",
+      "project-inputs",
+      "publication",
+      "registry",
+      "site-build",
+      "web-build",
+      "web-serving",
+    ].map((name) => "./internal/" + name),
+  )
+})
+
 const sdk = "@docs-sdk-dev/"
 const removedSubpaths = [
   sdk + "web",
@@ -75,6 +98,9 @@ const removedSubpaths = [
   sdk + "cli/git-source",
   sdk + "next/config",
   sdk + "node/internal/source-session",
+  sdk + "node/internal/build",
+  sdk + "node/internal/web-publication",
+  sdk + "node/internal/island-runtime",
   sdk + "framework-solid",
   sdk + "site-solid",
   sdk + "solid/legacy-site",

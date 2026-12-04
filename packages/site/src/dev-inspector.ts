@@ -2,10 +2,7 @@ import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { createComponent } from "solid-js"
 import { renderToString, ssrElement } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
-import type {
-  OgCacheObservation,
-  PublishedMetadata,
-} from "@docs-sdk-dev/node/internal/metadata-publication"
+import type { OgCacheObservation, PublishedMetadata } from "@docs-sdk-dev/node/internal/site-build"
 import {
   documentationDiagnostics,
   projectionDiagnostic,
@@ -26,7 +23,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { createEvidenceReader } from "@docs-sdk-dev/reader/evidence"
 import { digest } from "@docs-sdk-dev/node/internal/project"
-import { publicationRecord } from "@docs-sdk-dev/node/internal/publications"
+import { publicationRecord } from "@docs-sdk-dev/node/internal/publication"
 
 const escape = (value: string) =>
   value

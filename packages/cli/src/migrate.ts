@@ -41,7 +41,7 @@ import {
   type MdxConstruct,
 } from "@docs-sdk-dev/core"
 
-import { ignoredInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 
 export interface MigrationDiagnostic {

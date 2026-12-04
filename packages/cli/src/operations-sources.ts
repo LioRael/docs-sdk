@@ -1,6 +1,6 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation } from "@docs-sdk-dev/core"
-import { updateGitSource } from "@docs-sdk-dev/node/internal/source-operations"
+import { updateGitSource } from "@docs-sdk-dev/node/internal/authoring"
 import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
 import { snapshotPinInput, sha256, text, offset } from "./operations-schemas.js"

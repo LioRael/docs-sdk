@@ -1,5 +1,5 @@
 import type { Document } from "@docs-sdk-dev/core"
-import type { SitePageRenderInput, SiteStyleFeature } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { SitePageRenderInput, SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 import { planIslands } from "./island-plan.ts"
 
 export function planPageResources(

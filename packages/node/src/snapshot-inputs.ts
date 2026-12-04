@@ -1,6 +1,7 @@
 import { lstat, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { DocsError } from "@docs-sdk-dev/core"
+import { record } from "@docs-sdk-dev/reader/content-schema"
 import { derivationLockFile } from "./derivation-lock.js"
 
 export const inputConfig = "docs.inputs.json"
@@ -55,23 +56,24 @@ export async function snapshotSelection(root: string) {
     )
   if (!file.isFile()) throw invalid()
   const bytes = await readFile(path)
-  let value
+  let value: unknown
   try {
     value = JSON.parse(bytes.toString("utf8"))
   } catch {
     throw invalid()
   }
   if (
-    value?.schemaVersion !== 1 ||
+    !record(value) ||
+    value.schemaVersion !== 1 ||
     !Array.isArray(value.include) ||
     Object.keys(value).some((key) => !["schemaVersion", "include", "environment"].includes(key)) ||
-    value.include.some(
-      (item: unknown) =>
-        typeof item !== "string" ||
-        /[\\:*?\[\]\x00-\x1f]/.test(item) ||
+    !value.include.every(
+      (item: unknown): item is string =>
+        typeof item === "string" &&
+        !/[\\:*?\[\]\x00-\x1f]/.test(item) &&
         item
           .split("/")
-          .some((part) => !part || part === "." || part === ".." || ignoredInput(part)),
+          .every((part) => part && part !== "." && part !== ".." && !ignoredInput(part)),
     )
   )
     throw invalid()
@@ -80,18 +82,19 @@ export async function snapshotSelection(root: string) {
     environment !== undefined &&
     (!Array.isArray(environment) ||
       new Set(environment).size !== environment.length ||
-      environment.some(
-        (name) => typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name),
+      !environment.every(
+        (name: unknown): name is string =>
+          typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name),
       ))
   )
     throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected distinct environment variable names.", {
       source: inputConfig,
       field: "environment",
     })
-  const roots = [...standard, ...(value.include as string[])]
+  const roots = [...standard, ...value.include]
   return {
     bytes,
-    environment: environment as string[] | undefined,
+    environment,
     includes(path: string) {
       return (
         webEnvironmentInput(path) ||

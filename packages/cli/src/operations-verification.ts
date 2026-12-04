@@ -4,7 +4,7 @@ import { realpath } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { resolve } from "node:path"
 import { defineOperation } from "@docs-sdk-dev/core"
-import { verifySite } from "@docs-sdk-dev/node/internal/artifacts"
+import { verifySite } from "@docs-sdk-dev/node/internal/publication"
 import { captureExpected, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import { assetFiles, checkSite, siteSettings, validateSemantics } from "./web.js"
 
@@ -200,8 +200,7 @@ export const verificationOperations: readonly HostOperation[] = [
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
       const { index } = validateSemantics(documents, { ...definition, snapshot })
-      const { compileProjectNavigation } =
-        await import("@docs-sdk-dev/node/internal/access-publication")
+      const { compileProjectNavigation } = await import("@docs-sdk-dev/node/internal/publication")
       compileProjectNavigation(definition, documents, index, snapshot)
       return {
         valid: true,

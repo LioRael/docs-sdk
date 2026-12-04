@@ -1,8 +1,8 @@
 import type { HostOperation } from "./operations-contracts.js"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
 import { diffPublicationPage, diffPublications } from "./publication-diff.js"
-import { publicationHistory, rollbackPublication } from "@docs-sdk-dev/node/internal/publications"
-import { verifySite } from "@docs-sdk-dev/node/internal/artifacts"
+import { publicationHistory, rollbackPublication } from "@docs-sdk-dev/node/internal/publication"
+import { verifySite } from "@docs-sdk-dev/node/internal/publication"
 
 import { text, sha256, paths, diffRows, entityChange, offset } from "./operations-schemas.js"
 import { type Host } from "./operations-contracts.js"

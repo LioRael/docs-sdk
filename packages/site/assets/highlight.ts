@@ -8,7 +8,7 @@ import {
   type CodeAnnotations,
   type CodeAnnotator,
 } from "@docs-sdk-dev/web/code-block"
-import type { CodePresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { CodePresentation } from "@docs-sdk-dev/node/internal/site-build"
 import type { SyntaxPalette } from "@docs-sdk-dev/core/theme"
 import ayuLight from "@pierre/highlights/themes/ayu-light"
 import ayuDark from "@pierre/highlights/themes/ayu-dark"

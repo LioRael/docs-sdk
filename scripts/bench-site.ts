@@ -19,7 +19,8 @@ import {
   loadProject,
   project,
 } from "../packages/node/src/project.ts"
-import { publish, siteSettings, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
+import { publish, siteSettings, withWeb } from "../packages/cli/src/web.ts"
+import { writeOutputs } from "../packages/node/src/web.ts"
 
 /**
  * Site build benchmark: copies the sample project, adds N generated Markdown guides, and times each phase of a real

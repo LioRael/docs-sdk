@@ -14,7 +14,7 @@ import {
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { content, projectContent } from "@docs-sdk-dev/core/content"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
-import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
+import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
 import { buildSite } from "../packages/site/src/build.ts"
 import { serveSite } from "../packages/site/src/site-server.ts"
 import { publishDocumentation } from "../packages/cli/src/dependency.ts"

@@ -160,7 +160,6 @@ export function AccordionExample() {
 
 export function FeedbackExample() {
   const [failure, setFailure] = createSignal(false)
-  const [trace, setTrace] = createSignal<string[]>([])
   const behavior = createFeedbackBehavior({
     allowed: (value) => value === "helpful",
     async submit(value) {
@@ -169,7 +168,7 @@ export function FeedbackExample() {
       localStorage.setItem("docs-sdk:framework-demo-feedback", value)
     },
   })
-  setTrace([behavior.status()])
+  const [trace, setTrace] = createSignal([behavior.status()])
   onCleanup(
     behavior.subscribe(() => setTrace((values) => [...values.slice(-5), behavior.status()])),
   )

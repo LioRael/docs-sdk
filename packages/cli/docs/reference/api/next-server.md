@@ -225,7 +225,7 @@ export declare function createDocs(settings: {
                 availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
-                description? /** A runtime over the same filtered Reader and resource indexes as the page. */: string;
+                description?: string;
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
@@ -901,7 +901,7 @@ export declare function createDocs(settings: {
                 availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
-                description? /** A runtime over the same filtered Reader and resource indexes as the page. */: string;
+                description?: string;
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {

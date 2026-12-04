@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js"
+import { For, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -39,12 +39,13 @@ function Secret(props: {
  * browser. Credentials live only in this component's signals; nothing is stored, and leaving the page drops them.
  */
 function Panel(props: { data: PanelProps; signal: AbortSignal }) {
-  const data = props.data
+  // The request state and its credentials live for this island mount.
+  const { data, signal } = untrack(() => props)
   const text = data.text
   const fields = requestPanelFields(data)
   let bodyControl: HTMLTextAreaElement | undefined
   const request = createApiRequestBehavior(data, {
-    signal: props.signal,
+    signal,
     fetch,
     onInvalid: () => bodyControl?.focus(),
   })

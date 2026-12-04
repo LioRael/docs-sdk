@@ -25,15 +25,15 @@ export function SearchTriggerContent(props: {
   preset?: string
   children?: JSX.Element
 }) {
-  const fumadocs = props.preset === "fumadocs"
-  const uiSdk = props.preset === "default"
+  const fumadocs = () => props.preset === "fumadocs"
+  const uiSdk = () => props.preset === "default"
   return (
     <>
-      {(fumadocs || uiSdk) && (
-        <SearchIcon class={fumadocs ? "fumadocs-search-icon" : "search-icon"} />
+      {(fumadocs() || uiSdk()) && (
+        <SearchIcon class={fumadocs() ? "fumadocs-search-icon" : "search-icon"} />
       )}
-      <span class={fumadocs ? "search-trigger-label" : "search-label"}>{props.search}</span>
-      {uiSdk && <span class="search-label-wide">{props.searchDocs}</span>}
+      <span class={fumadocs() ? "search-trigger-label" : "search-label"}>{props.search}</span>
+      {uiSdk() && <span class="search-label-wide">{props.searchDocs}</span>}
       {props.children}
     </>
   )

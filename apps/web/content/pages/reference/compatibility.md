@@ -65,7 +65,7 @@ Build and serve the Site, then open `delivery/webmcp/index.html` under the deplo
 
 ## Internal Node entries [#internal-node-entrypoints]
 
-The source Node package maps `@docs-sdk-dev/node/internal/*` to its compiled Node implementation for packages in this workspace. For example, the Site and CLI share project capture through `internal/project`. A resolvable wildcard entry has no consumer compatibility guarantee. Use public Node configuration, assets or publication entries for host integration, Core for compilation, or Reader for consuming an artifact. The standalone Node package was absent in the recorded public registry release.
+The source Node package exposes named capabilities such as `@docs-sdk-dev/node/internal/project` for packages in this workspace. For example, the Site and CLI share project capture through `internal/project`. These internal entries carry no consumer compatibility guarantee. Use public Node configuration, assets or publication entries for host integration, Core for compilation, or Reader for consuming an artifact. The standalone Node package was absent in the recorded public registry release.
 
 ## Stylesheets and assets
 

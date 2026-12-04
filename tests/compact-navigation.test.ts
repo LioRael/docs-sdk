@@ -288,7 +288,7 @@ test("auto navigation switches at 101 distinct pages and retains reachability", 
 })
 
 test("site.navigation is checked: sidebar accepts all, section, window and auto", async () => {
-  const { siteSidebar } = await import("../packages/cli/src/web.ts")
+  const { siteSidebar } = await import("../packages/node/src/web.ts")
   assert.deepEqual(
     [
       siteSidebar(undefined),
@@ -306,7 +306,7 @@ test("site.navigation is checked: sidebar accepts all, section, window and auto"
 })
 
 test("site.navigation.titles names scopes in the navigation and llms.txt", async () => {
-  const { siteNavigationTitles } = await import("../packages/cli/src/web.ts")
+  const { siteNavigationTitles } = await import("../packages/node/src/web.ts")
   assert.equal(siteNavigationTitles({}), undefined)
   assert.deepEqual(siteNavigationTitles({ navigation: { titles: { reference: " API " } } }), {
     reference: "API",

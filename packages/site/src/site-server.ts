@@ -7,9 +7,9 @@ import {
   sharedPageContext,
   type Manifest,
 } from "@docs-sdk-dev/reader"
-import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
+import { inventoryPath } from "@docs-sdk-dev/node/internal/publication"
 import { prefersMarkdown, publishedTypes, sendAsset, sendHtml } from "./published-file.js"
-import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
+import { mountHtml } from "@docs-sdk-dev/node/internal/web-serving"
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
 export async function openSiteRequestHandler(root: string, directory: string) {
@@ -32,7 +32,7 @@ export async function openSiteRequestHandler(root: string, directory: string) {
   )
   const og =
     render.og &&
-    (await import("@docs-sdk-dev/node/internal/og-resource")).createOgResourceHandler(
+    (await import("@docs-sdk-dev/node/internal/web-serving")).createOgResourceHandler(
       render.og,
       root,
     )

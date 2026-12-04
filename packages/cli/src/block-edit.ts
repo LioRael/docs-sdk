@@ -14,7 +14,7 @@ import {
   type PositionalContentJsonEdit,
 } from "@docs-sdk-dev/core/content-json"
 import { capture, digest, projectPath, snapshotFiles } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 
 export type BlockEdit = { file: string } & (
   | (ContentJsonEdit & { expectedSourceRevision?: string })

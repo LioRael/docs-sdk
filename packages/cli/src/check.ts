@@ -14,9 +14,9 @@ import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
-import { derivationLockFile } from "@docs-sdk-dev/node/internal/derivation-lock"
-import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/access-publication"
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
+import { derivationLockFile } from "@docs-sdk-dev/node/internal/authoring"
+import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/publication"
 
 export interface CheckOptions {
   base?: string

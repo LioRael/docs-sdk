@@ -16,17 +16,17 @@ import {
   type DocumentModule,
   type ModuleImport,
 } from "@docs-sdk-dev/reader/node"
-import { writeDocumentMarkdown } from "@docs-sdk-dev/node/internal/section-markdown"
-import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/artifacts"
-import { publishDimensions } from "@docs-sdk-dev/node/internal/published-dimensions"
+import { writeDocumentMarkdown } from "@docs-sdk-dev/node/internal/authoring"
+import { sealArtifacts, verifyArtifacts } from "@docs-sdk-dev/node/internal/publication"
+import { publishDimensions } from "@docs-sdk-dev/node/internal/publication"
 import { validateSemantics } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {
   compileProjectNavigation,
   planPublicationAccess,
   publicPublicationAccess,
-} from "@docs-sdk-dev/node/internal/access-publication"
-import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication"
+} from "@docs-sdk-dev/node/internal/publication"
+import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
 
 /** Produce a pure-data, immutable release for an installed software package, without invoking a Web adapter. */
 export async function publishDocumentation(options: {

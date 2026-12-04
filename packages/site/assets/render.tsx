@@ -1,112 +1,57 @@
+import { createNavigationRenderer } from "./render-navigation.tsx"
+import { resolvePageState } from "./render-page-state.ts"
+import { createArtifactRenderer } from "./render-artifacts.tsx"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
-import { defaultExamplePreview } from "./example-preview.tsx"
-import { availableForContext, localeDimension, resolveContext } from "@docs-sdk-dev/reader"
+import { availableForContext } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
-import {
-  escapeAttribute,
-  insertExampleStatus,
-  nativeHeadAdditions,
-  prepareExampleFrames,
-  scrollableTables,
-} from "./render-html.ts"
+import { escapeAttribute, nativeHeadAdditions } from "./render-html.ts"
 
 export { scrollableTables } from "./render-html.ts"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
-import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { planIslands } from "./island-plan.ts"
 import { planPageResources } from "./page-resources.ts"
-import { ExampleResetIcon } from "./example-reset-icon.tsx"
 import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
 import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
-import { webExampleVariants } from "@docs-sdk-dev/core"
 import {
   documentRendererProfile,
   nativeViewAnchorContractAttribute,
 } from "@docs-sdk-dev/web/renderers"
-import {
-  checkRenderedContent,
-  checkRenderedDocumentAnchors,
-} from "@docs-sdk-dev/web/content-anchors"
+import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
-import { DocumentSectionFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
+import { DocumentSectionFrame } from "@docs-sdk-dev/solid/render"
 import { Document as DocumentParts } from "@docs-sdk-dev/solid/document"
-import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import {
   Breadcrumb,
-  Pagination as PageNavigation,
   NavigationTree,
+  Pagination as PageNavigation,
   createNavigationBehavior,
-  navigationWindow,
 } from "@docs-sdk-dev/solid/navigation"
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
 import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
-import {
-  DocsError,
-  exampleModuleKey,
-  type Artifact,
-  type ContentScope,
-  type Document,
-  type ExampleVariant,
-  type ExampleModule,
-  type Section,
-} from "@docs-sdk-dev/core"
-import {
-  createEditions,
-  editionParts,
-  editSource,
-  scopeBreadcrumbs,
-  type Editions,
-} from "@docs-sdk-dev/core"
-import { localizedTitles, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/reader"
+import { DocsError, type Document } from "@docs-sdk-dev/core"
+import { editionParts, editSource, scopeBreadcrumbs } from "@docs-sdk-dev/core"
+import { type NavigationItem } from "@docs-sdk-dev/reader"
 import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
-import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
-import renderMath from "virtual:docs-math"
-import { frameCodeHtml, highlightHtml } from "./highlight.ts"
-import {
-  clientLabelKeys,
-  editionTextFor as editionText,
-  fill,
-  createThemeLabelReader,
-} from "@docs-sdk-dev/web/labels"
-import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
+import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
+import { editionTextFor as editionText, fill } from "@docs-sdk-dev/web/labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
-import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
+import { type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 export const nativeThemeTokens = theme.tokens
 export const nativeThemeAnnotator = theme.annotateCode
 
-const builtInThemeLabels = createThemeLabelReader()
-const siteThemeLabels = new WeakMap<
-  ThemeLabelOverrides,
-  ReturnType<typeof createThemeLabelReader>
->()
-function readThemeLabels(locale: string, labels?: ThemeLabelOverrides) {
-  if (!labels) return builtInThemeLabels(locale)
-  let read = siteThemeLabels.get(labels)
-  if (!read) siteThemeLabels.set(labels, (read = createThemeLabelReader(labels)))
-  return read(locale)
-}
-
-// One grouping per document list, reused for every page of the build.
-// One navigation per page locale, since section titles may differ by language.
-const navigations = new WeakMap<
-  readonly Document[],
-  Map<string, ReturnType<typeof createDocumentPresenter>>
->()
-
 const homePages = new WeakMap<readonly Document[], Document | null>()
-const editionModels = new WeakMap<readonly Document[], Editions<Document>>()
 
 /**
  * Render one page under the site's title. With `site.root` (the validated site URL without a trailing slash), the head
@@ -127,7 +72,7 @@ export function htmlPage(...args: Parameters<typeof defaultHtmlPage>): string {
 }
 
 function defaultHtmlPage(
-  document: Document,
+  inputDocument: Document,
   documents: Document[],
   revision: string,
   assets: SitePageRenderInput["assets"],
@@ -135,85 +80,24 @@ function defaultHtmlPage(
   snapshot?: ContextSnapshot,
 ) {
   const auth = site.auth
-  const canonicalDocument = document
-  // Edition switching is Core's Editions primitive; this adapter only renders its parts.
-  let editionModel = editionModels.get(documents)
-  if (!editionModel) {
-    editionModel = createEditions(documents, {
-      dimensions: site.dimensions,
-      declarations: site.dimensionManifest?.dimensionDeclarations,
-      editions: site.editions,
-    })
-    editionModels.set(documents, editionModel)
-  }
-  const reading = {
-    ...Object.fromEntries(
-      Object.entries({
-        ...site.editions?.axes,
-      }).flatMap(([name, preference]) =>
-        preference.default === undefined ? [] : [[name, preference.default]],
-      ),
-    ),
-    ...Object.fromEntries(
-      editionModel.runtime.registry.definitions(document.identity).flatMap((axis) => {
-        const fallback = axis.default ?? axis.values[0]
-        return axis.kind === "preference" && fallback !== undefined ? [[axis.name, fallback]] : []
-      }),
-    ),
-    ...Object.fromEntries(
-      Object.entries(snapshot?.values ?? {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    ),
-    ...site.renderContext,
-    ...document.identity.dimensions,
-  }
-  const selected = document.contextVariants?.find(({ context }) =>
-    availableForContext(context, reading),
-  )
-  if (selected) document = selected.document
-  const applicable = availableForContext(canonicalDocument.availability, reading)
-  const contextPage =
-    site.contextPage ??
-    site.contextPages?.find(({ context }) => availableForContext(context, reading))?.file
+  const {
+    canonicalDocument,
+    document,
+    editionModel,
+    reading,
+    applicable,
+    contextPage,
+    localeKey,
+    pageLocale,
+    lang,
+    direction,
+    labels,
+    clientLabels,
+    navigation,
+    outline,
+  } = resolvePageState(inputDocument, documents, site, snapshot)
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
-  const localeKey = localeDimension(site.editions)
-  const pageLocale = document.identity.dimensions[localeKey]
-  const lang = pageLocale ?? site.editions?.defaultLocale ?? "en"
-  // An explicit script subtag takes precedence for languages written in several scripts.
-  let direction: "ltr" | "rtl" = "ltr"
-  try {
-    const script = new Intl.Locale(lang).maximize().script
-    if (script && /^(?:Adlm|Arab|Hebr|Mand|Nkoo|Rohg|Samr|Syrc|Thaa)$/.test(script))
-      direction = "rtl"
-  } catch {
-    // Sites can use a custom locale identifier outside BCP 47.
-  }
-  const labels = readThemeLabels(lang, site.labels)
-  const clientLabels = JSON.stringify(
-    Object.fromEntries(clientLabelKeys.map((key) => [key, labels[key]])),
-  )
-  let byLocale = navigations.get(documents)
-  if (!byLocale) navigations.set(documents, (byLocale = new Map()))
-  const locale = pageLocale ?? ""
-  let navigator = byLocale.get(locale)
-  if (!navigator)
-    byLocale.set(
-      locale,
-      (navigator = createDocumentPresenter(
-        documents,
-        {
-          labels: localizedTitles(site.titles, pageLocale, site.editions?.defaultLocale),
-          views: site.navigationViews,
-          declarations: site.dimensionManifest?.dimensionDeclarations,
-          dimensions: site.dimensions,
-          editions: site.editions,
-        },
-        site.outlineView,
-      )),
-    )
-  const { navigation, outline } = navigator(document, reading)
   const viewState = (name: string) => {
     const model = navigation.views?.[name]
     return model && createNavigationBehavior(model, document.key)
@@ -414,42 +298,6 @@ function defaultHtmlPage(
     site.githubUrl ?? site.editUrl?.match(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/edit\//)?.[1]
   // The navigation label of the page's scope; pages outside the navigation, such as the 404 page, show none.
   const scope = navigation.groups.find((group) => group.scope === document.identity.scope)?.label
-  const link = (item: NavigationItem) => (
-    <a aria-current={item.current ? "page" : undefined} href={item.route}>
-      {item.title}
-    </a>
-  )
-  function siblings<T>(
-    items: readonly T[],
-    active: (item: T) => boolean,
-    render: (item: T) => JSX.Element,
-    gap = () => <span aria-hidden="true">…</span>,
-  ) {
-    return navigationWindow(items, active, windowed ? 20 : items.length).map((item) =>
-      item === null ? gap() : render(item),
-    )
-  }
-  const links = (items: readonly NavigationItem[], desktop = false) =>
-    siblings(
-      items,
-      (item) => !!item.current,
-      (item) => (
-        <>
-          {link(item)}
-          {uiSdk && desktop && !home && item.current && sectionOutline.length > 1 && (
-            <ul class="sidebar-contents" data-docs-toc>
-              {sectionOutline.map((heading) => (
-                <li>
-                  <a href={anchorHref(heading.anchor)}>{heading.text}</a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      ),
-    )
-  const sectionOutline = outline.filter((item) => item.level === 1)
-  const activeNode = (node: NavigationNode) => node.active
   const fumadocs = assets.theme?.preset === "fumadocs"
   const pageResources = planPageResources(document, assets, {
     native: native?.view,
@@ -472,80 +320,6 @@ function defaultHtmlPage(
   })
   const resourcePlan = pageResources.islands
   const uiSdk = assets.theme?.preset === "default"
-  const indexPage = (node: NavigationNode) =>
-    node.items.find((item) => item.entity === `document:${node.scope}/index`)
-  const groupLabel = (node: NavigationNode, index: NavigationItem | undefined) => (
-    <p>
-      {index ? (
-        <a
-          data-docs-group-link
-          href={index.route}
-          aria-current={index.current ? "page" : undefined}
-        >
-          {node.label}
-        </a>
-      ) : (
-        node.label
-      )}
-    </p>
-  )
-  const folder = (node: NavigationNode, desktop: boolean): JSX.Element => {
-    const index = uiSdk ? indexPage(node) : undefined
-    if (index && (!compact || node.active))
-      return (
-        <div class="nav-group nav-index-group" data-docs-nav-key={node.scope}>
-          {groupLabel(node, index)}
-          {links(
-            node.items.filter((item) => item !== index),
-            desktop,
-          )}
-          {siblings(node.children, activeNode, (child) => folder(child, desktop))}
-        </div>
-      )
-    if (compact && !node.active)
-      return (
-        <div class="nav-folder" data-docs-nav-key={node.scope} data-collapsed>
-          <a data-docs-group-link={index ? "" : undefined} href={index?.route ?? firstRoute(node)}>
-            {node.label}
-          </a>
-        </div>
-      )
-    return (
-      <details
-        class="nav-folder"
-        data-docs-nav-key={node.scope}
-        data-docs-nav-active={node.active ? "" : undefined}
-        open={node.active || undefined}
-      >
-        <summary>{node.label}</summary>
-        {links(node.items, desktop)}
-        {siblings(node.children, activeNode, (child) => folder(child, desktop))}
-      </details>
-    )
-  }
-  const activeSection = navigation.sections.find(activeNode)
-  const scopedRail = fumadocs && site.sidebar !== "all" && navigation.sections.length > 1
-  const railSections = scopedRail && activeSection ? [activeSection] : navigation.sections
-  const scopedUiSidebar = uiSdk && site.sidebar === undefined
-  const sidebarSections = scopedUiSidebar && activeSection ? [activeSection] : railSections
-  const productSections = (mobile: boolean) =>
-    products && (
-      <nav
-        aria-label={labels.documentationSections}
-        class={mobile ? "docs-mobile-sections" : "docs-product-sections"}
-        {...(mobile ? {} : docsChrome.primaryNavigation)}
-      >
-        {mobile && <p class="docs-mobile-menu-label">{labels.menu}</p>}
-        {products.sections.map((section) => (
-          <a
-            href={section.route}
-            aria-current={section.id === products.section?.id ? "true" : undefined}
-          >
-            {section.title}
-          </a>
-        ))}
-      </nav>
-    )
   const mobileSwitchers = () =>
     uiSdk && (
       <div class="docs-mobile-switchers">
@@ -554,140 +328,30 @@ function defaultHtmlPage(
         {dimensionControls("header", true)}
       </div>
     )
-  const groups = (desktop: boolean) =>
-    products ? (
-      <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-        {!desktop && mobileSwitchers()}
-        {!desktop && productSections(true)}
-        {products.state.nodes.map((node) => (
-          <div class="nav-group" data-docs-nav-key={node.id}>
-            {node.children && <p>{node.title}</p>}
-            <NavigationTree
-              state={{ ...products.state, nodes: node.children ?? [node] }}
-              windowSize={windowed ? 20 : undefined}
-            />
-          </div>
-        ))}
-      </div>
-    ) : sidebarView ? (
-      <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-        {!desktop && mobileSwitchers()}
-        <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
-      </div>
-    ) : (
-      <div class="nav-groups" data-docs-nav={desktop ? "sidebar" : "mobile-sidebar"}>
-        {!desktop && mobileSwitchers()}
-        {scopedUiSidebar && !desktop && navigation.sections.length > 1 && (
-          <div class="nav-group">
-            <p>{labels.primaryNavigation}</p>
-            {navigation.sections.map((section) => (
-              <a href={firstRoute(section)} aria-current={section.active ? "true" : undefined}>
-                {section.label}
-              </a>
-            ))}
-          </div>
-        )}
-        {siblings(sidebarSections, activeNode, (section) => {
-          const index = uiSdk ? indexPage(section) : undefined
-          if (compact && !section.active)
-            return (
-              <div class="nav-group" data-docs-nav-key={section.scope} data-collapsed>
-                <p>
-                  <a
-                    data-docs-group-link={index ? "" : undefined}
-                    href={index?.route ?? firstRoute(section)}
-                  >
-                    {section.label}
-                  </a>
-                </p>
-              </div>
-            )
-          return (
-            <div class="nav-group" data-docs-nav-key={section.scope}>
-              {!(scopedRail && activeSection) && groupLabel(section, index)}
-              {links(
-                index ? section.items.filter((item) => item !== index) : section.items,
-                desktop,
-              )}
-              {siblings(section.children, activeNode, (child) => folder(child, desktop))}
-            </div>
-          )
-        })}
-      </div>
-    )
-  const railGap = () => <li aria-hidden="true">…</li>
-  function railItems(node: NavigationNode, depth: number): JSX.Element[] {
-    const indent = { "--sidebar-item-indent": `${8 + 12 * depth}px` }
-    return [
-      ...siblings(
-        node.items,
-        (item) => !!item.current,
-        (item) => (
-          <li data-docs-nav-key={item.route} style={indent}>
-            {link(item)}
-          </li>
-        ),
-        railGap,
-      ),
-      ...siblings(
-        node.children,
-        activeNode,
-        (child) => (
-          <li data-docs-nav-key={child.scope} style={indent}>
-            {compact && !child.active ? (
-              <a href={firstRoute(child)}>{child.label}</a>
-            ) : (
-              <details
-                class="sidebar-folder"
-                data-docs-nav-active={child.active ? "" : undefined}
-                open={child.active || undefined}
-              >
-                <summary>{child.label}</summary>
-                <ul>{railItems(child, depth + 1)}</ul>
-              </details>
-            )}
-          </li>
-        ),
-        railGap,
-      ),
-    ]
-  }
-  const navigationTree = (scoped: boolean) =>
-    sidebarView ? (
-      <NavigationTree state={sidebarView} windowSize={windowed ? 20 : undefined} />
-    ) : (
-      <ul>
-        {scoped && activeSection
-          ? railItems(activeSection, 0)
-          : siblings(
-              navigation.sections,
-              activeNode,
-              (section) => (
-                <li data-docs-nav-key={section.scope}>
-                  {compact && !section.active ? (
-                    <a href={firstRoute(section)}>{section.label}</a>
-                  ) : (
-                    <>
-                      <span class="sidebar-group">{section.label}</span>
-                      <ul>{railItems(section, 1)}</ul>
-                    </>
-                  )}
-                </li>
-              ),
-              railGap,
-            )}
-      </ul>
-    )
-  const railNavigation = (className?: string) => (
-    <nav
-      class={className}
-      data-docs-nav={className ? "sidebar" : "mobile-sidebar"}
-      aria-label={labels.documentationNavigation}
-    >
-      {navigationTree(scopedRail)}
-    </nav>
-  )
-  const fallback = (props: ThemeRegionProps) => props.children
+  const {
+    groups,
+    railNavigation,
+    navigationTree,
+    productSections,
+    scopedRail,
+    siblings,
+    activeNode,
+    activeSection,
+  } = createNavigationRenderer({
+    navigation,
+    outline,
+    labels,
+    sidebar: site.sidebar,
+    sidebarView,
+    products,
+    compact,
+    windowed,
+    fumadocs,
+    uiSdk,
+    home,
+    mobileSwitchers,
+  })
+  const fallback = (props: ThemeRegionProps) => <>{props.children}</>
   const Header = theme.Header ?? fallback,
     Sidebar = theme.Sidebar ?? fallback
   const Outline = theme.Outline ?? fallback,
@@ -1173,7 +837,7 @@ function defaultHtmlPage(
         {editionNavigation()}
       </header>
     ) : (
-      props.children
+      <>{props.children}</>
     )
   const navigationRegion = () =>
     fumadocs ? (
@@ -1359,232 +1023,20 @@ function defaultHtmlPage(
       {dimensionControls("document-header")}
     </>
   )
-  const islandPreviews = assets.script && !auth?.dynamic ? theme.islandPreviews : undefined
-  const stableExampleFrames = !!assets.script && useBuiltInStyles
-  const exampleStyles = new Set<string>()
-  function selectExample(
-    example: ExampleModule,
-    variants: readonly ExampleVariant[] | undefined,
-    context: Record<string, string>,
-  ) {
-    if (!variants)
-      return !example.context ||
-        resolveContext([{ context: example.context }], context).status === "exact"
-        ? example
-        : undefined
-    const selected = resolveContext(variants, context)
-    return selected.status === "exact" ? selected.value : undefined
-  }
-  function renderInitialExample(
-    example: ExampleModule,
-    context: Record<string, string>,
-    placement?: ContentScope,
-  ) {
-    const contract = site.context
-    const grant =
-      contract && Object.hasOwn(contract.grants, example.id) && contract.grants[example.id]
-    if (!contract || !grant) return defaultExamplePreview(example)
-    const lifetime = new AbortController()
-    try {
-      const { bridge } = createContextBridge(
-        { ...contract, grants: { [example.id]: { ...grant, write: [] } } },
-        { signal: lifetime.signal, values: snapshot?.values, requested: context },
-      )
-      return defaultExamplePreview(example, bridge(example.id, placement, lifetime.signal))
-    } catch {
-      return undefined
-    } finally {
-      lifetime.abort()
-    }
-  }
-  function renderExamplePreview(
-    id: string,
-    example: ExampleModule,
-    context: Record<string, string>,
-    hasCode: boolean,
-    placement?: ContentScope,
-  ) {
-    if (auth?.dynamic) return
-    const definition = islandPreviews?.["example:" + id]
-    const snapshot = definition && renderIslandPreview(definition, JSON.stringify(context))
-    const html = definition
-      ? snapshot && "html" in snapshot
-        ? snapshot.html
-        : undefined
-      : renderInitialExample(example, context, placement)
-    if (!html) return
-
-    const resources = assets.islandResources
-    const file = example.controls?.source ?? example.source
-    const resource = example.framework
-      ? resources?.components[exampleModuleKey(example)]
-      : resources?.examples[file]
-    for (const asset of resource?.files ?? [])
-      if (asset.kind === "style") exampleStyles.add("/" + asset.href)
-    const controls = !!example.controls?.props.length
-    return (
-      <div data-docs-example-prerender="" inert aria-hidden="true">
-        {(hasCode || controls) && (
-          <div class="playground-toolbar">
-            {hasCode && (
-              <div class="playground-views">
-                <span class="playground-tool" data-selected="">
-                  {labels.examplePreview}
-                </span>
-                <span class="playground-tool">{labels.exampleCode}</span>
-              </div>
-            )}
-            {controls && (
-              <>
-                <span class="playground-tool">{labels.props}</span>
-                <span class="playground-tool playground-reset">
-                  <ExampleResetIcon />
-                </span>
-              </>
-            )}
-          </div>
-        )}
-        <div class="example-body" innerHTML={html}></div>
-      </div>
-    )
-  }
-  function renderEmbeddedExamplePreview(attributes: Record<string, string>) {
-    const id = attributes["data-docs-example-name"]
-    const source = attributes["data-docs-example"]
-    if (!id || !source) return ""
-    const declared = JSON.parse(attributes["data-docs-example-context"] ?? "{}")
-    const variants: ExampleVariant[] | undefined = attributes["data-docs-example-variants"]
-      ? JSON.parse(attributes["data-docs-example-variants"])
-      : undefined
-    const context = variants ? { ...reading, ...declared } : reading
-    const framework = attributes["data-docs-example-framework"] as ExampleModule["framework"]
-    const example = selectExample(
-      {
-        id,
-        source,
-        framework,
-        export: attributes["data-docs-example-export"],
-        serverPreview: attributes["data-docs-example-server-preview"] === "off" ? false : undefined,
-        context: variants ? undefined : declared,
-        controls: JSON.parse(attributes["data-docs-controls"] ?? "null") ?? undefined,
-        files: JSON.parse(attributes["data-docs-example-files"] ?? "null") ?? undefined,
-        setup: JSON.parse(attributes["data-docs-example-setup"] ?? "null") ?? undefined,
-      },
-      variants,
-      context,
-    )
-    if (!example) return ""
-    return renderToString(
-      () =>
-        renderExamplePreview(
-          id,
-          example,
-          context,
-          !!(variants || example.files?.length || example.setup),
-          JSON.parse(attributes["data-docs-example-scope"] ?? "null") ?? undefined,
-        ),
-      {
-        noScripts: true,
-      },
-    )
-  }
-  const formatArtifact = (
-    artifact: Artifact,
-    section: Pick<Section, "id" | "title">,
-    index: number,
-  ) => {
-    const body =
-      renderers || islandPreviews
-        ? renderArtifact(
-            artifact,
-            {
-              document,
-              section,
-              source: artifact.provenance[0],
-              locale: lang,
-              labels,
-              surface: "page",
-              profile,
-            },
-            renderers,
-            islandPreviews,
-          )
-        : artifact.html
-    if (body !== artifact.html) checkRenderedContent(artifact, body)
-    const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
-      annotator: assets.compileCode === false ? undefined : theme.annotateCode,
-      annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
-      source: artifact.provenance[0]?.source,
-    }).replace(
-      /<details name="user-content-docs-disclosure-(\d+)"/g,
-      (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
-    )
-    const statuses = new Map(
-      theme.ExampleStatus
-        ? (artifact.embeddedExamples ?? []).flatMap((example) => {
-            const verifications = site.exampleVerifications?.[example.id]
-            if (!verifications) return []
-            const markup = renderToString(
-              () =>
-                theme.ExampleStatus!({ example: example.id, verifications, locale: lang, labels }),
-              { noScripts: true },
-            )
-            return markup ? [[example.id, markup] as const] : []
-          })
-        : [],
-    )
-    const examples = stableExampleFrames
-      ? prepareExampleFrames(html, labels.exampleLoading, renderEmbeddedExamplePreview)
-      : html
-    const placed = statuses.size ? insertExampleStatus(examples, statuses) : examples
-    return scrollableTables(uiSdk ? frameCodeHtml(placed) : placed, labels.table, uiSdk)
-  }
-  const renderExample = (example: NonNullable<Artifact["example"]>) => {
-    const frame = {
-      class: fumadocs ? "doc-preview-surface" : "example",
-      "data-docs-example-frame": "",
-      "data-slot": fumadocs ? "docs-preview-surface" : undefined,
-    }
-    const host = {
-      "data-docs-example-island": example.framework && exampleModuleKey(example),
-      "data-docs-example-group-fallback": example.groupFallbackHtml,
-      "data-docs-example-scope": example.contextScope && JSON.stringify(example.contextScope),
-      "data-docs-example-variants":
-        example.variants && JSON.stringify(webExampleVariants(example.variants)),
-      "data-docs-example-context": JSON.stringify(example.projectionContext ?? example.context),
-      "data-docs-preload": example.preload,
-      "data-docs-example": example.source,
-      "data-docs-example-name": example.id,
-      "data-docs-example-export": example.export,
-      "data-docs-example-setup": example.setup && JSON.stringify(example.setup),
-      "data-docs-example-files":
-        !example.variants && example.files ? JSON.stringify(example.files) : undefined,
-      "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
-    }
-    const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
-    const context = { ...reading, ...example.projectionContext, ...example.contextScope?.values }
-    const selected = selectExample(example, example.variants, context)
-    return stableExampleFrames ? (
-      <div {...frame} data-docs-stable-example="" tabindex="0">
-        <p data-docs-example-loading="" role="status">
-          {labels.exampleLoading}
-        </p>
-        {selected &&
-          renderExamplePreview(
-            example.id,
-            selected,
-            context,
-            !!(example.variants || selected.files?.length || selected.setup),
-            example.contextScope,
-          )}
-        <div {...host}>{fallback()}</div>
-      </div>
-    ) : (
-      <div {...frame} {...host}>
-        {fallback()}
-      </div>
-    )
-  }
+  const { formatArtifact, renderExample, exampleStyles } = createArtifactRenderer({
+    document,
+    assets,
+    site,
+    snapshot,
+    reading,
+    labels,
+    lang,
+    profile,
+    renderers,
+    useBuiltInStyles,
+    fumadocs,
+    uiSdk,
+  })
   const semanticBody = () => (
     <>
       {document.sections.map((section) => (

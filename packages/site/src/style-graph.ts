@@ -1,5 +1,5 @@
 import { browserslistToTargets, transform, type Visitor } from "lightningcss"
-import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/site-build"
 import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
 // Match Vite's default browser baseline for SDK-generated CSS.

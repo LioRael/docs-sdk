@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js"
 import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { staticRegion } from "@docs-sdk-dev/web/theme"
 import { bannerHideScript } from "@docs-sdk-dev/web/banner"
@@ -39,14 +40,14 @@ export function bannerTheme(options: BannerOptions): SolidDocsTheme {
   const dismissible = options.dismissible !== false
   return {
     Header: staticRegion((props) => {
-      const labels = labelsFor(props.locale, options.labels, props.labels)
+      const labels = createMemo(() => labelsFor(props.locale, options.labels, props.labels))
       const link = options.link
       return (
         <>
           <div
             class="docs-banner"
             role="region"
-            aria-label={labels.announcement}
+            aria-label={labels().announcement}
             data-docs-banner={options.id}
             data-tone={options.tone ?? "info"}
           >
@@ -64,7 +65,7 @@ export function bannerTheme(options: BannerOptions): SolidDocsTheme {
                 type="button"
                 class="docs-banner-dismiss"
                 data-docs-banner-dismiss=""
-                aria-label={labels.dismissBanner}
+                aria-label={labels().dismissBanner}
                 hidden
               >
                 ×

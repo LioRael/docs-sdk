@@ -52,7 +52,8 @@ export function contextualMarkdown(
     const cases = node.children.map((item) => {
       if (item.type !== "mdxJsxFlowElement" || item.name !== "When")
         invalid("Only When branches may appear directly inside ContextContent.", item)
-      const selector: Record<string, string[]> = Object.create(null)
+      const selector: Record<string, string[]> = {}
+      Object.setPrototypeOf(selector, null)
       for (const attribute of item.attributes) {
         if (attribute.type !== "mdxJsxAttribute")
           invalid("When needs declared Dimension values.", item)

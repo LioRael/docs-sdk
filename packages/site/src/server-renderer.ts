@@ -20,8 +20,8 @@ type Site = SitePageRenderInput["site"]
 type Assets = SitePageRenderInput["assets"]
 type RequestPreferences = { url: URL; cookie?: string; account?: string; signal?: AbortSignal }
 type RequestRender = { html: string; personalized: boolean }
-export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
-import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/web-adapter"
+export type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
+import type { SiteSsrInput } from "@docs-sdk-dev/node/internal/site-build"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
 
 interface StoredPage {

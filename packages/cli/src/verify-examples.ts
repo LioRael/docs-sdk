@@ -3,7 +3,7 @@ import { readlink } from "node:fs/promises"
 import { resolve } from "node:path"
 import { canonicalJson, DocsError, type ExampleAsset, type ExampleModule } from "@docs-sdk-dev/core"
 import { createDocumentationEvents } from "@docs-sdk-dev/core/events"
-import { planPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
+import { planPublicationAccess } from "@docs-sdk-dev/node/internal/publication"
 import { resolveContext } from "@docs-sdk-dev/reader"
 import {
   capture,
@@ -12,7 +12,7 @@ import {
   project,
   snapshotSourceMap,
 } from "@docs-sdk-dev/node/internal/project"
-import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publications"
+import { publicationRecord, verifyLocalPublication } from "@docs-sdk-dev/node/internal/publication"
 import { verifyExample } from "./verify-example.js"
 
 const validator = {

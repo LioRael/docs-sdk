@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js"
 import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { pageActions, type PageActionTarget } from "@docs-sdk-dev/web/page-actions"
 import type { SolidDocsTheme, ThemeRegionProps } from "./theme.js"
@@ -45,43 +46,46 @@ export function pageActionsTheme(options: PageActionsOptions = {}): SolidDocsThe
   const region = inOutline ? "OutlineActions" : "ArticleHeader"
   return {
     [region]: (props: ThemeRegionProps) => {
-      const { document } = props
-      if (document.access || document.key === "404") return props.children
-      const markdown = `/content${document.route}index.md`
-      const actions = pageActions({
-        markdown,
-        absoluteMarkdown: root ? root + markdown : undefined,
-        targets: options.targets,
-        prompt: options.prompt,
-      })
-      if (!actions.length) return props.children
-      const labels = labelsFor(props.locale, options.labels, props.labels)
+      const markdown = () => `/content${props.document.route}index.md`
+      const actions = createMemo(() =>
+        props.document.access || props.document.key === "404"
+          ? []
+          : pageActions({
+              markdown: markdown(),
+              absoluteMarkdown: root ? root + markdown() : undefined,
+              targets: options.targets,
+              prompt: options.prompt,
+            }),
+      )
+      const labels = createMemo(() => labelsFor(props.locale, options.labels, props.labels))
       const actionClass = inOutline ? "outline-action" : "page-action"
       // Copy needs a script, so its button stays hidden until the Site client enhances it; links work without one.
       return (
         <>
           {props.children}
-          <div
-            class={inOutline ? "outline-page-actions" : "page-actions"}
-            data-docs-page-actions=""
-            data-docs-markdown={markdown}
-          >
-            {actions.map((action) =>
-              action.kind === "copy" ? (
-                <button type="button" class={actionClass} data-docs-copy-page="" hidden>
-                  {labels.copyPage}
-                </button>
-              ) : (
-                <a class={actionClass} href={action.href} target="_blank" rel="noreferrer">
-                  {inOutline && <ExternalArrow />}
-                  <span>
-                    {action.id === "chatgpt" ? labels.openInChatGpt : labels.openInClaude}
-                  </span>
-                  {!inOutline && <ExternalArrow />}
-                </a>
-              ),
-            )}
-          </div>
+          {actions().length > 0 && (
+            <div
+              class={inOutline ? "outline-page-actions" : "page-actions"}
+              data-docs-page-actions=""
+              data-docs-markdown={markdown()}
+            >
+              {actions().map((action) =>
+                action.kind === "copy" ? (
+                  <button type="button" class={actionClass} data-docs-copy-page="" hidden>
+                    {labels().copyPage}
+                  </button>
+                ) : (
+                  <a class={actionClass} href={action.href} target="_blank" rel="noreferrer">
+                    {inOutline && <ExternalArrow />}
+                    <span>
+                      {action.id === "chatgpt" ? labels().openInChatGpt : labels().openInClaude}
+                    </span>
+                    {!inOutline && <ExternalArrow />}
+                  </a>
+                ),
+              )}
+            </div>
+          )}
         </>
       )
     },

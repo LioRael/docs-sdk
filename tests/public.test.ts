@@ -4,7 +4,8 @@ import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
-import { checkSite, publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
+import { checkSite, publish, withWeb } from "../packages/cli/src/web.ts"
+import { writeOutputs } from "../packages/node/src/web.ts"
 import {
   publicationHistory,
   rollbackPublication,

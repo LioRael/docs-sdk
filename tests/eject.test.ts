@@ -65,28 +65,25 @@ test("eject previews, pins and applies local Site source, preserves edits and re
       'return page.renderDefault().replace("</head>", "<meta name=owned-site></head>")',
     ),
   )
-  await writeFile(
-    component,
-    (await readFile(component, "utf8")).replace(
-      /\(?props\)?\s*=>\s*props\.renderDefault\(\)/,
-      'props => <aside data-owned-callout="yes">{props.renderDefault()}</aside>',
-    ),
+  const renderer = await readFile(component, "utf8")
+  const customized = renderer.replace(
+    /<>\{props\.renderDefault\(\)\}<\/>/,
+    '<aside data-owned-callout="yes">{props.renderDefault()}</aside>',
   )
+  assert.notEqual(customized, renderer)
+  await writeFile(component, customized)
   assert.match(await html(), /name=owned-site/)
   assert.match(
     await readFile(join(root, "dist/site/guide/example/index.html"), "utf8"),
     /data-owned-callout="yes"/,
   )
   const layout = join(root, "site/layout.tsx")
-  await writeFile(
-    layout,
-    (await readFile(layout, "utf8"))
-      .replace(
-        "if (props.themeLayout) return props.themeLayout()",
-        'if (props.themeLayout) return <div data-owned="yes">{props.themeLayout()}</div>',
-      )
-      .replace(/data-docs-layout(?=\s+data-layout\b)/, 'data-docs-layout data-owned="yes"'),
-  )
+  const defaultLayout = await readFile(layout, "utf8")
+  const ownedLayout = defaultLayout
+    .replace("props.themeLayout()", '<div data-owned="yes">{props.themeLayout()}</div>')
+    .replace(/data-docs-layout(?=\s+data-layout\b)/, 'data-docs-layout data-owned="yes"')
+  assert.notEqual(ownedLayout, defaultLayout)
+  await writeFile(layout, ownedLayout)
   assert.match(await html(), /data-owned="yes"/)
   assert.equal((await execute(root, cmd("layout"))).diagnostics[0]?.code, "DOCS_WRITE_CONFLICT")
 })

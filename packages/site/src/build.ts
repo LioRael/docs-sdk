@@ -1,5 +1,5 @@
 import { capture, type Snapshot } from "@docs-sdk-dev/node/internal/project"
-import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/build"
+import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/site-build"
 import { withWeb } from "./web.js"
 
 export { withWeb }

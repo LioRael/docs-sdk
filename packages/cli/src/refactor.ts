@@ -25,7 +25,7 @@ import {
   replaceSnapshotInput,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
-import { publicationOptions, validateSemantics } from "@docs-sdk-dev/node/internal/web"
+import { publicationOptions, validateSemantics } from "@docs-sdk-dev/node/internal/site-build"
 import {
   moduleImportEdits,
   navigationAnchorEdits,
@@ -33,15 +33,15 @@ import {
   stringLiteralEdit,
   writeDocumentFields,
   type SourceEdit,
-} from "@docs-sdk-dev/node/internal/refactor-source"
-import { authoringReferences } from "@docs-sdk-dev/node/internal/authoring-references"
-import { withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+} from "@docs-sdk-dev/node/internal/authoring"
+import { authoringReferences } from "@docs-sdk-dev/node/internal/authoring"
+import { withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import {
   currentRefactorBytes,
   readRefactorJournal,
   writeRefactor,
   type RefactorFile,
-} from "@docs-sdk-dev/node/internal/refactor-write"
+} from "@docs-sdk-dev/node/internal/authoring"
 
 export interface RefactorInput {
   kind: "document" | "resource" | "context" | "dimension"

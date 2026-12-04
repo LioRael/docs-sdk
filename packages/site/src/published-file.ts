@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { pipeline } from "node:stream/promises"
 import { constants, createBrotliCompress, createGzip } from "node:zlib"
-export { prefersMarkdown } from "@docs-sdk-dev/node/internal/markdown-delivery"
+export { prefersMarkdown } from "@docs-sdk-dev/node/internal/web-serving"
 
 export const publishedTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

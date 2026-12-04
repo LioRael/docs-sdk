@@ -1,11 +1,8 @@
 import { readFile, stat } from "node:fs/promises"
 import type { AccessDefinition } from "@docs-sdk-dev/core/access"
-import {
-  openWebPublicationView,
-  type WebPublication,
-} from "@docs-sdk-dev/node/internal/web-publication-reader"
+import { openWebPublicationView, type WebPublication } from "@docs-sdk-dev/node/publication"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
-import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
+import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/web-serving"
 import type { DocsPublication, NativeViews } from "./server.js"
 
 /** Reuse only an application-designated public release. Request-authorized loaders can open an independent publication. */
@@ -58,7 +55,7 @@ function docsPublication(publication: WebPublication, nativeViews?: NativeViews)
         Object.hasOwn(nativeViews.modules, path) ? nativeViews.modules[path]!() : undefined,
     }),
     async serveMcp(request: Request) {
-      const { servePublicationMcp } = await import("@docs-sdk-dev/node/internal/publication-mcp")
+      const { servePublicationMcp } = await import("@docs-sdk-dev/node/internal/mcp")
       return servePublicationMcp(request, publication)
     },
   }

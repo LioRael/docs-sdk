@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
 import { createDimensionRuntime, sharedPageContext, type Manifest } from "@docs-sdk-dev/reader"
-import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
-import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
-import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
+import { snapshotSelection } from "@docs-sdk-dev/node/internal/project-inputs"
+import { siteAccessFile } from "@docs-sdk-dev/node/internal/site-build"
+import { watchInputs } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
   createDevBuilder,
   devBuildFailure,

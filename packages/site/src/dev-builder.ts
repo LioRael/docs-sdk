@@ -8,9 +8,9 @@ import {
 } from "@docs-sdk-dev/core"
 import { buildSite } from "./build.js"
 import { digest, createPageAssemblyCache } from "@docs-sdk-dev/node/internal/project"
-import { StaleCommonJsModule } from "@docs-sdk-dev/node/internal/project-commonjs"
+import { StaleCommonJsModule } from "@docs-sdk-dev/node/internal/project"
 import type { DevEvent, DevMessage } from "./dev.js"
-import type { OgCacheObservation } from "@docs-sdk-dev/node/internal/metadata-publication"
+import type { OgCacheObservation } from "@docs-sdk-dev/node/internal/site-build"
 
 export interface DevOgCache {
   revision: string

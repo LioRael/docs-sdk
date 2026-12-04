@@ -17,8 +17,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/solid/dialog"
-import { createComponent, createContext, omit, useContext } from "solid-js"
-import { dynamic, mergeProps, type JSX } from "@solidjs/web"
+import { createComponent, createContext, merge, omit, useContext } from "solid-js"
+import { dynamic, type JSX } from "@solidjs/web"
 import type { createSearchBehavior } from "./search-behavior.js"
 export { createRuntimeSearchBehavior, createSearchBehavior } from "./search-behavior.js"
 export { SectionSearch, type SectionSearchProps } from "./search-ui.js"
@@ -50,7 +50,7 @@ function SearchRoot(props: Parameters<typeof Command>[0] & { behavior?: SearchSu
     get children() {
       return createComponent(
         Command,
-        mergeProps(forwarded, {
+        merge(forwarded, {
           get filter() {
             return props.filter ?? (props.behavior ? false : undefined)
           },

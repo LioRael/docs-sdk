@@ -8,7 +8,7 @@ import {
   project,
   projectPath,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { validateSemantics } from "./web.js"
 
 export interface FragmentEdit {

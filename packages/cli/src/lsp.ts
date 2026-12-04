@@ -1,4 +1,4 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { readFileSync } from "node:fs"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
@@ -19,7 +19,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { checkContracts } from "@docs-sdk-dev/core"
 import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
-import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
+import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
   capture,
   digest,
@@ -29,15 +29,12 @@ import {
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { brokenLinkMessage } from "./web.js"
-import {
-  authoringReferences,
-  type AuthoringReference,
-} from "@docs-sdk-dev/node/internal/authoring-references"
+import { authoringReferences, type AuthoringReference } from "@docs-sdk-dev/node/internal/authoring"
 import {
   componentProps,
   projectSymbols,
   type ProjectSymbol,
-} from "@docs-sdk-dev/node/internal/project-symbols"
+} from "@docs-sdk-dev/node/internal/project"
 import { previewRefactor, type RefactorInput } from "./refactor.js"
 
 /**

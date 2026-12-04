@@ -4,7 +4,7 @@ import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import { type Manifest } from "@docs-sdk-dev/reader"
 import { createSemanticLoader, diffArtifacts, openPinnedReader } from "@docs-sdk-dev/reader"
 import { diffSemanticIndexes } from "@docs-sdk-dev/core"
-import { documentOrderDiffers, verifyArtifacts } from "@docs-sdk-dev/node/internal/artifacts"
+import { documentOrderDiffers, verifyArtifacts } from "@docs-sdk-dev/node/internal/publication"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 
 async function readBuild(directory: string, pin?: string) {

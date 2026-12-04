@@ -3,19 +3,19 @@ import {
   ignoredInput,
   inputConfig,
   webEnvironmentInput,
-} from "@docs-sdk-dev/node/internal/snapshot-inputs"
+} from "@docs-sdk-dev/node/internal/project-inputs"
 import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
 import {
   captureThemePackage,
   themePackageName,
   themePackagePrefix,
-} from "@docs-sdk-dev/node/internal/theme-packages"
-import type { WithWeb } from "@docs-sdk-dev/node/internal/web-adapter"
+} from "@docs-sdk-dev/node/internal/registry"
+import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
 import { buildSiteAssets } from "./adapter.js"
-import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
+import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import { siteViteConfig } from "./vite-options.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
 

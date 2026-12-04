@@ -1,4 +1,5 @@
-import { labelsFor, type Labels } from "@docs-sdk-dev/web/labels"
+import { createMemo } from "solid-js"
+import { labelsFor } from "@docs-sdk-dev/web/labels"
 import { staticRegion } from "@docs-sdk-dev/web/theme"
 import type { SolidDocsTheme } from "./theme.js"
 
@@ -38,7 +39,7 @@ export function askAiTheme(options: AskAiOptions): SolidDocsTheme {
   const maxLength = options.maxQuestionLength ?? 500
   return {
     Header: staticRegion((props) => {
-      const labels: Labels = labelsFor(props.locale, options.labels, props.labels)
+      const labels = createMemo(() => labelsFor(props.locale, options.labels, props.labels))
       return (
         <>
           {props.children}
@@ -50,41 +51,41 @@ export function askAiTheme(options: AskAiOptions): SolidDocsTheme {
               aria-haspopup="dialog"
               hidden
             >
-              {labels.askAi}
+              {labels().askAi}
             </button>
             <dialog class="docs-ask-ai-dialog" aria-labelledby="docs-ask-ai-title">
               <div class="docs-ask-ai-header">
-                <h2 id="docs-ask-ai-title">{labels.askAiTitle}</h2>
+                <h2 id="docs-ask-ai-title">{labels().askAiTitle}</h2>
                 <button
                   type="button"
                   class="docs-ask-ai-close"
                   data-docs-ask-ai-close=""
-                  aria-label={labels.closeAskAi}
+                  aria-label={labels().closeAskAi}
                 >
                   ×
                 </button>
               </div>
               <form class="docs-ask-ai-form" data-docs-ask-ai-form="">
-                <label for="docs-ask-ai-question">{labels.askAiQuestion}</label>
+                <label for="docs-ask-ai-question">{labels().askAiQuestion}</label>
                 <textarea
                   id="docs-ask-ai-question"
                   name="question"
                   rows={3}
                   maxlength={maxLength}
                   required
-                  placeholder={labels.askAiPlaceholder}
+                  placeholder={labels().askAiPlaceholder}
                 />
-                <button type="submit">{labels.askAiSubmit}</button>
+                <button type="submit">{labels().askAiSubmit}</button>
               </form>
               <div
                 class="docs-ask-ai-result"
                 data-docs-ask-ai-result=""
                 aria-live="polite"
-                data-loading={labels.askAiLoading}
-                data-failed={labels.askAiFailed}
-                data-sources={labels.askAiSources}
+                data-loading={labels().askAiLoading}
+                data-failed={labels().askAiFailed}
+                data-sources={labels().askAiSources}
               />
-              <p class="docs-ask-ai-note">{labels.askAiNote}</p>
+              <p class="docs-ask-ai-note">{labels().askAiNote}</p>
             </dialog>
           </div>
         </>

@@ -8,7 +8,7 @@ import {
   type Identity,
 } from "@docs-sdk-dev/core"
 import { createReader } from "@docs-sdk-dev/reader"
-import { readArtifactRange } from "@docs-sdk-dev/node/internal/artifacts"
+import { readArtifactRange } from "@docs-sdk-dev/node/internal/publication"
 import { chunkOffset, utf8ChunkEnd } from "./read-chunk.js"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 

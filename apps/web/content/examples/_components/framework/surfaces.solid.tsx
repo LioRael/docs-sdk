@@ -451,19 +451,20 @@ export function SearchExample({ docsContext }: PreviewContextProps = {}) {
   let runtime: Promise<DocsRuntime> | undefined
   const lifetime = new AbortController()
   onCleanup(() => lifetime.abort())
+  async function search(query: string, signal: AbortSignal) {
+    runtime ??= openRuntime(lifetime.signal).catch((error) => {
+      runtime = undefined
+      throw error
+    })
+    const opened = await runtime
+    return opened.search(query, { signal, limit: 6, context: exampleContext(docsContext) })
+  }
   return (
     <div class="framework-demo">
       <SectionSearch
         label="Search the current publication"
         placeholder="Try document, rendering, or feedback"
-        search={async (query, signal) => {
-          runtime ??= openRuntime(lifetime.signal).catch((error) => {
-            runtime = undefined
-            throw error
-          })
-          const opened = await runtime
-          return opened.search(query, { signal, limit: 6, context: exampleContext(docsContext) })
-        }}
+        search={search}
         navigate={(route) => {
           location.href = route
         }}

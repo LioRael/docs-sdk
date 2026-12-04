@@ -1,0 +1,22 @@
+export { assetReaders, changedAssetReaders } from "./asset-impact.js"
+export { type AuthoringReference, authoringReferences } from "./authoring-references.js"
+export { type DerivationLock, derivationLockFile, formatDerivationLock } from "./derivation-lock.js"
+export { projectDerivationOptions } from "./derivations.js"
+export {
+  moduleImportEdits,
+  navigationAnchorEdits,
+  readSourceLiterals,
+  type SourceEdit,
+  stringLiteralEdit,
+  writeDocumentFields,
+} from "./refactor-source.js"
+export {
+  currentRefactorBytes,
+  readRefactorJournal,
+  type RefactorFile,
+  writeRefactor,
+} from "./refactor-write.js"
+export { writeDocumentMarkdown } from "./section-markdown.js"
+export { boundedBytes, readHttpResponse } from "./source-http-response.js"
+export { updateGitSource } from "./source-operations.js"
+export { replaceSource, withSourceLock } from "./source-write.js"

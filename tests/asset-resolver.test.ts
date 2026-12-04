@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import test from "node:test"
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
-import { publicAddress } from "@docs-sdk-dev/node/internal/remote-asset"
+import { publicAddress } from "../packages/node/src/remote-asset.js"
 
 const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)
 const sha256 = createHash("sha256").update(png).digest("hex")

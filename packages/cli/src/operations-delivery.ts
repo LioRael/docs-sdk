@@ -4,7 +4,7 @@ import {
   buildPhases,
   startBuildPhase,
   type BuildPhaseProfile,
-} from "@docs-sdk-dev/node/internal/build"
+} from "@docs-sdk-dev/node/internal/site-build"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { basename, resolve } from "node:path"
 import {
@@ -239,7 +239,7 @@ export const deliveryOperations: readonly HostOperation[] = [
       { expectedSnapshot, privateOutput }: { expectedSnapshot?: string; privateOutput?: string },
       { root }: Host,
     ) {
-      const { writeWebPublication } = await import("@docs-sdk-dev/node/internal/web-publication")
+      const { writeWebPublication } = await import("@docs-sdk-dev/node/internal/web-build")
       return writeWebPublication(root, undefined, expectedSnapshot, { privateOutput })
     },
   }),

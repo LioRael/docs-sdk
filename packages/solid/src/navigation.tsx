@@ -53,7 +53,7 @@ export function NavigationTree(props: { state: State; windowSize?: number }) {
       },
     })
   }
-  return list(props.state.nodes)
+  return <>{list(props.state.nodes)}</>
 }
 
 function BreadcrumbTrail(props: { state: State; label: string }) {

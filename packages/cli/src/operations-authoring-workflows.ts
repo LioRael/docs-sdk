@@ -85,8 +85,7 @@ export const authoringWorkflowsOperations: readonly HostOperation[] = [
     input: none,
     output: workflowInput({ declarations: text }, ["declarations"]),
     async run(_input: object, { root }: Host) {
-      const { generateProjectDeclarations } =
-        await import("@docs-sdk-dev/node/internal/project-symbols")
+      const { generateProjectDeclarations } = await import("@docs-sdk-dev/node/internal/project")
       return { declarations: await generateProjectDeclarations(root) }
     },
   }),

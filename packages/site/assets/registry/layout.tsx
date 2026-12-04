@@ -16,21 +16,26 @@ export interface SiteLayoutProps {
 
 /** Compose the built-in regions, retaining a layout supplied by the selected theme. */
 export default function SiteLayout(props: SiteLayoutProps) {
-  if (props.themeLayout) return props.themeLayout()
   return (
     <>
-      {!props.fumadocs && props.header()}
-      <div
-        class={props.fumadocs ? "docs-grid" : docsChrome.grid.className}
-        data-docs-layout
-        data-layout={docsLayoutMode(props.home, props.full)}
-      >
-        {props.navigation()}
-        {props.mobileOutline()}
-        {props.article()}
-        {props.desktopOutline()}
-      </div>
-      {props.footer()}
+      {props.themeLayout ? (
+        props.themeLayout()
+      ) : (
+        <>
+          {!props.fumadocs && props.header()}
+          <div
+            class={props.fumadocs ? "docs-grid" : docsChrome.grid.className}
+            data-docs-layout
+            data-layout={docsLayoutMode(props.home, props.full)}
+          >
+            {props.navigation()}
+            {props.mobileOutline()}
+            {props.article()}
+            {props.desktopOutline()}
+          </div>
+          {props.footer()}
+        </>
+      )}
     </>
   )
 }

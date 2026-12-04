@@ -52,177 +52,45 @@
       "types": "./dist/git-source.d.ts",
       "default": "./dist/git-source.js"
     },
-    "./internal/access-publication": {
-      "types": "./dist/access-publication.d.ts",
-      "default": "./dist/access-publication.js"
+    "./internal/project": {
+      "types": "./dist/host-project.d.ts",
+      "default": "./dist/host-project.js"
     },
-    "./internal/artifacts": {
-      "types": "./dist/artifacts.d.ts",
-      "default": "./dist/artifacts.js"
+    "./internal/project-inputs": {
+      "types": "./dist/host-project-inputs.d.ts",
+      "default": "./dist/host-project-inputs.js"
     },
-    "./internal/asset-impact": {
-      "types": "./dist/asset-impact.d.ts",
-      "default": "./dist/asset-impact.js"
+    "./internal/authoring": {
+      "types": "./dist/host-authoring.d.ts",
+      "default": "./dist/host-authoring.js"
     },
-    "./internal/authoring-references": {
-      "types": "./dist/authoring-references.d.ts",
-      "default": "./dist/authoring-references.js"
+    "./internal/registry": {
+      "types": "./dist/host-registry.d.ts",
+      "default": "./dist/host-registry.js"
     },
-    "./internal/build": {
-      "types": "./dist/build.d.ts",
-      "default": "./dist/build.js"
+    "./internal/site-build": {
+      "types": "./dist/host-site-build.d.ts",
+      "default": "./dist/host-site-build.js"
     },
-    "./internal/code-annotations": {
-      "types": "./dist/code-annotations.d.ts",
-      "default": "./dist/code-annotations.js"
+    "./internal/web-build": {
+      "types": "./dist/host-web-build.d.ts",
+      "default": "./dist/host-web-build.js"
+    },
+    "./internal/publication": {
+      "types": "./dist/host-publication.d.ts",
+      "default": "./dist/host-publication.js"
+    },
+    "./internal/web-serving": {
+      "types": "./dist/host-web-serving.d.ts",
+      "default": "./dist/host-web-serving.js"
+    },
+    "./internal/mcp": {
+      "types": "./dist/host-mcp.d.ts",
+      "default": "./dist/host-mcp.js"
     },
     "./internal/deployment": {
-      "types": "./dist/deployment.d.ts",
-      "default": "./dist/deployment.js"
-    },
-    "./internal/derivation-lock": {
-      "types": "./dist/derivation-lock.d.ts",
-      "default": "./dist/derivation-lock.js"
-    },
-    "./internal/derivations": {
-      "types": "./dist/derivations.d.ts",
-      "default": "./dist/derivations.js"
-    },
-    "./internal/load-config": {
-      "types": "./dist/load-config.d.ts",
-      "default": "./dist/load-config.js"
-    },
-    "./internal/markdown-delivery": {
-      "types": "./dist/markdown-delivery.d.ts",
-      "default": "./dist/markdown-delivery.js"
-    },
-    "./internal/mcp-protocol": {
-      "types": "./dist/mcp-protocol.d.ts",
-      "default": "./dist/mcp-protocol.js"
-    },
-    "./internal/metadata-publication": {
-      "types": "./dist/metadata-publication.d.ts",
-      "default": "./dist/metadata-publication.js"
-    },
-    "./internal/og-images": {
-      "types": "./dist/og-images.d.ts",
-      "default": "./dist/og-images.js"
-    },
-    "./internal/og-resource": {
-      "types": "./dist/og-resource.d.ts",
-      "default": "./dist/og-resource.js"
-    },
-    "./internal/project": {
-      "types": "./dist/project.d.ts",
-      "default": "./dist/project.js"
-    },
-    "./internal/project-commonjs": {
-      "types": "./dist/project-commonjs.d.ts",
-      "default": "./dist/project-commonjs.js"
-    },
-    "./internal/project-symbols": {
-      "types": "./dist/project-symbols.d.ts",
-      "default": "./dist/project-symbols.js"
-    },
-    "./internal/publication-mcp": {
-      "types": "./dist/publication-mcp.d.ts",
-      "default": "./dist/publication-mcp.js"
-    },
-    "./internal/publication-targets": {
-      "types": "./dist/publication-targets.d.ts",
-      "default": "./dist/publication-targets.js"
-    },
-    "./internal/publications": {
-      "types": "./dist/publications.d.ts",
-      "default": "./dist/publications.js"
-    },
-    "./internal/published-dimensions": {
-      "types": "./dist/published-dimensions.d.ts",
-      "default": "./dist/published-dimensions.js"
-    },
-    "./internal/refactor-source": {
-      "types": "./dist/refactor-source.d.ts",
-      "default": "./dist/refactor-source.js"
-    },
-    "./internal/refactor-write": {
-      "types": "./dist/refactor-write.d.ts",
-      "default": "./dist/refactor-write.js"
-    },
-    "./internal/registry-catalog": {
-      "types": "./dist/registry-catalog.d.ts",
-      "default": "./dist/registry-catalog.js"
-    },
-    "./internal/registry-source": {
-      "types": "./dist/registry-source.d.ts",
-      "default": "./dist/registry-source.js"
-    },
-    "./internal/remote-asset": {
-      "types": "./dist/remote-asset.d.ts",
-      "default": "./dist/remote-asset.js"
-    },
-    "./internal/scaffold": {
-      "types": "./dist/scaffold.d.ts",
-      "default": "./dist/scaffold.js"
-    },
-    "./internal/section-markdown": {
-      "types": "./dist/section-markdown.d.ts",
-      "default": "./dist/section-markdown.js"
-    },
-    "./internal/site-mount": {
-      "types": "./dist/site-mount.d.ts",
-      "default": "./dist/site-mount.js"
-    },
-    "./internal/snapshot-inputs": {
-      "types": "./dist/snapshot-inputs.d.ts",
-      "default": "./dist/snapshot-inputs.js"
-    },
-    "./internal/source-http-response": {
-      "types": "./dist/source-http-response.d.ts",
-      "default": "./dist/source-http-response.js"
-    },
-    "./internal/source-operations": {
-      "types": "./dist/source-operations.d.ts",
-      "default": "./dist/source-operations.js"
-    },
-    "./internal/source-write": {
-      "types": "./dist/source-write.d.ts",
-      "default": "./dist/source-write.js"
-    },
-    "./internal/template-registry": {
-      "types": "./dist/template-registry.d.ts",
-      "default": "./dist/template-registry.js"
-    },
-    "./internal/theme-packages": {
-      "types": "./dist/theme-packages.d.ts",
-      "default": "./dist/theme-packages.js"
-    },
-    "./internal/watch-inputs": {
-      "types": "./dist/watch-inputs.d.ts",
-      "default": "./dist/watch-inputs.js"
-    },
-    "./internal/web": {
-      "types": "./dist/web.d.ts",
-      "default": "./dist/web.js"
-    },
-    "./internal/web-adapter": {
-      "types": "./dist/web-adapter.d.ts",
-      "default": "./dist/web-adapter.js"
-    },
-    "./internal/web-modules": {
-      "types": "./dist/web-modules.d.ts",
-      "default": "./dist/web-modules.js"
-    },
-    "./internal/web-publication": {
-      "types": "./dist/web-publication.d.ts",
-      "default": "./dist/web-publication.js"
-    },
-    "./internal/web-publication-reader": {
-      "types": "./dist/web-publication-reader.d.ts",
-      "default": "./dist/web-publication-reader.js"
-    },
-    "./internal/workbench": {
-      "types": "./dist/workbench.d.ts",
-      "default": "./dist/workbench.js"
+      "types": "./dist/host-deployment.d.ts",
+      "default": "./dist/host-deployment.js"
     }
   },
   "dependencies": {

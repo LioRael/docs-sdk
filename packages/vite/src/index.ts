@@ -4,22 +4,22 @@ import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DocsError } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/access-publication"
+import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/publication"
 import { capture } from "@docs-sdk-dev/node/internal/project"
-import { projectDeclarations } from "@docs-sdk-dev/node/internal/project-symbols"
-import { ignoredInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+import { projectDeclarations } from "@docs-sdk-dev/node/internal/project"
+import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
   compileWebPublication,
   createWebPublicationCache,
   verifyNativeWebInputs,
-} from "@docs-sdk-dev/node/internal/web-publication"
-import { resourceAssetHeaders } from "@docs-sdk-dev/node/internal/web-publication-reader"
+} from "@docs-sdk-dev/node/internal/web-build"
+import { resourceAssetHeaders } from "@docs-sdk-dev/node/internal/web-serving"
 import {
   islandRuntimeFile,
   islandRuntimeSource,
   isIslandFramework,
-} from "@docs-sdk-dev/node/internal/web-modules"
-import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
+} from "@docs-sdk-dev/node/internal/web-build"
+import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite"
 
 export interface DocsPluginOptions {

@@ -3,20 +3,20 @@ import {
   applySourceResource,
   previewSourceResource,
   type SourceResource,
-} from "@docs-sdk-dev/node/internal/registry-source"
+} from "@docs-sdk-dev/node/internal/registry"
 import {
   applyScaffold,
   previewScaffold,
   type ScaffoldInput,
-} from "@docs-sdk-dev/node/internal/scaffold"
-import { listCatalog, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry-catalog"
+} from "@docs-sdk-dev/node/internal/registry"
+import { listCatalog, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry"
 import { installRegistryItem, type RegistryInstall } from "./registry-install.js"
 import {
   listRegistry,
   previewRegistry,
   applyRegistry,
   type RegistryInput,
-} from "@docs-sdk-dev/node/internal/template-registry"
+} from "@docs-sdk-dev/node/internal/registry"
 import { defineOperation, type JsonSchema } from "@docs-sdk-dev/core"
 
 import { sha256, text, documentIdentity, paths } from "./operations-schemas.js"
