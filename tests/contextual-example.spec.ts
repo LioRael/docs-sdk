@@ -65,6 +65,9 @@ test("a shared reading context selects runnable examples and follows navigation 
     expect(loaded).toEqual(["legacy"])
     await page.getByRole("link", { name: "Inspect this page" }).click()
     await expect(page).toHaveTitle("Inspect · Play")
+    await expect(
+      page.getByRole("heading", { name: "Page resources" }).locator("+ ul"),
+    ).toContainText(/Critical CSS for the shell and theme · \/assets\/[^ ]+\.css · [0-9]+ B raw/)
     await expect(page.getByText("site/legacy.tsx:1–1 · declared", { exact: true })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Used by" }).locator("+ ul")).toContainText(
       "document:guide/start → references → document:guide/play",

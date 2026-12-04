@@ -15,6 +15,8 @@ export type SiteRenderTheme = Pick<
   "appearance" | "density" | "contrast" | "preset"
 > & { code: CodePresentation; cssMode?: ResolvedTheme["cssMode"] }
 
+export type SiteStyleFeature = "twoslash" | "image-zoom" | "page-actions" | "ask-ai"
+
 export type SiteAssets = {
   islandResources?: {
     revision: string
@@ -24,7 +26,7 @@ export type SiteAssets = {
   theme?: SiteRenderTheme
   script: string
   styles: string[]
-  featureStyles?: Record<string, "twoslash">
+  featureStyles?: Record<string, SiteStyleFeature>
   diagramScript?: string
   compileCode?: false
   nativeStyles?: Record<string, string[]>

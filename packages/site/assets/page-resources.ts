@@ -1,5 +1,5 @@
 import type { Document } from "@docs-sdk-dev/core"
-import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { SitePageRenderInput, SiteStyleFeature } from "@docs-sdk-dev/node/internal/web-adapter"
 import { planIslands } from "./island-plan.ts"
 
 export function planPageResources(
@@ -12,17 +12,23 @@ export function planPageResources(
     inlineExamples: boolean
   },
 ) {
-  const features = new Set<"twoslash">()
+  const features = new Set<SiteStyleFeature>()
   let diagram = false
-  if (options.native || options.customRenderers) features.add("twoslash")
+  if (options.native || options.customRenderers)
+    for (const feature of Object.values(assets.featureStyles ?? {})) features.add(feature)
   if (Object.keys(assets.featureStyles ?? {}).length || assets.diagramScript)
     for (const { artifacts } of document.sections) {
       for (const artifact of artifacts) {
+        if (artifact.islands?.length || artifact.example || artifact.embeddedExamples?.length)
+          for (const feature of Object.values(assets.featureStyles ?? {})) features.add(feature)
         if (
           artifact.codeAnnotations ||
           (assets.compileCode !== false && artifact.html.includes("<pre data-docs-twoslash"))
         )
           features.add("twoslash")
+        if (artifact.html.includes(" data-docs-image-zoom")) features.add("image-zoom")
+        if (artifact.html.includes(" data-docs-page-actions")) features.add("page-actions")
+        if (artifact.html.includes(" data-docs-ask-ai")) features.add("ask-ai")
         if (assets.diagramScript && artifact.html.includes('<pre><code class="language-mermaid">'))
           diagram = true
       }

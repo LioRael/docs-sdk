@@ -34,7 +34,12 @@ import { componentModules, DocsError, type Document, type SearchRecord } from "@
 import { scopeLabel } from "@docs-sdk-dev/reader"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { buildStaticIndex } from "@zbsearch/static"
-import { comparableFeatureStyle, compileGeneratedStyle, rendererStylePlan } from "./style-graph.js"
+import {
+  compileGeneratedStyle,
+  featureRuleOwners,
+  partitionRendererStylesheet,
+  rendererStylePlan,
+} from "./style-graph.js"
 import type { InlineConfig, Manifest, Plugin } from "vite"
 import {
   cacheDiagnostic,
@@ -45,7 +50,11 @@ import {
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { staticChunkClosure } from "./chunk-closure.js"
 
-import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
+import type {
+  SiteRender as Render,
+  SiteRenderTheme,
+  SiteStyleFeature,
+} from "@docs-sdk-dev/node/internal/web-adapter"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/code-annotations"
 export type {
   SitePageRenderInput,
@@ -1190,19 +1199,59 @@ export async function buildSite(
   const featureStyles: NonNullable<
     import("@docs-sdk-dev/node/internal/web-adapter").SiteAssets["featureStyles"]
   > = {}
-  const twoslash =
-    !options.vite && nativeThemeAnnotator
-      ? comparableFeatureStyle(
-          await readFile(new URL(import.meta.resolve("@docs-sdk-dev/web/twoslash.css")), "utf8"),
+  const featureNames: readonly SiteStyleFeature[] = [
+    "twoslash",
+    "image-zoom",
+    "page-actions",
+    "ask-ai",
+  ]
+  const customClient =
+    options.local?.client ||
+    options.themeClientPackage ||
+    options.themePlugins?.some(({ client }) => client)
+  const owners =
+    options.vite || customClient || !stylePlan.shell.length
+      ? new Map<string, SiteStyleFeature>()
+      : featureRuleOwners(
+          new Map(
+            await Promise.all(
+              featureNames.map(
+                async (name) =>
+                  [
+                    name,
+                    await readFile(
+                      new URL(import.meta.resolve(`@docs-sdk-dev/web/${name}.css`)),
+                      "utf8",
+                    ),
+                  ] as const,
+              ),
+            ),
+          ),
         )
-      : undefined
+  const styleOccurrences = new Map<string, number>()
   for (const file of stylePlan.shell) {
     const href = "/" + file
-    styles.add(href)
-    if (!twoslash) continue
-    // A stylesheet mixed with project or extension rules must retain its original scope and order.
-    if (comparableFeatureStyle(await readFile(join(server, file), "utf8")) === twoslash)
-      featureStyles[href] = "twoslash"
+    if (!owners.size) {
+      styles.add(href)
+      continue
+    }
+    const source = await readFile(join(server, file), "utf8")
+    const parts = partitionRendererStylesheet(source, owners)
+    if (parts.length === 1) {
+      styles.add(href)
+      if (parts[0]!.feature) featureStyles[href] = parts[0]!.feature
+      continue
+    }
+    for (const { css, feature } of parts) {
+      const hash = digest(css)
+      const occurrence = (styleOccurrences.get(hash) ?? 0) + 1
+      styleOccurrences.set(hash, occurrence)
+      // Repeated slices can have different cascade positions even when their contents match.
+      const split = `/assets/style-${occurrence}-${hash.slice(0, 12)}.css`
+      await writeFile(join(output, split), css)
+      styles.add(split)
+      if (feature) featureStyles[split] = feature
+    }
   }
   const nativeStyles = Object.fromEntries(
     Object.entries(stylePlan.native).map(([file, css]) => [file, css.map((path) => "/" + path)]),

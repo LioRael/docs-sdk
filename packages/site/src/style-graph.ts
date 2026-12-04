@@ -1,4 +1,5 @@
-import { browserslistToTargets, transform } from "lightningcss"
+import { browserslistToTargets, transform, type Visitor } from "lightningcss"
+import type { SiteStyleFeature } from "@docs-sdk-dev/node/internal/web-adapter"
 import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
 // Match Vite's default browser baseline for SDK-generated CSS.
@@ -19,12 +20,82 @@ export function compileGeneratedStyle(source: string): string {
   }).code.toString()
 }
 
-export function comparableFeatureStyle(source: string): string {
-  // Vite and Lightning CSS may serialize legacy Safari fallbacks differently.
-  return compileGeneratedStyle(source).replaceAll(
-    /(?<=[{;])-webkit-text-decoration(?:-skip-ink)?:[^;}]+;?/g,
-    "",
+type StyleSheet = Parameters<NonNullable<Visitor<Record<string, never>>["StyleSheet"]>>[0]
+type Rule = StyleSheet["rules"][number]
+
+function readRules(source: string) {
+  let rules: readonly Rule[] = []
+  transform({
+    filename: "renderer.css",
+    code: Buffer.from(source),
+    visitor: {
+      StyleSheet(sheet) {
+        rules = sheet.rules
+      },
+    },
+  })
+  return rules
+}
+
+function ruleIdentity(rule: Rule) {
+  return JSON.stringify(rule, (name, value) => (name === "loc" ? undefined : value))
+}
+
+function isLocalStyleRule(rule: Rule): boolean {
+  return (
+    rule.type === "style" || (rule.type === "media" && rule.value.rules.every(isLocalStyleRule))
   )
+}
+
+/** Identify complete SDK rules, including state selectors and nested at-rules. */
+export function featureRuleOwners(sources: ReadonlyMap<SiteStyleFeature, string>) {
+  const owners = new Map<string, SiteStyleFeature>()
+  for (const [feature, source] of sources)
+    for (const rule of readRules(compileGeneratedStyle(source))) {
+      // Keyframes and other global declarations may serve unrelated selectors.
+      if (!isLocalStyleRule(rule)) continue
+      const key = ruleIdentity(rule)
+      if (!owners.has(key)) owners.set(key, feature)
+    }
+  return owners
+}
+
+export function partitionRendererStylesheet(
+  source: string,
+  owners: ReadonlyMap<string, SiteStyleFeature>,
+): { css: string; feature?: SiteStyleFeature }[] {
+  const unsplit = [{ css: source }]
+  if (!owners.size || /(?:sourceMappingURL=|@charset\b)/i.test(source)) return unsplit
+  let rules: ReturnType<typeof readRules>
+  try {
+    rules = readRules(source)
+  } catch {
+    return unsplit
+  }
+  if (!rules.length || rules.some(({ type }) => type === "namespace" || type === "import"))
+    return unsplit
+  const lines = [0]
+  for (const match of source.matchAll(/\r\n|[\n\r\f]/g)) lines.push(match.index + match[0].length)
+
+  // Slice contiguous source ranges so custom CSS stays byte-identical and retains cascade order.
+  const parts: { css: string; feature?: SiteStyleFeature }[] = []
+  let start = 0
+  let current = owners.get(ruleIdentity(rules[0]!))
+  for (const rule of rules.slice(1)) {
+    const next = owners.get(ruleIdentity(rule))
+    if (next === current) continue
+    const loc = "value" in rule && rule.value && "loc" in rule.value && rule.value.loc
+    if (!loc || loc.source_index !== 0 || lines[loc.line] === undefined) return unsplit
+    const end = lines[loc.line]! + loc.column - 1
+    if (end <= start || end >= source.length) return unsplit
+    parts.push({ css: source.slice(start, end), feature: current })
+    start = end
+    current = next
+    // A highly interleaved stylesheet is cheaper to reuse as one request.
+    if (parts.length >= 4) return unsplit
+  }
+  parts.push({ css: source.slice(start), feature: current })
+  return parts
 }
 
 type RendererChunk = StaticChunk & { isEntry?: boolean; dynamicImports?: readonly string[] }

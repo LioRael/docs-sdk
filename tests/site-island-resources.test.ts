@@ -2,7 +2,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { Document } from "@docs-sdk-dev/core"
 import { planPageResources } from "../packages/site/assets/page-resources.ts"
-import { rendererStylePlan } from "../packages/site/src/style-graph.ts"
+import {
+  compileGeneratedStyle,
+  featureRuleOwners,
+  partitionRendererStylesheet,
+  rendererStylePlan,
+} from "../packages/site/src/style-graph.ts"
 import { staticChunkClosure } from "../packages/site/src/chunk-closure.ts"
 
 test("the Site chunk graph follows only static imports and keeps shared CSS order", () => {
@@ -81,5 +86,33 @@ test("the page plan selects styles and optional runtime from compiled content", 
   assert.deepEqual(
     plan([], true).styles.map(({ href }) => href),
     assets.styles,
+  )
+})
+
+test("ordered stylesheet partitions preserve foreign rules and only select recognized feature rules", () => {
+  const feature = "[data-docs-twoslash] [data-docs-type]:focus-visible { outline: 2px solid red; }"
+  const owners = featureRuleOwners(new Map([["twoslash", feature]]))
+  const scope = compileGeneratedStyle(feature)
+  const leading = '/*! license */\n@layer tokens;\n.demo::before{content:"😀"}'
+  const trailing = "\n@layer theme{[data-docs-type]{color:blue}}"
+  const css = leading + scope + trailing
+  const chunks = partitionRendererStylesheet(css, owners)
+  assert.deepEqual(
+    chunks.map(({ feature }) => feature),
+    [undefined, "twoslash", undefined],
+  )
+  assert.equal(chunks.map(({ css }) => css).join(""), css)
+  assert.equal(chunks[0]?.css, leading)
+  assert.equal(chunks[2]?.css, trailing.trimStart())
+  assert.deepEqual(partitionRendererStylesheet('@namespace url("urn:svg");' + scope, owners), [
+    { css: '@namespace url("urn:svg");' + scope },
+  ])
+  assert.deepEqual(
+    partitionRendererStylesheet(scope + "/*# sourceMappingURL=styles.map */", owners),
+    [{ css: scope + "/*# sourceMappingURL=styles.map */" }],
+  )
+  assert.equal(
+    partitionRendererStylesheet(scope.replace("red", "blue"), owners)[0]?.feature,
+    undefined,
   )
 })
