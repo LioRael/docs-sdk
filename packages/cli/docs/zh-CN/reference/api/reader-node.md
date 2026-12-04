@@ -151,7 +151,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -218,7 +218,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -285,7 +285,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -352,13 +352,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "replacement" | "markdown";
+            mode: "template" | "markdown" | "replacement";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -422,14 +422,14 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
+                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -562,7 +562,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -754,7 +754,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -821,7 +821,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | ({
             status: "ambiguous";
             candidates: import("./semantic.js").Context[];
@@ -888,7 +888,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -955,13 +955,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "replacement" | "markdown";
+            mode: "template" | "markdown" | "replacement";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -1025,14 +1025,14 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
+                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -1165,7 +1165,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "status" | "requested" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
