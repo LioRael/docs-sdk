@@ -14,7 +14,10 @@ if (build.status !== 0) process.exit(build.status ?? 1)
 const source = new URL("../packages/solid/src/", import.meta.url)
 const dist = new URL("../packages/solid/dist/", import.meta.url)
 const inputs = (await readdir(source)).filter((file) => file.endsWith(".tsx"))
-const stamp = (await stat(new URL(import.meta.url))).mtimeMs
+const inputsToCompiler = [new URL(import.meta.url), new URL("../bun.lock", import.meta.url)]
+const stamp = Math.max(
+  ...(await Promise.all(inputsToCompiler.map((path) => stat(path)))).map((file) => file.mtimeMs),
+)
 
 for (const filename of inputs) {
   const name = filename.slice(0, -4)
