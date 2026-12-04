@@ -93,6 +93,10 @@ export function canPreloadIslandResources(navigator: Navigator) {
   return isNetworkPreloadAllowed(navigator)
 }
 
+function reportDiagnosticFailure(error: unknown) {
+  console.warn("Could not report a documentation resource event.", error)
+}
+
 export function createIslandPreloader(
   document: Document,
   { signal, budget, onEvent }: PreloadOptions,
@@ -110,6 +114,17 @@ export function createIslandPreloader(
     },
     { once: true },
   )
+
+  const notify = onEvent
+    ? (event: IslandPreloadEvent) => {
+        try {
+          const result: unknown = onEvent(event)
+          if (result !== undefined) void Promise.resolve(result).catch(reportDiagnosticFailure)
+        } catch (error) {
+          reportDiagnosticFailure(error)
+        }
+      }
+    : undefined
 
   const lifetimes = new WeakMap<AbortSignal, AbortSignal>()
   function scope(lifetime: AbortSignal) {
@@ -131,7 +146,7 @@ export function createIslandPreloader(
       return
     const admission = admitResources(document, reason, jobSignal, budget)
     if (!admission) {
-      onEvent?.({ reason, status: "network", files: 0, bytes: 0 })
+      notify?.({ reason, status: "network", files: 0, bytes: 0 })
       return
     }
     const { demand, reserve, release } = admission
@@ -167,16 +182,16 @@ export function createIslandPreloader(
         complete(status) {
           if (status === "canceled" || status === "reused") release(bytes, 1)
           if (status !== "canceled" && !jobSignal.aborted)
-            onEvent?.({ reason, status, files: 1, bytes })
+            notify?.({ reason, status, files: 1, bytes })
         },
       })
     }
     if (!reserve(cost, jobs.size)) {
-      onEvent?.({ reason, status: "budget", files: jobs.size, bytes: cost })
+      notify?.({ reason, status: "budget", files: jobs.size, bytes: cost })
       return
     }
-    if (jobs.size) onEvent?.({ reason, status: "queued", files: jobs.size, bytes: cost })
-    else onEvent?.({ reason, status: "reused", files: resource.files.length, bytes: 0 })
+    if (jobs.size) notify?.({ reason, status: "queued", files: jobs.size, bytes: cost })
+    else notify?.({ reason, status: "reused", files: resource.files.length, bytes: 0 })
     for (const key of shared) queue.join(key, demand)
     queue.enqueue(jobs.values())
   }

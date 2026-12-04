@@ -416,3 +416,60 @@ test("host operations share the document's hint budget and abort only when every
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test("diagnostic callback failures leave queued resource hints running", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/resource-diagnostics-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Diagnostics</title><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        window.statuses = []
+        createIslandPreloader(document, {
+          signal: new AbortController().signal,
+          budget: { concurrency: 1 },
+          onEvent(event) {
+            window.statuses.push(event.status)
+            if (event.status === "queued") return Promise.reject(new Error("Queue diagnostics failed."))
+            if (event.status === "loaded") throw new Error("Load diagnostics failed.")
+          },
+        }).preload({
+          revision: "test",
+          files: ["/first.js", "/second.js"].map(href => ({ href, kind: "module", bytes: 1 })),
+        })
+        `,
+      ),
+    ])
+    await page.route(/\/(first|second)\.js$/, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: "export {}" }),
+    )
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await server.listen()
+    const second = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/second.js" && response.ok(),
+      { timeout: 4_000 },
+    )
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await second
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "statuses")))
+      .toEqual(["queued", "loaded", "loaded"])
+    expect(errors).toEqual([])
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})

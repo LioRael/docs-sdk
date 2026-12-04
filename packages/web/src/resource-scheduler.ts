@@ -77,13 +77,21 @@ function createResourceQueue(document: Document) {
     return next
   }
 
+  function completeJob(job: ResourceJob, status: ResourceResult) {
+    try {
+      job.complete(status)
+    } catch (error) {
+      console.warn("Could not report documentation resource completion.", error)
+    }
+  }
+
   function drain() {
     if (!pending.size) return
     const network = connectionState(win.navigator)
     if (network === "constrained") {
       const jobs = [...pending.values()]
       pending.clear()
-      for (const job of jobs) job.complete("canceled")
+      for (const job of jobs) completeJob(job, "canceled")
       return
     }
     let next: ReturnType<typeof nextJob>
@@ -94,7 +102,7 @@ function createResourceQueue(document: Document) {
       active.set(job.key, { job, controller })
       function complete(status: ResourceResult) {
         active.delete(job.key)
-        job.complete(status)
+        completeJob(job, status)
       }
       let outcome: ReturnType<ResourceJob["run"]>
       try {
@@ -141,7 +149,7 @@ function createResourceQueue(document: Document) {
         job.demands.delete(signal)
         if (job.demands.size) continue
         pending.delete(job.key)
-        job.complete("canceled")
+        completeJob(job, "canceled")
       }
       for (const { job, controller } of active.values()) {
         job.demands.delete(signal)
