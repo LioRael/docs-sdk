@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { once } from "node:events"
 import { createServer } from "node:http"
 import { createInterface } from "node:readline"
@@ -370,7 +370,7 @@ async function verifyGeneratedImage(origin: string, project: string) {
 }
 
 try {
-  const packed = Object.values<{ name: string; filename: string }>(
+  const packed = Object.values<{ name: string; filename: string; version: string }>(
     JSON.parse(
       run(
         "npm",
@@ -390,15 +390,16 @@ try {
   const tarballs = new Map(
     packed.map((pkg) => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]),
   )
+  const fieldNotes = join(scratch, "field-notes-extension")
+  await cp(join(root, "tests/fixtures/content-extension"), fieldNotes, { recursive: true })
+  const fieldNotesManifest = join(fieldNotes, "package.json")
+  const fieldNotesPackage = JSON.parse(await readFile(fieldNotesManifest, "utf8"))
+  const sdkVersion = packed.find(({ name }) => name === "@docs-sdk-dev/core")!.version
+  fieldNotesPackage.peerDependencies["@docs-sdk-dev/core"] = sdkVersion
+  await writeFile(fieldNotesManifest, JSON.stringify(fieldNotesPackage))
   const extensionPack = run(
     "npm",
-    [
-      "pack",
-      "--silent",
-      "--pack-destination",
-      scratch,
-      resolve("tests/fixtures/content-extension"),
-    ],
+    ["pack", "--silent", "--pack-destination", scratch, fieldNotes],
     root,
   ).trim()
   const extensionTarball = join(scratch, extensionPack)
