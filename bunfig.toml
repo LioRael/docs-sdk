@@ -1,0 +1,40 @@
+[fmt]
+semi = false
+printWidth = 100
+ignorePatterns = [
+  # Generated output and workspace state
+  "**/node_modules/",
+  "**/dist/",
+  "**/.docs-sdk/",
+  "**/.next/",
+  "**/.vercel/",
+  "**/.worktrees/",
+  "**/test-results/",
+  "**/playwright-report/",
+  "/.claude/worktrees/",
+  "/apps/playground/packages/",
+  "/examples/next/next-env.d.ts",
+  "/examples/next/app/(docs-sdk-native)/",
+  "*.tsbuildinfo",
+  # Lockfiles and generated package documentation
+  "*.lock",
+  "bun.lockb",
+  "package-lock.json",
+  "pnpm-lock.yaml",
+  "/packages/*/docs/",
+  "/packages/cli/llms.txt",
+  "/packages/cli/skills/",
+  # Preserve imported fixtures, source locations and digest-bearing snapshots
+  "/tests/fixtures/",
+  "/examples/runtime/content/snapshots/",
+  # The upstream MDX contains expressions outside the formatter grammar.
+  "/examples/fumadocs/content/support/terms.mdx",
+  # The migration report records the upstream inventories verbatim.
+  "/docs/framework-migration-receipts.md",
+  "*.fixture",
+  "*.snap",
+]
+
+[[fmt.overrides]]
+files = ["examples/next/content/pages/guide/profiles.mdx"]
+options = { embeddedLanguageFormatting = "off" }
