@@ -1,3 +1,4 @@
+import ts from "typescript"
 import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import { markdown, type EntityInput, type JsonSchema } from "@docs-sdk-dev/core"
@@ -16,6 +17,7 @@ type Operation = (typeof operations)[number]
 interface CliData {
   operation: Operation
   entity: string
+  source: string
   commands: string[]
 }
 
@@ -47,14 +49,14 @@ const page = defineTemplate<CliData>({
     {
       id: "overview",
       required: true,
-      build: ({ data: { operation, entity } }) => ({
+      build: ({ data: { operation, entity, source } }) => ({
         ...markdown(
           `${operation.summary}\n\nEffect \`${operation.effect}\`, changes ${
             operation.changes.length
               ? operation.changes.map((state) => `\`${state}\``).join(" and ")
               : "nothing"
           }, ${operation.idempotent ? "safe" : "not safe"} to repeat. Version ${operation.version}. Reads ${operation.reads?.join(", ") ?? "undeclared"}.${operation.effect === "write" ? " An MCP server offers it only when started with `--advanced --allow read,write`." : ""}`,
-          registry,
+          source,
         ),
         derivedFrom: [entity],
       }),
@@ -82,7 +84,7 @@ const page = defineTemplate<CliData>({
       id: "input",
       title: "Input",
       required: true,
-      build: ({ data: { operation, entity } }) => {
+      build: ({ data: { operation, entity, source } }) => {
         const rows = fields(operation.input)
         const required = operation.input.required ?? []
         const summary = required.length
@@ -99,7 +101,7 @@ const page = defineTemplate<CliData>({
                   ...rows,
                 ].join("\n")
               : "No input.",
-            registry,
+            source,
           ),
           derivedFrom: [entity],
         }
@@ -108,22 +110,93 @@ const page = defineTemplate<CliData>({
   ],
 })
 
+function describeDeclarations(source: string, text: string, revision: string) {
+  const file = ts.createSourceFile(source, text, ts.ScriptTarget.Latest, true)
+  const locations: {
+    id: string
+    prefix: boolean
+    source: string
+    revision: string
+    range: { start: number; end: number }
+  }[] = []
+  function record(
+    literal: ts.StringLiteral,
+    prefix: boolean,
+    property: ts.PropertyAssignment,
+    end: number,
+  ) {
+    locations.push({
+      id: literal.text,
+      prefix,
+      source,
+      revision,
+      range: {
+        start: file.getLineAndCharacterOfPosition(property.getStart(file)).line,
+        end: file.getLineAndCharacterOfPosition(end).line + 1,
+      },
+    })
+  }
+  function propertyNamed(node: ts.ObjectLiteralExpression, name: string) {
+    return node.properties.find(
+      (property): property is ts.PropertyAssignment =>
+        ts.isPropertyAssignment(property) &&
+        ts.isIdentifier(property.name) &&
+        property.name.text === name,
+    )
+  }
+  function visit(node: ts.Node) {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "defineOperation"
+    ) {
+      const [definition] = node.arguments
+      if (!definition || !ts.isObjectLiteralExpression(definition)) return
+      const property = propertyNamed(definition, "id")
+      if (!property) return
+      const value = property.initializer
+      const prefix =
+        ts.isBinaryExpression(value) && value.operatorToken.kind === ts.SyntaxKind.PlusToken
+      const literal = prefix ? value.left : value
+      if (ts.isStringLiteral(literal)) record(literal, prefix, property, node.end)
+      return
+    }
+    // Mapped operations can declare their IDs in the table that supplies the handler arguments.
+    if (ts.isObjectLiteralExpression(node) && propertyNamed(node, "action")) {
+      const property = propertyNamed(node, "id")
+      if (property && ts.isStringLiteral(property.initializer))
+        record(property.initializer, false, property, node.end)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return locations
+}
+
 export function cliReference() {
   return defineCollection({
     id: "cli",
     scope: "cli",
     template: page,
     source: registry,
-    from: inlineSource(async ({ read }) => {
-      const { text, revision } = await read(registry)
-      const lines = text.split("\n")
-      const starts = lines.flatMap((line, index) =>
-        line.includes("defineOperation({") ? [index] : [],
-      )
+    from: inlineSource(async ({ read, glob }) => {
+      const files = glob("packages/cli/src/operations-*.ts")
+      const declarations = (
+        await Promise.all(
+          files.map(async (source) => {
+            const { text, revision } = await read(source)
+            return describeDeclarations(source, text, revision)
+          }),
+        )
+      ).flat()
       return operations.map((operation) => {
-        const declared = lines.findIndex((line) => line.includes(`id: "${operation.id}"`))
-        const start = starts.filter((index) => index <= declared).at(-1) ?? declared
-        const next = starts.find((index) => index > declared)
+        const location =
+          declarations.find(({ id, prefix }) => !prefix && id === operation.id) ??
+          declarations
+            .filter(({ id, prefix }) => prefix && operation.id.startsWith(id))
+            .sort((left, right) => right.id.length - left.id.length)[0]
+        if (!location) throw new Error("Missing source declaration for " + operation.id)
+        const { source, revision, range } = location
         const entity = `operation:cli/${operation.id}`
         const entities: EntityInput[] = [
           {
@@ -140,10 +213,10 @@ export function cliReference() {
             },
             provenance: [
               {
-                source: registry,
+                source,
                 revision,
                 symbol: operation.id,
-                range: { start: start + 1, end: next ?? lines.length },
+                range,
               },
             ],
           },
@@ -152,12 +225,13 @@ export function cliReference() {
           id: operation.id.replaceAll(".", "-"),
           title: operation.id,
           description: operation.summary,
-          source: registry,
+          source,
           entities,
           sections: { input: { title: operation.id + " input" } },
           data: {
             operation,
             entity,
+            source,
             commands: commands
               .filter((command) => command.operation === operation.id)
               .map((command) => [command.name, command.arguments].filter(Boolean).join(" ")),

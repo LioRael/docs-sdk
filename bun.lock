@@ -46,6 +46,7 @@
         "@docs-sdk-dev/solid": "workspace:*",
         "@solidjs/web": "2.0.3",
         "@ui-sdk/solid": "0.1.0-beta.16",
+        "typescript": "6.0.3",
       },
     },
     "apps/web": {
