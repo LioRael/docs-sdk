@@ -1,0 +1,43 @@
+docs/performance-regression-matrix.md
+  s_f3fdfcfffae4a5::t_45101a359639f6 23
+packages/cli/docs/reference/api/core-extensions.md
+  s_f3fdfcfffae4a5::t_7a68f71361fa9d 124
+packages/cli/docs/reference/api/next-server.md
+  s_f3fdfcfffae4a5::t_18d08b800e396b 442,1057
+packages/cli/docs/reference/api/react-content.md
+  s_f3fdfcfffae4a5::t_17c6c5bfcc8435 27,30
+packages/cli/docs/reference/api/reader-node.md
+  s_f3fdfcfffae4a5::t_6e10466ec9f0d8 172,257,342,427,515,673,883,968,1053,1138,1226,1384
+packages/cli/docs/reference/api/reader.md
+  s_f3fdfcfffae4a5::t_e0e952ee7a4145 526,844,932,1034,1155,1243,1339,1427,1528,1969
+packages/cli/docs/zh-CN/reference/api/core-extensions.md
+  s_f3fdfcfffae4a5::t_f83b39c8126bc4 124
+packages/cli/docs/zh-CN/reference/api/next-server.md
+  s_f3fdfcfffae4a5::t_86b36183da5533 441,1056
+packages/cli/docs/zh-CN/reference/api/react-content.md
+  s_f3fdfcfffae4a5::t_12744715b5f513 27,30
+packages/cli/docs/zh-CN/reference/api/reader-node.md
+  s_f3fdfcfffae4a5::t_0f5a965c6527f4 172,257,342,427,515,673,883,968,1053,1138,1226,1384
+packages/cli/docs/zh-CN/reference/api/reader.md
+  s_f3fdfcfffae4a5::t_393f559e330486 521,837,925,1027,1148,1236,1332,1420,1521,1962
+tests/fixtures/site-resource-budgets.json
+  s_f3fdfcfffae4a5::t_2748db7f5db5ce 6,15
+tests/official-context.spec.ts
+  s_f3fdfcfffae4a5::t_08ac2bd8b1865b 113-116,201-203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3fe4391c604330fd8c1108ab567f38c59fc8354f",
+  "prompts": {},
+  "sessions": {
+    "s_f3fdfcfffae4a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f45-ac62-7b73-a4c5-48f857b30262",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
