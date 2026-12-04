@@ -1148,7 +1148,19 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
   page,
   browser,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 420 })
+  const runtime = /\/assets\/mermaid-[^/]+\.js$/
+  const requested: string[] = []
+  page.on("request", (request) => {
+    if (runtime.test(request.url())) requested.push(request.url())
+  })
   await openSite(page, "", "/guide/authoring/")
+  const source = page.locator("code.language-mermaid")
+  await expect(source).toBeAttached()
+  expect(requested).toHaveLength(0)
+  const request = page.waitForRequest(runtime)
+  await source.scrollIntoViewIfNeeded()
+  await request
   const diagram = page.getByRole("img", { name: "From source to publication" })
   await expect(diagram).toBeVisible()
   await page.getByText("Diagram source", { exact: true }).click()
@@ -1156,7 +1168,9 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
     "Source --> Draft --> Publication",
   )
   await page.goto("http://localhost/guide/deploy/")
-  await expect(page.locator("script[data-docs-mermaid]")).toHaveCount(0)
+  await expect(
+    page.locator("meta[data-docs-mermaid],script[data-docs-mermaid-runtime]"),
+  ).toHaveCount(0)
   const plain = await browser.newPage({ javaScriptEnabled: false })
   try {
     await openSite(plain, "", "/guide/authoring/")

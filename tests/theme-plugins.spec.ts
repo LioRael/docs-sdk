@@ -226,6 +226,35 @@ test("Twoslash uses published annotations in a request-time renderer", async ({ 
   }
 })
 
+test("Twoslash keeps pointer intent while its enhancer downloads", async ({ page }) => {
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  let release!: () => void
+  const download = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const enhancer = /\/assets\/twoslash-[^/]+\.js$/
+  await page.route(enhancer, async (route) => {
+    await download
+    await route.continue()
+  })
+  try {
+    const request = page.waitForRequest(enhancer)
+    const response = await page.goto(new URL("/guide/types/", server.url).href, {
+      waitUntil: "domcontentloaded",
+    })
+    await request
+    expect(response?.status()).toBe(200)
+    const block = page.locator("pre[data-docs-twoslash]").first()
+    await expect(block).toContainText("^ const greeting: string")
+    await block.locator('[data-docs-type="const user: User"]').first().hover()
+    release()
+    await expect(page.getByRole("tooltip")).toHaveText("const user: User")
+  } finally {
+    release()
+    await server.close()
+  }
+})
+
 test("without scripts the banner shows without its dismiss control", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false })
   const page = await context.newPage()

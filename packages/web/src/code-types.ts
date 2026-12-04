@@ -93,15 +93,13 @@ function start(root: Document) {
   const typed = (node: EventTarget | null) =>
     node instanceof Element ? node.closest<HTMLElement>(typeSelector) : null
 
-  root.addEventListener(
-    "pointermove",
-    (event) => {
-      const element = typed(event.target)
-      if (element) show(element)
-      else if (target && target !== root.activeElement) hide()
-    },
-    { signal },
-  )
+  const pointAt = (event: PointerEvent) => {
+    const element = typed(event.target)
+    if (element) show(element)
+    else if (target && target !== root.activeElement) hide()
+  }
+  root.addEventListener("pointerover", pointAt, { signal })
+  root.addEventListener("pointermove", pointAt, { signal })
   root.addEventListener(
     "pointerout",
     (event) => {
@@ -158,11 +156,17 @@ function start(root: Document) {
   root.defaultView!.addEventListener(
     "scroll",
     () => {
-      if (target && target === root.activeElement) place()
+      if (target && (target === root.activeElement || target.matches(":hover"))) place()
       else hide()
     },
     { capture: true, passive: true, signal },
   )
+  const initial =
+    typed(root.activeElement) ??
+    (root.defaultView?.matchMedia("(hover: hover)").matches
+      ? root.querySelector<HTMLElement>(typeSelector + ":hover")
+      : null)
+  if (initial) show(initial)
   return {
     users: 0,
     stop() {
