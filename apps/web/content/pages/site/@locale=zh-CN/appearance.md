@@ -1,5 +1,5 @@
 ---
-translatedFrom: "6eafe2435574c460cfe9ed0074cb778c1f0e47430e4c6183ea1aa88edcba1bb0"
+translatedFrom: "b9463f250d7f371736c1c0e91339e356767a61ce43d75f3c75c5ff6fea4688cd"
 description: "设置强调色、添加样式表，或组合原生主题。"
 ---
 

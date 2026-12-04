@@ -1388,7 +1388,18 @@ const searchResults: JsonSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["section", "document", "route", "title", "context", "sources", "snippet", "score", "rank", "citation"],
+    required: [
+      "section",
+      "document",
+      "route",
+      "title",
+      "context",
+      "sources",
+      "snippet",
+      "score",
+      "rank",
+      "citation",
+    ],
     properties: {
       section: text,
       document: text,
@@ -1404,7 +1415,14 @@ const searchResults: JsonSchema = {
       citation: {
         type: "object",
         required: ["revision", "document", "section", "route", "context", "sources"],
-        properties: { revision: text, document: text, section: text, route: text, context, sources: paths },
+        properties: {
+          revision: text,
+          document: text,
+          section: text,
+          route: text,
+          context,
+          sources: paths,
+        },
       },
     },
   },
@@ -1467,24 +1485,6 @@ const datasetSchema: JsonSchema = {
     },
   },
 }
-const answersSchema: JsonSchema = {
-  type: "object",
-  required: ["producer", "version", "answers"],
-  additionalProperties: false,
-  properties: {
-    producer: text,
-    version: text,
-    answers: {
-      type: "object",
-      additionalProperties: {
-        type: "object",
-        required: ["text", "citations"],
-        additionalProperties: false,
-        properties: { text, citations: paths },
-      },
-    },
-  },
-}
 const deploymentInput: JsonSchema = {
   type: "object",
   required: ["target"],
@@ -1513,6 +1513,24 @@ const deploymentOutput: JsonSchema = {
     buildRevision: sha256,
     inventoryRevision: sha256,
     hybrid: { type: "boolean" },
+  },
+}
+const answersSchema: JsonSchema = {
+  type: "object",
+  required: ["producer", "version", "answers"],
+  additionalProperties: false,
+  properties: {
+    producer: text,
+    version: text,
+    answers: {
+      type: "object",
+      additionalProperties: {
+        type: "object",
+        required: ["text", "citations"],
+        additionalProperties: false,
+        properties: { text, citations: paths },
+      },
+    },
   },
 }
 
@@ -2837,24 +2855,6 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.prepare-web",
-    version: 1,
-    reads: ["sources"],
-    projectCode: "required",
-    summary:
-      "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
-    effect: "write",
-    changes: ["host-state"],
-    idempotent: true,
-    input: {
-      ...snapshotPinInput,
-      properties: { ...snapshotPinInput.properties, privateOutput: text },
-    },
-    output: {
-      type: "object",
-      required: ["file", "documents", "buildRevision"],
-      properties: { file: text, documents: offset, buildRevision: sha256 },
-  defineOperation({
     id: "docs.deploy.prepare",
     version: 1,
     reads: ["output", "host-state"],
@@ -2893,6 +2893,24 @@ export const operations = [
       return verifyDeployment(root, input)
     },
   }),
+  defineOperation({
+    id: "docs.prepare-web",
+    version: 1,
+    reads: ["sources"],
+    projectCode: "required",
+    summary:
+      "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
+    effect: "write",
+    changes: ["host-state"],
+    idempotent: true,
+    input: {
+      ...snapshotPinInput,
+      properties: { ...snapshotPinInput.properties, privateOutput: text },
+    },
+    output: {
+      type: "object",
+      required: ["file", "documents", "buildRevision"],
+      properties: { file: text, documents: offset, buildRevision: sha256 },
     },
     async run(
       { expectedSnapshot, privateOutput }: { expectedSnapshot?: string; privateOutput?: string },
