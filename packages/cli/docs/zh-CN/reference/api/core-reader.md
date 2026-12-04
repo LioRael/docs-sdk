@@ -156,6 +156,8 @@
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchRecord
 
 供自行分词和评分的搜索引擎使用的章节版本文本，例如静态搜索索引。与 `buildSearchIndex` 计入的内容一致，包括页面标题、章节标题、子标题、第一节中的页面描述及去掉代码块的章节正文。

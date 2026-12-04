@@ -47,7 +47,11 @@ The macOS arm64 run used Node 26.10.0 and 106 existing playground documents in a
 
 The 10,000-page edit reused 10,006 page assemblies and compiled one. Full output still writes the publication, including 510 MB of HTML at that scale. This is a production performance gap for teams with short rebuild budgets.
 
-The section search fixture ran at 100, 1,000 and 10,000 generated entries. Raw JSON index size was 64, 652 and 6,610 KB. Gzipped static bytes for the first query were 3, 5 and 7 KB. These are fixture data and transfer costs rather than production search latency.
+The section search fixture ran at 100, 1,000 and 10,000 generated entries. Raw JSON index size was 64, 652 and 6,610 KB. Gzipped static bytes for the first query were 3, 5 and 7 KB. These figures describe the fixture index and bytes transferred for its first query.
+
+A separate 1,000-page fixture built standalone Solid Site, React SSR and Next.js. Three Chromium trials used 4× CPU slowdown, a 25 ms simulated network delay and 1 MB/s downloads. Median LCP was 176 ms on Site, 160 ms on React and 132 ms on Next. Recorded TTFB was 25 ms on all three. The initial JavaScript observed before the first successful copy was 137, 247 and 259 KB gzip. Event Timing reported a maximum observed interaction of 24 ms, with some trials below the 16 ms observation threshold. Real-user INP remains an open measurement.
+
+On the separate 30-page island fixture, Chromium verified the static fallback and nine mounts across eight transitions, with eight disposals. The plain Site entry was 11,578 bytes gzip and the interactive fixture entry was 11,591 bytes gzip.
 
 One real Agent trial per arm used the same two-page versioned maintenance task. Docs Site with Context completed in 56.1 seconds with 246,426 input tokens and 788 output tokens. Fumadocs completed in 65.8 seconds with 158,566 input tokens and 1,040 output tokens. Both produced the two expected edits, preserved other source bytes, and rendered the two target pages. Starlight took 111.7 seconds with 249,830 input tokens and 743 output tokens. Blume took 62.0 seconds with 155,383 input tokens and 835 output tokens. Both rendered the two updated routes and preserved the other files. Blume used its actual font cache from a successful replay after a cold Google Fonts fetch failed. Each arm had one observation, with different cache and machine-load conditions. These builds and timings support the maintenance workflow results only. [Reproduction and scope](./competitive-agent-benchmark.md)
 

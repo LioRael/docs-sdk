@@ -52,6 +52,8 @@ The default profile exposes Context and Check. The advanced profile is read-only
 | `content.mdx.apply` | `content_mdx_apply` | Advanced with write permission | `sources` |
 | `module.publish` | `module_publish` | Advanced with write permission | `output`, `host-state` |
 | `docs.build` | `docs_build` | Advanced with write permission | `output`, `host-state` |
+| `docs.deploy.prepare` | `docs_deploy_prepare` | Advanced with write permission | `output` |
+| `docs.deploy.verify` | `docs_deploy_verify` | Advanced | None |
 | `docs.prepare-web` | `docs_prepare-web` | Advanced with write permission | `host-state` |
 | `docs.build.isolated` | `docs_build_isolated` | Advanced with write permission | `host-state` |
 | `docs.diff` | `docs_diff` | Advanced | None |
@@ -86,6 +88,7 @@ The default profile exposes Context and Check. The advanced profile is read-only
 | `docs.migrate.page` | `docs_migrate_page` | Advanced | None |
 | `docs.migrate.file` | `docs_migrate_file` | Advanced | None |
 | `docs.migrate.apply` | `docs_migrate_apply` | Advanced with write permission | `sources`, `host-state` |
+| `docs.review` | `docs_review` | Advanced | None |
 | `docs.impact` | `docs_impact` | Advanced | None |
 | `docs.impact.page` | `docs_impact_page` | Advanced | None |
 | `contracts.check` | `contracts_check` | Default | None |

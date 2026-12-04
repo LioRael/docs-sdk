@@ -52,6 +52,8 @@
 | `content.mdx.apply` | `content_mdx_apply` | 有写权限的高级模式 | `sources` |
 | `module.publish` | `module_publish` | 有写权限的高级模式 | `output`, `host-state` |
 | `docs.build` | `docs_build` | 有写权限的高级模式 | `output`, `host-state` |
+| `docs.deploy.prepare` | `docs_deploy_prepare` | 有写权限的高级模式 | `output` |
+| `docs.deploy.verify` | `docs_deploy_verify` | 高级 | 无 |
 | `docs.prepare-web` | `docs_prepare-web` | 有写权限的高级模式 | `host-state` |
 | `docs.build.isolated` | `docs_build_isolated` | 有写权限的高级模式 | `host-state` |
 | `docs.diff` | `docs_diff` | 高级 | 无 |
@@ -86,6 +88,7 @@
 | `docs.migrate.page` | `docs_migrate_page` | 高级 | 无 |
 | `docs.migrate.file` | `docs_migrate_file` | 高级 | 无 |
 | `docs.migrate.apply` | `docs_migrate_apply` | 有写权限的高级模式 | `sources`, `host-state` |
+| `docs.review` | `docs_review` | 高级 | 无 |
 | `docs.impact` | `docs_impact` | 高级 | 无 |
 | `docs.impact.page` | `docs_impact_page` | 高级 | 无 |
 | `contracts.check` | `contracts_check` | 默认 | 无 |

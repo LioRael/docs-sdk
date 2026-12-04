@@ -12,6 +12,10 @@ Import from `@docs-sdk-dev/web/reading`. Inspect the installed entry’s TypeScr
 
 Observe reading progress for the document containing this element.
 
+### documentationReading
+
+Pair one committed page with its outline observer using the same navigation lifetime.
+
 ### observeDocumentReadingProgress
 
 ### observeReadingProgress

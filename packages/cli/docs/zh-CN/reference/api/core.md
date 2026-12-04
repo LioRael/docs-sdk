@@ -146,7 +146,25 @@
 
 ### Document
 
+### DocumentationClientEvents
+
 ### DocumentationDiagnostic
+
+### DocumentationEvent
+
+### DocumentationEventData
+
+### DocumentationEventHandlers
+
+### DocumentationEventName
+
+### DocumentationEventPhase
+
+### DocumentationEventSink
+
+### DocumentationEventSubject
+
+### DocumentationServerEvents
 
 ### EditionChoice
 
@@ -561,6 +579,8 @@ Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化�
 
 ### SearchIndex
 
+### SearchQueryOptions
+
 ### SearchRecord
 
 供自行分词和评分的搜索引擎使用的章节版本文本，例如静态搜索索引。与 `buildSearchIndex` 计入的内容一致，包括页面标题、章节标题、子标题、第一节中的页面描述及去掉代码块的章节正文。
@@ -752,6 +772,10 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 ### createDimensionInspector
 
 只读上下文检查也可供没有可变选择状态的固定宿主使用。
+
+### createDocumentationEvents
+
+Each host owns its subscriptions. Event data is limited to facts approved for that scope.
 
 ### createEditions
 
@@ -1018,6 +1042,8 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 ### isDocsError
 
 从独立模块命名空间加载的项目模块可以使用此类的另一个副本。
+
+### isDocumentationEventName
 
 ### isEntityId
 

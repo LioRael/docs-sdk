@@ -12,6 +12,10 @@
 
 观察包含该元素的文档阅读进度。
 
+### documentationReading
+
+Pair one committed page with its outline observer using the same navigation lifetime.
+
 ### observeDocumentReadingProgress
 
 ### observeReadingProgress

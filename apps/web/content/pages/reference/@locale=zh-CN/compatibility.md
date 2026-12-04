@@ -1,5 +1,5 @@
 ---
-translatedFrom: "7083f00585cebb4ce9aff660dacd7879f6b1cd0faf34f3c9cee41cd222126e41"
+translatedFrom: "5944b3df176d3681c89d9568433d66d07a671995e3b224d4fa0442e2020ca836"
 description: "安装前核对运行时要求、软件包版本和框架边界。"
 ---
 
