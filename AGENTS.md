@@ -20,7 +20,7 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 bun install --frozen-lockfile
 bun run format                 # format workspace sources
 bun run format:check           # check formatting without editing files
-bun run build:packages         # tsdown ESM packages, then TypeScript project declarations
+bun run build:packages         # reuse fresh packages or run tsdown and TypeScript declaration emit
 bun run watch:packages         # incremental tsdown JavaScript output
 bun run build:types            # refresh package declarations
 bun run check                  # package build, then Bun checks for workspace consumers

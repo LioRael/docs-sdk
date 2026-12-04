@@ -16,6 +16,7 @@ async function createStarter(target: string) {
     workspaces: ["packages/*"],
     scripts: {
       "build:packages": manifest.scripts["build:packages"],
+      "build:package-artifacts": manifest.scripts["build:package-artifacts"],
       "build:types": manifest.scripts["build:types"],
       "watch:packages": manifest.scripts["watch:packages"],
       docs: manifest.scripts.docs,

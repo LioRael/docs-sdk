@@ -9,3 +9,4 @@ playwright-report/
 /examples/next/tsconfig.tsbuildinfo
 /examples/next/app/(docs-sdk-native)/
 __pycache__/
+.wireit/
