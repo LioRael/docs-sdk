@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "off" },
+  "jsPlugins": ["eslint-plugin-solid"],
+  "settings": { "solid": { "version": 2 } },
   "options": { "typeAware": true },
   "ignorePatterns": [
     "**/dist/**",
@@ -10,6 +12,9 @@
     "tests/fixtures/**"
   ],
   "rules": {
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-unsafe-assignment": "warn",
+    "typescript/no-unsafe-return": "warn",
     "no-unsafe-finally": "error",
     "no-unreachable": "error",
     "typescript/no-floating-promises": [
@@ -26,6 +31,39 @@
     {
       "files": ["packages/*/src/**/*", "packages/node/island-runtimes/**/*"],
       "rules": { "typescript/no-misused-promises": "error" }
+    },
+    {
+      "files": [
+        "packages/core/src/markdown*.ts",
+        "packages/node/src/host-*.ts",
+        "packages/node/src/snapshot-inputs.ts",
+        "packages/node/src/project-discovery.ts",
+        "packages/site/src/adapter-inputs.ts",
+        "packages/site/src/adapter-search.ts",
+        "packages/site/src/adapter-virtual-modules.ts"
+      ],
+      "rules": {
+        "typescript/no-explicit-any": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-return": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/solid/src/**/*",
+        "packages/site/assets/**/*",
+        "packages/node/island-runtimes/solid.mjs",
+        "apps/web/**/*.solid.tsx",
+        "apps/playground/**/*.solid.tsx"
+      ],
+      "rules": {
+        "solid/reactivity": "error",
+        "solid/no-destructure": "error",
+        "solid/no-single-arg-create-effect": "error",
+        "solid/no-write-in-pure-computation": "error",
+        "solid/no-store-mutation-outside-setter": "error",
+        "solid/removed-api": "error"
+      }
     },
     {
       "files": [

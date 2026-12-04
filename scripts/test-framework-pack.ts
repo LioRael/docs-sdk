@@ -1,3 +1,4 @@
+import { installPacked } from "./packed-install.js"
 import assert from "node:assert/strict"
 import { execFileSync, spawn } from "node:child_process"
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -507,6 +508,7 @@ try {
       ),
     ),
   )
+  const archives = new Map(packed.map((pkg) => [pkg.name, join(scratch, pkg.filename)]))
   const tarballs = new Map(
     packed.map((pkg) => [pkg.name.split("/").at(-1)!, join(scratch, pkg.filename)]),
   )
@@ -594,23 +596,15 @@ try {
       export { Callout, Table, CodeBlock, MediaZoom, createMediaZoomBehavior, Feedback, Reading, Outline, Search, Navigation, Dimension }
     `,
     )
-    run(
-      "npm",
-      [
-        "install",
-        "--prefer-offline",
-        "--no-audit",
-        "--no-fund",
-        ...packages.map((name) => tarballs.get(name)!),
-        join(scratch, packedExtension!.filename),
-        "react@19.3.1",
-        "react-dom@19.3.1",
-        "@types/react@19.3.3",
-        "@types/react-dom@19.3.0",
-        ...(framework === "next" ? ["next@16.4.6"] : []),
-      ],
-      project,
-    )
+    installPacked(project, archives, [
+      ...packages.map((name) => tarballs.get(name)!),
+      join(scratch, packedExtension!.filename),
+      "react@19.3.1",
+      "react-dom@19.3.1",
+      "@types/react@19.3.3",
+      "@types/react-dom@19.3.0",
+      ...(framework === "next" ? ["next@16.4.6"] : []),
+    ])
     run(
       process.execPath,
       [
@@ -1109,33 +1103,17 @@ The second panel remains addressable.
         : sdk.filter((name) => framework === "next" || name !== "next")),
       "create-docs-sdk",
     ]
-    run(
-      "npm",
-      [
-        "install",
-        "--prefer-offline",
-        "--no-audit",
-        "--no-fund",
-        extensionTarball,
-        ...dependencies.map((name) => tarballs.get(name)!),
-        join(scratch, fixtureExtension!.filename),
-        ...(framework === "solid" ? ["react@19.3.1", "react-dom@19.3.1"] : []),
-      ],
-      project,
-    )
+    installPacked(project, archives, [
+      extensionTarball,
+      ...dependencies.map((name) => tarballs.get(name)!),
+      join(scratch, fixtureExtension!.filename),
+      ...(framework === "solid"
+        ? ["react@19.3.1", "react-dom@19.3.1"]
+        : ["@takumi-rs/core@2.22.1"]),
+      // The React fixture authors its own UI SDK component inside a native page.
+      ...(framework === "react" ? ["@ui-sdk/react@0.1.0-beta.16"] : []),
+    ])
     if (framework !== "solid") {
-      run(
-        "npm",
-        [
-          "install",
-          "--prefer-offline",
-          "--no-audit",
-          "--no-fund",
-          "--include=optional",
-          "@takumi-rs/core@2.22.1",
-        ],
-        project,
-      )
       run(process.execPath, ["-e", 'new (require("@takumi-rs/core").Renderer)()'], project)
     }
     const derivations = (args: string[]) =>

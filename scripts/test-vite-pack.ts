@@ -1,3 +1,4 @@
+import { installPacked } from "./packed-install.js"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
@@ -48,6 +49,7 @@ try {
             }),
           ),
           vite: "8.3.8",
+          typescript: "6.0.3",
           ...(framework === "solid"
             ? {
                 "@solidjs/vite-plugin": "3.0.1",
@@ -61,7 +63,7 @@ try {
         },
       }),
     )
-    run("npm", ["install", "--prefer-offline", "--no-audit", "--no-fund"], project)
+    installPacked(project, tarballs)
     const resolveInstalled = createRequire(join(project, "package.json"))
     assert.ok(
       resolveInstalled.resolve("@docs-sdk-dev/vite").startsWith(join(project, "node_modules")),
