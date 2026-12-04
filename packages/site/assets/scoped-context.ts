@@ -36,6 +36,7 @@ export async function loadScopedContext(root: string, response: Response) {
   const localeKey = runtime.registry.localeKey
   runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
   let locks: Values | undefined
+  let transitionChoice: ((name: string, url: URL, commit: () => void) => boolean) | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -92,7 +93,17 @@ export async function loadScopedContext(root: string, response: Response) {
       (!choice.available && !choice.reasons.some(({ reason }) => reason === "fallback"))
     )
       return
-    runtime.select(page.identity, name, value, page.options)
+    const remember = () => runtime.select(page.identity, name, value, page.options)
+    const url = new URL(location.href)
+    url.searchParams.set(contextParameter(name), value)
+    if (
+      transitionChoice?.(name, url, () => {
+        remember()
+        window.dispatchEvent(new Event("docs-package-manager-change"))
+      })
+    )
+      return
+    remember()
     applyChoice(name, value)
   }
   function remember(name: string, value: string, href: string) {
@@ -232,6 +243,9 @@ export async function loadScopedContext(root: string, response: Response) {
     remember,
     localize,
     applyChoice,
+    setChoiceTransition(handler: NonNullable<typeof transitionChoice>) {
+      transitionChoice = handler
+    },
     lock(locked: Values, signal: AbortSignal) {
       locks = locked
       signal.addEventListener(

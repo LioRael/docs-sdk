@@ -101,3 +101,10 @@ declare module "virtual:docs-persistence" {
         migrations: Readonly<Record<string, PersistenceMigration>>
       }>)
 }
+
+declare module "virtual:docs-example-previews" {
+  const modules: Readonly<Record<string, Readonly<Record<string, unknown>>>>
+  export const renderReact:
+    ((component: unknown, props: Record<string, unknown>) => string) | undefined
+  export default modules
+}

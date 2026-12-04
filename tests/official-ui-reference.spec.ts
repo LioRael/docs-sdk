@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import { parse, type DefaultTreeAdapterTypes } from "parse5"
 
 const base = "http://localhost"
 const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
@@ -21,6 +22,42 @@ async function serveSite(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await serveSite(page)
+})
+
+test("published native examples have a first frame in every official framework projection", async () => {
+  const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
+    documents: { route: string }[]
+    contextPages: Record<string, { file: string }[]>
+  }
+  const coverage = new Set<string>()
+  const missing: string[] = []
+  function checkFrames(node: DefaultTreeAdapterTypes.Node, file: string) {
+    if ("tagName" in node && node.attrs.some(({ name }) => name === "data-docs-example-frame")) {
+      const parts = node.childNodes.flatMap((child) => ("tagName" in child ? child.attrs : []))
+      const name = parts.find((attribute) => attribute.name === "data-docs-example-name")?.value
+      if (name?.startsWith("framework-")) {
+        coverage.add(name)
+        const expected =
+          name === "framework-resource-preview"
+            ? "data-docs-example-fallback"
+            : "data-docs-example-prerender"
+        if (!parts.some((part) => part.name === expected)) missing.push(`${file} ${name}`)
+      }
+    }
+    if ("childNodes" in node) node.childNodes.forEach((child) => checkFrames(child, file))
+  }
+  for (const { route } of index.documents) {
+    for (const file of [
+      route.slice(1) + "index.html",
+      ...(index.contextPages[route] ?? []).map(({ file }) => file),
+    ]) {
+      checkFrames(parse(await readFile(resolve(output, file), "utf8")), file)
+    }
+  }
+  expect(coverage).toContain("framework-tabs")
+  expect(coverage).toContain("framework-variant-playground")
+  expect(coverage).toContain("framework-resource-preview")
+  expect(missing).toEqual([])
 })
 
 for (const width of [390, 1280]) {
@@ -60,8 +97,9 @@ for (const width of [390, 1280]) {
       await expect(search).toBeDisabled()
       const firstPaint = await search.boundingBox()
       const frame = page.locator("[data-docs-example-frame]")
-      const loading = frame.getByRole("status").filter({ hasText: "正在加载示例" })
-      await expect(loading).toBeVisible()
+      const snapshot = frame.locator("[data-docs-example-prerender]")
+      await expect(snapshot).toBeVisible()
+      await expect(snapshot).toContainText("Capture")
       const frameBounds = await frame.boundingBox()
       const nextHeading = page.locator("#usage-and-source-code")
       const headingBounds = await nextHeading.boundingBox()
@@ -70,11 +108,17 @@ for (const width of [390, 1280]) {
       await expect(search).toBeEnabled()
       expect(await search.boundingBox()).toEqual(firstPaint)
       await sourceRequested
-      await expect(loading).toBeVisible()
+      await expect(snapshot).toBeVisible()
+      await expect(snapshot).toContainText("Capture")
       expect(await frame.boundingBox()).toEqual(frameBounds)
       releaseExample()
-      await expect(frame.getByRole("list").getByText("Capture", { exact: true })).toBeVisible()
-      await expect(loading).toBeHidden()
+      await expect(
+        frame
+          .locator("[data-docs-example] .framework-demo")
+          .getByRole("list")
+          .getByText("Capture", { exact: true }),
+      ).toBeVisible()
+      await expect(snapshot).toBeHidden()
       expect(await frame.boundingBox()).toEqual(frameBounds)
       expect(await nextHeading.boundingBox()).toEqual(headingBounds)
     } finally {
@@ -91,7 +135,9 @@ test("the official Navigation Tree has a dedicated, visible example at phone wid
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(base + "/zh-CN" + components + "navigation/navigation-tree/")
   const frame = page.locator("[data-docs-example-frame]")
-  const tree = frame.getByRole("tree", { name: "Component reference example" })
+  const tree = frame
+    .locator("[data-docs-example]")
+    .getByRole("tree", { name: "Component reference example" })
   await expect(tree).toBeVisible()
   await expect(frame).toHaveCSS("border-top-style", "solid")
   await expect(frame.locator("[data-docs-example-fallback]")).toBeHidden()
@@ -309,7 +355,7 @@ test("the Code Block copies exact source and preserves collapsed and selected st
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   await page.goto(base + codeBlock)
-  const demo = page.locator(".framework-demo")
+  const demo = page.locator("[data-docs-example] .framework-demo")
   await expect(demo.locator("figcaption")).toContainText("retention.ts")
   const toggle = demo.getByRole("button", { name: "Toggle code visibility" })
   await toggle.click()
@@ -339,7 +385,7 @@ test("React and Next.js previews use the React example with manual keyboard acti
   })
   const route = components + "disclosure/tabs/"
   await page.goto(base + route + "?pm=bun")
-  const demo = page.locator(".framework-demo")
+  const demo = page.locator("[data-docs-example] .framework-demo")
   const reader = demo.getByRole("tab", { name: "Reader" })
   const author = demo.getByRole("tab", { name: "Author" })
   const selector = page.getByRole("combobox", { name: "Framework", exact: true })
@@ -388,11 +434,164 @@ test("React and Next.js previews use the React example with manual keyboard acti
   ).toBeVisible()
 
   await select("SolidJS")
-  await expect(reader).toBeVisible()
-  await frame.getByRole("tab", { name: "Code", exact: true }).click()
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
   ).toBeVisible()
+})
+
+for (const width of [390, 1280]) {
+  test(`framework selection updates component Usage and open Code at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(base + components + "disclosure/tabs/")
+    const frame = page.locator("[data-docs-example-frame]")
+    const code = frame.getByRole("tab", { name: "Code", exact: true })
+    const panel = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const usage = page
+      .locator("main")
+      .getByRole("heading", { name: "Usage and source code" })
+      .locator("..")
+      .locator("pre code.language-tsx")
+    const menu = page.getByRole("button", { name: "Menu", exact: true })
+    const select = async (label: string) => {
+      if (width === 390) await menu.click()
+      await page.getByRole("combobox", { name: "Framework", exact: true }).click()
+      await page.getByRole("option", { name: label, exact: true }).click()
+      if (width === 390) await menu.click()
+    }
+
+    await code.click()
+    await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+    await expect(panel.getByText("controls.solid.tsx")).toBeVisible()
+
+    await select("React")
+    await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
+    await expect(code).toHaveAttribute("aria-selected", "true")
+    await expect(panel.getByText("controls.react.tsx")).toBeVisible()
+    await expect(
+      panel.getByRole("figure", { name: /^controls\.react\.tsx/ }).locator("pre"),
+    ).toContainText("@docs-sdk-dev/react/content/client")
+
+    await select("SolidJS")
+    await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+    await expect(code).toHaveAttribute("aria-selected", "true")
+    await expect(panel.getByText("controls.solid.tsx")).toBeVisible()
+  })
+}
+
+test("Tabs keeps a painted preview during a cold framework switch in both directions", async ({
+  page,
+}) => {
+  async function pause(match: RegExp) {
+    let requested!: () => void
+    let release!: () => void
+    const pending = new Promise<void>((done) => {
+      requested = done
+    })
+    const resume = new Promise<void>((done) => {
+      release = done
+    })
+    await page.route(
+      match,
+      async (route) => {
+        requested()
+        await resume
+        await route.fallback()
+      },
+      { times: 1 },
+    )
+    return { pending, release }
+  }
+
+  const route = base + components + "disclosure/tabs/"
+  const solidModule = await pause(/\/assets\/controls\.solid-[^/]+\.js$/)
+  const reactPage = await pause(/\/__docs-context\/[^/]+\.html$/)
+  const reactModule = await pause(/\/assets\/controls\.react-[^/]+\.js$/)
+  const solidPage = await pause(/\/disclosure\/tabs\/\?ctx\.framework=solid$/)
+  const frame = page.locator("[data-docs-example-frame]")
+  const snapshot = frame.locator("[data-docs-example-prerender]")
+  const live = frame.locator("[data-docs-example] .framework-demo").getByRole("tab", {
+    name: "Reader",
+    exact: true,
+  })
+  const loading = frame.locator("[data-docs-example-loading]")
+  const framework = page.getByRole("combobox", { name: "Framework", exact: true })
+  const usage = page
+    .locator("main pre code.language-tsx")
+    .filter({ hasText: "import { ContentTabs }" })
+  async function select(name: string) {
+    await framework.click()
+    await page.getByRole("option", { name, exact: true }).click()
+  }
+  try {
+    await page.goto(route, { waitUntil: "domcontentloaded" })
+    await solidModule.pending
+    await expect(snapshot).toBeVisible()
+    await expect(snapshot.locator('button[aria-selected="true"]')).toHaveText("Reader")
+    await expect(loading).toBeHidden()
+    solidModule.release()
+    await expect(live).toBeVisible()
+    await expect(snapshot).toBeHidden()
+
+    const trace = await page.evaluateHandle(() => {
+      const gaps: string[] = []
+      let sample = 0
+      function observe() {
+        const visible = Array.from(
+          document.querySelectorAll("[data-docs-example-frame] .framework-demo"),
+        ).some(
+          (demo) =>
+            demo.getBoundingClientRect().height > 0 &&
+            getComputedStyle(demo).visibility === "visible",
+        )
+        if (!visible) gaps.push(location.search)
+        sample = requestAnimationFrame(observe)
+      }
+      sample = requestAnimationFrame(observe)
+      return {
+        stop() {
+          cancelAnimationFrame(sample)
+          return gaps
+        },
+      }
+    })
+
+    await select("React")
+    await reactPage.pending
+    await expect(framework).toHaveText("SolidJS")
+    await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+    await expect(live).toBeVisible()
+    expect(page.url()).toBe(route)
+    reactPage.release()
+    await reactModule.pending
+    await expect(framework).toHaveText("React")
+    await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
+    await expect(snapshot).toBeVisible()
+    await expect(snapshot).toHaveAttribute("inert", "")
+    await expect(snapshot).toContainText("Browse the published guide.")
+    await expect(loading).toBeHidden()
+    reactModule.release()
+    await expect(live).toBeVisible()
+    await expect(snapshot).toBeHidden()
+
+    await select("SolidJS")
+    await solidPage.pending
+    await expect(framework).toHaveText("React")
+    await expect(usage).toContainText("@docs-sdk-dev/react/content/client")
+    await expect(live).toBeVisible()
+    solidPage.release()
+    await expect(framework).toHaveText("SolidJS")
+    await expect(usage).toContainText("@docs-sdk-dev/solid/content/choices")
+    await expect(live).toBeVisible()
+    await expect(loading).toBeHidden()
+    await frame.getByRole("tab", { name: "Author", exact: true }).click()
+    await expect(frame.getByText("Selected tab author")).toBeVisible()
+    expect(await trace.evaluate((trace) => trace.stop())).toEqual([])
+    await trace.dispose()
+  } finally {
+    for (const gate of [solidModule, reactPage, reactModule, solidPage]) gate.release()
+  }
 })
 
 test("the React preview exposes a retry after its module request fails", async ({ page }) => {
@@ -413,7 +612,7 @@ test("feedback reports authorization, pending, rejection and a successful retry"
   page,
 }) => {
   await page.goto(base + components + "reading/feedback/")
-  const demo = page.locator(".framework-demo")
+  const demo = page.locator("[data-docs-example] .framework-demo")
   await expect(demo.getByRole("button", { name: "Report another page" })).toBeDisabled()
   const reject = demo.getByRole("checkbox", { name: "Reject writes" })
   await reject.press("Space")
@@ -433,7 +632,7 @@ test("search behavior reads the published index and exposes its real transitions
   page,
 }) => {
   await page.goto(base + "/framework/behaviors/search/#createsearchstore")
-  const demo = page.locator(".framework-demo")
+  const demo = page.locator("[data-docs-example] .framework-demo")
   await demo.getByRole("textbox", { name: "Search the current publication" }).fill("code block")
   const trace = demo.getByLabel("Search event trace")
   await expect(trace).toHaveText("idle → loading → ready")
@@ -452,7 +651,7 @@ test("request preview reads the real manifest and a media preview restores focus
   page,
 }) => {
   await page.goto(base + components + "references/api-request/")
-  const demo = page.locator(".framework-demo")
+  const demo = page.locator("[data-docs-example] .framework-demo")
   await demo.getByRole("button", { name: "Read manifest" }).click()
   await expect(demo.locator("output")).toContainText("200")
   await expect(demo.locator("pre")).toContainText("schemaVersion")
@@ -493,11 +692,24 @@ test("component catalog and portable example copy are visible without JavaScript
   }
 })
 
+test("the publication resource shows its portable preview before the browser module loads", async ({
+  page,
+}) => {
+  await page.route(/\/assets\/client-[^/]+\.js$/, (route) => route.abort())
+  await page.goto(base + components + "examples/resource-preview/")
+  const frame = page.locator("[data-docs-example-frame]")
+  await expect(frame.locator("[data-docs-example-fallback]")).toContainText(
+    "This resource reads the current publication manifest",
+  )
+  await expect(frame.locator("[data-docs-example-fallback]")).toBeVisible()
+  await expect(frame.locator("[data-docs-example-loading]")).toBeHidden()
+})
+
 test("the document and resource previews load data from the published revision", async ({
   page,
 }) => {
   await page.goto(base + components + "document/document-content/")
-  const document = page.locator(".framework-demo")
+  const document = page.locator("[data-docs-example] .framework-demo")
   await expect(document.getByRole("heading", { name: "Compose content primitives" })).toBeVisible()
   await expect(document.getByText(/Use published content for the document body/)).toBeVisible()
 

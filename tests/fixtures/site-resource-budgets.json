@@ -3,7 +3,7 @@
   "fixtures": {
     "official": {
       "/get-started/introduction/": {
-        "html": 4653,
+        "html": 5115,
         "blockingCss": 15077,
         "headModules": 9204,
         "headSpeculation": 0,
@@ -12,7 +12,7 @@
         "searchMetadata": 29837
       },
       "/zh-CN/get-started/introduction/": {
-        "html": 5228,
+        "html": 5719,
         "blockingCss": 15077,
         "headModules": 9204,
         "headSpeculation": 0,
@@ -72,7 +72,7 @@
         "islandAssets": 0
       },
       "/components/version/v1/locale/en/disclosure/": {
-        "html": 5348,
+        "html": 5724,
         "blockingCss": 15077,
         "headModules": 11922,
         "headSpeculation": 0,

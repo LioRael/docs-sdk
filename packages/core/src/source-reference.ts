@@ -223,7 +223,11 @@ export interface ExampleDefinition extends ExampleFallbackDefinition {
   files?: readonly string[]
   propsSchema?: import("./schema.js").PortableSchema<any, any>
   initialProps?: Record<string, string | number | boolean>
-  execution?: { framework: "solid" | "react" | "vue" | "svelte" }
+  execution?: {
+    framework: "solid" | "react" | "vue" | "svelte"
+    /** Skip the automatic Site preview for a browser-only module. */
+    serverPreview?: false
+  }
   setup?: Omit<ExampleSetup, "installCommands">
   controls?: ExampleControls
   context?: Record<string, string>
@@ -362,6 +366,7 @@ export function defineExample(
           },
         }),
       ...(framework && framework !== "solid" && { framework }),
+      ...(definition.execution?.serverPreview === false && { serverPreview: false }),
       source: module.path,
       export: module.export,
       ...(files?.length && { files: [...new Set(files)] }),

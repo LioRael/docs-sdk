@@ -96,7 +96,7 @@ function buildDimensionRegistry<D extends Edition>(
   documents: readonly D[],
   declarations: readonly DimensionDeclaration[],
   policy: PublishedDimensionPolicy | undefined,
-  validate: (definitions: DimensionDefinitions) => unknown,
+  validate?: (definitions: DimensionDefinitions) => unknown,
 ) {
   const groups = new Map<string, D[]>()
   const byOwner = new Map<string, Map<string, RegisteredDimension>>()
@@ -142,7 +142,7 @@ function buildDimensionRegistry<D extends Edition>(
   }
 
   for (const { owner, definitions, source } of declarations) {
-    validate(definitions)
+    validate?.(definitions)
     for (const [name, axis] of Object.entries(definitions)) add(owner, name, axis, source)
   }
   const project = byOwner.get("project")
@@ -361,7 +361,7 @@ export function dimensionDeclarationsFor(
 
 function buildDimensionInspector<D extends Edition>(
   publication: DimensionPublication<D>,
-  validate: (definitions: DimensionDefinitions) => unknown,
+  validate?: (definitions: DimensionDefinitions) => unknown,
 ) {
   const policy = publication.dimensionPolicy
   const registry = buildDimensionRegistry(
@@ -537,6 +537,11 @@ function buildDimensionInspector<D extends Edition>(
 /** Read-only context inspection also serves pinned hosts that do not own any mutable selection state. */
 export function createDimensionInspector<D extends Edition>(publication: DimensionPublication<D>) {
   return buildDimensionInspector(publication, validatePublishedDimensions)
+}
+
+/** A pinned manifest was compiled with the authoring validators and verified by its inventory hash. */
+export function inspectPinnedDimensions<D extends Edition>(publication: DimensionPublication<D>) {
+  return buildDimensionInspector(publication)
 }
 
 /** Address a Context key explicitly bound to this Dimension's semantic selection. */

@@ -119,7 +119,13 @@ export function MediaExample() {
   return (
     <div class="framework-demo">
       <Media.Root>
-        <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+        <Media.Image
+          src="/favicon.ico"
+          alt="Docs SDK app icon"
+          width={64}
+          height={64}
+          loading="lazy"
+        />
         <Media.Caption>The Docs SDK app icon.</Media.Caption>
       </Media.Root>
     </div>
@@ -259,7 +265,7 @@ export function ApiRequestExample() {
   const request = createApiRequestBehavior(
     {
       method: "GET",
-      server: location.origin,
+      server: globalThis.location?.origin ?? "",
       path: "/manifest.json",
       parameters: [],
       text: requestText,

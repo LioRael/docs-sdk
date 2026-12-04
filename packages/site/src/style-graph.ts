@@ -103,8 +103,9 @@ type RendererChunk = StaticChunk & { isEntry?: boolean; dynamicImports?: readonl
 export function rendererStylePlan(
   manifest: Readonly<Record<string, RendererChunk>>,
   nativePages: readonly string[],
+  exampleEntries: readonly string[] = [],
 ) {
-  const routes = new Set(nativePages)
+  const routes = new Set([...nativePages, ...exampleEntries])
   function styles(entries: readonly string[], excluded: ReadonlySet<string>) {
     // Native views are selected by the compiled document. Other dynamic SSR imports may
     // come from arbitrary theme or extension code, so leave them with the owning entry.
@@ -120,7 +121,7 @@ export function rendererStylePlan(
   const shared = new Set(shell)
   const native = Object.fromEntries(
     nativePages.flatMap((entry) => {
-      const css = styles([entry], new Set()).filter((file) => !shared.has(file))
+      const css = styles([entry], new Set(exampleEntries)).filter((file) => !shared.has(file))
       return css.length ? [[entry, css]] : []
     }),
   )

@@ -19,7 +19,7 @@ export function openRuntime(signal?: AbortSignal) {
 }
 
 export function exampleDimensions() {
-  return { locale: document.documentElement.lang === "zh-CN" ? "zh-CN" : "en" }
+  return { locale: globalThis.document?.documentElement.lang === "zh-CN" ? "zh-CN" : "en" }
 }
 
 export type PreviewContextProps = { docsContext?: ContextController }

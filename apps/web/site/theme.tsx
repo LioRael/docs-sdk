@@ -1,4 +1,5 @@
 import { twoslashTheme } from "@docs-sdk-dev/solid/twoslash"
 import "@docs-sdk-dev/solid/twoslash.css"
+import { defineTheme } from "@docs-sdk-dev/solid/theme"
 
-export default twoslashTheme()
+export default defineTheme({ extends: twoslashTheme() })

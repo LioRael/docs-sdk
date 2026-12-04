@@ -118,7 +118,13 @@ export function MediaExample() {
   return (
     <div className="framework-demo">
       <Media.Root>
-        <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+        <Media.Image
+          src="/favicon.ico"
+          alt="Docs SDK app icon"
+          width={64}
+          height={64}
+          loading="lazy"
+        />
         <Media.Caption>The Docs SDK app icon.</Media.Caption>
       </Media.Root>
     </div>
@@ -405,7 +411,7 @@ function requestManifest(input: RequestInfo | URL, init?: RequestInit) {
 export function ApiRequestExample() {
   const [data] = useState(() => ({
     method: "GET",
-    server: location.origin,
+    server: globalThis.location?.origin ?? "",
     path: "/manifest.json",
     parameters: [],
     text: requestText,
@@ -482,7 +488,11 @@ export function ReadingPreferenceExample() {
 
 export function AppearanceExample() {
   const [preference] = useState(() => createAppearance())
-  const { value } = useSyncExternalStore(preference.subscribe, preference.get)
+  const { value } = useSyncExternalStore(
+    preference.subscribe,
+    preference.get,
+    () => preference.initialState,
+  )
   return (
     <div className="framework-demo">
       <ThemeSwitcher

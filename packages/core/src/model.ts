@@ -100,6 +100,8 @@ export interface ExampleSetup {
 }
 
 export interface ExampleModule {
+  /** Keep a browser-only example out of Site server rendering. */
+  serverPreview?: false
   setup?: ExampleSetup
   preload?: import("./source-reference.js").IslandPreload
   verify?: ExampleVerification

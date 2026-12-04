@@ -80,7 +80,7 @@ export const withWeb: WithWeb = async (
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
       : snapshot
-    const { components, examples, exampleSources } = webModules(documents)
+    const { components, examples, exampleSources, examplePreviews } = webModules(documents)
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache =
       vite || process.env.DOCS_SDK_WEB_CACHE === "off"
@@ -171,6 +171,7 @@ export const withWeb: WithWeb = async (
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
         exampleSources,
+        examplePreviews,
         local: {
           layout: snapshot.files.has("site/layout.tsx"),
           page: snapshot.files.has("site/render-page.ts"),

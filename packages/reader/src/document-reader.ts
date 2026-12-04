@@ -11,12 +11,8 @@ import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, ProviderReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
-import {
-  createDirectoryNavigation,
-  localizedTitles,
-  type LocalizedText,
-  type NavigationNode,
-} from "./directory-navigation.js"
+import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
+import { indexDirectory, selectDirectory } from "./directory-sections.js"
 import {
   navigationPath,
   selectNavigationView,
@@ -85,6 +81,7 @@ export function sharedPageContext(
 import {
   availableForContext,
   createDimensionInspector,
+  inspectPinnedDimensions,
   resolveDocumentContext,
   type DimensionDeclaration,
   type PublishedDimensionPolicy,
@@ -253,16 +250,24 @@ export function documentKey(identity: Identity) {
 }
 
 export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
+  return buildReader(manifest, readText, createDimensionInspector)
+}
+
+function buildReader(
+  manifest: Manifest,
+  readText: (path: string) => Promise<string>,
+  inspectDimensions: typeof createDimensionInspector,
+) {
   const documents = new Map(manifest.documents.map((document) => [document.key, document]))
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
   const localeKey = localeDimension(manifest.dimensionPolicy)
   let dimensions:
     ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
-  const runtime = () => (dimensions ??= createDimensionInspector(manifest))
-  let directory: ReturnType<typeof createDirectoryNavigation> | undefined
+  const runtime = () => (dimensions ??= inspectDimensions(manifest))
+  let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
   function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
-    directory ??= createDirectoryNavigation(manifest.documents)
+    directory ??= indexDirectory(manifest.documents)
     const context = page.identity.dimensions
     const labels = localizedTitles(
       manifest.navigationTitles,
@@ -275,16 +280,17 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
         title: node.label,
         kind: "group",
         children: [
-          ...node.items.map((item) => ({
-            id: item.entity,
-            title: item.title,
-            kind: "document",
-            route: item.route,
-            document: routes.get(item.route)!.key,
-            ...(routes.get(item.route)?.availability && {
-              availability: routes.get(item.route)!.availability,
-            }),
-          })),
+          ...node.items.map(({ entity, route, title }) => {
+            const { key, availability } = routes.get(route)!
+            return {
+              id: entity,
+              title,
+              route,
+              kind: "document",
+              document: key,
+              ...(availability && { availability }),
+            }
+          }),
           ...node.children.map(group),
         ],
       }
@@ -292,7 +298,7 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
     return {
       name: "sidebar",
       context,
-      nodes: directory.for(page, labels).sections.map(group),
+      nodes: selectDirectory(directory, page, labels).sections.map(group),
       reads: [],
     }
   }
@@ -579,7 +585,7 @@ export async function openPinnedReader(inventoryRevision: string, host: Publicat
       for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
     }
   }
-  const reader = createReader(manifest, readText)
+  const reader = buildReader(manifest, readText, inspectPinnedDimensions)
   return {
     buildRevision,
     manifest,

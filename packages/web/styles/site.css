@@ -545,11 +545,17 @@ tr:last-child td {
   > [data-docs-example-fallback] {
   display: none;
 }
-[data-docs-example-loading] {
+[data-docs-example-loading],
+[data-docs-example-prerender] {
   display: none;
 }
-
 @media (scripting: enabled) {
+  [data-docs-example-prerender] {
+    display: block;
+  }
+  [data-docs-example-frame]:has(> [data-docs-example-prerender]) > [data-docs-example-fallback] {
+    display: none;
+  }
   [data-docs-example-frame][data-docs-stable-example] {
     position: relative;
     block-size: min(15rem, 60dvh);
@@ -565,17 +571,21 @@ tr:last-child td {
     block-size: auto;
   }
   [data-docs-stable-example]:not(
-    :has([data-docs-example-ready], [data-docs-mounted], [data-docs-example-settled])
+    :has(
+      [data-docs-example-ready],
+      [data-docs-mounted],
+      [data-docs-example-settled],
+      [data-docs-example-prerender],
+      .example-playground[data-docs-example-view="code"]
+    )
   ) {
     overflow: clip;
 
-    & > :not([data-docs-example-loading]) {
+    & > :not([data-docs-example-loading], [data-docs-example-fallback]) {
       visibility: hidden;
     }
-    & > [data-docs-example-fallback] {
-      display: none;
-    }
-    & > [data-docs-example-loading] {
+    &:not(:has(> [data-docs-example-fallback]:not([hidden], :empty)))
+      > [data-docs-example-loading] {
       position: absolute;
       inset: 0;
       display: grid;
@@ -585,6 +595,28 @@ tr:last-child td {
       font-size: var(--docs-typography-small-size);
       pointer-events: none;
     }
+  }
+  [data-docs-stable-example]:has(> [data-docs-example-prerender]):not(
+      :has(
+        [data-docs-example-ready],
+        [data-docs-mounted] [data-docs-component-root]:not(:empty),
+        [data-docs-example-settled],
+        .example-playground[data-docs-example-view="code"]
+      )
+    )
+    > [data-docs-example] {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+  [data-docs-stable-example]:has(
+      [data-docs-example-ready],
+      [data-docs-mounted] [data-docs-component-root]:not(:empty),
+      [data-docs-example-settled],
+      .example-playground[data-docs-example-view="code"]
+    )
+    > [data-docs-example-prerender] {
+    display: none;
   }
   [data-docs-stable-example] .example-body,
   [data-docs-stable-example] > [data-docs-example-fallback] {
@@ -1411,7 +1443,7 @@ tr:last-child td {
   flex: none;
 }
 
-:is(.docs-header-menu, .playground-select-panel) {
+:is(.docs-header-menu, .playground-select-panel, .docs-header-select) {
   --docs-header-menu-surface: light-dark(oklch(1 0 0), oklch(0.205 0 0));
   --docs-header-menu-hover: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
   --docs-header-menu-text: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
@@ -1427,11 +1459,16 @@ tr:last-child td {
   margin: 0;
 }
 
-.docs-header-menu-trigger {
+:is(
+  .docs-header-menu-trigger,
+  .docs-header-select [data-slot="select-trigger"],
+  .docs-header-select > .docs-preference-fallback
+) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-block-size: 32px;
+  padding-block: 0;
   padding-inline: 0.4rem;
   border: 0;
   background: transparent;
@@ -1444,15 +1481,24 @@ tr:last-child td {
   white-space: nowrap;
 }
 
-.docs-header-menu-trigger:hover {
+:is(.docs-header-menu-trigger, .docs-header-select [data-slot="select-trigger"]):hover {
   color: var(--fg);
+}
+
+.docs-preference-fallback {
+  cursor: default;
 }
 
 .docs-header-menu-trigger::-webkit-details-marker {
   display: none;
 }
 
-:is(.docs-header-menu-trigger, .playground-select-trigger)::after {
+:is(
+  .docs-header-menu-trigger,
+  .playground-select-trigger,
+  .docs-header-select [data-slot="select-trigger"],
+  .docs-header-select > .docs-preference-fallback
+)::after {
   content: "";
   inline-size: 6px;
   block-size: 6px;
@@ -1465,13 +1511,18 @@ tr:last-child td {
 :is(
   details[open] > .docs-header-menu-trigger,
   .docs-header-menu-trigger[data-open],
-  .playground-select-trigger[data-open]
+  .playground-select-trigger[data-open],
+  .docs-header-select [data-slot="select-trigger"][data-open]
 )::after {
   translate: 0 1px;
   rotate: 225deg;
 }
 
-:is(.docs-header-menu .docs-header-menu-panel, .playground-select-panel) {
+:is(
+  .docs-header-menu .docs-header-menu-panel,
+  .playground-select-panel,
+  .docs-header-select [data-slot="select-content"]
+) {
   box-sizing: border-box;
   min-inline-size: 176px;
   max-inline-size: calc(100vw - 16px);
@@ -1498,7 +1549,11 @@ tr:last-child td {
   gap: 0;
 }
 
-:is(.docs-header-menu .docs-header-menu-link, .playground-select-option) {
+:is(
+  .docs-header-menu .docs-header-menu-link,
+  .playground-select-option,
+  .docs-header-select [data-slot="select-item"]
+) {
   position: relative;
   display: flex;
   align-items: center;
@@ -1513,9 +1568,15 @@ tr:last-child td {
 
 :is(
   .docs-header-menu .docs-header-menu-link:is(:hover, :focus-visible),
-  .playground-select-option[data-highlighted]
+  .playground-select-option[data-highlighted],
+  .docs-header-select [data-slot="select-item"][data-highlighted]
 ) {
   background: var(--docs-header-menu-hover);
+}
+
+.docs-header-select [data-slot="select-item"][data-selected] {
+  color: var(--docs-header-menu-text);
+  font-weight: inherit;
 }
 
 .playground-select-panel .playground-select-option {
@@ -1532,7 +1593,8 @@ tr:last-child td {
 
 :is(
   .docs-header-menu .docs-header-menu-link[aria-current],
-  .playground-select-option[aria-selected="true"]
+  .playground-select-option[aria-selected="true"],
+  .docs-header-select [data-slot="select-item"][aria-selected="true"]
 )::after {
   content: "";
   position: absolute;
@@ -1576,7 +1638,8 @@ tr:last-child td {
   display: none;
 }
 
-.docs-reading-preference [data-slot="select-trigger"] {
+.docs-reading-preference:not(.docs-header-select)
+  :is([data-slot="select-trigger"], .docs-preference-fallback:where(:not([hidden]))) {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -1586,7 +1649,8 @@ tr:last-child td {
   padding-inline: 0.65rem;
 }
 
-.docs-reading-preference [data-slot="select-trigger"]::after {
+.docs-reading-preference:not(.docs-header-select)
+  :is([data-slot="select-trigger"], .docs-preference-fallback)::after {
   content: "";
   inline-size: 0.35rem;
   block-size: 0.35rem;

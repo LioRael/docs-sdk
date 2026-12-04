@@ -343,6 +343,7 @@ const componentHtml = {
             properties: {
               dataDocsPreload: example.preload,
               dataDocsExampleIsland: example.framework && exampleModuleKey(example),
+              dataDocsExampleFramework: example.framework,
               dataDocsExampleGroupFallback: example.groupFallbackHtml,
               dataDocsExampleScope: example.contextScope && JSON.stringify(example.contextScope),
               dataDocsExampleVariants:
@@ -350,6 +351,7 @@ const componentHtml = {
               dataDocsExample: example.source,
               dataDocsExampleName: example.id,
               dataDocsExampleExport: example.export,
+              dataDocsExampleServerPreview: example.serverPreview === false ? "off" : undefined,
               dataDocsExampleSetup: example.setup && JSON.stringify(example.setup),
               dataDocsExampleFiles:
                 !example.variants && example.files && JSON.stringify(example.files),
@@ -474,8 +476,10 @@ const html = unified()
         "dataDocsExample",
         "dataDocsExampleName",
         "dataDocsExampleExport",
+        "dataDocsExampleServerPreview",
         "dataDocsExampleFiles",
         "dataDocsExampleIsland",
+        "dataDocsExampleFramework",
         "dataDocsExampleContext",
         "dataDocsExampleVariants",
         "dataDocsExampleGroupFallback",

@@ -1,10 +1,14 @@
-import { availableForContext, localeDimension } from "@docs-sdk-dev/reader"
+import { defaultExamplePreview } from "./example-preview.tsx"
+import { availableForContext, localeDimension, resolveContext } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
+import { renderIslandPreview } from "@docs-sdk-dev/web/island-preview"
 import { planIslands } from "./island-plan.ts"
 import { planPageResources } from "./page-resources.ts"
+import { ExampleResetIcon } from "./example-reset-icon.tsx"
+import { sidebarScrollScript } from "./sidebar-scroll.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
 import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
@@ -37,7 +41,10 @@ import {
   DocsError,
   exampleModuleKey,
   type Artifact,
+  type ContentScope,
   type Document,
+  type ExampleVariant,
+  type ExampleModule,
   type Section,
 } from "@docs-sdk-dev/core"
 import {
@@ -62,7 +69,7 @@ import {
 } from "@docs-sdk-dev/web/labels"
 import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
 import { AccessActions, AccessLink, AccessSearch, AccessStatus } from "./auth.tsx"
-import type { ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
+import { createContextBridge, type ContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
@@ -141,19 +148,24 @@ function insertExampleStatus(html: string, statuses: ReadonlyMap<string, string>
   return changed ? serialize(fragment) : html
 }
 
-function prepareExampleFrames(html: string, loading: string) {
+function prepareExampleFrames(
+  html: string,
+  loading: string,
+  preview: (attributes: Record<string, string>) => string,
+) {
   if (!html.includes("data-docs-example-frame")) return html
   const fragment = parseFragment(html)
   const visit = (parent: DefaultTreeAdapterTypes.ParentNode) => {
     for (const node of parent.childNodes) {
       if (!("tagName" in node)) continue
-      const hasHost = node.childNodes.some(
+      const host = node.childNodes.find(
         (child) =>
           "tagName" in child && child.attrs.some(({ name }) => name === "data-docs-example"),
       )
       if (
         node.tagName === "div" &&
-        hasHost &&
+        host &&
+        "tagName" in host &&
         node.attrs.some(({ name }) => name === "data-docs-example-frame")
       ) {
         node.attrs.push(
@@ -163,8 +175,10 @@ function prepareExampleFrames(html: string, loading: string) {
         const [status] = parseFragment(
           `<p data-docs-example-loading role="status">${escapeAttribute(loading)}</p>`,
         ).childNodes
-        status!.parentNode = node
-        node.childNodes.unshift(status!)
+        const attributes = Object.fromEntries(host.attrs.map(({ name, value }) => [name, value]))
+        const nodes = parseFragment(preview(attributes)).childNodes
+        for (const child of [status!, ...nodes]) child.parentNode = node
+        node.childNodes.unshift(status!, ...nodes)
       } else visit(node)
     }
   }
@@ -440,7 +454,11 @@ function defaultHtmlPage(
       return (
         <nav
           data-slot="edition-dimension"
-          class="docs-reading-preference"
+          class={
+            placement === "header"
+              ? "docs-reading-preference docs-header-select"
+              : "docs-reading-preference"
+          }
           data-docs-kind="preference"
           data-docs-switcher={axis.name}
           data-docs-preference-placement={mobile ? "drawer" : placement}
@@ -450,7 +468,7 @@ function defaultHtmlPage(
           {(placement !== "header" || mobile) && (
             <span class={mobile ? "docs-mobile-menu-label" : undefined}>{label}</span>
           )}
-          <ul>
+          <ul class="docs-preference-fallback">
             {choices
               .filter((choice) => choice.current)
               .map((choice) => (
@@ -1142,6 +1160,7 @@ function defaultHtmlPage(
             </summary>
             {groups(false)}
           </details>
+          {uiSdk && assets.script && <script innerHTML={sidebarScrollScript}></script>}
         </nav>
       )}
     </Sidebar>
@@ -1455,6 +1474,133 @@ function defaultHtmlPage(
   )
   const islandPreviews = assets.script && !auth?.dynamic ? theme.islandPreviews : undefined
   const stableExampleFrames = !!assets.script && useBuiltInStyles
+  const exampleStyles = new Set<string>()
+  function selectExample(
+    example: ExampleModule,
+    variants: readonly ExampleVariant[] | undefined,
+    context: Record<string, string>,
+  ) {
+    if (!variants)
+      return !example.context ||
+        resolveContext([{ context: example.context }], context).status === "exact"
+        ? example
+        : undefined
+    const selected = resolveContext(variants, context)
+    return selected.status === "exact" ? selected.value : undefined
+  }
+  function renderInitialExample(
+    example: ExampleModule,
+    context: Record<string, string>,
+    placement?: ContentScope,
+  ) {
+    const contract = site.context
+    const grant =
+      contract && Object.hasOwn(contract.grants, example.id) && contract.grants[example.id]
+    if (!contract || !grant) return defaultExamplePreview(example)
+    const lifetime = new AbortController()
+    try {
+      const { bridge } = createContextBridge(
+        { ...contract, grants: { [example.id]: { ...grant, write: [] } } },
+        { signal: lifetime.signal, values: snapshot?.values, requested: context },
+      )
+      return defaultExamplePreview(example, bridge(example.id, placement, lifetime.signal))
+    } catch {
+      return undefined
+    } finally {
+      lifetime.abort()
+    }
+  }
+  function renderExamplePreview(
+    id: string,
+    example: ExampleModule,
+    context: Record<string, string>,
+    hasCode: boolean,
+    placement?: ContentScope,
+  ) {
+    if (auth?.dynamic) return
+    const definition = islandPreviews?.["example:" + id]
+    const snapshot = definition && renderIslandPreview(definition, JSON.stringify(context))
+    const html = definition
+      ? snapshot && "html" in snapshot
+        ? snapshot.html
+        : undefined
+      : renderInitialExample(example, context, placement)
+    if (!html) return
+
+    const resources = assets.islandResources
+    const file = example.controls?.source ?? example.source
+    const resource = example.framework
+      ? resources?.components[exampleModuleKey(example)]
+      : resources?.examples[file]
+    for (const asset of resource?.files ?? [])
+      if (asset.kind === "style") exampleStyles.add("/" + asset.href)
+    const controls = !!example.controls?.props.length
+    return (
+      <div data-docs-example-prerender="" inert aria-hidden="true">
+        {(hasCode || controls) && (
+          <div class="playground-toolbar">
+            {hasCode && (
+              <div class="playground-views">
+                <span class="playground-tool" data-selected="">
+                  {labels.examplePreview}
+                </span>
+                <span class="playground-tool">{labels.exampleCode}</span>
+              </div>
+            )}
+            {controls && (
+              <>
+                <span class="playground-tool">{labels.props}</span>
+                <span class="playground-tool playground-reset">
+                  <ExampleResetIcon />
+                </span>
+              </>
+            )}
+          </div>
+        )}
+        <div class="example-body" innerHTML={html}></div>
+      </div>
+    )
+  }
+  function renderEmbeddedExamplePreview(attributes: Record<string, string>) {
+    const id = attributes["data-docs-example-name"]
+    const source = attributes["data-docs-example"]
+    if (!id || !source) return ""
+    const declared = JSON.parse(attributes["data-docs-example-context"] ?? "{}")
+    const variants: ExampleVariant[] | undefined = attributes["data-docs-example-variants"]
+      ? JSON.parse(attributes["data-docs-example-variants"])
+      : undefined
+    const context = variants ? { ...reading, ...declared } : reading
+    const framework = attributes["data-docs-example-framework"] as ExampleModule["framework"]
+    const example = selectExample(
+      {
+        id,
+        source,
+        framework,
+        export: attributes["data-docs-example-export"],
+        serverPreview: attributes["data-docs-example-server-preview"] === "off" ? false : undefined,
+        context: variants ? undefined : declared,
+        controls: JSON.parse(attributes["data-docs-controls"] ?? "null") ?? undefined,
+        files: JSON.parse(attributes["data-docs-example-files"] ?? "null") ?? undefined,
+        setup: JSON.parse(attributes["data-docs-example-setup"] ?? "null") ?? undefined,
+      },
+      variants,
+      context,
+    )
+    if (!example) return ""
+    return renderToString(
+      () =>
+        renderExamplePreview(
+          id,
+          example,
+          context,
+          !!(variants || example.files?.length || example.setup),
+          JSON.parse(attributes["data-docs-example-scope"] ?? "null") ?? undefined,
+        ),
+      {
+        noScripts: true,
+      },
+    )
+  }
   const formatArtifact = (
     artifact: Artifact,
     section: Pick<Section, "id" | "title">,
@@ -1500,7 +1646,9 @@ function defaultHtmlPage(
           })
         : [],
     )
-    const examples = stableExampleFrames ? prepareExampleFrames(html, labels.exampleLoading) : html
+    const examples = stableExampleFrames
+      ? prepareExampleFrames(html, labels.exampleLoading, renderEmbeddedExamplePreview)
+      : html
     const placed = statuses.size ? insertExampleStatus(examples, statuses) : examples
     return scrollableTables(uiSdk ? frameCodeHtml(placed) : placed, labels.table, uiSdk)
   }
@@ -1527,11 +1675,21 @@ function defaultHtmlPage(
       "data-docs-controls": example.controls ? JSON.stringify(example.controls) : undefined,
     }
     const fallback = () => fumadocs && <p>{labels.exampleNoScript}</p>
+    const context = { ...reading, ...example.projectionContext, ...example.contextScope?.values }
+    const selected = selectExample(example, example.variants, context)
     return stableExampleFrames ? (
       <div {...frame} data-docs-stable-example="" tabindex="0">
         <p data-docs-example-loading="" role="status">
           {labels.exampleLoading}
         </p>
+        {selected &&
+          renderExamplePreview(
+            example.id,
+            selected,
+            context,
+            !!(example.variants || selected.files?.length || selected.setup),
+            example.contextScope,
+          )}
         <div {...host}>{fallback()}</div>
       </div>
     ) : (
@@ -1593,7 +1751,11 @@ function defaultHtmlPage(
       {auth?.status && <AccessStatus auth={auth} theme={theme} labels={labels} />}
       {auth?.search && <AccessSearch search={auth.search} labels={labels} />}
       {applicable ? (
-        nativeView ? nativeView.content() : semanticBody()
+        nativeView ? (
+          nativeView.content()
+        ) : (
+          semanticBody()
+        )
       ) : (
         <p role="status" data-docs-context-unavailable>
           {lang === "zh-CN" ? "此文档适用于 " : "This document is available for "}
@@ -2080,5 +2242,11 @@ function defaultHtmlPage(
       )
     checkRenderedDocumentAnchors(page)
   }
-  return "<!doctype html>\n" + page
+  const styles = [...exampleStyles]
+    .filter((style) => !assets.styles.includes(style))
+    .map(
+      (style) => `<link rel="stylesheet" href="${escapeAttribute(style)}" data-docs-example-style>`,
+    )
+    .join("")
+  return "<!doctype html>\n" + (styles ? page.replace("</head>", styles + "</head>") : page)
 }
