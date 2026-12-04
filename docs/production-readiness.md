@@ -65,9 +65,9 @@ Convention-first DX remains a separate implementation. Integration uses the shar
 
 ### Joint candidate verification
 
-Changesets prepared `0.4.0-rc.0` in a separate release checkout, with final archives built from `fa82e356`. All 13 archives matched their recorded SHA-512, totaling 1,838,794 compressed bytes. Local package receipts cover independent installation, native builds and runtime execution for Site, Solid, React, Next and Reader. The released `0.3.0` starter upgraded in place and retained both document routes and its existing `docs-site` scripts.
+Changesets prepared `0.4.0-rc.0` in a separate release checkout, with final archives built from `778f0773`. All 13 archives matched their recorded SHA-512, totaling 1,838,761 compressed bytes. Local package receipts cover independent installation, native builds and runtime execution for Site, Solid, React, Next and Reader. The released `0.3.0` starter upgraded in place and retained both document routes and its existing `docs-site` scripts.
 
-- The full joint suites passed 874 Node tests and 213 Chromium tests. The Node suite left the opt-in Meilisearch test to the separate live run. The final navigation update passed 20 focused Node tests and its Chromium regression suite.
+- The full joint suites passed 874 Node tests and 213 Chromium tests. The Node suite left the opt-in Meilisearch test to the separate live run. The final navigation update passed 23 focused Node tests and its 33-test Chromium regression suite. The standalone browser Reader stayed within the 8 KiB compressed limit.
 - Node 22.12.0 passed 23 focused tests covering asset ingestion, deployment, events, theme plugins, retrieval and content negotiation. The separately enabled Meilisearch test passed alongside four Reader retrieval tests with the live service.
 - The official build published 588 edition pages. The coverage gate verified 294 English/Chinese pairs and 2,628 declaration anchors. The site audit and document contracts passed with zero findings from contracts.
 - Official and playground retrieval both achieved Recall@3 of 1.00 and 25 correct citations out of 25. MRR was 0.8933 and 0.9571, respectively.
