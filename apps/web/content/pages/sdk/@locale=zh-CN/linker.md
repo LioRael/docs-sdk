@@ -18,7 +18,9 @@ export async function findSetup(fromDirectory: string) {
     return { markdown: result.guide.value.markdown, lock: result.lock }
   }
   if (result.status === "ambiguous") {
-    throw new Error("Choose a guide from " + result.candidates.map((item) => item.provider).join(", "))
+    throw new Error(
+      "Choose a guide from " + result.candidates.map((item) => item.provider).join(", "),
+    )
   }
   throw new Error(result.gaps.map((gap) => gap.package + ": " + gap.reason).join("\n"))
 }

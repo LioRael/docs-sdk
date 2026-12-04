@@ -17,7 +17,13 @@ description: "显示文章阅读进度，或呈现由宿主控制的百分比。
 import { Reading } from "@docs-sdk-dev/solid/reading"
 
 export function Progress(props: { article: HTMLElement; viewport: HTMLElement }) {
-  return <Reading.Progress label="Article reading progress" article={props.article} viewport={props.viewport} />
+  return (
+    <Reading.Progress
+      label="Article reading progress"
+      article={props.article}
+      viewport={props.viewport}
+    />
+  )
 }
 ```
 
@@ -34,7 +40,13 @@ export function Progress(props: {
   article: RefObject<HTMLElement | null>
   viewport: RefObject<HTMLElement | null>
 }) {
-  return <Reading.Progress label="Article reading progress" article={props.article} viewport={props.viewport} />
+  return (
+    <Reading.Progress
+      label="Article reading progress"
+      article={props.article}
+      viewport={props.viewport}
+    />
+  )
 }
 ```
 

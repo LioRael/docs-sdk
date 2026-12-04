@@ -11,10 +11,11 @@ import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineSource } from "@docs-sdk-dev/core/sources"
 
 const source = defineSource({
-  discover: ({ glob }) => glob("content/catalog/notes/*.txt").map((path) => ({
-    id: path.slice(path.lastIndexOf("/") + 1, -4),
-    source: path,
-  })),
+  discover: ({ glob }) =>
+    glob("content/catalog/notes/*.txt").map((path) => ({
+      id: path.slice(path.lastIndexOf("/") + 1, -4),
+      source: path,
+    })),
   extract: async (record, { read }) => ({
     text: (await read(record.source)).text,
   }),

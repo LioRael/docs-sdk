@@ -22,8 +22,9 @@ description: "解析导航位置、跳转到锚点、绑定滚动位置并应用
 import { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 
 export function jumpToManifest(article: HTMLElement, scrollRoot: HTMLElement) {
-  return createAnchorNavigationBehavior({ surface: article, scrollRoot })
-    .open("manifest", { focus: true })
+  return createAnchorNavigationBehavior({ surface: article, scrollRoot }).open("manifest", {
+    focus: true,
+  })
 }
 ```
 

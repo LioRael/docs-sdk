@@ -34,10 +34,9 @@ export const access = defineAccess({
     pro: ({ session }) => session?.permissions.includes("docs:pro") === true,
     internal: ({ session }) => session?.permissions.includes("docs:internal") === true,
     tenant: ({ session }, resource) =>
-      "identity" in resource &&
-      session?.organizations.includes(resource.identity.scope) === true,
+      "identity" in resource && session?.organizations.includes(resource.identity.scope) === true,
   },
-  account: ({ session }) => session ? { name: session.displayName } : undefined,
+  account: ({ session }) => (session ? { name: session.displayName } : undefined),
   handle: handleAuthRequest,
 })
 
@@ -82,6 +81,7 @@ Set `access` on a Collection to protect its entries. Set `sectionAccess` by sema
 Every reader sees this introduction.
 
 :::restricted{access="pro"}
+
 ## Recovery keys
 
 Paid members can read these instructions.

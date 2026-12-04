@@ -29,9 +29,7 @@ export default defineConfig({
 ```mdx
 ## Retry window <Since version="0.4" />
 
-<Counter start={3}>
-Click to count retries.
-</Counter>
+<Counter start={3}>Click to count retries.</Counter>
 ```
 
 - **Names** are capitalized and must not repeat a built-in component.
@@ -70,7 +68,12 @@ Import a trusted extension once in `docs.config.ts` and add it to `extensions`. 
 
 ```ts
 import { schema } from "@docs-sdk-dev/core"
-import { content, createRegistry, defineContentType, defineExtension } from "@docs-sdk-dev/core/extensions"
+import {
+  content,
+  createRegistry,
+  defineContentType,
+  defineExtension,
+} from "@docs-sdk-dev/core/extensions"
 
 const measurement = defineContentType({
   id: "lab/measurement",
@@ -78,8 +81,8 @@ const measurement = defineContentType({
   kind: "block",
   version: 1,
   schema: schema.object({ label: schema.string() }),
-  fallback: data => data.label,
-  project: data => [content.paragraph(data.label)],
+  fallback: (data) => data.label,
+  project: (data) => [content.paragraph(data.label)],
   mdx: "Measurement",
 })
 const lab = defineExtension({ id: "lab", version: "1.0.0", contentTypes: [measurement] })

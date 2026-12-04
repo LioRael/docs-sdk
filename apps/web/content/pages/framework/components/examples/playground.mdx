@@ -42,11 +42,13 @@ const controls = {
 
 export function LabelControl() {
   const { values, set } = usePlaygroundBehavior(controls)
-  return <input
-    aria-label="Link label"
-    value={String(values.label)}
-    onChange={event => set("label", event.currentTarget.value)}
-  />
+  return (
+    <input
+      aria-label="Link label"
+      value={String(values.label)}
+      onChange={(event) => set("label", event.currentTarget.value)}
+    />
+  )
 }
 ```
 

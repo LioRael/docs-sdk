@@ -18,15 +18,19 @@ import { components, componentTemplate } from "@docs-sdk-dev/typescript"
 
 const template = extendTemplate(componentTemplate(), {
   source: "docs.config.ts",
-  sections: [{ id: "accessibility", build: () => ({ markdown: "Give the button a descriptive label." }) }],
+  sections: [
+    { id: "accessibility", build: () => ({ markdown: "Give the button a descriptive label." }) },
+  ],
 })
 
 export default {
-  collections: [defineCollection({
-    id: "components",
-    from: components({ entry: "src/index.ts", select: ["Button"] }),
-    template,
-  })],
+  collections: [
+    defineCollection({
+      id: "components",
+      from: components({ entry: "src/index.ts", select: ["Button"] }),
+      template,
+    }),
+  ],
 }
 ```
 
@@ -62,12 +66,13 @@ const publication = await publishDocumentation({ root: project, output: join(pro
 const reader = await openDocs({
   revision: publication.inventoryRevision,
   host: {
-    sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
-    readBytes: path => readFile(join(publication.directory, path)),
+    sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    readBytes: (path) => readFile(join(publication.directory, path)),
   },
 })
 const [start, button] = await reader.compose(["guide/start", "components/button"])
-if (start.status !== "exact" || button.status !== "exact") throw Error("Expected both public documents.")
+if (start.status !== "exact" || button.status !== "exact")
+  throw Error("Expected both public documents.")
 console.log(start.value.markdown)
 console.log(button.value.markdown)
 ```

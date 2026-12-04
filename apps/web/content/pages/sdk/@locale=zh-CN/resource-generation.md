@@ -35,7 +35,6 @@ import { createAssetResolver } from "@docs-sdk-dev/node/assets"
 import type { SourceContext } from "@docs-sdk-dev/core/sources"
 
 export async function resolveCover(context: SourceContext) {
-
   const resolver = createAssetResolver({ read: context.read })
   return resolver.resolve(
     {

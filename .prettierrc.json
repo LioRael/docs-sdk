@@ -3,13 +3,5 @@
   "singleQuote": false,
   "trailingComma": "all",
   "printWidth": 100,
-  "tabWidth": 2,
-  "embeddedLanguageFormatting": "off",
-  "plugins": ["prettier-plugin-svelte"],
-  "overrides": [
-    {
-      "files": ["*.svelte", "*.vue"],
-      "options": { "embeddedLanguageFormatting": "auto" }
-    }
-  ]
+  "tabWidth": 2
 }

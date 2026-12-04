@@ -17,10 +17,14 @@ description: "给章节设置稳定的片段链接和适合文档结构的标题
 import { Heading } from "@docs-sdk-dev/solid/content"
 
 export function ArtifactsHeading() {
-  return <>
-    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
-    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="published-artifacts">
+        Published artifacts
+      </Heading.Root>
+      <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+    </>
+  )
 }
 ```
 
@@ -31,10 +35,14 @@ export function ArtifactsHeading() {
 import { Heading } from "@docs-sdk-dev/react/content"
 
 export function ArtifactsHeading() {
-  return <>
-    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
-    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="published-artifacts">
+        Published artifacts
+      </Heading.Root>
+      <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+    </>
+  )
 }
 ```
 

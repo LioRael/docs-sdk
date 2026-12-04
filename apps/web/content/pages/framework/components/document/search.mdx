@@ -19,11 +19,13 @@ import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import type { DocsRuntime } from "@docs-sdk-dev/solid"
 
 export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: string): void }) {
-  return <SectionSearch
-    label="Search documentation"
-    search={(query, signal) => props.runtime.search(query, { signal, limit: 6 })}
-    navigate={props.navigate}
-  />
+  return (
+    <SectionSearch
+      label="Search documentation"
+      search={(query, signal) => props.runtime.search(query, { signal, limit: 6 })}
+      navigate={props.navigate}
+    />
+  )
 }
 ```
 
@@ -37,24 +39,28 @@ import { Search, useRuntimeSearchBehavior } from "@docs-sdk-dev/react/search"
 
 export function GuideSearch({ navigate }: { navigate(route: string): void }) {
   const search = useRuntimeSearchBehavior({
-    select: hit => navigate(hit.route),
+    select: (hit) => navigate(hit.route),
   })
 
-  return <Search.Root behavior={search}>
-    <Search.Input aria-label="Search documentation" />
-    <Search.Results>
-      {search.results.map(hit => (
-        <Search.Item key={hit.section} value={hit.route} onSelect={() => search.select(hit)}>
-          {hit.title}
-        </Search.Item>
-      ))}
-    </Search.Results>
-    <Search.Loading>Searching…</Search.Loading>
-    <Search.Error>
-      <button type="button" onClick={() => void search.retry()}>Retry search</button>
-    </Search.Error>
-    <Search.Empty>No results</Search.Empty>
-  </Search.Root>
+  return (
+    <Search.Root behavior={search}>
+      <Search.Input aria-label="Search documentation" />
+      <Search.Results>
+        {search.results.map((hit) => (
+          <Search.Item key={hit.section} value={hit.route} onSelect={() => search.select(hit)}>
+            {hit.title}
+          </Search.Item>
+        ))}
+      </Search.Results>
+      <Search.Loading>Searching…</Search.Loading>
+      <Search.Error>
+        <button type="button" onClick={() => void search.retry()}>
+          Retry search
+        </button>
+      </Search.Error>
+      <Search.Empty>No results</Search.Empty>
+    </Search.Root>
+  )
 }
 ```
 

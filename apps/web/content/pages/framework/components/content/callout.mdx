@@ -18,10 +18,12 @@ description: "Highlight a constraint next to the instructions it affects."
 import { Callout } from "@docs-sdk-dev/solid/content"
 
 export function PathNote() {
-  return <Callout.Root>
-    <Callout.Title>Keep artifact URLs stable</Callout.Title>
-    <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
-  </Callout.Root>
+  return (
+    <Callout.Root>
+      <Callout.Title>Keep artifact URLs stable</Callout.Title>
+      <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
+    </Callout.Root>
+  )
 }
 ```
 
@@ -32,10 +34,12 @@ export function PathNote() {
 import { Callout } from "@docs-sdk-dev/react/content"
 
 export function PathNote() {
-  return <Callout.Root>
-    <Callout.Title>Keep artifact URLs stable</Callout.Title>
-    <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
-  </Callout.Root>
+  return (
+    <Callout.Root>
+      <Callout.Title>Keep artifact URLs stable</Callout.Title>
+      <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
+    </Callout.Root>
+  )
 }
 ```
 

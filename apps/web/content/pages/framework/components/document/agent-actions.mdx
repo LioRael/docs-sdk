@@ -16,7 +16,9 @@ import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 
 export const navigation = createDocumentNavigationActions(
   () => [{ href: "/framework/hosts/", label: "Choose a Web host", kind: "document" }],
-  href => { location.href = href },
+  (href) => {
+    location.href = href
+  },
 )
 ```
 

@@ -43,12 +43,14 @@ export default defineConfig({
 import { defineNavigation, nav } from "@docs-sdk-dev/core"
 
 export default defineNavigation([
-  nav.group("Acme Cloud", [
-    nav.directory("cloud/guides", { role: "section" }),
-  ], { id: "cloud", role: "product" }),
-  nav.group("Acme SDK", [
-    nav.directory("sdk/clients", { role: "section" }),
-  ], { id: "sdk", role: "product" }),
+  nav.group("Acme Cloud", [nav.directory("cloud/guides", { role: "section" })], {
+    id: "cloud",
+    role: "product",
+  }),
+  nav.group("Acme SDK", [nav.directory("sdk/clients", { role: "section" })], {
+    id: "sdk",
+    role: "product",
+  }),
 ])
 ```
 

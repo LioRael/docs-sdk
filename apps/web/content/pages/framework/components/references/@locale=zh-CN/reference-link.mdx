@@ -17,7 +17,11 @@ description: "用普通链接指向已解析的文档、章节或实体。"
 import { Reference } from "@docs-sdk-dev/solid/content"
 
 export function CodeExampleLink() {
-  return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
+  return (
+    <Reference.Link href="/framework/components/code/code-block/">
+      Compose a Code Block
+    </Reference.Link>
+  )
 }
 ```
 
@@ -28,7 +32,11 @@ export function CodeExampleLink() {
 import { Reference } from "@docs-sdk-dev/react/content"
 
 export function CodeExampleLink() {
-  return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
+  return (
+    <Reference.Link href="/framework/components/code/code-block/">
+      Compose a Code Block
+    </Reference.Link>
+  )
 }
 ```
 

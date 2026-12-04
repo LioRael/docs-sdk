@@ -16,7 +16,10 @@ description: "切换文档版本，或将选择器绑定到可用的阅读偏好
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
 
-export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+export function FrameworkSelect(props: {
+  choices: DimensionSelectChoice[]
+  select(value: string): void
+}) {
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```
@@ -29,7 +32,10 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/react/dimension-picker"
 
-export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+export function FrameworkSelect(props: {
+  choices: DimensionSelectChoice[]
+  select(value: string): void
+}) {
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```

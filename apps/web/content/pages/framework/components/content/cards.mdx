@@ -18,9 +18,13 @@ description: "Link readers to a small set of next steps or related pages."
 import { Cards } from "@docs-sdk-dev/solid/content"
 
 export function Related() {
-  return <Cards.Root>
-    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
-  </Cards.Root>
+  return (
+    <Cards.Root>
+      <Cards.Item>
+        <Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link>
+      </Cards.Item>
+    </Cards.Root>
+  )
 }
 ```
 
@@ -31,9 +35,13 @@ export function Related() {
 import { Cards } from "@docs-sdk-dev/react/content"
 
 export function Related() {
-  return <Cards.Root>
-    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
-  </Cards.Root>
+  return (
+    <Cards.Root>
+      <Cards.Item>
+        <Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link>
+      </Cards.Item>
+    </Cards.Root>
+  )
 }
 ```
 

@@ -23,10 +23,28 @@ import { defineTheme } from "@docs-sdk-dev/solid/theme"
 
 export default defineTheme({
   renderers: {
-    link: { variants: { external: p => <a href={p.node.href} rel="external">{p.children}</a> } },
-    codeBlock: { variants: { bash: p => <figure class="terminal">{p.renderDefault()}</figure> } },
+    link: {
+      variants: {
+        external: (p) => (
+          <a href={p.node.href} rel="external">
+            {p.children}
+          </a>
+        ),
+      },
+    },
+    codeBlock: { variants: { bash: (p) => <figure class="terminal">{p.renderDefault()}</figure> } },
   },
-  profiles: { print: { renderers: { link: p => <>{p.children} ({p.node.href})</> } } },
+  profiles: {
+    print: {
+      renderers: {
+        link: (p) => (
+          <>
+            {p.children} ({p.node.href})
+          </>
+        ),
+      },
+    },
+  },
 })
 ```
 
@@ -52,10 +70,14 @@ Import `Heading`, `CodeBlock`, `Table`, `TypeTable`, `Callout`, `Steps`, `Cards`
 
 ```tsx
 const behavior = createCodeBlockBehavior(() => ({ value: "bun install", language: "sh" }))
-return <CodeBlock.Root behavior={behavior}>
-  <CodeBlock.CopyTrigger>Copy command</CodeBlock.CopyTrigger>
-  <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
-</CodeBlock.Root>
+return (
+  <CodeBlock.Root behavior={behavior}>
+    <CodeBlock.CopyTrigger>Copy command</CodeBlock.CopyTrigger>
+    <CodeBlock.Viewport>
+      <CodeBlock.Content />
+    </CodeBlock.Viewport>
+  </CodeBlock.Root>
+)
 ```
 
 The clipboard writer, package choices, playground inputs, API request transport and Agent permissions accept host callbacks. Use `/content/code-block`, `/content/choices`, `/content/playground` and `/content/api-request` for individual behaviors. The `/agent` entry exports `createDocsAgent` and `createDocumentNavigationActions`. Supply the current allowed links and a navigation function. Site exposes this bridge on localhost with `?agent=1`. Project island actions require a person by default.
@@ -71,11 +93,14 @@ A manifest-only host can call `reader.navigation(identity)` to obtain the defaul
 Within `DocsProvider`, `Document.Root` resolves a string such as `"guide/install"` or a full identity against the runtime Reader. Its fallback receives unresolved states. The parts live at `@docs-sdk-dev/solid/document`.
 
 ```tsx
-<Document.Root identity={identity} fallback={result => <p>{result.status}</p>}>
+<Document.Root identity={identity} fallback={(result) => <p>{result.status}</p>}>
   <Document.Title />
   <Document.Description />
-  <Document.Content loading={<p>Loading…</p>} render={markdown => <HostMarkdown text={markdown} />} />
-  <Document.Source href={source => host.sourceUrl(source)} />
+  <Document.Content
+    loading={<p>Loading…</p>}
+    render={(markdown) => <HostMarkdown text={markdown} />}
+  />
+  <Document.Source href={(source) => host.sourceUrl(source)} />
   <Document.EditLink href={(source, page) => host.editUrl(source, page)}>Edit</Document.EditLink>
 </Document.Root>
 ```

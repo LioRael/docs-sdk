@@ -21,7 +21,10 @@ import { configuration, registry } from "@docs-sdk-dev/core/sources"
 export default {
   collections: [
     defineCollection({ id: "ui", from: registry({ source: "content/registry.json" }) }),
-    defineCollection({ id: "options", from: configuration({ source: "content/settings.schema.json" }) }),
+    defineCollection({
+      id: "options",
+      from: configuration({ source: "content/settings.schema.json" }),
+    }),
   ],
 }
 ```

@@ -17,10 +17,12 @@ description: "在对应的操作说明旁突出提示或约束。"
 import { Callout } from "@docs-sdk-dev/solid/content"
 
 export function PathNote() {
-  return <Callout.Root>
-    <Callout.Title>Keep artifact URLs stable</Callout.Title>
-    <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
-  </Callout.Root>
+  return (
+    <Callout.Root>
+      <Callout.Title>Keep artifact URLs stable</Callout.Title>
+      <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
+    </Callout.Root>
+  )
 }
 ```
 
@@ -31,10 +33,12 @@ export function PathNote() {
 import { Callout } from "@docs-sdk-dev/react/content"
 
 export function PathNote() {
-  return <Callout.Root>
-    <Callout.Title>Keep artifact URLs stable</Callout.Title>
-    <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
-  </Callout.Root>
+  return (
+    <Callout.Root>
+      <Callout.Title>Keep artifact URLs stable</Callout.Title>
+      <Callout.Content>Readers resolve the Markdown path recorded in the manifest.</Callout.Content>
+    </Callout.Root>
+  )
 }
 ```
 

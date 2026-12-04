@@ -19,12 +19,17 @@ description: "用文章框架和可独立组合的部件渲染发布物中的文
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function EmbeddedGuide() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }} anchorPrefix="embedded">
-    <Document.Title level={2} />
-    <Document.Description />
-    <Document.Content />
-    <Document.Outline />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }}
+      anchorPrefix="embedded"
+    >
+      <Document.Title level={2} />
+      <Document.Description />
+      <Document.Content />
+      <Document.Outline />
+    </Document.Root>
+  )
 }
 ```
 
@@ -39,12 +44,17 @@ export function EmbeddedGuide() {
 import { Document } from "@docs-sdk-dev/react/document/client"
 
 export function EmbeddedGuide() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }} anchorPrefix="embedded">
-    <Document.Title level={2} />
-    <Document.Description />
-    <Document.Content />
-    <Document.Outline />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }}
+      anchorPrefix="embedded"
+    >
+      <Document.Title level={2} />
+      <Document.Description />
+      <Document.Content />
+      <Document.Outline />
+    </Document.Root>
+  )
 }
 ```
 
@@ -55,11 +65,13 @@ import { Document } from "@docs-sdk-dev/react/document"
 import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
 
 export function PublishedGuide({ document }: { document: CompiledDocument }) {
-  return <Document.Root>
-    <Document.Title document={document} />
-    <Document.Description document={document} />
-    <Document.Content document={document} />
-  </Document.Root>
+  return (
+    <Document.Root>
+      <Document.Title document={document} />
+      <Document.Description document={document} />
+      <Document.Content document={document} />
+    </Document.Root>
+  )
 }
 ```
 

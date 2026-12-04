@@ -106,7 +106,10 @@ import { createAudienceFeed } from "./src/audience-feed.js"
 
 const database = new DatabaseSync("content.sqlite")
 const store = sqlitePublicationStore(database)
-const draft = await store.commit("article:welcome", null, { format: "markdown", source: "# Welcome" })
+const draft = await store.commit("article:welcome", null, {
+  format: "markdown",
+  source: "# Welcome",
+})
 store.publish(null, { [draft.id]: draft.revision })
 const feed = createAudienceFeed(store, authorizeRequest)
 ```

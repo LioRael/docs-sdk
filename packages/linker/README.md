@@ -8,15 +8,17 @@ A recipe publisher declares an ordinary Docs SDK public export named `setup` in 
 
 ```json
 {
-  "docsSdkIntegrations": [{
-    "intent": "connect-database",
-    "guide": "setup",
-    "examples": ["middleware-demo"],
-    "requires": {
-      "router": { "version": "^2", "exports": ["middleware"] },
-      "database": { "version": "~3.1" }
+  "docsSdkIntegrations": [
+    {
+      "intent": "connect-database",
+      "guide": "setup",
+      "examples": ["middleware-demo"],
+      "requires": {
+        "router": { "version": "^2", "exports": ["middleware"] },
+        "database": { "version": "~3.1" }
+      }
     }
-  }]
+  ]
 }
 ```
 
@@ -25,7 +27,7 @@ import { resolveIntegration, compareIntegrationLocks } from "@docs-sdk-dev/linke
 
 const result = await resolveIntegration(process.cwd(), "connect-database", {
   providers: ["router-database-recipes"],
-  context: { locale: "en" }
+  context: { locale: "en" },
 })
 if (result.status === "exact") {
   console.log(result.guide.value.markdown)

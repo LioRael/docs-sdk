@@ -18,10 +18,14 @@ description: "Give a section a stable fragment link and a heading level appropri
 import { Heading } from "@docs-sdk-dev/solid/content"
 
 export function ArtifactsHeading() {
-  return <>
-    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
-    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="published-artifacts">
+        Published artifacts
+      </Heading.Root>
+      <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+    </>
+  )
 }
 ```
 
@@ -32,10 +36,14 @@ export function ArtifactsHeading() {
 import { Heading } from "@docs-sdk-dev/react/content"
 
 export function ArtifactsHeading() {
-  return <>
-    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
-    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="published-artifacts">
+        Published artifacts
+      </Heading.Root>
+      <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+    </>
+  )
 }
 ```
 

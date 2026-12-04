@@ -12,7 +12,11 @@ The source base represents the old site's deployment path. Git Sync's `.gitbook.
 Wire the generated exports into your existing project configuration and run `docs build`.
 
 ```ts
-import { migratedAssets, migratedNavigation, migratedRedirects } from "./content/pages/kb/redirects.js"
+import {
+  migratedAssets,
+  migratedNavigation,
+  migratedRedirects,
+} from "./content/pages/kb/redirects.js"
 
 export default {
   providers: [migratedAssets],

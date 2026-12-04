@@ -18,12 +18,18 @@ description: "Show a file layout that opens with native browser disclosure."
 import { FileList } from "@docs-sdk-dev/solid/content"
 
 export function GuideFolder() {
-  return <FileList.Root><FileList.Node>
-    <FileList.Branch open>
-      <FileList.Label>content</FileList.Label>
-      <FileList.Children><FileList.Node>guide.mdx</FileList.Node></FileList.Children>
-    </FileList.Branch>
-  </FileList.Node></FileList.Root>
+  return (
+    <FileList.Root>
+      <FileList.Node>
+        <FileList.Branch open>
+          <FileList.Label>content</FileList.Label>
+          <FileList.Children>
+            <FileList.Node>guide.mdx</FileList.Node>
+          </FileList.Children>
+        </FileList.Branch>
+      </FileList.Node>
+    </FileList.Root>
+  )
 }
 ```
 
@@ -34,12 +40,18 @@ export function GuideFolder() {
 import { FileList } from "@docs-sdk-dev/react/content"
 
 export function GuideFolder() {
-  return <FileList.Root><FileList.Node>
-    <FileList.Branch open>
-      <FileList.Label>content</FileList.Label>
-      <FileList.Children><FileList.Node>guide.mdx</FileList.Node></FileList.Children>
-    </FileList.Branch>
-  </FileList.Node></FileList.Root>
+  return (
+    <FileList.Root>
+      <FileList.Node>
+        <FileList.Branch open>
+          <FileList.Label>content</FileList.Label>
+          <FileList.Children>
+            <FileList.Node>guide.mdx</FileList.Node>
+          </FileList.Children>
+        </FileList.Branch>
+      </FileList.Node>
+    </FileList.Root>
+  )
 }
 ```
 

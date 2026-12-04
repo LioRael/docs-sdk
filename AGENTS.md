@@ -39,7 +39,7 @@ Single test file: `node --import tsx --test tests/semantic.test.ts`. Single test
 
 CI (`.github/workflows/ci.yml`) runs for pull requests and pushes to `main`. Use **Run workflow** for a branch without a pull request. Two Node test shards, package checks, and site verification run in parallel. Site verification builds the sites, runs the retrieval evaluations and browser tests, and reports documentation impact against the base branch on pull requests (non-blocking). When eval fails, first ask whether the documentation lacks the words a reader would use; fix content before tuning ranking, and never edit the dataset only to make it pass.
 
-Use the workspace's pinned Prettier for supported source files. Run `bun run format:check` before submitting changes. To format selected files, run `bunx --no-install prettier --write <paths>` from the workspace root. Keep formatting-only changes separate from behavior changes. `.prettierignore` covers generated files and test inputs whose original bytes matter.
+Use `bun run format:check` before submitting changes and `bun fmt <paths>` for selected files. Keep formatting-only changes separate from behavior changes. The shared formatter configuration covers Markdown and MDX code fences as well as source files. Keep Twoslash carets on their original token columns. Use a local formatter ignore with a reason for a block whose original bytes are part of its contract. `.prettierignore` records generated output, imported fixtures, and recorded evidence.
 
 ## CLI
 

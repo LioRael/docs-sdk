@@ -18,7 +18,7 @@ description: "Offer System, Light and Dark from a UI SDK toggle group."
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 
 export function AppearanceOptions() {
-  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+  return <ThemeSwitcher label="Appearance" renderOption={(value) => value} />
 }
 ```
 
@@ -31,7 +31,7 @@ export function AppearanceOptions() {
 import { ThemeSwitcher } from "@docs-sdk-dev/react/client"
 
 export function AppearanceOptions() {
-  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+  return <ThemeSwitcher label="Appearance" renderOption={(value) => value} />
 }
 ```
 

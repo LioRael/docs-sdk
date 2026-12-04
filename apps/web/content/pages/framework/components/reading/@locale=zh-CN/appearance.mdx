@@ -17,7 +17,7 @@ description: "用 UI SDK 切换组提供跟随系统、浅色和深色外观。"
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 
 export function AppearanceOptions() {
-  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+  return <ThemeSwitcher label="Appearance" renderOption={(value) => value} />
 }
 ```
 
@@ -30,7 +30,7 @@ export function AppearanceOptions() {
 import { ThemeSwitcher } from "@docs-sdk-dev/react/client"
 
 export function AppearanceOptions() {
-  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+  return <ThemeSwitcher label="Appearance" renderOption={(value) => value} />
 }
 ```
 
