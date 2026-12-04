@@ -51,13 +51,62 @@ test("published native examples have a first frame in every official framework p
       route.slice(1) + "index.html",
       ...(index.contextPages[route] ?? []).map(({ file }) => file),
     ]) {
-      checkFrames(parse(await readFile(resolve(output, file), "utf8")), file)
+      const html = await readFile(resolve(output, file), "utf8")
+      if (html.includes('data-docs-example-name="framework-')) checkFrames(parse(html), file)
     }
   }
   expect(coverage).toContain("framework-tabs")
   expect(coverage).toContain("framework-variant-playground")
   expect(coverage).toContain("framework-resource-preview")
   expect(missing).toEqual([])
+})
+
+test("the published framework component recipes use the right public entries in each edition", async () => {
+  const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
+    contextPages: Record<string, { context: { framework?: string }; file: string }[]>
+  }
+  const recipes = [
+    ["document/document", "document", "document/client"],
+    ["document/document-content", "document", "document/client"],
+    ["document/search", "search-ui", "search"],
+    ["navigation/dimension-picker", "dimension-picker", "dimension-picker"],
+    ["navigation/document-navigation", "navigation", "navigation"],
+    ["navigation/outline", "outline", "outline"],
+    ["reading/feedback", "feedback", "feedback"],
+    ["reading/reading-mode", "reading", "reading"],
+    ["reading/reading-preferences", "reading", "reading"],
+    ["reading/reading-progress", "reading", "reading"],
+  ] as const
+
+  function codeText(node: DefaultTreeAdapterTypes.Node, insideCode = false): string {
+    if ("value" in node && node.nodeName === "#text") return insideCode ? node.value : ""
+    if (!("childNodes" in node)) return ""
+    const include =
+      insideCode ||
+      ("tagName" in node &&
+        node.tagName === "code" &&
+        node.attrs.some(({ name, value }) => name === "class" && value.includes("language-tsx")))
+    return node.childNodes.map((child) => codeText(child, include)).join("")
+  }
+
+  for (const locale of ["", "/zh-CN"]) {
+    for (const [path, solid, react] of recipes) {
+      const route = locale + components + path + "/"
+      for (const framework of ["solid", "react", "next"]) {
+        const variant =
+          framework === "solid"
+            ? route.slice(1) + "index.html"
+            : index.contextPages[route]?.find(({ context }) => context.framework === framework)
+                ?.file
+        expect(variant, `${route} (${framework})`).toBeDefined()
+        const source = codeText(parse(await readFile(resolve(output, variant!), "utf8")))
+        const expected = framework === "solid" ? "solid/" + solid : "react/" + react
+        const other = framework === "solid" ? "react/" + react : "solid/" + solid
+        expect(source, `${route} (${framework})`).toContain('"@docs-sdk-dev/' + expected + '"')
+        expect(source, `${route} (${framework})`).not.toContain('"@docs-sdk-dev/' + other + '"')
+      }
+    }
+  }
 })
 
 for (const width of [390, 1280]) {
@@ -375,8 +424,10 @@ test("the Code Block copies exact source and preserves collapsed and selected st
 })
 
 test("React and Next.js previews use the React example with manual keyboard activation", async ({
+  context,
   page,
 }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   const exampleModules = new Set<string>()
   page.on("request", (request) => {
     const file = new URL(request.url()).pathname.split("/").at(-1)
@@ -418,6 +469,16 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
   ).toBeVisible()
+  const copiedSource = async (file: string) => {
+    const panel = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const source = panel.getByRole("figure", { name: file, exact: false })
+    const bytes = await readFile("apps/web/content/examples/_components/framework/" + file, "utf8")
+    await expect(source.locator("code")).toBeVisible()
+    expect(await source.locator("code").textContent()).toBe(bytes)
+    await source.getByRole("button", { name: "Copy", exact: true }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bytes)
+  }
+  await copiedSource("controls.react.tsx")
   await frame.getByText("Setup", { exact: true }).click()
   await expect(frame.getByText(/^bun add react react-dom @docs-sdk-dev\/react/)).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
@@ -433,10 +494,13 @@ test("React and Next.js previews use the React example with manual keyboard acti
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
   ).toBeVisible()
 
+  await copiedSource("controls.react.tsx")
+
   await select("SolidJS")
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
   ).toBeVisible()
+  await copiedSource("controls.solid.tsx")
 })
 
 for (const width of [390, 1280]) {
@@ -607,6 +671,28 @@ test("the React preview exposes a retry after its module request fails", async (
   await retry.click()
   await expect(frame.getByRole("tab", { name: "Reader", exact: true })).toBeVisible()
 })
+
+for (const framework of ["solid", "react", "next"] as const) {
+  test(`a named reading preference uses its host default and permissions in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto(base + components + "reading/reading-preferences/?ctx.framework=" + framework)
+    const preview = page.locator("[data-docs-example] .framework-demo")
+    const density = preview.getByRole("combobox", { name: "Reading density" })
+    await expect(density).toHaveValue("comfortable")
+    await expect(density.getByRole("option", { name: "wide" })).toBeDisabled()
+    await density.selectOption("compact")
+    await expect(preview.getByText("Density compact")).toBeVisible()
+
+    const frame = page.locator("[data-docs-example-frame]")
+    await frame.getByRole("tab", { name: "Code", exact: true }).click()
+    const source = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const runtime = framework === "solid" ? "solid" : "react"
+    await expect(source.getByText(`reading-density.${runtime}.tsx`, { exact: true })).toBeVisible()
+    await expect(source.locator("pre").first()).toContainText("<Reading.Preference")
+    await expect(source.locator("pre").first()).toContainText(`@docs-sdk-dev/${runtime}/reading`)
+  })
+}
 
 test("feedback reports authorization, pending, rejection and a successful retry", async ({
   page,

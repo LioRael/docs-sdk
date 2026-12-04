@@ -37,7 +37,7 @@ For local API development, pass `server: { proxy: { "/api": "http://127.0.0.1:30
 
 ## Add docs to a Vite application
 
-Install `@docs-sdk-dev/vite` as a development dependency. Keep the host's framework compiler and add `docsPlugin` in the existing host configuration.
+Install `@docs-sdk-dev/vite` as a development dependency from the same release as your host adapter. If npm lacks that version, use the matching tarball from the [source release bundle](/framework/hosts/). Keep the host's framework compiler and add `docsPlugin` in the existing host configuration.
 
 <ContextContent>
 <When framework="solid">

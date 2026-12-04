@@ -16,5 +16,11 @@ Start with the failing command and its first located error. `docs diagnostics --
 | `DOCS_PLAN_STALE`                | The reviewed inputs or candidate changed. Generate a new preview, review the differences and apply that revision.                              |
 | `DOCS_CONTENT_JSON`              | Check the reported block, property and line. Native documents require valid JSON and unique block IDs.                                         |
 | `DOCS_TYPESCRIPT_REFERENCE`      | Verify that the requested public export exists in the resolved TypeScript entry. Check consumer module-resolution settings.                    |
+| `DOCS_GRAPHQL_SCHEMA`            | Validate the captured GraphQL SDL and include its named type definitions.                                                                      |
+| `DOCS_ASYNCAPI_SCHEMA`           | Check the AsyncAPI 3 file and resolve operation channel references within it.                                                                  |
+| `DOCS_SOURCE_CONFLICT`           | Check record identities, edition dimensions, join cardinality and the enrichment field.                                                        |
+| `DOCS_EDIT_INVALID`              | Check the patch range, expected source and supported block operation against the working copy.                                                 |
+| `DOCS_STORE_INTEGRITY`           | Verify that the store returned the requested document and revision from the pinned release.                                                    |
+| `DOCS_SKILL_REFERENCE`           | Match the full document identity and optional section ID in the published Skill target.                                                        |
 
 If validation succeeds but deployment fails, run `docs verify` on the built revision. Check that the upload contains the active publication's files and that the host mounts the configured URL prefix. For missing documentation in an installed dependency, run the query from the consuming project and compare the exact installed software and documentation versions.

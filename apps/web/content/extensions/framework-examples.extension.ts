@@ -31,6 +31,12 @@ function nativeVariants(
   return (["solid", "react", "next"] as const).map((framework) => {
     const file = framework === "solid" ? solidModule : reactModule
     const runtime = framework === "solid" ? "solid" : "react"
+    const environment =
+      framework === "solid"
+        ? "Browser with Solid JSX"
+        : framework === "next"
+          ? "React Client Component in a Next.js App Router project"
+          : "Browser with React JSX"
     return {
       when: { framework },
       source: source.module(file, { export: name }),
@@ -38,11 +44,8 @@ function nativeVariants(
       execution: { framework: runtime },
       setup: {
         environment:
-          framework === "solid"
-            ? "Browser with Solid JSX"
-            : framework === "next"
-              ? "React Client Component in a Next.js App Router project"
-              : "Browser with React JSX",
+          environment +
+          ". Use matching Docs SDK workspace or tarball packages if your registry release does not export these entries.",
         packages: [
           ...(framework === "solid" ? solidPackages : reactPackages),
           ...(framework === "next" ? ["next"] : []),
@@ -230,6 +233,18 @@ const stepsPlayground = defineExample({
   preload: "intent",
 })
 
+const readingDensity = defineExample({
+  id: "framework-reading-density",
+  markdown:
+    "Comfortable is the default. Choose Compact to update the host. The host disables Wide.",
+  variants: nativeVariants(
+    "ReadingDensityExample",
+    directory + "/reading-density.solid.tsx",
+    directory + "/reading-density.react.tsx",
+  ),
+  preload: "intent",
+})
+
 const playgroundFile = directory + "/playground.solid.tsx"
 const playground = defineExample({
   id: "framework-playground",
@@ -271,6 +286,7 @@ export default defineExtension({
     ...controlExamples,
     ...variants,
     stepsPlayground,
+    readingDensity,
     playground,
     variantsWithControls,
   ],

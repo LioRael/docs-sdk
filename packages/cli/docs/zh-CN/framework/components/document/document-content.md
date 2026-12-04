@@ -6,6 +6,8 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## 用法和源码
 
+将从 `@docs-sdk-dev/solid` 导入的 `DocsProvider` 放在组件上方，并传入当前路由的发布物运行时。
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -17,15 +19,13 @@ export function GuideBody() {
 }
 ```
 
-在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
-
 ## 部件结构
 
 在绑定的文档中使用 `Document.Content` 和 `Document.Section`。React 还为编译后的内容产物提供 `DocumentContent`。原生页面的 `Content` 入口使用宿主提供的上下文和规范正文。
 
 ## 状态、样式和可访问性
 
-保留可移植章节的锚点。局部正文应传入稳定章节标识，无法解析时提供可读的缺失状态。每个路由保留一份规范正文，便于其他工具一致发现标题。
+在绑定正文中，使用 `loading` 表示读取尚未完成，使用 `missing` 表示请求的章节不存在，通过 `onError(error, retry)` 提供重试。传入稳定的章节标识。自定义渲染器应保留发布物的标题锚点，确保目录和搜索结果仍能跳转。
 
 ## 渲染与投影
 
@@ -35,4 +35,4 @@ React 服务端渲染器可以接收显式产物和自定义渲染器注册。�
 
 [`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)
 
-。[文档组件](document.md)。
+[文档组件](document.md)。

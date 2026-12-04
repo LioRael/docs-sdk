@@ -1,5 +1,7 @@
 # Docs SDK Core
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 `@docs-sdk-dev/core` defines templates and collections, compiles them to framework-independent documents, and generates Markdown and Manifest artifacts. It ships ESM with TypeScript declarations.
 
 To consume an existing build, import the standalone reader and supply the manifest and an artifact loader:

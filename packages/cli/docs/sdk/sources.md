@@ -38,3 +38,28 @@ Share the same Source instance among Collections to reuse extraction. A Source c
 ## Inspect build and cache behavior
 
 Run `docs sources inspect` to view input paths, revisions and provider receipts. An adapter using a `cache` policy with `inputs: "context"` promises deterministic records from tracked reads and options. Use its version to invalidate the cache when extraction changes. Treat cancellation as cooperative and pass the adapter's `signal` to long-running work. When a capture fails, inspect its diagnostics and the active lock before retrying. A failed candidate build leaves the prior publication available.
+
+## Publish GraphQL and AsyncAPI references
+
+The schema entries below are available in the workspace distribution. Check the package’s installed exports before using them. [Package compatibility](../reference/compatibility.md)
+
+Use a schema Source when your documentation needs to refer to declared types or event contracts. Put the schema bytes under the project and add the Sources to the `collections` in `docs.config.ts`. Install `@docs-sdk-dev/openapi` and its optional `graphql` peer if using the GraphQL entry.
+
+```ts title="docs.config.ts"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
+import { graphql } from "@docs-sdk-dev/openapi/graphql"
+
+export default {
+  collections: [
+    defineCollection({
+      id: "events",
+      from: asyncapi("api/streetlights.yaml"),
+      template: schemaReferenceTemplate(),
+    }),
+    defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+  ],
+}
+```
+
+This publishes reference pages for the AsyncAPI 3 specification, channels and operations. Send and receive operations link to a channel declared in the same captured file. The GraphQL collection publishes facts without article routes. It validates local schema SDL, combines type extensions and retains signatures, named type references and declaration locations. Both Sources read static inputs. A broken channel reference or invalid SDL reports `DOCS_ASYNCAPI_SCHEMA` or `DOCS_GRAPHQL_SCHEMA` with the source location.

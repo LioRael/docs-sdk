@@ -4,4 +4,9 @@ Edit pages in `content`. Generated references cite the source to edit. Discovera
 
 Use `docs dev` for a preview. Use `docs context <question>` for edition-specific knowledge and `docs check --changed` to validate edits. Run `docs build` to generate the site.
 
-Read the official Skill at `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md` first. Follow its task reference and the matching guide in `node_modules/@docs-sdk-dev/cli/docs/index.md`. For request-time Site rendering, use `npm run build:ssr` and `npm start`.
+<!-- docs-site:start -->
+
+Follow the docs-site Skill and the manual for the installed release. Use `docs.config.ts` and `content/` conventions. Run the Site check and build after changes.
+<!-- docs-site:end -->
+
+Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. For request-time rendering, run `npm run build:ssr` and `npm start`.

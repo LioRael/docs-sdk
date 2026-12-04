@@ -38,7 +38,7 @@ If an existing theme relied on the automatic metadata table, add `showMetadata` 
 
 ## Load a migration Skill
 
-The CLI's bundled Skills include `docs-sdk-migrate-fumadocs`, `docs-sdk-migrate-mintlify`, `docs-sdk-migrate-docusaurus`, `docs-sdk-migrate-starlight`, `docs-sdk-migrate-vitepress` and `docs-sdk-migrate-nextra`. Read the Skill from the CLI version installed in your project. Give the agent the source path, the destination host and one old route that must still resolve. Have it return the plan and diagnostics before applying the reviewed files.
+The [docs-site Skill](../agent/skills.md) includes a shared migration workflow and source notes for all six adapters. Use the installed CLI to confirm preview and apply options.
 
 ## Adopt file-based navigation and labels
 

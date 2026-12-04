@@ -29,8 +29,6 @@ export function Contents() {
 <When framework="react next">
 
 ```tsx
-"use client"
-
 import { Outline } from "@docs-sdk-dev/react/outline"
 
 export function Contents() {
@@ -56,13 +54,7 @@ Mark only the active outline label with `current`, which emits `aria-current="lo
 
 Static outline links work before hydration. Mount [the outline behavior](/framework/behaviors/navigation/#createoutlinebehavior) in the browser for tracking and reveal behavior.
 
-<ContextContent>
-<When framework="next">
-
-Compose these React parts in a Client Component with `'use client'` when using Next.js. Keep server-owned data serializable at the boundary and create handlers and controllers in the client module.
-
-</When>
-</ContextContent>
+In Next.js, render the static links in a Server Component. Use a Client Component when calling `useOutline` to subscribe to scroll position.
 
 ## API reference
 

@@ -20,7 +20,7 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 ## State, styling and accessibility
 
-Mark the current value in the supplied choice records. Disabled choices stay unavailable when building the selection model. Edition changes pass the resolved route to the host. A preference change updates reading context without adding a route.
+Give `DocumentDimensionPicker` the current document record from the manifest and the dimension name. For example, `locale` can call `navigate` with another edition’s route while a reading preference can keep the current route. The picker renders nothing when there are no choices. Preserve the current and disabled states when supplying your own choices to `DimensionSelect`.
 
 ## Rendering and projection
 

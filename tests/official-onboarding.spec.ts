@@ -24,45 +24,66 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test("Quick Start copies the task for each layer and starting point", async ({ page, context }) => {
+test("Quick Start copies the selected task for each product and starting point", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {
     origin: "http://localhost",
   })
+  const checkPrompt = async (skill: string, task: string) => {
+    const code = page.locator("main pre:visible")
+    await expect(code).toHaveCount(1)
+    await expect(code.locator("code")).toContainText(task)
+    const text = (await code.locator("code").innerText()).trimEnd()
+    expect(text).toContain(task)
+    expect(text).toContain("npx skills@latest add LioRael/docs-sdk --skill " + skill)
+    expect(text).toContain("<!-- " + skill + ":start -->")
+    expect(text).toContain("<!-- " + skill + ":end -->")
+    expect(text.match(/^\d\. /gm)).toEqual(["1. ", "2. ", "3. ", "4. ", "5. "])
+    await page.getByRole("button", { name: /^(Copy( code)?|复制)$/i }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text)
+    return text
+  }
   await page.goto("http://localhost/get-started/quick-start/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Quick Start")
-  for (const [layer, task] of [
-    ["Site (static)", "Publish a static"],
-    ["Site (SSR)", "Serve one real guide"],
-    ["Framework", "Render a real documentation"],
-    ["SDK", "Read one section"],
-  ]) {
+  for (const [layer, skill, task] of [
+    ["Site (static)", "docs-site", "npm run build"],
+    ["Site (SSR)", "docs-site", "docs build --ssr"],
+    ["Framework", "docs-framework", "@docs-sdk-dev/solid/document"],
+    ["SDK (read)", "docs-sdk", "openDocs"],
+    ["SDK (compile and publish)", "docs-sdk", "createCompiler"],
+  ] as const) {
     await page.getByRole("tab", { name: layer, exact: true }).click()
-    for (const kind of ["Existing project", "New project"]) {
+    for (const kind of ["Existing project", "New project"] as const) {
       await page.getByRole("tab", { name: kind, exact: true }).click()
-      const code = page.locator("main pre:visible")
-      await expect(code).toHaveCount(1)
-      const expected = (await code.locator("code").innerText()).trimEnd()
-      expect(expected.startsWith(task)).toBeTruthy()
-      expect(expected).toContain("node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md")
-      expect(expected).toContain("matching @docs-sdk-dev/cli npm tarball")
-      expect(expected).toContain("If that release has no Skill")
-      if (layer === "Site (SSR)") {
-        expect(expected).toContain("docs build --ssr")
-        expect(expected).toContain("docs start")
-        expect(expected).toContain("Verify the response HTML")
-        expect(expected).toContain("docs --help")
-      }
-      if (layer === "Site (static)" && kind === "New project")
-        expect(expected).toContain("npm create docs-sdk@latest handbook")
-      expect(expected).toContain(
-        kind === "New project" ? "new directory" : "Inspect this repository",
-      )
-      await page.getByRole("button", { name: /Copy( code)?$/i }).click()
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected)
+      const text = await checkPrompt(skill, task)
+      if (kind === "Existing project") expect(text).toContain("Inspect the existing manifest")
+      if (kind === "New project" && skill === "docs-site")
+        expect(text).toContain("npm create docs-sdk@latest handbook")
     }
   }
   await page.getByRole("main").getByRole("link", { name: "Installation", exact: true }).click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Installation")
+
+  await page.goto("http://localhost/framework/agent-quick-start/")
+  const selector = page.getByRole("combobox", { name: "Framework", exact: true })
+  for (const [name, task] of [
+    ["React", "@docs-sdk-dev/react/server"],
+    ["Next.js", "@docs-sdk-dev/next/server"],
+    ["SolidJS", "@docs-sdk-dev/solid/document"],
+  ] as const) {
+    await selector.click()
+    await page.getByRole("option", { name, exact: true }).click()
+    await checkPrompt("docs-framework", task)
+  }
+
+  await page.goto("http://localhost/site/agent-quick-start/")
+  await page.getByRole("tab", { name: "Site (SSR)", exact: true }).click()
+  await checkPrompt("docs-site", "docs start")
+  await page.goto("http://localhost/zh-CN/sdk/agent-quick-start/")
+  await page.getByRole("tab", { name: "SDK（编译与发布）", exact: true }).click()
+  await checkPrompt("docs-sdk", "用代码编译和发布")
 })
 
 test("the mobile product navigation opens the correct section and retires historical addresses", async ({

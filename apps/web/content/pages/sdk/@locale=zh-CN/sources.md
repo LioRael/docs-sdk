@@ -42,3 +42,28 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 ## 检查构建和缓存行为 [#inspect-build-and-cache-behavior]
 
 用 `docs sources inspect` 查看输入路径、修订版和提供方回执。使用 `inputs: "context"` 缓存策略的适配器，承诺只按追踪的读取和选项产生可复现的记录。提取逻辑改变时，用适配器版本使缓存失效。对耗时工作传递 `signal`，由任务主动配合取消。捕获失败时，先检查诊断和当前锁定记录再重试。候选构建失败后，上一次成功发布仍可用。
+
+## 发布 GraphQL 和 AsyncAPI 参考文档 [#schema-sources]
+
+以下 schema 入口可在工作区发行中使用。使用前请核对已安装软件包的公开入口。[软件包兼容性](/zh-CN/reference/compatibility/)
+
+文档需要引用类型或事件契约时，使用 schema Source。将 schema 文件放进项目，并把 Source 加入 `docs.config.ts` 的 `collections`。安装 `@docs-sdk-dev/openapi`。使用 GraphQL 入口时，还要安装可选的 `graphql` peer 依赖。
+
+```ts title="docs.config.ts"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
+import { graphql } from "@docs-sdk-dev/openapi/graphql"
+
+export default {
+  collections: [
+    defineCollection({
+      id: "events",
+      from: asyncapi("api/streetlights.yaml"),
+      template: schemaReferenceTemplate(),
+    }),
+    defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+  ],
+}
+```
+
+这个配置为 AsyncAPI 3 规范、频道和操作生成参考页面。发送与接收操作关联同一个捕获文件中的频道。GraphQL Collection 只发布事实，不生成文章路由。它验证本地 schema SDL，合并类型扩展，并保留签名、命名类型引用和声明位置。两个 Source 均读取静态输入。频道引用损坏或 SDL 无效时，分别报告带源位置的 `DOCS_ASYNCAPI_SCHEMA` 或 `DOCS_GRAPHQL_SCHEMA`。

@@ -1,5 +1,7 @@
 # Docs SDK for Solid
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 `@docs-sdk-dev/solid` embeds published documentation in a Solid 2 application. Complete documentation sites install `@docs-sdk-dev/site` and `@docs-sdk-dev/cli`, which uses the same SDK for themes and rendering.
 
 Import `componentReference` from `@docs-sdk-dev/solid/component-reference` to build pages from exported Solid components (functions or consts) with local props types. Extraction comes from `@docs-sdk-dev/typescript`; the preset adds the Solid example entity, installation text and page template. The props table gains a Default column when any prop has a `@default` tag, and marks `@deprecated` props. The text the preset writes inside sections (the installation, preview and source sentences, table headers, Yes/No) follows the entry's `locale`: English and French are built in, a regional locale uses its language, others use English, and `componentReference({ text: { fr: { required: "Obligatoire" } } })` replaces single strings. Section titles are named per entry with section overrides, like any template's. The sidebar and edition switcher come from Core `buildNavigation`. Set an entry's `example` to any project-relative module that exports a default component. The build bundles exactly the declared examples, each as its own chunk, and previews load only when opened. Add `site/style.css` for local overrides. To retain the previous full-replacement behavior, set `site.theme.cssMode` to `"replace"`.

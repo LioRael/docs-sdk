@@ -1,36 +1,29 @@
 # 安装 Docs SDK Skill
 
-官方 `docs-sdk` Skill 随 `@docs-sdk-dev/cli` npm 包提供。从负责项目构建的 CLI 安装目录加载，以确保说明与命令行程序的版本一致。
+按要交给 Agent 的工作选择 Skill。
+
+| Skill            | 用途                                  |
+| ---------------- | ----------------------------------- |
+| `docs-site`      | 创建、维护或迁移独立文档站点。                     |
+| `docs-framework` | 在自己的 Solid、React 或 Next.js 应用中渲染文档。 |
+| `docs-sdk`       | 在程序中编译、发布或读取内容。                     |
 
 ## 使用已安装的 Skill
 
-从文档工作区查看已安装版本。
+在负责该功能的项目或工作区中运行对应命令，在安装器中选择 Agent 客户端和安装范围。
 
 ```sh
-npm ls @docs-sdk-dev/cli
+npx skills@latest add LioRael/docs-sdk --skill docs-site
+npx skills@latest add LioRael/docs-sdk --skill docs-framework
+npx skills@latest add LioRael/docs-sdk --skill docs-sdk
 ```
 
-让 Agent 打开 `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`。如果依赖被提升到上层目录，使用实际安装该 CLI 的工作区路径。Agent 可以直接读取 Skill，按需打开它引用的资料。
+工作区用到多个产品时，可以在 `--skill` 后传入多个名称。安装后，让当前会话中的 Agent 打开并遵循安装器显示路径中的 `SKILL.md`，例如 `.agents/skills/docs-site/SKILL.md`。在对应作用域的 `AGENTS.md` 记录产品和 Skill，供之后的会话发现。
 
-如果客户端从 `.agents/skills` 发现 Skill，请把整个目录以及其中的引用资料复制过去。在同时包含项目和 CLI 安装的目录执行下面的命令。依赖发生提升时，请调整源路径。
-
-```sh
-mkdir -p .agents/skills
-cp -R node_modules/@docs-sdk-dev/cli/skills/docs-sdk .agents/skills/
-```
-
-重新加载客户端，确认它所加载的 Skill 和 CLI 版本。SDK 升级后，应指向新的安装包或刷新复制的目录。在 `AGENTS.md` 中添加 Skill 指引时，保留已有项目说明。
-
-接入 Framework 时，先在 [Framework Agent 快速入门](../framework/agent-quick-start.md)中选择应用框架，再复制任务。Skill 从同一已安装的 CLI 加载，并引导 Agent 查阅适用的适配器契约。
+Git 安装提供工作流程。API 和命令以使用方实际安装版本的文档、导出和类型声明为准。较早的版本可能使用不同的导入路径或命令。参见[供 Agent 读取的文档](documentation.md)。
 
 ## 项目尚未建立时
 
-新项目可以在创建脚手架前先从 npm 包读取 Skill。在空的临时目录运行以下命令。
+选择 [Site](../site/agent-quick-start.md)、[Framework](../framework/agent-quick-start.md)或 [SDK](../sdk/agent-quick-start.md) 的 Agent 快速入门。提示词会提供接入步骤和加载 Skill 的指令。手动接入请参考[安装指南](../get-started/installation.md)。
 
-```sh
-archive=$(npm pack --silent @docs-sdk-dev/cli)
-tar -xzf "$archive"
-cat package/skills/docs-sdk/SKILL.md
-```
-
-然后按对应版本的[安装指南](../get-started/installation.md)操作。完成安装后使用项目内的副本。如果旧包没有随附 Skill，使用那个确切版本的 README、随包 Markdown、CLI 指南和导出类型。
+离线的 Site 工作区如果已经安装 CLI，可读取该版本随包提供的 `skills/docs-site/SKILL.md`。手动安装到 Agent 时，请一并复制目录里的参考资料。

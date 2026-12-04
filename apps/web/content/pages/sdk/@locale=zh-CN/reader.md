@@ -70,3 +70,30 @@ for (const entry of exports) {
 可用 `withContext` 限定查询和读取的上下文，无需重开固定数据。`read` 返回 `exact`、`fallback`、`missing`、`unavailable` 或 `ambiguous`。不可用的请求会带上可选版本信息。产品允许回退到其他语言时，可以显式传入回退值或遵循已发布的版本策略，并把回退结果告知读者。
 
 需要先取得已发布的文档条目、标题或确切版本元数据时，使用底层 Reader，按需再加载正文。宿主有自己的界面框架时，可使用发布物的[导航和目录数据](/zh-CN/site/navigation/)。发布物缺少搜索目标时，文本搜索返回空列表。具名事实集合缺失则会返回查询诊断。用 `collection` 读取已整理的事实成员，用 `entities` 按类型和主题做更广的查找。
+
+## 用团队内容填充已发布的插槽 [#compose-overlays]
+
+上游文档定义了插槽，而宿主需要插入另一团队维护的内容时，使用 overlay。例如，分别解析带 `example` 插槽的上游片段和团队沙盒指南，取得两个精确的公开导出结果，再传给 `@docs-sdk-dev/reader/composition` 的 `composePublishedOverlays`。
+
+```ts
+import type { ReadDocumentExport } from "@docs-sdk-dev/reader"
+import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
+
+type Export = Extract<ReadDocumentExport, { status: "exact" }>
+
+export function composePortal(upstream: Export, sandboxGuide: Export, upstreamFactRevision: string) {
+  const result = composePublishedOverlays({ id: "developer-portal", context: {} }, upstream, [
+    {
+      owner: "developer-support",
+      slot: "example",
+      priority: 1,
+      upstreamFactRevision,
+      content: sandboxGuide,
+    },
+  ])
+  if (result.status === "blocked") throw new Error(JSON.stringify(result.diagnostics))
+  return result
+}
+```
+
+这里的 `upstream` 和 `sandboxGuide` 都是精确的模块导出结果。用审查过的上游片段提供 `upstreamFactRevision`，并将它与 overlay 一同保存。未选中 overlay 时，插槽会使用上游提供的默认内容。修订版过期、插槽缺失或最高优先级并列时，组合会被阻止。保留返回的回执，将两份发布物和传递依赖写入[文档锁](/zh-CN/sdk/linker/#pin-documentation-dependencies)。

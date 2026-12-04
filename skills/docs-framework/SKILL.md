@@ -1,0 +1,26 @@
+---
+name: docs-framework
+description: Render or integrate Docs Framework inside a Solid, React or Next.js application. Use for native hosts, runtime and providers, document components, custom layouts, navigation, search, themes and browser islands.
+---
+
+# Build a documentation experience in your app
+
+Start in the app that owns the route. Read its instructions, lockfile, framework version and scripts. Find which producer creates the publication and where the host loads it. A framework can consume an existing publication through Reader and its native adapter. A producer build step belongs where the content is built.
+
+## Read first
+
+Resolve the installed `@docs-sdk-dev/solid`, `@docs-sdk-dev/react` or `@docs-sdk-dev/next` from the app. Open its `docs/index.md` when present and read the relevant guide. Shared application, rendering and runtime guides may be under `@docs-sdk-dev/web/docs/index.md`. For older packages, use their README, export maps and TypeScript declarations. Verify the imports on the installed version before adapting online documentation.
+
+## Pick your workflow
+
+- Mount a native route or compose a shell, runtime, search, navigation or theme. Read [host integration](references/integration.md).
+- Keep a reading choice, bind a Dimension or hydrate an SSR preference snapshot. Read [reading preferences](references/persistence.md).
+- Project and activate examples, custom views or browser islands. Read [island resources](references/islands.md).
+
+Start with the closest existing component and its composition parts. Reach for a Primitive when the host needs its own markup and behavior when extending the interaction. Reuse UI SDK's keyboard and focus behavior through the adapter where it already exists. Start theme changes with shared tokens and existing CSS. Keep screen reader names, heading anchors and keyboard navigation when replacing a rendering part.
+
+On React and Next.js, keep event callbacks, hooks, preview loaders and effects within the client boundary. Keep credentials, private loaders and request-scoped runtimes on the server. Use serializable props that reflect the allowed publication view. Register lifecycle work with the host's runtime and release subscriptions and island lifetimes when leaving a page. Reuse the installed search and navigation models so discovery follows the same Context and access decisions as document reads.
+
+## Verify the result
+
+Run the app's type check and production build. Open the real route and read its initial HTML before hydration. Test keyboard focus, accessible names, fragments, narrow layouts and the requested Context or preview. For a Next integration, exercise App Router and client hydration in Next. For a protected route, exercise allowed and denied requests on the actual server and check publication resources and cache headers. Report which app, versions and route you exercised.

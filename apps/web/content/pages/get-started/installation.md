@@ -39,4 +39,4 @@ Move one real guide into `content/guide/`, preserve its title, then build and op
 npm ls @docs-sdk-dev/site @docs-sdk-dev/cli
 ```
 
-For agent-assisted setup, load the [official Skill from that CLI installation](/agent/skills/). Use the README, scripts and declarations shipped with that installation. The website tracks the source tree. The [compatibility reference](/reference/compatibility/) covers the package boundaries, including the standalone Reader.
+For agent-assisted setup, install the [official Skill for your product](/agent/skills/). Use the installed package manual, README and public declarations for version-specific instructions. The website tracks the source tree. The [compatibility reference](/reference/compatibility/) explains the package boundaries.

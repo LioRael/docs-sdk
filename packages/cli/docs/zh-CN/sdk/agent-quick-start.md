@@ -1,15 +1,28 @@
-# Docs SDK Agent 快速入门
+# SDK Agent 快速入门
 
-将这段提示词交给负责读取文档的工具或应用的编程 Agent。适用于直接消费发布物的场景。
+选择读取或生成文档发布物。两项任务都从自己的程序运行。
+
+如果要让 Agent 读取已安装依赖的安装章节，请选择 **SDK（读取）**，并提供包的文档导出或发布物清单版本，以及要读取的文档和章节。
+
+## 你想构建什么？
+
+在程序中读取固定版本的产物，只使用 Reader。
+
+## 复制任务
 
 ```text
-读取本项目已安装依赖的安装章节。从使用该依赖的包解析它，并记录软件版本。
-阅读与当前版本匹配的 docs-sdk Skill 和已安装 Reader 的公开导出。有具名文档
-导出时就使用它。如果提供了固定修订版，请打开该版本，验证清单和产物字节。
+从真实文档发布物中读取一个章节。
 
-返回选定的文档标识或导出名、请求的上下文、实际解析的修订版和出处。显式处理
-章节缺失或上下文不受支持的情况。针对实际安装的软件包或发布物执行一次小型读取
-验证，让宿主负责传输和授权。
+1. 在新目录运行 npm init -y。 使用现有锁文件对应的包管理器。下列命令以 npm 为例。 先运行 npm view @docs-sdk-dev/reader version 确认可用版本，再运行 npm install @docs-sdk-dev/reader。所需版本尚未发布时，安装对应的 Reader tarball。
+2. 运行 npx skills@latest add LioRael/docs-sdk --skill docs-sdk。在当前会话打开安装后的 docs-sdk/SKILL.md，遵循对应版本的任务参考。
+3. 在项目或负责文档的工作区包中创建或更新 AGENTS.md，保留现有规则。原位更新同名区块，若无则追加一次：
+   <!-- docs-sdk:start -->
+   遵循 docs-sdk Skill，阅读已安装版本的手册和公开类型。保留语义标识与来源，验证产物和错误处理。
+   <!-- docs-sdk:end -->
+4. 使用 openDocs 打开固定版本的目录，或通过 @docs-sdk-dev/reader/node 的 openPackageDocs 读取包的命名文档导出。从消费包所在目录解析，核对目录的独立版本，再读取对应上下文和章节。参考 https://docs-sdk.dev/zh-CN/sdk/reader/。
+5. 针对真实发布物运行程序，检查解析到的正文和版本，再请求一个不存在的章节并处理其状态。运行项目检查。
 ```
 
-从目录或托管的产物清单读取时，参考[读取固定修订版](reader.md)。涉及多个包的接入见 [Linker](linker.md)。Agent 需要查询或验证项目发布物时，使用 [Context 和 Check](../agent/documentation.md#connect-an-agent-client)。MCP 工具会使用已配置的发布物和权限。
+## 手动搭建
+
+按[读取固定版本的发布物](reader.md)或[发布文档](publication.md)操作。

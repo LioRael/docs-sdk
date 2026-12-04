@@ -16,6 +16,7 @@
   "name": "@docs-sdk-dev/web",
   "description": "Shared Web Foundation for Docs SDK native adapters",
   "files": [
+    "docs",
     "dist/*.js",
     "dist/*.d.ts",
     "styles"

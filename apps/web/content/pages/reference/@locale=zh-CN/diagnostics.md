@@ -20,5 +20,11 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_PLAN_STALE`                | 已复核的输入或候选方案发生变化。重新预览、比对差异并应用新修订版。                           |
 | `DOCS_CONTENT_JSON`              | 检查所报内容块、属性和行号。原生文档要求有效 JSON，且块 ID 唯一。                            |
 | `DOCS_TYPESCRIPT_REFERENCE`      | 确认请求的公开导出存在于解析到的 TypeScript 入口，核对消费端模块解析设置。                   |
+| `DOCS_GRAPHQL_SCHEMA`            | 验证捕获的 GraphQL SDL，补齐命名类型定义。                                                   |
+| `DOCS_ASYNCAPI_SCHEMA`           | 检查 AsyncAPI 3 文件，确保操作引用的频道能在同一文件中解析。                                 |
+| `DOCS_SOURCE_CONFLICT`           | 检查记录身份、版本维度、关联基数和写入的关联字段。                                           |
+| `DOCS_EDIT_INVALID`              | 对照工作副本检查补丁范围、预期源文本和支持的块操作。                                         |
+| `DOCS_STORE_INTEGRITY`           | 核对存储是否返回了固定发布版中指定的文档和修订版。                                           |
+| `DOCS_SKILL_REFERENCE`           | 在 Skill 发布目标中核对完整文档身份及可选的小节 ID。                                         |
 
 如果验证成功但部署失败，请对构建修订版运行 `docs verify`。确认实际上传的是当前发布物文件，且宿主使用了配置指定的 URL 前缀。若已安装依赖缺少文档，从实际使用该依赖的项目运行查询，对比确切的软件版本和文档版本。

@@ -1,0 +1,94 @@
+# Bind context and select dimensions
+
+An edition dimension selects published content such as a locale or version. A preference changes a reader's choice inside an experience, such as which framework appears in a code example. Context supplies values to templates, variants and interactive bindings. Declare publishable string selections explicitly when they also need to become dimensions.
+
+```ts title="runtime.context.ts"
+import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"
+
+export const runtime = defineContextKey({
+  id: "runtime",
+  values: ["node", "bun"],
+  default: "node",
+  writable: true,
+})
+
+export default defineContext({
+  keys: [runtime],
+  dimensions: [runtime],
+  preferences: [runtime],
+  grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
+})
+```
+
+Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. A Markdown projection should carry the labeled instructions for both choices.
+
+See [Persist Context and Dimension choices](persistence.md) to share one reading preference between controls and recover it in a later visit.
+
+## Select content with a reading preference
+
+Declare the dimension and its allowed values. Place general instructions outside the variant group. Use a local group when prose, code, or a resource changes with the selected value:
+
+```mdx
+<ContextContent>
+<When runtime="node">
+
+Use Node.js to open the local publication files.
+
+</When>
+<When runtime="bun">
+
+Use Bun to open the local publication files.
+
+</When>
+</ContextContent>
+```
+
+A space-separated list matches any of its values. Conditions on different dimensions must all match. A `<When>` with no attributes supplies an explicit fallback for the group. An unmatched group without a fallback contributes no content. Put headings shared across selections outside the group so their anchors stay stable.
+
+The selected blocks contribute to HTML, Markdown, the outline and retrieval. Use published document availability when the whole guide only applies to one value. Set `availability: { runtime: bun }` in the frontmatter and keep the logical document ID and route. Example registrations can use the same dimension in their `when` selectors so their executable module and displayed source are resolved together.
+
+## Isolate a preview
+
+Scope a store when a preview needs its own value. Lock the key when consumers must see a fixed framework. A bridge exposes only keys granted for that consumer. Batch updates when more than one value must change together, and dispose the scope when the preview unmounts.
+
+```ts title="preview.ts"
+import { createContextStore } from "@docs-sdk-dev/core/context"
+import { runtime } from "./runtime.context.js"
+
+const root = createContextStore([runtime])
+const preview = root.scope({ values: { runtime: "bun" } })
+const tabs = preview.bridge({ read: [runtime.id], write: [runtime.id] })
+tabs.set(runtime, "node")
+preview.dispose()
+```
+
+Use `defineDerivedContext` for values computed from declared dependencies. A read can fail for an undeclared key or dependency. A write can fail for a locked key, a missing grant or a value outside the declared choices. A failed batch leaves the previous values intact.
+
+## Resolve the requested edition
+
+Use the [edition workflow](https://docs-sdk.dev/site/editions/) for separately published files. Set a derivation policy only on edition axes whose variants should follow a source. The resolver keeps the other context values when deriving the source for each axis. At read time, examine the resolution result and apply the publication's fallback policy. Keep a deep link and its fragment when changing a reading preference on a document that still exposes the same section.
+
+## Derive reading choices from navigation
+
+Use the stable placement IDs of an existing Navigation View as reading choices. For the [discovered products view](https://docs-sdk.dev/site/navigation/#group-a-site-by-product), derive the product preference from the groups with the role `product`.
+
+```ts
+import { fromNavigation } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    product: {
+      kind: "preference",
+      values: fromNavigation("products", { role: "product" }),
+      default: "products/cloud",
+      persistence: "local",
+      url: false,
+    },
+  },
+})
+```
+
+Use stable IDs on matching groups and their ancestors. The view declares the order and membership. A group that depends on a dimension or other context cannot supply a choice. Builds resolve and validate the allowed values before publishing. A no-longer-available saved value falls back to the current default. Authorized publications offer only placements visible to the request.
+
+A derived dimension references a resource by kind and ID, with a selector specific to that resource. The Navigation adapter reads declared group IDs during the build and checks them against the published views. Additional resource kinds need both checks, including an authorized projection for request-time filtering. The Reader receives the resolved choices as strings.

@@ -15,12 +15,15 @@ The Site can mount declared Solid, React, Vue or Svelte component islands with t
 
 ## Verify the installed distribution
 
-This manual describes the Framework 2.0 source distribution. Compare the [public module index](api/module-index.md) with the declarations installed in your consumer. The bundled `docs guide` and API reference describe the installed CLI version.
+This manual describes the current source distribution. Registry releases can lag the source or differ by package. Check the app adapter or Reader by name before installing it, and confirm the relevant entry in the exact release. From the consuming workspace, use the installed package guides and public declarations for API details.
 
 ```sh
-npm view @docs-sdk-dev/core exports --json
+npm view @docs-sdk-dev/reader version
+npm view '@docs-sdk-dev/core@<installed-version>' exports --json
 node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/reader"))'
 ```
+
+Substitute the package you plan to use for Reader in the first command. For a package or entry unavailable from your registry, use a matching workspace checkout or a complete set of locally built tarballs from the same source revision. The [public module index](api/module-index.md) covers this source tree. `docs guide` describes the installed CLI.
 
 ## Stylesheets and assets
 

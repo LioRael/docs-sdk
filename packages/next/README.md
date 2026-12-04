@@ -1,5 +1,7 @@
 # Docs SDK for Next.js
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 Run `docs init guide --framework next` to create an App Router project. `createDocs` from `@docs-sdk-dev/next/server` loads the compiled publication, and `DocsPage` from `@docs-sdk-dev/react/server` renders it.
 
 ## Development

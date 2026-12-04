@@ -43,7 +43,7 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
-在传入的选项记录里标明当前值。构建选项模型时继续保留禁用状态。切换版本会把解析后的路由传给宿主。修改偏好则更新阅读上下文，当前路由保持不变。
+使用发布清单中当前文档的记录和维度名称调用 `DocumentDimensionPicker`。例如，`locale` 可使用目标版本的路由调用 `navigate`，阅读偏好则可保留当前路由。没有选项时，这个部件不会渲染。自行传递选项给 `DimensionSelect` 时，保留当前和禁用状态。
 
 ## 渲染与投影 [#rendering-and-projection]
 
@@ -72,4 +72,4 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 </When>
 </ContextContent>
 
-。[维度行为](/zh-CN/framework/behaviors/navigation/#createdimensionbehavior)。
+[维度行为](/zh-CN/framework/behaviors/navigation/#createdimensionbehavior)。

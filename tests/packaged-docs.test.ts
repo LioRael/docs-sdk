@@ -4,10 +4,11 @@ import { access, readdir, readFile } from "node:fs/promises"
 import { posix } from "node:path"
 import { openPackageDocs } from "@docs-sdk-dev/reader/node"
 import { commands, utilityCommands } from "@docs-sdk-dev/cli"
-import { packagedDocs } from "../scripts/package-docs.ts"
+import { packagedManuals } from "../scripts/package-docs.ts"
 
 test("the CLI package ships the current guides, linked to each other as files", async () => {
-  const expected = await packagedDocs(process.cwd())
+  const manuals = await packagedManuals(process.cwd())
+  const expected = manuals.get("cli")!
   const localFiles = await readdir("packages/cli/docs", { recursive: true, withFileTypes: true })
   const guidePaths = localFiles
     .filter((entry) => entry.isFile())
@@ -29,6 +30,34 @@ test("the CLI package ships the current guides, linked to each other as files", 
       assert.ok(expected.has(posix.join(posix.dirname(name), href!)), `${name} links ${href}`)
     }
   }
+  for (const [name, manual] of manuals) {
+    if (name === "cli") continue
+    const folder = `packages/${name}`
+    const pkg = JSON.parse(await readFile(`${folder}/package.json`, "utf8")) as {
+      name: string
+      version: string
+      files: string[]
+    }
+    assert.ok(pkg.files.includes("docs"), pkg.name)
+    const shipped = (await readdir(`${folder}/docs`, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => posix.relative(`${folder}/docs`, posix.join(entry.parentPath, entry.name)))
+    assert.deepEqual(shipped.sort(), [...manual.keys()].sort(), `Regenerate the ${name} manual.`)
+    for (const [path, text] of manual) {
+      assert.equal(await readFile(`${folder}/docs/${path}`, "utf8"), text)
+      const prose = text.replace(/^```[^\n]*\n[\s\S]*?^```/gm, "")
+      for (const [, href] of prose.matchAll(/\]\(([^):#\s]+\.md)(?:#[^)]*)?\)/g))
+        assert.ok(manual.has(posix.join(posix.dirname(path), href!)), `${path} links ${href}`)
+    }
+    assert.ok(manual.get("index.md")?.includes(`(${pkg.name} ${pkg.version})`))
+  }
+  for (const framework of ["solid", "react", "next"]) {
+    const guide = manuals.get(framework)?.get("framework/hosts.md")
+    assert.ok(guide, framework)
+    assert.ok(guide.includes(`--framework ${framework}`))
+    const otherHosts = ["solid", "react", "next"].filter((name) => name !== framework)
+    assert.ok(otherHosts.every((name) => !guide.includes(`--framework ${name}`)))
+  }
   const opened = await openPackageDocs("@docs-sdk-dev/cli", { from: import.meta.url })
   assert.equal(opened.status, "opened")
   const guide = await opened.docs.readExport("installation")
@@ -42,56 +71,43 @@ test("the CLI package ships the current guides, linked to each other as files", 
   )
 })
 
-test("the shipped skill is valid and names only commands the CLI has", async () => {
-  const skill = await readFile("skills/docs-sdk/SKILL.md", "utf8")
-  assert.equal(
-    await readFile("packages/cli/skills/docs-sdk/SKILL.md", "utf8"),
-    skill,
-    "the package ships the repository's skill (skills/docs-sdk, where npx skills add finds it); run bun run docs:package",
-  )
-  const references = await readdir("skills/docs-sdk/references")
-  const shipped = await readdir("packages/cli/skills/docs-sdk/references")
-  assert.deepEqual(shipped.sort(), references.sort())
-  for (const name of references) {
-    assert.ok(
-      skill.includes("(references/" + name + ")"),
-      name + " must be reachable from the skill",
-    )
-    assert.equal(
-      await readFile("packages/cli/skills/docs-sdk/references/" + name, "utf8"),
-      await readFile("skills/docs-sdk/references/" + name, "utf8"),
-    )
-  }
-  const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(skill)
-  assert.ok(
-    front && front[1] === "docs-sdk" && front[2]!.length > 40,
-    "frontmatter names the skill and says when to use it",
-  )
+test("the three independent Skills and their reachable references ship with the installed CLI", async () => {
+  const names = ["docs-framework", "docs-sdk", "docs-site"]
+  assert.deepEqual((await readdir("skills")).sort(), names)
+  assert.deepEqual((await readdir("packages/cli/skills")).sort(), names)
   const known = new Set([...commands, ...utilityCommands].map((command) => command.name))
-  const used = [...skill.matchAll(/`(?:bun run )?docs ([a-z]+)/g)].map((match) => match[1]!)
-  assert.ok(["dev", "build", "context", "check"].every((command) => used.includes(command)))
-  assert.deepEqual(
-    used.filter((name) => !known.has(name)),
-    [],
-    "every command the skill teaches exists",
-  )
-  for (const path of ["llms.txt", "docs/index.md", "skills/docs-sdk/SKILL.md"])
-    await access(`packages/cli/${path}`)
-})
-
-test("the CLI ships every framework migration skill with the current source instructions", async () => {
-  const names = (await readdir("skills"))
-    .filter((name) => name.startsWith("docs-sdk-migrate-"))
-    .sort()
-  assert.deepEqual(
-    names,
-    ["docusaurus", "fumadocs", "mintlify", "nextra", "starlight", "vitepress"].map(
-      (name) => "docs-sdk-migrate-" + name,
-    ),
-  )
   for (const name of names) {
-    const skill = await readFile("skills/" + name + "/SKILL.md", "utf8")
-    assert.ok(skill.startsWith("---\nname: " + name + "\ndescription: "))
-    assert.equal(await readFile("packages/cli/skills/" + name + "/SKILL.md", "utf8"), skill)
+    const root = `skills/${name}`
+    const all = [
+      "SKILL.md",
+      ...(await readdir(`${root}/references`)).map((file) => "references/" + file),
+    ]
+    const contents = new Map<string, string>()
+    for (const path of all) {
+      const source = await readFile(`${root}/${path}`, "utf8")
+      assert.equal(await readFile(`packages/cli/${root}/${path}`, "utf8"), source)
+      contents.set(path, source)
+    }
+    const front = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(contents.get("SKILL.md")!)
+    assert.ok(front && front[1] === name && front[2]!.length > 40)
+    const followed = new Set<string>()
+    function follow(path: string) {
+      if (followed.has(path)) return
+      const text = contents.get(path)
+      assert.ok(text, `${name} cannot resolve ${path}`)
+      followed.add(path)
+      for (const [, target] of text.matchAll(/\]\(([^):#\s]+\.md)(?:#[^)]*)?\)/g))
+        follow(posix.join(posix.dirname(path), target!))
+      const used = [...text.matchAll(/`(?:bun run )?docs ([a-z][a-z-]*)/g)].map(
+        (match) => match[1]!,
+      )
+      assert.deepEqual(
+        used.filter((command) => !known.has(command)),
+        [],
+      )
+    }
+    follow("SKILL.md")
+    assert.deepEqual([...followed].sort(), all.sort())
   }
+  for (const path of ["llms.txt", "docs/index.md"]) await access(`packages/cli/${path}`)
 })

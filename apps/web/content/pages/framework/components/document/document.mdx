@@ -14,6 +14,8 @@ description: "Render a resolved publication document with an article shell and s
 <ContextContent>
 <When framework="solid">
 
+Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass the publication runtime for the route.
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -30,6 +32,8 @@ export function EmbeddedGuide() {
 </When>
 <When framework="react next">
 
+Wrap the bound component in the `DocsProvider` from `@docs-sdk-dev/react/client` and create its publication runtime in the client.
+
 ```tsx
 "use client"
 
@@ -45,10 +49,23 @@ export function EmbeddedGuide() {
 }
 ```
 
+When the host already has a compiled document, render its article shell directly. Use the following component in a React server renderer or a Next.js Server Component.
+
+```tsx
+import { Document } from "@docs-sdk-dev/react/document"
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+
+export function PublishedGuide({ document }: { document: CompiledDocument }) {
+  return <Document.Root>
+    <Document.Title document={document} />
+    <Document.Description document={document} />
+    <Document.Content document={document} />
+  </Document.Root>
+}
+```
+
 </When>
 </ContextContent>
-
-Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
 
 ## Anatomy
 
@@ -56,7 +73,7 @@ Place the host's `DocsProvider` above the document and supply the publication ru
 
 ## State, styling and accessibility
 
-Supply a fallback for unresolved or loading states in a Reader-bound layout. Prefix anchors when embedding several articles in one page. Use one main title level appropriate to the host layout and scope the outline to its own article.
+Set `fallback` on `Document.Root` for an unresolved document and `loading` on `Document.Content` for a pending body read. `Document.Title` defaults to level 1. Set `level` to fit the surrounding headings in an embedded article. Give each embedded article a distinct `anchorPrefix` so its outline links resolve within that article.
 
 ## Rendering and projection
 
@@ -73,6 +90,8 @@ React and Next.js can compose the static shell in a Server Component and render 
 <When framework="react next">
 
 [`@docs-sdk-dev/react/document/client`](/reference/api/react-document-client/)
+
+[`@docs-sdk-dev/react/document`](/reference/api/react-document/)
 
 </When>
 </ContextContent>

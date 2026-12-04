@@ -14,6 +14,8 @@ description: "Render compiled content or scoped sections inside a host layout."
 <ContextContent>
 <When framework="solid">
 
+Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass the publication runtime for the route.
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -28,6 +30,8 @@ export function GuideBody() {
 </When>
 <When framework="react next">
 
+Wrap the bound component in the `DocsProvider` from `@docs-sdk-dev/react/client` and create its publication runtime in the client.
+
 ```tsx
 "use client"
 
@@ -41,10 +45,19 @@ export function GuideBody() {
 }
 ```
 
+If the host already loaded a compiled document on the server, use `DocumentContent` to place one section in the existing layout. Omit `section` to render the whole body.
+
+```tsx
+import { DocumentContent } from "@docs-sdk-dev/react/content"
+import type { Document } from "@docs-sdk-dev/core"
+
+export function GuideSection(props: { document: Document; section: string }) {
+  return <DocumentContent document={props.document} section={props.section} />
+}
+```
+
 </When>
 </ContextContent>
-
-Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
 
 ## Anatomy
 
@@ -52,7 +65,7 @@ Use `Document.Content` and `Document.Section` in a bound document. React also ex
 
 ## State, styling and accessibility
 
-Preserve anchors for portable sections. Pass stable section identifiers for a partial body and keep a readable missing state when a section cannot resolve. Put one canonical body in a route so other tools can discover headings consistently.
+For bound content, use `loading` while the body is being read, `missing` for an absent section and `onError(error, retry)` to offer a retry. Pass a stable section identifier. Preserve published heading anchors in custom renderers so outline links and search results still resolve.
 
 ## Rendering and projection
 
@@ -69,6 +82,8 @@ React server renderers can receive explicit artifacts and custom renderer regist
 <When framework="react next">
 
 [`@docs-sdk-dev/react/document/client`](/reference/api/react-document-client/)
+
+[`@docs-sdk-dev/react/content`](/reference/api/react-content/)
 
 </When>
 </ContextContent>

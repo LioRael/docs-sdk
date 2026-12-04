@@ -49,10 +49,16 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
         </Search.Item>
       ))}
     </Search.Results>
+    <Search.Loading>Searching…</Search.Loading>
+    <Search.Error>
+      <button type="button" onClick={() => void search.retry()}>Retry search</button>
+    </Search.Error>
     <Search.Empty>No results</Search.Empty>
   </Search.Root>
 }
 ```
+
+Call `useRuntimeSearchBehavior` under the host’s `DocsProvider`. It passes each query and its abort signal to the current publication. A newer query cancels the previous request.
 
 </When>
 </ContextContent>
@@ -77,7 +83,7 @@ Compose these React parts in a Client Component with `'use client'` when using N
 </When>
 </ContextContent>
 
-In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
+Pass each result’s route, including the section fragment, to the host router. Use ordinary links in a results page or other independently rendered result list so readers can copy destinations and open them in new tabs.
 
 ## API reference
 

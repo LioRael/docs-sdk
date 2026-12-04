@@ -29,6 +29,8 @@ Mark only the active outline label with `current`, which emits `aria-current="lo
 
 Static outline links work before hydration. Mount [the outline behavior](../../behaviors/navigation.md#createoutlinebehavior) in the browser for tracking and reveal behavior.
 
+In Next.js, render the static links in a Server Component. Use a Client Component when calling `useOutline` to subscribe to scroll position.
+
 ## API reference
 
 [`@docs-sdk-dev/solid/outline`](../../../reference/api/solid-outline.md)

@@ -29,6 +29,8 @@ export function Contents() {
 
 静态目录链接在水合前可用。在浏览器挂载[目录行为](../../behaviors/navigation.md#createoutlinebehavior)，可跟踪位置并揭示目标。
 
+在 Next.js 中，可直接用服务端组件渲染静态链接。若改用 `useOutline` 监听滚动位置，请在客户端组件中调用。
+
 ## API 参考
 
 [`@docs-sdk-dev/solid/outline`](../../../reference/api/solid-outline.md)

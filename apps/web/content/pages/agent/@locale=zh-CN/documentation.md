@@ -6,7 +6,9 @@ description: "读取已安装的手册，或查询特定产品的发布物。"
 
 ## 在 Docs SDK 项目上工作 [#work-on-a-docs-sdk-project]
 
-从使用 Docs SDK 的应用包目录开始。打开 `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md` 中的官方 Skill，并按任务对应的参考资料操作。较早版本没有 Skill 时，阅读那个版本自带的 README、指南和声明文件。CLI 同时提供简明命令指南 `llms.txt` 和链接到对应版本手册的 `docs/index.md`。打开与改动有关的页面，并从应用所在的同一工作区解析已安装包的版本。如果官网描述的 API 更新，以已安装的软件包导出和声明为准。
+在项目的使用方工作区加载[对应产品的 Skill](/zh-CN/agent/skills/)，并从该工作区的锁文件和安装目录确定实际版本。如果包提供 `@docs-sdk-dev/<package>/docs/index.md`，先看索引，再打开当前任务所需的指南。Site 和 CLI 的任务也可使用 CLI 包内的 `docs/index.md` 和 `llms.txt`。
+
+Reader 或 Framework 使用方可以直接查自己的随包文档、导出和类型声明。旧版本没有随包文档时，结合该发行版的 README 和声明文件核对官网使用的 API、签名和宿主要求。从 Git 安装的 Skill 可能包含晚于项目当前版本的工作流程。
 
 ## 回答有关产品的问题 [#answer-a-question-about-your-product]
 

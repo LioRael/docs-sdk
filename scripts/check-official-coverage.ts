@@ -11,15 +11,22 @@ import {
   operations,
   utilityCommands,
 } from "@docs-sdk-dev/cli"
-import { semanticComponents } from "@docs-sdk-dev/core"
+import { markdownLinks, semanticComponents } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { auditReferenceCoverage } from "@docs-sdk-dev/core"
-import { createSemanticLoader, documentKey, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createDimensionInspector,
+  createSemanticLoader,
+  documentKey,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import {
   packageExportCoverage,
   resolvePackageEntries,
   type PackageEntry,
 } from "@docs-sdk-dev/typescript"
+import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
+import type { SearchIndex } from "@docs-sdk-dev/reader/search"
 import ts from "typescript"
 import { apiModules } from "../apps/web/content/extensions/api-modules.js"
 import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
@@ -56,6 +63,73 @@ for (const { identity, route } of manifest.documents) {
 const llms = await readText("llms.txt")
 const agentIndex = new Set([...llms.matchAll(/\]\(\/([^\s)]+)\)/g)].map((match) => match[1]))
 const markdown = new Map<string, Promise<string>>()
+const search: SearchIndex = JSON.parse(await readText(manifest.search.path))
+const searchRoutes = new Set(search.entries.map(({ route }) => route.split("#")[0]))
+const memberships = new Map<string, Set<string>>()
+visitProductDocuments(manifest.navigationViews ?? [], (product, key) => {
+  const products = memberships.get(key) ?? new Set()
+  products.add(product)
+  memberships.set(key, products)
+})
+const defaultContext = createDimensionInspector(manifest)
+const discovery = manifest.documents.map((document) => ({
+  route: document.route,
+  products: [...(memberships.get(document.key) ?? [])].sort(),
+  search: searchRoutes.has(document.route),
+  agent: agentIndex.has(document.markdown.replace(/^\//, "")),
+  agentContextualVia: [] as string[],
+  markdown: document.markdown,
+  defaultContext:
+    !document.availability ||
+    Boolean(
+      defaultContext.inspect(document.identity, { edition: document.identity.dimensions }).document,
+    ),
+}))
+const discoveryByRoute = new Map(discovery.map((row) => [row.route, row]))
+const contextualDocuments = manifest.documents.filter(({ route, availability }) => {
+  const found = discoveryByRoute.get(route)!
+  return availability && !found.defaultContext && !found.agent
+})
+if (contextualDocuments.length) {
+  await Promise.all(
+    manifest.documents.flatMap((source) => {
+      if (!discoveryByRoute.get(source.route)!.agent) return []
+      return (source.contextVariants ?? []).map(async (variant) => {
+        const targets = contextualDocuments.filter((target) =>
+          Object.entries(target.availability ?? {}).every(
+            ([name, value]) => variant.context[name] === value,
+          ),
+        )
+        if (!targets.length) return
+        const links = new Set(
+          markdownLinks(await readText(variant.markdown)).map(({ url }) => url.split(/[?#]/)[0]),
+        )
+        for (const target of targets)
+          if (links.has(target.route))
+            discoveryByRoute.get(target.route)!.agentContextualVia.push(variant.markdown)
+      })
+    }),
+  )
+  for (const { agentContextualVia } of discovery) agentContextualVia.sort()
+}
+const productPaths = {
+  "get-started": "products/site",
+  site: "products/site",
+  framework: "products/framework",
+  sdk: "products/sdk",
+  agent: "products/sdk",
+} as const
+for (const doc of manifest.documents) {
+  const scope = doc.identity.scope.split("/")[0] as keyof typeof productPaths
+  const product = productPaths[scope]
+  if (!product || doc.navigationHidden || doc.origin?.kind === "generated") continue
+  const found = discoveryByRoute.get(doc.route)!
+  if (!found.products.includes(product))
+    faults.push(`No ${product} product placement: ${doc.route}`)
+  if (!found.search) faults.push(`No search record for product page: ${doc.route}`)
+  if (!found.agent && !found.agentContextualVia.length)
+    faults.push(`No agent Markdown link for product page: ${doc.route}`)
+}
 
 function documentAt(url: string) {
   const [route, fragment] = url.split("#")
@@ -274,6 +348,17 @@ const sourceVersion = new Map(workspace.map(({ name, version }) => [name, versio
 for (const packageName of sourceVersion.keys())
   if (!registryPackages.has(packageName)) faults.push(`No reviewed release status: ${packageName}`)
 
+function publicMembers(type: ts.Type) {
+  return [
+    ...new Set(
+      (type.isUnion() ? type.types : [type])
+        .flatMap((member) => check.getPropertiesOfType(member))
+        .map((member) => member.name)
+        .filter((name) => !name.startsWith("__")),
+    ),
+  ].sort()
+}
+
 const declarationCoverage = located.map((item) => {
   const source = sourceOf.get(item.specifier)!
   const file = program.getSourceFile(source)!
@@ -308,17 +393,28 @@ const declarationCoverage = located.map((item) => {
     : ui && /^(?:create|use).*(?:Behavior|Store|Binding)$/.test(item.name)
       ? "behavior-or-binding"
       : undefined
+  const signatures = type?.getCallSignatures() ?? []
   const properties =
-    type && (component || /(?:Props|Options|Config|State|Snapshot|Action|Event)$/.test(item.name))
-      ? check
-          .getPropertiesOfType(type)
-          .map((member) => member.name)
-          .filter((name) => !name.startsWith("__"))
+    type && /(?:Props|Options|Config|State|Snapshot|Action|Event)$/.test(item.name)
+      ? publicMembers(type)
       : []
-  const call = uiRole === "behavior-or-binding" ? type?.getCallSignatures()[0] : undefined
-  const behaviorMembers = call
-    ? check.getPropertiesOfType(call.getReturnType()).map((member) => member.name)
+  const componentProps = component
+    ? [
+        ...new Set(
+          signatures.flatMap((signature) => {
+            const parameter = signature.getParameters()[0]
+            return parameter ? publicMembers(check.getTypeOfSymbol(parameter)) : []
+          }),
+        ),
+      ].sort()
     : []
+  const behaviorMembers =
+    uiRole === "behavior-or-binding"
+      ? [
+          ...new Set(signatures.flatMap((signature) => publicMembers(signature.getReturnType()))),
+        ].sort()
+      : []
+
   const provenance = location ? location.getSourceFile().fileName.replace(root, "") : undefined
   return {
     ...item,
@@ -328,6 +424,7 @@ const declarationCoverage = located.map((item) => {
     provenance,
     uiRole,
     properties,
+    componentProps,
     behaviorMembers,
   }
 })
@@ -419,6 +516,12 @@ for (const tool of mcp.remote)
   if (!remoteGuide.includes(`\`${tool.name}\``))
     faults.push(`Remote MCP tool absent from CLI guide: ${tool.name}`)
 
+const declarationsByImport = new Map(
+  declarationCoverage.map((declaration) => [
+    declaration.specifier + "#" + declaration.name,
+    declaration,
+  ]),
+)
 const features = await Promise.all(
   matrix.features.map(async (feature) => {
     const guide = documentAt(feature.guide)
@@ -432,7 +535,24 @@ const features = await Promise.all(
         ))
       )
         faults.push(`Evidence file missing for ${feature.id}: ${evidence}`)
-    return feature
+    const review = "review" in feature ? feature.review : undefined
+    if (review && !feature.guide.includes("#"))
+      faults.push(`Reviewed capability needs an exact guide section: ${feature.id}`)
+    const imports = review?.exports.map((name) => {
+      const declaration = declarationsByImport.get(name)
+      if (!declaration) faults.push(`Unknown reviewed capability export for ${feature.id}: ${name}`)
+      return {
+        name,
+        reference: declaration?.url,
+        release: declaration?.status,
+      }
+    })
+    return {
+      ...feature,
+      imports,
+      coverage: !guide ? "missing" : review ? "explained" : "guide-present",
+      discovery: guide && discoveryByRoute.get(guide.route),
+    }
   }),
 )
 const featureIds = new Set(features.map(({ id }) => id))
@@ -642,6 +762,7 @@ const report = {
   ),
   mcp,
   skills,
+  discovery,
   config: matrix.config.map((option) => ({ ...option, reference: configReference })),
   mdx,
   contentBuilders,
@@ -687,14 +808,15 @@ const reportMarkdown = [
   "",
   "## Capability matrix",
   "",
-  "Each row lists its canonical guide and source or test evidence. Project test jobs record the execution results for individual cases.",
+  "A guide-present row records a located guide. An explained row has a reviewed section and an example linked to its environment and verification sources. The gate checks these links against the publication. Test and consumer runs record execution and installed release results.",
   "",
-  "| Area | Feature | Guide | Evidence |",
-  "| --- | --- | --- | --- |",
-  ...features.map(
-    ({ product, id, guide, evidence }) =>
-      `| ${product} | ${id} | [Open guide](https://docs-sdk.dev${guide}) | ${evidence.map((path) => `\`${path}\``).join(", ")} |`,
-  ),
+  "| Area | Feature | Guide | Coverage | Environment and example | Verification sources |",
+  "| --- | --- | --- | --- | --- | --- |",
+  ...features.map(({ product, id, guide, evidence, coverage, ...row }) => {
+    const review = "review" in row ? row.review : undefined
+    const example = review ? review.environment + ". " + review.example : ""
+    return `| ${product} | ${id} | [Open guide](https://docs-sdk.dev${guide}) | ${coverage} | ${example} | ${evidence.map((path) => `\`${path}\``).join(", ")} |`
+  }),
   "",
   "## Known coverage gaps",
   "",

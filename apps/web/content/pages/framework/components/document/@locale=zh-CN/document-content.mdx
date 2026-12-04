@@ -13,6 +13,8 @@ description: "在宿主布局里渲染编译后的内容或限定范围的章节
 <ContextContent>
 <When framework="solid">
 
+将从 `@docs-sdk-dev/solid` 导入的 `DocsProvider` 放在组件上方，并传入当前路由的发布物运行时。
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -27,6 +29,8 @@ export function GuideBody() {
 </When>
 <When framework="react next">
 
+将从 `@docs-sdk-dev/react/client` 导入的 `DocsProvider` 放在 Reader 绑定的组件上方，并在客户端创建发布物运行时。
+
 ```tsx
 "use client"
 
@@ -40,10 +44,19 @@ export function GuideBody() {
 }
 ```
 
+宿主已在服务端加载编译后的文档时，可使用 `DocumentContent` 将选定章节直接放入现有布局。省略 `section` 会渲染整份正文。
+
+```tsx
+import { DocumentContent } from "@docs-sdk-dev/react/content"
+import type { Document } from "@docs-sdk-dev/core"
+
+export function GuideSection(props: { document: Document; section: string }) {
+  return <DocumentContent document={props.document} section={props.section} />
+}
+```
+
 </When>
 </ContextContent>
-
-在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
 
 ## 部件结构 [#anatomy]
 
@@ -51,7 +64,7 @@ export function GuideBody() {
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
-保留可移植章节的锚点。局部正文应传入稳定章节标识，无法解析时提供可读的缺失状态。每个路由保留一份规范正文，便于其他工具一致发现标题。
+在绑定正文中，使用 `loading` 表示读取尚未完成，使用 `missing` 表示请求的章节不存在，通过 `onError(error, retry)` 提供重试。传入稳定的章节标识。自定义渲染器应保留发布物的标题锚点，确保目录和搜索结果仍能跳转。
 
 ## 渲染与投影 [#rendering-and-projection]
 
@@ -69,7 +82,9 @@ React 服务端渲染器可以接收显式产物和自定义渲染器注册。�
 
 [`@docs-sdk-dev/react/document/client`](/zh-CN/reference/api/react-document-client/)
 
+[`@docs-sdk-dev/react/content`](/zh-CN/reference/api/react-content/)
+
 </When>
 </ContextContent>
 
-。[文档组件](/zh-CN/framework/components/document/document/)。
+[文档组件](/zh-CN/framework/components/document/document/)。

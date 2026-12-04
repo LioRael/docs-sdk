@@ -388,7 +388,7 @@ test("the mobile language switcher opens the English edition from Chinese quick 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("快速开始")
   await page.getByRole("tab", { name: "Site（SSR）", exact: true }).click()
   await page.getByRole("tab", { name: "现有项目", exact: true }).click()
-  await expect(page.locator("main pre:visible")).toContainText("检查当前仓库")
+  await expect(page.locator("main pre:visible")).toContainText("检查现有包清单")
   await expect(page.locator("main pre:visible")).toContainText("docs build --ssr")
 
   const header = page.getByRole("banner")

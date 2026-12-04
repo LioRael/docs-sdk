@@ -1,9 +1,7 @@
-# Read or integrate a publication
+# Read or compose a publication
 
-1. Locate the consumer, read its dependency version from the installation, and confirm the Reader or Linker export map. Open the installed manual's SDK guides for identity, Reader, module publication and Linker. Use the standalone Reader for consumption and Core for compilation.
-2. For a local publication, open the retained inventory revision and give the Reader a byte transport and digest function. For a software dependency with a documentation declaration, resolve the named export from the directory that imports the package. Use `docs context --package <name> --export <name> --from <consumer-dir>` if the installed CLI supports it. A configured MCP Context tool queries the publication and permissions bound to that server.
-3. Pass the requested context. Inspect resolution before using the answer. Record the selected edition, revision, identity and source evidence. Surface unsupported, missing, mismatched and ambiguous results. Apply an explicit fallback when the caller allows a different edition.
-4. For a producer change, compile the actual source, build the requested targets and check contracts and projection losses. For a dependency upgrade, inspect the baseline and candidate installations from separate directories. Review the resulting locks or export changes before updating a pin.
-5. Verify the normal consumer entry against one successful read and one expected failure. Include the selected package version and inventory revision in the result.
-
-Use the [Framework integration](integration.md) when the deliverable is a rendered article or an application-owned route.
+1. Open [Reader](https://docs-sdk.dev/sdk/reader/) for a byte reader and digest or a host-specific loader. Start with the retained inventory revision for reproducible reads. Put transport and credentials in the host. Use the installed package's exports before choosing a browser or Node entry.
+2. Read the document by its identity and pass the requested Context. Preserve the distinction between missing data, unsupported context, ambiguity and a mismatched pin. Apply a fallback when the caller allows another edition. Report identity, edition, revision and evidence when an answer uses a specific release.
+3. Use [composition and overlays](https://docs-sdk.dev/sdk/composition/) to assemble a view while preserving the provenance of each document. Use the original publication and a deliberately conflicting overlay to verify precedence. Check how navigation and search address the resulting documents.
+4. Use [Linker](https://docs-sdk.dev/sdk/linker/) for documentation published by software dependencies. Resolve the named export from the workspace that imports the package. Check the installed version and inventory against the documentation lock where the producer maintains one. Compare two installations separately before updating a pin.
+5. Test the normal consumer entry with one successful read and one expected failure. Use the transport that the actual application uses and inspect what happens when an artifact is missing or its bytes change.

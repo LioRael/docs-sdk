@@ -48,10 +48,16 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
         </Search.Item>
       ))}
     </Search.Results>
+    <Search.Loading>Searching…</Search.Loading>
+    <Search.Error>
+      <button type="button" onClick={() => void search.retry()}>Retry search</button>
+    </Search.Error>
     <Search.Empty>No results</Search.Empty>
   </Search.Root>
 }
 ```
+
+在宿主的 `DocsProvider` 下调用 `useRuntimeSearchBehavior`。它会把查询和取消信号传给当前发布物。用户输入新查询时会取消旧请求。
 
 </When>
 </ContextContent>
@@ -76,7 +82,7 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
 </When>
 </ContextContent>
 
-自定义界面要保留目标的浏览器链接。搜索结果使用解析后的路由和章节片段进行导航。
+将结果路由（包括章节片段）传给宿主路由器。在结果页面或独立渲染的搜索结果列表中，使用普通链接，以便复制地址或在新标签页打开。
 
 ## API 参考 [#api-reference]
 
@@ -93,4 +99,4 @@ export function GuideSearch({ navigate }: { navigate(route: string): void }) {
 </When>
 </ContextContent>
 
-。[搜索行为](/zh-CN/framework/behaviors/search/)。
+[搜索行为](/zh-CN/framework/behaviors/search/)。

@@ -13,6 +13,8 @@ description: "用文章框架和可独立组合的部件渲染发布物中的文
 <ContextContent>
 <When framework="solid">
 
+将从 `@docs-sdk-dev/solid` 导入的 `DocsProvider` 放在组件上方，并传入当前路由的发布物运行时。
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -29,6 +31,8 @@ export function EmbeddedGuide() {
 </When>
 <When framework="react next">
 
+将从 `@docs-sdk-dev/react/client` 导入的 `DocsProvider` 放在 Reader 绑定的组件上方，并在客户端创建发布物运行时。
+
 ```tsx
 "use client"
 
@@ -44,10 +48,23 @@ export function EmbeddedGuide() {
 }
 ```
 
+宿主已经在服务端取得编译后的文档时，可直接渲染文章框架。将下面的组件置于 React 服务端渲染环境或 Next.js 服务端组件中。
+
+```tsx
+import { Document } from "@docs-sdk-dev/react/document"
+import type { Document as CompiledDocument } from "@docs-sdk-dev/core"
+
+export function PublishedGuide({ document }: { document: CompiledDocument }) {
+  return <Document.Root>
+    <Document.Title document={document} />
+    <Document.Description document={document} />
+    <Document.Content document={document} />
+  </Document.Root>
+}
+```
+
 </When>
 </ContextContent>
-
-在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
 
 ## 部件结构 [#anatomy]
 
@@ -55,7 +72,7 @@ export function EmbeddedGuide() {
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
-绑定 Reader 的布局应提供解析不到或加载时的后备内容。同页嵌入多篇文章时给锚点加前缀。正文主标题使用适合宿主的层级，并把各目录限定在其所属文章内。
+将无法解析文档时的提示放在 `Document.Root` 的 `fallback` 中。正文加载提示使用 `Document.Content` 的 `loading`。`Document.Title` 默认使用一级标题，嵌入宿主页面时可通过 `level` 选择合适层级。为同页的多个文章实例设置不同的 `anchorPrefix`，确保各自目录链接指向对应文章。
 
 ## 渲染与投影 [#rendering-and-projection]
 
@@ -73,7 +90,7 @@ React 和 Next.js 可以在服务端组件中组合静态框架，有需要时�
 
 [`@docs-sdk-dev/react/document/client`](/zh-CN/reference/api/react-document-client/)
 
+[`@docs-sdk-dev/react/document`](/zh-CN/reference/api/react-document/)
+
 </When>
 </ContextContent>
-
-。。。

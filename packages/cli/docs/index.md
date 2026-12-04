@@ -1,6 +1,6 @@
 # Docs SDK guides (@docs-sdk-dev/cli 0.3.0)
 
-Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.
+Read the guide for your task. The command guide is in `../llms.txt`. Offline Skills are in `../skills/` under `docs-site`, `docs-framework` and `docs-sdk`.
 
 [简体中文手册](./zh-CN/index.md)
 
@@ -23,7 +23,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 ## Build with an Agent
 
 - [Build with an agent](./agent/overview.md)
-- [Install the Docs SDK Skill](./agent/skills.md)
+- [Install a Docs SDK Skill](./agent/skills.md)
 - [Working with agents](./agent/working-with-agents.md)
 - [Documentation for agents](./agent/documentation.md)
 - [Common workflows](./agent/workflows.md)
@@ -47,7 +47,7 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Access control](./site/access.md)
 - [Metadata and social previews](./site/metadata.md)
 - [Deploy a site](./site/deploy.md)
-- [Docs Site Agent 快速入门](./zh-CN/site/agent-quick-start.md)
+- [Site Agent 快速入门](./zh-CN/site/agent-quick-start.md)
 - [使用内容组件](./zh-CN/site/content-components.md)
 - [元数据和社交预览](./zh-CN/site/metadata.md)
 - [发布多语言和多版本文档](./zh-CN/site/editions.md)
@@ -81,8 +81,8 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Outline, reading and feedback](./framework/reading.md)
 - [Share an extension across projects](./framework/extensions.md)
 - [Documentation events](./framework/events.md)
-- [Docs Framework Agent 快速入门](./zh-CN/framework/agent-quick-start.md)
 - [Docs Framework 概览](./zh-CN/framework/overview.md)
+- [Framework Agent 快速入门](./zh-CN/framework/agent-quick-start.md)
 - [发布 OpenAPI 参考文档](./zh-CN/framework/api-reference-example.md)
 - [将已有内容纳入发布物](./zh-CN/framework/sources.md)
 - [将文档嵌入应用](./zh-CN/framework/rendering.md)
@@ -205,8 +205,8 @@ Read the guide for your task. The short CLI guide is in ../llms.txt. The officia
 - [Read a pinned publication](./sdk/reader.md)
 - [Publish documentation as a dependency](./sdk/publication.md)
 - [Check contracts and change impact](./sdk/contracts.md)
-- [Docs SDK Agent 快速入门](./zh-CN/sdk/agent-quick-start.md)
 - [Docs SDK 概览](./zh-CN/sdk/overview.md)
+- [SDK Agent 快速入门](./zh-CN/sdk/agent-quick-start.md)
 - [从其他宿主打开 Reader](./zh-CN/sdk/reader-storage.md)
 - [将文档发布为依赖](./zh-CN/sdk/publication.md)
 - [扩展编译器和发布物](./zh-CN/sdk/extensions.md)

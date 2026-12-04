@@ -39,3 +39,31 @@ An explicit Collection supplies `load` and `template` for entries already owned 
 Use `defineView({ from: collection, where, sortBy })` to filter or order the same data. A View can also compose explicit document references. When a document appears in two menus, keep its authoritative identity and route. The site [navigation guide](../site/navigation.md) describes where placement fits.
 
 Inherited Templates can add and reorder sections through `extendTemplate`. Publish shared instructions from a reference when multiple documents need the same wording. Run `docs explain` on the generated page to locate the contributing layers, then use `docs impact` to check dependent output before publishing.
+
+## Join records before rendering
+
+The following helpers are part of the workspace distribution. Check your installed authoring and preset entry points before using them. [Package compatibility](../reference/compatibility.md)
+
+Use `enrichSource` when a catalog entry needs data owned by another Source. The join preserves the primary record's identity and carries the matched records' provenance into the result. For example, add a Markdown note whose record ID and dimensions match the product:
+
+```ts
+import { enrichSource, files, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+
+export function documentProducts(products: SourceInstance<{ sku: string }>) {
+  return enrichSource(products, {
+    as: "guide",
+    from: files("notes/*.md"),
+    required: true,
+  })
+}
+```
+
+Here `products` is an existing Source of data records. Supply `key` and `foreignKey` when the records use different IDs. A single match is the default. Set `many: true` for an array, including an empty array when no record matches. `required: true` rejects a missing match. To reject unused secondary records too, set `unmatched: "error"`. The `as` field must be free, and editions must match exactly.
+
+## Recompute a generated section
+
+Use `defineDerivedSection` inside a Template when its sections depend on different inputs. For example, a reference page can use `defineDerivedSection<{ sample: string }, string>({ id: "example", inputs: ({ data }) => data.sample, generate: (sample) => ({ markdown: sample }) })` from `@docs-sdk-dev/core/authoring`. Declare every input the generator needs in `inputs` and keep the section ID stable. Incremental compilation can reuse output when its selected inputs and dependencies stay unchanged. Keep the generator deterministic and check dependent results with `docs impact`.
+
+## Start from a Markdown preset
+
+Register `documentation`, `knowledgeBase`, or `changelog` from `@docs-sdk-dev/core/presets` in the project's `presets` array. Each turns a Markdown glob into a collection using the post template. The default scopes are `guide`, `knowledge`, and `releases` respectively. Set `scope` to change the collection ID and scope, or `exclude` to omit matching paths. For example, `presets: [changelog({ pattern: "content/releases/*.md", scope: "updates" })]` publishes the matching notes under the updates collection. Use an explicit Collection and Template if records need different generated sections.

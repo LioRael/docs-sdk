@@ -31,10 +31,10 @@ export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: strin
 
 ## 渲染与投影
 
-自定义界面要保留目标的浏览器链接。搜索结果使用解析后的路由和章节片段进行导航。
+将结果路由（包括章节片段）传给宿主路由器。在结果页面或独立渲染的搜索结果列表中，使用普通链接，以便复制地址或在新标签页打开。
 
 ## API 参考
 
 [`@docs-sdk-dev/solid/search-ui`](../../../reference/api/solid-search-ui.md)
 
-。[搜索行为](../../behaviors/search.md)。
+[搜索行为](../../behaviors/search.md)。

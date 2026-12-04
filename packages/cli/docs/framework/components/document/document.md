@@ -6,6 +6,8 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## Usage and source code
 
+Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass the publication runtime for the route.
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -19,15 +21,13 @@ export function EmbeddedGuide() {
 }
 ```
 
-Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
-
 ## Anatomy
 
 `Document.Root` establishes the document scope. Parts include `Title`, `Description`, `Content`, `Section`, `Metadata`, `Source`, `LastUpdated`, `EditLink` and `Outline`. Use the static React document entry for a supplied compiled document and the client entry for a Reader-bound document.
 
 ## State, styling and accessibility
 
-Supply a fallback for unresolved or loading states in a Reader-bound layout. Prefix anchors when embedding several articles in one page. Use one main title level appropriate to the host layout and scope the outline to its own article.
+Set `fallback` on `Document.Root` for an unresolved document and `loading` on `Document.Content` for a pending body read. `Document.Title` defaults to level 1. Set `level` to fit the surrounding headings in an embedded article. Give each embedded article a distinct `anchorPrefix` so its outline links resolve within that article.
 
 ## Rendering and projection
 

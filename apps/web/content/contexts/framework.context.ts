@@ -10,11 +10,45 @@ export const framework = defineContextKey({
   url: true,
 })
 
+export const goals = {
+  site: ["site-static", "site-ssr"],
+  framework: ["framework"],
+  sdk: ["sdk-read", "sdk-publish"],
+} as const
+
+export const goal = defineContextKey({
+  id: "goal",
+  values: [...goals.site, ...goals.framework, ...goals.sdk],
+  default: "site-static",
+  writable: true,
+})
+
+export const siteGoal = defineContextKey({
+  id: "site-goal",
+  values: goals.site,
+  default: "site-static",
+  writable: true,
+})
+export const sdkGoal = defineContextKey({
+  id: "sdk-goal",
+  values: goals.sdk,
+  default: "sdk-read",
+  writable: true,
+})
+export const project = defineContextKey({
+  id: "project",
+  values: ["New project", "Existing project"],
+  default: "New project",
+  writable: true,
+})
+
+const keys = [goal.id, siteGoal.id, sdkGoal.id, project.id]
 const readingGrants = { read: [framework.id] }
 
 export default defineContext({
-  keys: [framework],
+  keys: [framework, goal, siteGoal, sdkGoal, project],
   grants: {
+    Tabs: { read: [...keys, framework.id], write: keys },
     "framework-document": readingGrants,
     "framework-reference-preview": readingGrants,
     "framework-search": readingGrants,

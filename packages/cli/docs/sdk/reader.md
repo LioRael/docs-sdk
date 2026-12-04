@@ -66,3 +66,30 @@ Run `npx tsx inspect.mts dist/site <inventory-revision>`. The reading list prese
 Use `withContext` to scope queries and reads without reopening the pinned data. `read` returns `exact`, `fallback`, `missing`, `unavailable`, or `ambiguous`. An unavailable request gives available edition information. If the product permits a different locale, pass an explicit fallback or honor its published edition policy and display the result as a fallback.
 
 Use the lower-level Reader when you need published document entries, headings or exact edition metadata before loading a body. Use the publication's [navigation and outline data](../site/navigation.md) when presenting the result in a host-owned shell. Text search returns an empty list when the publication has no search target, while a missing named facts Collection is a diagnosed query error. Use `collection` for a curated set of fact members and `entities` for a broader type and subject scan.
+
+## Fill a published slot with team content
+
+Use an overlay when an upstream document defines a slot and your host needs to insert separately owned content. For example, resolve an upstream fragment with an `example` slot and a team's sandbox guide as two exact public exports. Pass both to `composePublishedOverlays` from `@docs-sdk-dev/reader/composition`.
+
+```ts
+import type { ReadDocumentExport } from "@docs-sdk-dev/reader"
+import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
+
+type Export = Extract<ReadDocumentExport, { status: "exact" }>
+
+export function composePortal(upstream: Export, sandboxGuide: Export, upstreamFactRevision: string) {
+  const result = composePublishedOverlays({ id: "developer-portal", context: {} }, upstream, [
+    {
+      owner: "developer-support",
+      slot: "example",
+      priority: 1,
+      upstreamFactRevision,
+      content: sandboxGuide,
+    },
+  ])
+  if (result.status === "blocked") throw new Error(JSON.stringify(result.diagnostics))
+  return result
+}
+```
+
+Here `upstream` and `sandboxGuide` are exact module export results. Take `upstreamFactRevision` from the upstream fragment you reviewed and retain it with the overlay. The upstream slot supplies its fallback when no overlay is selected. A stale revision, missing slot, or tie at the highest priority blocks composition. Preserve the returned receipt to track both publications and transitive dependencies in a [documentation lock](linker.md#pin-documentation-dependencies).

@@ -31,7 +31,7 @@ Name the input or dialog, keep status and results distinct, and pass the request
 
 ## Rendering and projection
 
-In a custom shell keep a browser link for the destination; search result navigation follows the resolved route with its section fragment.
+Pass each result’s route, including the section fragment, to the host router. Use ordinary links in a results page or other independently rendered result list so readers can copy destinations and open them in new tabs.
 
 ## API reference
 

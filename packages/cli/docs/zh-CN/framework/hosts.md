@@ -41,7 +41,7 @@ npm run dev
 
 入门项目以独立 Docs Site 运行。在现有 Solid 2 应用中，使用 `@docs-sdk-dev/solid`，并参考[在服务端渲染指南](rendering.md#render-a-guide-on-the-server)。
 
-安装同一 Docs SDK 发布版本的各包。`docs prepare-web` 会写入供受信任服务端读取的 `.docs-sdk/web-publication.json`，请将它保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
+安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 
 ## 组合文档
 

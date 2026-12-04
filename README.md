@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-For a coding agent, start with the [official skill](skills/docs-sdk/SKILL.md). After installation, use the skill and the manual shipped with that version. The [installation guide](apps/web/content/pages/get-started/installation.md) covers new projects and existing workspaces. This branch also documents APIs under development for the next package release.
+For a coding agent, install the product Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. Use [`docs-site`](skills/docs-site/SKILL.md) for a documentation site, [`docs-framework`](skills/docs-framework/SKILL.md) for an application integration or [`docs-sdk`](skills/docs-sdk/SKILL.md) for the libraries. Verify APIs against the guides and types in your installed release. See the [installation guide](apps/web/content/pages/get-started/installation.md) for manual setup.
 
 ## Choose a layer
 
