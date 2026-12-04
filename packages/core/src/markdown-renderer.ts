@@ -53,12 +53,11 @@ type MarkdownHandlers = NonNullable<StringifyOptions["handlers"]>
 type MarkdownHandle = NonNullable<MarkdownHandlers[keyof MarkdownHandlers]>
 const componentPrinter: MarkdownHandlers & { docsComponent: MarkdownHandle } = {
   docsComponent(node: ComponentNode, _, state, info) {
-    // The custom node uses the standard Markdown containers to serialize its children.
-    if (node.inline) {
-      const children = node.children as Extract<Node, { type: "paragraph" }>["children"]
-      return state.containerPhrasing({ type: "paragraph", children }, info)
-    }
-    return state.containerFlow({ type: "root", children: node.children }, info)
+    // Keep the extension parent so remark's joins see the same surrounding node.
+    const parent = componentTreeNode(node)
+    return node.inline
+      ? state.containerPhrasing(parent as Parameters<typeof state.containerPhrasing>[0], info)
+      : state.containerFlow(parent as Parameters<typeof state.containerFlow>[0], info)
   },
 }
 export const parser = markdownParser().use(remarkStringify, { handlers: componentPrinter })
@@ -93,7 +92,7 @@ export const isBreakTag = (value: string | undefined) =>
 const componentHtml = {
   docsComponent(state: Parameters<typeof defaultHandlers.html>[0], component: ComponentNode) {
     const tagName = component.inline ? "span" : "div"
-    const children = state.all({ type: "root", children: component.children })
+    const children = state.all(componentTreeNode(component))
     if (component.example) {
       const example = component.example
       const carrier =
