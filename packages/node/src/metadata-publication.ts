@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { posix } from "node:path"
 import {
   resolveMetadata,
@@ -124,6 +125,7 @@ export async function prepareMetadata({
     }
     return localImage(value, source)
   }
+  const localeKey = localeDimension(definition?.editions)
   const result = resolveMetadata({
     site,
     documents,
@@ -132,6 +134,7 @@ export async function prepareMetadata({
       ...metadataImageLayers(snapshot, documents, allows),
     ],
     defaultLocale: definition?.editions?.defaultLocale,
+    localeDimension: localeKey,
     imageUrl,
   })
   const pages: MetadataPublication["pages"] = Object.create(null)
@@ -193,12 +196,13 @@ export async function prepareMetadata({
           category: category
             ? localizedText(
                 category,
-                document.identity.dimensions.locale,
+                document.identity.dimensions[localeKey],
                 definition?.editions?.defaultLocale,
               )
             : scopeLabel(document.identity.scope),
           siteName: metadata.openGraph.siteName ?? site.name,
           context: document.identity.dimensions,
+          ...(localeKey !== "locale" && { locale: document.identity.dimensions[localeKey] }),
         },
         assets,
       )

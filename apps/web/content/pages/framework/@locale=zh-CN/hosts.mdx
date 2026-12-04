@@ -1,5 +1,5 @@
 ---
-translatedFrom: "7bb9d90717e50f6894c400f8e608385bfc01985a2a831659388ec38c46e9cc3d"
+translatedFrom: "648cc523d03a7e1c9f88974489b62d0d4a8157dc537fac26b12a1209b63f35b9"
 description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。"
 ---
 
@@ -21,10 +21,12 @@ description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。
 
 自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/react/validation` 的 `checkRenderedDocumentAnchors(html)` 检查。
 
+React 入门项目在读者首次打开搜索时加载对话框。
+
 </Tab>
 <Tab value="next" title="Next.js">
 
-用 `docs init handbook --framework next` 创建 App Router 项目。生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `openPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。
+用 `docs init handbook --framework next` 创建 App Router 项目。生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `openPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
 
 生成项目的 `npm run dev` 会调用 `@docs-sdk-dev/next/build` 的 `devNext`：内容文件变化时重新构建发布物，并启动 `next dev`。在根布局中渲染一次 `@docs-sdk-dev/next/server` 的 `<DocsDevRefresh docs={docs} />`，每次重新构建后，已打开的页面会原地刷新，并保留滚动位置和客户端状态。重新构建失败时，页面保留上一次成功的构建，并显示错误，直到修复生效。生产环境中该组件不渲染任何内容。如果某次重新构建时没有已打开的页面在接收通知，且根布局中没有 `DocsDevRefresh`，`devNext` 会提示一次如何添加。
 
@@ -67,6 +69,8 @@ export function HelpArticle({ document }: { document: CompiledDocument }) {
 如需自定义搜索界面，可组合 `Search.Root`、`Search.Input`、`Search.Item` 和 `Search.Footer`，接入共享搜索状态或自己的异步后端。侧栏或顶栏可使用具名导航视图，并在服务端标记里保留链接。Solid 从 `@docs-sdk-dev/solid/search` 导出这些部件，React 则从 `@docs-sdk-dev/react/client` 导出。如果只需要提供端点，可直接用内置的搜索体验。自定义代码视图时，Solid 内容入口及 React 客户端入口都提供 `CodeBlock` 和 `createCodeBlockBehavior`。交互控件水合前仍可阅读代码。
 
 用发布的页面和 Context 契约作为版本链接、绑定选项卡与预览的输入。把文档链接交给宿主路由处理，同时让服务端 HTML 保留 `href`。添加自定义控件前，先用同一篇文档验证宿主的键盘操作和窄屏布局。响应头和缓存策略由宿主设置。接下来可[构建自定义文档布局](/zh-CN/framework/custom-layout/)。
+
+React 和 Next.js 的默认页面框架会使用[已发布的 `products` 视图](/zh-CN/site/navigation/)组织产品切换、侧栏和相邻页面链接。搜索默认限定在当前产品内。入门项目会转发搜索对话框传入的可选 `product` 参数。自定义搜索端点可从请求授权后的发布物调用 `publication.search(query, { product })`。
 
 ## 复用宿主会话 [#reuse-a-host-session]
 

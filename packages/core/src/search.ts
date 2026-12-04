@@ -84,16 +84,20 @@ function* searchSections(
 export function buildSearchIndex(
   documents: readonly Document[],
   code: CodeSearchPolicy = "exclude",
+  localeKey = "locale",
 ): SearchIndex {
-  return indexSearchRecords(searchRecords(documents, code))
+  return indexSearchRecords(searchRecords(documents, code), localeKey)
 }
 
-export function indexSearchRecords(records: readonly SearchRecord[]): SearchIndex {
+export function indexSearchRecords(
+  records: readonly SearchRecord[],
+  localeKey = "locale",
+): SearchIndex {
   const entries: SearchEntry[] = []
   for (const { text, description, ...base } of records) {
     const terms: Record<string, number> = Object.create(null)
     const add = (value: string, weight: number) => {
-      for (const token of tokenize(value, base.context.locale))
+      for (const token of tokenize(value, base.context[localeKey]))
         terms[token] = (terms[token] ?? 0) + weight
     }
     add(text, 1)
@@ -105,7 +109,11 @@ export function indexSearchRecords(records: readonly SearchRecord[]): SearchInde
       terms,
     })
   }
-  return { schemaVersion: 1, entries }
+  return {
+    schemaVersion: 1,
+    entries,
+    ...(localeKey !== "locale" && { localeDimension: localeKey }),
+  }
 }
 
 /**

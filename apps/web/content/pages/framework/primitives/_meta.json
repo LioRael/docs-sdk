@@ -1,4 +1,7 @@
 {
-  "title": "Primitives",
-  "pages": ["index", "content", "interactive", "document", "application"]
+  "title": {
+    "en": "Primitives",
+    "zh-CN": "基础组件"
+  },
+  "pages": ["index", "content", "interactive", "document", "application", "..."]
 }

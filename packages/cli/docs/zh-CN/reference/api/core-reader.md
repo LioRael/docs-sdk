@@ -314,6 +314,10 @@
 
 页面语言替代链接指向同一文档中仅 `locale` 不同的版本。只有一种语言时不生成。搜索引擎用 `hreflang` 引导读者进入相应译文。
 
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
+
 ### localizedText
 
 按语言解析文本，依次匹配地区标签、语言（如 `fr-CA` 使用 `fr`）、`fallback`（项目默认语言）及第一个给定值。普通字符串在所有语言中相同。

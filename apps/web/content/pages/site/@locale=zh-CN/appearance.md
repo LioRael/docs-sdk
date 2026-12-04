@@ -1,5 +1,5 @@
 ---
-translatedFrom: "a0a5ee1b960dd59eebe531fa613b04b2a9328e637cfa626d835094c5e8659dc1"
+translatedFrom: "b9f69dc18975166d0f96d4e0c676cd5112b499924dcd44f32a05b463c92163a3"
 description: "设置强调色、添加样式表，或组合原生主题。"
 ---
 
@@ -23,7 +23,15 @@ export default defineConfig({
 
 ## 本地化站点界面
 
-用 `site.labels` 为某个语言设置受支持的界面文案，例如搜索和导航控件的名称。文档标题在相应的语言版本中设置，导航标签在对应的元数据中设置。在译文路由下同时检查文章本身和周围的界面文案。
+默认主题内置英语、法语和简体中文。声明站点语言并编写对应的文档版本后，搜索、导航和控件的无障碍名称都会使用当前页面的语言。
+
+```json title="site/labels/zh-CN.json"
+{ "searchDocs": "搜索使用手册" }
+```
+
+构建会自动发现 `site/labels/<locale>.json`。已启用的 Extension 可用 `themeLabels: [{ locale: "de", labels: { searchDocs: "Dokumentation durchsuchen" } }]` 提供语言包。对于同一语言，文件覆盖 Extension，程序化配置 `site.labels` 覆盖文件。两个 Extension 提供同一文案键时，构建会报告冲突及双方来源。`fr-CA` 的文案优先于 `fr`。缺少的文案使用内置语言包，最终回退到英语。
+
+覆盖必须使用已有文案键、非空文本和该文案要求的占位符。用 [Web 文案 API](/zh-CN/reference/api/web-labels/) 的 `resolveThemeLabels` 可以查看每条文案实际来自哪里。文档标题在相应的文档版本中翻译，导航分组标题在目录元数据中翻译。
 
 ## 替换布局区域
 

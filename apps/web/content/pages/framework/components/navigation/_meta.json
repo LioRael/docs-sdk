@@ -1,4 +1,7 @@
 {
-  "title": "Navigation",
-  "pages": ["dimension-picker", "document-navigation", "navigation-tree", "outline"]
+  "title": {
+    "en": "Navigation",
+    "zh-CN": "导航"
+  },
+  "pages": ["navigation-tree", "outline", "dimension-picker", "document-navigation", "..."]
 }

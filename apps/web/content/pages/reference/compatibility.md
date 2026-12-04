@@ -39,7 +39,7 @@ A package name, subpath and export name can survive an API change. Read the decl
 
 ## Stylesheets and assets
 
-For an application that uses React document components, import `@docs-sdk-dev/react/styles.css` from the host's stylesheet entry. `@docs-sdk-dev/react/ui-sdk-layout.css` and `@docs-sdk-dev/solid/ui-sdk-layout.css` expose the shared interaction layout styles for integrations with a custom visual theme.
+For an application that uses React document components, import `@docs-sdk-dev/react/styles.css` from the host's stylesheet entry. In a Next.js App Router root layout, import `@docs-sdk-dev/next/styles.css` for the default styles. `@docs-sdk-dev/react/ui-sdk-layout.css` and `@docs-sdk-dev/solid/ui-sdk-layout.css` expose the shared interaction layout styles for integrations with a custom visual theme.
 
 Host authors can also load `@docs-sdk-dev/web/site.css` and `@docs-sdk-dev/web/default-theme.css` directly. `@docs-sdk-dev/web/ui-sdk-layout.css` supplies the shared interaction styles. `@docs-sdk-dev/web/fonts.css` defines the bundled font faces and refers to the assets under `@docs-sdk-dev/web/fonts/*`. Use the host theme's imports when you already load the complete theme.
 

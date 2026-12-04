@@ -21,6 +21,7 @@ export interface SearchEntry {
 export interface SearchIndex {
   schemaVersion: 1
   entries: SearchEntry[]
+  localeDimension?: string
   /**
    * Statistics of the collection the entries were taken from, when they are a subset of it: BM25 scores depend on how
    * many entries hold each word and on the average entry length, so a subset scores exactly like the whole only with
@@ -184,9 +185,12 @@ export function matchedRanges(text: string, query: string, locale?: string): [nu
  * which are exactly the entries a search in that locale can return. Empty for sites with fewer locales.
  */
 export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
+  const localeKey = index.localeDimension ?? "locale"
   const locales = [
     ...new Set(
-      index.entries.flatMap((entry) => (entry.context.locale ? [entry.context.locale] : [])),
+      index.entries.flatMap((entry) =>
+        entry.context[localeKey] ? [entry.context[localeKey]] : [],
+      ),
     ),
   ].sort()
   if (locales.length < 2) return new Map()
@@ -194,7 +198,7 @@ export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
   return new Map(
     locales.map((locale) => {
       const entries = index.entries.filter(
-        (entry) => entry.context.locale === undefined || entry.context.locale === locale,
+        (entry) => entry.context[localeKey] === undefined || entry.context[localeKey] === locale,
       )
       const terms = new Set(entries.flatMap((entry) => Object.keys(entry.terms)))
       return [
@@ -202,6 +206,7 @@ export function splitSearchIndex(index: SearchIndex): Map<string, SearchIndex> {
         {
           schemaVersion: 1,
           entries,
+          ...(index.localeDimension && { localeDimension: index.localeDimension }),
           collection: {
             entries: count,
             averageLength: average,
@@ -266,6 +271,7 @@ function closest(
  * stemming. Ties break by section ID so results are stable.
  */
 export function createSearch(index: SearchIndex) {
+  const localeKey = index.localeDimension ?? "locale"
   const { frequency, count, average } = statistics(index)
   // Postings: the entries each word appears in, so a query scores only entries that share a word with it.
   const postings = new Map<string, number[]>()
@@ -288,7 +294,7 @@ export function createSearch(index: SearchIndex) {
         acceptDocument?: (variant: string) => boolean
       } = {},
     ) {
-      const terms = queryTerms(text, options.locale ?? options.context?.locale)
+      const terms = queryTerms(text, options.locale ?? options.context?.[localeKey])
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text))
         for (const [raw] of text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -362,7 +368,7 @@ export function createSearch(index: SearchIndex) {
         .slice(offset, offset + (options.limit ?? 5))
         .map(({ entry, score }) => {
           const { terms: _terms, length: _length, subheadings, ...rest } = entry
-          const best = closest(subheadings, expanded, entry.context.locale)
+          const best = closest(subheadings, expanded, entry.context[localeKey])
           return {
             ...rest,
             ...(best

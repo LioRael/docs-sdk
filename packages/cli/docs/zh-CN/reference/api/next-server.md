@@ -227,7 +227,7 @@ export declare function createDocs(settings: {
                             text: string;
                             depth: number;
                         }[];
-                        headingRanges?: readonly (readonly [
+                        headingRanges? /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */: readonly (readonly [
                             number,
                             number
                         ])[];
@@ -583,7 +583,7 @@ export declare function createDocs(settings: {
                             text: string;
                             depth: number;
                         }[];
-                        headingRanges?: readonly (readonly [
+                        headingRanges? /** Read a bounded, navigation-only plan from the public publication. Request views cannot produce this plan. */: readonly (readonly [
                             number,
                             number
                         ])[];

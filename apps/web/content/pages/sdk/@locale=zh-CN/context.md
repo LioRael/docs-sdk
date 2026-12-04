@@ -1,5 +1,5 @@
 ---
-translatedFrom: "44b8474a2329f03e110dcad73720291c5f385e6fe15e3842f4ee8ab573e53a44"
+translatedFrom: "812892c117668e3839e07da9ce68c5e982a81323c032ae7ae0fc22a995d82edf"
 description: "声明上下文键、隔离预览状态，并通过显式授权选择文档版本或资源变体。"
 ---
 
@@ -47,3 +47,28 @@ preview.dispose()
 ## 解析请求的版本 [#resolve-the-requested-edition]
 
 需要独立发布的文件时，按[多语言和多版本流程](/zh-CN/site/editions/)操作。读取时检查解析结果，并应用发布物的回退策略。切换阅读偏好后若文档仍然提供原章节，应保留深层链接及片段。
+
+## 从导航派生阅读偏好 [#derive-reading-choices-from-navigation]
+
+可用现有 Navigation View 中的稳定节点 ID 作为阅读偏好值。对于[自动发现的产品视图](/zh-CN/site/navigation/)，可从角色为 `product` 的分组派生产品偏好。
+
+```ts
+import { fromNavigation } from "@docs-sdk-dev/core"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+
+export default defineConfig({
+  dimensions: {
+    product: {
+      kind: "preference",
+      values: fromNavigation("products", { role: "product" }),
+      default: "products/cloud",
+      persistence: "local",
+      url: false,
+    },
+  },
+})
+```
+
+为匹配的分组及其祖先设置稳定 ID。可选值及顺序由导航视图决定。依赖维度或其他上下文条件的分组不能提供可选值。构建阶段会解析并校验值，然后把结果写入发布物。失效的本地偏好值会回退到当前默认值。启用访问控制时，每次请求只提供当前读者可见的节点对应的选项。
+
+派生维度通过资源类型、资源 ID 和该类型的选择条件引用资源。导航适配器在构建时读取声明的分组 ID，再核对发布视图。接入其他资源类型时，也需要提供这两步，并能按请求权限投影可用资源。Reader 接收已解析的字符串选项。

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
 import { extname, resolve } from "node:path"
+import { serveSite } from "@docs-sdk-dev/site/server"
 
 let root: string
 test.beforeAll(async () => {
@@ -9,7 +10,13 @@ test.beforeAll(async () => {
   await mkdir(".docs-sdk", { recursive: true })
   root = await mkdtemp(resolve(".docs-sdk/theme-plugins-"))
   await cp(resolve("tests/fixtures/theme-plugins-site"), root, { recursive: true })
-  execFileSync(process.execPath, [resolve("packages/cli/dist/cli.js"), "build", "--root", root])
+  execFileSync(process.execPath, [
+    resolve("packages/cli/dist/cli.js"),
+    "build",
+    "--ssr",
+    "--root",
+    root,
+  ])
 })
 test.afterAll(() => rm(root, { recursive: true, force: true }))
 
@@ -203,6 +210,20 @@ test("Twoslash shows types in code blocks without changing the code readers copy
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     'const user: User = { name: "Ada" }\nconst greeting = `Hello, ${user.name}`\n',
   )
+})
+
+test("Twoslash uses published annotations in a request-time renderer", async ({ page }) => {
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  try {
+    const response = await page.goto(new URL("/guide/types/", server.url).href)
+    expect(response?.status()).toBe(200)
+    const block = page.locator("pre[data-docs-twoslash]").first()
+    await expect(block).toContainText("^ const greeting: string")
+    await block.locator('[data-docs-type="const user: User"]').first().hover()
+    await expect(page.getByRole("tooltip")).toHaveText("const user: User")
+  } finally {
+    await server.close()
+  }
 })
 
 test("without scripts the banner shows without its dismiss control", async ({ browser }) => {

@@ -24,6 +24,7 @@ export async function loadScopedContext() {
   }
   const persistence = await sitePersistence()
   const runtime = createDimensionRuntime(manifest, { persistence })
+  const localeKey = runtime.registry.localeKey
   runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
   let locks: Values | undefined
   function current(url = new URL(location.href)) {
@@ -85,10 +86,10 @@ export async function loadScopedContext() {
     const sameAxis =
       destination && runtime.registry.definitions(destination).some(({ id }) => id === axis.id)
     const target = sameAxis ? destination : here.identity
-    const locale = target.dimensions.locale ?? manifest.dimensionPolicy?.defaultLocale
+    const locale = target.dimensions[localeKey] ?? manifest.dimensionPolicy?.defaultLocale
     runtime.select(target, name, value, {
       edition: target.dimensions,
-      ...(locale && { requested: { locale } }),
+      ...(locale && { requested: { [localeKey]: locale } }),
     })
   }
 
@@ -97,9 +98,11 @@ export async function loadScopedContext() {
     if (url.origin !== location.origin) return href
     const entry = pages.get(url.pathname)
     if (!entry) return href
-    const result = runtime.inspect(entry, { requested: { ...entry.dimensions, locale } })
+    const result = runtime.inspect(entry, {
+      requested: { ...entry.dimensions, [localeKey]: locale },
+    })
     const selected = result.document
-    if (!selected || selected.identity.dimensions.locale !== locale) return href
+    if (!selected || selected.identity.dimensions[localeKey] !== locale) return href
     if (entry !== selected.identity) url.pathname = root + selected.route.replace(/^\//, "")
     return url.pathname + url.search + url.hash
   }
@@ -123,13 +126,13 @@ export async function loadScopedContext() {
     for (const axis of here.state.definitions) {
       if (axis.kind === "preference" && axis.url === false) continue
       const override = overrides?.[axis.name]
-      const siteLocale = axis.name === "locale" && axis.owner.kind === "project"
+      const siteLocale = axis.name === localeKey && axis.owner.kind === "project"
       const defaultLocale = siteLocale ? manifest.dimensionPolicy?.defaultLocale : undefined
       const value =
         (override !== here.state.resolved[axis.name] ? override : undefined) ??
         here.options.requested[axis.name] ??
-        (siteLocale && next.dimensions.locale !== defaultLocale
-          ? next.dimensions.locale
+        (siteLocale && next.dimensions[localeKey] !== defaultLocale
+          ? next.dimensions[localeKey]
           : undefined) ??
         here.identity.dimensions[axis.name] ??
         defaultLocale ??
@@ -172,7 +175,7 @@ export async function loadScopedContext() {
       if (name === "packageManager") continue
       const editionValue = result.document?.identity.dimensions[name]
       const routeValue =
-        editionValue ?? (name === "locale" ? manifest.dimensionPolicy?.defaultLocale : undefined)
+        editionValue ?? (name === localeKey ? manifest.dimensionPolicy?.defaultLocale : undefined)
       if (routeValue !== value) url.searchParams.set(contextParameter(name), value)
     }
     return url.href
@@ -203,6 +206,7 @@ export async function loadScopedContext() {
     }
   }
   return {
+    localeKey,
     current,
     choose,
     remember,

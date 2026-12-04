@@ -88,6 +88,10 @@ Hosts supply candidates from the public, resolved page in reading order.
 
 ### PlaygroundValue
 
+### PreparedDocsPage
+
+Render the active language labels supplied with an already presented page.
+
 ### PresentedPage
 
 ### ReactDocsTheme

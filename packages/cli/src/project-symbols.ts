@@ -1,5 +1,6 @@
 import {
   buildSemanticIndex,
+  type AccessView,
   type ComponentDefinition,
   type ComponentProp,
   type Document,
@@ -11,6 +12,7 @@ import type {
 } from "@docs-sdk-dev/node/internal/load-config"
 import {
   planPublicationAccess,
+  populateAccessPresentation,
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/access-publication"
 import {
@@ -87,18 +89,37 @@ interface ProjectSymbolInput {
 /** Read authoring symbols from an already resolved project. The publication form uses the host access view. */
 export function projectSymbols(
   { snapshot, definition, documents, index }: ProjectSymbolInput,
-  { publicOnly = false }: { publicOnly?: boolean } = {},
+  {
+    publicOnly = false,
+    visibility,
+  }: {
+    publicOnly?: boolean
+    visibility?: { view: AccessView; privateSources: ReadonlySet<string> }
+  } = {},
 ): readonly ProjectSymbol[] {
   const dimensions = [
     ...(definition.dimensionDeclarations ?? []),
     ...documents.flatMap((document) => document.dimensionDeclarations ?? []),
   ]
-  const access = publicOnly ? planPublicationAccess(definition, documents, snapshot) : undefined
-  if (access) access.dimensionDeclarations = dimensions
-  const visible = access && publicPublicationAccess(access, documents)
+  const access =
+    publicOnly && !visibility ? planPublicationAccess(definition, documents, snapshot) : undefined
+  if (access) {
+    if (definition.derivedDimensionSources) {
+      const full =
+        index ??
+        buildSemanticIndex(documents, {
+          digest,
+          registry: definition.registry,
+          entities: definition.entities,
+          relations: definition.relations,
+        }).index
+      populateAccessPresentation(access, definition, documents, full, snapshot)
+    } else access.dimensionDeclarations = dimensions
+  }
+  const visible = visibility?.view ?? (access && publicPublicationAccess(access, documents))
   if (visible && !visible.siteAllowed) return []
   const pages = visible ? visible.documents : documents
-  const privateSources = new Set(access?.privateSources)
+  const privateSources = visibility?.privateSources ?? new Set(access?.privateSources)
   const symbols = new Map<string, ProjectSymbol>()
   const put = (symbol: ProjectSymbol) => {
     const key = JSON.stringify([symbol.kind, symbol.owner, symbol.id])
@@ -171,10 +192,10 @@ export function projectSymbols(
     for (const [id, axis] of Object.entries(declaration.definitions))
       put({ kind: "dimension", id, file: declaration.source, values: axis.values })
   }
-  for (const [id, axis] of Object.entries(definition.preferences ?? {}))
+  for (const [id, axis] of Object.entries(visible?.preferences ?? definition.preferences ?? {}))
     put({ kind: "dimension", id, values: axis.values })
   const facts =
-    (!visible && index) ||
+    ((visibility || !visible) && index) ||
     buildSemanticIndex(pages, {
       digest,
       registry: definition.registry,
@@ -261,6 +282,7 @@ export async function generateProjectDeclarations(root: string): Promise<string>
     ["ConnectionId", "connection"],
     ["CollectionId", "collection"],
     ["ViewId", "view"],
+    ["NavigationViewId", "navigation"],
     ["ContextKey", "context"],
     ["ComponentName", "component"],
     ["EntityId", "entity"],

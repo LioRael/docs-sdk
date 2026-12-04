@@ -338,10 +338,70 @@ export default defineExtension({
     )
     assert.match(run("typegen", "--project"), /guide\/starting/)
 
+    const view = "content/navigation/handbook.navigation.ts"
+    const discoverNavigation = await measure(
+      root,
+      "Compose a named view from a directory",
+      { edits: [view], steps: 2, importedSymbols: 2 },
+      async (step) => {
+        await step("Write the directory composition", () =>
+          write(
+            view,
+            `import { defineNavigation, nav } from "@docs-sdk-dev/core"
+export default defineNavigation([nav.directory("guide")])`,
+          ),
+        )
+        await step("Run docs build", build)
+      },
+    )
+    const page = "content/guide/automatic.md"
+    const automaticPlacement = await measure(
+      root,
+      "Add a page to the directory and composed navigation",
+      { edits: [page], steps: 2 },
+      async (step) => {
+        await step("Write a Markdown page", () => write(page, "# Automatically placed\n"))
+        await step("Run docs build", build)
+      },
+    )
+    const published = await manifest()
+    const automatic = published.documents.find(({ route }) => route === "/guide/automatic/")
+    assert.ok(automatic)
+    assert.ok(
+      published.navigationViews
+        ?.find(({ name }) => name === "handbook")
+        ?.nodes[0]?.children?.some(({ document }) => document === automatic.key),
+    )
+    const labels = "site/labels/en.json"
+    const overrideLabel = await measure(
+      root,
+      "Override one theme label",
+      { edits: [labels], steps: 2 },
+      async (step) => {
+        await step("Write the single label", () =>
+          write(labels, JSON.stringify({ search: "Search the handbook" })),
+        )
+        await step("Run docs build", build)
+      },
+    )
+    assert.match(await file(join(output, "guide/automatic/index.html")), /Search the handbook/)
+    assert.deepEqual(await scripts(), defaultScripts, "labels or navigation changed client JS")
+
     return {
       pass: true,
       measurement: "scripted",
-      tasks: [publish, enable, compose, recover, disable, create, move],
+      tasks: [
+        publish,
+        enable,
+        compose,
+        recover,
+        disable,
+        create,
+        move,
+        discoverNavigation,
+        automaticPlacement,
+        overrideLabel,
+      ],
       staticRuntime: {
         scripts: Object.keys(defaultScripts).length,
         bytes: Object.values(defaultScripts).reduce((total, script) => total + script.bytes, 0),

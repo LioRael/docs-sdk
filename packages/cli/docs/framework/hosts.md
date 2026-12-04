@@ -14,9 +14,11 @@ Keep your semantic content, templates, source declarations and dimension policy 
 
   Custom renderers receive each canonical heading ID in `node.anchor`. Pass that ID to the rendered element, or call `renderDefault()` to keep it. The React starter checks the final server HTML. In a custom server, call `checkRenderedDocumentAnchors(html)` from `@docs-sdk-dev/react/validation` before sending the response.
 
+  The React starter loads the search dialog when a reader first opens it.
+
 * **Next.js**
 
-  Create an App Router project with `docs init handbook --framework next`. The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `openPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes.
+  Create an App Router project with `docs init handbook --framework next`. The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `openPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes. Import `@docs-sdk-dev/next/styles.css` in the root layout for the default styles, including on webpack builds.
 
   The generated `npm run dev` calls `devNext` from `@docs-sdk-dev/next/build`. It rebuilds the publication when a content file changes and starts `next dev`. Render `<DocsDevRefresh docs={docs} />` from `@docs-sdk-dev/next/server` once in the root layout. After each rebuild, open pages refresh in place and keep their scroll position and client state. A failed rebuild keeps the last good page and shows the error until a fix lands. The component renders nothing in production. When a rebuild reaches no open page and the root layout doesn't name `DocsDevRefresh`, `devNext` prints once how to add it.
 
@@ -56,6 +58,8 @@ Use the same theme tokens and styles across hosts. Both adapters export `defineT
 For a custom search surface, use `Search.Root`, `Search.Input`, `Search.Item` and `Search.Footer` with the shared search store or your own async backend. Use a named navigation view for the sidebar or header and leave its link URLs available in the server markup. Solid exposes these through `@docs-sdk-dev/solid/search`; React exposes them through `@docs-sdk-dev/react/client`. Use the built-in search experience when you only need an endpoint. For a custom code view, the Solid content entry and React client entry both provide `CodeBlock` and `createCodeBlockBehavior`. Code stays readable before controls hydrate.
 
 Use the published page and Context contract as the input for edition links, bound tabs and previews. Let the host router handle document links, keeping their `href` available in server-rendered HTML. Test the host's keyboard flow and narrow layout with the same document before adding custom controls. The host sets response headers and cache policy.
+
+A [published `products` view](../site/navigation.md#group-a-site-by-product) drives the default React and Next.js page shell. It scopes the sidebar, adjacent page links and initial search to the active product or section. The starters forward the optional `product` value from the search dialog. A custom search endpoint can pass that value to `publication.search(query, { product })` using the request’s authorized publication.
 
 ## Reuse a host session
 

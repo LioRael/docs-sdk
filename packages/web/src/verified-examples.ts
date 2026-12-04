@@ -49,10 +49,7 @@ export function exampleStatusText(
 ): { outcome: ExampleOutcome; title: string; detail?: string } | undefined {
   const outcome = exampleOutcome(props.verifications)
   if (!(options.show ?? ["passed"]).includes(outcome)) return undefined
-  const labels = labelsFor(
-    props.locale,
-    options.labels as Record<string, Record<string, string>> | undefined,
-  )
+  const labels = labelsFor(props.locale, options.labels, props.labels)
   const title = {
     passed: labels.exampleVerified,
     failed: labels.exampleVerificationFailed,

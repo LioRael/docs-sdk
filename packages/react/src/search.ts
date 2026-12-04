@@ -7,7 +7,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -37,7 +36,6 @@ import {
 import {
   createSearchStore,
   groupSectionSearchResults,
-  searchHighlightParts,
   sectionSearchLabel,
   sectionSearchMessage,
   sectionSearchResults,
@@ -48,8 +46,9 @@ import {
   type SectionSearchResult,
   type SectionSearchSlots,
 } from "@docs-sdk-dev/web/search-behavior"
-import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"
+import { fill } from "@docs-sdk-dev/web/internal/labels-runtime"
+import { useThemeControls } from "./theme-controls.js"
 import { useDocsSearch } from "./runtime.js"
 
 export {
@@ -166,7 +165,8 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
     select: (hit) => props.navigate(hit.route),
   })
 
-  const label = props.label ?? sectionSearchLabel
+  const labels = useThemeControls()?.labels
+  const label = props.label ?? labels?.searchDocumentation ?? sectionSearchLabel
   const inputRef = useCallback(
     (element: HTMLElement | null) => {
       if (element instanceof HTMLInputElement) props.inputRef?.(element)
@@ -176,7 +176,7 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
   const input = createElement(CommandInput, {
     id: props.inputId,
     "aria-label": label,
-    placeholder: props.placeholder ?? label,
+    placeholder: props.placeholder ?? labels?.searchPlaceholder ?? label,
     ref: props.inputRef && inputRef,
   })
   const groups = useMemo(
@@ -190,7 +190,15 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
     createElement(
       CommandEmpty,
       { className: props.emptyClass },
-      sectionSearchMessage(state.status, state.text, props),
+      sectionSearchMessage(state.status, state.text, {
+        loading: props.loading ?? labels?.searchLoading,
+        failure: props.failure ?? labels?.searchFailed,
+        empty:
+          props.empty ??
+          (labels &&
+            ((query) =>
+              query.trim() ? fill(labels.searchNoResults, { query }) : labels.searchHint)),
+      }),
     ),
     createElement(
       CommandList,
@@ -223,134 +231,7 @@ export function SectionSearch(props: SectionSearchProps): ReactNode {
   )
 }
 
-type SearchDialogBackend =
-  | { endpoint: string; search?: SectionSearchOptions["search"] }
-  | { endpoint?: string; search: SectionSearchOptions["search"] }
-
-export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" | "inputId"> &
-  SearchDialogBackend & {
-    basePath?: string
-    closeLabel?: string
-    locale?: string
-    navigate?: SectionSearchOptions["navigate"]
-  }
-
-export function SearchDialog({
-  endpoint,
-  search,
-  navigate,
-  basePath = "",
-  label = sectionSearchLabel,
-  closeLabel = "Close search",
-  locale,
-  ...section
-}: SearchDialogProps): ReactNode {
-  const inputId = useId()
-  const [open, setOpen] = useState(false)
-  return createElement(
-    "div",
-    { className: "search" },
-    createElement(
-      Dialog,
-      { open, onOpenChange: setOpen },
-      createElement(
-        DialogTrigger,
-        { shortcut: searchShortcut, "aria-label": label },
-        createElement(
-          "svg",
-          {
-            className: "search-icon",
-            width: 16,
-            height: 16,
-            viewBox: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            strokeWidth: 2,
-            strokeLinecap: "round",
-            "aria-hidden": true,
-          },
-          createElement("circle", { cx: 11, cy: 11, r: 8 }),
-          createElement("path", { d: "m21 21-4.35-4.35" }),
-        ),
-        createElement("span", { className: "search-label" }, label),
-        createElement("span", { className: "search-label-wide" }, label),
-        createElement(DialogShortcut),
-      ),
-      createElement(DialogBackdrop, { className: "ui-search-backdrop" }),
-      createElement(
-        DialogContent,
-        {
-          className: "search-dialog ui-search-dialog",
-          initialFocus: () => document.getElementById(inputId),
-        },
-        createElement(DialogTitle, null, label),
-        createElement(
-          DialogClose,
-          { className: "ui-search-close", "aria-label": closeLabel },
-          createElement(
-            "svg",
-            {
-              width: 20,
-              height: 20,
-              viewBox: "0 0 24 24",
-              fill: "none",
-              stroke: "currentColor",
-              strokeWidth: 2,
-              "aria-hidden": true,
-            },
-            createElement("path", { d: "m6 6 12 12M18 6 6 18" }),
-          ),
-        ),
-        createElement(SectionSearch, {
-          ...section,
-          label,
-          inputId,
-          renderResult:
-            section.renderResult ??
-            ((hit, result, query) => renderDialogSearchResult(hit, result, query, locale)),
-          search:
-            search ??
-            (async (text, signal) => {
-              const query = new URL(endpoint!, location.href)
-              query.searchParams.set("q", text)
-              const response = await fetch(query, { signal })
-              if (!response.ok) throw new Error("Search request failed.")
-              return response.json() as Promise<readonly SectionSearchHit[]>
-            }),
-          navigate: (route) => {
-            setOpen(false)
-            if (navigate) navigate(route)
-            else location.assign(basePath + route)
-          },
-        }),
-      ),
-    ),
-  )
-}
-
-function renderDialogSearchResult(
-  hit: SectionSearchHit,
-  result: SectionSearchResult,
-  query: string,
-  locale?: string,
-) {
-  const mark = (value: string) =>
-    searchHighlightParts(value, query, locale).map((part) =>
-      typeof part === "string" ? part : createElement("mark", { key: part.start }, part.mark),
-    )
-  return createElement(
-    "span",
-    { "data-search": "result" },
-    createElement(
-      "span",
-      { "data-search": "title" },
-      mark(hit.title),
-      result.section &&
-        createElement("span", { "data-search": "section" }, " › ", mark(result.section)),
-    ),
-    hit.snippet && createElement("span", { "data-search": "snippet" }, " — ", mark(hit.snippet)),
-  )
-}
+export { SearchDialog, type SearchDialogProps } from "./search-dialog.js"
 
 export const Search: {
   Root: typeof SearchRoot

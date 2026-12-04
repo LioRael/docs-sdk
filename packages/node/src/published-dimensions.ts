@@ -1,4 +1,4 @@
-import { canonicalJson, editionPolicy } from "@docs-sdk-dev/core"
+import { canonicalJson, editionPolicy, localeDimension } from "@docs-sdk-dev/core"
 import {
   createDimensionRegistry,
   dimensionDeclarationsFor,
@@ -18,7 +18,7 @@ export function publishDimensions(
   if (dimensions || Object.keys(policy).length)
     manifest.dimensionPolicy = {
       ...policy,
-      order: dimensions ?? ["version", "locale"],
+      order: dimensions ?? ["version", localeDimension(policy)],
       axes: policy.axes ?? {},
     }
   if (preferences) manifest.preferences = preferences

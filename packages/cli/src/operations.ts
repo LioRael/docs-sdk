@@ -3222,7 +3222,10 @@ export const operations = [
       const publicFiles = assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
-      validateSemantics(documents, definition)
+      const { index } = validateSemantics(documents, definition)
+      const { compileProjectNavigation } =
+        await import("@docs-sdk-dev/node/internal/access-publication")
+      compileProjectNavigation(definition, documents, index, snapshot)
       const migration = configMigration(snapshot.files)
       return {
         valid: true,

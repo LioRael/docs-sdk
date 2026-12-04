@@ -1,6 +1,7 @@
 "use client"
 
 import { createElement, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react"
+import { useThemeControls } from "./theme-controls.js"
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import {
   appearanceIcons,
@@ -12,11 +13,17 @@ import {
 
 export function ThemeSwitcher({
   defaultAppearance,
-  label = "Appearance",
-  labels = appearanceLabels,
+  label,
+  labels: suppliedLabels,
   renderOption,
   preference: supplied,
 }: ThemeSwitcherOptions<ReactNode>): ReactNode {
+  const messages = useThemeControls()?.labels
+  const labels =
+    suppliedLabels ??
+    (messages
+      ? { system: messages.systemTheme, light: messages.lightTheme, dark: messages.darkTheme }
+      : appearanceLabels)
   const preference = useMemo(
     () => supplied ?? createAppearance(defaultAppearance),
     [supplied, defaultAppearance],
@@ -33,7 +40,7 @@ export function ThemeSwitcher({
   return createElement(
     ToggleGroup,
     {
-      "aria-label": label,
+      "aria-label": label ?? messages?.appearance ?? "Appearance",
       value: [value],
       deselectable: false,
       onValueChange: (values) => {

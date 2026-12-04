@@ -88,6 +88,10 @@
 
 ### PlaygroundValue
 
+### PreparedDocsPage
+
+Render the active language labels supplied with an already presented page.
+
 ### PresentedPage
 
 ### ReactDocsTheme

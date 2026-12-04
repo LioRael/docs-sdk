@@ -347,6 +347,10 @@ A language by its own name ("Français" for fr); anything else as written.
 Language alternates for each page: the editions of the same document that differ from it only in `locale`. Pages
 with one locale have none. Search engines use these (`hreflang`) to send readers to their language's edition.
 
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
+
 ### localizedText
 
 The text for a locale: its exact locale, then its language (`fr-CA` reads `fr`), then `fallback` (the project's

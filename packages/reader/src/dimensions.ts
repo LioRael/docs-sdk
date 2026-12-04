@@ -10,27 +10,44 @@ export function defineContext<const Policy extends ReadingPreferences>(policy: P
   if (!policy || typeof policy !== "object" || Array.isArray(policy))
     throw new DocsError("DOCS_CONTEXT_INVALID", "Expected named reading choices.")
   for (const [name, choice] of Object.entries(policy)) {
-    if (
-      !/^[A-Za-z][A-Za-z0-9._-]*$/.test(name) ||
-      !choice ||
-      !Array.isArray(choice.values) ||
-      !choice.values.length ||
-      choice.values.some((value) => typeof value !== "string" || !value.length) ||
-      new Set(choice.values).size !== choice.values.length ||
-      (choice.default !== undefined && !choice.values.includes(choice.default)) ||
-      (name === "packageManager" &&
-        choice.values.some((value) => !["npm", "pnpm", "yarn", "bun"].includes(value)))
-    )
-      throw new DocsError(
-        "DOCS_CONTEXT_INVALID",
-        "Expected distinct reading choices and a supported default.",
-        { field: name },
-      )
+    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(name)) invalidReadingChoice(name)
+    validateReadingChoice(name, choice)
   }
   return policy
 }
 
+function invalidReadingChoice(name: string): never {
+  throw new DocsError(
+    "DOCS_CONTEXT_INVALID",
+    "Expected distinct reading choices and a supported default.",
+    {
+      field: name,
+    },
+  )
+}
+
+function validateReadingChoice(
+  name: string,
+  choice: { values?: readonly string[]; default?: string },
+) {
+  if (
+    !choice ||
+    !Array.isArray(choice.values) ||
+    !choice.values.length ||
+    choice.values.some((value) => typeof value !== "string" || !value.length) ||
+    new Set(choice.values).size !== choice.values.length ||
+    (choice.default !== undefined && !choice.values.includes(choice.default)) ||
+    (name === "packageManager" &&
+      choice.values.some((value) => !["npm", "pnpm", "yarn", "bun"].includes(value)))
+  )
+    invalidReadingChoice(name)
+}
+
+export type DimensionRole = "locale"
+
 export interface Dimension {
+  /** Semantic meaning of this edition dimension. The name locale implies this role. */
+  role?: DimensionRole
   /** Omitted for existing edition definitions. Reading preferences do not create routes. */
   kind?: "edition" | "preference"
   /** Omit to discover the distinct values published for a document. */
@@ -46,6 +63,13 @@ export interface Dimension {
   label?: string
 }
 export type DimensionDefinitions = Readonly<Record<string, Dimension>>
+/** Find the edition dimension that carries locale semantics, including older publications. */
+export function localeDimension(policy?: { axes?: DimensionDefinitions }): string {
+  for (const [name, axis] of Object.entries(policy?.axes ?? {}))
+    if (axis.role === "locale") return name
+  return "locale"
+}
+
 /** Author-side selection with completion for the names and literal values in defineDimensions. */
 export type DimensionSelection<D extends DimensionDefinitions> = {
   [Name in keyof D]?: D[Name] extends { values: readonly (infer Value extends string)[] }
@@ -55,6 +79,7 @@ export type DimensionSelection<D extends DimensionDefinitions> = {
 
 export function defineDimensions<const D extends DimensionDefinitions>(definitions: D): D {
   validatePublishedDimensions(definitions)
+  let assignedLocale: string | undefined
   for (const [name, axis] of Object.entries(definitions)) {
     if (
       Object.keys(axis).some(
@@ -65,12 +90,15 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
             "fallback",
             "label",
             "kind",
+            "role",
             "persistence",
             "url",
             "contextKey",
             "presentation",
           ].includes(key),
       ) ||
+      (axis.role !== undefined &&
+        (axis.role !== "locale" || axis.kind === "preference" || name === "version")) ||
       (axis.persistence !== undefined && !validPersistencePolicy(axis.persistence, true)) ||
       (axis.url !== undefined && typeof axis.url !== "boolean") ||
       (axis.contextKey !== undefined &&
@@ -88,6 +116,17 @@ export function defineDimensions<const D extends DimensionDefinitions>(definitio
       invalidDimension(name)
     if (axis.label !== undefined && (typeof axis.label !== "string" || !axis.label.trim()))
       invalidDimension(name)
+    if (axis.role === "locale" || (name === "locale" && axis.kind !== "preference")) {
+      if (assignedLocale)
+        throw new DocsError(
+          "DOCS_DIMENSION_CONFLICT",
+          "Locale role is already assigned to " + assignedLocale + ".",
+          {
+            field: "dimensions." + name,
+          },
+        )
+      assignedLocale = name
+    }
   }
   return definitions
 }
@@ -116,7 +155,7 @@ export function validatePublishedDimensions(definitions: DimensionDefinitions) {
     )
       invalidDimension(name)
     if (axis.kind === "preference") {
-      defineContext({ [name]: { values: axis.values!, default: axis.default } })
+      validateReadingChoice(name, axis)
       continue
     }
     if (

@@ -1,4 +1,17 @@
 {
-  "title": "Content",
-  "pages": ["callout", "cards", "file-list", "heading", "media", "steps", "table", "type-table"]
+  "title": {
+    "en": "Content",
+    "zh-CN": "内容"
+  },
+  "pages": [
+    "callout",
+    "heading",
+    "cards",
+    "steps",
+    "table",
+    "type-table",
+    "media",
+    "file-list",
+    "..."
+  ]
 }

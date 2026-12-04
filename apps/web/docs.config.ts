@@ -1,7 +1,5 @@
-import { defineDimensions } from "@docs-sdk-dev/core"
+import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
-import { zhCN } from "./localization.js"
-import { products } from "./navigation.js"
 
 export default defineConfig({
   dimensions: defineDimensions({
@@ -13,7 +11,7 @@ export default defineConfig({
     },
     product: {
       kind: "preference",
-      values: ["products/site", "products/framework", "products/sdk"],
+      values: fromNavigation("products", { role: "product" }),
       default: "products/site",
       url: false,
       persistence: "local",
@@ -27,10 +25,9 @@ export default defineConfig({
   }),
   urls: { editions: "values", omitDefaults: true },
   site: {
-    labels: { "zh-CN": zhCN },
     title: "Docs SDK",
     persistenceId: "dev.docs-sdk",
-    navigation: { sidebar: "auto", views: { products } },
+    navigation: { sidebar: "auto" },
     url: "https://docs-sdk.dev",
     githubUrl: "https://github.com/LioRael/docs-sdk",
   },

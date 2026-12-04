@@ -54,10 +54,7 @@ export function pageActionsTheme(options: PageActionsOptions = {}): SolidDocsThe
         prompt: options.prompt,
       })
       if (!actions.length) return props.children
-      const labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels = labelsFor(props.locale, options.labels, props.labels)
       const actionClass = inOutline ? "outline-action" : "page-action"
       // Copy needs a script, so its button stays hidden until the Site client enhances it; links work without one.
       const group = element("div", {

@@ -1,0 +1,202 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
+import test from "node:test"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import {
+  defineDimensions,
+  localeDimension,
+  planAccessView,
+  publicAccessView,
+} from "@docs-sdk-dev/core"
+import {
+  createEditions,
+  createSearch,
+  localeAlternates,
+  splitSearchIndex,
+} from "@docs-sdk-dev/core/reader"
+import { DocsPage, createPublishedDocumentPresenter } from "@docs-sdk-dev/react/server"
+import { translations } from "../packages/cli/src/check.ts"
+import { compileWebPublication } from "../packages/node/src/web-publication.ts"
+import { buildSite } from "../packages/site/src/build.ts"
+import { serveSite } from "../packages/site/src/site-server.ts"
+
+test("locale role retains conventional locale and rejects ambiguous or preference roles", () => {
+  assert.equal(localeDimension(), "locale")
+  assert.equal(
+    localeDimension({ axes: defineDimensions({ locale: { values: ["en"] } }) }),
+    "locale",
+  )
+  assert.equal(
+    localeDimension({ axes: defineDimensions({ language: { role: "locale", values: ["en"] } }) }),
+    "language",
+  )
+  assert.throws(() => defineDimensions({ locale: {}, language: { role: "locale" } }), {
+    code: "DOCS_DIMENSION_CONFLICT",
+    location: { field: "dimensions.language" },
+  })
+  assert.throws(
+    () => defineDimensions({ language: { role: "locale", kind: "preference", values: ["en"] } }),
+    { code: "DOCS_PROJECT_INVALID", location: { field: "dimensions.language" } },
+  )
+})
+
+test("a project locale role drives discovery, editions, translations, SEO, search and native rendering", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/locale-role-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const files = {
+    "package.json": '{"name":"locale-role","type":"module"}',
+    "docs.config.ts": `import { defineConfig } from "@docs-sdk-dev/site/config"
+export default defineConfig({
+  dimensions: {
+    language: { role: "locale", values: ["en", "fr"], default: "en" },
+  },
+  urls: { editions: "values", omitDefaults: true },
+  site: { url: "https://docs.example.test" },
+})`,
+    "content/pages/guide/_meta.json": '{"title":{"en":"Guides","fr":"Guides pratiques"}}',
+    "content/pages/guide/@language=en/install.md":
+      "# Installing\n\nFind an installer for your machine.\n",
+    "content/pages/guide/@language=fr/install.md":
+      "# Installation\n\nUtilisez le programme d’installation.\n",
+  }
+  await Promise.all(
+    Object.entries(files).map(async ([path, contents]) => {
+      const target = join(root, path)
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, contents)
+    }),
+  )
+
+  const publication = await compileWebPublication(root)
+  const { manifest, documents, search } = publication
+  assert.equal(localeDimension(manifest.dimensionPolicy), "language")
+  const routes = documents.map((doc) => [doc.identity.dimensions, doc.route])
+  assert.deepEqual(routes, [
+    [{ language: "en" }, "/guide/install/"],
+    [{ language: "fr" }, "/fr/guide/install/"],
+  ])
+  assert.deepEqual(
+    (await translations(root)).rows.map(({ status, locale }) => ({ status, locale })),
+    [{ status: "untracked", locale: "fr" }],
+  )
+  const french = documents.find(({ identity }) => identity.dimensions.language === "fr")!
+  const english = documents.find(({ identity }) => identity.dimensions.language === "en")!
+  assert.equal(
+    createEditions(documents, { editions: manifest.dimensionPolicy }).resolve(french.identity)
+      .status,
+    "exact",
+  )
+  assert.equal(search.localeDimension, "language")
+  const frenchSearch = splitSearchIndex(search).get("fr")!
+  assert.ok(frenchSearch.entries.length > 0)
+  assert.ok(frenchSearch.entries.every(({ context }) => context.language === "fr"))
+  assert.ok(createSearch(search).query("programme", { context: { language: "fr" } }).results.length)
+  assert.deepEqual(publication.metadata?.[french.key]?.alternates, [
+    { language: "en", url: "https://docs.example.test/guide/install/" },
+    { language: "fr", url: "https://docs.example.test/fr/guide/install/" },
+    { language: "x-default", url: "https://docs.example.test/guide/install/" },
+  ])
+  const present = createPublishedDocumentPresenter(manifest)
+  const reactPage = renderToStaticMarkup(
+    createElement(DocsPage, { page: { document: french, ...present(french) } }),
+  )
+  assert.match(reactPage, /lang="fr"/)
+  assert.match(reactPage, /Guides pratiques/)
+  assert.match(reactPage, /href="\/guide\/install\/"[^>]*hreflang="en"/i)
+  assert.equal(present(english).locale, "en")
+
+  const { directory } = await buildSite(root, { ssr: true })
+  const frenchMarkup = await readFile(
+    resolve(root, directory, "fr/guide/install/index.html"),
+    "utf8",
+  )
+  assert.match(frenchMarkup, /<html lang="fr"/)
+  assert.match(frenchMarkup, /Guides pratiques/)
+  assert.match(frenchMarkup, /rel="alternate" hreflang="en"/)
+  assert.match(frenchMarkup, /data-docs-search-index="\/search\/fr\/"/)
+  assert.match(frenchMarkup, /data-docs-locale-dimension="language"/)
+  const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
+  t.after(server.close)
+  const response = await fetch(new URL("fr/guide/install/", server.url))
+  assert.equal(response.status, 200)
+  assert.match(await response.text(), /<html lang="fr"/)
+})
+
+test("a bare localized original is presented as the default without changing its identity", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/default-locale-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const files = {
+    "package.json": '{"name":"default-locale","type":"module"}',
+    "docs.config.ts": `import { defineConfig } from "@docs-sdk-dev/site/config"
+export default defineConfig({
+  dimensions: { language: { role: "locale", values: ["en", "fr", "de"], default: "en" } },
+  urls: { editions: "values", omitDefaults: true },
+  site: { url: "https://docs.example.test" },
+})`,
+    "content/pages/guide/install.md": "# Install\n\nInstallation instructions.",
+    "content/pages/guide/@language=fr/install.md": "# Installation\n\nProcédure d’installation.",
+  }
+  await Promise.all(
+    Object.entries(files).map(async ([path, contents]) => {
+      const target = join(root, path)
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, contents)
+    }),
+  )
+  const publication = await compileWebPublication(root)
+  const { manifest, documents } = publication
+  const original = documents.find(({ route }) => route === "/guide/install/")!
+  const translated = documents.find(({ route }) => route === "/fr/guide/install/")!
+  assert.deepEqual(original.identity.dimensions, {})
+  const editions = createEditions(documents, { editions: manifest.dimensionPolicy })
+  assert.deepEqual(editions.switch(original, "language", "en"), {
+    value: "en",
+    current: true,
+    route: original.route,
+  })
+  assert.deepEqual(editions.switch(translated, "language", "en"), {
+    value: "en",
+    current: false,
+    route: original.route,
+  })
+  assert.deepEqual(editions.switch(translated, "language", "de"), {
+    value: "de",
+    current: false,
+  })
+  const present = createPublishedDocumentPresenter(manifest)
+  const reactPage = renderToStaticMarkup(
+    createElement(DocsPage, { page: { document: translated, ...present(translated) } }),
+  )
+  assert.match(reactPage, /href="\/guide\/install\/"[^>]*hreflang="en"[^>]*>English<\/a>/i)
+  assert.match(reactPage, /href="\/guide\/install\/"[^>]*>Langue: English<\/a>/)
+  assert.deepEqual(publication.metadata?.[original.key]?.alternates, [
+    { language: "en", url: "https://docs.example.test/guide/install/" },
+    { language: "fr", url: "https://docs.example.test/fr/guide/install/" },
+    { language: "x-default", url: "https://docs.example.test/guide/install/" },
+  ])
+  assert.equal(publication.metadata?.[original.key]?.openGraph?.locale, "en")
+  const plan = planAccessView(documents, { enabled: true })!
+  plan.editions = manifest.dimensionPolicy
+  plan.dimensionDeclarations = manifest.dimensionDeclarations
+  const publicView = publicAccessView(plan, documents)
+  assert.equal(publicView.editions?.defaultLocale, "en")
+  assert.deepEqual(publicView.editions?.locales, ["en", "fr"])
+  assert.deepEqual(publicView.editions?.axes?.language?.values, ["en", "fr"])
+
+  const tagged = {
+    ...original,
+    key: original.key + "-explicit",
+    identity: { ...original.identity, dimensions: { language: "en" } },
+    route: "/en/guide/install/",
+  }
+  const alternates = localeAlternates([...documents, tagged], "language", "en")
+  assert.equal(alternates.has(original.key), false)
+  assert.deepEqual(alternates.get(translated.key), [
+    { locale: "en", route: tagged.route },
+    { locale: "fr", route: translated.route },
+  ])
+})

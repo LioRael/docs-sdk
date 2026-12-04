@@ -1,3 +1,4 @@
+import { createLocaleResolver } from "./locale-editions.js"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
 import { canonicalJson } from "./semantic.js"
 import type { Document } from "./model.js"
@@ -129,6 +130,7 @@ type ResolveOptions = {
   layers?: readonly MetadataLayer[]
   latestVersion?: string
   defaultLocale?: string
+  localeDimension?: string
   imageUrl?: (url: string, source: string, document: Document) => string | undefined
 }
 
@@ -247,18 +249,18 @@ function mergedLayers(
   return { fields, staticDefaults }
 }
 
-function versionGroup({ identity }: Document) {
-  const { version: _version, locale: _locale, ...group } = identity.dimensions
+function versionGroup({ identity }: Document, localeKey: string) {
+  const { version: _version, [localeKey]: _locale, ...group } = identity.dimensions
   return canonicalJson(group)
 }
 
-function latestVersions(documents: readonly Document[]) {
+function latestVersions(documents: readonly Document[], localeKey: string) {
   const versions = new Map<string, string>()
   const compare = new Intl.Collator("en", { numeric: true }).compare
   for (const document of documents) {
     const version = document.identity.dimensions.version
     if (!version) continue
-    const key = versionGroup(document)
+    const key = versionGroup(document, localeKey)
     const previous = versions.get(key)
     if (previous === undefined || compare(previous, version) < 0) versions.set(key, version)
   }
@@ -267,8 +269,9 @@ function latestVersions(documents: readonly Document[]) {
 
 /** Compute a single public route/indexing view before deriving crawler and card metadata. */
 export function resolveMetadata(options: ResolveOptions) {
-  const { site, documents, defaultLocale } = options
-  const versions = options.latestVersion ? undefined : latestVersions(documents)
+  const { site, documents, defaultLocale, localeDimension: localeKey = "locale" } = options
+  const localeFor = createLocaleResolver(documents, localeKey, defaultLocale)
+  const versions = options.latestVersion ? undefined : latestVersions(documents, localeKey)
   const raw = new Map<string, Resolution>()
   const layers = [
     ...(site.image
@@ -334,7 +337,7 @@ export function resolveMetadata(options: ResolveOptions) {
     const indexing = get<MetadataInput["indexing"]>("indexing")
     const version = document.identity.dimensions.version
     const latestVersion =
-      version && (options.latestVersion ?? versions?.get(versionGroup(document)))
+      version && (options.latestVersion ?? versions?.get(versionGroup(document, localeKey)))
     const index =
       indexing !== false &&
       (typeof indexing !== "object" ||
@@ -369,7 +372,7 @@ export function resolveMetadata(options: ResolveOptions) {
           fields.get("canonical")?.source,
         )
     }
-    const locale = document.identity.dimensions.locale
+    const locale = localeFor(document)
     const graph = get("openGraph") !== null
     const twitter = get("twitter") !== null && (graph || fields.has("twitter"))
     const graphDescription = get<string | null>("openGraph.description")
@@ -504,7 +507,7 @@ export function resolveMetadata(options: ResolveOptions) {
     const { metadata } = raw.get(document.key)!
     const { canonical, description } = metadata
     const structured = structuredInputs.get(document.key)
-    const locale = document.identity.dimensions.locale
+    const locale = localeFor(document)
     const type = metadata.openGraph?.type ?? (document.route === "/" ? "website" : "article")
     if (!canonical && Array.isArray(structured)) metadata.jsonLd = structured
     if (canonical && structured !== false && structured !== null) {
@@ -551,10 +554,14 @@ export function resolveMetadata(options: ResolveOptions) {
       metadata.robots.index && site.root && metadata.canonical === routeUrl(site.root, doc.route)
     )
   })
-  const hreflangs = localeAlternates(indexable)
+  const indexableRoutes = new Set(indexable.map((document) => document.route))
+  const hreflangs = localeAlternates(documents, localeKey, defaultLocale)
   for (const doc of indexable) {
     const record = raw.get(doc.key)!
-    const choices = hreflangs.get(doc.key)?.filter(({ locale }) => validLocale(locale)) ?? []
+    const choices =
+      hreflangs
+        .get(doc.key)
+        ?.filter(({ locale, route }) => indexableRoutes.has(route) && validLocale(locale)) ?? []
     if (!site.root || choices.length < 2) continue
     const alternates = choices.map(({ locale, route }) => ({
       language: locale,
@@ -566,7 +573,7 @@ export function resolveMetadata(options: ResolveOptions) {
       : alternates
     if (record.metadata.openGraph)
       record.metadata.openGraph.alternateLocales = choices
-        .filter(({ locale }) => locale !== doc.identity.dimensions.locale)
+        .filter(({ locale }) => locale !== localeFor(doc))
         .map(({ locale }) => locale.replaceAll("-", "_"))
   }
   const global = mergedLayers(

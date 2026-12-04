@@ -110,7 +110,7 @@ export const discover = {
 }
 
 const projectResourcePattern =
-  /^(.*)\.(template|source|provider|connection|view|collection|component|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
+  /^(.*)\.(template|source|provider|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
 const scopedMetadataPattern = /^(?:(.*)\/)?metadata\.(?:ts|mts|js|mjs)$/
 type ProjectResourceKind =
   | "template"
@@ -120,6 +120,7 @@ type ProjectResourceKind =
   | "view"
   | "collection"
   | "component"
+  | "navigation"
   | "context"
   | "extension"
   | "outline"
@@ -154,7 +155,12 @@ export function projectResourceFile(file: string, root = "content") {
   if (!match || (match[3] === "json" && !["template", "outline"].includes(match[2]!))) return
   const kind = match[2] as ProjectResourceKind
   const parts = match[1]!.split("/")
-  if (parts[0] === kind + "s" || parts[0] === "pages") parts.shift()
+  if (
+    parts[0] === kind + "s" ||
+    (kind === "navigation" && parts[0] === "navigation") ||
+    parts[0] === "pages"
+  )
+    parts.shift()
   return { file, kind, id: parts.join("/") }
 }
 

@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import {
   isComposedView,
   isPageView,
@@ -36,7 +37,6 @@ import {
   validPersistenceId,
   type OutlineSetting,
   type OutlineView,
-  type DimensionDefinitions,
 } from "@docs-sdk-dev/reader"
 import type { SourceCollection, SourceContext, SourceInstance } from "@docs-sdk-dev/core/authoring"
 import {
@@ -48,6 +48,7 @@ import {
   urlPolicy,
   editionPolicy,
   type createCompiler,
+  type DerivedDimensionValues,
   type Collection,
   type ReadSource,
   type EntityInput,
@@ -56,9 +57,11 @@ import {
   type Document,
   type Entry,
   type ProviderReceipt,
+  type AuthorDimensionDefinitions,
 } from "@docs-sdk-dev/core"
 import type { DocsConfig, DocsConfigFactory } from "./config.js"
 import { digest } from "./digest.js"
+import { resolveDimensionValues } from "./dimension-values.js"
 import { accessRules, validateAccessRules, type AccessRules } from "@docs-sdk-dev/core/access"
 import { metadataDefinition, type MetadataLayer } from "@docs-sdk-dev/core"
 import { projectMetadataLayer } from "./metadata-inputs.js"
@@ -121,6 +124,7 @@ export interface ProjectResourceOrigin {
     | "context"
     | "extension"
     | "outline"
+    | "navigation"
   id: string
   file: string
   extension?: string
@@ -132,7 +136,12 @@ export type ProjectDefinition = Omit<
   DocsConfig,
   "collections" | "dimensions" | "templates" | "connections" | "outlines" | "site"
 > & {
-  site?: Omit<NonNullable<DocsConfig["site"]>, "outline"> & { outline?: OutlineView }
+  site?: Omit<NonNullable<DocsConfig["site"]>, "outline" | "navigation"> & {
+    outline?: OutlineView
+    navigation?: NonNullable<NonNullable<DocsConfig["site"]>["navigation"]> & {
+      viewSources?: Readonly<Record<string, string>>
+    }
+  }
   outlineViews?: Readonly<Record<string, OutlineView>>
   persistenceModules?: readonly string[]
   outlineDefault?: string
@@ -143,6 +152,7 @@ export type ProjectDefinition = Omit<
   componentSources?: ReadonlyMap<string, string>
   dimensionDeclarations?: import("@docs-sdk-dev/reader").DimensionDeclaration[]
   dimensions?: readonly string[]
+  derivedDimensionSources?: Readonly<Record<string, DerivedDimensionValues>>
   registry?: ReturnType<
     typeof createRegistry<readonly import("@docs-sdk-dev/core/extensions").Extension[]>
   >
@@ -171,6 +181,7 @@ export type ProjectDefinition = Omit<
   providerReceipts?: readonly ProviderReceipt[]
   providerAssets?: ReadonlyMap<string, Uint8Array>
   inheritedAssetAccess?: ReadonlyMap<string, AccessRules>
+  themeLabelSources?: readonly import("@docs-sdk-dev/web/internal/theme-labels").ThemeLabelSource[]
   collections: (
     read: ReadSource,
     entities: readonly EntityInput[],
@@ -477,37 +488,104 @@ export async function loadConfig(
       },
     }
   }
+  function namedNavigation(
+    views: Readonly<Record<string, import("@docs-sdk-dev/core").NavigationViewDefinition>> = {},
+    file = source,
+  ) {
+    if (!views || typeof views !== "object" || Array.isArray(views))
+      throw new DocsError("DOCS_NAVIGATION_INVALID", "Expected an object of named views.", {
+        source: file,
+        field: "navigation.views",
+      })
+    return Object.entries(views).map(([id, value]) => ({ id, value, file }))
+  }
+  const navigationEntries = new Map([
+    ...indexResources(
+      "extension navigation view",
+      extensionList.flatMap((extension) =>
+        namedNavigation(extension.navigation?.views, registry!.origins.get(extension)),
+      ),
+      ({ id }) => id,
+      false,
+    ),
+    ...indexResources("navigation view", local.navigation, ({ id }) => id, false),
+    ...indexResources(
+      "configured navigation view",
+      namedNavigation(config.site?.navigation?.views),
+      ({ id }) => id,
+      false,
+    ),
+  ])
+  for (const [id, { value, file }] of navigationEntries)
+    if (
+      !id.trim() ||
+      (!Array.isArray(value) &&
+        (!value ||
+          typeof value !== "object" ||
+          !("records" in value) ||
+          !Array.isArray(value.records)))
+    )
+      throw new DocsError(
+        "DOCS_NAVIGATION_INVALID",
+        "Use a stable navigation ID and a tree from defineNavigation().",
+        { source: file, field: id },
+      )
+  if (navigationEntries.size)
+    config = {
+      ...config,
+      site: {
+        ...config.site,
+        navigation: {
+          ...config.site?.navigation,
+          views: Object.fromEntries([...navigationEntries].map(([id, { value }]) => [id, value])),
+        },
+      },
+    }
   if (config.preferences !== undefined) defineContext(config.preferences)
   const { dimensions, editions } = config
-  const declarations =
-    dimensions !== undefined && !Array.isArray(dimensions)
-      ? defineDimensions(dimensions as DimensionDefinitions)
-      : undefined
   const dimensionDeclarations: import("@docs-sdk-dev/reader").DimensionDeclaration[] = []
   for (const [field, rule] of [
     ["site.access", config.site?.access],
     ["publication.access", config.publication?.access],
   ] as const)
     validateAccessRules(accessRules(rule, field), config.access, field)
-  const navigationNodes = new Set<import("@docs-sdk-dev/core").NavigationDefinition>()
-  function checkNavigationAccess(
-    nodes: readonly import("@docs-sdk-dev/core").NavigationDefinition[],
-  ) {
+  type NavigationNode =
+    | import("@docs-sdk-dev/core").NavigationDefinition
+    | ReturnType<typeof import("@docs-sdk-dev/core").nav.auto>
+  const checkedNavigation = new Set<NavigationNode>()
+  const activeNavigation = new Set<NavigationNode>()
+  function checkNavigation(nodes: readonly NavigationNode[], file: string) {
     for (const node of nodes) {
-      if (!node || typeof node !== "object" || navigationNodes.has(node)) continue
-      navigationNodes.add(node)
+      if (!node || typeof node !== "object" || checkedNavigation.has(node)) continue
+      if (activeNavigation.has(node))
+        throw new DocsError("DOCS_NAVIGATION_INVALID", "Cycle in navigation definitions.", {
+          source: file,
+          field: "site.navigation",
+        })
+      activeNavigation.add(node)
       if ("access" in node && node.access !== undefined)
         throw new DocsError(
           "DOCS_ACCESS_UNSUPPORTED",
           "Apply access to the document or collection represented by this navigation item.",
-          { source, field: "site.navigation" },
+          { source: file, field: "site.navigation" },
         )
-      if (node.kind === "group" && Array.isArray(node.children))
-        checkNavigationAccess(node.children)
+      if ((node.kind === "group" || node.kind === "directory") && Array.isArray(node.children))
+        checkNavigation(node.children, file)
+      activeNavigation.delete(node)
+      checkedNavigation.add(node)
     }
   }
-  for (const view of Object.values(config.site?.navigation?.views ?? {}))
-    if (Array.isArray(view)) checkNavigationAccess(view)
+  for (const { value, file } of navigationEntries.values())
+    if (Array.isArray(value)) checkNavigation(value, file)
+  const dimensionValues =
+    dimensions !== undefined && !Array.isArray(dimensions)
+      ? resolveDimensionValues(
+          dimensions as AuthorDimensionDefinitions,
+          { navigationViews: config.site?.navigation?.views },
+          source,
+        )
+      : undefined
+  const declarations = dimensionValues?.definitions
   if (
     config.scopes !== undefined &&
     (!config.scopes || typeof config.scopes !== "object" || Array.isArray(config.scopes))
@@ -862,13 +940,11 @@ export async function loadConfig(
     [...registeredComponents].map(([name, { file }]) => [name, file]),
   )
   const policy = Object.keys(axes).length
-    ? {
+    ? editionPolicy({
         ...editions,
         axes,
-        defaultLocale: axes.locale?.default ?? editions?.defaultLocale,
         defaultVersion: axes.version?.default ?? editions?.defaultVersion,
-        locales: axes.locale?.values ?? editions?.locales,
-      }
+      })
     : editions
   function resolveCollection(
     value: CollectionDefinition<any> | SourceCollectionDefinition<any>,
@@ -953,6 +1029,7 @@ export async function loadConfig(
       ...(extension.components ?? []),
       ...(extension.connections ?? []),
       ...(extension.views ?? []),
+      ...Object.values(extension.navigation?.views ?? {}),
       ...(extension.outlines ?? []),
       ...(extension.contexts ?? []),
     ])
@@ -976,13 +1053,28 @@ export async function loadConfig(
     { session: ReturnType<typeof sourceSession>; groups: ReturnType<typeof groups> } | undefined
   return {
     ...config,
-    site: config.site && { ...config.site, outline: siteOutline ?? undefined },
+    site: config.site && {
+      ...config.site,
+      outline: siteOutline ?? undefined,
+      ...(navigationEntries.size && {
+        navigation: {
+          ...config.site.navigation,
+          viewSources: Object.fromEntries(
+            [...navigationEntries].map(([id, { file }]) => [id, file]),
+          ),
+        },
+      }),
+    },
     ...(typeof config.site?.outline === "string" && { outlineDefault: config.site.outline }),
     ...(outlineEntries.size && { outlineViews: namedOutlines }),
     ...(metadataLayers.length && { metadataLayers }),
     ...(ogTemplates.length && { ogTemplates }),
     ...(ogRenderers.length && { ogRenderers }),
     ...(dimensionDeclarations.length && { dimensionDeclarations }),
+    ...(dimensionValues &&
+      Object.keys(dimensionValues.sources).length && {
+        derivedDimensionSources: dimensionValues.sources,
+      }),
     ...(pageViews.length && { pageViews }),
     pages: [
       ...new Set([
@@ -1021,6 +1113,7 @@ export async function loadConfig(
       ...resourceRows("source", providers),
       ...resourceRows("collection", prepared?.groups.owners ?? new Map()),
       ...resourceRows("view", viewEntries),
+      ...resourceRows("navigation", navigationEntries),
       ...resourceRows("outline", outlineEntries),
       ...resourceRows("component", registeredComponents),
       ...extensionList.map((extension): ProjectResourceOrigin => ({
@@ -1133,6 +1226,7 @@ export async function loadConfig(
           editionPolicy(policy),
         ),
         policy?.defaultLocale,
+        localeDimension(policy),
       )
       const examples = new Map<string, import("@docs-sdk-dev/core").DefinedExample>()
       for (const collection of [...inputs, ...independent, ...placements]) {

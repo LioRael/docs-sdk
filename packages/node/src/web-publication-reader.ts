@@ -1,3 +1,5 @@
+import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import type { OgImagesManifest } from "./og-images.js"
 import { readFile } from "node:fs/promises"
@@ -20,6 +22,7 @@ import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { digest } from "./digest.js"
 import { publishDimensions } from "./published-dimensions.js"
+import { attachExampleVerifications } from "./example-verifications.js"
 import { mountMarkdown } from "./site-mount.js"
 
 export interface WebResourceAsset {
@@ -77,6 +80,7 @@ export function publicResourceAssetResponse(
 
 export interface WebPublication {
   manifest: Manifest
+  themeLabels?: ThemeLabelOverrides
   accessRequired?: true
   documents: Document[]
   search: ReturnType<typeof indexSearchRecords>
@@ -98,6 +102,7 @@ export interface PrivateWebPublication {
 }
 
 export type AccessPresentation = {
+  themeLabels?: ThemeLabelOverrides
   searchCode?: "include" | "exclude"
   outline?: Manifest["outlineView"]
   outlineViews?: Manifest["outlineViews"]
@@ -181,7 +186,12 @@ export function createWebPublicationView(
   const contexts = publicationContexts(
     documents,
     manifest,
-    { ...presentation, dimensionDeclarations: view.dimensionDeclarations, editions: view.editions },
+    {
+      ...presentation,
+      dimensionDeclarations: view.dimensionDeclarations,
+      editions: view.editions,
+      preferences: view.preferences ?? presentation.preferences,
+    },
     presentation.context,
   )
   if (view.navigationViews?.length) manifest.navigationViews = view.navigationViews
@@ -192,7 +202,10 @@ export function createWebPublicationView(
   if (presentation.basePath) manifest.basePath = presentation.basePath
   if (presentation.persistenceId) manifest.persistenceId = presentation.persistenceId
   if (presentation.migrateLegacyContext) manifest.migrateLegacyContext = true
-  const search = indexSearchRecords(searchRecords(documents, presentation.searchCode))
+  const search = indexSearchRecords(
+    searchRecords(documents, presentation.searchCode),
+    localeDimension(view.editions),
+  )
   const registry = view.relationTypes && {
     entities: new Map(),
     relations: new Map(view.relationTypes.map((type) => [type.name, type])),
@@ -205,9 +218,10 @@ export function createWebPublicationView(
   }
   return {
     manifest,
-    documents,
+    documents: attachExampleVerifications(documents, graph),
     search,
     semantic: graph,
+    ...(presentation.themeLabels && { themeLabels: presentation.themeLabels }),
     ...(Object.keys(contexts).length && { contexts }),
     ...(Object.keys(resources).length && { resources }),
   }

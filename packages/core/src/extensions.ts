@@ -85,6 +85,8 @@ export interface Extension {
   persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>
   /** Root-relative or package entry modules loaded by the standalone Site host. */
   persistenceModules?: readonly string[]
+  /** Language packs for the default Web theme, keyed by a BCP 47 locale. */
+  themeLabels?: readonly { locale: string; labels: Readonly<Record<string, string>> }[]
   metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[]
   ogTemplates?: readonly import("./og.js").OgTemplateDefinition[]
   ogRenderers?: readonly import("./og.js").OgRendererDefinition[]
@@ -98,7 +100,12 @@ export interface Extension {
   entityTypes?: readonly EntityDefinition[]
   relations?: readonly RelationDefinition[]
   components?: readonly ComponentDefinition<any>[]
-  navigation?: { transform: import("./navigation-builder.js").NavigationTransform }
+  navigation?: {
+    views?: Readonly<
+      Record<string, readonly import("./navigation-builder.js").NavigationDefinition[]>
+    >
+    transform?: import("./navigation-builder.js").NavigationTransform
+  }
   sources?: readonly (SourceInstance<any> | ContentProvider)[]
   providers?: readonly ContentProvider[]
   collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
@@ -214,7 +221,10 @@ export function createRegistry<const E extends readonly Extension[]>({
         `Extension ${id} requires Docs SDK ${extension.sdk}. Installed version is ${sdkVersion}.`,
         extension,
       )
-    if (extension.navigation && typeof extension.navigation.transform !== "function")
+    if (
+      extension.navigation?.transform !== undefined &&
+      typeof extension.navigation.transform !== "function"
+    )
       fail("Invalid navigation transform on " + id + ".", extension)
     const existing = definitions.get(id)
     if (existing) {
@@ -411,7 +421,8 @@ export function createRegistry<const E extends readonly Extension[]>({
       ]),
     ],
     ...(e.requires && { requires: e.requires }),
-    ...(e.navigation && { hooks: ["navigation.transform"] }),
+    ...(e.navigation?.transform && { hooks: ["navigation.transform"] }),
+    ...(e.navigation?.views && { navigationViews: Object.keys(e.navigation.views).sort() }),
     components: (e.components ?? []).map((c) => c.name),
     contentTypes: (e.contentTypes ?? []).map(({ id, name, version, kind, schema, mdx }) => ({
       id,

@@ -1,4 +1,7 @@
 {
-  "title": "Disclosure",
-  "pages": ["accordion", "file-tree", "media-zoom", "tabs"]
+  "title": {
+    "en": "Disclosure",
+    "zh-CN": "展开与折叠"
+  },
+  "pages": ["tabs", "accordion", "file-tree", "media-zoom", "..."]
 }

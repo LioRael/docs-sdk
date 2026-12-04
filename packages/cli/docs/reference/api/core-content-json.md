@@ -24,6 +24,10 @@ Resolve the exact source range of a native block or nested JSON value.
 
 Decode native content with exact UTF-16 source ranges for the top-level blocks.
 
+### parseJsonObject
+
+Decode a JSON object and report duplicate properties at their original source lines.
+
 ### replaceContentJsonBlock
 
 Apply a replacement only when the addressed source slice still matches the reviewed text.

@@ -26,7 +26,7 @@ import { resourceIsland } from "@docs-sdk-dev/web/resource-preview"
 import { mountedIslandResource, type IslandScheduling } from "./island-plan.ts"
 import { variantContextKeys } from "@docs-sdk-dev/web/context-bridge"
 import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
-import { fill, readClientLabels } from "@docs-sdk-dev/web/labels"
+import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 type RegisterPlayground = ReturnType<typeof import("./agent.ts").connect>
 type Example = (props?: {
