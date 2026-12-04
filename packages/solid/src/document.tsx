@@ -70,59 +70,40 @@ function Root(props: {
     const result = state()
     return result.status === "exact" ? result : undefined
   }
-  return Show({
-    get when() {
-      return exact()
-    },
-    get fallback() {
-      const result = state()
-      return result.status !== "exact" && props.fallback?.(result)
-    },
-    keyed: true,
-    children: (result: Exact) =>
-      createComponent(Current, {
-        value: () => result,
-        get children() {
-          return createComponent(AnchorPrefix, {
-            value: prefix,
-            get children() {
-              return dynamic(() => "article" as const)({
-                "data-docs-page": "",
-                get "data-docs-anchor-prefix"() {
-                  return prefix()
-                },
-                get "data-docs-local"() {
-                  return surface().local ? "" : undefined
-                },
-                get "data-docs-target-anchor"() {
-                  return props.activeAnchor
-                },
-                get "data-docs-surface"() {
-                  return surface().kind
-                },
-                get style() {
-                  return surface().kind === "panel"
-                    ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
-                    : undefined
-                },
-                get children() {
-                  return [
-                    props.children,
-                    ScrollSpy({
-                      navigated: (anchor) => props.onAnchor?.(anchor),
-                      get scrollRoot() {
-                        return props.scrollRoot
-                      },
-                    }),
-                  ]
-                },
-              })
-            },
-          })
-        },
-      }),
-  })
+  const fallback = () => {
+    const result = state()
+    return result.status !== "exact" && props.fallback?.(result)
+  }
+  return (
+    <Show when={exact()} fallback={fallback()} keyed>
+      {(result) => (
+        <Current value={() => result}>
+          <AnchorPrefix value={prefix}>
+            <article
+              data-docs-page=""
+              data-docs-anchor-prefix={prefix()}
+              data-docs-local={surface().local ? "" : undefined}
+              data-docs-target-anchor={props.activeAnchor}
+              data-docs-surface={surface().kind}
+              style={
+                surface().kind === "panel"
+                  ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
+                  : undefined
+              }
+            >
+              {props.children}
+              <ScrollSpy
+                navigated={(anchor) => props.onAnchor?.(anchor)}
+                scrollRoot={props.scrollRoot}
+              />
+            </article>
+          </AnchorPrefix>
+        </Current>
+      )}
+    </Show>
+  )
 }
+
 function Title(props: { level?: 1 | 2 | 3 | 4 | 5 | 6 } = {}) {
   const state = useCurrentDocument()
   return dynamic(() => `h${props.level ?? 1}` as const)({
@@ -133,19 +114,13 @@ function Title(props: { level?: 1 | 2 | 3 | 4 | 5 | 6 } = {}) {
 }
 function Description() {
   const state = useCurrentDocument()
-  return Show({
-    get when() {
-      return state().document.description
-    },
-    get children() {
-      return dynamic(() => "p" as const)({
-        get children() {
-          return state().document.description
-        },
-      })
-    },
-  })
+  return (
+    <Show when={state().document.description}>
+      <p>{state().document.description}</p>
+    </Show>
+  )
 }
+
 function CompiledBody(props: {
   sections: Extract<
     NonNullable<Awaited<ReturnType<typeof readDocumentBody>>>,
@@ -374,25 +349,20 @@ function Metadata(
     const document = props.document ?? state?.().document
     return document ? documentMetadataEntries(document, props.fields) : []
   })
-  return Show({
-    get when() {
-      return entries().length > 0
-    },
-    get children() {
-      return dynamic(() => "dl" as const)({
-        "data-slot": "docs-metadata",
-        get children() {
-          return entries().map(([key, value]) => [
-            dynamic(() => "dt" as const)({ children: key }),
-            dynamic(() => "dd" as const)({
-              children: props.render ? props.render(key, value) : metadataLabel(value),
-            }),
-          ])
-        },
-      })
-    },
-  })
+  return (
+    <Show when={entries().length > 0}>
+      <dl data-slot="docs-metadata">
+        {entries().map(([key, value]) => (
+          <>
+            <dt>{key}</dt>
+            <dd>{props.render ? props.render(key, value) : metadataLabel(value)}</dd>
+          </>
+        ))}
+      </dl>
+    </Show>
+  )
 }
+
 function Source(
   props: {
     section?: string
@@ -401,19 +371,20 @@ function Source(
   } = {},
 ) {
   const state = useCurrentDocument()
-  return dynamic(() => "ul" as const)({
-    get children() {
-      const page = state().document
-      return documentSources(page, props.section).map((source) => {
-        const href = props.href?.(source, page)
-        const label = props.label?.(source) ?? sourceLabel(source)
-        return dynamic(() => "li" as const)({
-          children: href ? dynamic(() => "a" as const)({ href, children: label }) : label,
+  return (
+    <ul>
+      {(() => {
+        const page = state().document
+        return documentSources(page, props.section).map((source) => {
+          const href = props.href?.(source, page)
+          const label = props.label?.(source) ?? sourceLabel(source)
+          return <li>{href ? <a href={href}>{label}</a> : label}</li>
         })
-      })
-    },
-  })
+      })()}
+    </ul>
+  )
 }
+
 function LastUpdated(
   props: {
     when?(page: PublishedDocument): Date | string | undefined
@@ -422,43 +393,26 @@ function LastUpdated(
 ) {
   const state = useCurrentDocument()
   const date = createMemo(() => documentUpdated(state().document, props.when))
-  return Show({
-    get when() {
-      return date()
-    },
-    get children() {
-      return dynamic(() => "time" as const)({
-        get datetime() {
-          return date()!.toISOString()
-        },
-        get children() {
-          return props.format?.(date()!) ?? date()!.toISOString()
-        },
-      })
-    },
-  })
+  return (
+    <Show when={date()}>
+      <time datetime={date()!.toISOString()}>
+        {props.format?.(date()!) ?? date()!.toISOString()}
+      </time>
+    </Show>
+  )
 }
+
 function EditLink(props: {
   href(source: string, page: PublishedDocument): string | undefined
   children: JSX.Element
 }) {
   const state = useCurrentDocument()
   const href = createMemo(() => documentEditHref(state().document, props.href))
-  return Show({
-    get when() {
-      return href()
-    },
-    get children() {
-      return dynamic(() => "a" as const)({
-        get href() {
-          return href()
-        },
-        get children() {
-          return props.children
-        },
-      })
-    },
-  })
+  return (
+    <Show when={href()}>
+      <a href={href()}>{props.children}</a>
+    </Show>
+  )
 }
 
 function DocumentOutline(props: { view?: OutlineProjection | string; label?: string } = {}) {

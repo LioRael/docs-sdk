@@ -85,10 +85,12 @@
     },
     "./experience": {
       "types": "./dist/experience.d.ts",
+      "browser": "./dist/experience.browser.js",
       "default": "./dist/experience.js"
     },
     "./document": {
       "types": "./dist/document.d.ts",
+      "browser": "./dist/document.browser.js",
       "default": "./dist/document.js"
     },
     "./reading": {
@@ -153,6 +155,7 @@
     },
     "./content": {
       "types": "./dist/content.d.ts",
+      "browser": "./dist/content.browser.js",
       "default": "./dist/content.js"
     },
     "./native-page": {
