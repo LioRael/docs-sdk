@@ -8,7 +8,11 @@
 import { defineOutline, outlineTree, type Identity, type createReader } from "@docs-sdk-dev/reader"
 
 export function documentationOutline(reader: ReturnType<typeof createReader>, identity: Identity) {
-  const view = defineOutline({ mode: "full", include: ["section", "heading", "api-endpoint"], depth: [2, 6] })
+  const view = defineOutline({
+    mode: "full",
+    include: ["section", "heading", "api-endpoint"],
+    depth: [2, 6],
+  })
   return outlineTree(reader.outline(identity, view) ?? [])
 }
 ```
@@ -40,15 +44,21 @@ export default defineOutline({
 import { For } from "solid-js"
 import { Outline } from "@docs-sdk-dev/solid/outline"
 
-export function DocumentOutline({ entries }: { entries: readonly { anchor: string; text: string; level: number }[] }) {
+export function DocumentOutline({
+  entries,
+}: {
+  entries: readonly { anchor: string; text: string; level: number }[]
+}) {
   return (
     <Outline.Root aria-label="On this page">
       <Outline.List>
-        <For each={entries}>{entry => (
-          <Outline.Item>
-            <Outline.Label entry={entry} />
-          </Outline.Item>
-        )}</For>
+        <For each={entries}>
+          {(entry) => (
+            <Outline.Item>
+              <Outline.Label entry={entry} />
+            </Outline.Item>
+          )}
+        </For>
       </Outline.List>
     </Outline.Root>
   )
@@ -66,11 +76,17 @@ export function DocumentOutline({ entries }: { entries: readonly { anchor: strin
 ```tsx
 import { createReadingPreferences, Reading } from "@docs-sdk-dev/solid/reading"
 
-export function ReadingControls({ preferences }: { preferences: ReturnType<typeof createReadingPreferences> }) {
-  return <>
-    <Reading.Progress label="Reading progress" />
-    <Reading.Mode behavior={preferences} label="Display mode" />
-  </>
+export function ReadingControls({
+  preferences,
+}: {
+  preferences: ReturnType<typeof createReadingPreferences>
+}) {
+  return (
+    <>
+      <Reading.Progress label="Reading progress" />
+      <Reading.Mode behavior={preferences} label="Display mode" />
+    </>
+  )
 }
 ```
 
@@ -92,9 +108,9 @@ export const measurement = defineContentType({
   kind: "block",
   version: 1,
   schema: schema.object({ label: schema.string() }),
-  fallback: data => data.label,
-  project: data => [content.paragraph(data.label), content.paragraph("Verified in the field.")],
-  outline: data => [
+  fallback: (data) => data.label,
+  project: (data) => [content.paragraph(data.label), content.paragraph("Verified in the field.")],
+  outline: (data) => [
     { block: 0, title: data.label, kind: "measurement", anchor: "measurement", level: 3 },
     { block: 1, title: "Verification", kind: "verification", anchor: "verification", level: 4 },
   ],

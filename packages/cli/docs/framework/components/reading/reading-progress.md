@@ -10,7 +10,13 @@ Scroll the sample article to measure reading progress from 0 to 100.
 import { Reading } from "@docs-sdk-dev/solid/reading"
 
 export function Progress(props: { article: HTMLElement; viewport: HTMLElement }) {
-  return <Reading.Progress label="Article reading progress" article={props.article} viewport={props.viewport} />
+  return (
+    <Reading.Progress
+      label="Article reading progress"
+      article={props.article}
+      viewport={props.viewport}
+    />
+  )
 }
 ```
 

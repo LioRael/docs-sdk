@@ -24,7 +24,7 @@ export default apiReferencePreset("content/api/openapi.yaml", { scope: "api" })
 import { sdkReference } from "@docs-sdk-dev/typescript"
 
 export default sdkReference({
-    scope: "api",
+  scope: "api",
   modules: {
     "@docs-sdk-dev/reader": { title: "Reader", exports: ["createReader", "openDocs"] },
     "@docs-sdk-dev/site/config": { id: "site-config", title: "Site", exports: ["defineConfig"] },

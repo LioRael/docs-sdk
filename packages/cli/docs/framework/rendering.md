@@ -6,8 +6,7 @@ Use the Framework when your application owns routing or a help panel needs the h
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
-export function embeddedHelp(manifest: Manifest,
-  readText: (path: string) => Promise<string>) {
+export function embeddedHelp(manifest: Manifest, readText: (path: string) => Promise<string>) {
   return createDocsRuntime({ reader: { manifest, readText } })
 }
 ```
@@ -20,7 +19,7 @@ With `runtime.resolvePage({ identity, context })`, you can display a title, insp
 
 ## Render a guide on the server
 
-Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
+Rebuild the publication when the docs change. Map each request URL to a document identity and return a 404 for a missing guide. Render the matching guide inside your Solid application's layout.
 
 The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
 
@@ -28,7 +27,7 @@ Fetch the article route with `curl` and look for a sentence from the article in 
 
 ## Bind a choice inside a guide
 
-A preference can select instructions within the current page. Declare its available values once, then use the same context key on related tabs. For example, configure `preferences.runtime` with `values: ["node", "browser"]`.
+Set `preferences.runtime` to `values: ["node", "browser"]` and bind related tabs to that key.
 
 ```mdx
 <Tabs context="runtime">
@@ -63,25 +62,41 @@ import { defineContextKey } from "@docs-sdk-dev/core/context"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 const runtime = defineContextKey({
-  id: "runtime", values: ["node", "browser"], default: "node", writable: true,
+  id: "runtime",
+  values: ["node", "browser"],
+  default: "node",
+  writable: true,
 })
 
 export default defineConfig({
-  site: { context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } } },
-  views: [defineView({
-    id: "read-help", title: "Read the help article",
-    content: [content.tabs({
-      bind: value.bind(value.context(runtime)),
-      items: ({ context }) => context.options(runtime).map(choice => ({
-        value: choice, label: choice,
-        content: content.paragraph(choice === "node" ? "Read from an installed package." : "Fetch the published bytes."),
-      })),
-    })],
-  })],
+  site: {
+    context: { keys: [runtime], grants: { Tabs: { read: ["runtime"], write: ["runtime"] } } },
+  },
+  views: [
+    defineView({
+      id: "read-help",
+      title: "Read the help article",
+      content: [
+        content.tabs({
+          bind: value.bind(value.context(runtime)),
+          items: ({ context }) =>
+            context.options(runtime).map((choice) => ({
+              value: choice,
+              label: choice,
+              content: content.paragraph(
+                choice === "node"
+                  ? "Read from an installed package."
+                  : "Fetch the published bytes.",
+              ),
+            })),
+        }),
+      ],
+    }),
+  ],
 })
 ```
 
-The publisher evaluates the branch content. Grant write access to the component that actually changes the key. Several placements can bind to that same selection.
+The publisher evaluates each branch. Grant the component that changes the selection write access to the key. Other placements can bind to it.
 
 ### Mount a small island
 
@@ -111,11 +126,18 @@ import { createSignal } from "solid-js"
 
 export default function StorageEstimate(props: { dailyGB: number }) {
   const [days, setDays] = createSignal(7)
-  return <label>
-    Days to retain{" "}
-    <input type="number" min="1" value={days()} onInput={event => setDays(Math.max(1, event.currentTarget.valueAsNumber || 1))} />{" "}
-    <output>{days() * props.dailyGB} GB</output>
-  </label>
+  return (
+    <label>
+      Days to retain{" "}
+      <input
+        type="number"
+        min="1"
+        value={days()}
+        onInput={(event) => setDays(Math.max(1, event.currentTarget.valueAsNumber || 1))}
+      />{" "}
+      <output>{days() * props.dailyGB} GB</output>
+    </label>
+  )
 }
 ```
 

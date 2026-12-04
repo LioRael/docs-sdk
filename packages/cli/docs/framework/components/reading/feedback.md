@@ -11,13 +11,17 @@ import { createFeedbackBehavior, Feedback } from "@docs-sdk-dev/solid/feedback"
 
 export function Helpful(props: { send(value: string): Promise<void> }) {
   const feedback = createFeedbackBehavior({
-    allowed: value => value === "yes",
-    submit: value => props.send(value),
+    allowed: (value) => value === "yes",
+    submit: (value) => props.send(value),
   })
-  return <Feedback.Root label="Was this guide helpful?" behavior={feedback}>
-    <Feedback.Trigger value="yes">Helpful</Feedback.Trigger>
-    <Feedback.Status>{status => status === "sent" ? "Feedback sent" : status}</Feedback.Status>
-  </Feedback.Root>
+  return (
+    <Feedback.Root label="Was this guide helpful?" behavior={feedback}>
+      <Feedback.Trigger value="yes">Helpful</Feedback.Trigger>
+      <Feedback.Status>
+        {(status) => (status === "sent" ? "Feedback sent" : status)}
+      </Feedback.Status>
+    </Feedback.Root>
+  )
 }
 ```
 

@@ -15,16 +15,20 @@ export function Source() {
     language: "ts",
     title: "retention.ts",
   }))
-  return <CodeBlock.Root behavior={code}>
-    <CodeBlock.Header>
-      <CodeBlock.Title /> <CodeBlock.Language />
-      <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
-      <CodeBlock.CollapseTrigger label="Toggle code visibility">
-        {code.collapsed() ? "Expand" : "Collapse"}
-      </CodeBlock.CollapseTrigger>
-    </CodeBlock.Header>
-    <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
-  </CodeBlock.Root>
+  return (
+    <CodeBlock.Root behavior={code}>
+      <CodeBlock.Header>
+        <CodeBlock.Title /> <CodeBlock.Language />
+        <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
+        <CodeBlock.CollapseTrigger label="Toggle code visibility">
+          {code.collapsed() ? "Expand" : "Collapse"}
+        </CodeBlock.CollapseTrigger>
+      </CodeBlock.Header>
+      <CodeBlock.Viewport>
+        <CodeBlock.Content />
+      </CodeBlock.Viewport>
+    </CodeBlock.Root>
+  )
 }
 ```
 

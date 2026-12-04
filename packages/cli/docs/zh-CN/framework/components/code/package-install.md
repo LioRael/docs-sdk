@@ -36,15 +36,19 @@ Choose npm or Bun and copy the exact install command for that manager.
 import { PackageInstall } from "@docs-sdk-dev/solid/content"
 
 export function Install() {
-  return <PackageInstall.Root defaultValue="bun">
-    <PackageInstall.List aria-label="Package manager">
-      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
-    </PackageInstall.List>
-    <PackageInstall.Panel value="bun">
-      <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
-      <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">Copy Bun command</PackageInstall.CopyTrigger>
-    </PackageInstall.Panel>
-  </PackageInstall.Root>
+  return (
+    <PackageInstall.Root defaultValue="bun">
+      <PackageInstall.List aria-label="Package manager">
+        <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+      </PackageInstall.List>
+      <PackageInstall.Panel value="bun">
+        <PackageInstall.Command value="bun add @docs-sdk-dev/core" />
+        <PackageInstall.CopyTrigger value="bun add @docs-sdk-dev/core">
+          Copy Bun command
+        </PackageInstall.CopyTrigger>
+      </PackageInstall.Panel>
+    </PackageInstall.Root>
+  )
 }
 ```
 

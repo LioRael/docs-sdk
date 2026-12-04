@@ -10,7 +10,11 @@ Open the Code Block guide at /framework/components/code/code-block/.
 import { Reference } from "@docs-sdk-dev/solid/content"
 
 export function CodeExampleLink() {
-  return <Reference.Link href="/framework/components/code/code-block/">Compose a Code Block</Reference.Link>
+  return (
+    <Reference.Link href="/framework/components/code/code-block/">
+      Compose a Code Block
+    </Reference.Link>
+  )
 }
 ```
 

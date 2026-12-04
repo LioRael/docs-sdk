@@ -11,11 +11,13 @@ import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
 import type { DocsRuntime } from "@docs-sdk-dev/solid"
 
 export function GuideSearch(props: { runtime: DocsRuntime; navigate(route: string): void }) {
-  return <SectionSearch
-    label="Search documentation"
-    search={(query, signal) => props.runtime.search(query, { signal, limit: 6 })}
-    navigate={props.navigate}
-  />
+  return (
+    <SectionSearch
+      label="Search documentation"
+      search={(query, signal) => props.runtime.search(query, { signal, limit: 6 })}
+      navigate={props.navigate}
+    />
+  )
 }
 ```
 

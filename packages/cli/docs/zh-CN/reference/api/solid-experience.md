@@ -7,7 +7,7 @@
 ### DocsDialog
 
 ```typescript
-export declare function DocsDialog(props: DocsDialogProps): import("solid-js").Element;
+export declare function DocsDialog(props: DocsDialogProps): JSX.Element;
 ```
 
 ### DocsDialogProps
@@ -15,7 +15,7 @@ export declare function DocsDialog(props: DocsDialogProps): import("solid-js").E
 ### DocsEmbed
 
 ```typescript
-export declare const DocsEmbed: (props: DocsExperienceProps) => import("solid-js").Element;
+export declare const DocsEmbed: (props: DocsExperienceProps) => JSX.Element;
 ```
 
 ### DocsExperienceProps
@@ -23,11 +23,11 @@ export declare const DocsEmbed: (props: DocsExperienceProps) => import("solid-js
 ### DocsPage
 
 ```typescript
-export declare const DocsPage: (props: DocsExperienceProps) => import("solid-js").Element;
+export declare const DocsPage: (props: DocsExperienceProps) => JSX.Element;
 ```
 
 ### DocsPanel
 
 ```typescript
-export declare const DocsPanel: (props: DocsExperienceProps) => import("solid-js").Element;
+export declare const DocsPanel: (props: DocsExperienceProps) => JSX.Element;
 ```

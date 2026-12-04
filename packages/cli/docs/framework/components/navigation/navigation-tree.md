@@ -11,11 +11,13 @@ import { InteractiveNavigationTree } from "@docs-sdk-dev/solid/navigation-tree"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 
 export function Sidebar(props: { view: PublishedNavigation; documentKey: string }) {
-  return <InteractiveNavigationTree
-    view={props.view}
-    documentKey={props.documentKey}
-    label="Documentation"
-  />
+  return (
+    <InteractiveNavigationTree
+      view={props.view}
+      documentKey={props.documentKey}
+      label="Documentation"
+    />
+  )
 }
 ```
 

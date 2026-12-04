@@ -6,7 +6,11 @@
 import { mountSandboxPreview } from "@docs-sdk-dev/solid/sandbox-preview"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 
-export function mountPreview(element: HTMLElement, context: ContextController, signal: AbortSignal) {
+export function mountPreview(
+  element: HTMLElement,
+  context: ContextController,
+  signal: AbortSignal,
+) {
   return mountSandboxPreview(element, {
     src: "https://preview.example.test/card/",
     origin: "https://preview.example.test",

@@ -25,14 +25,18 @@ import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/solid/content/
 
 export function Commands() {
   const code = createCodeBlockBehavior(() => ({ value: "bun run check\nbun run build" }))
-  return <CodeBlock.Root behavior={code}>
-    <Button onClick={() => code.selectLine(2)}>Show build command</Button>
-    <CodeBlock.Viewport><code>
-      <For each={code.lines()}>{(_, index) => (
-        <CodeBlock.Line number={index() + 1} class="command-line" />
-      )}</For>
-    </code></CodeBlock.Viewport>
-  </CodeBlock.Root>
+  return (
+    <CodeBlock.Root behavior={code}>
+      <Button onClick={() => code.selectLine(2)}>Show build command</Button>
+      <CodeBlock.Viewport>
+        <code>
+          <For each={code.lines()}>
+            {(_, index) => <CodeBlock.Line number={index() + 1} class="command-line" />}
+          </For>
+        </code>
+      </CodeBlock.Viewport>
+    </CodeBlock.Root>
+  )
 }
 ```
 

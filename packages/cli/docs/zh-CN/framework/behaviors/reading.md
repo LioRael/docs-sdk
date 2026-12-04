@@ -14,7 +14,7 @@ Quick mode shows a summary. Detailed mode also shows which artifacts are publish
 import { createReadingProgressBehavior } from "@docs-sdk-dev/web/reading"
 
 export function bindProgress(article: HTMLElement, output: HTMLOutputElement) {
-  const behavior = createReadingProgressBehavior(article, value => {
+  const behavior = createReadingProgressBehavior(article, (value) => {
     output.value = value + "%"
   })
   return behavior.destroy

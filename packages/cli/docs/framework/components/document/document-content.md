@@ -12,10 +12,15 @@ Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass th
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function GuideBody() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }} anchorPrefix="help">
-    <Document.Title level={2} />
-    <Document.Content />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }}
+      anchorPrefix="help"
+    >
+      <Document.Title level={2} />
+      <Document.Content />
+    </Document.Root>
+  )
 }
 ```
 

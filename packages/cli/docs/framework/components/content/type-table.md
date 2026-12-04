@@ -9,10 +9,12 @@ The signal option accepts an AbortSignal.
 Import from `@docs-sdk-dev/solid/content`.
 
 ```mdx
-<TypeTable type={{
-  signal: { type: "AbortSignal", description: "Cancels a pending request." },
-  query: { type: "string", required: true, description: "Search terms passed to the backend." }
-}} />
+<TypeTable
+  type={{
+    signal: { type: "AbortSignal", description: "Cancels a pending request." },
+    query: { type: "string", required: true, description: "Search terms passed to the backend." },
+  }}
+/>
 ```
 
 ## Anatomy

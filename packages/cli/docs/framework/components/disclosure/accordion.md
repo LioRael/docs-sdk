@@ -10,12 +10,16 @@ Expand Capture and Publish independently to compare the two phases.
 import { Accordion } from "@docs-sdk-dev/solid/content/choices"
 
 export function CaptureDetails() {
-  return <Accordion.Root defaultValue={["capture"]} multiple>
-    <Accordion.Item value="capture">
-      <Accordion.Header><Accordion.Trigger>Capture</Accordion.Trigger></Accordion.Header>
-      <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
-    </Accordion.Item>
-  </Accordion.Root>
+  return (
+    <Accordion.Root defaultValue={["capture"]} multiple>
+      <Accordion.Item value="capture">
+        <Accordion.Header>
+          <Accordion.Trigger>Capture</Accordion.Trigger>
+        </Accordion.Header>
+        <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion.Root>
+  )
 }
 ```
 

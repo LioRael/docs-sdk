@@ -11,9 +11,15 @@ import { Outline } from "@docs-sdk-dev/solid/outline"
 
 export function Contents() {
   const entry = { anchor: "manifest", text: "Publication manifest", level: 2 }
-  return <Outline.Root aria-label="Guide contents"><Outline.List>
-    <Outline.Item><Outline.Label entry={entry} /></Outline.Item>
-  </Outline.List></Outline.Root>
+  return (
+    <Outline.Root aria-label="Guide contents">
+      <Outline.List>
+        <Outline.Item>
+          <Outline.Label entry={entry} />
+        </Outline.Item>
+      </Outline.List>
+    </Outline.Root>
+  )
 }
 ```
 

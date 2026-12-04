@@ -10,10 +10,18 @@ Capture the source inputs first, then publish the documentation artifacts.
 import { Steps } from "@docs-sdk-dev/solid/content"
 
 export function PublishSteps() {
-  return <Steps.Root>
-    <Steps.Item><Steps.Title>Capture</Steps.Title><p>Read the project inputs.</p></Steps.Item>
-    <Steps.Item><Steps.Title>Publish</Steps.Title><p>Write the documentation artifacts.</p></Steps.Item>
-  </Steps.Root>
+  return (
+    <Steps.Root>
+      <Steps.Item>
+        <Steps.Title>Capture</Steps.Title>
+        <p>Read the project inputs.</p>
+      </Steps.Item>
+      <Steps.Item>
+        <Steps.Title>Publish</Steps.Title>
+        <p>Write the documentation artifacts.</p>
+      </Steps.Item>
+    </Steps.Root>
+  )
 }
 ```
 

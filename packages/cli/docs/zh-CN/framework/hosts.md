@@ -52,11 +52,13 @@ import { Document } from "@docs-sdk-dev/solid/document"
 import type { Identity } from "@docs-sdk-dev/reader"
 
 export function HelpArticle({ identity }: { identity: Identity }) {
-  return <Document.Root identity={identity}>
-    <Document.Title />
-    <Document.Description />
-    <Document.Content />
-  </Document.Root>
+  return (
+    <Document.Root identity={identity}>
+      <Document.Title />
+      <Document.Description />
+      <Document.Content />
+    </Document.Root>
+  )
 }
 ```
 

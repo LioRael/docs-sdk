@@ -11,11 +11,15 @@ import { FileTree, createFileTreeBehavior } from "@docs-sdk-dev/solid/content/in
 
 export function Files() {
   const tree = createFileTreeBehavior()
-  return <FileTree.Root
-    aria-label="Example source files"
-    items={[{ value: "content", label: "content", children: [{ value: "guide", label: "guide.mdx" }] }]}
-    controller={tree}
-  />
+  return (
+    <FileTree.Root
+      aria-label="Example source files"
+      items={[
+        { value: "content", label: "content", children: [{ value: "guide", label: "guide.mdx" }] },
+      ]}
+      controller={tree}
+    />
+  )
 }
 ```
 

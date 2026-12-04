@@ -24,3 +24,5 @@ On React and Next.js, keep event callbacks, hooks, preview loaders and effects w
 ## Verify the result
 
 Run the app's type check and production build. Open the real route and read its initial HTML before hydration. Test keyboard focus, accessible names, fragments, narrow layouts and the requested Context or preview. For a Next integration, exercise App Router and client hydration in Next. For a protected route, exercise allowed and denied requests on the actual server and check publication resources and cache headers. Report which app, versions and route you exercised.
+
+When a guide demonstrates running code, use the runnable example as the source of its displayed snippet where the host supports it. Preserve Twoslash caret columns and any specimen whose original source bytes are verified.

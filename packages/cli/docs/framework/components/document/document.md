@@ -12,12 +12,17 @@ Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass th
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function EmbeddedGuide() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }} anchorPrefix="embedded">
-    <Document.Title level={2} />
-    <Document.Description />
-    <Document.Content />
-    <Document.Outline />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "en" } }}
+      anchorPrefix="embedded"
+    >
+      <Document.Title level={2} />
+      <Document.Description />
+      <Document.Content />
+      <Document.Outline />
+    </Document.Root>
+  )
 }
 ```
 
