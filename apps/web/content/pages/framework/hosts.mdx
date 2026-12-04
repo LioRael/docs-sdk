@@ -30,20 +30,26 @@ The starter runs as a standalone Docs Site. In an existing Solid 2 application, 
 </When>
 <When framework="react">
 
-Start in a new directory and verify the generated project with its own scripts.
+This React adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.
 
 ```sh
-npm create docs-sdk@latest handbook -- --framework react
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework react
 cd handbook
-npm install
-npm run dev
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz
+npm run typecheck
+npm run build
+npm run start
 ```
 
-For an existing app, install the adapter in the app's workspace.
+For an existing application, install the host adapter and its Docs SDK dependencies from the same bundle. If you already have a compiled publication, open it from the host. Adapter-only applications can consume that publication without installing the CLI.
 
-<PackageInstall packages="@docs-sdk-dev/react" />
-
-In an existing React application, run `docs prepare-web` to compile the server-side rendering input. Use `DocsPage` from `@docs-sdk-dev/react/server` for a ready-made shell. Compose your own server layout with [Document parts](/reference/api/react-document/) or use [Reader-bound Document parts](/reference/api/react-document-client/) in an embedded React app. Import interactive features from their domain entries.
+If your React application also compiles source files, run `docs prepare-web` at build time. Use `DocsPage` from `@docs-sdk-dev/react/server` for a ready-made shell. Compose your own server layout with [Document parts](/reference/api/react-document/) or use [Reader-bound Document parts](/reference/api/react-document-client/) in an embedded React app. Import interactive features from their domain entries.
 
 Pass the page's compiled Context contract to `DocsPage` to activate bound tabs, reading choices and content variants. Use `ReferencePreview` to load a published section on demand, and `Playground` or `VariantPlayground` with trusted example loaders owned by your application.
 
@@ -54,18 +60,26 @@ The React starter loads the search dialog when a reader first opens it.
 </When>
 <When framework="next">
 
-Start in a new directory and verify the generated project with its own scripts.
+This Next.js adapter is available from the source workspace. Pack one Docs SDK checkout and use its starter and tarballs together.
 
 ```sh
-npm create docs-sdk@latest handbook -- --framework next
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework next
 cd handbook
-npm install
-npm run dev
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-next-*.tgz
+npm run typecheck
+npm run build
+npm run start
 ```
 
-For an existing app, install the adapter in the app's workspace.
+For an existing application, install the host adapter and its Docs SDK dependencies from the same bundle. If you already have a compiled publication, open it from the host. Adapter-only applications can consume that publication without installing the CLI.
 
-<PackageInstall packages="@docs-sdk-dev/next @docs-sdk-dev/react" />
+Run the [native App Router preview](/framework/hosts/next-native-preview/?ctx.framework=next) to see a Server Action resolve a guide from the published runtime.
 
 The generated build runs `docs prepare-web` before `next build`. Add an existing publication to an App Router project with `createDocs` and `publicPublication` from `@docs-sdk-dev/next/server`. Call `generateStaticParams` for public guides and `getMetadata` for their titles and canonical routes. Import `@docs-sdk-dev/next/styles.css` in the root layout for the default styles, including on webpack builds.
 
@@ -80,7 +94,7 @@ Register resource profiles in `resourceProvider({ buildProfiles })`. Use `esbuil
 </When>
 </ContextContent>
 
-Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. The public loader supplies static generation, search and Markdown.
+Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
 

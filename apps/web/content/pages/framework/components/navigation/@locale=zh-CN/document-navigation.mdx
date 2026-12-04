@@ -18,10 +18,10 @@ import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 
 export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: string }) {
-  const state = createNavigationBehavior(props.view, props.documentKey)
+  const state = () => createNavigationBehavior(props.view, props.documentKey)
   return <>
-    <Breadcrumb label="Breadcrumb" state={state} />
-    <Pagination label="Adjacent pages" state={state} />
+    <Breadcrumb label="Breadcrumb" state={state()} />
+    <Pagination label="Adjacent pages" state={state()} />
   </>
 }
 ```
@@ -30,8 +30,6 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
 <When framework="react next">
 
 ```tsx
-"use client"
-
 import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/react/navigation"
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 
@@ -54,6 +52,8 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 
 为每个导航区域指定明确用途和名称。路径标明当前页，链接标明上一篇或下一篇。即使另一个视图以不同方式分组，规范文档标识仍保持稳定。
+
+同一篇文档若在一个视图中有多个放置位置，调用 `createNavigationBehavior(view, documentKey, placement)` 时可传入路由保留的放置 ID。省略时使用默认放置路径。
 
 ## 渲染与投影 [#rendering-and-projection]
 

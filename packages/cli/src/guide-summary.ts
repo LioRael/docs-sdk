@@ -9,7 +9,7 @@ export function shortAgentGuide() {
     [
       `# Docs SDK agent guide (@docs-sdk-dev/cli ${version})`,
       "",
-      "Read docs/index.md and skills/docs-sdk/SKILL.md. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.",
+      "Read docs/index.md and the product Skill: docs-site for a site, docs-framework for an app, or docs-sdk for the libraries. Site projects can read the offline Skill at skills/docs-site/SKILL.md. Add Markdown under content/ with a title heading. `docs explain TARGET` shows inheritance and provenance.",
       "",
       "Find published sections with `docs context QUERY [context-json]`. Inspect editions with `docs context --document <identity-json> [context-json]`.",
       "Run `docs check --changed` after edits, `docs dev` to preview and `docs build` to publish. Add `--profile --json` for build timings. Use `docs build --isolated` and `docs eval --run <run>` for private verification.",

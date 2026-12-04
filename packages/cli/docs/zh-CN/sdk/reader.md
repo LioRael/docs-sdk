@@ -16,13 +16,13 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
       sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
     },
   })
-  const result = await docs.withContext({ locale: "en" }).read("cli/install")
+  const result = await docs.withContext({ locale: "zh-CN" }).read("get-started/installation")
   if (result.status === "exact") return result.value.markdown
   throw new Error("Install guide unavailable: " + result.status)
 }
 ```
 
-读取单个章节时，将 `{ section: "requirements" }` 传给 `read`。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](../reference/api/reader-node.md)的 `openPackageDocs` 打开，再根据返回状态处理。
+读取单个章节时，将 `{ section: "body" }` 传给 `read`。用 `compose` 可从同一发布物读取多条引用。要在 Node 消费包声明的文档依赖，可通过 [Node 适配器](../reference/api/reader-node.md)的 `openPackageDocs` 打开，再根据返回状态处理。
 
 浏览器宿主可以获取字节并通过 Web Crypto 计算哈希。应独立于这些待验证文件确定预期的产物清单修订版。若预期哈希直接从待验证的同一响应取得，便无法据此确认来源。
 
@@ -66,3 +66,30 @@ for (const entry of exports) {
 可用 `withContext` 限定查询和读取的上下文，无需重开固定数据。`read` 返回 `exact`、`fallback`、`missing`、`unavailable` 或 `ambiguous`。不可用的请求会带上可选版本信息。产品允许回退到其他语言时，可以显式传入回退值或遵循已发布的版本策略，并把回退结果告知读者。
 
 需要先取得已发布的文档条目、标题或确切版本元数据时，使用底层 Reader，按需再加载正文。宿主有自己的界面框架时，可使用发布物的[导航和目录数据](../site/navigation.md)。发布物缺少搜索目标时，文本搜索返回空列表。具名事实集合缺失则会返回查询诊断。用 `collection` 读取已整理的事实成员，用 `entities` 按类型和主题做更广的查找。
+
+## 用团队内容填充已发布的插槽
+
+上游文档定义了插槽，而宿主需要插入另一团队维护的内容时，使用 overlay。例如，分别解析带 `example` 插槽的上游片段和团队沙盒指南，取得两个精确的公开导出结果，再传给 `@docs-sdk-dev/reader/composition` 的 `composePublishedOverlays`。
+
+```ts
+import type { ReadDocumentExport } from "@docs-sdk-dev/reader"
+import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
+
+type Export = Extract<ReadDocumentExport, { status: "exact" }>
+
+export function composePortal(upstream: Export, sandboxGuide: Export, upstreamFactRevision: string) {
+  const result = composePublishedOverlays({ id: "developer-portal", context: {} }, upstream, [
+    {
+      owner: "developer-support",
+      slot: "example",
+      priority: 1,
+      upstreamFactRevision,
+      content: sandboxGuide,
+    },
+  ])
+  if (result.status === "blocked") throw new Error(JSON.stringify(result.diagnostics))
+  return result
+}
+```
+
+这里的 `upstream` 和 `sandboxGuide` 都是精确的模块导出结果。用审查过的上游片段提供 `upstreamFactRevision`，并将它与 overlay 一同保存。未选中 overlay 时，插槽会使用上游提供的默认内容。修订版过期、插槽缺失或最高优先级并列时，组合会被阻止。保留返回的回执，将两份发布物和传递依赖写入[文档锁](linker.md#pin-documentation-dependencies)。

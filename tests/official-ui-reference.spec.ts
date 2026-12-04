@@ -1,7 +1,13 @@
-import { expect, test, type Page } from "@playwright/test"
-import { readFile } from "node:fs/promises"
-import { resolve } from "node:path"
+import { expect, test, type Locator, type Page } from "@playwright/test"
+import { execFile } from "node:child_process"
+import { createHash } from "node:crypto"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+import { promisify, stripVTControlCharacters } from "node:util"
 import { parse, type DefaultTreeAdapterTypes } from "parse5"
+import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
+import frameworkExamples from "../apps/web/content/extensions/framework-examples.extension.js"
 
 const base = "http://localhost"
 const output = process.env.DOCS_OFFICIAL_TEST_OUTPUT ?? "apps/web/dist/site"
@@ -27,21 +33,50 @@ test.beforeEach(async ({ page }) => {
 test("published native examples have a first frame in every official framework projection", async () => {
   const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
     documents: { route: string }[]
-    contextPages: Record<string, { file: string }[]>
+    contextPages: Record<string, { context: { framework?: string }; file: string }[]>
   }
   const coverage = new Set<string>()
   const missing: string[] = []
+  const nativeExamples = new Map(
+    frameworkExamples.examples.map(({ example }) => [example.id, example.variants]),
+  )
+  function text(node: DefaultTreeAdapterTypes.Node): string {
+    if ("value" in node && node.nodeName === "#text") return node.value.trim()
+    return "childNodes" in node ? node.childNodes.map(text).join("").trim() : ""
+  }
   function checkFrames(node: DefaultTreeAdapterTypes.Node, file: string) {
     if ("tagName" in node && node.attrs.some(({ name }) => name === "data-docs-example-frame")) {
-      const parts = node.childNodes.flatMap((child) => ("tagName" in child ? child.attrs : []))
-      const name = parts.find((attribute) => attribute.name === "data-docs-example-name")?.value
+      const children = node.childNodes.filter((child) => "tagName" in child)
+      const childWith = (name: string) =>
+        children.find((child) => child.attrs.some((attribute) => attribute.name === name))
+      const host = childWith("data-docs-example-name")
+      const name = host?.attrs.find(({ name }) => name === "data-docs-example-name")?.value
       if (name?.startsWith("framework-")) {
         coverage.add(name)
-        const expected =
-          name === "framework-resource-preview"
-            ? "data-docs-example-fallback"
-            : "data-docs-example-prerender"
-        if (!parts.some((part) => part.name === expected)) missing.push(`${file} ${name}`)
+        const context = JSON.parse(
+          host?.attrs.find(({ name }) => name === "data-docs-example-context")?.value ?? "{}",
+        ) as { framework?: string }
+        const selected = nativeExamples
+          .get(name)
+          ?.find((variant) => variant.context?.framework === (context.framework ?? "solid"))
+        if (selected) {
+          const variants = JSON.parse(
+            host?.attrs.find(({ name }) => name === "data-docs-example-variants")?.value ?? "[]",
+          ) as { context: { framework: string }; files?: string[] }[]
+          const published = variants.find(
+            (variant) => variant.context.framework === selected.context?.framework,
+          )
+          if (JSON.stringify(published?.files) !== JSON.stringify(selected.files))
+            missing.push(`${file} ${name}: incomplete published source bundle`)
+        }
+        const activationOnly =
+          name === "framework-resource-preview" || selected?.serverPreview === false
+        const preview = childWith("data-docs-example-prerender")
+        const fallback = childWith("data-docs-example-fallback")
+        if (!fallback || !text(fallback)) missing.push(`${file} ${name}: empty portable fallback`)
+        if (activationOnly && preview) missing.push(`${file} ${name}: unexpected pre-render`)
+        if (!activationOnly && (!preview || !text(preview)))
+          missing.push(`${file} ${name}: empty pre-render`)
       }
     }
     if ("childNodes" in node) node.childNodes.forEach((child) => checkFrames(child, file))
@@ -51,13 +86,80 @@ test("published native examples have a first frame in every official framework p
       route.slice(1) + "index.html",
       ...(index.contextPages[route] ?? []).map(({ file }) => file),
     ]) {
-      checkFrames(parse(await readFile(resolve(output, file), "utf8")), file)
+      const html = await readFile(resolve(output, file), "utf8")
+      if (html.includes('data-docs-example-name="framework-')) checkFrames(parse(html), file)
     }
   }
-  expect(coverage).toContain("framework-tabs")
-  expect(coverage).toContain("framework-variant-playground")
-  expect(coverage).toContain("framework-resource-preview")
+  expect([...coverage].sort()).toEqual(
+    [
+      ...frameworkExamples.examples.map(({ example }) => example.id),
+      "framework-resource-preview",
+    ].sort(),
+  )
   expect(missing).toEqual([])
+  for (const { guide, example } of matrix.uiComponents) {
+    if (!example) continue
+    for (const route of [guide, "/zh-CN" + guide]) {
+      const fileForFramework = new Map(
+        (index.contextPages[route] ?? []).map(({ context, file }) => [context.framework, file]),
+      )
+      for (const framework of ["solid", "react", "next"]) {
+        const file =
+          framework === "solid" ? route.slice(1) + "index.html" : fileForFramework.get(framework)
+        expect(file, `${route} (${framework})`).toBeDefined()
+        const html = await readFile(resolve(output, file!), "utf8")
+        expect(html, `${route} (${framework})`).toContain(`data-docs-example-name="${example}"`)
+      }
+    }
+  }
+})
+
+test("the published framework component recipes use the right public entries in each edition", async () => {
+  const index = JSON.parse(await readFile(resolve(output, "dimensions.json"), "utf8")) as {
+    contextPages: Record<string, { context: { framework?: string }; file: string }[]>
+  }
+  const recipes = [
+    ["document/document", "document", "document/client"],
+    ["document/document-content", "document", "document/client"],
+    ["document/search", "search-ui", "search"],
+    ["navigation/dimension-picker", "dimension-picker", "dimension-picker"],
+    ["navigation/document-navigation", "navigation", "navigation"],
+    ["navigation/outline", "outline", "outline"],
+    ["reading/feedback", "feedback", "feedback"],
+    ["reading/reading-mode", "reading", "reading"],
+    ["reading/reading-preferences", "reading", "reading"],
+    ["reading/reading-progress", "reading", "reading"],
+  ] as const
+
+  function codeText(node: DefaultTreeAdapterTypes.Node, insideCode = false): string {
+    if ("value" in node && node.nodeName === "#text") return insideCode ? node.value : ""
+    if (!("childNodes" in node)) return ""
+    const include =
+      insideCode ||
+      ("tagName" in node &&
+        node.tagName === "code" &&
+        node.attrs.some(({ name, value }) => name === "class" && value.includes("language-tsx")))
+    return node.childNodes.map((child) => codeText(child, include)).join("")
+  }
+
+  for (const locale of ["", "/zh-CN"]) {
+    for (const [path, solid, react] of recipes) {
+      const route = locale + components + path + "/"
+      for (const framework of ["solid", "react", "next"]) {
+        const variant =
+          framework === "solid"
+            ? route.slice(1) + "index.html"
+            : index.contextPages[route]?.find(({ context }) => context.framework === framework)
+                ?.file
+        expect(variant, `${route} (${framework})`).toBeDefined()
+        const source = codeText(parse(await readFile(resolve(output, variant!), "utf8")))
+        const expected = framework === "solid" ? "solid/" + solid : "react/" + react
+        const other = framework === "solid" ? "react/" + react : "solid/" + solid
+        expect(source, `${route} (${framework})`).toContain('"@docs-sdk-dev/' + expected + '"')
+        expect(source, `${route} (${framework})`).not.toContain('"@docs-sdk-dev/' + other + '"')
+      }
+    }
+  }
 })
 
 for (const width of [390, 1280]) {
@@ -375,8 +477,10 @@ test("the Code Block copies exact source and preserves collapsed and selected st
 })
 
 test("React and Next.js previews use the React example with manual keyboard activation", async ({
+  context,
   page,
 }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
   const exampleModules = new Set<string>()
   page.on("request", (request) => {
     const file = new URL(request.url()).pathname.split("/").at(-1)
@@ -418,6 +522,16 @@ test("React and Next.js previews use the React example with manual keyboard acti
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
   ).toBeVisible()
+  const copiedSource = async (file: string) => {
+    const panel = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const source = panel.getByRole("figure", { name: file, exact: false })
+    const bytes = await readFile("apps/web/content/examples/_components/framework/" + file, "utf8")
+    await expect(source.locator("code")).toBeVisible()
+    expect(await source.locator("code").textContent()).toBe(bytes)
+    await source.getByRole("button", { name: "Copy", exact: true }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(bytes)
+  }
+  await copiedSource("controls.react.tsx")
   await frame.getByText("Setup", { exact: true }).click()
   await expect(frame.getByText(/^bun add react react-dom @docs-sdk-dev\/react/)).toBeVisible()
   await frame.getByRole("tab", { name: "Preview", exact: true }).click()
@@ -433,10 +547,13 @@ test("React and Next.js previews use the React example with manual keyboard acti
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.react.tsx"),
   ).toBeVisible()
 
+  await copiedSource("controls.react.tsx")
+
   await select("SolidJS")
   await expect(
     frame.getByRole("tabpanel", { name: "Code", exact: true }).getByText("controls.solid.tsx"),
   ).toBeVisible()
+  await copiedSource("controls.solid.tsx")
 })
 
 for (const width of [390, 1280]) {
@@ -608,6 +725,28 @@ test("the React preview exposes a retry after its module request fails", async (
   await expect(frame.getByRole("tab", { name: "Reader", exact: true })).toBeVisible()
 })
 
+for (const framework of ["solid", "react", "next"] as const) {
+  test(`a named reading preference uses its host default and permissions in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto(base + components + "reading/reading-preferences/?ctx.framework=" + framework)
+    const preview = page.locator("[data-docs-example] .framework-demo")
+    const density = preview.getByRole("combobox", { name: "Reading density" })
+    await expect(density).toHaveValue("comfortable")
+    await expect(density.getByRole("option", { name: "wide" })).toBeDisabled()
+    await density.selectOption("compact")
+    await expect(preview.getByText("Density compact")).toBeVisible()
+
+    const frame = page.locator("[data-docs-example-frame]")
+    await frame.getByRole("tab", { name: "Code", exact: true }).click()
+    const source = frame.getByRole("tabpanel", { name: "Code", exact: true })
+    const runtime = framework === "solid" ? "solid" : "react"
+    await expect(source.getByText(`reading-density.${runtime}.tsx`, { exact: true })).toBeVisible()
+    await expect(source.locator("pre").first()).toContainText("<Reading.Preference")
+    await expect(source.locator("pre").first()).toContainText(`@docs-sdk-dev/${runtime}/reading`)
+  })
+}
+
 test("feedback reports authorization, pending, rejection and a successful retry", async ({
   page,
 }) => {
@@ -731,6 +870,69 @@ test("the document and resource previews load data from the published revision",
   await expect(version).toBeVisible()
 })
 
+test("the published pinned Reader recipes run verbatim with only Reader installed", async () => {
+  const project = await mkdtemp(join(tmpdir(), "docs-published-reader-"))
+  const publication = resolve(output)
+  const pin = createHash("sha256")
+    .update(await readFile(join(publication, "artifacts.json")))
+    .digest("hex")
+  try {
+    const dependencies = join(project, "node_modules/@docs-sdk-dev")
+    await mkdir(dependencies, { recursive: true })
+    await symlink(resolve("packages/reader"), join(dependencies, "reader"), "dir")
+    const run = promisify(execFile)
+    await expect(
+      run(
+        process.execPath,
+        ["--input-type=module", "--eval", 'import.meta.resolve("@docs-sdk-dev/cli")'],
+        { cwd: project },
+      ),
+    ).rejects.toThrow(/ERR_MODULE_NOT_FOUND/)
+    const tsx = ["--import", import.meta.resolve("tsx")]
+    for (const [prefix, title] of [
+      ["", /^# Installation\b/m],
+      ["zh-CN/", /^# 安装/m],
+    ] as const) {
+      const markdown = await readFile(
+        join(publication, "content", prefix, "sdk/reader/index.md"),
+        "utf8",
+      )
+      const code = [...markdown.matchAll(/^```ts twoslash\n([\s\S]*?)^```$/gm)].map(
+        (block) => block[1]!,
+      )
+      expect(code).toHaveLength(2)
+      const [installGuide, inspect] = code as [string, string]
+      await writeFile(join(project, "read-install.mts"), installGuide)
+      await writeFile(join(project, "inspect.mts"), inspect)
+      await writeFile(
+        join(project, "check.mts"),
+        `import { readInstallGuide } from "./read-install.mts"\nconsole.log(await readInstallGuide(process.argv[2], process.argv[3]))\n`,
+      )
+      const read = await run(process.execPath, [...tsx, "check.mts", publication, pin], {
+        cwd: project,
+      })
+      expect(read.stdout).toMatch(title)
+
+      const composed = await run(process.execPath, [...tsx, "inspect.mts", publication, pin], {
+        cwd: project,
+      })
+      const rendered = stripVTControlCharacters(composed.stdout)
+      const identityIndex = rendered.indexOf("id: 'identity'")
+      const readerIndex = rendered.indexOf("id: 'reader'")
+      expect(identityIndex).toBeGreaterThanOrEqual(0)
+      expect(readerIndex).toBeGreaterThan(identityIndex)
+      expect(rendered).toMatch(
+        /^symbol:reference\/reader\/openDocs .*open-docs\.d\.ts \d+ [a-f0-9]{64}$/m,
+      )
+      await expect(
+        run(process.execPath, [...tsx, "check.mts", publication, "0".repeat(64)], { cwd: project }),
+      ).rejects.toThrow(/Inventory revision differs/)
+    }
+  } finally {
+    await rm(project, { recursive: true, force: true })
+  }
+})
+
 test("the official site shows Twoslash types and leaves page actions disabled", async ({
   page,
 }) => {
@@ -746,3 +948,323 @@ test("the official site shows Twoslash types and leaves page actions disabled", 
   await page.goto(base + "/zh-CN/site/appearance/")
   await expect(page.locator("[data-docs-page-actions]")).toHaveCount(0)
 })
+
+type DemoCheck = (demo: Locator, frame: Locator, page: Page) => Promise<void>
+
+const demoChecks: Record<string, DemoCheck> = {
+  "framework-code-block": async (demo) => {
+    await demo.getByRole("button", { name: "Show line 3" }).click()
+    await expect(demo.locator('[data-line="3"]')).toHaveAttribute("data-selected", "")
+    const disclosure = demo.getByRole("button", { name: "Toggle code visibility" })
+    await disclosure.click()
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false")
+    await expect(demo.locator('[data-line="3"]')).toBeHidden()
+  },
+  "framework-code-group": async (demo) => {
+    await demo.getByRole("tab", { name: "Build" }).click()
+    await expect(demo.getByRole("tabpanel")).toContainText("bun run docs build")
+  },
+  "framework-copy": async (demo, _frame, page) => {
+    await demo.getByRole("button", { name: "Copy documentation URL" }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://docs-sdk.dev/")
+  },
+  "framework-package-install": async (demo, _frame, page) => {
+    await demo.getByRole("tab", { name: "Bun" }).click()
+    await demo.getByRole("button", { name: "Copy Bun command" }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "bun add @docs-sdk-dev/core",
+    )
+  },
+  "framework-callout": async (demo) => {
+    await expect(demo.getByText("Keep artifact URLs stable")).toBeVisible()
+    await expect(demo.getByText(/Markdown path recorded in the manifest/)).toBeVisible()
+  },
+  "framework-cards": async (demo) => {
+    await expect(demo.getByRole("link", { name: "Code Block" })).toHaveAttribute("href", codeBlock)
+  },
+  "framework-file-list": async (demo) => {
+    await expect(demo.getByText("docs.config.ts")).toBeVisible()
+    await demo.getByText("content", { exact: true }).click()
+    await expect(demo.getByText("docs.config.ts")).toBeHidden()
+  },
+  "framework-heading": async (demo) => {
+    await expect(demo.getByRole("heading", { name: "Published artifacts" })).toHaveAttribute(
+      "id",
+      "published-artifacts-demo",
+    )
+    await expect(demo.getByRole("link", { name: "Link to published artifacts" })).toHaveAttribute(
+      "href",
+      "#published-artifacts-demo",
+    )
+  },
+  "framework-media": async (demo) => {
+    await expect(demo.getByRole("img", { name: "Docs SDK app icon" })).toBeVisible()
+    await expect(demo.locator("figcaption")).toHaveText("The Docs SDK app icon.")
+  },
+  "framework-steps": async (demo, frame) => {
+    await frame.getByRole("button", { name: "Props", exact: true }).click()
+    await frame.getByRole("spinbutton", { name: "start", exact: true }).fill("4")
+    await expect(demo.getByRole("list")).toHaveAttribute("start", "4")
+  },
+  "framework-table": async (demo) => {
+    await expect(
+      demo
+        .getByRole("table", { name: "Publication files" })
+        .getByRole("columnheader", { name: "Use" }),
+    ).toHaveAttribute("scope", "col")
+  },
+  "framework-type-table": async (demo) => {
+    await expect(
+      demo
+        .getByRole("table", { name: "Example request options" })
+        .getByRole("rowheader", { name: "signal" }),
+    ).toHaveAttribute("scope", "row")
+    await expect(demo.getByRole("cell", { name: "AbortSignal" })).toBeVisible()
+  },
+  "framework-accordion": async (demo) => {
+    await demo.getByRole("button", { name: "Publish", exact: true }).click()
+    await expect(demo.getByRole("button", { name: "Capture", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+    await expect(demo.getByRole("button", { name: "Publish", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+  },
+  "framework-file-tree": async (demo) => {
+    await demo.getByRole("button", { name: "Reveal guide.mdx" }).click()
+    const file = demo.getByRole("treeitem", { name: "guide.mdx" })
+    await file.press("Enter")
+    await expect(demo.getByText("Opened file guide.mdx")).toBeVisible()
+  },
+  "framework-media-zoom": async (demo, _frame, page) => {
+    const trigger = demo.getByRole("button", { name: "Enlarge app icon" })
+    await trigger.press("Enter")
+    const dialog = page.getByRole("dialog", { name: "Docs SDK app icon" })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
+  },
+  "framework-tabs": async (demo) => {
+    const reader = demo.getByRole("tab", { name: "Reader" })
+    const author = demo.getByRole("tab", { name: "Author" })
+    await reader.press("ArrowRight")
+    await expect(reader).toHaveAttribute("aria-selected", "true")
+    await author.press("Enter")
+    await expect(demo.getByRole("tabpanel")).toContainText("Edit a source page")
+  },
+  "framework-agent-actions": async (demo) => {
+    await demo.getByRole("button", { name: "Open allowed target" }).click()
+    await expect(demo.getByText("Resolved " + codeBlock)).toBeVisible()
+    await demo.getByRole("button", { name: "Open unlisted target" }).click()
+    await expect(demo.getByText("Denied " + components + "disclosure/tabs/")).toBeVisible()
+  },
+  "framework-document": async (demo) => {
+    await expect(demo.getByRole("heading", { name: "Compose content primitives" })).toBeVisible()
+    await expect(demo.getByText(/Use published content for the document body/)).toBeVisible()
+  },
+  "framework-search": async (demo) => {
+    const query = demo.getByRole("combobox", { name: "Search the current publication" })
+    await query.fill("code block")
+    await expect(demo.getByRole("option").first()).toBeVisible()
+  },
+  "framework-playground": async (demo, frame) => {
+    await frame.getByRole("button", { name: "Props", exact: true }).click()
+    await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open handbook")
+    await expect(demo.getByRole("link", { name: "Open handbook" })).toHaveAttribute(
+      "href",
+      "/framework/hosts/",
+    )
+    await frame.getByRole("button", { name: "Reset props", exact: true }).click()
+    await expect(demo.getByRole("link", { name: "Read the guide" })).toBeVisible()
+  },
+  "framework-variant-playground": async (demo, frame) => {
+    await frame.getByRole("button", { name: "Props", exact: true }).click()
+    await frame.getByRole("textbox", { name: "label", exact: true }).fill("Open hosts")
+    await expect(demo.getByRole("link", { name: "Open hosts" })).toHaveAttribute(
+      "href",
+      "/framework/hosts/",
+    )
+  },
+  "framework-dimension-picker": async (demo, _frame, page) => {
+    await demo.getByRole("combobox", { name: "Example framework" }).click()
+    await page.getByRole("option", { name: "React", exact: true }).click()
+    await expect(demo.getByText("Framework react")).toBeVisible()
+  },
+  "framework-document-navigation": async (demo) => {
+    const breadcrumb = demo.getByRole("navigation", { name: "Reference breadcrumb" })
+    await expect(breadcrumb.getByRole("link", { name: "Code Block" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
+    const adjacent = demo.getByRole("navigation", { name: "Adjacent component" })
+    await expect(adjacent.getByRole("link", { name: /Tabs/ })).toHaveAttribute("rel", "next")
+  },
+  "framework-navigation-tree": async (demo) => {
+    const branch = demo.getByRole("treeitem", { name: "Framework", exact: true })
+    await branch.press("ArrowLeft")
+    await expect(branch).toHaveAttribute("aria-expanded", "false")
+    await branch.press("ArrowRight")
+    await expect(branch).toHaveAttribute("aria-expanded", "true")
+  },
+  "framework-outline": async (demo) => {
+    await expect(demo.getByRole("link", { name: "Publication manifest" })).toHaveAttribute(
+      "href",
+      "#reference-outline-target",
+    )
+    await expect(demo.getByRole("heading", { name: "Publication manifest" })).toHaveAttribute(
+      "id",
+      "reference-outline-target",
+    )
+  },
+  "framework-appearance": async (demo, _frame, page) => {
+    await expect(demo.getByText("Preference system")).toBeVisible()
+    await demo.getByRole("button", { name: "Dark", exact: true }).click()
+    await expect(demo.getByText("Preference dark")).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem("docs-sdk:appearance"))).toBe("dark")
+  },
+  "framework-feedback": async (demo) => {
+    await expect(demo.getByRole("button", { name: "Report another page" })).toBeDisabled()
+    await demo.getByRole("checkbox", { name: "Reject writes" }).press("Space")
+    await demo.getByRole("button", { name: "Helpful", exact: true }).click()
+    await expect(demo.getByText("Status error")).toBeVisible()
+    await demo.getByRole("checkbox", { name: "Reject writes" }).press("Space")
+    await demo.getByRole("button", { name: "Helpful", exact: true }).click()
+    await expect(demo.getByLabel("Feedback event trace")).toHaveText(
+      "idle → pending → error → pending → sent",
+    )
+  },
+  "framework-reading-preference": async (demo) => {
+    await demo.getByRole("combobox", { name: "Reading mode" }).selectOption("detailed")
+    await expect(demo.getByText(/Publish the verified manifest/)).toBeVisible()
+  },
+  "framework-reading-density": async (demo) => {
+    const select = demo.getByRole("combobox", { name: "Reading density" })
+    await expect(select.getByRole("option", { name: "wide" })).toBeDisabled()
+    await select.selectOption("compact")
+    await expect(demo.getByText("Density compact")).toBeVisible()
+  },
+  "framework-reading-progress": async (demo) => {
+    await demo.getByRole("region", { name: "Example scroll area" }).evaluate((element) => {
+      element.scrollTop = element.scrollHeight
+    })
+    await expect(demo.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100")
+  },
+  "framework-api-reference": async (demo) => {
+    await expect(demo.getByRole("heading", { name: "GET /manifest.json" })).toBeVisible()
+    await expect(demo.getByRole("textbox", { name: "Accept" })).toHaveValue("application/json")
+  },
+  "framework-api-request": async (demo) => {
+    await demo.getByRole("button", { name: "Read manifest" }).click()
+    await expect(demo.locator("output")).toContainText("200")
+    await expect(demo.locator("pre")).toContainText("schemaVersion")
+  },
+  "framework-reference-link": async (demo) => {
+    await expect(demo.getByRole("link", { name: "Compose a Code Block" })).toHaveAttribute(
+      "href",
+      codeBlock,
+    )
+  },
+  "framework-reference-preview": async (demo, _frame, page) => {
+    const trigger = demo.getByRole("button", { name: "Preview Code Block" })
+    await trigger.click()
+    const dismiss = page.getByRole("button", { name: "Close preview" })
+    await expect(dismiss).toBeVisible()
+    await expect(dismiss.locator("..").locator("p")).not.toContainText(
+      /Loading excerpt|No excerpt|unavailable/,
+    )
+    await dismiss.click()
+    await expect(dismiss).toBeHidden()
+    await expect(trigger).toBeFocused()
+  },
+  "framework-search-trace": async (demo) => {
+    await demo.getByRole("textbox", { name: "Search the current publication" }).fill("code block")
+    await expect(demo.getByLabel("Search event trace")).toHaveText("idle → loading → ready")
+    await demo.getByRole("button", { name: "Clear", exact: true }).click()
+    await expect(demo.getByLabel("Search event trace")).toHaveText("idle → loading → ready → idle")
+  },
+}
+
+const liveGuideCases = [
+  ...matrix.uiComponents.filter(({ example }) => example && example in demoChecks),
+  {
+    name: "Search behavior",
+    guide: "/framework/behaviors/search/",
+    example: "framework-search-trace",
+  },
+]
+
+test("every registered native example has a published guide and interaction check", () => {
+  expect([...new Set(liveGuideCases.map(({ example }) => example))].sort()).toEqual(
+    frameworkExamples.examples.map(({ example }) => example.id).sort(),
+  )
+})
+
+for (const framework of ["solid", "react", "next"]) {
+  test(`${framework} aborts a pending reference preview when it closes`, async ({ page }) => {
+    await page.goto(
+      base + components + "references/reference-preview/?ctx.framework=" + framework,
+      { waitUntil: "domcontentloaded" },
+    )
+    const trigger = page.locator("[data-docs-example] .framework-demo").getByRole("button", {
+      name: "Preview Code Block",
+    })
+    await expect(trigger).toBeVisible()
+    const requested = page.waitForRequest(base + "/manifest.json")
+    let release!: () => void
+    const hold = new Promise<void>((done) => {
+      release = done
+    })
+    await page.route(base + "/manifest.json", async (route) => {
+      await hold
+      await route.fallback()
+    })
+    try {
+      await page.evaluate(() => {
+        const fetch = window.fetch
+        window.fetch = (input, init) => {
+          if (input === "/manifest.json") {
+            init?.signal?.addEventListener(
+              "abort",
+              () => {
+                document.documentElement.dataset.previewAborted = ""
+              },
+              { once: true },
+            )
+          }
+          return fetch(input, init)
+        }
+      })
+      await trigger.click()
+      await requested
+      await page.getByRole("button", { name: "Close preview" }).click()
+      await expect(page.locator("html")).toHaveAttribute("data-preview-aborted", "")
+    } finally {
+      release()
+    }
+  })
+
+  for (const { name, guide, example } of liveGuideCases) {
+    test(`${framework} activates the official ${name} preview`, async ({ context, page }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base })
+      const errors: string[] = []
+      page.on("pageerror", (error) => errors.push(error.message))
+      await page.goto(base + guide + "?ctx.framework=" + framework + "#interactive-preview")
+      const host = page.locator(`[data-docs-example-name="${example}"]`)
+      const frame = page.locator("[data-docs-example-frame]").filter({ has: host })
+      const mounted = host.locator("[data-docs-example-variant-context]")
+      await expect(mounted).toHaveAttribute(
+        "data-docs-example-variant-context",
+        JSON.stringify({ framework }),
+      )
+      await frame.scrollIntoViewIfNeeded()
+      const demo = mounted.locator(".framework-demo")
+      await expect(demo).toBeVisible()
+      await demoChecks[example!]!(demo, frame, page)
+      await expect(frame.locator("[data-docs-example-prerender]")).toBeHidden()
+      expect(errors).toEqual([])
+    })
+  }
+}

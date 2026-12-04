@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -60,8 +60,49 @@ ${fence}`,
   )
 }
 
-/** Compile the same sources used by the website. Keep only text in the installed manual. */
-export async function packagedDocs(root: string) {
+const packageGuidesByRole = {
+  core: [
+    "sdk/content-model",
+    "sdk/identity",
+    "sdk/context",
+    "sdk/persistence",
+    "sdk/contracts",
+    "sdk/resource-generation",
+  ],
+  reader: ["sdk/reader", "sdk/composition", "sdk/reader-storage"],
+  linker: ["sdk/linker"],
+  node: [
+    "sdk/sources",
+    "sdk/extensions",
+    "sdk/publication",
+    "sdk/reader-storage",
+    "sdk/sdk-validation",
+  ],
+  web: ["framework/application", "framework/events", "framework/surfaces", "framework/rendering"],
+  solid: ["framework/hosts", "framework/rendering", "framework/vite"],
+  react: ["framework/hosts", "framework/rendering"],
+  next: ["framework/hosts", "framework/hosts/next-native-preview"],
+} as const
+
+function installedMarkdown(
+  document: Document,
+  path: string,
+  paths: ReadonlyMap<string, string>,
+  subset?: ReadonlySet<string>,
+) {
+  return packageMarkdown(document).replace(
+    /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
+    (original, route, fragment = "") => {
+      const target = paths.get(route)
+      if (target && (!subset || subset.has(target)))
+        return "](" + posix.relative(posix.dirname(path), target) + fragment + ")"
+      return subset ? "](https://docs-sdk.dev" + route + fragment + ")" : original
+    },
+  )
+}
+
+/** Compile the same sources used by the website. Keep only text in each installed manual. */
+export async function packagedManuals(root: string) {
   const web = resolve(root, "apps/web")
   const snapshot = await capture(web)
   const definition = await loadProject(web, snapshot)
@@ -71,7 +112,7 @@ export async function packagedDocs(root: string) {
   const index = [
     `# Docs SDK guides (@docs-sdk-dev/cli ${manifest.version})`,
     "",
-    "Read the guide for your task. The short CLI guide is in ../llms.txt. The official skill is in ../skills/docs-sdk/SKILL.md.",
+    "Read the guide for your task. The command guide is in `../llms.txt`. Offline Skills are in `../skills/` under `docs-site`, `docs-framework` and `docs-sdk`.",
     "",
   ]
   const titles = localizedTitles(pageTitles(snapshot), definition.editions?.defaultLocale)
@@ -83,34 +124,26 @@ export async function packagedDocs(root: string) {
   const chineseIndex = [
     `# Docs SDK 简体中文手册 (@docs-sdk-dev/cli ${manifest.version})`,
     "",
-    "按任务选择指南。简明命令指南见 `../../llms.txt`，官方 Skill 见 `../../skills/docs-sdk/SKILL.md`。",
+    "按任务选择指南。简明命令指南见 `../../llms.txt`。三个产品的离线 Skill 位于 `../../skills/` 中。",
   ]
   let currentGroup = ""
   let currentChineseGroup = ""
   for (const doc of documents) {
     const path = paths.get(doc.route)!
-    const local = packageMarkdown(doc).replace(
-      /\]\((\/[^\s)#]*)(#[^\s)]*)?\)/g,
-      (original, route, fragment = "") => {
-        const target = paths.get(route)
-        return target
-          ? "](" + posix.relative(posix.dirname(path), target) + fragment + ")"
-          : original
-      },
-    )
-    files.set(path, local)
+    files.set(path, installedMarkdown(doc, path, paths))
     const group = doc.identity.scope.split("/")[0]!
-    if (group !== currentGroup) {
-      index.push("", `## ${titles?.[group] ?? group}`, "")
-      currentGroup = group
-    }
-    index.push(`- [${doc.title}](./${path})`)
     if (doc.identity.dimensions.locale === "zh-CN") {
       if (group !== currentChineseGroup) {
         chineseIndex.push("", `## ${chineseTitles?.[group] ?? group}`, "")
         currentChineseGroup = group
       }
       chineseIndex.push(`- [${doc.title}](./${path.slice("zh-CN/".length)})`)
+    } else {
+      if (group !== currentGroup) {
+        index.push("", `## ${titles?.[group] ?? group}`, "")
+        currentGroup = group
+      }
+      index.push(`- [${doc.title}](./${path})`)
     }
   }
   if (currentChineseGroup) {
@@ -118,7 +151,42 @@ export async function packagedDocs(root: string) {
     files.set("zh-CN/index.md", chineseIndex.join("\n") + "\n")
   }
   files.set("index.md", index.join("\n") + "\n")
-  return files
+  const manuals = new Map<string, Map<string, string>>([["cli", files]])
+  for (const [owner, guides] of Object.entries(packageGuidesByRole)) {
+    const pkg = JSON.parse(
+      await readFile(resolve(root, "packages", owner, "package.json"), "utf8"),
+    ) as {
+      name: string
+      version: string
+    }
+    const selected = new Set<string>(
+      guides.flatMap((guide) => [guide + ".md", "zh-CN/" + guide + ".md"]),
+    )
+    const manual = new Map<string, string>()
+    const guideIndex = [
+      `# Docs SDK guides (${pkg.name} ${pkg.version})`,
+      "",
+      "Read the guide for your task and verify API signatures in the installed package declarations.",
+      "",
+    ]
+    for (const doc of documents) {
+      const path = paths.get(doc.route)!
+      if (!selected.has(path)) continue
+      const framework =
+        owner === "solid" || owner === "react" || owner === "next" ? owner : undefined
+      const variant =
+        framework && doc.contextVariants?.find(({ context }) => context.framework === framework)
+      const edition = variant ? variant.document : doc
+      manual.set(path, installedMarkdown(edition, path, paths, selected))
+      guideIndex.push(`- [${edition.title}](./${path})`)
+    }
+    for (const guide of guides) {
+      if (!manual.has(guide + ".md")) throw Error(`Missing installed guide for ${owner}: ${guide}`)
+    }
+    manual.set("index.md", guideIndex.join("\n") + "\n")
+    manuals.set(owner, manual)
+  }
+  return manuals
 }
 
 async function writeText(root: string, path: string, body: string) {
@@ -128,7 +196,8 @@ async function writeText(root: string, path: string, body: string) {
 }
 
 export async function packageGuides(root: string) {
-  const files = await packagedDocs(root)
+  const manuals = await packagedManuals(root)
+  const files = manuals.get("cli")!
   const cli = resolve(root, "packages/cli")
   const stage = await mkdtemp(join(tmpdir(), "docs-sdk-manual-"))
   try {
@@ -169,6 +238,12 @@ export async function packageGuides(root: string) {
     for (const dir of ["docs", "skills"]) {
       await rm(join(cli, dir), { recursive: true, force: true })
       await cp(join(stage, dir), join(cli, dir), { recursive: true })
+    }
+    for (const [owner, manual] of manuals) {
+      if (owner === "cli") continue
+      const target = resolve(root, "packages", owner, "docs")
+      await rm(target, { recursive: true, force: true })
+      for (const [path, text] of manual) await writeText(target, path, text)
     }
     await writeText(
       cli,

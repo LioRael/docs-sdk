@@ -1,5 +1,7 @@
 # Docs SDK Reader
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 Read immutable documentation publications in Node, browsers or embedded applications. The default entry point has zero install dependencies. The host supplies bytes and SHA-256 and controls which publications are accessible.
 
 ```js

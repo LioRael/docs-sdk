@@ -33,6 +33,24 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 
 保留锁定记录或输入修订版，使其他检出也能复现编译。需要身份验证的请求在同步过程中发出。构建读取已验证的快照，并执行来源授权。Reader 读取已发布的数据及其出处。
 
+## 从固定的 Git 目录重新构建 [#rebuild-git-source]
+
+在 `docs.sources.json` 中为来源声明名称、`repository`、`ref` 和文档所在的 `directory`。运行 `docs sources sync handbook` 解析引用、写入锁文件，再提交锁文件。新构建机有仓库访问权限时，运行 `docs sources restore handbook`，再按恢复的字节构建。即使分支已向前移动，恢复仍会使用锁定的提交。
+
+如果成品文档已在项目快照中，直接用 `files()`。如果输入是抓取的 GitHub Releases JSON，且发布内容要跟随发布记录，使用 `githubReleases({ file })`。验证 Git 锁时，推进上游引用，确认恢复后的文档和资源仍与第一次构建一致，再进行新一轮同步。
+
+## 发布抓取的 CMS 指南 [#publish-cms-guide]
+
+根据响应格式选择适配器。`notionDocs` 根据一个父级的直接内容块生成文档。`sanityDocuments` 读取 GROQ 返回的记录。`contentfulEntries` 读取某个语言下完整的 entries 响应。适配器保留上游标识和输入修订。发布事实包含选中的来源记录，请只选需要发行的字段。
+
+[CMS 消费项目](https://github.com/LioRael/docs-sdk/tree/main/examples/cms)用 Collection 和 `cmsTemplate()` 接入适配器。复现单个来源时，在 `docs.sources.json` 配置捕获任务，运行 `docs sources sync <name>` 和 `docs build`。本地 JSON 也可以作为适配器的 `file`。从独立 Reader 验证一篇文章的可移植内容及其来源事实。不支持的内容块、富引用或嵌套对象需要项目提供投影。
+
+## 从目录生成参考页 [#publish-catalog-reference]
+
+[Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).provider`，再在 `collections` 调用该目录的 `reference(entities, entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
+
+对于集中维护的设计 Token，参考 [Token 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)。调用 `designTokenCatalog({ scope, source, title })`、注册它的 Provider，再用 `reference(entities)` 生成参考页。改动来源后，比较一个 Token 的页面和事实。输入不合法时，根据目录生成的诊断定位并修复。
+
 ## 编写来源适配器 [#write-a-source-adapter]
 
 枚举与提取分开时，使用 `defineSource({ discover, extract })`。发现结果应包含稳定 ID 和源路径。通过 `context.read` 提取记录，以追踪输入修订版。适配器需要可复用且需验证的选项时，为选项提供 Standard Schema，并实现 `load(options, context)` 或可配置的 `discover`、`extract`。需要校验适配器输出时，同时提供 `record` schema。
@@ -42,3 +60,28 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 ## 检查构建和缓存行为 [#inspect-build-and-cache-behavior]
 
 用 `docs sources inspect` 查看输入路径、修订版和提供方回执。使用 `inputs: "context"` 缓存策略的适配器，承诺只按追踪的读取和选项产生可复现的记录。提取逻辑改变时，用适配器版本使缓存失效。对耗时工作传递 `signal`，由任务主动配合取消。捕获失败时，先检查诊断和当前锁定记录再重试。候选构建失败后，上一次成功发布仍可用。
+
+## 发布 GraphQL 和 AsyncAPI 参考文档 [#schema-sources]
+
+以下 schema 入口可在工作区发行中使用。使用前请核对已安装软件包的公开入口。[软件包兼容性](/zh-CN/reference/compatibility/)
+
+文档需要引用类型或事件契约时，使用 schema Source。将 schema 文件放进项目，并把 Source 加入 `docs.config.ts` 的 `collections`。安装 `@docs-sdk-dev/openapi`。使用 GraphQL 入口时，还要安装可选的 `graphql` peer 依赖。
+
+```ts title="docs.config.ts"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
+import { graphql } from "@docs-sdk-dev/openapi/graphql"
+
+export default {
+  collections: [
+    defineCollection({
+      id: "events",
+      from: asyncapi("api/streetlights.yaml"),
+      template: schemaReferenceTemplate(),
+    }),
+    defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+  ],
+}
+```
+
+这个配置为 AsyncAPI 3 规范、频道和操作生成参考页面。发送与接收操作关联同一个捕获文件中的频道。GraphQL Collection 只发布事实，不生成文章路由。它验证本地 schema SDL，合并类型扩展，并保留签名、命名类型引用和声明位置。两个 Source 均读取静态输入。频道引用损坏或 SDL 无效时，分别报告带源位置的 `DOCS_ASYNCAPI_SCHEMA` 或 `DOCS_GRAPHQL_SCHEMA`。

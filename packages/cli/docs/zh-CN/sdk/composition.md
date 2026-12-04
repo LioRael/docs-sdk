@@ -39,3 +39,31 @@ export default defineCollection({ from: source, template })
 使用 `defineView({ from: collection, where, sortBy })` 筛选或排序同一批数据。视图也能组合显式的文档引用。同一份文档出现在两个菜单时，继续使用其规范标识和路由。位置编排参阅[站点导航指南](../site/navigation.md)。
 
 继承的模板可通过 `extendTemplate` 新增或重排章节。多份文档共享同一套说明时，可引用共同的说明来源。对生成的页面运行 `docs explain` 定位各项来源，发布前再用 `docs impact` 核对下游产物。
+
+## 渲染前关联来源记录
+
+以下辅助函数属于工作区发行。使用前请核对已安装的编写和预设入口。[软件包兼容性](../reference/compatibility.md)
+
+目录条目需要另一个 Source 所有的数据时，使用 `enrichSource`。关联会保留主记录的身份，并把匹配记录的溯源带入结果。例如，为产品加入记录 ID 与维度均匹配的 Markdown 备注：
+
+```ts
+import { enrichSource, files, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+
+export function documentProducts(products: SourceInstance<{ sku: string }>) {
+  return enrichSource(products, {
+    as: "guide",
+    from: files("notes/*.md"),
+    required: true,
+  })
+}
+```
+
+这里的 `products` 是已有的数据记录 Source。两边使用不同 ID 时，提供 `key` 和 `foreignKey`。默认只允许一条匹配。`many: true` 返回数组，无匹配时返回空数组。`required: true` 会拒绝缺少匹配的记录。若也要拒绝没有被使用的次级记录，设置 `unmatched: "error"`。`as` 字段必须空闲，且版本维度必须完全一致。
+
+## 重新计算生成小节
+
+当模板各小节依赖不同输入时，在 Template 中使用 `defineDerivedSection`。例如，从 `@docs-sdk-dev/core/authoring` 导入后，可传入 `defineDerivedSection<{ sample: string }, string>({ id: "example", inputs: ({ data }) => data.sample, generate: (sample) => ({ markdown: sample }) })`。将生成器需要的所有输入声明在 `inputs` 中，并保持小节 ID 稳定。所选输入和依赖不变时，增量编译可以复用产物。确保生成器结果可复现，并用 `docs impact` 检查依赖产物。
+
+## 使用 Markdown 预设
+
+从 `@docs-sdk-dev/core/presets` 导入 `documentation`、`knowledgeBase` 或 `changelog`，添加到项目的 `presets`。它们使用 post 模板，把一个 Markdown glob 转成 Collection，默认作用域依次为 `guide`、`knowledge` 和 `releases`。用 `scope` 修改 Collection ID 与作用域，用 `exclude` 排除路径。例如，`presets: [changelog({ pattern: "content/releases/*.md", scope: "updates" })]` 会把匹配的发布说明放入 updates Collection。记录需要其他生成小节时，显式定义 Collection 与 Template。

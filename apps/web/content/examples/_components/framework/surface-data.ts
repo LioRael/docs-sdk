@@ -9,7 +9,9 @@ export const tabs = "/framework/components/disclosure/tabs/"
 
 export function openRuntime(signal?: AbortSignal) {
   const readText = async (path: string, options?: LoadOptions) => {
-    const response = await fetch("/" + path, { signal: options?.signal ?? signal })
+    const request = options?.signal
+    const lifetime = signal && request ? AbortSignal.any([signal, request]) : (signal ?? request)
+    const response = await fetch("/" + path, { signal: lifetime })
     if (!response.ok) throw new Error("Publication artifact unavailable")
     return response.text()
   }

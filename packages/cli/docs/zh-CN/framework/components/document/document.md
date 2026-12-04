@@ -6,6 +6,8 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## 用法和源码
 
+将从 `@docs-sdk-dev/solid` 导入的 `DocsProvider` 放在组件上方，并传入当前路由的发布物运行时。
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -19,15 +21,13 @@ export function EmbeddedGuide() {
 }
 ```
 
-在文档上方放置宿主的 `DocsProvider`，为当前路由提供发布物运行时。
-
 ## 部件结构
 
 `Document.Root` 建立文档作用域。部件包含 `Title`、`Description`、`Content`、`Section`、`Metadata`、`Source`、`LastUpdated`、`EditLink` 和 `Outline`。直接传入编译后的文档时，用 React 静态文档入口；与 Reader 绑定时，用客户端入口。
 
 ## 状态、样式和可访问性
 
-绑定 Reader 的布局应提供解析不到或加载时的后备内容。同页嵌入多篇文章时给锚点加前缀。正文主标题使用适合宿主的层级，并把各目录限定在其所属文章内。
+将无法解析文档时的提示放在 `Document.Root` 的 `fallback` 中。正文加载提示使用 `Document.Content` 的 `loading`。`Document.Title` 默认使用一级标题，嵌入宿主页面时可通过 `level` 选择合适层级。为同页的多个文章实例设置不同的 `anchorPrefix`，确保各自目录链接指向对应文章。
 
 ## 渲染与投影
 
@@ -36,5 +36,3 @@ React 和 Next.js 可以在服务端组件中组合静态框架，有需要时�
 ## API 参考
 
 [`@docs-sdk-dev/solid/document`](../../../reference/api/solid-document.md)
-
-。。。

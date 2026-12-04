@@ -11,10 +11,10 @@ import { Breadcrumb, Pagination, createNavigationBehavior } from "@docs-sdk-dev/
 import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 
 export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: string }) {
-  const state = createNavigationBehavior(props.view, props.documentKey)
+  const state = () => createNavigationBehavior(props.view, props.documentKey)
   return <>
-    <Breadcrumb label="Breadcrumb" state={state} />
-    <Pagination label="Adjacent pages" state={state} />
+    <Breadcrumb label="Breadcrumb" state={state()} />
+    <Pagination label="Adjacent pages" state={state()} />
   </>
 }
 ```
@@ -26,6 +26,8 @@ export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: s
 ## State, styling and accessibility
 
 Give each navigation landmark its own purpose and label. The trail marks the current page and the links identify their previous or next relationship. Canonical document identities remain stable when an alternate view groups the same documents differently.
+
+If one document appears more than once in the view, pass the placement ID retained by the router to `createNavigationBehavior(view, documentKey, placement)`. Without it, the behavior uses the default placement path.
 
 ## Rendering and projection
 

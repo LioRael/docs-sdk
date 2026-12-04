@@ -36,6 +36,8 @@ Each entry produces one page with declarations and traceable symbol facts. Use `
 
 To publish a command table from the installed Docs SDK CLI, default-export `cliReference()` from an extension resource. The preset reads the same registry as the CLI and includes utility commands, accepted argument forms and operation summaries. [Generated command catalog](../reference/cli/commands.md)
 
+Use `includeMembers: true` in the `modules` form to list the resolved public members below each declaration. The default reference keeps the emitted signatures. Member rows preserve overload order and show optional properties and documented defaults.
+
 ## Give repeated pages a structure
 
 A template defines named sections and builds each section from a record. For a release history, two sections might describe changes and migration steps. Keep the section IDs stable even if their display names change. Extend a template to reuse its sections and add project-specific guidance. A handwritten edition of a generated page can take ownership of its prose while preserving the underlying extracted facts.

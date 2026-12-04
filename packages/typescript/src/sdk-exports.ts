@@ -1,11 +1,14 @@
 import ts from "typescript"
 import { DocsError, type Context, type EntityInput, type Provenance } from "@docs-sdk-dev/core"
 
+import { sdkMembers, type SdkMember } from "./sdk-members.js"
+
 export interface SdkExport {
   name: string
   declarationName: string
   declaration: string
   description: string
+  members?: readonly SdkMember[]
 }
 
 export interface SdkExportOptions {
@@ -16,6 +19,8 @@ export interface SdkExportOptions {
   /** Public names in documentation order. Omit to include all public names. */
   exports?: readonly string[]
   context?: Context
+  /** Include the resolved public member contract alongside emitted signatures. */
+  includeMembers?: boolean
 }
 
 type SourceLocation = Pick<Provenance, "source" | "git"> & { revision: string }
@@ -149,6 +154,7 @@ export function extractSdkExports(
         declarationName: namespace ? name : symbol.name,
         declaration: parts.join("\n"),
         description: ts.displayPartsToString(symbol.getDocumentationComment(checker)),
+        ...(options.includeMembers && { members: sdkMembers(checker, symbol) }),
       },
       provenance,
     }

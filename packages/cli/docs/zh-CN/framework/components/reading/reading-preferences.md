@@ -2,7 +2,9 @@
 
 ## 交互预览
 
-Quick mode shows a summary. Detailed mode also shows which artifacts are published.
+Comfortable is the default. Choose Compact to update the host. The host disables Wide.
+
+选择 **compact**，查看宿主报告的阅读密度。策略声明了 **wide**，当前宿主将它禁用。
 
 ## 用法和源码
 
@@ -10,7 +12,7 @@ Quick mode shows a summary. Detailed mode also shows which artifacts are publish
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 
 export function Preference(props: { behavior: ReturnType<typeof createReadingPreferences> }) {
-  return <Reading.Preference name="framework" label="Example framework" behavior={props.behavior} />
+  return <Reading.Preference name="density" label="Reading density" behavior={props.behavior} />
 }
 ```
 
@@ -20,14 +22,12 @@ export function Preference(props: { behavior: ReturnType<typeof createReadingPre
 
 ## 状态、样式和可访问性
 
-原生 Select 显示获准的选项和当前值。可用性由声明的值和宿主权限共同决定。宿主即使没有变更处理器，也可以报告当前选择。
+HTML 选择框列出策略声明的选项，并禁用宿主 `allowed` 回调拒绝的值。宿主省略 `change` 回调时，控件仍显示当前值，同时禁用选择。宿主没有设置值时使用策略的默认值。宿主提供策略不支持的值时，控件显示占位文字。
 
 ## 渲染与投影
 
-示例使用阅读模式，框架或包管理器偏好遵循相同的行为契约。
+阅读偏好在当前指南内生效。若选择会导航到另一个版本，请使用[维度选择器](../navigation/dimension-picker.md)。要在刷新后恢复阅读偏好，请连接宿主的[持久化运行时](../../../sdk/persistence.md)。
 
 ## API 参考
 
 [`@docs-sdk-dev/solid/reading`](../../../reference/api/solid-reading.md)
-
-。

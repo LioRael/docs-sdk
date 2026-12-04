@@ -6,6 +6,8 @@ The example resolves the Compose content primitives guide and renders its title,
 
 ## Usage and source code
 
+Wrap this component in the `DocsProvider` from `@docs-sdk-dev/solid` and pass the publication runtime for the route.
+
 ```tsx
 import { Document } from "@docs-sdk-dev/solid/document"
 
@@ -17,15 +19,13 @@ export function GuideBody() {
 }
 ```
 
-Place the host's `DocsProvider` above the document and supply the publication runtime for the current route.
-
 ## Anatomy
 
 Use `Document.Content` and `Document.Section` in a bound document. React also exposes `DocumentContent` for compiled content artifacts. The native page `Content` entry uses the host-provided context and canonical body.
 
 ## State, styling and accessibility
 
-Preserve anchors for portable sections. Pass stable section identifiers for a partial body and keep a readable missing state when a section cannot resolve. Put one canonical body in a route so other tools can discover headings consistently.
+For bound content, use `loading` while the body is being read, `missing` for an absent section and `onError(error, retry)` to offer a retry. Pass a stable section identifier. Preserve published heading anchors in custom renderers so outline links and search results still resolve.
 
 ## Rendering and projection
 

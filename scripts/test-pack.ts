@@ -92,6 +92,19 @@ try {
     packed.map((pkg) => pkg.name).sort(),
     packages.map((name) => "@docs-sdk-dev/" + name).sort(),
   )
+  for (const name of ["core", "reader", "linker", "node", "web", "solid"]) {
+    const pkg = packed.find((entry) => entry.name === "@docs-sdk-dev/" + name)!
+    const guides = pkg.files.filter(({ path }) => path.startsWith("docs/"))
+    assert.ok(
+      guides.some(({ path }) => path === "docs/index.md"),
+      pkg.name,
+    )
+    assert.ok(guides.reduce((total, { size }) => total + size, 0) < 128 * 1024, pkg.name)
+    assert.ok(
+      pkg.files.every(({ path }) => !path.startsWith("skills/")),
+      pkg.name,
+    )
+  }
   const tarballs = new Map(
     packed.map((pkg) => {
       const paths = pkg.files.map((file) => file.path)
@@ -625,6 +638,11 @@ try {
   await createProject(readerOnly)
   const readerInstallStart = performance.now()
   install(readerOnly, ["reader"])
+  const readerPackage = join(readerOnly, "node_modules/@docs-sdk-dev/reader")
+  const readerRelease = JSON.parse(await readFile(join(readerPackage, "package.json"), "utf8"))
+  const readerManual = await readFile(join(readerPackage, "docs/index.md"), "utf8")
+  assert.ok(readerManual.includes(`(@docs-sdk-dev/reader ${readerRelease.version})`))
+  assert.ok(readerManual.includes("(./sdk/reader.md)"))
   const readerInstallMs = Math.round(performance.now() - readerInstallStart)
   const installed = JSON.parse(await readFile(join(readerOnly, "package-lock.json"), "utf8"))
   assert.deepEqual(Object.keys(installed.packages).sort(), [
@@ -1062,8 +1080,20 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ).version,
   )
   assert.match(manual.value.markdown, /npm create docs-sdk/)
-  const referenceDir = join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/references")
-  assert.ok((await readdir(referenceDir)).some((file) => file.endsWith(".md")))
+  const shippedSkills = join(headless, "node_modules/@docs-sdk-dev/cli/skills")
+  assert.deepEqual((await readdir(shippedSkills)).sort(), [
+    "docs-framework",
+    "docs-sdk",
+    "docs-site",
+  ])
+  for (const name of await readdir(shippedSkills)) {
+    assert.ok((await readdir(join(shippedSkills, name, "references"))).length)
+    assert.ok(
+      (await readFile(join(shippedSkills, name, "SKILL.md"), "utf8")).startsWith(
+        `---\nname: ${name}\n`,
+      ),
+    )
+  }
   assert.match(
     await readFile(
       join(headless, "node_modules/@docs-sdk-dev/cli/docs/get-started/installation.md"),
@@ -1071,13 +1101,10 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     ),
     /^# Installation/,
   )
-  assert.match(
-    await readFile(
-      join(headless, "node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md"),
-      "utf8",
-    ),
-    /^---\nname: docs-sdk/,
-  )
+  const migrationDir = join(shippedSkills, "docs-site/references")
+  const migrationWorkflow = await readFile(join(migrationDir, "migrate.md"), "utf8")
+  assert.ok(migrationWorkflow.includes("--preview > migration-plan.json"))
+  assert.ok(migrationWorkflow.includes('--write --expected-plan "$revision"'))
   for (const framework of [
     "fumadocs",
     "mintlify",
@@ -1086,19 +1113,11 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     "vitepress",
     "nextra",
   ]) {
-    const skill = await readFile(
-      join(
-        headless,
-        "node_modules/@docs-sdk-dev/cli/skills/docs-sdk-migrate-" + framework,
-        "SKILL.md",
-      ),
-      "utf8",
-    )
-    const command = skill.match(/^docs (migrate .*?) --preview > migration-plan\.json$/m)?.[1]
+    const sourceNotes = await readFile(join(migrationDir, `migrate-${framework}.md`), "utf8")
+    const command = sourceNotes.match(new RegExp(`^${framework} [^\\n]+`, "m"))?.[0]
     assert.ok(command, framework)
-    const args = command.split(" ")
+    const args = ["migrate", ...command.split(" ")]
     assert.equal(args[1], framework)
-    assert.ok(skill.includes("docs " + command + ' --write --expected-plan "$revision"'))
     const project = join(scratch, "migration-" + framework)
     const directory = join(project, args[2]!)
     if (framework === "fumadocs") {

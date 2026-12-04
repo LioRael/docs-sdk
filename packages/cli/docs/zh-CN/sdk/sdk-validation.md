@@ -18,3 +18,23 @@
 ## 验证已安装的交付物
 
 按消费者实际接收的方式打包软件和文档。在独立目录中打开对应的确切产物清单，分别读取普通导出、指定版本的导出及缺失名称。记录软件版本和产物清单修订版。为缺失、歧义及不兼容的解析结果保留明确状态，避免自动化选中看似合适的最新答案。
+
+## 校验已发布的配置声明
+
+如果接入指南说服务监听 8080 端口，在 `contractRules` 中添加 `defineClaim` 规则，引用配置 Source 生成的带类型事实。
+
+```ts
+import { defineClaim } from "@docs-sdk-dev/core/authoring"
+
+export default {
+  contractRules: [
+    defineClaim({
+      id: "default-port-matches-guide",
+      ref: "setting:server",
+      assert: { "defaults.port": 8080 },
+    }),
+  ],
+}
+```
+
+使用实际编译产物中的实体 ID 和标量路径。规则采用严格相等比较标量值，默认严重级别是 error，并检查匹配的事实变体。沿事实溯源找到源文件，再决定修改指南还是实现。检查构建结果，或用 `docs trace setting:server` 查看来源证据。

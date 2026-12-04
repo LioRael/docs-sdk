@@ -43,7 +43,7 @@ export function Progress(props: {
 
 ## 部件结构 [#anatomy]
 
-`Reading.Progress` 接受可访问的 `label`、可选的显式 `value`，以及可选的 `article` 和 `viewport` 元素。底层使用 UI SDK Progress，未提供自定义子元素时渲染默认指示。
+为 `Reading.Progress` 提供可访问的 `label`。测量嵌套滚动区域时，向 Solid 传入 `article` 和 `viewport` 元素，向 React 传入相应的 ref。省略时，组件从所属文档和滚动区域确定测量目标。未提供自定义子元素时，组件使用 UI SDK Progress 的值、轨道和指示部件。
 
 ## 状态、样式和可访问性 [#state-styling-and-accessibility]
 

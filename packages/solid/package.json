@@ -16,6 +16,7 @@
     "access": "public"
   },
   "files": [
+    "docs",
     "dist/*.js",
     "dist/*.d.ts",
     "styles"

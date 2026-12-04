@@ -21,10 +21,52 @@ description: "安装前核对运行时要求、软件包版本和框架边界。
 
 本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](/zh-CN/reference/api/module-index/)与项目中已安装的声明对照。CLI 随包提供的 `docs guide` 和 API 参考适用于该安装版本。
 
+源码文档与各 npm 包的发行进度可能不同。安装前按包名确认 Reader 或应用宿主是否已在当前 registry 提供，再核对对应版本的入口。在使用方工作区用随包指南和公开类型声明确认实际 API。
+
 ```sh
-npm view @docs-sdk-dev/core exports --json
+npm view @docs-sdk-dev/reader version
+npm view '@docs-sdk-dev/core@<installed-version>' exports --json
 node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/reader"))'
 ```
+
+第一条命令可换成你准备使用的包。如果 registry 尚未提供该包或入口，请使用同一个源码修订版的工作区，或使用该修订版构建的整套依赖 tarball。
+
+## 对照 npm 发行版和源码契约 [#release-behavior]
+
+已核对的 Core、CLI 和 Site npm 发行版为 0.3.0，源码也声明 0.3.0。请从同一发行物选取全部运行时包。
+
+| 任务               | 公开 npm 0.3.0                                                     | 当前源码发行版                           |
+| ------------------ | ------------------------------------------------------------------ | ---------------------------------------- |
+| 编辑 Markdown 草稿 | 使用 `@docs-sdk-dev/core/edit` 和 ContentStore。                   | 同一入口通过了编辑和写入冲突测试。       |
+| 读取发布物         | 使用已安装的入口，例如 `@docs-sdk-dev/core/reader`，并检查其声明。 | 使用独立的 `@docs-sdk-dev/reader`。      |
+| 检查已写页面       | 使用 `docs check --json`，无效链接返回对应的源码位置。             | 同一命令返回了相同的通过状态与链接诊断。 |
+| 提供构建后的站点   | 托管静态产物。这个 CLI 发行版无 `docs start` 命令。                | 支持静态托管和请求时 Site SSR。          |
+
+对照验证分别使用干净项目中安装的 npm tarball 与工作区构建，核对安装锁文件中的完整性值。用例覆盖保留原始换行的 Markdown 编辑、过期写入、固定的公开版本、配置导出和 Workbench 路由。
+
+## Workbench [#workbench]
+
+Workbench 是源码发行版中需要显式启用的本地编辑器。对受信任的项目运行 `docs dev --workbench --port 4173`，打开 `http://localhost:4173/__docs/workbench`。编辑 Markdown、MDX 或受支持的模板文档，查看预览后再保存。应用时会核对源码修订。如果源文件已更新，请查看新内容并重新预览。生成页面可以根据需要通过脚手架预览创建可编辑的文档。
+
+该路由默认关闭，只接受本机连接及同源编辑请求，客户端脚本按需加载。发布后的站点不包含 Workbench。公开 CLI 0.3.0 没有启用该功能的选项。源码的 `@docs-sdk-dev/site/workbench-bundle` 子路径是 Site 内部使用的开发脚本入口。
+
+## 浏览器 WebMCP [#webmcp]
+
+源码发行版的 `@docs-sdk-dev/node/config` 或 `@docs-sdk-dev/cli/config` 提供 `publish.webMcp()`，可启用独立的浏览器工具页面。公开 CLI 0.3.0 的配置入口没有 `publish` 导出。这个发布目标需要 Markdown，普通文档页面不会加载它的脚本。
+
+```ts
+import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
+
+export default defineConfig({
+  publication: definePublication({ targets: [publish.web(), publish.webMcp()] }),
+})
+```
+
+构建并提供站点后，打开部署路径下的 `delivery/webmcp/index.html`。支持 `document.modelContext.registerTool` 的浏览器会注册只读的 `read_documentation`。传入空对象可以列出公开文档的键和标题，传入 `{ key }` 可以读取准确匹配的 Markdown。找不到键时返回错误。工具使用公开清单，只读取同一发布物内的文件。浏览器缺少该 API 时仍可使用页面上的文档索引和完整 Markdown 链接。Agent 客户端需要连接服务时，可使用 [CLI 的 MCP 传输方式](/zh-CN/reference/cli/#integrate-with-another-tool)。
+
+## Node 内部入口 [#internal-node-entrypoints]
+
+源码 Node 包用 `@docs-sdk-dev/node/internal/*` 映射工作区包共用的 Node 实现。例如 Site 和 CLI 通过 `internal/project` 共用项目捕获。能解析该通配入口不代表它有对外兼容承诺。接入宿主请使用公开的 Node 配置、资源或发布物入口，编译用 Core，读取产物用 Reader。已核对的公开 npm 发行物中没有独立 Node 包。
 
 ## 样式表与资源 [#stylesheets-and-assets]
 

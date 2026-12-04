@@ -16,6 +16,7 @@
     "directory": "packages/node"
   },
   "files": [
+    "docs",
     "dist/*.js",
     "dist/*.d.ts",
     "config-format.mjs",

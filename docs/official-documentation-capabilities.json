@@ -1,205 +1,610 @@
 {
   "features": [
     {
+      "id": "portable-core-publication",
+      "product": "SDK",
+      "guide": "/sdk/publication/#compile-a-portable-publication",
+      "evidence": ["tests/official-guides.test.ts"],
+      "review": {
+        "environment": "Node producer with Core and a pinned Reader",
+        "example": "Compile one Markdown page, write its artifact inventory, read a pinned section and reject modified bytes.",
+        "exports": ["@docs-sdk-dev/core#createCompiler", "@docs-sdk-dev/core#createManifest"]
+      }
+    },
+    {
+      "id": "agent-maintenance",
+      "product": "SDK",
+      "guide": "/agent/maintenance/#configure-a-ci-quality-gate",
+      "evidence": ["tests/workflow-dx.test.ts", "tests/workflow.test.ts"],
+      "review": {
+        "environment": "CI with a pinned baseline publication",
+        "example": "Review a candidate, fail CI at the chosen severity and preserve the evidence report.",
+        "exports": []
+      }
+    },
+    {
+      "id": "runtime-events",
+      "product": "Framework",
+      "guide": "/framework/events/#connect-a-client-or-server",
+      "evidence": ["tests/experience.test.ts", "tests/documentation-events.spec.ts"],
+      "review": {
+        "environment": "Client and server hosts",
+        "example": "Subscribe to a document visit, deduplicate by scope and hide protected event data.",
+        "exports": ["@docs-sdk-dev/core/events#createDocumentationEvents"]
+      }
+    },
+    {
+      "id": "vite-build-integration",
+      "product": "Framework",
+      "guide": "/framework/vite/#add-docs-to-a-vite-application",
+      "evidence": ["tests/vite-integration.test.ts"],
+      "review": {
+        "environment": "Solid or React application running Vite",
+        "example": "Add the Docs plugin to a host, read the virtual publication and refresh after edits.",
+        "exports": ["@docs-sdk-dev/vite#docsPlugin"]
+      }
+    },
+    {
+      "id": "document-surfaces",
+      "product": "Framework",
+      "guide": "/framework/surfaces/#use-a-ready-made-surface",
+      "evidence": ["tests/document-surfaces.spec.ts"],
+      "review": {
+        "environment": "Solid, React and Next browser hosts",
+        "example": "Render a full guide or embedded surface using a request or browser runtime, then verify displayed anchors.",
+        "exports": [
+          "@docs-sdk-dev/solid/experience#DocsEmbed",
+          "@docs-sdk-dev/react/experience#DocsEmbed"
+        ]
+      }
+    },
+    {
+      "id": "application-runtime",
+      "product": "Framework",
+      "guide": "/framework/application/#load-only-what-the-view-uses",
+      "evidence": [
+        "tests/experience.test.ts",
+        "tests/react-document.test.ts",
+        "tests/docs-application.test.ts"
+      ],
+      "review": {
+        "environment": "Request-scoped host application",
+        "example": "Open the authorized publication, read a selected section and dispose of the pinned runtime.",
+        "exports": ["@docs-sdk-dev/web/application#createDocs"]
+      }
+    },
+    {
+      "id": "skill-update-review",
+      "product": "SDK",
+      "guide": "/sdk/publication/#review-skill-updates",
+      "evidence": ["tests/publication-targets.test.ts"],
+      "review": {
+        "environment": "Portable Reader plus local file host",
+        "example": "Compare pinned releases against an installed copy with local changes.",
+        "exports": ["@docs-sdk-dev/reader/skills#reviewSkillUpdate"]
+      }
+    },
+    {
+      "id": "skill-publication",
+      "product": "SDK",
+      "guide": "/sdk/publication/#publish-a-skill",
+      "evidence": ["tests/official-guides.test.ts", "tests/publication-targets.test.ts"],
+      "review": {
+        "environment": "Node producer with named package",
+        "example": "Publish one chosen section with its source and integrity receipt.",
+        "exports": ["@docs-sdk-dev/cli/config#publish"]
+      }
+    },
+    {
+      "id": "documentation-lock",
+      "product": "SDK",
+      "guide": "/sdk/linker/#pin-documentation-dependencies",
+      "evidence": ["tests/overlay.test.ts", "tests/module-imports.test.ts"],
+      "review": {
+        "environment": "Node workspace consumer",
+        "example": "Capture and verify a lock, then detect a changed transitive dependency.",
+        "exports": [
+          "@docs-sdk-dev/linker/lock#captureDocumentationLock",
+          "@docs-sdk-dev/linker/lock#verifyDocumentationLock"
+        ]
+      }
+    },
+    {
+      "id": "overlays",
+      "product": "SDK",
+      "guide": "/sdk/reader/#compose-overlays",
+      "evidence": ["tests/overlay.test.ts"],
+      "review": {
+        "environment": "Portable Reader composition",
+        "example": "Compose an upstream fragment and a team guide from separate pinned publications.",
+        "exports": ["@docs-sdk-dev/reader/composition#composePublishedOverlays"]
+      }
+    },
+    {
+      "id": "storage-adapter-verification",
+      "product": "SDK",
+      "guide": "/sdk/reader-storage/#verify-store-adapter",
+      "evidence": ["tests/official-guides.test.ts", "tests/store-conformance.test.ts"],
+      "review": {
+        "environment": "Node tests with an empty storage fixture",
+        "example": "Verify memory and file adapters, and detect incorrect historical reads.",
+        "exports": ["@docs-sdk-dev/core/testing#verifyStoreCapabilities"]
+      }
+    },
+    {
+      "id": "publication-store",
+      "product": "SDK",
+      "guide": "/sdk/reader-storage/#edit-drafts",
+      "evidence": ["tests/official-guides.test.ts", "tests/store-conformance.test.ts"],
+      "review": {
+        "environment": "Node or browser storage adapter",
+        "example": "Publish selected draft revisions and restore an earlier release.",
+        "exports": [
+          "@docs-sdk-dev/core/edit#PublicationStore",
+          "@docs-sdk-dev/core/edit#createPublishedView"
+        ]
+      }
+    },
+    {
+      "id": "content-store",
+      "product": "SDK",
+      "guide": "/sdk/reader-storage/#edit-drafts",
+      "evidence": [
+        "tests/store-conformance.test.ts",
+        "tests/file-content-store.test.ts",
+        "tests/sqlite-store.test.ts"
+      ],
+      "review": {
+        "environment": "Node or browser storage adapter",
+        "example": "Exercise draft creation, conflicting updates and historical reads.",
+        "exports": ["@docs-sdk-dev/core/edit#ContentStore"]
+      }
+    },
+    {
+      "id": "edit-session",
+      "product": "SDK",
+      "guide": "/sdk/reader-storage/#edit-drafts",
+      "evidence": ["tests/official-guides.test.ts", "tests/edit-session.test.ts"],
+      "review": {
+        "environment": "Node or browser editor",
+        "example": "Apply a guarded patch, inspect the diff, and commit against the starting revision.",
+        "exports": ["@docs-sdk-dev/core/edit#createEditSession"]
+      }
+    },
+    {
+      "id": "documentation-knowledge-changelog-presets",
+      "product": "SDK",
+      "guide": "/sdk/composition/#markdown-presets",
+      "evidence": ["tests/site-presets.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Build all three Markdown collection presets and check scopes and explicit replacement.",
+        "exports": [
+          "@docs-sdk-dev/core/presets#documentation",
+          "@docs-sdk-dev/core/presets#knowledgeBase",
+          "@docs-sdk-dev/core/presets#changelog"
+        ]
+      }
+    },
+    {
+      "id": "derived-sections",
+      "product": "SDK",
+      "guide": "/sdk/composition/#derive-a-section",
+      "evidence": ["tests/resources.test.ts", "tests/derivation.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Change one selected input and compare incremental output with a clean build.",
+        "exports": ["@docs-sdk-dev/core/authoring#defineDerivedSection"]
+      }
+    },
+    {
+      "id": "source-enrichment",
+      "product": "SDK",
+      "guide": "/sdk/composition/#enrich-source",
+      "evidence": ["tests/source-composition.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Join Storybook and project Markdown records to typed API data.",
+        "exports": ["@docs-sdk-dev/core/authoring#enrichSource"]
+      }
+    },
+    {
+      "id": "asyncapi-source",
+      "product": "SDK",
+      "guide": "/sdk/sources/#schema-sources",
+      "evidence": ["tests/official-guides.test.ts", "tests/schema-sources.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Build captured AsyncAPI 3 YAML and inspect operation routes and channel relations.",
+        "exports": [
+          "@docs-sdk-dev/openapi/asyncapi#asyncapi",
+          "@docs-sdk-dev/openapi/asyncapi#schemaReferenceTemplate"
+        ]
+      }
+    },
+    {
+      "id": "graphql-source",
+      "product": "SDK",
+      "guide": "/sdk/sources/#schema-sources",
+      "evidence": ["tests/official-guides.test.ts", "tests/schema-sources.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Compile captured schema SDL and inspect the Customer field fact.",
+        "exports": ["@docs-sdk-dev/openapi/graphql#graphql"]
+      }
+    },
+    {
       "id": "project-bootstrap",
       "product": "Site",
-      "guide": "/get-started/installation/",
-      "evidence": ["tests/site.spec.ts", "scripts/test-pack.ts"]
+      "guide": "/get-started/installation/#create-a-site",
+      "evidence": ["tests/site.spec.ts", "scripts/test-pack.ts"],
+      "review": {
+        "environment": "New or existing Node Site workspace",
+        "example": "Create the handbook in an empty directory, edit one guide, build it, and preserve any working host scripts and routes.",
+        "exports": []
+      }
     },
     {
       "id": "build-preview-dev",
       "product": "Site",
-      "guide": "/site/development/",
-      "evidence": ["tests/isolated-build.test.ts", "tests/site.spec.ts"]
+      "guide": "/site/development/#verify-the-deployment-shape",
+      "evidence": ["tests/isolated-build.test.ts", "tests/site.spec.ts"],
+      "review": {
+        "environment": "Site browser and Node build",
+        "example": "Edit a guide, observe live preview behavior and request a deep link in the built revision.",
+        "exports": []
+      }
     },
     {
       "id": "content-inputs",
       "product": "Site",
-      "guide": "/site/authoring/",
-      "evidence": ["tests/typed-page-source.test.ts", "tests/authored-view.test.ts"]
+      "guide": "/site/authoring/#build-a-semantic-page-in-typescript",
+      "evidence": ["tests/typed-page-source.test.ts", "tests/authored-view.test.ts"],
+      "review": {
+        "environment": "Site producer",
+        "example": "Author a structured TypeScript page, build the portable body and preserve its document identity.",
+        "exports": ["@docs-sdk-dev/core/content#content"]
+      }
     },
     {
       "id": "content-components",
       "product": "Site",
-      "guide": "/site/content-components/",
-      "evidence": ["tests/default-mdx.test.ts", "tests/mdx-components.test.ts"]
+      "guide": "/site/content-components/#body",
+      "evidence": ["tests/default-mdx.test.ts", "tests/mdx-components.test.ts"],
+      "review": {
+        "environment": "Site MDX publication, HTML and Markdown",
+        "example": "Write a Steps procedure with one observable result per step. Choose literal props and inspect the Markdown projection.",
+        "exports": []
+      }
     },
     {
       "id": "folder-defaults",
       "product": "Site",
       "guide": "/site/authoring/#share-defaults-in-a-folder",
-      "evidence": ["tests/frontmatter-schema.test.ts", "tests/scoped-dimension-publication.test.ts"]
+      "evidence": [
+        "tests/frontmatter-schema.test.ts",
+        "tests/scoped-dimension-publication.test.ts"
+      ],
+      "review": {
+        "environment": "Site producer",
+        "example": "Inherit folder defaults and override selected fields on the authored page.",
+        "exports": ["@docs-sdk-dev/site/config#defineMeta"]
+      }
     },
     {
       "id": "routes-and-redirects",
       "product": "Site",
       "guide": "/site/navigation/#move-a-published-page",
-      "evidence": ["tests/migration-redirect.spec.ts", "tests/navigation-edit.test.ts"]
+      "evidence": ["tests/migration-redirect.spec.ts", "tests/navigation-edit.test.ts"],
+      "review": {
+        "environment": "Site producer and static host",
+        "example": "Move a guide and verify its old inbound route reaches the replacement.",
+        "exports": ["@docs-sdk-dev/site/config#defineConfig"]
+      }
     },
     {
       "id": "navigation-views",
       "product": "Site",
-      "guide": "/site/navigation/",
-      "evidence": ["tests/navigation-views.test.ts", "tests/navigation-host.spec.ts"]
+      "guide": "/site/navigation/#move-a-published-page",
+      "evidence": ["tests/navigation-views.test.ts", "tests/navigation-host.spec.ts"],
+      "review": {
+        "environment": "Official Site or native host with the public product view",
+        "example": "Combine named and automatic navigation positions, then verify the old URL redirects and the new route resolves in the right product.",
+        "exports": []
+      }
     },
     {
       "id": "editions-and-locales",
       "product": "Site",
-      "guide": "/site/editions/",
+      "guide": "/site/editions/#body",
       "evidence": [
         "tests/scoped-dimension-publication.test.ts",
         "tests/scoped-edition-links.spec.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Site with separate canonical edition routes",
+        "example": "Publish a French edition of one guide, retain its source identity, and review its recorded source after a prose edit.",
+        "exports": ["@docs-sdk-dev/core#defineDimensions"]
+      }
     },
     {
       "id": "composition",
       "product": "Site",
-      "guide": "/site/composition/",
-      "evidence": ["tests/source-composition.test.ts", "tests/source-views.test.ts"]
+      "guide": "/site/composition/#generate-a-release-guide",
+      "evidence": ["tests/source-composition.test.ts", "tests/source-views.test.ts"],
+      "review": {
+        "environment": "Site authoring and published Markdown",
+        "example": "Use shared release sections and explicit data. Compare an overridden page to one that inherits the template and trace dependencies before publishing.",
+        "exports": []
+      }
     },
     {
       "id": "appearance",
       "product": "Site",
-      "guide": "/site/appearance/",
-      "evidence": ["tests/theme.spec.ts", "tests/site-presets.test.ts"]
+      "guide": "/site/appearance/#body",
+      "evidence": ["tests/theme.spec.ts", "tests/site-presets.test.ts"],
+      "review": {
+        "environment": "Default Site theme, light and dark appearance",
+        "example": "Set one accent token and verify links, focus and active states. Add a locale label override only if the default wording does not fit.",
+        "exports": ["@docs-sdk-dev/site/config#defineConfig"]
+      }
     },
     {
       "id": "search",
       "product": "Site",
-      "guide": "/site/search/",
-      "evidence": ["tests/site-search.test.ts", "tests/search.test.ts"]
+      "guide": "/site/search/#use-a-search-provider",
+      "evidence": ["tests/site-search.test.ts", "tests/search.test.ts", "tests/retrieval.test.ts"],
+      "review": {
+        "environment": "Site browser and public application server",
+        "example": "Search a revision-bound local index, and fall back to it if external ranking is unavailable.",
+        "exports": [
+          "@docs-sdk-dev/reader/retrieval#defineSearch",
+          "@docs-sdk-dev/reader/retrieval#openPublicSearchCorpus",
+          "@docs-sdk-dev/node/meilisearch#createMeilisearchPublisher"
+        ]
+      }
     },
     {
       "id": "custom-metadata",
       "product": "Site",
       "guide": "/site/metadata/#set-and-display-custom-fields",
-      "evidence": ["tests/metadata-authoring.test.ts", "tests/frontmatter-schema.test.ts"]
+      "evidence": ["tests/metadata-authoring.test.ts", "tests/frontmatter-schema.test.ts"],
+      "review": {
+        "environment": "Site and native web hosts",
+        "example": "Set page data, show only selected fields, and read the remainder through structured metadata.",
+        "exports": []
+      }
     },
     {
       "id": "metadata-and-seo",
       "product": "Site",
-      "guide": "/site/metadata/",
+      "guide": "/site/metadata/#generate-one-image-per-document",
       "evidence": [
         "tests/official-metadata.spec.ts",
         "tests/metadata.test.ts",
         "tests/sitemap.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Site producer and web host",
+        "example": "Generate a page-specific social image while retaining canonical publication metadata.",
+        "exports": ["@docs-sdk-dev/core#defineMetadata"]
+      }
     },
     {
       "id": "site-access-and-session",
       "product": "Site",
-      "guide": "/site/access/",
-      "evidence": ["tests/access-site.test.ts", "tests/access-authoring.test.ts"]
+      "guide": "/site/access/#connect-a-session",
+      "evidence": ["tests/access-site.test.ts", "tests/access-authoring.test.ts"],
+      "review": {
+        "environment": "Request-authorized Site on Node",
+        "example": "Protect an authored section and compare the public artifact with authenticated and denied requests.",
+        "exports": ["@docs-sdk-dev/core/access#defineAccess"]
+      }
     },
     {
       "id": "static-and-ssr",
       "product": "Site",
-      "guide": "/site/deploy/",
-      "evidence": ["tests/site-mount.test.ts", "tests/site.spec.ts"]
+      "guide": "/site/deploy/#serve-the-site-at-request-time",
+      "evidence": ["tests/site-mount.test.ts", "tests/site.spec.ts"],
+      "review": {
+        "environment": "Static file host or Node Site server",
+        "example": "Build a versioned site and verify an actual deep request with matching server and public artifacts.",
+        "exports": []
+      }
     },
     {
       "id": "portable-markdown-negotiation",
       "product": "Site",
-      "guide": "/site/deploy/",
-      "evidence": ["tests/markdown-negotiation.test.ts"]
+      "guide": "/site/deploy/#serve-the-site-at-request-time",
+      "evidence": ["tests/markdown-negotiation.test.ts"],
+      "review": {
+        "environment": "Standalone Site or development HTTP server",
+        "example": "Fetch one route as HTML and Markdown, checking Accept negotiation and response metadata.",
+        "exports": []
+      }
     },
     {
       "id": "deployment-workflows",
       "product": "Site",
-      "guide": "/site/deployment-guides/",
-      "evidence": ["tests/vercel-publication.test.ts"]
+      "guide": "/site/deployment-guides/#private-knowledge",
+      "evidence": ["tests/vercel-publication.test.ts"],
+      "review": {
+        "environment": "Static Site or request-authorized Node delivery",
+        "example": "Choose the public static files or the paired SSR renderer and publication. Compare anonymous and authorized guide, Markdown and search responses.",
+        "exports": []
+      }
     },
     {
       "id": "configuration",
       "product": "Site",
-      "guide": "/reference/configuration/",
-      "evidence": ["packages/node/src/config.ts"]
+      "guide": "/reference/configuration/#body",
+      "evidence": ["packages/node/src/config.ts"],
+      "review": {
+        "environment": "Zero-config Site and trusted configured project",
+        "example": "Build the content directory with defaults, add the first project setting in a typed config, then run validate and follow a located diagnostic. Consult the generated type for individual options.",
+        "exports": ["@docs-sdk-dev/site/config#defineConfig"]
+      }
     },
     {
       "id": "cli",
       "product": "Site",
-      "guide": "/reference/cli/",
-      "evidence": ["packages/cli/src/commands.ts", "packages/cli/src/operations.ts"]
+      "guide": "/reference/cli/#body",
+      "evidence": ["packages/cli/src/commands.ts", "packages/cli/src/operations.ts"],
+      "review": {
+        "environment": "Local project and installed CLI",
+        "example": "From the owning project, check the supported forms, validate content, check contracts, build, and verify the selected revision. Use --root if the calling directory differs.",
+        "exports": []
+      }
     },
     {
       "id": "editor-lsp",
       "product": "Site",
       "guide": "/reference/configuration/#connect-an-editor",
-      "evidence": ["tests/lsp.test.ts"]
+      "evidence": ["tests/lsp.test.ts"],
+      "review": {
+        "environment": "Editor with a versioned workspace and installed CLI",
+        "example": "Resolve a supported reference in the editor, save buffers before a semantic rename, and use CLI preview for a change needing manual review.",
+        "exports": []
+      }
     },
     {
       "id": "project-typegen",
       "product": "Site",
       "guide": "/reference/configuration/#generate-project-types",
-      "evidence": ["tests/workflow-dx.test.ts"]
+      "evidence": ["tests/workflow-dx.test.ts"],
+      "review": {
+        "environment": "TypeScript authoring workspace with an installed CLI",
+        "example": "Generate the project declarations and use a type-only import to check a route, content ID or component literal before publishing.",
+        "exports": []
+      }
     },
     {
       "id": "migration",
       "product": "Site",
-      "guide": "/reference/migration/",
+      "guide": "/reference/migration/#apply-a-reviewed-plan",
       "evidence": [
         "tests/framework-migration.test.ts",
         "tests/gitbook-migration.test.ts",
         "tests/lenso-migration.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Node CLI with source files available",
+        "example": "Preview a Fumadocs migration, apply the approved revision and verify redirects and portable anchors.",
+        "exports": []
+      }
     },
     {
       "id": "agents-site",
       "product": "Site",
-      "guide": "/site/agent-quick-start/",
-      "evidence": ["tests/authoring-eval.test.ts"]
+      "guide": "/site/agent-quick-start/#task",
+      "evidence": ["tests/authoring-eval.test.ts", "tests/official-onboarding.spec.ts"],
+      "review": {
+        "environment": "Static and SSR Node Site, new or existing project",
+        "example": "Copy a product prompt, install the Site Skill, retain its scoped AGENTS block, and verify a published recovery guide.",
+        "exports": []
+      }
     },
     {
       "id": "hosts-and-boundaries",
       "product": "Framework",
-      "guide": "/framework/hosts/",
-      "evidence": ["scripts/test-framework-pack.ts", "docs/framework-capability-parity.md"]
+      "guide": "/framework/hosts/#quick-start",
+      "evidence": ["scripts/test-framework-pack.ts", "docs/framework-capability-parity.md"],
+      "review": {
+        "environment": "Solid 2, React 19, and Next.js App Router",
+        "example": "Render one actual publication in a route owned by the application. Verify article anchors and the native client controls in production.",
+        "exports": ["@docs-sdk-dev/react/server#DocsPage", "@docs-sdk-dev/next/server#createDocs"]
+      }
     },
     {
       "id": "react-next-rsc",
       "product": "Framework",
-      "guide": "/framework/hosts/",
-      "evidence": ["examples/next/package.json", "tests/react-document.test.ts"]
+      "guide": "/framework/hosts/#quick-start",
+      "evidence": [
+        "examples/next/package.json",
+        "tests/react-document.test.ts",
+        "tests/next.spec.ts"
+      ],
+      "review": {
+        "environment": "Standalone React SSR and Next App Router",
+        "example": "Compile a host publication and render a server document with independently mounted client controls.",
+        "exports": ["@docs-sdk-dev/next/server#createDocs", "@docs-sdk-dev/react/server#DocsPage"]
+      }
     },
     {
       "id": "theme-parts",
       "product": "Framework",
-      "guide": "/framework/custom-layout/",
-      "evidence": ["tests/framework-theme.test.ts", "tests/reading-layouts.spec.ts"]
+      "guide": "/framework/custom-layout/#attach-an-outline",
+      "evidence": ["tests/framework-theme.test.ts", "tests/reading-layouts.spec.ts"],
+      "review": {
+        "environment": "Native framework layout rendering a compiled publication",
+        "example": "Override a layout region, keep normal links and canonical headings before hydration, and verify a nested scroll container.",
+        "exports": []
+      }
     },
     {
       "id": "static-content-primitives",
       "product": "Framework",
-      "guide": "/framework/content-primitives/",
-      "evidence": ["tests/react-document.test.ts", "tests/solid-document.test.ts"]
+      "guide": "/framework/content-primitives/#body",
+      "evidence": ["tests/react-document.test.ts", "tests/solid-document.test.ts"],
+      "review": {
+        "environment": "Solid, React, or Next.js document renderers",
+        "example": "Render the same small support table using the host’s content primitives. Check its heading anchor, caption and portable projection.",
+        "exports": []
+      }
     },
     {
       "id": "semantic-outline",
       "product": "Framework",
       "guide": "/framework/reading/#select-an-outline-view",
-      "evidence": ["tests/semantic-outline.test.ts"]
+      "evidence": ["tests/semantic-outline.test.ts"],
+      "review": {
+        "environment": "Portable Reader and framework browser hosts",
+        "example": "Filter a published outline and read the same anchored section from Markdown.",
+        "exports": ["@docs-sdk-dev/reader#defineOutline", "@docs-sdk-dev/reader#outlineTree"]
+      }
     },
     {
       "id": "reading-and-feedback",
       "product": "Framework",
       "guide": "/framework/reading/#add-reading-controls",
-      "evidence": ["tests/outline-reading-feedback.spec.ts", "tests/documentation-feedback.test.ts"]
+      "evidence": [
+        "tests/outline-reading-feedback.spec.ts",
+        "tests/documentation-feedback.test.ts"
+      ],
+      "review": {
+        "environment": "Solid or React client, including a Next.js Client Component",
+        "example": "Track article scroll, choose a saved reading mode, and submit a feedback value through the host while displaying pending and error states.",
+        "exports": [
+          "@docs-sdk-dev/react/reading#Reading",
+          "@docs-sdk-dev/solid/reading#createReadingPreferences"
+        ]
+      }
     },
     {
       "id": "context-persistence",
       "product": "SDK",
-      "guide": "/sdk/persistence/",
+      "guide": "/sdk/persistence/#register-an-adapter",
       "evidence": [
         "tests/persistence-reader.test.ts",
         "tests/persistence-browser.spec.ts",
         "tests/site.spec.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Reader runtime with browser or host persistence",
+        "example": "Recover a scoped preference, preserve a more recent selection, and check reset and isolation.",
+        "exports": ["@docs-sdk-dev/core/context#definePersistenceAdapter"]
+      }
     },
     {
       "id": "framework-context-binding",
       "product": "Framework",
       "guide": "/framework/rendering/#bind-a-choice-inside-a-guide",
-      "evidence": ["tests/contextual-example.spec.ts", "tests/scoped-context.test.ts"]
+      "evidence": ["tests/contextual-example.spec.ts", "tests/scoped-context.test.ts"],
+      "review": {
+        "environment": "Site and native framework hosts",
+        "example": "Switch a shared declared reading choice and check its portable Markdown variant.",
+        "exports": ["@docs-sdk-dev/core/context#defineContextKey"]
+      }
     },
     {
       "id": "islands",
@@ -209,235 +614,449 @@
         "tests/island-host.spec.ts",
         "tests/package-islands.spec.ts",
         "tests/official-examples.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Site and native Solid, React, or Next previews",
+        "example": "Compare the static estimate and interactive output, then exercise mount and cleanup.",
+        "exports": ["@docs-sdk-dev/core#defineComponent"]
+      }
     },
     {
       "id": "island-scheduling",
       "product": "Framework",
       "guide": "/framework/rendering/#schedule-island-resources",
-      "evidence": ["tests/island-preload.test.ts", "tests/site-island-resources.test.ts"]
+      "evidence": ["tests/island-preload.test.ts", "tests/site-island-resources.test.ts"],
+      "review": {
+        "environment": "Site and native islands hosts",
+        "example": "Observe the preview before interaction, preload its closure and activate only when triggered.",
+        "exports": []
+      }
     },
     {
       "id": "generated-typescript-reference",
       "product": "Framework",
       "guide": "/framework/generation/#document-a-typescript-library",
-      "evidence": ["tests/typescript-sdk-reference.test.ts", "tests/typescript.test.ts"]
+      "evidence": ["tests/typescript-sdk-reference.test.ts", "tests/typescript.test.ts"],
+      "review": {
+        "environment": "TypeScript producer with installed modules",
+        "example": "Document selected package exports and verify failure for an unresolved export.",
+        "exports": ["@docs-sdk-dev/typescript#sdkReference"]
+      }
     },
     {
       "id": "api-schema-reference",
       "product": "Framework",
-      "guide": "/framework/generation/",
-      "evidence": ["tests/schema-sources.test.ts"]
+      "guide": "/framework/generation/#body",
+      "evidence": ["tests/schema-sources.test.ts"],
+      "review": {
+        "environment": "Site or Framework rendering of a generated OpenAPI publication",
+        "example": "Publish stable operation IDs and responses from a captured specification. Enable browser requests only when the origin and documented server allow them.",
+        "exports": ["@docs-sdk-dev/openapi#apiReferencePreset"]
+      }
     },
     {
       "id": "agents-framework",
       "product": "Framework",
-      "guide": "/framework/agent-quick-start/",
-      "evidence": ["scripts/test-framework-pack.ts"]
+      "guide": "/framework/agent-quick-start/#task",
+      "evidence": ["scripts/test-framework-pack.ts", "tests/official-onboarding.spec.ts"],
+      "review": {
+        "environment": "Solid, React, and Next with native adapters",
+        "example": "Select a host, copy its prompt, and use its actual server and client entry points. Verify the native route and a hydrated control.",
+        "exports": []
+      }
     },
     {
       "id": "identity-and-edition-resolution",
       "product": "SDK",
-      "guide": "/sdk/identity/",
-      "evidence": ["tests/semantic.test.ts", "tests/read-heading.test.ts"]
+      "guide": "/sdk/identity/#select-an-edition",
+      "evidence": ["tests/semantic.test.ts", "tests/read-heading.test.ts"],
+      "review": {
+        "environment": "Portable Reader",
+        "example": "Resolve two editions and retain stable document and section IDs across display and route changes.",
+        "exports": ["@docs-sdk-dev/reader#documentKey"]
+      }
     },
     {
       "id": "content-and-projection-loss",
       "product": "SDK",
-      "guide": "/sdk/content-model/",
-      "evidence": ["tests/projection.test.ts", "tests/hybrid-projections.test.ts"]
+      "guide": "/sdk/content-model/#project-and-review-losses",
+      "evidence": ["tests/projection.test.ts", "tests/hybrid-projections.test.ts"],
+      "review": {
+        "environment": "Semantic producer and portable Reader",
+        "example": "Compile a structured page for HTML and Markdown and inspect the reported loss for the target.",
+        "exports": ["@docs-sdk-dev/core/content#projectContent"]
+      }
     },
     {
       "id": "context-and-dimensions",
       "product": "SDK",
-      "guide": "/sdk/context/",
-      "evidence": ["tests/context.test.ts", "tests/scoped-context.test.ts"]
+      "guide": "/sdk/context/#select-content-with-a-reading-preference",
+      "evidence": ["tests/context.test.ts", "tests/scoped-context.test.ts"],
+      "review": {
+        "environment": "Site producer and scoped Reader",
+        "example": "Project different instructions by a declared context and check the unmatched and fallback cases.",
+        "exports": [
+          "@docs-sdk-dev/core/context#defineContext",
+          "@docs-sdk-dev/core/context#defineContextKey"
+        ]
+      }
     },
     {
       "id": "sources-and-discovery",
       "product": "SDK",
-      "guide": "/sdk/sources/",
-      "evidence": ["tests/source-cache.test.ts", "tests/resource-discovery.test.ts"]
+      "guide": "/sdk/sources/#write-a-source-adapter",
+      "evidence": ["tests/source-cache.test.ts", "tests/resource-discovery.test.ts"],
+      "review": {
+        "environment": "Trusted project compiler",
+        "example": "Discover Source records with stable IDs and capture their bytes through context.read. Use a Provider for compiler facts and share extraction across Collections.",
+        "exports": ["@docs-sdk-dev/core/authoring#defineSource"]
+      }
     },
     {
       "id": "filesystem-git-releases",
       "product": "SDK",
-      "guide": "/sdk/sources/",
-      "evidence": ["tests/git-source.test.ts", "packages/core/src/github-releases.ts"]
+      "guide": "/sdk/sources/#rebuild-git-source",
+      "evidence": ["tests/git-source.test.ts", "packages/core/src/github-releases.ts"],
+      "review": {
+        "environment": "Trusted producer and a restored Git source cache",
+        "example": "Sync a Git pin, advance the upstream branch, and verify restored documentation and binary bytes before syncing a new version.",
+        "exports": ["@docs-sdk-dev/cli/git-source#restoreGitSource"]
+      }
     },
     {
       "id": "remote-data",
       "product": "SDK",
-      "guide": "/sdk/sources/",
+      "guide": "/sdk/sources/#capture-remote-and-database-inputs",
       "evidence": [
         "tests/http-source.test.ts",
         "tests/database-source.test.ts",
         "tests/source-access.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Trusted producer using retained network or database captures",
+        "example": "Synchronize a named HTTP source, keep its lock, or export deterministic SQLite rows. Compile the captured data and inspect the producer receipt before publication.",
+        "exports": []
+      }
     },
     {
       "id": "cms-adapters",
       "product": "SDK",
-      "guide": "/sdk/sources/",
-      "evidence": ["tests/cms-sources.test.ts", "tests/notion-source.test.ts"]
+      "guide": "/sdk/sources/#publish-cms-guide",
+      "evidence": ["tests/cms-sources.test.ts", "tests/notion-source.test.ts"],
+      "review": {
+        "environment": "Offline producer with captured vendor responses",
+        "example": "Capture one CMS response, publish a selected guide, and read its body and original CMS fact without fetching vendor data.",
+        "exports": [
+          "@docs-sdk-dev/core/sources#notionDocs",
+          "@docs-sdk-dev/core/sources#sanityDocuments",
+          "@docs-sdk-dev/core/sources#contentfulEntries"
+        ]
+      }
     },
     {
       "id": "catalog-adapters",
       "product": "SDK",
-      "guide": "/sdk/sources/",
+      "guide": "/sdk/sources/#publish-catalog-reference",
       "evidence": [
         "tests/storybook-catalog.test.ts",
         "tests/design-token-catalog.test.ts",
         "tests/catalog-sources.test.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Trusted producer with a captured index or design token document",
+        "example": "Choose the Storybook entries to publish and verify unselected facts stay queryable. Generate the token catalog and compare a page and its fact after a source change.",
+        "exports": [
+          "@docs-sdk-dev/core/sources#storybookCatalog",
+          "@docs-sdk-dev/core/sources#designTokenCatalog"
+        ]
+      }
     },
     {
       "id": "collections-templates-views",
       "product": "SDK",
-      "guide": "/sdk/composition/",
-      "evidence": ["tests/source-views.test.ts", "tests/source-composition.test.ts"]
+      "guide": "/sdk/composition/#choose-a-collection-form",
+      "evidence": ["tests/source-views.test.ts", "tests/source-composition.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Select captured records through a collection, render them with a template and filter their placements with a view.",
+        "exports": [
+          "@docs-sdk-dev/core/authoring#defineSource",
+          "@docs-sdk-dev/core/authoring#defineCollection",
+          "@docs-sdk-dev/core/authoring#defineTemplate",
+          "@docs-sdk-dev/core/authoring#defineView"
+        ]
+      }
     },
     {
       "id": "resource-generation",
       "product": "SDK",
-      "guide": "/sdk/resource-generation/",
-      "evidence": ["tests/resources.test.ts", "tests/example-discovery.test.ts"]
+      "guide": "/sdk/resource-generation/#plan-a-derivation",
+      "evidence": ["tests/resources.test.ts", "tests/example-discovery.test.ts"],
+      "review": {
+        "environment": "Node producer and portable Reader",
+        "example": "Select, validate and materialize a resource variant with pinned inputs.",
+        "exports": [
+          "@docs-sdk-dev/core/resources#createResourceResolver",
+          "@docs-sdk-dev/core/resources#createResourceRuntime"
+        ]
+      }
     },
     {
       "id": "example-verification",
       "product": "SDK",
-      "guide": "/sdk/resource-generation/",
+      "guide": "/sdk/resource-generation/#interpret-verification-evidence",
       "evidence": [
         "tests/example-verification-evidence.test.ts",
         "tests/verify-example.test.ts",
         "tests/verify-examples-cli.spec.ts"
-      ]
+      ],
+      "review": {
+        "environment": "Published example and its declared execution environment",
+        "example": "Record a passing result, change the source or environment, and check that a stale receipt cannot display a current verification badge.",
+        "exports": []
+      }
     },
     {
       "id": "external-extension-registry",
       "product": "SDK",
-      "guide": "/sdk/extensions/",
-      "evidence": ["tests/resource-discovery.test.ts", "scripts/test-installed-extension.ts"]
+      "guide": "/sdk/extensions/#verify-an-upgrade",
+      "evidence": ["tests/resource-discovery.test.ts", "scripts/test-installed-extension.ts"],
+      "review": {
+        "environment": "Node producer and independent installed extension",
+        "example": "Enable a versioned template extension, test the disabled case and verify the upgraded package before use.",
+        "exports": ["@docs-sdk-dev/core/extensions#defineExtension"]
+      }
     },
     {
       "id": "extension-skills",
       "product": "SDK",
       "guide": "/framework/extensions/#ship-an-extension-skill",
-      "evidence": ["packages/node/src/skill-publication.ts", "packages/cli/src/extension-skills.ts"]
+      "evidence": [
+        "packages/node/src/skill-publication.ts",
+        "packages/cli/src/extension-skills.ts"
+      ],
+      "review": {
+        "environment": "Installed extension and CLI consumer",
+        "example": "Package an extension Skill with named tasks, activate the installed package, then read the task catalog and verify an upgrade in a fresh consumer.",
+        "exports": ["@docs-sdk-dev/core/extensions#defineExtension"]
+      }
     },
     {
       "id": "api-and-operation-contracts",
       "product": "SDK",
       "guide": "/reference/cli/#integrate-with-another-tool",
-      "evidence": ["tests/operations.test.ts"]
+      "evidence": ["tests/operations.test.ts"],
+      "review": {
+        "environment": "CLI automation and stdio MCP",
+        "example": "Inspect the installed operation schema, call docs.validate with a structured envelope, then list the selected MCP profile and verify a pinned read.",
+        "exports": []
+      }
     },
     {
       "id": "portability-and-integrity",
       "product": "SDK",
-      "guide": "/sdk/reader-storage/",
-      "evidence": ["tests/offline-publication.test.ts", "tests/legacy-publication.test.ts"]
+      "guide": "/sdk/reader-storage/#serve-over-http",
+      "evidence": ["tests/offline-publication.test.ts", "tests/legacy-publication.test.ts"],
+      "review": {
+        "environment": "HTTP Reader or offline storage host",
+        "example": "Read an immutable publication using an externally retained SHA-256 and reject different bytes.",
+        "exports": ["@docs-sdk-dev/reader#openDocs", "@docs-sdk-dev/reader#openPinnedReader"]
+      }
     },
     {
       "id": "reader-resolution-and-composition",
       "product": "SDK",
-      "guide": "/sdk/reader/",
-      "evidence": ["tests/read-heading.test.ts", "tests/source-references.test.ts"]
+      "guide": "/sdk/reader/#compose-a-reading-list-and-inspect-its-evidence",
+      "evidence": [
+        "tests/read-heading.test.ts",
+        "tests/source-references.test.ts",
+        "tests/experience.test.ts"
+      ],
+      "review": {
+        "environment": "Portable Reader in TypeScript host",
+        "example": "Compose an ordered list, keep missing results explicit, and inspect declaration provenance.",
+        "exports": ["@docs-sdk-dev/reader#openDocs"]
+      }
     },
     {
       "id": "publication-targets",
       "product": "SDK",
       "guide": "/sdk/publication/#select-delivery-targets",
-      "evidence": ["tests/publication-targets.test.ts", "tests/worker-publication.test.ts"]
+      "evidence": ["tests/publication-targets.test.ts", "tests/worker-publication.test.ts"],
+      "review": {
+        "environment": "Node producer",
+        "example": "Publish portable output or an additional delivery adapter while preserving a prior verified revision on failure.",
+        "exports": ["@docs-sdk-dev/cli/config#publish"]
+      }
     },
     {
       "id": "dependency-and-modules",
       "product": "SDK",
-      "guide": "/sdk/linker/",
-      "evidence": ["tests/documentation-dependency.test.ts", "tests/module-imports.test.ts"]
+      "guide": "/sdk/publication/#resolve-a-package-export",
+      "evidence": ["tests/documentation-dependency.test.ts", "tests/module-imports.test.ts"],
+      "review": {
+        "environment": "Independent Node package consumer",
+        "example": "Resolve a named guide in an installed embedded, sidecar or remote publication with pinned versions.",
+        "exports": ["@docs-sdk-dev/reader/node#discoverDocumentation"]
+      }
     },
     {
       "id": "linker-upgrade",
       "product": "SDK",
-      "guide": "/sdk/linker/",
-      "evidence": ["packages/linker/src/upgrade.ts", "packages/linker/src/lock.ts"]
+      "guide": "/sdk/linker/#compare-an-upgrade",
+      "evidence": [
+        "packages/linker/src/upgrade.ts",
+        "packages/linker/src/lock.ts",
+        "tests/upgrade-dependency.test.ts"
+      ],
+      "review": {
+        "environment": "Node consumer with independent baseline and candidate installations",
+        "example": "Compare public exports, changes to installed evidence and an unchanged historical publication.",
+        "exports": ["@docs-sdk-dev/linker/upgrade#reviewDocumentationUpgrade"]
+      }
     },
     {
       "id": "content-derivation",
       "product": "SDK",
       "guide": "/site/editions/#review-a-translation",
-      "evidence": ["tests/content-derivation.test.ts", "tests/derivations-workflow.test.ts"]
+      "evidence": ["tests/content-derivation.test.ts", "tests/derivations-workflow.test.ts"],
+      "review": {
+        "environment": "Site or SDK producer with edition policy",
+        "example": "Inspect named dependent editions, preview and confirm their reviewed source revision.",
+        "exports": ["@docs-sdk-dev/core#analyzeDerivations"]
+      }
     },
     {
       "id": "contracts-and-impact",
       "product": "SDK",
-      "guide": "/sdk/contracts/",
-      "evidence": ["tests/semantic-incremental.test.ts", "packages/core/src/contracts.ts"]
+      "guide": "/sdk/contracts/#review-the-effect-of-a-change",
+      "evidence": ["tests/semantic-incremental.test.ts", "packages/core/src/contracts.ts"],
+      "review": {
+        "environment": "Node compiler and CLI",
+        "example": "Review changed facts, affected document variants and removed routes against a build baseline.",
+        "exports": ["@docs-sdk-dev/core#analyzeImpact"]
+      }
     },
     {
       "id": "audit-and-eval",
       "product": "SDK",
-      "guide": "/sdk/sdk-validation/",
-      "evidence": ["tests/site-audit.test.ts", "apps/web/content/evals/retrieval.json"]
+      "guide": "/sdk/sdk-validation/#body",
+      "evidence": ["tests/site-audit.test.ts", "apps/web/content/evals/retrieval.json"],
+      "review": {
+        "environment": "Built documentation under CI",
+        "example": "Run the contract and retrieval checks, inspect the failing fact or question, and verify the same revision independently before promotion.",
+        "exports": []
+      }
     },
     {
       "id": "context-check-mcp",
       "product": "SDK",
       "guide": "/agent/documentation/#connect-an-agent-client",
-      "evidence": ["tests/mcp-client.test.ts", "tests/remote-mcp.test.ts"]
+      "evidence": ["tests/mcp-client.test.ts", "tests/remote-mcp.test.ts"],
+      "review": {
+        "environment": "Local stdio MCP client or remote publication",
+        "example": "Connect an installed CLI, query public Context and Check, and distinguish local project validation from remote output.",
+        "exports": ["@docs-sdk-dev/cli#createMcpServer", "@docs-sdk-dev/cli#createRemoteMcpServer"]
+      }
     },
     {
       "id": "agent-workflows",
       "product": "SDK",
       "guide": "/agent/workflows/#review-changes-to-content",
-      "evidence": ["tests/workflow-dx.test.ts", "tests/refactor.test.ts"]
+      "evidence": ["tests/workflow-dx.test.ts", "tests/refactor.test.ts"],
+      "review": {
+        "environment": "Local CLI session and scripted preview/apply workflows",
+        "example": "Preview a document move, inspect its source and destination, apply the exact token, and verify canonical links or undo if the preconditions still hold.",
+        "exports": []
+      }
     },
     {
       "id": "agent-skills",
       "product": "SDK",
       "guide": "/agent/skills/#use-the-installed-skill",
-      "evidence": ["skills/docs-sdk/SKILL.md", "scripts/test-pack.ts"]
+      "evidence": ["skills/docs-sdk/SKILL.md", "scripts/test-pack.ts"],
+      "review": {
+        "environment": "Skills installer in one consumer project or workspace",
+        "example": "Install the product Skill, open it immediately, and check installed package declarations before using its guidance. Reuse an offline copy when shipped.",
+        "exports": []
+      }
     },
     {
       "id": "agent-quick-start",
       "product": "SDK",
-      "guide": "/sdk/agent-quick-start/",
-      "evidence": ["tests/authoring-eval.test.ts"]
+      "guide": "/sdk/agent-quick-start/#task",
+      "evidence": ["tests/authoring-eval.test.ts", "tests/official-onboarding.spec.ts"],
+      "review": {
+        "environment": "Reader or Core producer under a normal Node process",
+        "example": "Read the installed dependency’s named documentation or write a portable publication. Verify the selected section, evidence and missing-section outcome.",
+        "exports": []
+      }
     },
     {
       "id": "openapi-walkthrough",
       "product": "Framework",
-      "guide": "/framework/api-reference-example/",
-      "evidence": ["tests/schema-sources.test.ts"]
+      "guide": "/framework/api-reference-example/#inspect-the-result",
+      "evidence": ["tests/schema-sources.test.ts", "tests/openapi.test.ts"],
+      "review": {
+        "environment": "OpenAPI producer and browser or portable Reader",
+        "example": "Build the operation from a versioned schema and inspect response fields, Markdown and retrieval evidence.",
+        "exports": ["@docs-sdk-dev/openapi#apiReferencePreset"]
+      }
     },
     {
       "id": "product-dimension-navigation",
       "product": "Site",
       "guide": "/site/navigation/#group-a-site-by-product",
-      "evidence": ["tests/official-navigation.spec.ts"]
+      "evidence": ["tests/official-navigation.spec.ts"],
+      "review": {
+        "environment": "Site or React theme, including Next starter",
+        "example": "Place a page under a product and verify its links, context and scoped search.",
+        "exports": ["@docs-sdk-dev/core#defineNavigation"]
+      }
     },
     {
       "id": "sdk-guide-runtime-examples",
       "product": "SDK",
-      "guide": "/sdk/composition/",
-      "evidence": ["tests/official-guides.test.ts"]
+      "guide": "/sdk/composition/#markdown-presets",
+      "evidence": ["tests/official-guides.test.ts"],
+      "review": {
+        "environment": "Trusted site compiler and standalone SDK tests",
+        "example": "Build the authored Markdown preset extension and verify the generated documentation, knowledge base and changelog output.",
+        "exports": []
+      }
     },
     {
       "id": "theme-page-actions",
       "product": "Site",
       "guide": "/site/appearance/#add-page-actions",
-      "evidence": ["tests/page-actions.test.ts", "tests/page-actions.spec.ts"]
+      "evidence": ["tests/page-actions.test.ts", "tests/page-actions.spec.ts"],
+      "review": {
+        "environment": "Interactive Site theme with a published Markdown URL",
+        "example": "Configure copy and assistant links and check that access-controlled documents omit the actions.",
+        "exports": ["@docs-sdk-dev/solid/page-actions#pageActionsTheme"]
+      }
     },
     {
       "id": "theme-banner-and-composition",
       "product": "Site",
       "guide": "/site/appearance/#add-a-banner",
-      "evidence": ["tests/theme-plugins.test.ts", "tests/theme-plugins.spec.ts"]
+      "evidence": ["tests/theme-plugins.test.ts", "tests/theme-plugins.spec.ts"],
+      "review": {
+        "environment": "Site theme with or without browser JavaScript",
+        "example": "Display and dismiss a localized banner, then change its ID to display a new announcement.",
+        "exports": ["@docs-sdk-dev/solid/banner#bannerTheme"]
+      }
     },
     {
       "id": "theme-image-zoom",
       "product": "Site",
       "guide": "/site/appearance/#let-readers-enlarge-images",
-      "evidence": ["tests/theme-plugins.spec.ts"]
+      "evidence": ["tests/theme-plugins.spec.ts"],
+      "review": {
+        "environment": "Interactive Site theme and browser",
+        "example": "Enlarge an unlinked image by keyboard and verify focus return after Escape.",
+        "exports": ["@docs-sdk-dev/solid/image-zoom#imageZoomTheme"]
+      }
     }
   ],
   "config": [
@@ -706,38 +1325,6 @@
       "guide": "/sdk/composition/"
     }
   ],
-  "gaps": [
-    {
-      "id": "option-and-state-depth",
-      "scope": "Individual props, method parameters, state values and configuration fields",
-      "detail": "The matrix inventories named settings and declaration members. It contains no per-field behavioral assertion for the entire public surface."
-    },
-    {
-      "id": "example-depth",
-      "scope": "Runnable examples and previews",
-      "detail": "Evidence paths identify implementation or regression tests. Sandbox Preview requires a separately served origin and has a host integration guide. The published guide examples are not all independently extracted and executed by the coverage gate."
-    },
-    {
-      "id": "framework-depth",
-      "scope": "Solid, React and Next.js rendering parity",
-      "detail": "Package and browser tests verify selected host contracts. Each component and behavior needs a separate record of server output, hydration and fallback behavior before claiming full parity."
-    },
-    {
-      "id": "version-depth",
-      "scope": "Release provenance",
-      "detail": "The pinned npm snapshot compares exact declaration text and import availability at the recorded date. Matching declarations establish an import and its public signature, while behavior can still differ between distributions."
-    },
-    {
-      "id": "experimental-and-internal",
-      "scope": "Internal Node wildcard imports, WebMCP and workbench",
-      "detail": "The Node wildcard serves workspace implementation entrypoints. WebMCP and workbench maturity depend on the installed distribution and host. The public declaration inventory does not promote re-exports to stability guarantees."
-    },
-    {
-      "id": "diagnostic-depth",
-      "scope": "Diagnostic codes",
-      "detail": "The diagnostic guide covers procedures and the CLI supplies a machine-readable inventory for a specific project. There is no complete per-code explanation."
-    }
-  ],
   "uiComponents": [
     {
       "name": "Code Block",
@@ -897,7 +1484,7 @@
     {
       "name": "Reading Preferences",
       "guide": "/framework/components/reading/reading-preferences/",
-      "example": "framework-reading-preference"
+      "example": "framework-reading-density"
     },
     {
       "name": "Reading Progress",
@@ -1095,6 +1682,69 @@
     {
       "name": "createIslandPreloader",
       "guide": "/framework/behaviors/resources/#createislandpreloader"
+    }
+  ],
+  "coverageReviews": [
+    {
+      "id": "option-and-state-depth",
+      "scope": "Individual props, method parameters, state values and configuration fields",
+      "guide": "/reference/api/#read-a-member-contract",
+      "check": "Publish resolved SDK members, input and return types, and declared defaults in both locales. Verify package-resolved declarations and exercise default publication targets and component state transitions.",
+      "evidence": [
+        "tests/typescript-sdk-reference.test.ts",
+        "tests/publication-targets.test.ts",
+        "tests/official-ui-reference.spec.ts"
+      ]
+    },
+    {
+      "id": "example-depth",
+      "scope": "Runnable examples and previews",
+      "guide": "/framework/components/catalog/",
+      "check": "Type-check the published source bundles and their declared dependencies. Execute pinned Reader recipes and exercise each registered native example.",
+      "evidence": [
+        "tests/official-examples.test.ts",
+        "tests/official-ui-reference.spec.ts",
+        "tests/official-guides.test.ts"
+      ]
+    },
+    {
+      "id": "framework-depth",
+      "scope": "Solid, React and Next.js rendering parity",
+      "guide": "/framework/hosts/",
+      "check": "Run component interactions in Solid, React and Next context, and exercise production Next rendering and independent host builds.",
+      "evidence": [
+        "tests/official-ui-reference.spec.ts",
+        "tests/next.spec.ts",
+        "scripts/test-framework-pack.ts"
+      ]
+    },
+    {
+      "id": "version-depth",
+      "scope": "Release provenance",
+      "guide": "/reference/compatibility/#release-behavior",
+      "check": "Compare identical build, validation and draft operations in pinned public npm consumers and the source distribution. Retain the exact package integrity and source revision.",
+      "evidence": [
+        "scripts/check-registry-behavior.ts",
+        "docs/official-documentation-release-behavior.json"
+      ]
+    },
+    {
+      "id": "experimental-and-internal",
+      "scope": "Internal Node wildcard imports, WebMCP and workbench",
+      "guide": "/reference/compatibility/#internal-node-entrypoints",
+      "check": "Verify Workbench opt-in, browser WebMCP setup and Markdown fallback, and the source-only internal entry in the installed release comparison.",
+      "evidence": [
+        "tests/workbench.spec.ts",
+        "tests/webmcp.spec.ts",
+        "scripts/check-registry-behavior.ts"
+      ]
+    },
+    {
+      "id": "diagnostic-depth",
+      "scope": "Diagnostic codes",
+      "guide": "/reference/diagnostics/#project-configuration",
+      "check": "Require cause and remediation for every SDK-emitted diagnostic code in both locales, and verify the generated search and agent index.",
+      "evidence": ["scripts/check-official-coverage.ts", "tests/project-contract-rules.test.ts"]
     }
   ]
 }

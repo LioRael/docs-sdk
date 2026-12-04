@@ -1,6 +1,6 @@
 # Docs SDK 简体中文手册 (@docs-sdk-dev/cli 0.3.0)
 
-按任务选择指南。简明命令指南见 `../../llms.txt`，官方 Skill 见 `../../skills/docs-sdk/SKILL.md`。
+按任务选择指南。简明命令指南见 `../../llms.txt`。三个产品的离线 Skill 位于 `../../skills/` 中。
 
 ## 快速入门
 
@@ -23,7 +23,7 @@
 
 ## Docs Site
 
-- [Docs Site Agent 快速入门](./site/agent-quick-start.md)
+- [Site Agent 快速入门](./site/agent-quick-start.md)
 - [使用内容组件](./site/content-components.md)
 - [元数据和社交预览](./site/metadata.md)
 - [发布多语言和多版本文档](./site/editions.md)
@@ -40,8 +40,8 @@
 ## Docs Framework
 
 - [Next.js 原生预览](./framework/hosts/next-native-preview.md)
-- [Docs Framework Agent 快速入门](./framework/agent-quick-start.md)
 - [Docs Framework 概览](./framework/overview.md)
+- [Framework Agent 快速入门](./framework/agent-quick-start.md)
 - [发布 OpenAPI 参考文档](./framework/api-reference-example.md)
 - [将已有内容纳入发布物](./framework/sources.md)
 - [将文档嵌入应用](./framework/rendering.md)
@@ -107,8 +107,8 @@
 
 ## Docs SDK
 
-- [Docs SDK Agent 快速入门](./sdk/agent-quick-start.md)
 - [Docs SDK 概览](./sdk/overview.md)
+- [SDK Agent 快速入门](./sdk/agent-quick-start.md)
 - [从其他宿主打开 Reader](./sdk/reader-storage.md)
 - [将文档发布为依赖](./sdk/publication.md)
 - [扩展编译器和发布物](./sdk/extensions.md)

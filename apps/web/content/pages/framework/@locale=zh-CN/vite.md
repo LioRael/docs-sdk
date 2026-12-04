@@ -37,7 +37,7 @@ export default defineConfig({
 
 ## 在已有的 Vite 应用里加入文档
 
-将 `@docs-sdk-dev/vite` 安装为开发依赖。保留宿主的框架编译器，将 `docsPlugin` 加到既有配置。下面以 Solid 应用为例。
+使用与宿主适配器同一版本的 `@docs-sdk-dev/vite` 作为开发依赖。如果 npm 没有所需版本，从同一个[源码发行包](/zh-CN/framework/hosts/)安装对应的 tarball。保留宿主的框架编译器，将 `docsPlugin` 加到既有配置。下面以 Solid 应用为例。
 
 <ContextContent>
 <When framework="solid">

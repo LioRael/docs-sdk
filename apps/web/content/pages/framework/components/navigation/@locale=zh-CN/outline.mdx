@@ -28,8 +28,6 @@ export function Contents() {
 <When framework="react next">
 
 ```tsx
-"use client"
-
 import { Outline } from "@docs-sdk-dev/react/outline"
 
 export function Contents() {
@@ -55,13 +53,7 @@ export function Contents() {
 
 静态目录链接在水合前可用。在浏览器挂载[目录行为](/zh-CN/framework/behaviors/navigation/#createoutlinebehavior)，可跟踪位置并揭示目标。
 
-<ContextContent>
-<When framework="next">
-
-在 Next.js 中，在带有 `"use client"` 的客户端组件内组合这些 React 部件。服务端传入的数据须可序列化，处理器和控制器则在客户端模块创建。
-
-</When>
-</ContextContent>
+在 Next.js 中，可直接用服务端组件渲染静态链接。若改用 `useOutline` 监听滚动位置，请在客户端组件中调用。
 
 ## API 参考 [#api-reference]
 

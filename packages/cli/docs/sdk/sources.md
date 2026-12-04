@@ -29,6 +29,24 @@ A Connection object groups settings. The adapter uses those settings to read inp
 
 Preserve the lock or input revision so another checkout can reproduce the compilation. Put authenticated requests in the synchronization process. The build reads the verified snapshot and enforces the source grants. The Reader sees published data and provenance.
 
+## Rebuild from a pinned Git directory
+
+Declare a named source with `repository`, `ref` and the documentation `directory` in `docs.sources.json`. Run `docs sources sync handbook` to resolve the configured ref and write its lock. Commit that lock. On a new build host, run `docs sources restore handbook` with access to the repository, then build against the restored bytes. Restore uses the locked commit even if the original branch advances.
+
+Use `files()` when the finished pages already live in the project capture. Use `githubReleases({ file })` when the source is captured GitHub Releases JSON and the output should follow release records. To test a Git pin, advance the upstream ref and verify the restored document and asset still match the first build before synchronizing again.
+
+## Publish a captured CMS guide
+
+Select the adapter for the captured response. `notionDocs` builds a document from one parent's direct blocks. `sanityDocuments` reads GROQ result rows, and `contentfulEntries` reads one complete entries response in the selected locale. The adapters retain upstream IDs and input revisions. Choose fields intended for distribution, because selected source records become published facts.
+
+The [CMS consumer](https://github.com/LioRael/docs-sdk/tree/main/examples/cms) connects the adapters to Collections and `cmsTemplate()`. To reproduce one provider, configure its capture in `docs.sources.json` and run `docs sources sync <name>` followed by `docs build`. A local JSON fixture can supply the same adapter's `file`. Verify one article's portable output and source fact from a separate Reader. Use a custom projection for unsupported blocks, rich references or nested objects.
+
+## Publish reference pages from a catalog
+
+Use the [Storybook example](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook) to turn a captured Storybook index into a reference. Register `storybookCatalog({ scope, index, url }).provider`, then select entry IDs through that catalog's `reference(entities, entryIds)` in `collections`. Unselected entries remain facts. Each selected page links to Storybook and retains the input revision. The capture supplies metadata. The URL still needs to serve its own Storybook preview.
+
+For governed token definitions, use the [token example](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) with `designTokenCatalog({ scope, source, title })`. Register its provider and call `reference(entities)` to produce the reference. Compare one token's page and fact after a source update. Resolve an invalid input at the location reported by the catalog.
+
 ## Write a source adapter
 
 Use `defineSource({ discover, extract })` when enumeration and extraction are separate. A discover result includes a stable ID and source path. Extract the record through `context.read` so input revisions can be tracked. If the adapter needs reusable validated options, provide their Standard Schema plus either `load(options, context)` or the configured `discover` and `extract` pair. Supply a `record` schema when adapter outputs need validation too.
@@ -38,3 +56,28 @@ Share the same Source instance among Collections to reuse extraction. A Source c
 ## Inspect build and cache behavior
 
 Run `docs sources inspect` to view input paths, revisions and provider receipts. An adapter using a `cache` policy with `inputs: "context"` promises deterministic records from tracked reads and options. Use its version to invalidate the cache when extraction changes. Treat cancellation as cooperative and pass the adapter's `signal` to long-running work. When a capture fails, inspect its diagnostics and the active lock before retrying. A failed candidate build leaves the prior publication available.
+
+## Publish GraphQL and AsyncAPI references
+
+The schema entries below are available in the workspace distribution. Check the package’s installed exports before using them. [Package compatibility](../reference/compatibility.md)
+
+Use a schema Source when your documentation needs to refer to declared types or event contracts. Put the schema bytes under the project and add the Sources to the `collections` in `docs.config.ts`. Install `@docs-sdk-dev/openapi` and its optional `graphql` peer if using the GraphQL entry.
+
+```ts title="docs.config.ts"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
+import { graphql } from "@docs-sdk-dev/openapi/graphql"
+
+export default {
+  collections: [
+    defineCollection({
+      id: "events",
+      from: asyncapi("api/streetlights.yaml"),
+      template: schemaReferenceTemplate(),
+    }),
+    defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+  ],
+}
+```
+
+This publishes reference pages for the AsyncAPI 3 specification, channels and operations. Send and receive operations link to a channel declared in the same captured file. The GraphQL collection publishes facts without article routes. It validates local schema SDL, combines type extensions and retains signatures, named type references and declaration locations. Both Sources read static inputs. A broken channel reference or invalid SDL reports `DOCS_ASYNCAPI_SCHEMA` or `DOCS_GRAPHQL_SCHEMA` with the source location.

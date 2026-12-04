@@ -21,7 +21,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 }
 ```
 
-预览会把获准的值写入当前浏览器的存储。打开 **Reject writes** 可以走失败流程，关闭后可重试。
+点击 **Helpful**，观察提交状态。打开 **Reject writes** 可模拟写入失败，关闭后再次提交。生产环境应由接收端验证用户权限和文档标识，预览仅写入浏览器存储。
 
 ## 部件结构
 
@@ -39,4 +39,4 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 
 [`@docs-sdk-dev/solid/feedback`](../../../reference/api/solid-feedback.md)
 
-。[反馈行为](../../behaviors/reading.md#createfeedbackbehavior)。
+[反馈行为](../../behaviors/reading.md#createfeedbackbehavior)。

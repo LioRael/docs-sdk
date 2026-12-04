@@ -16,7 +16,7 @@ export function Progress(props: { article: HTMLElement; viewport: HTMLElement })
 
 ## Anatomy
 
-`Reading.Progress` takes an accessible `label`, optional explicit `value` and optional `article` and `viewport` elements. It uses UI SDK Progress and renders a default indicator when custom children are absent.
+Give `Reading.Progress` an accessible `label`. For a nested scroller, pass `article` and `viewport` elements in Solid or their refs in React. When omitted, the component finds the article and scroll root from its surrounding document. It renders the UI SDK Progress value, track and indicator until you supply custom children.
 
 ## State, styling and accessibility
 

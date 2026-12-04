@@ -1,16 +1,28 @@
-# Docs Site Agent 快速入门
+# Site Agent 快速入门
 
-复制下面的提示词，让 Agent 编写一篇从每日备份恢复数据的指南，并验证发布后的 HTML 和 Markdown。也可以把备份流程替换成你项目中的实际任务。
+选择部署方式和项目类型，再将任务复制给可以访问站点项目的 Agent。
+
+例如，可以请 Agent 编写从每日备份恢复的指南，提供实际的恢复命令，并让它验证发布指南的 HTML 和 Markdown。
+
+## 你想构建什么？
+
+生成可部署到静态托管平台的 HTML 和 Markdown。
+
+## 复制任务
 
 ```text
-在 Docs Site 中编写一篇指南，说明如何从一份每日备份恢复数据。
-进入文档所属的项目，查看包清单、锁文件、脚本和项目说明。打开已安装的
-@docs-sdk-dev/cli 随包提供的 docs-sdk Skill，按 Site 流程操作。如果还没有
-项目，先查看发行版本，再创建该版本支持的 Site 项目。
+用 Docs Site 发布一篇真实指南。
 
-从代码库核实实际的恢复命令和前置条件。新增或更新一篇指南，遵循现有导航
-约定。运行项目的检查和构建。打开已发布的路由，点击恢复步骤的标题链接，
-并读取对应的 Markdown 文件。报告路由、已安装的版本和检查结果。
+1. 运行 npm create docs-sdk@latest handbook，再运行 cd handbook 和 npm install。 使用现有锁文件对应的包管理器。下列命令以 npm 为例。 使用 Node.js 22.12+ 和项目的包管理器。
+2. 运行 npx skills@latest add LioRael/docs-sdk --skill docs-site。在当前会话打开安装后的 docs-site/SKILL.md，遵循对应版本的任务参考。
+3. 在项目或负责文档的工作区包中创建或更新 AGENTS.md，保留现有规则。原位更新同名区块，若无则追加一次：
+   <!-- docs-site:start -->
+   遵循 docs-site Skill，阅读与安装版本匹配的手册。使用 docs.config.ts 和 content/ 约定。改动后运行站点检查和构建。
+   <!-- docs-site:end -->
+4. 在 content/ 下编写真实指南，遵循现有导航约定。在站点目录运行 npm run check 和 npm run build。
+5. 打开 dist/site/ 中的指南路由，访问一个标题链接并读取对应的 Markdown 产物。报告路由和命令。
 ```
 
-新项目请参考[安装指南](../get-started/installation.md)。已有项目可在 CLI 包内打开与 `skills/docs-sdk/SKILL.md` 配套的 `docs/index.md`，然后按[开发和预览站点](development.md)检查将由部署提供的文件。站点受访问控制保护时，也应要求 Agent 分别验证获准和被拒绝的请求。
+## 手动搭建
+
+按[安装指南](../get-started/installation.md)创建项目，再选择[部署方式](deploy.md)。

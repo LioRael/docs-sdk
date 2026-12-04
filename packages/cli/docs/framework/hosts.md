@@ -41,7 +41,7 @@ For an existing app, install the adapter in the app's workspace.
 
 The starter runs as a standalone Docs Site. In an existing Solid 2 application, use `@docs-sdk-dev/solid` and follow [Render a guide on the server](rendering.md#render-a-guide-on-the-server).
 
-Install the packages from the same Docs SDK release. `docs prepare-web` writes `.docs-sdk/web-publication.json` for the trusted server to read. Keep that JSON outside public assets. The public loader supplies static generation, search and Markdown.
+Use packages from the same Docs SDK release or source checkout. If a host generates a compiled publication for server rendering, keep that file outside public assets. The public loader supplies static generation, search and Markdown.
 
 ## Compose a document
 

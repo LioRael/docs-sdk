@@ -42,7 +42,7 @@ docs derivations migrate /path/to/legacy/site --json > derivations.candidate.jso
 
 ## 加载迁移 Skill [#load-a-migration-skill]
 
-CLI 随包的 Skill 包括 `docs-sdk-migrate-fumadocs`、`docs-sdk-migrate-mintlify`、`docs-sdk-migrate-docusaurus`、`docs-sdk-migrate-starlight`、`docs-sdk-migrate-vitepress` 和 `docs-sdk-migrate-nextra`。从项目已安装的 CLI 版本读取 Skill；提供源路径、目标宿主及一条必须继续可用的旧路由。在应用已复核的文件前，先让它返回计划和诊断。
+[docs-site Skill](/zh-CN/agent/skills/) 为六种适配器提供共用迁移流程和各来源的说明。预览和应用选项以已安装的 CLI 为准。
 
 ## 迁移到文件式导航和主题文案 [#adopt-file-based-navigation-and-labels]
 

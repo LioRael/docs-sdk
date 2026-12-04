@@ -4,6 +4,8 @@
 
 Quick mode shows a summary. Detailed mode also shows which artifacts are published.
 
+Switch from **quick** to **detailed** to show more publishing instructions in the current guide.
+
 ## Usage and source code
 
 ```tsx

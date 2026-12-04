@@ -74,11 +74,21 @@ export default defineNavigation([
       section("overview", { en: "Overview", "zh-CN": "概览" }, [
         nav.group(
           { en: "Choose a host", "zh-CN": "选择宿主" },
-          pages("framework/overview", "framework/hosts", "framework/hosts/next-native-preview"),
+          pages(
+            "framework/overview",
+            "framework/hosts",
+            "framework/vite",
+            "framework/hosts/next-native-preview",
+          ),
         ),
         nav.group(
           { en: "Render a document", "zh-CN": "渲染文档" },
-          pages("framework/rendering", "framework/reading"),
+          pages(
+            "framework/rendering",
+            "framework/application",
+            "framework/surfaces",
+            "framework/reading",
+          ),
         ),
         nav.group({ en: "Agents", "zh-CN": "Agent 指南" }, pages("framework/agent-quick-start")),
       ]),
@@ -142,7 +152,7 @@ export default defineNavigation([
         ),
         nav.group(
           { en: "Customize", "zh-CN": "自定义" },
-          pages("framework/custom-layout", "framework/extensions"),
+          pages("framework/custom-layout", "framework/extensions", "framework/events"),
         ),
       ]),
     ],
@@ -220,7 +230,7 @@ export default defineNavigation([
         ),
         nav.group(
           { en: "Agent workflows", "zh-CN": "Agent 工作流" },
-          pages("agent/documentation", "agent/workflows", "agent/validation"),
+          pages("agent/documentation", "agent/workflows", "agent/maintenance", "agent/validation"),
         ),
       ]),
     ],

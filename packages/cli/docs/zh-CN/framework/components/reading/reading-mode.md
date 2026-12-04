@@ -4,6 +4,8 @@
 
 Quick mode shows a summary. Detailed mode also shows which artifacts are published.
 
+把阅读模式从 **quick** 改为 **detailed**，在当前文档中查看更多发布说明。
+
 ## 用法和源码
 
 ```tsx

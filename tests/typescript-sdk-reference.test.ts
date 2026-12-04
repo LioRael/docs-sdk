@@ -77,6 +77,71 @@ test("the SDK reference extracts emitted overloads, inferred declarations and pu
   )
 })
 
+test("public contracts preserve declared defaults, overloads and compound component members", () => {
+  const file = "/contract.ts"
+  const text = [
+    "export interface Options {",
+    "  /** Maximum number of results. @defaultValue 10 */",
+    "  limit?: 10 | 20",
+    "  changed?(state: { status: 'ready' | 'error' }): void",
+    "}",
+    "export declare function open(config: Options): { readonly pending: boolean }",
+    "export declare function open(query: string): string",
+    "export declare const Panel: { Root(props: Options): void }",
+  ].join("\n")
+  const options = { noLib: true, declaration: true, emitDeclarationOnly: true, types: [] }
+  const host: ts.CompilerHost = {
+    ...ts.createCompilerHost(options),
+    fileExists: (name) => name === file,
+    getSourceFile: (name) =>
+      name === file ? ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true) : undefined,
+  }
+  const program = ts.createProgram([file], options, host)
+  const facts = extractSdkExports(
+    program,
+    { source: file, scope: "example", includeMembers: true },
+    () => ({ source: "contract.ts", revision: digest(text) }),
+  )
+  const option = facts.find(({ data }) => data.name === "Options")?.data.members
+  const panel = facts.find(({ data }) => data.name === "Panel")?.data.members
+  const open = facts.find(({ data }) => data.name === "open")?.data.members
+  assert.ok(option?.some((row) => row.path === "limit" && row.optional && row.default === "10"))
+  assert.ok(option?.some((row) => row.path === "changed().state.status"))
+  assert.ok(panel?.some((row) => row.path === "Root().props.limit" && row.type.includes("20")))
+  assert.ok(open?.some((row) => row.path === "(1).pending" && row.kind === "property"))
+  assert.ok(open?.some((row) => row.path === "(2).query" && row.type === "string"))
+})
+
+test("nested third-party declarations stay in the host's type contract", () => {
+  const file = "/node_modules/create-docs-sdk/dist/index.d.ts"
+  const hostTypes = "/node_modules/create-docs-sdk/node_modules/host/dist/index.d.ts"
+  const sources = new Map([
+    [file, "export interface Options extends HostOptions { project: string }"],
+    [hostTypes, "interface HostOptions { hostSetting: string }"],
+  ])
+  const options = { noLib: true, types: [] }
+  const host: ts.CompilerHost = {
+    ...ts.createCompilerHost(options),
+    fileExists: (name) => sources.has(name),
+    getSourceFile: (name) => {
+      const source = sources.get(name)
+      return source === undefined
+        ? undefined
+        : ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true)
+    },
+  }
+  const program = ts.createProgram([...sources.keys()], options, host)
+  const [fact] = extractSdkExports(
+    program,
+    { source: file, scope: "example", includeMembers: true },
+    () => ({ source: "index.d.ts", revision: "fixture" }),
+  )
+  assert.deepEqual(
+    fact?.data.members?.map(({ path }) => path),
+    ["project"],
+  )
+})
+
 test("the real Site configuration reference publishes declarations and traceable re-exports", async (t) => {
   const workspace = resolve(".docs-sdk")
   await mkdir(workspace, { recursive: true })

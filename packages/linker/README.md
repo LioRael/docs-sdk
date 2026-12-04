@@ -1,5 +1,7 @@
 # Docs SDK Linker
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 Resolve a third-party guide for the software installed at a particular source directory. The host passes the names of the installed guide providers it trusts. Resolution reads package metadata and verifies each selected documentation release through the standalone Reader.
 
 A recipe publisher declares an ordinary Docs SDK public export named `setup` in its release. In its software package's package.json it also declares the intent and applicability of that export:

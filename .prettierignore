@@ -18,7 +18,7 @@
 bun.lockb
 package-lock.json
 pnpm-lock.yaml
-/packages/cli/docs/
+/packages/*/docs/
 /packages/cli/llms.txt
 /packages/cli/skills/
 

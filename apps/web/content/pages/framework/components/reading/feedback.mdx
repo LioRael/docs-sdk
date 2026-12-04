@@ -53,7 +53,7 @@ export function Helpful(props: { send(value: string): Promise<void> }) {
 </When>
 </ContextContent>
 
-The preview writes its authorized value to this browser's storage. Enable **Reject writes** to exercise the error path and turn it off to retry.
+Select **Helpful** to watch the submission status. Turn on **Reject writes** to simulate a failed write, then turn it off and retry. The preview writes to browser storage. In production, verify the user’s permissions and document identity in the receiving service.
 
 ## Anatomy
 

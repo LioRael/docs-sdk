@@ -4,4 +4,9 @@ Edit pages in `content/pages`. Generated references cite the source to edit. Thi
 
 Use `bun run docs dev` for a preview. Use `bun run docs context <question>` for edition-specific knowledge and `bun run docs check --changed` to validate edits. Run `bun run docs build` to generate the site.
 
-The installed version ships a short agent guide in `node_modules/@docs-sdk-dev/cli/llms.txt`, task guides in `node_modules/@docs-sdk-dev/cli/docs/index.md` and a skill in `node_modules/@docs-sdk-dev/cli/skills/docs-sdk/SKILL.md`.
+<!-- docs-site:start -->
+
+Follow the docs-site Skill and the manual for the installed release. Use `docs.config.ts` and `content/` conventions. Run the Site check and build after changes.
+<!-- docs-site:end -->
+
+Install the official Skill with `npx skills@latest add LioRael/docs-sdk --skill docs-site`. The installed CLI manual is indexed at `node_modules/@docs-sdk-dev/cli/docs/index.md`.

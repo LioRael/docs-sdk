@@ -55,3 +55,95 @@ Markdown and semantic output are included even when a custom target is selected.
 Use `embedded` to ship the immutable docs directory in the software package. Use `sidecar` to distribute the same revision in a separate package the consumer installs explicitly. Use `remote` to serve an immutable directory identified by its revision under a configured base URL. In each case record the version's inventory digest in the software package's `docsSdk` declaration.
 
 After packing, resolve the exported guide from a consumer with that software version. Observe whether missing bytes fail verification and whether an absent public name returns a distinct result. See [Linker](/sdk/linker/) for review across installed versions.
+
+## Publish a versioned Skill [#publish-a-skill]
+
+The Skill examples require a distribution with `publish.skills()` and the standalone Reader’s `skills` entry. [Package compatibility](/reference/compatibility/)
+
+Use `publish.skills()` when a build must deliver versioned agent instructions alongside selected documentation. Put a package name and version in the project manifest, and add a delivery target to `docs.config.ts`.
+
+```ts title="docs.config.ts"
+import { defineConfig, publish } from "@docs-sdk-dev/cli/config"
+
+export default defineConfig({
+  publication: {
+    targets: [publish.skills([{
+      name: "garden-guide",
+      description: "Maintain the garden watering schedule.",
+      instructions: "Read the watering reference before changing the schedule.",
+      references: [{
+        name: "watering",
+        document: { scope: "guide", id: "water" },
+        section: "body",
+      }],
+    }])],
+  },
+})
+```
+
+Add `content/pages/guide/water.md` with a title and a body, then build. The Skill appears under `delivery/skills/garden-guide/`, with `SKILL.md`, `references/watering.md`, and `receipt.json`. Select the exact identity dimensions if the page has editions. Omit `section` to include the whole page. A missing edition or section fails delivery. The receipt pins the package, publication, instructions, and each reference's origin and digest. Git installations via the Skills CLI discover Skill directories in the repository checkout.
+
+## Review updates to an installed Skill [#review-skill-updates]
+
+Use `reviewSkillUpdate` from `@docs-sdk-dev/reader/skills` with a Skill name, two independently pinned Readers from `openPinnedReader`, and the local installation's file access and SHA-256. The local `read` callback returns `undefined` for a missing file and propagates other errors.
+
+Inspect `changes` before writing files. `current` already matches the candidate. `add`, `update`, and `remove` describe the changes needed for files that match the baseline. A `local-change` differs from both releases and needs review. Check `hasLocalChanges` before applying the candidate. The host owns file changes and the decision to retain or merge local edits.
+
+## Compile and publish without a CLI [#compile-a-portable-publication]
+
+Use Core and a pinned Reader when your application owns its build and storage. Install `@docs-sdk-dev/core`, then create `install.md` next to this script with the text `Install the tools before starting.`. Run `node publish.mjs` if the installed Core provides `@docs-sdk-dev/core/reader`. In a workspace that ships the standalone Reader, use `node publish.mjs @docs-sdk-dev/reader`.
+
+```js title="publish.mjs"
+import { createHash } from "node:crypto"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { dirname, join } from "node:path"
+import {
+  canonicalJson, createCompiler, createManifest, documentMarkdown, sectionMarkdown,
+} from "@docs-sdk-dev/core"
+
+const readerEntry = process.argv[2] ?? "@docs-sdk-dev/core/reader"
+const { openPinnedReader } = await import(readerEntry)
+/** @param {string | Uint8Array} bytes */
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex")
+const identity = { scope: "guide", id: "install" }
+
+const compiler = createCompiler(async (path) => {
+  const text = await readFile(path, "utf8")
+  return { text, revision: sha256(text) }
+})
+const document = await compiler.page({ ...identity, title: "Install", file: "install.md" })
+const manifest = createManifest([document], sha256(canonicalJson(document)))
+const [page] = manifest.documents
+const artifacts = new Map([
+  ["manifest.json", canonicalJson(manifest) + "\n"],
+  [page.markdown, documentMarkdown(document)],
+])
+for (const [index, entry] of page.sections.entries()) {
+  artifacts.set(entry.markdown, sectionMarkdown(document.sections[index]))
+}
+const inventory = canonicalJson({
+  schemaVersion: 1,
+  buildRevision: manifest.buildRevision,
+  files: Object.fromEntries([...artifacts].map(([path, text]) => [
+    path, { sha256: sha256(text), bytes: Buffer.byteLength(text) },
+  ])),
+}) + "\n"
+
+const directory = "dist/portable"
+for (const [path, text] of artifacts) {
+  const file = join(directory, path)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, text)
+}
+await writeFile(join(directory, "artifacts.json"), inventory)
+const revision = sha256(inventory)
+const { reader } = await openPinnedReader(revision, {
+  readBytes: (/** @type {string} */ path) => readFile(join(directory, path)),
+  sha256,
+})
+const result = await reader.read(identity, "body")
+if (!result) throw new Error("Expected the installation section.")
+console.log(revision, result.markdown)
+```
+
+The script writes the page, its section, and a manifest into one local directory. It hashes the UTF-8 bytes in `artifacts.json`, then opens the result through the published Reader and prints the verified section. Retain the printed inventory SHA-256 separately for the consumer. This minimal delivery is for static Markdown. For concurrent publishing or multiple releases, use a fresh directory per revision and expose it only after verification. Add semantic shards or search only when your consumer needs those capabilities.

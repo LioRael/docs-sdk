@@ -143,6 +143,15 @@ export default defineConfig(({ environment }) => ({
 | `urls`                  | 决定版本路由的形成方式和发布哪些兼容路由。                  |
 | `redirects`             | 将迁移后的具体旧 URL 映射到规范目标。                       |
 
+### 核对默认值 [#defaults-worth-checking]
+
+- 未配置 `publication` 时，发布器输出网页、Markdown、语义和搜索目标。显式列出目标时仍保留 Markdown 和语义输出，加入 `web` 也会加入搜索。查看发布物的投影目录，确认可移植构建实际包含哪些目标。
+- 默认站点名称为 `Documentation`。显式名称必须含有非空白字符，首尾空白会被去除。未设置 `site.url` 时，路由相对于发布物解析，站点地图等需要部署绝对地址的数据不会生成。
+- 搜索投影默认排除围栏中的代码。读者需要搜索完整命令或代码标识符时，将 `site.searchCode` 设为 `"include"`。Markdown 和 HTML 仍保留代码。
+- 只有 `site.migrateLegacyContext: true` 才会读取旧版按源存储的 Context 键。请在专用源上使用。站点在不同路径前缀之间迁移时，可设置稳定的 `site.persistenceId`。
+- 版本 URL 默认同时包含维度名称和值，例如 `/guide/version/v2/install/`。`urls.omitDefaults` 和 `urls.redirectPairs` 都需要显式启用。前者需要默认语言或版本，后者需要 `urls.editions: "values"`。
+- 未设置 `site.navigation.sidebar` 时，默认 Site 组件会在适用时把侧栏范围限定到当前章节。如果需要一并展示所有章节，显式设置 `"all"`。使用 `"auto"` 可让较大的导航树启用窗口化策略。
+
 ### 呈现与交付 [#presentation-and-delivery]
 
 | 字段                        | 作用                                                                                  |

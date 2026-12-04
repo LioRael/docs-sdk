@@ -1,5 +1,7 @@
 # Docs SDK for React
 
+Read the [installed guides](docs/index.md) for this release. The package declarations give the exact API signatures.
+
 Use `@docs-sdk-dev/react/server` for React Server Components and `@docs-sdk-dev/react/client` for interactive bindings. Import the embedded layout CSS from `@docs-sdk-dev/web/ui-sdk-layout.css`.
 
 In a Node host, pass the incoming request to `openWebPublicationView` from `@docs-sdk-dev/node/publication` using the same `defineAccess` installed in the content project. Adapt the result with `createCompiledPublication` and pass it to `createDocsRuntime({ reader: publication })`. Use that request view for navigation, outlines, search, facts, and the document sent to `DocsPage`. Set `page.private: true` for a protected page to revalidate upon restoration from browser history, and send the response with `Cache-Control: private, no-store` and `Vary: Authorization, Cookie`.

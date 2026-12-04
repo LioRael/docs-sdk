@@ -166,6 +166,7 @@ export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModu
                         symbolScope: string;
                         locale: string | undefined;
                         localizations: Readonly<Record<string, import("./module-reference.js").SdkReferenceModuleText>> | undefined;
+                        includeMembers: boolean;
                     };
                 };
             };

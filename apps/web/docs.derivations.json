@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "acknowledgements": {
     "document:agent/documentation@locale=zh-CN": {
-      "document:agent/documentation@locale=en": "909912213b318ab505830093dd252d58775c30a6213c5176c4a4790a1a321ed4"
+      "document:agent/documentation@locale=en": "03c9378991283da66b1b7d10a5ff2a123e85f96608f751327c02ed2f31d19e77"
     },
     "document:agent/overview@locale=zh-CN": {
       "document:agent/overview@locale=en": "a9ca76576b0297eb5afaf34bda00de96cda31e132c4c81cf6fa060ff1e4af932"
     },
     "document:agent/skills@locale=zh-CN": {
-      "document:agent/skills@locale=en": "3055ccc6462d6623309388e1678708bb2e13912641582647b55cc80eb9d2b6da"
+      "document:agent/skills@locale=en": "9d8f51334424a9b9033992d1011c3e78316406b6e03f9b2eeac8b48448da91c0"
     },
     "document:agent/validation@locale=zh-CN": {
       "document:agent/validation@locale=en": "a28f8eab8dde66ccbe89892435f3b17ee3b37608fd09c0b7fdd633b24d050d3a"
@@ -20,7 +20,7 @@
       "document:agent/working-with-agents@locale=en": "512cadb4085867b6160c0696981ec7763db239f3f5b8eb4eaaae4d55bdd068b6"
     },
     "document:framework/agent-quick-start@locale=zh-CN": {
-      "document:framework/agent-quick-start@locale=en": "f31b86f9109efbc20bf3e647e33d372c70212e9f433680b332df2094bf78ce9e"
+      "document:framework/agent-quick-start@locale=en": "6549d43760deb5e5f73fb35f4c1bb0163cdc466d1488b397db119de069c24716"
     },
     "document:framework/api-reference-example@locale=zh-CN": {
       "document:framework/api-reference-example@locale=en": "dcd976f75200aa2b295348602e79816b8011cd778b83ffe193cb97f5471a8900"
@@ -95,13 +95,13 @@
       "document:framework/components/document/agent-actions@locale=en": "4f0e100281d89da76f2fa760e6dc1c341d3c944b77e9239c661ac3a02a306a61"
     },
     "document:framework/components/document/document-content@locale=zh-CN": {
-      "document:framework/components/document/document-content@locale=en": "a4a447574c608fceebdb1b48f601cda0009094815faedfae9f136adc0cc6135c"
+      "document:framework/components/document/document-content@locale=en": "b68252446acb63e024019503a23d1af172b73e06402cd709316b1e69d8ac7267"
     },
     "document:framework/components/document/document@locale=zh-CN": {
-      "document:framework/components/document/document@locale=en": "394765712fc72b5da3a177fadb70b58bbb956805333423397069c91ccc9e36e5"
+      "document:framework/components/document/document@locale=en": "25442f82ef91920ff1cd8b917b1b848628fe080d9e6272a019fe43717e04af32"
     },
     "document:framework/components/document/search@locale=zh-CN": {
-      "document:framework/components/document/search@locale=en": "c71f313d4bf6baa568d68e93de2ef075798e84f00fe38f3166839b3507cf77d1"
+      "document:framework/components/document/search@locale=en": "7d98b5dc36c803b63bea96816f258c2f22ac1b012e6c58011cb2a90cc1b4e3dd"
     },
     "document:framework/components/examples/playground@locale=zh-CN": {
       "document:framework/components/examples/playground@locale=en": "fe2cfecc9d34406000ef956afa7d41895919d53e2be918ca480bbb8431e83058"
@@ -119,31 +119,31 @@
       "document:framework/components/index@locale=en": "6ca1313a28058a9a692fe2c6acabc00f355dc0ddcddf8f5b5c97e22059e3ef87"
     },
     "document:framework/components/navigation/dimension-picker@locale=zh-CN": {
-      "document:framework/components/navigation/dimension-picker@locale=en": "7b13cefe4c42762fea7930626fb13d9542f7f03aada6a5b1b9fa8f48e39f0608"
+      "document:framework/components/navigation/dimension-picker@locale=en": "c3dc00563b499187047b500a6a39514ed99f50ea919b06e55e844f17bbc2990c"
     },
     "document:framework/components/navigation/document-navigation@locale=zh-CN": {
-      "document:framework/components/navigation/document-navigation@locale=en": "23fb9ad46574279d7f986917b2cb2832e56a4d03ea34c226e981ae9e7d88d779"
+      "document:framework/components/navigation/document-navigation@locale=en": "3e858d8b9d278875dd7f0b9d4e80ebc5a50210335ac15234917be9a7aee87e10"
     },
     "document:framework/components/navigation/navigation-tree@locale=zh-CN": {
       "document:framework/components/navigation/navigation-tree@locale=en": "3172f14b3bbe11bb0a7a1405a524265f351afb8eda795ba7bc658158396819d3"
     },
     "document:framework/components/navigation/outline@locale=zh-CN": {
-      "document:framework/components/navigation/outline@locale=en": "b3a272e6b0ac346684c2429eb8ec3298dca616d61c75d5c4328d72ced9dbef22"
+      "document:framework/components/navigation/outline@locale=en": "6fda974cde71955b42476b43151fea70ed2196af3e003e3b7bcc6d62bef2b8fc"
     },
     "document:framework/components/reading/appearance@locale=zh-CN": {
       "document:framework/components/reading/appearance@locale=en": "a8099e788ca60aa3c040dbc49ab91b61fa0ce9142397f2cfb231ee87d37ca5cd"
     },
     "document:framework/components/reading/feedback@locale=zh-CN": {
-      "document:framework/components/reading/feedback@locale=en": "a894d5e2fd05914166dca1405267357d62a913c14d11e1824c350f1f7895247b"
+      "document:framework/components/reading/feedback@locale=en": "8f607a9c87068c2f19227a5b2d6a0b93f555ae139acd2686871f211bd65e40c5"
     },
     "document:framework/components/reading/reading-mode@locale=zh-CN": {
-      "document:framework/components/reading/reading-mode@locale=en": "5ec6b7fd4d7c6e0cc82247c9d4b9f23d1b72833b45baf3a250db2f06669ec37f"
+      "document:framework/components/reading/reading-mode@locale=en": "2ed2cacb6b91cad89a18a34eb1194a2d29dcc125d01d417716d10ce3f6056c1a"
     },
     "document:framework/components/reading/reading-preferences@locale=zh-CN": {
-      "document:framework/components/reading/reading-preferences@locale=en": "7fd04b1839110e0a8e80ee6979240483b90cb2a712649b8e3def06482345e81a"
+      "document:framework/components/reading/reading-preferences@locale=en": "c5c62552ea4cbda30be9c1924eeb5c801b8268a3fea0c2693470d3b52235d92e"
     },
     "document:framework/components/reading/reading-progress@locale=zh-CN": {
-      "document:framework/components/reading/reading-progress@locale=en": "f519d803b7dc314eece58eb131d231b05736fb765be1664bcb242d7e7c47134d"
+      "document:framework/components/reading/reading-progress@locale=en": "28d360dc43426f258f58a31b08661978d3f30fdd3ef124a97869f72aa7f62b09"
     },
     "document:framework/components/references/api-reference@locale=zh-CN": {
       "document:framework/components/references/api-reference@locale=en": "905370479158e506d1864bea79b2a6cf0ab6d5405339d349086fb57aeb2669d4"
@@ -167,10 +167,10 @@
       "document:framework/extensions@locale=en": "6b2c6644b0bae9e5b83a79acaf2bd313bd04b18b4d7c930d66a2f5b7761aac85"
     },
     "document:framework/generation@locale=zh-CN": {
-      "document:framework/generation@locale=en": "ed238c3066dce4552c97fb4568612c551bbfd39db9b5804dbec97fcac7f5b208"
+      "document:framework/generation@locale=en": "5a9f0f4a3369a89309ec85953be856f3b25e119612c22d07f0229cfdeaf65478"
     },
     "document:framework/hosts@locale=zh-CN": {
-      "document:framework/hosts@locale=en": "8dfcfaa466c9d2e178f380d52fb9aecb93f90871d09c0205658e201e4bab83e4"
+      "document:framework/hosts@locale=en": "1095d449be1262c4de0b5b4337426be60b44cb2db7673439b7d17d13eb7a4000"
     },
     "document:framework/overview@locale=zh-CN": {
       "document:framework/overview@locale=en": "cdf938de372bfcc584576b0ef7727a3425b0915af7a4c22cebd9b9b5d8475ef6"
@@ -199,6 +199,9 @@
     "document:framework/sources@locale=zh-CN": {
       "document:framework/sources@locale=en": "325d0151e94efdf09ebad9b8718638f1d5c06942839624bb4a35ea515eecc63e"
     },
+    "document:framework/vite@locale=zh-CN": {
+      "document:framework/vite@locale=en": "9ea698738f347983645d306c979f5d5bd34da9face63256f5b7b09ff250ff5ab"
+    },
     "document:get-started/choosing-an-approach@locale=zh-CN": {
       "document:get-started/choosing-an-approach@locale=en": "e4d866cf70df0f20d17ebb3fd090b54f9b42a21c466fe672840496420c707179"
     },
@@ -206,7 +209,7 @@
       "document:get-started/concepts@locale=en": "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
     },
     "document:get-started/installation@locale=zh-CN": {
-      "document:get-started/installation@locale=en": "2d817d77405176504ae5b372fd8753d4e6880244f8b8f6ce67ed02e1f707700a"
+      "document:get-started/installation@locale=en": "f4ce9ba35b7d8c81dba06ce9df8a35941ce1d78972af50dcfe7a85ccd6f08e66"
     },
     "document:get-started/introduction@locale=zh-CN": {
       "document:get-started/introduction@locale=en": "46dfa4910e8a1d16bfeb92bcce0465a02e6ee81e901bf22ef33ed09736aadfba"
@@ -215,37 +218,37 @@
       "document:get-started/project-structure@locale=en": "50f6fcd2dba775c86fb92e9795e158cd659b54cf8967617ed689df99f9b10096"
     },
     "document:get-started/quick-start@locale=zh-CN": {
-      "document:get-started/quick-start@locale=en": "6a4f768e7e78995b68c92065b3c7af277500afc4a830648452fc6b14d8bcfc9e"
+      "document:get-started/quick-start@locale=en": "17183d1afc14e79698aa6744c11aa5216e4f8d0246abb535055547210866c843"
     },
     "document:reference/api@locale=zh-CN": {
-      "document:reference/api@locale=en": "3d55ba60dd17d4e7bb14c0715a917abd5108bd5b51df8f7c4aed417519bb44f7"
+      "document:reference/api@locale=en": "f15bdf296294cddbf0604d091d87cbc6064f9a3c47c8f488ec298c05e051f592"
     },
     "document:reference/cli@locale=zh-CN": {
       "document:reference/cli@locale=en": "331e8dbeeebd1d1e8e96736d10b716eb047d8b427c0aa7722394bc1b58cf4ef9"
     },
     "document:reference/compatibility@locale=zh-CN": {
-      "document:reference/compatibility@locale=en": "046fcdb0b8c95fa1f2da46f35587b9f77c0eccabe3f76f7997911ba94a6ec80d"
+      "document:reference/compatibility@locale=en": "b9011fef58f16c14d0926d7e9821f8829e59664724fa1a16d1fe485d472f242b"
     },
     "document:reference/configuration@locale=zh-CN": {
-      "document:reference/configuration@locale=en": "8c4ade540ff1c541774ad625947c4a17e2140227163eae507b581bc5c30d2ee2"
+      "document:reference/configuration@locale=en": "01159b974b3bf28ebbd009fd47870fc99123f78ac06d645a5569b9a9f91f1dbd"
     },
     "document:reference/diagnostics@locale=zh-CN": {
-      "document:reference/diagnostics@locale=en": "14112f3b36517e80f2aea356e0b5aeba12561d0602c412468dc44db076d71939"
+      "document:reference/diagnostics@locale=en": "895fb21a0499a121ae6432cb1189f406dba89a93f2022da9a25ff4395ff2c964"
     },
     "document:reference/metadata-api@locale=zh-CN": {
       "document:reference/metadata-api@locale=en": "6bc17241285eb6ea7f4cbf0b7a4e6accf92112dc68b848d4196b180601522dd6"
     },
     "document:reference/migration@locale=zh-CN": {
-      "document:reference/migration@locale=en": "522079e175bcc94ac7578444791bc1b4406da2d8330473f6887824adb283ae19"
+      "document:reference/migration@locale=en": "784046b2696bdab7d6bbb4c812374228a3bac982404f704a101ecca8ae5c43e4"
     },
     "document:reference/syntax@locale=zh-CN": {
       "document:reference/syntax@locale=en": "fc24fa6efe61be13461769b9f96b1a21f557a13d3cf212888f7489c45fb5d950"
     },
     "document:sdk/agent-quick-start@locale=zh-CN": {
-      "document:sdk/agent-quick-start@locale=en": "7083accfce25d0f0f6cdc92d9b039951cd8460e3239d2ffb2a5d1567b93f823f"
+      "document:sdk/agent-quick-start@locale=en": "ab8028e5e9e126a656acdc978f34e14962b5d8043ea20b3a67975e8d87b1af06"
     },
     "document:sdk/composition@locale=zh-CN": {
-      "document:sdk/composition@locale=en": "e9dc5e976bdf1c904d25df322140d9e36fe538848ebda24c9ef72da88e615ac9"
+      "document:sdk/composition@locale=en": "0eeb607924d48ba10e47e564b20d80dcc43f39ac45644da4bc720bdb173e1b30"
     },
     "document:sdk/content-model@locale=zh-CN": {
       "document:sdk/content-model@locale=en": "2ebca3072b93f224c8bdcca7ab40cfb5e2c147fcee61595c8075de16919993d4"
@@ -263,7 +266,7 @@
       "document:sdk/identity@locale=en": "a92bbd714faa64fba97bdfd7161db2517bf6cd4b9f11256147db3ca0d5551ecc"
     },
     "document:sdk/linker@locale=zh-CN": {
-      "document:sdk/linker@locale=en": "181341412db900b8e7133fdd170f8e3759e35a3b16dfcb8a4eef90ad99240ee0"
+      "document:sdk/linker@locale=en": "acf3345bd933a4340b70683335237e14feb26b6877b612040702cfad344a2059"
     },
     "document:sdk/overview@locale=zh-CN": {
       "document:sdk/overview@locale=en": "adf842920a21169ffa849b660a3df942ea8c2e6a6246e776995d5aef124fd13b"
@@ -272,28 +275,28 @@
       "document:sdk/persistence@locale=en": "5d9896909df5fd5d90ef5ca5e47d39ec45c723179bcbaecede568d85be2b9a38"
     },
     "document:sdk/publication@locale=zh-CN": {
-      "document:sdk/publication@locale=en": "9e4f05ab1ed0e4c7bee290de58a46a1a94674c998289b292d7483e7ed0bafd78"
+      "document:sdk/publication@locale=en": "cf62fc20704479982e4fb8aa218567c7d5a862d3e5eea0aae59888f3f9c57e7c"
     },
     "document:sdk/reader-storage@locale=zh-CN": {
-      "document:sdk/reader-storage@locale=en": "65d4d9f180ca3285de8a89f845b8f3bbaba522355e05cc913d7cf8eb9a9716a1"
+      "document:sdk/reader-storage@locale=en": "f36bc519e58bdec7859f3aef4e7c38556d3be2e461f515ba11db9cfe09163119"
     },
     "document:sdk/reader@locale=zh-CN": {
-      "document:sdk/reader@locale=en": "d487b1714b3db0f899d493744571136364dbd4f6d8b894fe752244f240c27458"
+      "document:sdk/reader@locale=en": "04308d66ed6db08189e12ad63ab101363fe652f71e5a842cb141dad77f563961"
     },
     "document:sdk/resource-generation@locale=zh-CN": {
       "document:sdk/resource-generation@locale=en": "fbdbf509aee1a9f701236ba88eb1ce6c6fdb17f0aa979e9a2b37b32401ee0fac"
     },
     "document:sdk/sdk-validation@locale=zh-CN": {
-      "document:sdk/sdk-validation@locale=en": "8679a2be41405cd75a0066c5e1baf2775b16b7234ed7394612a7f9e994ec9a93"
+      "document:sdk/sdk-validation@locale=en": "397ea3aaf3b6217b3dddf5956391820ac39e3e21584abe9a6eddd7791fd8b2ee"
     },
     "document:sdk/sources@locale=zh-CN": {
-      "document:sdk/sources@locale=en": "81cd9682e9f18103cff50bda00b58b5888f03f759210d388da35d89db6bf56eb"
+      "document:sdk/sources@locale=en": "f51632dc4913b932b6a0ab813d8b3f0fcf74a29faaef2331835071bf3df044d0"
     },
     "document:site/access@locale=zh-CN": {
       "document:site/access@locale=en": "0c461e83b9a087d7dd9c859f4230874ec4530c1875f8c703899a2d8acb368c0d"
     },
     "document:site/agent-quick-start@locale=zh-CN": {
-      "document:site/agent-quick-start@locale=en": "58067200d847fa0fb2be57610a7833b151c2540c63571369a8f780afb6c8ae05"
+      "document:site/agent-quick-start@locale=en": "ec240de0f7e653409743dc00d135d9cffa98bfa3649e2fa90c0fd3be9c7abc64"
     },
     "document:site/appearance@locale=zh-CN": {
       "document:site/appearance@locale=en": "16dd138b401ae9e303f7d06ff16e4228fd2889288fde89af286271526591b05d"

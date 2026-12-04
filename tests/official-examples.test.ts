@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
 import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
+import frameworkExamples from "../apps/web/content/extensions/framework-examples.extension.js"
 
 test("official examples compile as consumers of the public packages", async () => {
   const pages = resolve("apps/web/content")
@@ -18,13 +19,13 @@ test("official examples compile as consumers of the public packages", async () =
       if (!/\.mdx?$/.test(file)) continue
       const text = await readFile(join(pages, file), "utf8")
       for (const block of text.matchAll(
-        /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm,
+        /^```(ts|tsx|typescript|js|javascript|json)((?:[ \t]+(?:react|twoslash|title="[^"\n]+"))*)[ \t]*\n([\s\S]*?)^```$/gm,
       )) {
         const [, language, info = "", source] = block
         const label = info.match(/title="([^"\n]+)"/)
         const title = label?.[1]
         const react =
-          (label ? info.replace(label[0], "") : info).trim() === "react" ||
+          (label ? info.replace(label[0], "") : info).split(/\s+/).includes("react") ||
           /@jsxImportSource\s+react\b/.test(source!) ||
           ts
             .preProcessFile(source!, true, true)
@@ -59,42 +60,114 @@ test("official examples compile as consumers of the public packages", async () =
         target.add(path)
       }
     }
-    assert.ok(modules.size > 0)
-    const options: ts.CompilerOptions = {
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      target: ts.ScriptTarget.ES2023,
-      skipLibCheck: true,
-      strict: true,
-      noEmit: true,
-      allowJs: true,
-      checkJs: true,
-      jsx: ts.JsxEmit.Preserve,
-      jsxImportSource: "@solidjs/web",
-      moduleDetection: ts.ModuleDetectionKind.Force,
-      types: ["node"],
-      typeRoots: [resolve("node_modules/@types")],
-    }
-    const diagnostics = [
-      ...ts.getPreEmitDiagnostics(ts.createProgram([...modules], options)),
-      ...ts.getPreEmitDiagnostics(
-        ts.createProgram([...reactModules], {
-          ...options,
-          jsx: ts.JsxEmit.ReactJSX,
-          jsxImportSource: "react",
-        }),
-      ),
-    ]
-    assert.equal(
-      diagnostics.length,
-      0,
-      ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: (file) => relative(project, file),
-        getCurrentDirectory: () => project,
-        getNewLine: () => "\n",
-      }),
-    )
+    assertCompilerOutputs(project, modules, reactModules)
   } finally {
     await rm(project, { recursive: true, force: true })
   }
 })
+
+test("registered native example source bundles compile from the disclosed files", async (t) => {
+  const project = await mkdtemp(join(tmpdir(), "official-preview-sources-"))
+  t.after(() => rm(project, { recursive: true, force: true }))
+  await symlink(resolve("node_modules"), join(project, "node_modules"), "dir")
+  const styles = join(project, "styles.d.ts")
+  await writeFile(styles, 'declare module "*.css" {}\n')
+  const modules = new Set([styles])
+  const reactModules = new Set([styles])
+  await extractFrameworkSources(project, modules, reactModules)
+  assertCompilerOutputs(project, modules, reactModules)
+})
+
+function assertCompilerOutputs(project: string, modules: Set<string>, reactModules: Set<string>) {
+  assert.ok(modules.size > 0)
+  const options: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    target: ts.ScriptTarget.ES2023,
+    skipLibCheck: true,
+    strict: true,
+    noEmit: true,
+    allowJs: true,
+    checkJs: true,
+    jsx: ts.JsxEmit.Preserve,
+    jsxImportSource: "@solidjs/web",
+    moduleDetection: ts.ModuleDetectionKind.Force,
+    types: ["node"],
+    typeRoots: [resolve("node_modules/@types")],
+  }
+  const diagnostics = [
+    ...ts.getPreEmitDiagnostics(ts.createProgram([...modules], options)),
+    ...ts.getPreEmitDiagnostics(
+      ts.createProgram([...reactModules], {
+        ...options,
+        jsx: ts.JsxEmit.ReactJSX,
+        jsxImportSource: "react",
+      }),
+    ),
+  ]
+  assert.equal(
+    diagnostics.length,
+    0,
+    ts.formatDiagnostics(diagnostics, {
+      getCanonicalFileName: (file) => relative(project, file),
+      getCurrentDirectory: () => project,
+      getNewLine: () => "\n",
+    }),
+  )
+}
+
+async function extractFrameworkSources(
+  project: string,
+  solidModules: Set<string>,
+  reactModules: Set<string>,
+) {
+  const bundles = new Map<string, string>()
+  for (const { example } of frameworkExamples.examples) {
+    for (const variant of example.variants ?? []) {
+      const files = variant.files ?? []
+      const detail = `${variant.id} (${variant.context?.framework})`
+      assert.ok(files.includes(variant.source), `${detail}: missing entry source`)
+      const bundleKey = JSON.stringify([files, variant.setup?.packages])
+      let directory = bundles.get(bundleKey)
+      if (!directory) {
+        directory = join(project, "preview-" + bundles.size)
+        bundles.set(bundleKey, directory)
+        for (const file of files) {
+          const source = await readFile(resolve("apps/web", file), "utf8")
+          if (/\.tsx?$/.test(file)) {
+            for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
+              if (fileName.startsWith(".")) {
+                const dependency = join(dirname(file), fileName)
+                assert.ok(
+                  [dependency, dependency + ".ts", dependency + ".tsx"].some((path) =>
+                    files.includes(path),
+                  ),
+                  `${detail}: ${file} imports undisclosed local source ${fileName}`,
+                )
+              } else {
+                const packageName = fileName
+                  .split("/")
+                  .slice(0, fileName[0] === "@" ? 2 : 1)
+                  .join("/")
+                assert.ok(
+                  variant.setup?.packages.includes(packageName),
+                  `${detail}: ${file} imports undisclosed setup package ${packageName}`,
+                )
+              }
+            }
+          }
+          const target = join(directory, file)
+          await mkdir(dirname(target), { recursive: true })
+          await writeFile(target, source)
+        }
+      }
+      const entry = join(directory, `${variant.id}-${variant.context?.framework}.ts`)
+      await writeFile(
+        entry,
+        `export { ${variant.export} } from "./${variant.source.replace(/\.tsx?$/, "")}"\n`,
+      )
+      const target = variant.framework === "react" ? reactModules : solidModules
+      target.add(entry)
+    }
+  }
+}

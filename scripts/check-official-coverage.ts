@@ -11,19 +11,29 @@ import {
   operations,
   utilityCommands,
 } from "@docs-sdk-dev/cli"
-import { semanticComponents } from "@docs-sdk-dev/core"
+import { markdownLinks, semanticComponents } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { auditReferenceCoverage } from "@docs-sdk-dev/core"
-import { createSemanticLoader, documentKey, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createDimensionInspector,
+  createSemanticLoader,
+  documentKey,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import {
   packageExportCoverage,
   resolvePackageEntries,
   type PackageEntry,
+  type SdkExport,
 } from "@docs-sdk-dev/typescript"
+import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
+import type { SearchIndex } from "@docs-sdk-dev/reader/search"
 import ts from "typescript"
 import { apiModules } from "../apps/web/content/extensions/api-modules.js"
+import { sdkMembers } from "../packages/typescript/src/sdk-members.js"
 import matrix from "../docs/official-documentation-capabilities.json" with { type: "json" }
 import registry from "../docs/official-documentation-registry.json" with { type: "json" }
+import releaseBehavior from "../docs/official-documentation-release-behavior.json" with { type: "json" }
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const output = resolve(root, process.argv[2] ?? "apps/web/dist/site")
@@ -56,6 +66,73 @@ for (const { identity, route } of manifest.documents) {
 const llms = await readText("llms.txt")
 const agentIndex = new Set([...llms.matchAll(/\]\(\/([^\s)]+)\)/g)].map((match) => match[1]))
 const markdown = new Map<string, Promise<string>>()
+const search: SearchIndex = JSON.parse(await readText(manifest.search.path))
+const searchRoutes = new Set(search.entries.map(({ route }) => route.split("#")[0]))
+const memberships = new Map<string, Set<string>>()
+visitProductDocuments(manifest.navigationViews ?? [], (product, key) => {
+  const products = memberships.get(key) ?? new Set()
+  products.add(product)
+  memberships.set(key, products)
+})
+const defaultContext = createDimensionInspector(manifest)
+const discovery = manifest.documents.map((document) => ({
+  route: document.route,
+  products: [...(memberships.get(document.key) ?? [])].sort(),
+  search: searchRoutes.has(document.route),
+  agent: agentIndex.has(document.markdown.replace(/^\//, "")),
+  agentContextualVia: [] as string[],
+  markdown: document.markdown,
+  defaultContext:
+    !document.availability ||
+    Boolean(
+      defaultContext.inspect(document.identity, { edition: document.identity.dimensions }).document,
+    ),
+}))
+const discoveryByRoute = new Map(discovery.map((row) => [row.route, row]))
+const contextualDocuments = manifest.documents.filter(({ route, availability }) => {
+  const found = discoveryByRoute.get(route)!
+  return availability && !found.defaultContext && !found.agent
+})
+if (contextualDocuments.length) {
+  await Promise.all(
+    manifest.documents.flatMap((source) => {
+      if (!discoveryByRoute.get(source.route)!.agent) return []
+      return (source.contextVariants ?? []).map(async (variant) => {
+        const targets = contextualDocuments.filter((target) =>
+          Object.entries(target.availability ?? {}).every(
+            ([name, value]) => variant.context[name] === value,
+          ),
+        )
+        if (!targets.length) return
+        const links = new Set(
+          markdownLinks(await readText(variant.markdown)).map(({ url }) => url.split(/[?#]/)[0]),
+        )
+        for (const target of targets)
+          if (links.has(target.route))
+            discoveryByRoute.get(target.route)!.agentContextualVia.push(variant.markdown)
+      })
+    }),
+  )
+  for (const { agentContextualVia } of discovery) agentContextualVia.sort()
+}
+const productPaths = {
+  "get-started": "products/site",
+  site: "products/site",
+  framework: "products/framework",
+  sdk: "products/sdk",
+  agent: "products/sdk",
+} as const
+for (const doc of manifest.documents) {
+  const scope = doc.identity.scope.split("/")[0] as keyof typeof productPaths
+  const product = productPaths[scope]
+  if (!product || doc.navigationHidden || doc.origin?.kind === "generated") continue
+  const found = discoveryByRoute.get(doc.route)!
+  if (!found.products.includes(product))
+    faults.push(`No ${product} product placement: ${doc.route}`)
+  if (!found.search) faults.push(`No search record for product page: ${doc.route}`)
+  if (!found.agent && !found.agentContextualVia.length)
+    faults.push(`No agent Markdown link for product page: ${doc.route}`)
+}
 
 function documentAt(url: string) {
   const [route, fragment] = url.split("#")
@@ -184,6 +261,7 @@ const located: {
   url: string
   symbol: string
   signature: string
+  members: NonNullable<SdkExport["members"]>
 }[] = []
 const registryPackages = new Map<
   string,
@@ -200,6 +278,39 @@ const packageInfo = new Map(
   ),
 )
 
+const memberReferences = new Map<string, Map<string, Set<string>>>()
+async function memberRows(document: Manifest["documents"][number]) {
+  const saved = memberReferences.get(document.route)
+  if (saved) return saved
+  const byExport = new Map<string, Set<string>>()
+  let rows: Set<string> | undefined
+  let fence = ""
+  let memberBlock = false
+  for (const line of (await markdownFor(document)).split("\n")) {
+    const marker = /^(`{3,})(.*)$/.exec(line)
+    if (marker) {
+      if (!fence) {
+        fence = marker[1]!
+        memberBlock = marker[2] === "text"
+      } else if (marker[1]!.length >= fence.length && marker[2] === "") {
+        fence = ""
+        memberBlock = false
+      }
+      continue
+    }
+    if (fence) {
+      if (memberBlock && line.includes("\t")) rows?.add(line.split("\t")[0]!)
+      continue
+    }
+    const heading = /^### (.*?)(?: \[#[^\]]+\])?$/.exec(line)?.[1]
+    if (heading) {
+      rows = new Set()
+      byExport.set(heading, rows)
+    }
+  }
+  memberReferences.set(document.route, byExport)
+  return byExport
+}
 for (const { specifier, name } of exported) {
   const configuration = moduleIds.get(specifier)
   if (!configuration) {
@@ -244,13 +355,25 @@ for (const { specifier, name } of exported) {
     faults.push(`Public declaration fact missing: ${symbol}`)
     continue
   }
-  const { declaration } = resolution.value.data as { declaration: string }
+  const { declaration, members } = resolution.value.data as SdkExport
+  if (!members) faults.push(`Public declaration has no member inventory: ${symbol}`)
+  else if (members.length) {
+    for (const pageRoute of [route, "/zh-CN" + route]) {
+      const document = published.get(pageRoute)
+      if (!document) continue
+      const rows = (await memberRows(document)).get(name)
+      for (const path of new Set(members.map(({ path }) => path)))
+        if (!rows?.has(path))
+          faults.push(`Public member missing from portable reference: ${pageRoute} ${name}.${path}`)
+    }
+  }
   located.push({
     specifier,
     name,
     url: `${route}#${heading}`,
     symbol,
     signature: digest(declaration),
+    members: members ?? [],
   })
 }
 
@@ -273,6 +396,17 @@ for (const [specifier, { id }] of moduleIds) {
 const sourceVersion = new Map(workspace.map(({ name, version }) => [name, version]))
 for (const packageName of sourceVersion.keys())
   if (!registryPackages.has(packageName)) faults.push(`No reviewed release status: ${packageName}`)
+
+function publicMembers(type: ts.Type) {
+  return [
+    ...new Set(
+      (type.isUnion() ? type.types : [type])
+        .flatMap((member) => check.getPropertiesOfType(member))
+        .map((member) => member.name)
+        .filter((name) => !name.startsWith("__")),
+    ),
+  ].sort()
+}
 
 const declarationCoverage = located.map((item) => {
   const source = sourceOf.get(item.specifier)!
@@ -301,6 +435,13 @@ const declarationCoverage = located.map((item) => {
       : location
         ? check.getTypeOfSymbolAtLocation(original, location)
         : undefined
+  const publishedMembers = new Set(item.members.map(({ path, kind }) => kind + " " + path))
+  for (const { path, kind } of sdkMembers(check, original)) {
+    if (!publishedMembers.has(kind + " " + path))
+      faults.push(
+        `Consumer member missing from declaration facts: ${item.specifier}#${item.name} ${kind} ${path}`,
+      )
+  }
   const ui = /^@docs-sdk-dev\/(react|solid|next|web)(?:\/|$)/.test(item.specifier)
   const component = ui && /^[A-Z]/.test(item.name) && Boolean(original.flags & ts.SymbolFlags.Value)
   const uiRole = component
@@ -308,17 +449,28 @@ const declarationCoverage = located.map((item) => {
     : ui && /^(?:create|use).*(?:Behavior|Store|Binding)$/.test(item.name)
       ? "behavior-or-binding"
       : undefined
+  const signatures = type?.getCallSignatures() ?? []
   const properties =
-    type && (component || /(?:Props|Options|Config|State|Snapshot|Action|Event)$/.test(item.name))
-      ? check
-          .getPropertiesOfType(type)
-          .map((member) => member.name)
-          .filter((name) => !name.startsWith("__"))
+    type && /(?:Props|Options|Config|State|Snapshot|Action|Event)$/.test(item.name)
+      ? publicMembers(type)
       : []
-  const call = uiRole === "behavior-or-binding" ? type?.getCallSignatures()[0] : undefined
-  const behaviorMembers = call
-    ? check.getPropertiesOfType(call.getReturnType()).map((member) => member.name)
+  const componentProps = component
+    ? [
+        ...new Set(
+          signatures.flatMap((signature) => {
+            const parameter = signature.getParameters()[0]
+            return parameter ? publicMembers(check.getTypeOfSymbol(parameter)) : []
+          }),
+        ),
+      ].sort()
     : []
+  const behaviorMembers =
+    uiRole === "behavior-or-binding"
+      ? [
+          ...new Set(signatures.flatMap((signature) => publicMembers(signature.getReturnType()))),
+        ].sort()
+      : []
+
   const provenance = location ? location.getSourceFile().fileName.replace(root, "") : undefined
   return {
     ...item,
@@ -328,6 +480,7 @@ const declarationCoverage = located.map((item) => {
     provenance,
     uiRole,
     properties,
+    componentProps,
     behaviorMembers,
   }
 })
@@ -419,6 +572,12 @@ for (const tool of mcp.remote)
   if (!remoteGuide.includes(`\`${tool.name}\``))
     faults.push(`Remote MCP tool absent from CLI guide: ${tool.name}`)
 
+const declarationsByImport = new Map(
+  declarationCoverage.map((declaration) => [
+    declaration.specifier + "#" + declaration.name,
+    declaration,
+  ]),
+)
 const features = await Promise.all(
   matrix.features.map(async (feature) => {
     const guide = documentAt(feature.guide)
@@ -432,7 +591,24 @@ const features = await Promise.all(
         ))
       )
         faults.push(`Evidence file missing for ${feature.id}: ${evidence}`)
-    return feature
+    const review = "review" in feature ? feature.review : undefined
+    if (review && !feature.guide.includes("#"))
+      faults.push(`Reviewed capability needs an exact guide section: ${feature.id}`)
+    const imports = review?.exports.map((name) => {
+      const declaration = declarationsByImport.get(name)
+      if (!declaration) faults.push(`Unknown reviewed capability export for ${feature.id}: ${name}`)
+      return {
+        name,
+        reference: declaration?.url,
+        release: declaration?.status,
+      }
+    })
+    return {
+      ...feature,
+      imports,
+      coverage: !guide ? "missing" : review ? "explained" : "guide-present",
+      discovery: guide && discoveryByRoute.get(guide.route),
+    }
   }),
 )
 const featureIds = new Set(features.map(({ id }) => id))
@@ -578,7 +754,7 @@ const exportedBehaviors = new Set(
 for (const name of exportedBehaviors)
   if (!behaviors.has(name)) faults.push(`Public behavior or binding has no guide: ${name}`)
 
-const diagnosticSources = new Map<string, string>()
+const diagnosticSources = new Map<string, { source: string; direct: boolean }[]>()
 for (const path of ts.sys.readDirectory(
   join(root, "packages"),
   [".ts", ".tsx"],
@@ -587,26 +763,117 @@ for (const path of ts.sys.readDirectory(
 )) {
   const text = ts.sys.readFile(path)
   if (!text?.includes("DOCS_")) continue
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest)
+  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
   function visit(node: ts.Node) {
-    const literal =
-      ts.isNewExpression(node) && node.expression.getText(source) === "DocsError"
-        ? node.arguments?.[0]
-        : ts.isPropertyAssignment(node) && node.name.getText(source) === "code"
-          ? node.initializer
-          : undefined
     if (
-      literal &&
-      ts.isStringLiteral(literal) &&
-      /^DOCS_[A-Z0-9_]+$/.test(literal.text) &&
-      !diagnosticSources.has(literal.text)
+      ts.isStringLiteralLike(node) &&
+      /^DOCS_[A-Z0-9]+(?:_[A-Z0-9]+)*$/.test(node.text) &&
+      !node.text.startsWith("DOCS_SDK_") &&
+      !ts.isLiteralTypeNode(node.parent)
     ) {
-      const { line } = source.getLineAndCharacterOfPosition(literal.getStart(source))
-      diagnosticSources.set(literal.text, `${path.slice(root.length)}:${line + 1}`)
+      const parent = node.parent
+      const direct =
+        (ts.isNewExpression(parent) &&
+          parent.expression.getText(source) === "DocsError" &&
+          parent.arguments?.[0] === node) ||
+        (ts.isPropertyAssignment(parent) && parent.name.getText(source) === "code")
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+      const locations = diagnosticSources.get(node.text) ?? []
+      locations.push({ source: `${path.slice(root.length)}:${line + 1}`, direct })
+      diagnosticSources.set(node.text, locations)
     }
     ts.forEachChild(node, visit)
   }
   visit(source)
+}
+
+const diagnosticGuides = new Map<string, Record<string, string>>()
+for (const route of ["/reference/diagnostics/", "/zh-CN/reference/diagnostics/"]) {
+  const page = documentAt(route)
+  if (!page) continue
+  if (!searchRoutes.has(route)) faults.push(`Diagnostic reference missing from search: ${route}`)
+  const headings = new Map(
+    page.sections.flatMap(
+      (section) => section.headings?.map(({ id, text }) => [text, id] as const) ?? [],
+    ),
+  )
+  const locale = page.identity.dimensions.locale!
+  let anchor: string | undefined
+  const seen = new Set<string>()
+  for (const line of (await markdownFor(page)).split("\n")) {
+    const heading = /^## ([^\n]+)$/.exec(line)
+    if (heading) anchor = headings.get(heading[1]!.trim())
+    const row = /^\|\s*`(DOCS_[A-Z0-9_]+)`\s*\|\s*([^|]+)\|\s*$/.exec(line)
+    if (!row) continue
+    const [, code, recovery] = row
+    if (seen.has(code!)) faults.push(`Repeated ${locale} diagnostic reference row: ${code}`)
+    seen.add(code!)
+    if (!diagnosticSources.has(code!))
+      faults.push(`Diagnostic reference row has no source: ${code}`)
+    if (!anchor || !recovery!.trim())
+      faults.push(`Diagnostic reference row lacks a documented category or recovery: ${code}`)
+    const guides = diagnosticGuides.get(code!) ?? {}
+    guides[locale] = anchor ? `${route}#${anchor}` : route
+    diagnosticGuides.set(code!, guides)
+  }
+  for (const code of diagnosticSources.keys())
+    if (!seen.has(code)) faults.push(`Missing ${locale} recovery for diagnostic: ${code}`)
+}
+
+const diagnosticCoverage = [...diagnosticSources]
+  .sort(([left], [right]) => left.localeCompare(right))
+  .map(([code, locations]) => {
+    const source = (locations.find(({ direct }) => direct) ?? locations[0]!).source
+    return {
+      code,
+      source,
+      sources: [...new Set(locations.map(({ source }) => source))],
+      guide: diagnosticGuides.get(code)?.en,
+      editions: diagnosticGuides.get(code),
+    }
+  })
+
+const releaseGuides = [
+  "release-behavior",
+  "workbench",
+  "webmcp",
+  "internal-node-entrypoints",
+].flatMap((anchor) =>
+  ["", "/zh-CN"].map((locale) => `${locale}/reference/compatibility/#${anchor}`),
+)
+for (const guide of releaseGuides) documentAt(guide)
+for (const { name, version, integrity } of releaseBehavior.published) {
+  if (registryPackages.get(name)?.version !== version || !integrity.startsWith("sha512-"))
+    faults.push(`Registry behavior evidence does not match the pinned package release: ${name}`)
+}
+for (const { name, version } of releaseBehavior.source.packages)
+  if (sourceVersion.get(name) !== version)
+    faults.push(`Rerun the source behavior comparison for ${name}@${sourceVersion.get(name)}.`)
+const { npm, source: comparedSource } = releaseBehavior
+if (
+  JSON.stringify(npm.edit) !== JSON.stringify(comparedSource.edit) ||
+  JSON.stringify(npm.check) !== JSON.stringify(comparedSource.check) ||
+  npm.workbench.default.status !== 404 ||
+  comparedSource.workbench.default.status !== 404 ||
+  npm.workbench.requested.status !== 404 ||
+  comparedSource.workbench.requested.status !== 200 ||
+  npm.webMcp !== null ||
+  comparedSource.webMcp.id !== "webmcp" ||
+  npm.nodeInternalProject ||
+  !comparedSource.nodeInternalProject
+)
+  faults.push("Review the published compatibility guide against the recorded release behavior.")
+
+for (const review of matrix.coverageReviews) {
+  documentAt(review.guide)
+  for (const path of review.evidence)
+    if (
+      !(await access(join(root, path)).then(
+        () => true,
+        () => false,
+      ))
+    )
+      faults.push(`Missing coverage review evidence for ${review.id}: ${path}`)
 }
 
 const report = {
@@ -616,6 +883,7 @@ const report = {
     source: Object.fromEntries(sourceVersion),
     registryChecked: registry.checked,
     registry: registry.packages,
+    behavior: { ...releaseBehavior, guides: releaseGuides },
   },
   packagePaths: modulePaths,
   packageBinaries: workspace.flatMap(({ name, bin }) =>
@@ -642,19 +910,18 @@ const report = {
   ),
   mcp,
   skills,
+  discovery,
   config: matrix.config.map((option) => ({ ...option, reference: configReference })),
   mdx,
   contentBuilders,
   contentKinds,
-  diagnostics: [...diagnosticSources]
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([code, source]) => ({ code, source, guide: "/reference/diagnostics/" })),
+  diagnostics: diagnosticCoverage,
   semanticCoverage,
   uiComponents,
   primitives: matrix.primitives,
   behaviors: matrix.behaviors,
   features,
-  gaps: matrix.gaps,
+  coverageReviews: matrix.coverageReviews,
   errors: faults,
 }
 await mkdir(reportDirectory, { recursive: true })
@@ -662,8 +929,10 @@ await writeFile(join(reportDirectory, "inventory.json"), JSON.stringify(report, 
 const summary = [
   `${chineseEditions.length}/${manifest.documents.length - chineseEditions.length} official documents with Simplified Chinese editions`,
   `${paths.length} package paths, ${entries.length} typed public modules, ${located.length}/${exported.length} declaration anchors with semantic checks`,
+  `${declarationCoverage.reduce((count, { members }) => count + members.length, 0)} resolved public member and signature rows with bilingual portable references`,
   `${commands.length + utilityCommands.length} command forms and ${dispatcherForms.length} dispatcher checks, ${operations.length} operations, ${mcp.default.length} default MCP tools, ${mcp.remote.length} remote MCP tools, ${skills.length} skills`,
   `${uiComponents.length} component guides, ${uiComponents.filter((row) => row.example).length} expected published previews, ${matrix.primitives.length} primitive guides, ${matrix.behaviors.length} behavior locations`,
+  `${diagnosticCoverage.length} diagnostic codes with localized recovery references`,
   `${publicOptions.length} DocsConfig fields, ${mdx.length} MDX tags, ${contentBuilders.length} Content API builders, ${features.length} feature guide locations`,
 ]
 const reportMarkdown = [
@@ -687,18 +956,22 @@ const reportMarkdown = [
   "",
   "## Capability matrix",
   "",
-  "Each row lists its canonical guide and source or test evidence. Project test jobs record the execution results for individual cases.",
+  "A guide-present row records a located guide. An explained row has a reviewed section and an example linked to its environment and verification sources. The gate checks these links against the publication. Test and consumer runs record execution and installed release results.",
   "",
-  "| Area | Feature | Guide | Evidence |",
-  "| --- | --- | --- | --- |",
-  ...features.map(
-    ({ product, id, guide, evidence }) =>
-      `| ${product} | ${id} | [Open guide](https://docs-sdk.dev${guide}) | ${evidence.map((path) => `\`${path}\``).join(", ")} |`,
+  "| Area | Feature | Guide | Coverage | Environment and example | Verification sources |",
+  "| --- | --- | --- | --- | --- | --- |",
+  ...features.map(({ product, id, guide, evidence, coverage, ...row }) => {
+    const review = "review" in row ? row.review : undefined
+    const example = review ? review.environment + ". " + review.example : ""
+    return `| ${product} | ${id} | [Open guide](https://docs-sdk.dev${guide}) | ${coverage} | ${example} | ${evidence.map((path) => `\`${path}\``).join(", ")} |`
+  }),
+  "",
+  "## Coverage review evidence",
+  "",
+  ...matrix.coverageReviews.map(
+    ({ scope, guide, check, evidence }) =>
+      `- **${scope}.** ${check} [Guide](https://docs-sdk.dev${guide}). ${evidence.map((file) => "`" + file + "`").join(", ")}.`,
   ),
-  "",
-  "## Known coverage gaps",
-  "",
-  ...matrix.gaps.map(({ scope, detail }) => `- **${scope}.** ${detail}`),
   "",
   ...(faults.length ? ["## Failed checks", "", ...faults.map((fault) => "- " + fault), ""] : []),
 ].join("\n")

@@ -2,9 +2,18 @@ import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import test from "node:test"
-import { openPinnedReader } from "@docs-sdk-dev/reader"
+import { canonicalJson, openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { digest } from "../packages/node/src/project.ts"
+import { digest, digestCanonicalArray } from "../packages/node/src/digest.ts"
+
+test("streaming publication fingerprints preserve the canonical digest", () => {
+  const parts = [
+    "artifact-inventory-v11",
+    ["雪", undefined, [], [false, [{ z: "last", a: "first" }]]],
+    { renderer: "solid", config: { a: true, b: undefined } },
+  ]
+  assert.equal(digestCanonicalArray(parts), digest(canonicalJson(parts)))
+})
 
 test("a portable publication omits the web bundle, verifies custom delivery and preserves the last successful revision", async (t) => {
   const directory = resolve(".docs-sdk")
@@ -66,6 +75,11 @@ test("independent checkouts at different depths publish the same web inventory",
       sha256: digest,
       readBytes: (path) => readFile(resolve(project, build.directory, path)),
     })
+    assert.deepEqual(
+      publication.projectionCatalog().catalog?.targets.map(({ target }) => target),
+      ["web", "markdown", "semantic", "search"],
+    )
+    assert.match(await publication.readText("guide/intro/index.html"), /Start here · Documentation/)
     await assert.rejects(publication.readText(".vite/manifest.json"), {
       code: "DOCS_ARTIFACT_INTEGRITY",
     })

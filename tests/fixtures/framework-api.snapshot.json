@@ -139,7 +139,7 @@
   "@docs-sdk-dev/solid/ui-sdk-layout.css": null,
   "@docs-sdk-dev/solid/verified-examples": "81c05500f6f5856377fcec57fc35e01068a09c71eb2af23fbe19893a9bc02f82",
   "@docs-sdk-dev/solid/verified-examples.css": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "@docs-sdk-dev/typescript": "f64e857fad3dea57e610025ecfb088c451b1a3c2d27f6f1d79873a0a1e18a37e",
+  "@docs-sdk-dev/typescript": "b5f91fdb3510bb26417a885aebfb43e19a7c17e7944384477039374fadf8f719",
   "@docs-sdk-dev/typescript/twoslash": "4a7dbd148978bfcb073e4f53496e6fae7c6bd3df5820a882600b059baa52817e",
   "@docs-sdk-dev/typescript/upgrade": "181bd705c29c3dce847ea637c1e1d506aaf8c537084eda8e790b119193f64f40",
   "@docs-sdk-dev/vite": "9563f97475eff488b85cb31c541de33ceff59e737c4ebfcb6abf5c10455b0438",

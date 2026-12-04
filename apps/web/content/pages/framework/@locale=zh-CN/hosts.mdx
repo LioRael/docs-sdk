@@ -29,20 +29,26 @@ npm run dev
 </When>
 <When framework="react">
 
-从新目录开始，使用生成项目自带的命令验证。
+React 适配器的本页 API 来自源码工作区。使用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
 
 ```sh
-npm create docs-sdk@latest handbook -- --framework react
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework react
 cd handbook
-npm install
-npm run dev
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz
+npm run typecheck
+npm run build
+npm run start
 ```
 
-接入现有应用时，在应用的工作区安装适配器。
+要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 
-<PackageInstall packages="@docs-sdk-dev/react" />
-
-在现有 React 应用中，先运行 `docs prepare-web` 编译服务端渲染输入。可以使用 `@docs-sdk-dev/react/server` 的 `DocsPage` 取得现成的页面框架，也可以组合[服务端 Document 部件](/zh-CN/reference/api/react-document/)制作布局。在嵌入式 React 应用中可使用[绑定 Reader 的 Document 部件](/zh-CN/reference/api/react-document-client/)。交互功能从所属领域的入口导入。
+若 React 应用也负责从源文件编译，构建时运行 `docs prepare-web`。可以使用 `@docs-sdk-dev/react/server` 的 `DocsPage` 取得现成的页面框架，也可以组合[服务端 Document 部件](/zh-CN/reference/api/react-document/)制作布局。在嵌入式 React 应用中可使用[绑定 Reader 的 Document 部件](/zh-CN/reference/api/react-document-client/)。交互功能从所属领域的入口导入。
 
 将页面编译后的 Context 契约传给 `DocsPage`，以便使用绑定选项卡、阅读选项和内容变体。用 `ReferencePreview` 按需加载已发布的章节。使用 `Playground` 或 `VariantPlayground` 时，由应用提供受信任的示例加载器。
 
@@ -53,18 +59,26 @@ React 入门项目在读者首次打开搜索时加载对话框。
 </When>
 <When framework="next">
 
-从新目录开始，使用生成项目自带的命令验证。
+Next.js 适配器的本页 API 来自源码工作区。使用同一个 Docs SDK 源码快照打包并生成项目，然后在独立目录安装这些包。
 
 ```sh
-npm create docs-sdk@latest handbook -- --framework next
+bun install --frozen-lockfile
+bundle=$(mktemp -d)
+bun run release:pack "$bundle"
+node packages/create/dist/cli.js handbook --framework next
 cd handbook
-npm install
-npm run dev
+npm install "$bundle"/create-docs-sdk-*.tgz "$bundle"/docs-sdk-dev-cli-*.tgz \
+  "$bundle"/docs-sdk-dev-core-*.tgz "$bundle"/docs-sdk-dev-reader-*.tgz \
+  "$bundle"/docs-sdk-dev-web-*.tgz "$bundle"/docs-sdk-dev-node-*.tgz \
+  "$bundle"/docs-sdk-dev-react-*.tgz "$bundle"/docs-sdk-dev-next-*.tgz
+npm run typecheck
+npm run build
+npm run start
 ```
 
-接入现有应用时，在应用的工作区安装适配器。
+要接入已有应用，请将用到的适配器及其 Docs SDK 依赖一并安装到应用工作区。已经有编译发布物时，可直接在宿主中加载，运行时只需适配器及其依赖。
 
-<PackageInstall packages="@docs-sdk-dev/next @docs-sdk-dev/react" />
+运行[原生 App Router 预览](/zh-CN/framework/hosts/next-native-preview/?ctx.framework=next)，查看 Server Action 如何通过已发布的运行时解析指南。
 
 生成的构建脚本会先运行 `docs prepare-web`，再运行 `next build`。在已有 App Router 中，可以用 `@docs-sdk-dev/next/server` 的 `createDocs` 和 `publicPublication` 接入现有发布物。用 `generateStaticParams` 生成公开指南的参数，用 `getMetadata` 获取标题和规范路由。在根布局导入 `@docs-sdk-dev/next/styles.css`，为包括 webpack 在内的构建加载默认样式。
 
@@ -79,7 +93,7 @@ Next 入门项目为公开原生页面生成 App Router 入口，使某个页面
 </When>
 </ContextContent>
 
-安装同一 Docs SDK 发布版本的各包。`docs prepare-web` 会写入供受信任服务端读取的 `.docs-sdk/web-publication.json`，请将它保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
+安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 
 ## 组合文档 [#compose-a-document]
 

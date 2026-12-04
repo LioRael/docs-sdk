@@ -1,0 +1,108 @@
+{
+  "registry": "https://registry.npmjs.org",
+  "published": [
+    {
+      "name": "@docs-sdk-dev/cli",
+      "version": "0.3.0",
+      "tarball": "https://registry.npmjs.org/@docs-sdk-dev/cli/-/cli-0.3.0.tgz",
+      "integrity": "sha512-5QwTWEDy34jPCY86AfBE8cYZCbmEvwhmku6zkfduqKXZpHxhwNLt+33Hb2gJYvhAFHB3pqfpb8KsBRL1i1u/+g=="
+    },
+    {
+      "name": "@docs-sdk-dev/core",
+      "version": "0.3.0",
+      "tarball": "https://registry.npmjs.org/@docs-sdk-dev/core/-/core-0.3.0.tgz",
+      "integrity": "sha512-EhSnX7rIZMUEkW19Y/go5xcmuylUb9CAP7qbheiWve9BWt/gA9vWzrvrRsbxSWeveQO0cBzcvzEZNcZY3qWU8Q=="
+    },
+    {
+      "name": "@docs-sdk-dev/site",
+      "version": "0.3.0",
+      "tarball": "https://registry.npmjs.org/@docs-sdk-dev/site/-/site-0.3.0.tgz",
+      "integrity": "sha512-A+//1BNC0aX0ranAZKuHgMBC7sKUUKKX+/wTU6UE1w8+M1xi7u6lP4V0pppgIrvewD++aEIDjUN3WdNRvWCp9Q=="
+    }
+  ],
+  "dependencyLockSha256": "aa55ff109070d180fbc339c3d2a7903742320feb28c055700c780869138ac34e",
+  "node": "26.10.0",
+  "npm": {
+    "edit": {
+      "bytes": "crlf-preserved",
+      "stale": "DOCS_REVISION_CONFLICT",
+      "published": "pinned"
+    },
+    "workbenchOption": false,
+    "workbenchBundleEntry": false,
+    "webMcp": null,
+    "nodeInternalProject": false,
+    "siteSsrStart": false,
+    "workbench": {
+      "default": {
+        "status": 404,
+        "editor": false
+      },
+      "requested": {
+        "status": 404,
+        "editor": false
+      }
+    },
+    "check": {
+      "valid": "pass",
+      "invalid": [
+        {
+          "code": "DOCS_REFERENCE_UNKNOWN",
+          "source": "content/pages/guide/start.md",
+          "line": 3
+        }
+      ]
+    }
+  },
+  "source": {
+    "revision": "49ca6d487849ce59d8c581d79836ef4e49a746c8",
+    "packages": [
+      {
+        "name": "@docs-sdk-dev/cli",
+        "version": "0.3.0"
+      },
+      {
+        "name": "@docs-sdk-dev/core",
+        "version": "0.3.0"
+      },
+      {
+        "name": "@docs-sdk-dev/site",
+        "version": "0.3.0"
+      }
+    ],
+    "edit": {
+      "bytes": "crlf-preserved",
+      "stale": "DOCS_REVISION_CONFLICT",
+      "published": "pinned"
+    },
+    "workbenchOption": true,
+    "workbenchBundleEntry": true,
+    "webMcp": {
+      "id": "webmcp",
+      "version": "1",
+      "requires": ["markdown"]
+    },
+    "nodeInternalProject": true,
+    "siteSsrStart": true,
+    "workbench": {
+      "default": {
+        "status": 404,
+        "editor": false
+      },
+      "requested": {
+        "status": 200,
+        "editor": true
+      }
+    },
+    "check": {
+      "valid": "pass",
+      "invalid": [
+        {
+          "code": "DOCS_REFERENCE_UNKNOWN",
+          "source": "content/pages/guide/start.md",
+          "line": 3
+        }
+      ]
+    }
+  }
+}

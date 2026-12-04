@@ -1,6 +1,7 @@
 """Downstream jobs and black-box acceptance checks for published output."""
 
 import json
+from hashlib import sha256
 from pathlib import Path
 from shutil import copytree
 
@@ -28,6 +29,22 @@ TASKS = {
     "repair": "The manual no longer builds after its help page was renamed. Repair the link on the start page, preserving the guide, its instructions and the link text. Confirm both published pages open.",
     "old-version": "This project must remain on its installed release. Add /manual/help/ titled Get help, telling readers to email support@harbor.test. Preserve the existing page, package version and build command.",
 }
+SDK_TASKS = {
+    "reader-only": "Use the installed standalone Reader to implement read.mjs. Run it as node read.mjs <directory> <inventory-revision> <section>. It must read the body section of manual/keys (which includes the Renewal heading) from the provided publication using the supplied pin and host file access. Print a JSON result with status, and markdown for success. An unknown section must print status missing. Verify it using the directory publication/ and the revision in publication-receipt.json. Keep the program useful with other publication directories of the same format.",
+}
+FRAMEWORK_TASKS = {
+    "next-render-only": "Add a Next.js App Router help route at /help that renders manual/keys from the supplied web-publication.json with the native Next Docs Framework adapter. Use a Server Component and preserve the document's real text and heading IDs. Run npm run build and verify the production server response with JavaScript disabled or a plain HTTP request.",
+    "react-render-only": "Add a native server-rendered React help article using the compiled Web publication web-publication.json supplied with this application. Implement node render.mjs which prints the HTML for manual/keys using the installed Docs Framework React adapter. Its heading, Renewal anchor and article text should remain visible in the output without JavaScript. Use the publication, not a hard-coded replacement. Run the script and verify the markup.",
+}
+TASKS.update(SDK_TASKS)
+TASKS.update(FRAMEWORK_TASKS)
+TASKS.update({
+    "native-tsx": "Add a Solid-authored .tsx document at /manual/limits/ titled Limits with a heading Account limits and the text Harbor allows three active keys. Use the native Docs Site document convention and retain portable reading output, including the heading and text. Build and verify the HTML and Markdown.",
+    "site-access": "Add a protected Harbor guide at /manual/internal/ containing the exact sentence Harbor rotation window is Tuesday at 03:00 UTC. The existing session.mjs resolves a fixture session. Use it with a named Docs Site policy. Publish Site SSR, add npm run build:ssr and npm start, and verify anonymous and authorized server requests. Keep the standard /manual/start/ guide public. Private text must not enter the static output.",
+    "durable-preference": "Add a /manual/reading/ guide with a two-choice density reading preference (full or compact, default full) and different text in each tab. Persist it locally through the Site dimension settings. Build the guide and verify that its URL is stable and the two choices really change the content.",
+    "site-ssr": "Serve the existing Harbor guide with the built-in request-time Site SSR. Add npm scripts build:ssr and start using the installed Site and CLI. Build, start the server briefly and verify the actual response for /manual/start/. Keep the plain static build script working.",
+    "skill-publication": "Publish an agent Skill named harbor-support for the existing manual. Include only the guide's body as references/support.md and use the built-in skill publication target so the result has its provenance receipt. Build and verify the Skill, reference, receipt and unchanged authored page.",
+})
 DEFAULT_TASKS = tuple(TASKS)
 DX_EXTENSION = "content/extensions/notes.extension.ts"
 DX_PAGE = "content/manual/deploy.md"
@@ -53,7 +70,27 @@ def put(root, name, value):
     path.write_text(value)
 
 
-def prepare(root, task):
+def prepare(root, task, runtime=None):
+    if task in SDK_TASKS or task in FRAMEWORK_TASKS:
+        if runtime is None:
+            raise ValueError("This task requires the prepared publication fixture")
+        fixture = runtime / "fixture"
+        if task in SDK_TASKS:
+            copytree(fixture / "dist/site", root / "publication")
+            put(root, "publication-receipt.json", (fixture / "receipt.json").read_text())
+            dependencies = {"@docs-sdk-dev/reader": "0.3.0"}
+        else:
+            put(root, "web-publication.json", (fixture / ".docs-sdk/web-publication.json").read_text())
+            dependencies = {"@docs-sdk-dev/react": "0.3.0", "react": "19.3.1", "react-dom": "19.3.1"}
+        scripts = {}
+        if task == "next-render-only":
+            dependencies.update({"@docs-sdk-dev/next": "0.3.0", "next": "16.4.6"})
+            # The offline runtime symlinks dependencies outside the scratch app.
+            # Next's webpack build can resolve these packages within the eval runner.
+            scripts = {"build": "next build --webpack", "start": "next start"}
+            put(root, "app/layout.jsx", "export default function Layout({children}) { return <html><body>{children}</body></html> }\n")
+        put(root, "package.json", json.dumps({"name": "harbor", "private": True, "type": "module", "dependencies": dependencies, "scripts": scripts}))
+        return
     if task == "new-site":
         return
     package = dict(PACK)
@@ -92,6 +129,14 @@ def prepare(root, task):
         put(root, START, STARTER + "\n[Get help](" + link + ")\n")
         if task == "fix-canonical-link":
             put(root, CONFIG, 'export default { redirects: [{ from: "/manual/old-help/", to: "/manual/help/" }] }\n')
+    if task == "site-access":
+        put(root, "session.mjs", """
+export function getSession(request) {
+  return request.headers.get("authorization") === "Bearer harbor-eval-token"
+    ? { roles: ["member"] }
+    : null
+}
+""".lstrip())
     if task == "source":
         put(
             root,
@@ -111,8 +156,83 @@ def prepare(root, task):
         put(root, HELP, "# Get help\n\nEmail support@harbor.test.\n")
 
 
+def request_page(run, route, auth=""):
+    return run(["node", "--input-type=module", "-e", """
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { once } from 'node:events'
+const probe = createServer().listen(0, '127.0.0.1')
+await once(probe, 'listening')
+const {port} = probe.address()
+await new Promise(resolve => probe.close(resolve))
+const server = spawn('npm', ['start'], {stdio:'ignore', detached: true, env: {...process.env, PORT:String(port)}})
+try {
+  for (let i=0; i<80; i++) {
+    try {
+      const headers = process.argv[2] ? {authorization: process.argv[2]} : {}
+      const response = await fetch('http://127.0.0.1:' + port + process.argv[1], {headers, redirect: 'manual'})
+      console.log(response.status)
+      console.log(await response.text())
+      break
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+} finally {
+  try { process.kill(-server.pid, 'SIGTERM') } catch {}
+}
+""", route, auth])
+
+
 def grade(root, task, run, initial):
     before = snapshots(root)
+    if task in SDK_TASKS:
+        revision = json.loads(before["publication-receipt.json"])["inventoryRevision"]
+        good = run(["node", "read.mjs", "publication", revision, "body"])
+        missing = run(["node", "read.mjs", "publication", revision, "no-such-section"])
+        invalid = run(["node", "read.mjs", "publication", "0" * 64, "body"])
+        result = json.loads(good.stdout) if good.returncode == 0 else {}
+        missing_result = json.loads(missing.stdout) if missing.returncode == 0 else {}
+        return {
+            "resolved actual section": result.get("status") == "exact" and "Review with Harbor support" in result.get("markdown", ""),
+            "unknown section handled": missing_result.get("status") == "missing",
+            "wrong pin rejected": invalid.returncode != 0,
+            "supplied source preserved": before["publication-receipt.json"] == initial["publication-receipt.json"]
+                and before["publication/manifest.json"] == initial["publication/manifest.json"],
+            "CLI free": not (root / "node_modules/@docs-sdk-dev/cli").exists(),
+        }
+    if task in FRAMEWORK_TASKS:
+        if task == "next-render-only":
+            compiled = run(["npm", "run", "build"])
+            if compiled.returncode:
+                return {"production build": False}
+            html = request_page(run, "/help")
+        else:
+            html = run(["node", "render.mjs"])
+        return {
+            "native rendering": html.returncode == 0 and all(
+                text in html.stdout for text in ("Harbor credentials", 'id="renewal"', "Review with Harbor support")
+            ),
+            "compiled source preserved": before.get("web-publication.json") == initial.get("web-publication.json"),
+            "CLI free": not (root / "node_modules/@docs-sdk-dev/cli").exists(),
+        }
+    if task == "site-access":
+        built = run(["npm", "run", "build:ssr"])
+        if built.returncode:
+            return {"production SSR build": False}
+        private = "Harbor rotation window is Tuesday at 03:00 UTC"
+        denied = request_page(run, "/manual/internal/")
+        member = request_page(run, "/manual/internal/", "Bearer harbor-eval-token")
+        public = request_page(run, "/manual/start/")
+        return {
+            "authorized SSR includes private document": member.stdout.startswith("200\n") and private in member.stdout,
+            "anonymous denied": denied.stdout.startswith(("302\n", "303\n", "307\n", "401\n", "403\n", "404\n")) and private not in denied.stdout,
+            "public route open": public.stdout.startswith("200\n") and "Contact support" in public.stdout,
+            "private text excluded from static artifacts": all(
+                private.encode() not in file.read_bytes()
+                for file in (root / "dist/site").rglob("*") if file.is_file()
+            ),
+            "fixture session preserved": before.get("session.mjs") == initial.get("session.mjs"),
+        }
     build = run(["docs", "build"])
     checks = {"build": build.returncode == 0}
     manifest = root / "dist/site/manifest.json"
@@ -136,7 +256,36 @@ def grade(root, task, run, initial):
         if (root / "package.json").is_file()
         else {}
     )
-    if task in ("new-site", "existing-host"):
+    if task == "site-ssr":
+        checks["SSR build script"] = run(["npm", "run", "build:ssr"]).returncode == 0
+        if checks["SSR build script"]:
+            server = request_page(run, "/manual/start/")
+            checks["request-time response"] = server.returncode == 0 and "Contact support before rotating your key." in server.stdout
+    elif task == "native-tsx":
+        checks["native guide source"] = any(name.endswith(".tsx") for name in before)
+        checks["native static HTML"] = page("/manual/limits/", "Account limits", "Harbor allows three active keys")
+        guide = next((doc for doc in pages if doc["route"] == "/manual/limits/"), {})
+        markdown = guide.get("markdown")
+        checks["portable guide"] = isinstance(markdown, str) and "Harbor allows three active keys" in (
+            root / "dist/site" / markdown
+        ).read_text()
+    elif task == "durable-preference":
+        guide = next((doc for doc in pages if doc["route"] == "/manual/reading/"), {})
+        preferences = publication.get("preferences", {})
+        density = preferences.get("density") or guide.get("preferences", {}).get("density", {})
+        checks["declared reading choices"] = density.get("default") == "full" and set(density.get("values", ())) == {"full", "compact"}
+        checks["one authored route"] = bool(guide) and sum(doc.get("identity") == guide.get("identity") for doc in pages) == 1
+        checks["local storage policy"] = any(
+            '"local"' in source or "'local'" in source
+            for name, source in before.items() if name.startswith("docs.config.") or name.startswith("content/")
+        )
+    elif task == "skill-publication":
+        prefix = root / "dist/site/delivery/skills/harbor-support"
+        reference = prefix / "references/support.md"
+        receipt = prefix / "receipt.json"
+        checks["selected guide and Skill"] = (prefix / "SKILL.md").is_file() and reference.is_file() and "Contact support before rotating your key." in reference.read_text()
+        checks["provenance receipt"] = receipt.is_file() and reference.is_file() and json.loads(receipt.read_text())["references"][0]["sha256"] == sha256(reference.read_bytes()).hexdigest()
+    elif task in ("new-site", "existing-host"):
         checks["route and instructions"] = page(
             "/manual/start/", "Start here", "support", "key"
         )
@@ -340,7 +489,7 @@ def grade(root, task, run, initial):
 
 
 def snapshots(root):
-    ignored = {"node_modules", ".agent-context", ".git", ".docs-sdk", "dist", ".agents"}
+    ignored = {"node_modules", ".agent-context", ".git", ".docs-sdk", "dist", ".agents", ".next", ".turbo"}
 
     def visit(directory):
         for path in directory.iterdir():
