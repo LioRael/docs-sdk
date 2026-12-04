@@ -27,7 +27,7 @@ With `runtime.resolvePage({ identity, context })`, you can display a title, insp
 <ContextContent>
 <When framework="solid">
 
-Build the publication when the docs change. In your Solid application's request handler, map the URL to a document identity and return a 404 if the publication has no matching guide. Render the matching guide inside the host layout and return the HTML. Check the route with `curl` and look for a sentence from the guide in the response body.
+Rebuild the publication when the docs change. Map each request URL to a document identity and return a 404 for a missing guide. Render the matching guide inside your Solid application's layout.
 
 The [embedded Solid example](https://github.com/LioRael/docs-sdk/tree/main/examples/embedded-solid) includes a server entry in `src/server.tsx`. Its `renderHelp` function uses Solid's `renderToStream` with the publication manifest, a text reader and the requested identity.
 
@@ -48,7 +48,7 @@ Fetch the article route with `curl` and look for a sentence from the article in 
 
 ## Bind a choice inside a guide
 
-A preference can select instructions within the current page. Declare its available values once, then use the same context key on related tabs. For example, configure `preferences.runtime` with `values: ["node", "browser"]`.
+Set `preferences.runtime` to `values: ["node", "browser"]` and bind related tabs to that key.
 
 ```mdx
 <Tabs context="runtime">
@@ -117,7 +117,7 @@ export default defineConfig({
 })
 ```
 
-The publisher evaluates the branch content. Grant write access to the component that actually changes the key. Several placements can bind to that same selection.
+The publisher evaluates each branch. Grant the component that changes the selection write access to the key. Other placements can bind to it.
 
 ### Mount a small island
 
