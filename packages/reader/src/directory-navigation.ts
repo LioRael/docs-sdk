@@ -105,9 +105,9 @@ export function createDirectoryNavigation(documents: readonly NavigableDocument[
             scope,
             (group = { scope, label: labels?.[scope] ?? scopeLabel(scope), items: [] }),
           )
-        const current = entity === currentEntity
-        if (current) selection = { group, position: group.items.length }
-        group.items.push({ entity, title: target.title, route: target.route, current })
+        const isCurrent = entity === currentEntity
+        if (isCurrent) selection = { group, position: group.items.length }
+        group.items.push({ entity, title: target.title, route: target.route, current: isCurrent })
       }
       // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
       const nodes = new Map<string, NavigationNode>()
