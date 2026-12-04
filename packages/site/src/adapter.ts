@@ -1,4 +1,5 @@
 import {
+  adapterCacheRevision,
   cssDependencies,
   digest,
   includePackageManifests,
@@ -591,13 +592,7 @@ export default defineTheme({ extends: activeTheme, renderers })`
 }
 
 const adapterRevision = digest(
-  JSON.stringify(
-    await Promise.all(
-      [import.meta.url, new URL("./adapter-cache.js", import.meta.url)].map(async (module) =>
-        digest(await readFile(new URL(module))),
-      ),
-    ),
-  ),
+  JSON.stringify([digest(await readFile(new URL(import.meta.url))), adapterCacheRevision]),
 )
 
 function webInputKind(path: string, suffix: string, assetsInclude: (path: string) => boolean) {

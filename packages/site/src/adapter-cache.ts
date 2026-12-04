@@ -5,6 +5,7 @@ import type { Plugin } from "vite"
 
 export const digest = (bytes: string | Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex")
+export const adapterCacheRevision = digest(await readFile(new URL(import.meta.url)))
 
 /** Record every source module a build bundled, so a cached build can prove its inputs are unchanged. */
 export type ModuleSource = (
