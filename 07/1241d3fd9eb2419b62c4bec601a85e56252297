@@ -1,0 +1,19 @@
+tests/mcp-client.test.ts
+  s_34765956b6958a::t_75b6c74fb608a8 523-527,540-543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "071241d3fd9eb2419b62c4bec601a85e56252297",
+  "prompts": {},
+  "sessions": {
+    "s_34765956b6958a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e9d-39ef-72e0-aec3-03a8512046ae",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
