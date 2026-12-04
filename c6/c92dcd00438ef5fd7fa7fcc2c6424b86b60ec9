@@ -1,0 +1,38 @@
+tests/published-file.test.ts
+  s_e920095a86a73e::t_3409f151107e6c 36,47
+  s_e920095a86a73e::t_35a570376e1cd0 1-35,37-46,48-138
+packages/web/src/island-preload.ts
+  s_e920095a86a73e::t_f36b50e9a31e50 89-96,99-120,123,134,136-138,149,186
+  s_e920095a86a73e::t_8bf18248be6467 35,55-73,135,141-143,173,297-299,310-319,323,325-326,329-330
+  s_e920095a86a73e::t_d92fd9c8ef5039 31,36-38,52-54,76,79,81,84-88,121-122,124-133,139-140,192-199,207-208,212-215,218,334-337,343-346
+tests/island-host.spec.ts
+  s_e920095a86a73e::t_3409f151107e6c 238-247,322
+  s_e920095a86a73e::t_2e115788f0802a 261-318
+  s_e920095a86a73e::t_fb2a2ad2e94b89 193,226-237,248-260,319-321,323
+packages/site/src/published-file.ts
+  s_e920095a86a73e::t_3096d5055afeea 4,34-60,76-90,95,98-101,114-115,125-127,130,135-137
+  s_e920095a86a73e::t_3c55789d72661e 108-111
+  s_e920095a86a73e::t_67178238004422 102-107,112-113
+tests/access-site.test.ts
+  s_e920095a86a73e::t_7aa78ff405091c 314-327,371-373,376-377
+packages/site/src/site-server.ts
+  s_e920095a86a73e::t_9fdf121ca270fd 41-54,170-172,184-185,192-193,195
+vercel.json
+  s_e920095a86a73e::t_633ec59b833258 6-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6c92dcd00438ef5fd7fa7fcc2c6424b86b60ec9",
+  "prompts": {},
+  "sessions": {
+    "s_e920095a86a73e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23f50-df6b-7a12-aaf9-eb8529d815b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
