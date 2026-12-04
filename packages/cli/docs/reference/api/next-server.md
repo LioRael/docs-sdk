@@ -586,6 +586,11 @@ export declare function createDocs(settings: {
             };
             outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
+                status: "redirect";
+                to: string;
+                document?: undefined;
+            } | {
+                to?: undefined;
                 status: "document";
                 document: {
                     key: string;
@@ -677,14 +682,9 @@ export declare function createDocs(settings: {
                         section: string;
                     })[];
                 };
-                to?: undefined;
             } | {
+                to?: undefined;
                 status: "not-found";
-                to?: undefined;
-                document?: undefined;
-            } | {
-                status: "redirect";
-                to: string;
                 document?: undefined;
             };
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
@@ -1262,6 +1262,11 @@ export declare function createDocs(settings: {
             };
             outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
+                status: "redirect";
+                to: string;
+                document?: undefined;
+            } | {
+                to?: undefined;
                 status: "document";
                 document: {
                     key: string;
@@ -1353,14 +1358,9 @@ export declare function createDocs(settings: {
                         section: string;
                     })[];
                 };
-                to?: undefined;
             } | {
+                to?: undefined;
                 status: "not-found";
-                to?: undefined;
-                document?: undefined;
-            } | {
-                status: "redirect";
-                to: string;
                 document?: undefined;
             };
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;

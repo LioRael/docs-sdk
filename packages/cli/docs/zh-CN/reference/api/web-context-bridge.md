@@ -40,11 +40,11 @@ export declare function createBrowserContextBridge(contract: PublishedContext, i
     defer?: boolean;
     onSelect?: (id: string, value: Parameters<NonNullable<StoreOptions["onSelect"]>>[1]) => false | void;
 }): {
+    root: import("@docs-sdk-dev/reader").ContextScope;
+    bridge: IslandContext;
     activate: () => void;
     sync: () => void;
     request: () => Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
-    root: import("@docs-sdk-dev/reader").ContextScope;
-    bridge: IslandContext;
 };
 ```
 

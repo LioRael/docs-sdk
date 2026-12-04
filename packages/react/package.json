@@ -8,6 +8,7 @@
   "files": [
     "docs",
     "dist/*.js",
+    "dist/*.js.map",
     "dist/*.d.ts",
     "styles"
   ],

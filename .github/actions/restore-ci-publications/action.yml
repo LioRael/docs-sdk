@@ -1,5 +1,5 @@
 name: Restore CI publications
-description: Restore the official and Playground publications built by this workflow run.
+description: Restore packages and Site publications built by this workflow run.
 runs:
   using: composite
   steps:
@@ -12,5 +12,5 @@ runs:
         artifacts="$RUNNER_TEMP/docs-sdk-ci"
         mkdir -p apps/web/dist
         mv "$artifacts/docs-sdk-web" apps/web/dist/site
-        tar -xzf "$artifacts/docs-sdk-ci-fixtures/playground-publications.tar.gz"
+        tar -xzf "$artifacts/docs-sdk-ci-fixtures/site-dependencies.tar.gz"
         cp "$artifacts/docs-sdk-ci-fixtures/site-build-profile.json" "$RUNNER_TEMP/"

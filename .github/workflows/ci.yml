@@ -68,11 +68,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - run: bun run build:packages
       - name: Build and profile the official Site
         run: |
-          bun --silent run docs build --root apps/web --profile --json > "$RUNNER_TEMP/site-build-profile.json"
+          node packages/cli/dist/cli.js build --root apps/web --profile --json > "$RUNNER_TEMP/site-build-profile.json"
           cat "$RUNNER_TEMP/site-build-profile.json"
-      - run: bun run build:playground
+      - run: node scripts/playground-inputs.mjs
+      - run: node packages/cli/dist/cli.js build --root apps/playground
       - run: bun run test:playground
       - name: Archive the production static site
         uses: actions/upload-artifact@v4
@@ -81,9 +83,10 @@ jobs:
           path: apps/web/dist/site/
           include-hidden-files: true
           if-no-files-found: error
-      - name: Pack the Playground publications and retrieval input
+      - name: Pack the packages, Playground publications and retrieval input
         run: |
-          tar -czhf "$RUNNER_TEMP/playground-publications.tar.gz" \
+          tar --exclude=.tsbuildinfo -czhf "$RUNNER_TEMP/site-dependencies.tar.gz" \
+            packages/*/dist \
             apps/playground/dist/site \
             .docs-sdk/playground-tests/dist/site \
             .docs-sdk/playground-tests/content/evals/retrieval.json
@@ -92,7 +95,7 @@ jobs:
         with:
           name: docs-sdk-ci-fixtures
           path: |
-            ${{ runner.temp }}/playground-publications.tar.gz
+            ${{ runner.temp }}/site-dependencies.tar.gz
             ${{ runner.temp }}/site-build-profile.json
           compression-level: 0
           if-no-files-found: error
@@ -104,7 +107,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/restore-ci-publications
-      - run: bun run docs check --root apps/web
+      - run: node packages/cli/dist/cli.js check --root apps/web
       - name: Verify official capability coverage
         run: bun run docs:coverage
       - name: Archive the documentation coverage report
@@ -116,12 +119,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
       - name: Check documentation diagnostics
-        run: bun run docs diagnostics --root apps/web --json
+        run: node packages/cli/dist/cli.js diagnostics --root apps/web --json
       - name: Audit the official site’s metadata, indexing, sitemap, links, and headings
         run: |
-          bun --silent run docs audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
+          node packages/cli/dist/cli.js audit --site --root apps/web --json > "$RUNNER_TEMP/site-audit.json"
           jq -e '.site.status == "pass" and .site.matchesWorkingSnapshot == true' "$RUNNER_TEMP/site-audit.json"
-      - run: bun run docs eval --root apps/web
+      - run: node packages/cli/dist/cli.js eval --root apps/web
       - name: Verify official and Playground resource budgets
         run: |
           node scripts/check-site-startup.mjs \
@@ -137,7 +140,7 @@ jobs:
             ${{ runner.temp }}/site-resource-budgets.json
             ${{ runner.temp }}/site-build-profile.json
           if-no-files-found: ignore
-      - run: bun run docs eval --root .docs-sdk/playground-tests
+      - run: node packages/cli/dist/cli.js eval --root .docs-sdk/playground-tests
 
   browser:
     name: Chromium (${{ matrix.shard }})
@@ -151,7 +154,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/restore-ci-publications
-      - run: bun run build:packages
       - run: bunx playwright install --with-deps chromium
       - run: bunx playwright test --fully-parallel --shard=${{ matrix.shard }}
 

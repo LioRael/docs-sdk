@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
+import { SourceMap } from "node:module"
 import { test } from "node:test"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import ts from "typescript"
@@ -323,4 +324,29 @@ test("the public entry points and declaration signatures match the reviewed snap
     JSON.parse(await committedFrameworkApiSnapshot()),
     "Review the public API change and regenerate with node --import tsx scripts/framework-api-snapshot.ts --write",
   )
+})
+
+test("Solid server and browser source maps trace declarations back to the authored TSX", async () => {
+  const source = await readFile("packages/solid/src/document.tsx", "utf8")
+  const authored = source.split("\n")
+  const marker = "export function useCurrentDocument"
+  const originalLine = authored.findIndex((line) => line.startsWith(marker))
+  assert.ok(originalLine >= 0)
+  for (const file of ["document.js", "document.browser.js"]) {
+    const path = join("packages/solid/dist", file)
+    const code = await readFile(path, "utf8")
+    const generatedLine = code.split("\n").findIndex((line) => line.startsWith(marker))
+    assert.ok(generatedLine >= 0)
+    assert.ok(code.trimEnd().endsWith(`//# sourceMappingURL=${file}.map`))
+    const payload = JSON.parse(await readFile(path + ".map", "utf8")) as ConstructorParameters<
+      typeof SourceMap
+    >[0]
+    assert.deepEqual(payload.sourcesContent, [source])
+    assert.equal(payload.file, file)
+    const entry = new SourceMap(payload).findEntry(generatedLine, 16)
+    assert.ok("originalSource" in entry)
+    assert.equal(entry.originalSource, "../src/document.tsx")
+    assert.equal(entry.originalLine, originalLine)
+    assert.equal(entry.originalColumn, 16)
+  }
 })

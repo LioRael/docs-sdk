@@ -36,7 +36,7 @@
     "bench:search": "bun --silent run build:packages && node --import tsx scripts/bench-search.ts",
     "release:pack": "bun run build:packages && node scripts/pack-release.mjs",
     "release:version": "changeset version && bun install --lockfile-only && bun run guide && bun run docs:package",
-    "docs:package": "bun --silent run build:packages --force && node --import tsx scripts/package-docs.ts",
+    "docs:package": "bun --silent run build:packages && node --import tsx scripts/package-docs.ts",
     "build:playground": "node scripts/playground-inputs.mjs && bun --silent run docs build --root apps/playground",
     "dev:playground": "node scripts/playground-inputs.mjs && bun run docs dev --root apps/playground",
     "test:playground": "node --import tsx scripts/build-playground-fixture.ts",
@@ -58,6 +58,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "1.10.0",
     "@changesets/cli": "3.0.3",
+    "@jridgewell/remapping": "2.3.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.65.1",
     "@solidjs/compiler": "2.0.2",
@@ -72,6 +73,7 @@
     "tailwindcss": "4.1.18",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
+    "typescript-native": "npm:typescript@7.0.2",
     "vite": "8.3.8",
     "vue": "3.5.46"
   }

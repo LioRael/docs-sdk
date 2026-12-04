@@ -15,11 +15,11 @@ async function createStarter(target: string) {
     ...manifest,
     workspaces: ["packages/*"],
     scripts: {
-      "build:packages": "node scripts/build-packages.mjs",
-      docs: "bun --silent run build:packages && node packages/cli/dist/cli.js",
+      "build:packages": manifest.scripts["build:packages"],
+      docs: manifest.scripts.docs,
       build: "bun --silent run docs build",
       dev: "bun run docs dev",
-      check: "bun --silent run build:packages && bun check --no-script -p tsconfig.json",
+      check: manifest.scripts.check,
     },
   }
   await writeFile(resolve(target, "package.json"), JSON.stringify(project, null, 2) + "\n", {
@@ -40,6 +40,7 @@ async function createStarter(target: string) {
     ".gitignore",
     "LICENSE",
     "bun.lock",
+    "bunfig.toml",
     "tsconfig.package.json",
     "tsconfig.packages.json",
     "scripts/build-packages.mjs",
