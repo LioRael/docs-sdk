@@ -147,7 +147,11 @@ async function importGraph(directory: string, allowAssetImport: boolean) {
           assert.ok(
             allowAssetImport &&
               /^resource-preview\.[jt]s$/.test(entry.name) &&
-              specifier.getText(source) === "entry",
+              (specifier.getText(source) === "entry" ||
+                specifier.getText(source) === "assetUrl(resource.entry)") &&
+              ["@vite-ignore", "webpackIgnore: true", "turbopackIgnore: true"].every((hint) =>
+                specifier.getFullText(source).includes(hint),
+              ),
             "Computed module specifier in " + file + ": " + specifier.getText(source),
           )
       }
@@ -329,13 +333,14 @@ test("the public entry points and declaration signatures match the reviewed snap
 test("Solid server and browser source maps trace declarations back to the authored TSX", async () => {
   const source = await readFile("packages/solid/src/document.tsx", "utf8")
   const authored = source.split("\n")
-  const marker = "export function useCurrentDocument"
-  const originalLine = authored.findIndex((line) => line.startsWith(marker))
+  const marker = "function useCurrentDocument("
+  const originalLine = authored.findIndex((line) => line.includes(marker))
   assert.ok(originalLine >= 0)
   for (const file of ["document.js", "document.browser.js"]) {
     const path = join("packages/solid/dist", file)
     const code = await readFile(path, "utf8")
-    const generatedLine = code.split("\n").findIndex((line) => line.startsWith(marker))
+    const generated = code.split("\n")
+    const generatedLine = generated.findIndex((line) => line.includes(marker))
     assert.ok(generatedLine >= 0)
     assert.ok(code.trimEnd().endsWith(`//# sourceMappingURL=${file}.map`))
     const payload = JSON.parse(await readFile(path + ".map", "utf8")) as ConstructorParameters<
@@ -343,7 +348,10 @@ test("Solid server and browser source maps trace declarations back to the author
     >[0]
     assert.deepEqual(payload.sourcesContent, [source])
     assert.equal(payload.file, file)
-    const entry = new SourceMap(payload).findEntry(generatedLine, 16)
+    const entry = new SourceMap(payload).findEntry(
+      generatedLine,
+      generated[generatedLine]!.indexOf("useCurrentDocument"),
+    )
     assert.ok("originalSource" in entry)
     assert.equal(entry.originalSource, "../src/document.tsx")
     assert.equal(entry.originalLine, originalLine)
