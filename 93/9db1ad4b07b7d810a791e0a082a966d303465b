@@ -1,0 +1,19 @@
+scripts/test-vite-pack.ts
+  s_17c499862c922b::t_36cbcca7587eed 7,187-188,190-194,196-216,218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "939db1ad4b07b7d810a791e0a082a966d303465b",
+  "prompts": {},
+  "sessions": {
+    "s_17c499862c922b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ef9-e70f-77b3-942f-9994c79ab9fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
