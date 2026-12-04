@@ -20,6 +20,7 @@
     "dev": "bun run docs dev --root apps/web",
     "docs:coverage": "node --import tsx scripts/check-official-coverage.ts",
     "check": "bun --silent run build:packages && tsc --noEmit",
+    "check:packages": "node scripts/check-package-boundaries.mjs",
     "test": "bun run test:prepare && node --import tsx --test tests/*.test.ts",
     "test:prepare": "bun run build:packages && node scripts/playground-inputs.mjs",
     "guide": "bun --silent run build:packages && node packages/cli/dist/cli.js guide > packages/cli/llms.txt",

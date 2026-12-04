@@ -33,6 +33,7 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - run: bun run format:check
       - run: bun run check
+      - run: bun run check:packages
       - name: Verify common authoring workflows fit their step and file budgets
         run: bun run eval:authoring dx
       - name: Verify version-matched manuals, skills and packed installations

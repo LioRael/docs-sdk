@@ -301,6 +301,12 @@
         "tsx": "4.23.15",
         "typescript": "6.0.3",
       },
+      "peerDependencies": {
+        "@docs-sdk-dev/linker": "0.3.0",
+      },
+      "optionalPeers": [
+        "@docs-sdk-dev/linker",
+      ],
     },
     "packages/openapi": {
       "name": "@docs-sdk-dev/openapi",

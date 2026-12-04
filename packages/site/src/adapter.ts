@@ -8,23 +8,14 @@ import {
   type ModuleSource,
 } from "./adapter-cache.js"
 import type { WebComponentModules } from "@docs-sdk-dev/node/internal/web-modules"
-import { islandRuntimeFile, islandRuntimeSource } from "@docs-sdk-dev/node/internal/island-runtime"
+import { islandRuntimeFile, islandRuntimeSource } from "@docs-sdk-dev/node/internal/web-modules"
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
 import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { resolveTheme, type ThemeConfig, type ThemeTokens } from "@docs-sdk-dev/core/theme"
 import { themeStyles } from "./adapter-theme.js"
 import { randomUUID } from "node:crypto"
-import {
-  cp,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  writeFile,
-} from "node:fs/promises"
+import { cp, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { createRequire, isBuiltin } from "node:module"
 import {
   basename,

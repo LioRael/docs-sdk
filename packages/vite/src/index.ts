@@ -18,7 +18,7 @@ import {
   islandRuntimeFile,
   islandRuntimeSource,
   isIslandFramework,
-} from "@docs-sdk-dev/node/internal/island-runtime"
+} from "@docs-sdk-dev/node/internal/web-modules"
 import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite"
 

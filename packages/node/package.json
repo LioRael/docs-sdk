@@ -88,10 +88,6 @@
       "types": "./dist/derivations.d.ts",
       "default": "./dist/derivations.js"
     },
-    "./internal/island-runtime": {
-      "types": "./dist/island-runtime.d.ts",
-      "default": "./dist/island-runtime.js"
-    },
     "./internal/load-config": {
       "types": "./dist/load-config.d.ts",
       "default": "./dist/load-config.js"
@@ -238,5 +234,13 @@
     "@docs-sdk-dev/reader": "0.3.0",
     "acorn": "8.19.0",
     "esbuild": "0.28.2"
+  },
+  "peerDependencies": {
+    "@docs-sdk-dev/linker": "0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@docs-sdk-dev/linker": {
+      "optional": true
+    }
   }
 }
