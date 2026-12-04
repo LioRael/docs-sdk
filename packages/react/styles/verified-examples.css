@@ -1,0 +1,2 @@
+/* Example verification badges from verifiedExamplesTheme. Import this stylesheet where the app imports its Docs SDK styles. */
+@import "@docs-sdk-dev/web/verified-examples.css";

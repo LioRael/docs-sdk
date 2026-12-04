@@ -22,6 +22,7 @@ import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Manifest } from "@docs-sdk-dev/reader"
 import { digest } from "./digest.js"
 import { publishDimensions } from "./published-dimensions.js"
+import { attachExampleVerifications } from "./example-verifications.js"
 import { mountMarkdown } from "./site-mount.js"
 
 export interface WebResourceAsset {
@@ -217,7 +218,7 @@ export function createWebPublicationView(
   }
   return {
     manifest,
-    documents,
+    documents: attachExampleVerifications(documents, graph),
     search,
     semantic: graph,
     ...(presentation.themeLabels && { themeLabels: presentation.themeLabels }),

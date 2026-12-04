@@ -129,6 +129,10 @@
       "types": "./dist/banner.d.ts",
       "default": "./dist/banner.js"
     },
+    "./verified-examples": {
+      "types": "./dist/verified-examples.d.ts",
+      "default": "./dist/verified-examples.js"
+    },
     "./image-zoom": {
       "types": "./dist/image-zoom.d.ts",
       "default": "./dist/image-zoom.js"
@@ -164,6 +168,7 @@
     "./image-zoom.css": "./styles/image-zoom.css",
     "./banner.css": "./styles/banner.css",
     "./ask-ai.css": "./styles/ask-ai.css",
+    "./verified-examples.css": "./styles/verified-examples.css",
     "./default-theme.css": "./styles/default-theme.css",
     "./fonts.css": "./styles/fonts.css",
     "./fonts/*": "./styles/fonts/*",

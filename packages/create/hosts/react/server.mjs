@@ -233,6 +233,7 @@ async function openRuntime() {
                     renderKinds,
                     derivedFrom,
                     embeddedExamples,
+                    exampleVerifications,
                     headings,
                     anchors,
                   }) => ({
@@ -241,6 +242,7 @@ async function openRuntime() {
                     renderKinds,
                     derivedFrom,
                     embeddedExamples,
+                    exampleVerifications,
                     headings,
                     anchors,
                     provenance: [],

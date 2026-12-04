@@ -69,6 +69,7 @@
 | [`@docs-sdk-dev/react/server`](react-server.md) |
 | [`@docs-sdk-dev/react/theme`](react-theme.md) |
 | [`@docs-sdk-dev/react/validation`](react-validation.md) |
+| [`@docs-sdk-dev/react/verified-examples`](react-verified-examples.md) |
 | [`@docs-sdk-dev/reader`](reader.md) |
 | [`@docs-sdk-dev/reader/ask`](reader-ask.md) |
 | [`@docs-sdk-dev/reader/annotation-projection`](reader-annotation-projection.md) |
@@ -170,3 +171,4 @@
 | [`@docs-sdk-dev/web/search-behavior`](web-search-behavior.md) |
 | [`@docs-sdk-dev/web/search-contract`](web-search-contract.md) |
 | [`@docs-sdk-dev/web/theme`](web-theme.md) |
+| [`@docs-sdk-dev/web/verified-examples`](web-verified-examples.md) |

@@ -24,7 +24,7 @@ Render a semantic fragment in a React view. Native page children already carry t
 
 ```typescript
 /** Render a semantic fragment in a React view. Native page children already carry the compiled document body. */
-export declare function Content({ content, document, context, projections, facts, renderers, profile, source, }: ContentProps): import("react").DetailedReactHTMLElement<{
+export declare function Content({ content, document, context, projections, facts, renderers, profile, source, }: ContentProps): import("react").FunctionComponentElement<import("react").FragmentProps> | import("react").DetailedReactHTMLElement<{
     key: number | undefined;
     className: string;
 }, HTMLElement>;
@@ -35,7 +35,7 @@ export declare function Content({ content, document, context, projections, facts
 ### DocumentContent
 
 ```typescript
-export declare function DocumentContent({ document, renderers, locale, labels, profile, surface, resourceBase, nativeBody, section, restricted, previews, }: {
+export declare function DocumentContent({ document, renderers, locale, labels, profile, surface, resourceBase, nativeBody, section, restricted, previews, ExampleStatus, }: {
     document: Document;
     section?: string;
     renderers?: Renderers;
@@ -47,6 +47,8 @@ export declare function DocumentContent({ document, renderers, locale, labels, p
     nativeBody?: boolean;
     restricted?: true;
     previews?: IslandPreviews;
+    /** Renders after each example whose verification the publication recorded, such as `verifiedExamplesTheme`'s badge. */
+    ExampleStatus?: (props: ExampleStatusProps) => ReactNode;
 }): ReactNode;
 ```
 

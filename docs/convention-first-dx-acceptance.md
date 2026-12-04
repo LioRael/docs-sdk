@@ -1,12 +1,12 @@
 # Convention-first DX implementation
 
-The baseline is `74198c95` on `origin/main`. This change uses the existing Dimension, Resource Discovery, Extension, Navigation Builder, publication and persistence contracts.
+The work started at `74198c95` on `origin/main` and was integrated with `c0d4651f`. The official artifact comparison uses `c0d4651f`. This change uses the existing Dimension, Resource Discovery, Extension, Navigation Builder, publication and persistence contracts.
 
 ## Authoring
 
 The default theme includes English, French and Simplified Chinese. A project declares its language edition and writes the corresponding documents. `locale` carries language semantics by convention. An edition named `language` can opt in with `role: "locale"`. Edition identity, route policy and stored choice keys keep the declared dimension name.
 
-Theme overrides can contain a single key in `site/labels/<locale>.json`. Extensions can supply locale-scoped `themeLabels`, and configuration can set `site.labels`. Within the same locale the configuration takes precedence over the project file, which takes precedence over Extension contributions. A locale-specific key overrides its broader language fallback. Conflicting keys at the same priority, unknown keys, invalid locale identifiers, empty strings and incorrect placeholders produce build diagnostics. The shared Web catalog records each resolved key's origin. Browser code receives the active page's labels.
+Theme overrides can contain a single key in `site/labels/<locale>.json`. Extensions can supply locale-scoped `themeLabels`, and configuration can set `site.labels`. Within the same locale the configuration takes precedence over the project file, which takes precedence over Extension contributions. A locale-specific key overrides its broader language fallback. Conflicting keys at the same priority, unknown keys, invalid locale identifiers, empty strings and incorrect placeholders produce build diagnostics. The shared Web catalog records each resolved key's origin. Browser code receives the active page's labels. When embedded in a Next.js App Router application, the documentation page sets its language on its own container. The application controls the root document language.
 
 A directory's `_meta`, page order and editions continue to drive ordinary navigation with zero registration. A project can default-export a named view from `content/navigation/<id>.navigation.ts`:
 
@@ -35,4 +35,6 @@ The English and Simplified Chinese getting-started pages now live under `content
 
 - A paired Navigation Builder microbenchmark processed 1,000 documents in three locales with 20 groups. With five warm-ups and ten interleaved samples per variant, explicit authoring took a 3.71 ms median and directory composition took 6.07 ms. Both emitted the same 611,362 bytes of navigation JSON. The authored inputs were 1,000 document placements plus 20 groups, or 20 directory placements.
 - The official view went from 296 lines to 236 and removed 37 explicit component page IDs. The two-step DX budget checks cover creating a named directory-based view, adding a page to an existing view, and overriding one label. Each changes a single authored file and leaves `docs.config.ts` untouched. In the DX fixture, the navigation and label changes added zero bytes to the emitted client scripts.
-- The first official artifact comparison found 562 routes in each build and no changed identities, dropped anchors or changed product preference values. The two locales each have 283 product links with the same order, destination and title path. The sitemap contains the same 562 URLs. Representative bilingual pages keep their canonical and alternate links.
+- The official artifact comparison found 566 routes in each build and no changed identities, dropped anchors or changed product preference values. The two locales each have 285 product links with the same order, destination and title path. The sitemap contains the same 566 URLs. Representative bilingual pages keep their canonical and alternate links.
+
+- Across three representative English and Chinese routes, the static entry grew from 11,755 to 11,756 gzip bytes. The initial static import graph stayed at 13 files and grew from 53,595 to 53,791 gzip bytes. None of the 111 emitted client JavaScript files contained the selected French or Simplified Chinese dictionary markers. The standalone pinned Reader entry is 8,172 gzip bytes against its existing 8,192-byte limit.

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "04611a8a33ce3e34ce2146b6a448bda41bb06f0b3213d5437cdd1931b146e453"
+translatedFrom: "b9f69dc18975166d0f96d4e0c676cd5112b499924dcd44f32a05b463c92163a3"
 description: "设置强调色、添加样式表，或组合原生主题。"
 ---
 
@@ -242,7 +242,9 @@ import "@docs-sdk-dev/react/image-zoom.css"
 import "@docs-sdk-dev/react/ask-ai.css"
 ```
 
-复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。React 页面操作始终位于标题下方，因此没有 `placement` 选项。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。已验证示例的徽标仅在 Site 中提供。
+复制页面会读取宿主在 `/api/markdown/<route>` 提供的 Markdown，Next 起步项目的路由处理器已提供这个地址。如果宿主在其他地址提供 Markdown，将 `markdown` 设为从路由到 URL 的函数。React 页面操作始终位于标题下方，因此没有 `placement` 选项。Next 通过 `basePath` 提供站点时，为 `askAiTheme` 设置 `base`，让回答中的链接保留该路径。在路由处理器中用 `createAskHandler` 提供问答端点。
+
+`@docs-sdk-dev/react/verified-examples` 中的 `verifiedExamplesTheme` 显示与 Site 相同的徽标，样式来自 `@docs-sdk-dev/react/verified-examples.css`。发布结果携带 `docs verify-examples` 记录的检查，因此 React 页面无需读取语义索引，就能在每个示例后显示徽标。
 
 ## 组合插件
 
