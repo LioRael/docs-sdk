@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process"
+import { createHash } from "node:crypto"
 import { once } from "node:events"
 import { createRequire } from "node:module"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises"
+import { join, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import { chromium } from "playwright"
@@ -53,7 +54,23 @@ const workerEnv = "DOCS_SDK_LIGHTHOUSE_PAIR"
 const worker = process.env[workerEnv] ? JSON.parse(process.env[workerEnv]) : undefined
 const targets = []
 async function addTarget(output, directory) {
-  const localDirectory = directory && resolve(directory)
+  const localDirectory = directory && (await realpath(directory))
+  const localOrigin = "http://127.0.0.1"
+  const requested = new URL(values.route, localDirectory ? localOrigin : values.url)
+  if (localDirectory && requested.origin !== localOrigin)
+    throw new Error("The route of a local benchmark must be relative to its archived Site.")
+  const route = requested.pathname + requested.search
+  const startFile = requested.pathname.endsWith("/")
+    ? requested.pathname + "index.html"
+    : requested.pathname
+  const localFile = localDirectory && resolve(localDirectory, "." + decodeURIComponent(startFile))
+  if (localFile && !localFile.startsWith(localDirectory + sep))
+    throw new Error("The benchmark route escapes the archived Site.")
+  const localHtmlDigest =
+    localFile &&
+    createHash("sha256")
+      .update(await readFile(localFile))
+      .digest("hex")
   const samples = []
   const failures = []
   await mkdir(output, { recursive: true })
@@ -61,8 +78,10 @@ async function addTarget(output, directory) {
     const previous = JSON.parse(await readFile(join(output, "summary.json"), "utf8"))
     if (
       (localDirectory
-        ? previous.localDirectory !== localDirectory
-        : previous.url !== new URL(values.route, values.url).href) ||
+        ? previous.localDirectory !== localDirectory ||
+          previous.localHtmlDigest !== localHtmlDigest ||
+          previous.route !== route
+        : previous.url !== requested.href) ||
       previous.lighthouseVersion !== lighthousePackage.version
     )
       throw new Error(
@@ -80,7 +99,9 @@ async function addTarget(output, directory) {
       })
     : undefined
   const url = new URL(values.route, local?.origin ?? values.url).href
-  targets.push(withWriter({ local, localDirectory, url, output, samples, failures }))
+  targets.push(
+    withWriter({ local, localDirectory, localHtmlDigest, route, url, output, samples, failures }),
+  )
 }
 
 function withWriter(target) {
@@ -119,7 +140,7 @@ const numericAudits = {
   cls: "cumulative-layout-shift",
   ttfbMs: "server-response-time",
 }
-async function summarize({ localDirectory, url, save, samples, failures }) {
+async function summarize({ localDirectory, localHtmlDigest, route, url, save, samples, failures }) {
   const comparisons = []
   for (const device of devices) {
     for (const cache of cacheModes) {
@@ -153,6 +174,8 @@ async function summarize({ localDirectory, url, save, samples, failures }) {
   await save("summary.json", {
     url,
     localDirectory,
+    localHtmlDigest,
+    route,
     source: localDirectory ? "local static output" : "live HTTP endpoint",
     lighthouseVersion: lighthousePackage.version,
     samples,
@@ -309,8 +332,12 @@ async function runPair(target, run, device) {
     )
   )
     return
-  const { localDirectory, url, output, samples, failures } = target
-  const payload = { target: { localDirectory, url, output, samples, failures }, run, device }
+  const { localDirectory, localHtmlDigest, route, url, output, samples, failures } = target
+  const payload = {
+    target: { localDirectory, localHtmlDigest, route, url, output, samples, failures },
+    run,
+    device,
+  }
   const child = spawn(
     process.execPath,
     [fileURLToPath(import.meta.url), ...process.argv.slice(2)],
@@ -334,12 +361,66 @@ async function runPair(target, run, device) {
   if (code !== 0) throw new Error(`Lighthouse pair exited with ${signal ?? code}: ${stderr.trim()}`)
 }
 
+async function summarizePairs([baseline, candidate]) {
+  const key = ({ device, cache, run }) => `${device}/${cache}/${run}`
+  const before = new Map(baseline.samples.map((sample) => [key(sample), sample]))
+  const results = []
+  for (const device of devices) {
+    for (const cache of cacheModes) {
+      const pairs = candidate.samples
+        .filter(
+          (sample) => sample.device === device && sample.cache === cache && sample.run <= repeats,
+        )
+        .flatMap((sample) => (before.has(key(sample)) ? [[before.get(key(sample)), sample]] : []))
+      const metrics = {}
+      const fields = [
+        ...Object.keys(numericAudits),
+        "observedFcpMs",
+        "observedLcpMs",
+        "score",
+        "transferBytes",
+        "scriptTransferBytes",
+        "styleTransferBytes",
+        "fontTransferBytes",
+        "requests",
+      ]
+      for (const field of fields) {
+        const values = pairs
+          .map(([left, right]) => [left[field], right[field]])
+          .filter((pair) => pair.every(Number.isFinite))
+        if (!values.length) continue
+        const deltas = values.map(([left, right]) => right - left)
+        const ratios = values.flatMap(([left, right]) => (left > 0 ? [right / left] : []))
+        metrics[field] = {
+          baselineMedian: median(values.map(([left]) => left)),
+          candidateMedian: median(values.map(([, right]) => right)),
+          pairedMedianDelta: median(deltas),
+          pairedDeltaRange: [Math.min(...deltas), Math.max(...deltas)],
+          ...(ratios.length && { pairedMedianRatio: median(ratios) }),
+        }
+      }
+      results.push({ device, cache, expectedPairs: repeats, measuredPairs: pairs.length, metrics })
+    }
+  }
+  const summary = {
+    route: baseline.route,
+    baseline: baseline.localHtmlDigest,
+    candidate: candidate.localHtmlDigest,
+    results,
+  }
+  await writeFile(
+    join(resolve(values.output), "paired.json"),
+    JSON.stringify(summary, null, 2) + "\n",
+  )
+}
+
 async function runMeasurements() {
   if (values["compare-directory"]) {
     await addTarget(resolve(values.output, "baseline"), values.directory)
     await addTarget(resolve(values.output, "candidate"), values["compare-directory"])
   } else await addTarget(resolve(values.output), values.directory)
 
+  let failed = false
   for (let run = 1; !values["diagnostics-only"] && run <= repeats; run++) {
     const order = run % 2 ? targets : [...targets].reverse()
     for (const device of devices) {
@@ -353,15 +434,26 @@ async function runMeasurements() {
             target.failures.push(failure)
             await summarize(target)
             console.error(JSON.stringify({ url: target.url, ...failure }))
-            if (attempt === 3) throw error
+            if (attempt === 3) failed = true
           }
         }
       }
     }
   }
+  if (targets.length === 2 && !values["diagnostics-only"]) await summarizePairs(targets)
   for (const target of targets) {
-    for (const device of devices) await captureDiagnostics(target, device)
+    for (const device of devices) {
+      try {
+        await captureDiagnostics(target, device)
+      } catch (error) {
+        failed = true
+        target.failures.push({ device, phase: "diagnostics", message: error.message })
+        await summarize(target)
+        console.error(error)
+      }
+    }
   }
+  if (failed) process.exitCode = 1
 }
 
 if (worker) {
