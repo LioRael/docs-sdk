@@ -10,7 +10,7 @@ Choose System, Light or Dark and inspect the stored appearance preference.
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 
 export function AppearanceOptions() {
-  return <ThemeSwitcher label="Appearance" renderOption={value => value} />
+  return <ThemeSwitcher label="Appearance" renderOption={(value) => value} />
 }
 ```
 

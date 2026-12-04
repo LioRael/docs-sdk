@@ -63,7 +63,7 @@ export default defineExtension({
   version: "1.0.0",
   sdk: "^0.3.0",
   navigation: {
-    transform: tree => [...tree, nav.link("Contact support", "https://support.example.org")],
+    transform: (tree) => [...tree, nav.link("Contact support", "https://support.example.org")],
   },
 })
 ```
@@ -106,7 +106,12 @@ export default defineExtension({
 
 ```ts
 import { schema } from "@docs-sdk-dev/core"
-import { content, createRegistry, defineContentType, defineExtension } from "@docs-sdk-dev/core/extensions"
+import {
+  content,
+  createRegistry,
+  defineContentType,
+  defineExtension,
+} from "@docs-sdk-dev/core/extensions"
 
 const packageNotice = defineContentType({
   id: "acme/package-notice",

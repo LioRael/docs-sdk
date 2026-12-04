@@ -1,4 +1,4 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import { readFileSync } from "node:fs"
 import { realpath } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
@@ -19,7 +19,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { checkContracts } from "@docs-sdk-dev/core"
 import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
-import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
+import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/project"
 import {
   capture,
   digest,
@@ -29,15 +29,12 @@ import {
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
 import { brokenLinkMessage } from "./web.js"
-import {
-  authoringReferences,
-  type AuthoringReference,
-} from "@docs-sdk-dev/node/internal/authoring-references"
+import { authoringReferences, type AuthoringReference } from "@docs-sdk-dev/node/internal/authoring"
 import {
   componentProps,
   projectSymbols,
   type ProjectSymbol,
-} from "@docs-sdk-dev/node/internal/project-symbols"
+} from "@docs-sdk-dev/node/internal/project"
 import { previewRefactor, type RefactorInput } from "./refactor.js"
 
 /**
@@ -593,21 +590,19 @@ export function createLanguageServer(options: LanguageServerOptions) {
   function schedule(open: OpenDocument, reason: "open" | "change" | "save") {
     clearTimeout(open.timer)
     const version = open.version
-    open.timer = setTimeout(
-      async () => {
-        try {
-          const diagnostics = await diagnose(open, reason)
-          // A newer edit has its own run; only the result for the text on screen is published.
-          if (documents.get(open.uri) === open && open.version === version)
-            notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
-        } catch (error) {
-          process.stderr.write(
-            `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
-          )
-        }
-      },
-      reason === "change" ? debounce : 0,
-    )
+    async function publish() {
+      try {
+        const diagnostics = await diagnose(open, reason)
+        // A newer edit has its own run; only the result for the text on screen is published.
+        if (documents.get(open.uri) === open && open.version === version)
+          notify("textDocument/publishDiagnostics", { uri: open.uri, version, diagnostics })
+      } catch (error) {
+        process.stderr.write(
+          `docs-sdk lsp: ${error instanceof Error ? error.stack : String(error)}\n`,
+        )
+      }
+    }
+    open.timer = setTimeout(() => void publish(), reason === "change" ? debounce : 0)
   }
 
   /** The page a link names, from the current page, by site route, relative file or a redirect. */

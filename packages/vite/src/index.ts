@@ -1,21 +1,26 @@
 import { randomUUID } from "node:crypto"
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import { createRequire } from "node:module"
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { DocsError, type ComponentFramework } from "@docs-sdk-dev/core"
+import { DocsError } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
-import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/access-publication"
+import { publicationAssetBytes } from "@docs-sdk-dev/node/internal/publication"
 import { capture } from "@docs-sdk-dev/node/internal/project"
-import { projectDeclarations } from "@docs-sdk-dev/node/internal/project-symbols"
-import { ignoredInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+import { projectDeclarations } from "@docs-sdk-dev/node/internal/project"
+import { ignoredInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import {
   compileWebPublication,
   createWebPublicationCache,
   verifyNativeWebInputs,
-} from "@docs-sdk-dev/node/internal/web-publication"
-import { resourceAssetHeaders } from "@docs-sdk-dev/node/internal/web-publication-reader"
-import { islandRuntimes } from "@docs-sdk-dev/node/internal/island-runtime"
-import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
+} from "@docs-sdk-dev/node/internal/web-build"
+import { resourceAssetHeaders } from "@docs-sdk-dev/node/internal/web-serving"
+import {
+  islandRuntimeFile,
+  islandRuntimeSource,
+  isIslandFramework,
+} from "@docs-sdk-dev/node/internal/web-build"
+import { webModules } from "@docs-sdk-dev/node/internal/web-build"
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite"
 
 export interface DocsPluginOptions {
@@ -272,19 +277,40 @@ export function docsPlugin(options: DocsPluginOptions = {}): Plugin {
     watchChange() {
       if (config.command === "build") pending = undefined
     },
-    resolveId(source) {
+    resolveId(source, importer) {
       if (source === adapterId)
         return this.resolve("@docs-sdk-dev/web/island-adapter", fileURLToPath(import.meta.url))
-      if (
-        source.startsWith(runtimeId) &&
-        Object.hasOwn(islandRuntimes, source.slice(runtimeId.length))
-      )
+      if (source.startsWith(runtimeId) && isIslandFramework(source.slice(runtimeId.length)))
         return "\0" + source
       if ((ids as readonly string[]).includes(source)) return "\0" + source
+      if (!importer || config.command !== "serve" || !source.startsWith("@ui-sdk/solid/")) return
+      const fromCache = relative(config.cacheDir, importer)
+      if (isAbsolute(fromCache) || fromCache === ".." || fromCache.startsWith(".." + sep)) return
+      // The Solid optimizer keeps UI SDK imports external. Its output has lost the original
+      // importer, so resolve these peer imports from the installed Solid SDK.
+      const require = createRequire(resolve(config.root, "package.json"))
+      let owner: string
+      try {
+        owner = require.resolve("@docs-sdk-dev/solid")
+      } catch (error) {
+        if (
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === "MODULE_NOT_FOUND"
+        )
+          return
+        throw error
+      }
+      return this.resolve(source, owner, { skipSelf: true })
     },
     async load(id) {
-      if (id.startsWith("\0" + runtimeId))
-        return islandRuntimes[id.slice(runtimeId.length + 1) as ComponentFramework]
+      if (id.startsWith("\0" + runtimeId)) {
+        const framework = id.slice(runtimeId.length + 1)
+        if (!isIslandFramework(framework)) return
+        this.addWatchFile(fileURLToPath(islandRuntimeFile(framework)))
+        return islandRuntimeSource(framework)
+      }
       if (!id.startsWith("\0") || !(ids as readonly string[]).includes(id.slice(1))) return
       const { publication } = await prepared()
       switch (id.slice(1) as ModuleId) {

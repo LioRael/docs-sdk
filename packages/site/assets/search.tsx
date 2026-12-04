@@ -14,7 +14,7 @@ import {
 } from "@ui-sdk/solid/dialog"
 import { Toggle } from "@ui-sdk/solid/toggle"
 import { render } from "@solidjs/web"
-import { createSignal, flush, onCleanup, Show } from "solid-js"
+import { createSignal, flush, onCleanup, Show, untrack } from "solid-js"
 import { fill, readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { searchShortcut } from "@docs-sdk-dev/web/search-contract"
 
@@ -60,7 +60,7 @@ function Search(props: {
   const [productOnly, setProductOnly] = createSignal(true)
   const [selectedLocale, setSelectedLocale] = createSignal<string>()
   const locale = () => selectedLocale() ?? props.context[props.localeDimension]
-  const [command, setCommand] = createSignal(props.command)
+  const [command, setCommand] = createSignal(untrack(() => props.command))
   let loading = false
   let preparation = new AbortController()
   onCleanup(() => preparation.abort())
@@ -91,7 +91,7 @@ function Search(props: {
         })
     }
   }
-  props.onMount(() => {
+  const resetOnNavigation = () => {
     preparation.abort()
     preparation = new AbortController()
     changeOpen(false)
@@ -99,7 +99,8 @@ function Search(props: {
     setProductOnly(true)
     setSection(undefined)
     setTags([])
-  })
+  }
+  untrack(() => props.onMount(resetOnNavigation))
   const preset = document.documentElement.dataset.docsPreset
   const fumadocs = preset === "fumadocs"
   const uiSdk = preset === "default"
@@ -109,6 +110,47 @@ function Search(props: {
     event.stopPropagation()
     changeOpen(false)
   }
+  async function searchPublication(text: string, signal: AbortSignal) {
+    const language = locale()
+    setQuery(text)
+    setQueryLocale(language)
+    const context = {
+      ...props.context,
+      ...pageContext(),
+      ...(language && { [props.localeDimension]: language }),
+    }
+    const baseUrl =
+      scoped && !selectedLocale()
+        ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname
+        : language &&
+            !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") &&
+            props.locales.includes(language)
+          ? new URL(`../${encodeURIComponent(language)}/`, new URL(props.baseUrl, document.baseURI))
+              .pathname
+          : props.baseUrl
+    const index = await loadIndex()
+    signal.throwIfAborted()
+    const results = await index.search(
+      text,
+      context,
+      baseUrl,
+      {
+        acceptRoute: scoped?.searchFilter(context),
+        ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
+        product: productOnly() ? props.product : undefined,
+        section: section(),
+        tags: tags(),
+      },
+      signal,
+      props.localeDimension,
+    )
+    // The index's filters arrive with its manifest, which the query has just read.
+    const filters = await index.searchFilters(baseUrl)
+    signal.throwIfAborted()
+    setFilters(filters)
+    return results
+  }
+
   return (
     <Dialog open={open()} onOpenChange={changeOpen}>
       <DialogTrigger
@@ -309,48 +351,7 @@ function Search(props: {
                 : labels.searchHint
           }
           failure={labels.searchFailed}
-          search={async (text, signal) => {
-            const language = locale()
-            setQuery(text)
-            setQueryLocale(language)
-            const context = {
-              ...props.context,
-              ...pageContext(),
-              ...(language && { [props.localeDimension]: language }),
-            }
-            const baseUrl =
-              scoped && !selectedLocale()
-                ? new URL("../all/", new URL(props.baseUrl, document.baseURI)).pathname
-                : language &&
-                    !props.baseUrl.endsWith("/" + encodeURIComponent(language) + "/") &&
-                    props.locales.includes(language)
-                  ? new URL(
-                      `../${encodeURIComponent(language)}/`,
-                      new URL(props.baseUrl, document.baseURI),
-                    ).pathname
-                  : props.baseUrl
-            const index = await loadIndex()
-            signal.throwIfAborted()
-            const results = await index.search(
-              text,
-              context,
-              baseUrl,
-              {
-                acceptRoute: scoped?.searchFilter(context),
-                ...(contextOnly() && props.scope ? { scope: props.scope } : {}),
-                product: productOnly() ? props.product : undefined,
-                section: section(),
-                tags: tags(),
-              },
-              signal,
-              props.localeDimension,
-            )
-            // The index's filters arrive with its manifest, which the query has just read.
-            const filters = await index.searchFilters(baseUrl)
-            signal.throwIfAborted()
-            setFilters(filters)
-            return results
-          }}
+          search={searchPublication}
           navigate={(route) => {
             const context = pageContext()
             const language = selectedLocale()

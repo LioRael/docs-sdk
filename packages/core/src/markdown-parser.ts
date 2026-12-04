@@ -80,3 +80,9 @@ export function headingRanges(
   }
   return section.headingIndexes?.indexes.map((index) => ranges[index]!) ?? ranges
 }
+
+/** The file name a code block's meta gives it, as in ```ts title="config.ts"; quotes are optional for one word. */
+export function codeTitle(meta: string | null | undefined) {
+  const match = /(?:^|\s)title=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/.exec(meta ?? "")
+  return match ? (match[1] ?? match[2] ?? match[3])!.trim() || undefined : undefined
+}

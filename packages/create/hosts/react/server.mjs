@@ -16,7 +16,7 @@ import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"
 import { publicResourceAssetResponse } from "@docs-sdk-dev/node/publication"
-import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/og-resource"
+import { createOgResourceHandler } from "@docs-sdk-dev/node/internal/web-serving"
 import { Page } from "./page.mjs"
 
 const dev = process.argv.includes("--dev")
@@ -348,8 +348,8 @@ if (dev) {
     { createWebPublicationCache, writeWebPublication },
     { buildReact },
   ] = await Promise.all([
-    import("@docs-sdk-dev/node/internal/watch-inputs"),
-    import("@docs-sdk-dev/node/internal/web-publication"),
+    import("@docs-sdk-dev/node/internal/project-inputs"),
+    import("@docs-sdk-dev/node/internal/web-build"),
     import("./build.mjs"),
   ])
   const cache = createWebPublicationCache()

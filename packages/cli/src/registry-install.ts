@@ -1,11 +1,11 @@
 import { DocsError } from "@docs-sdk-dev/core"
-import { openRegistry, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry-catalog"
-import { previewRegistry, applyRegistry } from "@docs-sdk-dev/node/internal/template-registry"
+import { openRegistry, type RegistryLocation } from "@docs-sdk-dev/node/internal/registry"
+import { previewRegistry, applyRegistry } from "@docs-sdk-dev/node/internal/registry"
 import {
   previewSourceResource,
   applySourceResource,
   installPackageResource,
-} from "@docs-sdk-dev/node/internal/registry-source"
+} from "@docs-sdk-dev/node/internal/registry"
 
 export interface RegistryInstall extends RegistryLocation {
   name: string

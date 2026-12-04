@@ -3,6 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
+import { printDeclaration } from "./print-declaration.js"
 
 const snapshot = new URL("../tests/fixtures/framework-api.snapshot.json", import.meta.url)
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -39,9 +40,6 @@ export async function frameworkApiSnapshot() {
     },
   )
   const checker = program.getTypeChecker()
-  const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed })
-  const print = (node: ts.Node) =>
-    printer.printNode(ts.EmitHint.Unspecified, node, node.getSourceFile())
 
   const entries = []
   for (const [id, file] of [...modules].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -58,10 +56,17 @@ export async function frameworkApiSnapshot() {
           .map((item) => {
             const original =
               item.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(item) : item
-            return [item.name, original.declarations?.map(print) ?? []] as const
+            return [
+              item.name,
+              original.declarations?.map((node) =>
+                printDeclaration(node, { removeComments: true, sortProperties: true }),
+              ) ?? [],
+            ] as const
           })
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      : source.statements.map(print)
+      : source.statements.map((node) =>
+          printDeclaration(node, { removeComments: true, sortProperties: true }),
+        )
     entries.push([id, digest(JSON.stringify(declarations))])
   }
   return JSON.stringify(Object.fromEntries(entries), null, 2) + "\n"

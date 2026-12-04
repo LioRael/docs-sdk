@@ -56,7 +56,7 @@ The paired runs measure the three user-facing build paths under comparable machi
 
 ## Reproduction
 
-Install each checkout's frozen dependencies and build its packages with `bunx tsc -b tsconfig.packages.json`. From the checkout containing the updated harness, run:
+Install each checkout's frozen dependencies and build its packages with `bun run build:packages`. From the checkout containing the updated harness, run:
 
 ```sh
 bun run bench:site --fixture-root "$MAIN_CHECKOUT" --verify-clean 1000

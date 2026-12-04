@@ -18,12 +18,14 @@ import { defineConfig } from "@docs-sdk-dev/site/config"
 export default defineConfig({
   site: {
     vite: {
-      plugins: [{
-        name: "docs-channel",
-        config: () => ({
-          define: { __DOCS_CHANNEL__: JSON.stringify(process.env.DOCS_CHANNEL ?? "dev") },
-        }),
-      }],
+      plugins: [
+        {
+          name: "docs-channel",
+          config: () => ({
+            define: { __DOCS_CHANNEL__: JSON.stringify(process.env.DOCS_CHANNEL ?? "dev") },
+          }),
+        },
+      ],
     },
   },
 })

@@ -63,7 +63,7 @@ export declare function useSearchBehavior<Hit, Filters = undefined>(options: Sea
     text: string;
     filters: Filters | undefined;
     results: readonly Hit[];
-    status: "idle" | "loading" | "empty" | "ready" | "error";
+    status: "empty" | "error" | "idle" | "loading" | "ready";
     history: readonly string[];
 };
 ```

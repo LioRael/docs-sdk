@@ -10,14 +10,16 @@ The labelled preview opens a larger view of the Docs SDK app icon.
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
 
 export function Zoom() {
-  return <MediaZoom.Root>
-    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-    <MediaZoom.Preview>
-      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-      <img src="/favicon.ico" alt="Docs SDK app icon" />
-      <MediaZoom.Close>Close</MediaZoom.Close>
-    </MediaZoom.Preview>
-  </MediaZoom.Root>
+  return (
+    <MediaZoom.Root>
+      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+      <MediaZoom.Preview>
+        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+        <img src="/favicon.ico" alt="Docs SDK app icon" />
+        <MediaZoom.Close>Close</MediaZoom.Close>
+      </MediaZoom.Preview>
+    </MediaZoom.Root>
+  )
 }
 ```
 

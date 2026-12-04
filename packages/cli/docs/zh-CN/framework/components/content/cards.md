@@ -10,9 +10,13 @@ Choose Code Block for one file or Tabs for alternative instructions.
 import { Cards } from "@docs-sdk-dev/solid/content"
 
 export function Related() {
-  return <Cards.Root>
-    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
-  </Cards.Root>
+  return (
+    <Cards.Root>
+      <Cards.Item>
+        <Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link>
+      </Cards.Item>
+    </Cards.Root>
+  )
 }
 ```
 

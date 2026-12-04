@@ -45,15 +45,17 @@ import { defineExtension } from "@docs-sdk-dev/core/extensions"
 export default defineExtension({
   id: "project/page-actions",
   version: "1.0.0",
-  siteThemes: [{
-    id: "page-actions",
-    server: "@docs-sdk-dev/site/plugins/page-actions",
-    package: true,
-    export: "pageActions",
-    factory: {
-      options: { url: "https://docs.example.com", targets: ["copy", "chatgpt", "claude"] },
+  siteThemes: [
+    {
+      id: "page-actions",
+      server: "@docs-sdk-dev/site/plugins/page-actions",
+      package: true,
+      export: "pageActions",
+      factory: {
+        options: { url: "https://docs.example.com", targets: ["copy", "chatgpt", "claude"] },
+      },
     },
-  }],
+  ],
 })
 ```
 
@@ -158,7 +160,10 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
     docs,
     async answer({ question, sources, signal }) {
       const pages = sources
-        .map((source) => `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`)
+        .map(
+          (source) =>
+            `<page title="${source.title}" route="${source.route}">\n${source.markdown}\n</page>`,
+        )
         .join("\n\n")
       const response = await client.beta.messages.create(
         {
@@ -174,7 +179,9 @@ export async function openAskHandler(directory: string, inventoryRevision: strin
         { signal },
       )
       if (response.stop_reason === "refusal") return "I can't answer that question."
-      return response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("")
+      return response.content
+        .flatMap((block) => (block.type === "text" ? [block.text] : []))
+        .join("")
     },
   })
 }

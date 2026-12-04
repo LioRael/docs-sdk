@@ -74,7 +74,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -82,13 +82,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -164,7 +164,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 dimensions: import("@docs-sdk-dev/core").Context;
                 requires?: import("@docs-sdk-dev/core").Context;
             }[];
-            document?: {
+            document?: undefined | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -178,7 +178,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -186,13 +186,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -253,7 +253,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                     section: string;
                 })[];
-            } | undefined;
+            };
             reasons: import("@docs-sdk-dev/reader").DimensionReason[];
             candidates?: readonly import("@docs-sdk-dev/core").Context[];
         };
@@ -283,7 +283,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             dimensions: import("@docs-sdk-dev/core").Context;
             requires?: import("@docs-sdk-dev/core").Context;
         }[];
-        document?: {
+        document?: undefined | {
             key: string;
             identity: import("@docs-sdk-dev/core").Identity & {
                 dimensions: Record<string, string>;
@@ -297,7 +297,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
             showMetadata?: readonly string[];
             presentation?: {
-                layout?: string | false;
+                layout?: false | string;
                 actions?: readonly {
                     text: string;
                     href: string;
@@ -305,13 +305,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
                 rendererProfile?: string;
             };
             origin?: {
-                kind: "generated" | "overlay" | "authored";
+                kind: "authored" | "generated" | "overlay";
                 collection: string;
                 source: string;
                 upstreamRevision: string;
                 authored?: string;
             };
-            mode: "template" | "replacement" | "markdown";
+            mode: "markdown" | "replacement" | "template";
             template?: {
                 id: string;
                 revision: string;
@@ -372,7 +372,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                 section: string;
             })[];
-        } | undefined;
+        };
         reasons: import("@docs-sdk-dev/reader").DimensionReason[];
         candidates?: readonly import("@docs-sdk-dev/core").Context[];
     };
@@ -401,7 +401,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
         showMetadata?: readonly string[];
         presentation?: {
-            layout?: string | false;
+            layout?: false | string;
             actions?: readonly {
                 text: string;
                 href: string;
@@ -409,13 +409,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             rendererProfile?: string;
         };
         origin?: {
-            kind: "generated" | "overlay" | "authored";
+            kind: "authored" | "generated" | "overlay";
             collection: string;
             source: string;
             upstreamRevision: string;
             authored?: string;
         };
-        mode: "template" | "replacement" | "markdown";
+        mode: "markdown" | "replacement" | "template";
         template?: {
             id: string;
             revision: string;
@@ -490,7 +490,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
         showMetadata?: readonly string[];
         presentation?: {
-            layout?: string | false;
+            layout?: false | string;
             actions?: readonly {
                 text: string;
                 href: string;
@@ -498,13 +498,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             rendererProfile?: string;
         };
         origin?: {
-            kind: "generated" | "overlay" | "authored";
+            kind: "authored" | "generated" | "overlay";
             collection: string;
             source: string;
             upstreamRevision: string;
             authored?: string;
         };
-        mode: "template" | "replacement" | "markdown";
+        mode: "markdown" | "replacement" | "template";
         template?: {
             id: string;
             revision: string;
@@ -580,7 +580,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
         showMetadata?: readonly string[];
         presentation?: {
-            layout?: string | false;
+            layout?: false | string;
             actions?: readonly {
                 text: string;
                 href: string;
@@ -588,13 +588,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             rendererProfile?: string;
         };
         origin?: {
-            kind: "generated" | "overlay" | "authored";
+            kind: "authored" | "generated" | "overlay";
             collection: string;
             source: string;
             upstreamRevision: string;
             authored?: string;
         };
-        mode: "template" | "replacement" | "markdown";
+        mode: "markdown" | "replacement" | "template";
         template?: {
             id: string;
             revision: string;
@@ -662,11 +662,11 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             attrs: Record<string, string>;
             choices: import("@docs-sdk-dev/core").EditionPart[];
         }[];
-        list: {
+        list: undefined | {
             summary: string;
             attrs: Record<string, string>;
             items: import("@docs-sdk-dev/core").EditionPart[];
-        } | undefined;
+        };
     };
     pickerChoices(page: {
         key: string;
@@ -682,7 +682,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
         showMetadata?: readonly string[];
         presentation?: {
-            layout?: string | false;
+            layout?: false | string;
             actions?: readonly {
                 text: string;
                 href: string;
@@ -690,13 +690,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             rendererProfile?: string;
         };
         origin?: {
-            kind: "generated" | "overlay" | "authored";
+            kind: "authored" | "generated" | "overlay";
             collection: string;
             source: string;
             upstreamRevision: string;
             authored?: string;
         };
-        mode: "template" | "replacement" | "markdown";
+        mode: "markdown" | "replacement" | "template";
         template?: {
             id: string;
             revision: string;
@@ -772,7 +772,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
         showMetadata?: readonly string[];
         presentation?: {
-            layout?: string | false;
+            layout?: false | string;
             actions?: readonly {
                 text: string;
                 href: string;
@@ -780,13 +780,13 @@ export declare function useDimensionBehavior(manifest: Manifest): {
             rendererProfile?: string;
         };
         origin?: {
-            kind: "generated" | "overlay" | "authored";
+            kind: "authored" | "generated" | "overlay";
             collection: string;
             source: string;
             upstreamRevision: string;
             authored?: string;
         };
-        mode: "template" | "replacement" | "markdown";
+        mode: "markdown" | "replacement" | "template";
         template?: {
             id: string;
             revision: string;

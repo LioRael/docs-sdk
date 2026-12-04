@@ -1,5 +1,5 @@
 ---
-dimensions: {locale: en}
+dimensions: { locale: en }
 description: "Review changed software facts, assign evidence-based documentation repairs and verify the next published revision."
 ---
 

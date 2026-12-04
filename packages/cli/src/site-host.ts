@@ -1,6 +1,6 @@
-import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/build"
+import { buildSnapshot, type BuildOptions } from "@docs-sdk-dev/node/internal/site-build"
 import type { Snapshot } from "@docs-sdk-dev/node/internal/project"
-import type { WithWeb } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { WithWeb } from "@docs-sdk-dev/node/internal/site-build"
 
 export async function loadSite() {
   try {

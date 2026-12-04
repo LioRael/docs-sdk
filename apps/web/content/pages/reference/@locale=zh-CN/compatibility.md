@@ -66,7 +66,7 @@ export default defineConfig({
 
 ## Node 内部入口 [#internal-node-entrypoints]
 
-源码 Node 包用 `@docs-sdk-dev/node/internal/*` 映射工作区包共用的 Node 实现。例如 Site 和 CLI 通过 `internal/project` 共用项目捕获。能解析该通配入口不代表它有对外兼容承诺。接入宿主请使用公开的 Node 配置、资源或发布物入口，编译用 Core，读取产物用 Reader。已核对的公开 npm 发行物中没有独立 Node 包。
+源码 Node 包为工作区包提供具名能力入口，例如 `@docs-sdk-dev/node/internal/project`。例如 Site 和 CLI 通过 `internal/project` 共用项目捕获。这些内部入口没有对外兼容承诺。接入宿主请使用公开的 Node 配置、资源或发布物入口，编译用 Core，读取产物用 Reader。已核对的公开 npm 发行物中没有独立 Node 包。
 
 ## 样式表与资源 [#stylesheets-and-assets]
 

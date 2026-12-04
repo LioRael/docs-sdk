@@ -12,9 +12,10 @@ For one publication with declared access policies, have the same host callback o
 import { openWebPublicationView } from "@docs-sdk-dev/node/publication"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 
-const authorize = async (request: Request) => createCompiledPublication(
-  await openWebPublicationView(serverFile, access, request, publicBuildRevision),
-)
+const authorize = async (request: Request) =>
+  createCompiledPublication(
+    await openWebPublicationView(serverFile, access, request, publicBuildRevision),
+  )
 ```
 
 React hosts use the same `createCompiledPublication` entry. Use `createDocsRuntime({ reader: publication })` to read sections, present navigation and outlines, search, and resolve facts against that view.

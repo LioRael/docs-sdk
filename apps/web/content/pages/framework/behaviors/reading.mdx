@@ -19,7 +19,7 @@ Pass a marker within the article or supply explicit `article` and `viewport` get
 import { createReadingProgressBehavior } from "@docs-sdk-dev/web/reading"
 
 export function bindProgress(article: HTMLElement, output: HTMLOutputElement) {
-  const behavior = createReadingProgressBehavior(article, value => {
+  const behavior = createReadingProgressBehavior(article, (value) => {
     output.value = value + "%"
   })
   return behavior.destroy

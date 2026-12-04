@@ -3,7 +3,7 @@ import { dirname, join } from "node:path"
 import { canonicalJson, DocsError, type PackageSource } from "@docs-sdk-dev/core"
 import { openRegistry } from "./registry-catalog.js"
 import { dataTemplate } from "./data-template.js"
-import { digest } from "./project.js"
+import { digest } from "./digest.js"
 import { createSource, replaceSource, withSourceLock } from "./source-write.js"
 
 type CatalogEntry = { package?: string; registry?: string; name: string; mode: "copy" | "package" }

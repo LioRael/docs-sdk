@@ -23,10 +23,15 @@ import { nav } from "@docs-sdk-dev/core"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 
 export const support = defineExtension({
-  id: "support", version: "1",
-  navigation: { transform(tree, { view }) {
-    return view === "sidebar" ? [...tree, nav.link("Support", "https://example.org/support")] : tree
-  } },
+  id: "support",
+  version: "1",
+  navigation: {
+    transform(tree, { view }) {
+      return view === "sidebar"
+        ? [...tree, nav.link("Support", "https://example.org/support")]
+        : tree
+    },
+  },
 })
 ```
 
@@ -41,10 +46,12 @@ import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import { githubReleases } from "@docs-sdk-dev/core/sources"
 
 export default {
-  collections: [defineCollection({
-    id: "releases",
-    from: githubReleases({ file: "github-releases.json" }),
-  })],
+  collections: [
+    defineCollection({
+      id: "releases",
+      from: githubReleases({ file: "github-releases.json" }),
+    }),
+  ],
 }
 ```
 

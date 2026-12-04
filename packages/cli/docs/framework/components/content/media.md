@@ -10,10 +10,12 @@ The figure shows the Docs SDK app icon and its caption.
 import { Media } from "@docs-sdk-dev/solid/content"
 
 export function AppIcon() {
-  return <Media.Root>
-    <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
-    <Media.Caption>The Docs SDK app icon.</Media.Caption>
-  </Media.Root>
+  return (
+    <Media.Root>
+      <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+      <Media.Caption>The Docs SDK app icon.</Media.Caption>
+    </Media.Root>
+  )
 }
 ```
 

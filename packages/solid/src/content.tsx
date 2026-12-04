@@ -1,4 +1,3 @@
-import { createComponent } from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import { anchorHref, createHeadingBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 import { Button } from "@ui-sdk/solid/button"
@@ -42,15 +41,11 @@ export const Table = {
 export const TypeTable = Table
 export const Callout = {
   Root(props: { children: JSX.Element; class?: string }) {
-    return dynamic(() => "aside" as const)({
-      role: "note",
-      get class() {
-        return props.class
-      },
-      get children() {
-        return props.children
-      },
-    })
+    return (
+      <aside role="note" class={props.class}>
+        {props.children}
+      </aside>
+    )
   },
   Title: dynamic(() => "strong" as const),
   Content: dynamic(() => "div" as const),
@@ -96,57 +91,37 @@ export const Heading = {
     })
   },
   Anchor(props: { anchor: string; children: JSX.Element }) {
-    return dynamic(() => "a" as const)({
-      get href() {
-        return anchorHref(props.anchor)
-      },
-      get children() {
-        return props.children
-      },
-    })
+    return <a href={anchorHref(props.anchor)}>{props.children}</a>
   },
   CopyTrigger(props: {
     behavior: ReturnType<typeof createHeadingBehavior>
     children: JSX.Element
   }) {
-    return createComponent(CopyButton, {
-      get text() {
-        return props.behavior.href
-      },
-      write: () => props.behavior.copy(),
-      copied: "Copied",
-      failed: "Copy failed",
-      get children() {
-        return props.children
-      },
-    })
+    return (
+      <CopyButton
+        text={props.behavior.href}
+        write={() => props.behavior.copy()}
+        copied="Copied"
+        failed="Copy failed"
+      >
+        {props.children}
+      </CopyButton>
+    )
   },
 }
 function Command(props: { value: string }) {
-  return dynamic(() => "code" as const)({
-    get children() {
-      return props.value
-    },
-  })
+  return <code>{props.value}</code>
 }
 function CopyCommand(props: {
   value: string
   children: JSX.Element
   write?(value: string): Promise<void>
 }) {
-  return createComponent(CopyButton, {
-    get text() {
-      return props.value
-    },
-    get write() {
-      return props.write
-    },
-    copied: "Copied",
-    failed: "Copy failed",
-    get children() {
-      return props.children
-    },
-  })
+  return (
+    <CopyButton text={props.value} write={props.write} copied="Copied" failed="Copy failed">
+      {props.children}
+    </CopyButton>
+  )
 }
 export const PackageInstall: typeof ContentTabs & {
   Command: typeof Command

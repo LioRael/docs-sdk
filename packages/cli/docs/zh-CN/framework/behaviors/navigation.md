@@ -18,8 +18,9 @@ Code Block is the current page, and Tabs is the next page.
 import { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 
 export function jumpToManifest(article: HTMLElement, scrollRoot: HTMLElement) {
-  return createAnchorNavigationBehavior({ surface: article, scrollRoot })
-    .open("manifest", { focus: true })
+  return createAnchorNavigationBehavior({ surface: article, scrollRoot }).open("manifest", {
+    focus: true,
+  })
 }
 ```
 

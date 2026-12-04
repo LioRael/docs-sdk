@@ -40,16 +40,20 @@ Use distinct IDs if the same panel appears twice.
 import { Callout, Heading, Reference } from "@docs-sdk-dev/solid/content"
 
 export function RenderNote() {
-  return <>
-    <Heading.Root depth={2} anchor="rendering">Rendering</Heading.Root>
-    <Callout.Root>
-      <Callout.Title>Build the publication first</Callout.Title>
-      <Callout.Content>
-        A native view reads compiled artifacts.
-        <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
-      </Callout.Content>
-    </Callout.Root>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="rendering">
+        Rendering
+      </Heading.Root>
+      <Callout.Root>
+        <Callout.Title>Build the publication first</Callout.Title>
+        <Callout.Content>
+          A native view reads compiled artifacts.
+          <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
+        </Callout.Content>
+      </Callout.Root>
+    </>
+  )
 }
 ```
 
@@ -60,16 +64,20 @@ export function RenderNote() {
 import { Callout, Heading, Reference } from "@docs-sdk-dev/react/content"
 
 export function RenderNote() {
-  return <>
-    <Heading.Root depth={2} anchor="rendering">Rendering</Heading.Root>
-    <Callout.Root>
-      <Callout.Title>Build the publication first</Callout.Title>
-      <Callout.Content>
-        A native view reads compiled artifacts.
-        <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
-      </Callout.Content>
-    </Callout.Root>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="rendering">
+        Rendering
+      </Heading.Root>
+      <Callout.Root>
+        <Callout.Title>Build the publication first</Callout.Title>
+        <Callout.Content>
+          A native view reads compiled artifacts.
+          <Reference.Link href="/framework/hosts/">Choose a Web host</Reference.Link>
+        </Callout.Content>
+      </Callout.Root>
+    </>
+  )
 }
 ```
 

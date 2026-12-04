@@ -5,7 +5,11 @@
 ```ts
 import { apiReference } from "@docs-sdk-dev/openapi"
 
-const api = apiReference({ id: "api", scope: "reference", spec: "content/api/components.openapi.json" })
+const api = apiReference({
+  id: "api",
+  scope: "reference",
+  spec: "content/api/components.openapi.json",
+})
 ```
 
 Each operation becomes a page with Overview, Parameters, Request body and Responses sections, an `api:<scope>/<operationId>` entity, and `schema:<scope>/<Name>` and `field:<scope>/<Name>#<field>` entities for the schemas it uses, each with the line range it was declared on. Operations need an `operationId`. Schema references may point into the same file (`#/components/schemas/<Name>`), into another project file (`shared.yaml#/components/schemas/<Name>`), or at a whole file holding one schema (`models/Tag.yaml`), relative to the referring file; each schema records its own source file. Parameters, responses and request bodies may refer to `#/components/parameters|responses|requestBodies/<Name>` here or in another file. Text the pages write inside sections (table headers, Yes/No, required/optional, Example, the Authentication line) follows `context.locale`: English and French are built in, a regional locale uses its language, others use English, and `apiReference({ text: { fr: { required: "Obligatoire" } } })` replaces single strings. Section titles are named in the collection's template config. `oneOf`, `anyOf`, `allOf`, enums, `const` and `nullable` show in field types, and an `allOf` schema lists the fields it inherits. URLs, paths outside the project and other references are reported with `DOCS_OPENAPI_REF`, and malformed documents with `DOCS_OPENAPI_INVALID`.
@@ -41,10 +45,16 @@ import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import { asyncapi, schemaReferenceTemplate } from "@docs-sdk-dev/openapi/asyncapi"
 import { graphql } from "@docs-sdk-dev/openapi/graphql"
 
-export default { collections: [
-  defineCollection({ id: "events", from: asyncapi("api/streetlights.yaml"), template: schemaReferenceTemplate() }),
-  defineCollection({ id: "store", from: graphql("api/store.graphql") }),
-] }
+export default {
+  collections: [
+    defineCollection({
+      id: "events",
+      from: asyncapi("api/streetlights.yaml"),
+      template: schemaReferenceTemplate(),
+    }),
+    defineCollection({ id: "store", from: graphql("api/store.graphql") }),
+  ],
+}
 ```
 
 The AsyncAPI source publishes the specification metadata, channels and operations. Send and receive operations reference their declared channel. The YAML projection retains message examples, traits, bindings and payloads. Structural references used to extract channels and operations must resolve in the captured file. The GraphQL source validates complete local schema SDL, groups type extensions, and records field signatures, named type references and declaration line ranges. The definition projection retains descriptions, directive arguments, enum values and default values. Both sources accept captured local input and perform static extraction. [AsyncAPI 3 specification](https://www.asyncapi.com/docs/reference/specification/v3.0.0) · [GraphQL.js language API](https://www.graphql-js.org/api-v16/language/)

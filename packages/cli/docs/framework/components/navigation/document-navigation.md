@@ -12,10 +12,12 @@ import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 
 export function ArticleRoutes(props: { view: PublishedNavigation; documentKey: string }) {
   const state = () => createNavigationBehavior(props.view, props.documentKey)
-  return <>
-    <Breadcrumb label="Breadcrumb" state={state()} />
-    <Pagination label="Adjacent pages" state={state()} />
-  </>
+  return (
+    <>
+      <Breadcrumb label="Breadcrumb" state={state()} />
+      <Pagination label="Adjacent pages" state={state()} />
+    </>
+  )
 }
 ```
 

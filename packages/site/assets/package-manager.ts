@@ -1,6 +1,6 @@
 import type { ContextController, PublishedContext } from "@docs-sdk-dev/core/context"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
-import { sharedPageContext, type Manifest } from "@docs-sdk-dev/reader"
+import { sharedPageContext } from "@docs-sdk-dev/reader"
 
 export let scoped:
   Awaited<ReturnType<typeof import("./scoped-context.ts").loadScopedContext>> | undefined

@@ -10,10 +10,14 @@ The heading Published artifacts has a stable section link.
 import { Heading } from "@docs-sdk-dev/solid/content"
 
 export function ArtifactsHeading() {
-  return <>
-    <Heading.Root depth={2} anchor="published-artifacts">Published artifacts</Heading.Root>
-    <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="published-artifacts">
+        Published artifacts
+      </Heading.Root>
+      <Heading.Anchor anchor="published-artifacts">Link to published artifacts</Heading.Anchor>
+    </>
+  )
 }
 ```
 

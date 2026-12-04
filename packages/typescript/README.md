@@ -6,7 +6,10 @@
 import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
 
 const component = await extractComponent(read, { source: "src/button.tsx", export: "Button" })
-const { entities, ids } = componentEntities(component, { id: "component:components/button", context: { version: "v2" } })
+const { entities, ids } = componentEntities(component, {
+  id: "component:components/button",
+  context: { version: "v2" },
+})
 ```
 
 `extractComponent` supports an exported component written as `function X(props: P)`, `const X = (props: P) => …` (or a `function` expression), or `const X: Component<P> = …`, exported directly or with `export { X }`. `P` is an interface or an object type alias declared in the same file; props from local interfaces it extends come first, and bases from other modules are not read. Method signatures (`onPress(event: Event): void`) are props typed as the matching function type, and quoted names (`"aria-label"`) read as their text. It returns props in declaration order with type text, required flag, JSDoc description (inline tags such as `{@link X}` kept as written), `default` from a `@default` or `@defaultValue` tag, `deprecated` (the tag's message) from a `@deprecated` tag, and 1-based line ranges. `default` and `deprecated` are absent when the tags are. Any other shape fails with `DOCS_COMPONENT_PROPS`.
@@ -23,10 +26,14 @@ If a prop combines declarations from multiple sources, such as members of an int
 import { componentEntities, extractProgramComponent } from "@docs-sdk-dev/typescript"
 import { buildSemanticIndex } from "@docs-sdk-dev/core"
 
-const action = extractProgramComponent(program, { source: "src/public.ts", export: "Action" }, file => ({
-  source: projectRelativePath(file.fileName),
-  revision: digest(file.text),
-}))
+const action = extractProgramComponent(
+  program,
+  { source: "src/public.ts", export: "Action" },
+  (file) => ({
+    source: projectRelativePath(file.fileName),
+    revision: digest(file.text),
+  }),
+)
 const { entities } = componentEntities(action, { id: "component:ui/action" })
 const { index, diagnostics } = buildSemanticIndex([], { digest, entities })
 ```
@@ -40,7 +47,8 @@ A browser editor can load the provider when the user selects a TSX file. Supply 
 ```ts
 const { extractComponent, componentEntities } = await import("@docs-sdk-dev/typescript")
 const component = await extractComponent(async () => ({ text: await file.text(), revision }), {
-  source: file.name, export: "Badge",
+  source: file.name,
+  export: "Badge",
 })
 const { entities } = componentEntities(component, { id: "component:editor/badge" })
 ```

@@ -7,7 +7,7 @@ import {
   pagesDirectory,
   projectPath,
 } from "@docs-sdk-dev/node/internal/project"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 
 export interface NavigationEdit {
   file: string

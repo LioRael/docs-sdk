@@ -18,16 +18,18 @@ import { ReferencePreview } from "@docs-sdk-dev/solid/content/interactive"
 import { Reference } from "@docs-sdk-dev/solid/content"
 
 export function RelatedReference() {
-  return <>
-    <ReferencePreview.Root>
-      <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
-      <ReferencePreview.Content>
-        <p>Use Code Block for named code, exact-text copy and line selection.</p>
-        <ReferencePreview.Close>Close preview</ReferencePreview.Close>
-      </ReferencePreview.Content>
-    </ReferencePreview.Root>
-    <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
-  </>
+  return (
+    <>
+      <ReferencePreview.Root>
+        <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
+        <ReferencePreview.Content>
+          <p>Use Code Block for named code, exact-text copy and line selection.</p>
+          <ReferencePreview.Close>Close preview</ReferencePreview.Close>
+        </ReferencePreview.Content>
+      </ReferencePreview.Root>
+      <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
+    </>
+  )
 }
 ```
 
@@ -41,16 +43,18 @@ import { ReferencePreview } from "@docs-sdk-dev/react/content/client"
 import { Reference } from "@docs-sdk-dev/react/content"
 
 export function RelatedReference() {
-  return <>
-    <ReferencePreview.Root>
-      <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
-      <ReferencePreview.Content>
-        <p>Use Code Block for named code, exact-text copy and line selection.</p>
-        <ReferencePreview.Close>Close preview</ReferencePreview.Close>
-      </ReferencePreview.Content>
-    </ReferencePreview.Root>
-    <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
-  </>
+  return (
+    <>
+      <ReferencePreview.Root>
+        <ReferencePreview.Trigger>Preview Code Block</ReferencePreview.Trigger>
+        <ReferencePreview.Content>
+          <p>Use Code Block for named code, exact-text copy and line selection.</p>
+          <ReferencePreview.Close>Close preview</ReferencePreview.Close>
+        </ReferencePreview.Content>
+      </ReferencePreview.Root>
+      <Reference.Link href="/framework/components/code/code-block/">Open Code Block</Reference.Link>
+    </>
+  )
 }
 ```
 

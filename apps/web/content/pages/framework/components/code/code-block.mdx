@@ -23,16 +23,20 @@ export function Source() {
     language: "ts",
     title: "retention.ts",
   }))
-  return <CodeBlock.Root behavior={code}>
-    <CodeBlock.Header>
-      <CodeBlock.Title /> <CodeBlock.Language />
-      <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
-      <CodeBlock.CollapseTrigger label="Toggle code visibility">
-        {code.collapsed() ? "Expand" : "Collapse"}
-      </CodeBlock.CollapseTrigger>
-    </CodeBlock.Header>
-    <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
-  </CodeBlock.Root>
+  return (
+    <CodeBlock.Root behavior={code}>
+      <CodeBlock.Header>
+        <CodeBlock.Title /> <CodeBlock.Language />
+        <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
+        <CodeBlock.CollapseTrigger label="Toggle code visibility">
+          {code.collapsed() ? "Expand" : "Collapse"}
+        </CodeBlock.CollapseTrigger>
+      </CodeBlock.Header>
+      <CodeBlock.Viewport>
+        <CodeBlock.Content />
+      </CodeBlock.Viewport>
+    </CodeBlock.Root>
+  )
 }
 ```
 
@@ -46,19 +50,27 @@ import { useState } from "react"
 import { CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
 
 export function Source() {
-  const [code] = useState(() => createCodeBlockBehavior(() => ({
-    value: "const days = 7\nconst dailyGB = 8\nconst storageGB = days * dailyGB",
-    language: "ts",
-    title: "retention.ts",
-  })))
-  return <CodeBlock.Root behavior={code}>
-    <CodeBlock.Header>
-      <CodeBlock.Title />
-      <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
-      <CodeBlock.CollapseTrigger label="Toggle code visibility">Expand or collapse</CodeBlock.CollapseTrigger>
-    </CodeBlock.Header>
-    <CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport>
-  </CodeBlock.Root>
+  const [code] = useState(() =>
+    createCodeBlockBehavior(() => ({
+      value: "const days = 7\nconst dailyGB = 8\nconst storageGB = days * dailyGB",
+      language: "ts",
+      title: "retention.ts",
+    })),
+  )
+  return (
+    <CodeBlock.Root behavior={code}>
+      <CodeBlock.Header>
+        <CodeBlock.Title />
+        <CodeBlock.CopyTrigger label="Copy source">Copy</CodeBlock.CopyTrigger>
+        <CodeBlock.CollapseTrigger label="Toggle code visibility">
+          Expand or collapse
+        </CodeBlock.CollapseTrigger>
+      </CodeBlock.Header>
+      <CodeBlock.Viewport>
+        <CodeBlock.Content />
+      </CodeBlock.Viewport>
+    </CodeBlock.Root>
+  )
 }
 ```
 

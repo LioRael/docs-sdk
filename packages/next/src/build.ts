@@ -9,11 +9,11 @@ import {
   verifyNativeWebInputs,
   writeWebPublication,
   type NativeWebPublication,
-  type WebPublication,
-} from "@docs-sdk-dev/node/internal/web-publication"
+} from "@docs-sdk-dev/node/internal/web-build"
+import { type WebPublication } from "@docs-sdk-dev/node/publication"
 import { writePackageIslands } from "@docs-sdk-dev/node"
 import type { CodeAnnotator } from "@docs-sdk-dev/core"
-import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
+import { watchProjectInputs } from "@docs-sdk-dev/node/internal/project-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
 import { devEventsVariable, devRefreshHint, serveDevEvents } from "./dev-events.js"

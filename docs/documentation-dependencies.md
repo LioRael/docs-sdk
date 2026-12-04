@@ -70,7 +70,9 @@ Run `node --import tsx --test tests/documentation-dependency.test.ts` after buil
 
 ```js
 const review = await reviewDocumentationUpgrade({
-  software: "widgets", before, after,
+  software: "widgets",
+  before,
+  after,
   context: { locale: "en" },
   migrationExport: "migration",
   examples: ["quickstart"],
@@ -146,7 +148,10 @@ const publication = await openDocs({ revision: inventorySha256, host })
 const docs = publication.withContext({ locale: "en" })
 const usage = await docs.read("components/button", { section: "props" })
 const results = await docs.search("button props")
-const sections = await docs.compose([doc("guide/installation"), doc("components/button", { section: "props" })])
+const sections = await docs.compose([
+  doc("guide/installation"),
+  doc("components/button", { section: "props" }),
+])
 ```
 
 Each composed item carries its own resolution outcome in input order. An exact read includes its resolved identity, inventory revision, Markdown and provenance. Missing names or sections, unavailable editions and ambiguous matches have distinct statuses. Host read failures and digest mismatches reject the read. Search loads the published index on its first query.

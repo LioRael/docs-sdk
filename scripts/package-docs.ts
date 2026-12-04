@@ -1,3 +1,5 @@
+import ts from "typescript"
+import { printDeclaration } from "./print-declaration.js"
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, posix, resolve } from "node:path"
@@ -36,7 +38,12 @@ function packageMarkdown(document: Document) {
         : `Import from \`${specifier}\`. Inspect the installed entry’s TypeScript declarations for full signatures.`,
       ...exports.flatMap((entity) => {
         const data = entity.data as SdkExport
-        const value = data.declaration
+        const signature = signatureNames.has(data.name)
+        const value = signature
+          ? printDeclaration(
+              ts.createSourceFile("signature.d.ts", data.declaration, ts.ScriptTarget.Latest, true),
+            ).trimEnd()
+          : ""
         const fence = "`".repeat(
           Math.max(3, ...(value.match(/`+/g) ?? []).map((ticks) => ticks.length + 1)),
         )
@@ -45,7 +52,7 @@ function packageMarkdown(document: Document) {
           chinese
             ? (localizedApiDescriptions[data.description] ?? data.description)
             : data.description,
-          ...(signatureNames.has(data.name)
+          ...(signature
             ? [
                 `${fence}typescript
 ${value}

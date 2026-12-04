@@ -1,5 +1,5 @@
 ---
-dimensions: {locale: en}
+dimensions: { locale: en }
 description: "Observe documentation actions and publication outcomes through a typed, opt-in event channel."
 ---
 

@@ -25,7 +25,7 @@ import { createDocs as createDocsApplication } from "@docs-sdk-dev/web/applicati
 import {
   publicResourceAssetResponse,
   resourceAssetHeaders,
-} from "@docs-sdk-dev/node/internal/web-publication-reader"
+} from "@docs-sdk-dev/node/internal/web-serving"
 import { isAccessPrefetch } from "@docs-sdk-dev/core/access"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import { type IslandResource } from "@docs-sdk-dev/web/islands"

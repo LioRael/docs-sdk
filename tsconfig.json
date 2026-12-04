@@ -6,6 +6,8 @@
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "strict": true,
+    "noUnusedLocals": true,
+    "allowJs": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
@@ -14,6 +16,7 @@
   "include": [
     "packages/*/src",
     "packages/site/assets",
+    "packages/node/island-runtimes/*.mjs",
     "examples/*/src",
     "examples/*/vite.config.ts",
     "apps/web/*.ts",

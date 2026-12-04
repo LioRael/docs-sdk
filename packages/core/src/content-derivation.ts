@@ -166,13 +166,6 @@ export function analyzeDerivations(
   options: DerivationOptions = {},
 ) {
   const { acknowledgements, filter, dimensions, editions, dimensionDeclarations } = options
-  const summary: Record<DerivationStatus, number> = {
-    missing: 0,
-    untracked: 0,
-    unverifiable: 0,
-    stale: 0,
-    current: 0,
-  }
   const rows: DerivationRow[] = []
   const diagnostics: SemanticDiagnostic[] = []
   const relations: RelationContribution[] = []

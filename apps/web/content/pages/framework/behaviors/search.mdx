@@ -29,7 +29,7 @@ import type { DocsRuntime } from "@docs-sdk-dev/web/runtime"
 export function sectionSearch(runtime: DocsRuntime, open: (route: string) => void) {
   return createSearchStore({
     search: (text, { signal }) => runtime.search(text, { limit: 8, signal }),
-    select: hit => open(hit.route),
+    select: (hit) => open(hit.route),
     historyLimit: 5,
   })
 }

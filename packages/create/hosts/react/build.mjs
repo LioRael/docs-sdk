@@ -3,7 +3,7 @@ import { dirname, extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { writePackageIslands } from "@docs-sdk-dev/node"
-import { readNativeWebPublication } from "@docs-sdk-dev/node/internal/web-publication"
+import { readNativeWebPublication } from "@docs-sdk-dev/node/internal/web-build"
 
 export async function buildReact() {
   const publicationFile = ".docs-sdk/web-publication.json"

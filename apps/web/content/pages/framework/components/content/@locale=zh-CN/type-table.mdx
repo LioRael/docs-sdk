@@ -24,10 +24,12 @@ description: "用易查阅的表格说明 API 字段的类型和描述。"
 </ContextContent>
 
 ```mdx
-<TypeTable type={{
-  signal: { type: "AbortSignal", description: "Cancels a pending request." },
-  query: { type: "string", required: true, description: "Search terms passed to the backend." }
-}} />
+<TypeTable
+  type={{
+    signal: { type: "AbortSignal", description: "Cancels a pending request." },
+    query: { type: "string", required: true, description: "Search terms passed to the backend." },
+  }}
+/>
 ```
 
 ## 部件结构 [#anatomy]

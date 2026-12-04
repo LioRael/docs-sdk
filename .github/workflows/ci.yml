@@ -32,17 +32,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - run: bun run format:check
+      - run: bun run format:snippets
       - run: bun run check
+      - run: bun run check:packages
+      - run: bun run lint
       - name: Verify common authoring workflows fit their step and file budgets
         run: bun run eval:authoring dx
       - name: Verify version-matched manuals, skills and packed installations
         run: bun run test:pack
+
+  installed-hosts:
+    name: Installed hosts (${{ matrix.installer }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        installer: [npm, pnpm, bun]
+    env:
+      DOCS_PACK_INSTALLER: ${{ matrix.installer }}
+      DOCS_FRAMEWORK_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - name: Install pnpm for this consumer job
+        if: matrix.installer == 'pnpm'
+        run: npm install --global pnpm@10.33.0
       - run: bunx playwright install --with-deps chromium
-      - name: Verify independent Solid, React and Next.js installations
+      - name: Build and exercise the installed Solid, React and Next hosts
         run: bun run test:framework-pack
-        env:
-          DOCS_FRAMEWORK_BROWSER: "1"
-      - name: Verify independent Vite hosts and Site plugin configuration
+      - name: Exercise the installed Solid and React Vite hosts
         run: bun run test:vite-pack
 
   publications:

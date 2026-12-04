@@ -27,7 +27,13 @@ Both native file versions decode to the portable v1 content tree. Use `sourceVer
 A published article can attach one recording through its post metadata. The native JSON format uses `post.recording`, and a Portable Text export uses a top-level `recording`. For example:
 
 ```json
-{ "title": "Greenhouse sounds", "url": "https://media.example.org/greenhouse.mp3", "type": "audio/mpeg", "length": 216038, "transcript": "https://media.example.org/greenhouse.txt" }
+{
+  "title": "Greenhouse sounds",
+  "url": "https://media.example.org/greenhouse.mp3",
+  "type": "audio/mpeg",
+  "length": 216038,
+  "transcript": "https://media.example.org/greenhouse.txt"
+}
 ```
 
 The host renders a labeled audio or video player with a direct file link. RSS readers receive the same file as an enclosure, including its MIME type and size in bytes. An optional transcript link appears both on the page and in the feed description. The publisher supplies the media file and its metadata.

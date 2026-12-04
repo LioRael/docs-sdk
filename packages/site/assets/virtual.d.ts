@@ -108,3 +108,7 @@ declare module "virtual:docs-example-previews" {
     ((component: unknown, props: Record<string, unknown>) => string) | undefined
   export default modules
 }
+
+declare module "virtual:docs-solid-islands" {
+  export const mount: import("@docs-sdk-dev/web/island-adapter").ComponentIslandRuntime["mount"]
+}

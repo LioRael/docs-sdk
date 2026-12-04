@@ -9,8 +9,8 @@ import {
   publicationRecord,
   verifyLocalPublication,
   verifyPublicationInputs,
-} from "@docs-sdk-dev/node/internal/publications"
-import { ignoredInput, snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+} from "@docs-sdk-dev/node/internal/publication"
+import { ignoredInput, snapshotSelection } from "@docs-sdk-dev/node/internal/project-inputs"
 
 const run = promisify(execFile)
 

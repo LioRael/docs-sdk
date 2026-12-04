@@ -1,4 +1,4 @@
-import { createComponent, createMemo, onCleanup, For } from "solid-js"
+import { createComponent, createMemo, onCleanup, For, untrack } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import {
   Command,
@@ -28,7 +28,7 @@ export type SectionSearchProps = SectionSearchOptions &
 export function SectionSearch(props: SectionSearchProps) {
   const behavior = createSearchBehavior<SectionSearchHit>({
     initialQuery: props.initialQuery,
-    events: props.events,
+    events: untrack(() => props.events),
     search: (text, { signal }) => props.search(text, signal),
     select: (hit) => props.navigate(hit.route),
   })
@@ -61,7 +61,7 @@ export function SectionSearch(props: SectionSearchProps) {
     get query() {
       return text()
     },
-    onQueryChange: query,
+    onQueryChange: (next) => void query(next),
     get children() {
       const input = createComponent(CommandInput, {
         get id() {

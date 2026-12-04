@@ -16,8 +16,16 @@ export const linkExample = defineExample({
   markdown: "The preview links to the framework guide.",
   preload: "intent",
   variants: [
-    { when: { framework: "solid" }, source: source.module("examples/link.solid.tsx", { export: "ExampleLink" }), execution: { framework: "solid" } },
-    { when: { framework: "react" }, source: source.module("examples/link.react.tsx", { export: "ExampleLink" }), execution: { framework: "react" } },
+    {
+      when: { framework: "solid" },
+      source: source.module("examples/link.solid.tsx", { export: "ExampleLink" }),
+      execution: { framework: "solid" },
+    },
+    {
+      when: { framework: "react" },
+      source: source.module("examples/link.react.tsx", { export: "ExampleLink" }),
+      execution: { framework: "react" },
+    },
   ],
 })
 ```

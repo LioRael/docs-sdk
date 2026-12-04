@@ -1,5 +1,5 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
-import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/theme-packages"
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
+import { captureThemePackage, themePackagePrefix } from "@docs-sdk-dev/node/internal/registry"
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import {
@@ -28,12 +28,9 @@ import {
   decodeArtifactInventory,
   openPinnedReader,
 } from "@docs-sdk-dev/reader"
-import {
-  publicationRecord,
-  verifyPublicationInputs,
-} from "@docs-sdk-dev/node/internal/publications"
-import { changedAssetReaders, assetReaders } from "@docs-sdk-dev/node/internal/asset-impact"
-import { documentOrderDiffers } from "@docs-sdk-dev/node/internal/artifacts"
+import { publicationRecord, verifyPublicationInputs } from "@docs-sdk-dev/node/internal/publication"
+import { changedAssetReaders, assetReaders } from "@docs-sdk-dev/node/internal/authoring"
+import { documentOrderDiffers } from "@docs-sdk-dev/node/internal/publication"
 import {
   captureExpected,
   digest,
@@ -45,7 +42,7 @@ import {
   toolchainState,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
-import { webEnvironmentInput } from "@docs-sdk-dev/node/internal/snapshot-inputs"
+import { webEnvironmentInput } from "@docs-sdk-dev/node/internal/project-inputs"
 import { chunkOffset } from "./read-chunk.js"
 import { siteBasePath, siteRoot } from "./web.js"
 

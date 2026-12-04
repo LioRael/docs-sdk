@@ -9,12 +9,8 @@ import {
   type OperationEffect,
 } from "@docs-sdk-dev/core"
 import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
-import {
-  createProtocolServer,
-  toolName,
-  type Message,
-} from "@docs-sdk-dev/node/internal/mcp-protocol"
-export { protocolVersions, toolName } from "@docs-sdk-dev/node/internal/mcp-protocol"
+import { createProtocolServer, toolName, type Message } from "@docs-sdk-dev/node/internal/mcp"
+export { protocolVersions, toolName } from "@docs-sdk-dev/node/internal/mcp"
 import {
   audit,
   execute,
@@ -258,7 +254,7 @@ export function createRemoteMcpServer(options: RemoteMcpOptions) {
 async function serveStdio(server: {
   handle(
     message: Message,
-  ): Promise<import("@docs-sdk-dev/node/internal/mcp-protocol").McpResponse | undefined>
+  ): Promise<import("@docs-sdk-dev/node/internal/mcp").McpResponse | undefined>
 }) {
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
   const pending = new Set<Promise<void>>()

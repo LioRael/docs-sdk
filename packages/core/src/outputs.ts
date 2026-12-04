@@ -2,7 +2,7 @@ import { contextKey, semanticOutline, type OutlineContribution } from "@docs-sdk
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
 import type { Manifest } from "@docs-sdk-dev/reader"
-import { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
+import { documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
 
 export { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"

@@ -8,11 +8,13 @@ Write an MDX page when an article needs structured instructions, comparable exam
     ### Build the site
 
     Run `docs build` in the documentation project.
+
   </Step>
   <Step>
     ### Inspect the publication
 
     Open `manifest.json` in the output directory.
+
   </Step>
 </Steps>
 ```

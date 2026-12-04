@@ -39,7 +39,7 @@ export interface DocsRuntime<R = unknown> {
         signal?: AbortSignal;
         section?: string;
         resources?: readonly string[];
-        format?: "markdown" | "compiled";
+        format?: "compiled" | "markdown";
     }): Promise<PageResolution["status"]>;
     dispose(): void;
 }

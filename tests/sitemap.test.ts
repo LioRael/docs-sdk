@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
-import { siteEditUrl, siteImage, siteTitle, sitemap } from "../packages/cli/src/web.ts"
+import { siteEditUrl, siteImage, siteTitle, sitemap } from "../packages/node/src/web.ts"
 import { editSource } from "@docs-sdk-dev/core"
 
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>

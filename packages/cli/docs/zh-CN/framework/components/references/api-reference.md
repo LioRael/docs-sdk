@@ -11,13 +11,15 @@ import { ApiReference } from "@docs-sdk-dev/solid/content"
 import { FieldLabel } from "@ui-sdk/solid/field"
 
 export function ManifestEndpoint() {
-  return <ApiReference.Endpoint aria-label="Read the manifest">
-    <h3>GET /manifest.json</h3>
-    <ApiReference.Parameter>
-      <FieldLabel>Accept</FieldLabel>
-      <ApiReference.Control value="application/json" readonly />
-    </ApiReference.Parameter>
-  </ApiReference.Endpoint>
+  return (
+    <ApiReference.Endpoint aria-label="Read the manifest">
+      <h3>GET /manifest.json</h3>
+      <ApiReference.Parameter>
+        <FieldLabel>Accept</FieldLabel>
+        <ApiReference.Control value="application/json" readonly />
+      </ApiReference.Parameter>
+    </ApiReference.Endpoint>
+  )
 }
 ```
 

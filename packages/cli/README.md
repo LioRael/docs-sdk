@@ -26,7 +26,9 @@ import { createFileContentStore } from "@docs-sdk-dev/cli/store"
 import { createEditSession } from "@docs-sdk-dev/core/edit"
 
 const store = createFileContentStore("./editor-data")
-const base = await store.read("intro") ?? await store.commit("intro", null, { format: "markdown", source: "# Intro\n" })
+const base =
+  (await store.read("intro")) ??
+  (await store.commit("intro", null, { format: "markdown", source: "# Intro\n" }))
 const session = createEditSession(base, store)
 session.apply([{ type: "source.replace", start: 0, end: 0, expected: "", text: "Welcome!\n\n" }])
 const saved = await session.commit()
@@ -65,13 +67,15 @@ import { defineConfig } from "@docs-sdk-dev/node/config"
 import { workspace } from "@docs-sdk-dev/core/authoring"
 
 export default defineConfig({
-  modules: [workspace("packages/*", {
-    "@acme/forms": {
-      scope: "libraries/forms",
-      exports: { introduction: "start" },
-      dimensions: { locale: "language" },
-    },
-  })],
+  modules: [
+    workspace("packages/*", {
+      "@acme/forms": {
+        scope: "libraries/forms",
+        exports: { introduction: "start" },
+        dimensions: { locale: "language" },
+      },
+    }),
+  ],
 })
 ```
 

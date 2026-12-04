@@ -7,7 +7,7 @@ import {
   type IslandResourceFile,
   type createIslandPreloader,
 } from "@docs-sdk-dev/web/islands"
-import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/web-adapter"
+import type { SitePageRenderInput } from "@docs-sdk-dev/node/internal/site-build"
 
 type SiteResources = NonNullable<SitePageRenderInput["assets"]["islandResources"]>
 

@@ -399,12 +399,8 @@ test("Solid Site and the native React host preserve the compiler's anchors and l
   const output = await buildPublication(root, undefined, {
     privateOutput: ".docs-sdk/next-private.json",
   })
-  const {
-    manifest,
-    documents,
-  }: import("@docs-sdk-dev/node/internal/web-publication").WebPublication = JSON.parse(
-    await readFile(output.file, "utf8"),
-  )
+  const { manifest, documents }: import("@docs-sdk-dev/node/publication").WebPublication =
+    JSON.parse(await readFile(output.file, "utf8"))
   const document = documents.find((page) => page.identity.id === "start")!
   const react = renderNativePage(document, manifest)
   await buildSite(root, { ssr: true })

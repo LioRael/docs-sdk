@@ -1,5 +1,5 @@
-import { createEffect, createSignal } from "solid-js"
-import { dynamic, mergeProps, type JSX } from "@solidjs/web"
+import { createEffect, createSignal, merge } from "solid-js"
+import { dynamic, type JSX } from "@solidjs/web"
 
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { createOutlineBehavior } from "@docs-sdk-dev/web/scroll-spy"
@@ -44,7 +44,7 @@ function Indicator(props: { current: boolean; children: JSX.Element }) {
 }
 const Nav = dynamic(() => "nav" as const)
 function Root(props: JSX.HTMLAttributes<HTMLElement>) {
-  return Nav(mergeProps({ "aria-label": "On this page" }, props, { "data-docs-toc": "" }))
+  return Nav(merge({ "aria-label": "On this page" }, props, { "data-docs-toc": "" }))
 }
 export const Outline = {
   Root,

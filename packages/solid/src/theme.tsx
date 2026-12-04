@@ -58,7 +58,7 @@ export const uiSdkTheme = defineTheme({
   FullLayout: (props) => pageLayout(props, true),
 })
 
-const articleOnly: Layout = (props) => props.regions.article()
+const articleOnly: Layout = (props) => <>{props.regions.article()}</>
 
 /** Render public document metadata with host-owned routing, article content and controls. */
 export function DocsLayout(

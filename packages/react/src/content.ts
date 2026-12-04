@@ -455,7 +455,7 @@ export function renderArtifact(
         "attrs" in previous &&
         previous.attrs.some((attr) => attr.name === "data-docs-example-fallback")
       const control = resourceControl(node, index, hasFallback ? output.at(-1) : undefined)
-      if (control && hasFallback) output.pop()
+      if (control && hasFallback) output.length--
       output.push(withStatus(node, control ?? render(node, index), index))
     }
     return output

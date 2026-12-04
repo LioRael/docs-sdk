@@ -122,6 +122,23 @@ test("a component used inside a line projects inline, in headings, emphasis and 
   assert.equal(result.losses.length, 0, "a static inline component loses nothing")
 })
 
+test("an inline component's line break stays inside its phrasing wrapper", () => {
+  const inline = componentRegistry([
+    defineComponent({ name: "Break", markdown: () => "Line<br>Two" }),
+  ])
+  const result = compileMarkdown(
+    "Read <Break /> now.",
+    "page.mdx",
+    undefined,
+    1,
+    undefined,
+    undefined,
+    inline,
+  )
+  assert.equal(result.markdown, "Read Line<br>Two now.")
+  assert.match(result.html, /<span data-docs-component="Break"[^>]*>Line<br>Two<\/span>/)
+})
+
 test("props are literal and checked against the declaration, with the line", () => {
   const fails = (text: string, message: RegExp) =>
     assert.throws(

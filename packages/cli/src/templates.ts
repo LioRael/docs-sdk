@@ -22,11 +22,8 @@ import {
   toolchainState,
   type Snapshot,
 } from "@docs-sdk-dev/node/internal/project"
-import {
-  publicationTargets,
-  type PublicationConfig,
-} from "@docs-sdk-dev/node/internal/publication-targets"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+import { publicationTargets, type PublicationConfig } from "@docs-sdk-dev/node/internal/publication"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { moveOrder, writeOrder } from "./move.js"
 import {
   preparePublication,
@@ -358,7 +355,7 @@ export async function plan(root: string, request: Request) {
     const afterPrefix = prefix(updatedDefinition.site?.url)
     const mount =
       beforePrefix || afterPrefix
-        ? (await import("@docs-sdk-dev/node/internal/site-mount")).mountMarkdown
+        ? (await import("@docs-sdk-dev/node/internal/web-serving")).mountMarkdown
         : undefined
     const projectMarkdown = (document: Document | undefined, basePath: string) => {
       if (!document) return undefined

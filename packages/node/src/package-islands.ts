@@ -8,7 +8,7 @@ import {
   type Document,
   type ComponentFramework,
 } from "@docs-sdk-dev/core"
-import { islandRuntimes } from "./island-runtime.js"
+import { islandRuntimeSource } from "./island-runtime.js"
 
 type PublishedIsland = NonNullable<
   Document["sections"][number]["artifacts"][number]["islands"]
@@ -65,8 +65,11 @@ export async function writePackageIslands(root: string, publicDocuments: readonl
     entries.map(({ framework }) => framework ?? "solid"),
   )
   await Promise.all(
-    [...frameworks].map((framework) =>
-      writeChanged(join(directory, `package-island-${framework}.mjs`), islandRuntimes[framework]),
+    [...frameworks].map(async (framework) =>
+      writeChanged(
+        join(directory, `package-island-${framework}.mjs`),
+        await islandRuntimeSource(framework),
+      ),
     ),
   )
   const lines = entries.map(({ name, module, framework, export: symbol }) => {

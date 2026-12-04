@@ -4,12 +4,12 @@
   "trailingComma": "all",
   "printWidth": 100,
   "tabWidth": 2,
-  "embeddedLanguageFormatting": "off",
-  "plugins": ["prettier-plugin-svelte"],
   "overrides": [
     {
-      "files": ["*.svelte", "*.vue"],
-      "options": { "embeddedLanguageFormatting": "auto" }
+      "files": "examples/next/content/pages/guide/profiles.mdx",
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
     }
   ]
 }

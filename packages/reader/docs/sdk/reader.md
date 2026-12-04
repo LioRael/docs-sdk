@@ -12,8 +12,8 @@ export async function readInstallGuide(directory: string, inventoryRevision: str
   const docs = await openDocs({
     revision: inventoryRevision,
     host: {
-      readBytes: path => readFile(join(directory, path)),
-      sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+      readBytes: (path) => readFile(join(directory, path)),
+      sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
     },
   })
   const result = await docs.withContext({ locale: "en" }).read("get-started/installation")
@@ -41,8 +41,8 @@ if (!directory || !revision) throw new Error("Usage: inspect.mts <directory> <in
 const docs = await openDocs({
   revision,
   host: {
-    readBytes: path => readFile(join(directory, path)),
-    sha256: bytes => createHash("sha256").update(bytes).digest("hex"),
+    readBytes: (path) => readFile(join(directory, path)),
+    sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
   },
 })
 const guides = await docs.compose(["sdk/identity", "sdk/reader"])
@@ -77,7 +77,11 @@ import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
 
 type Export = Extract<ReadDocumentExport, { status: "exact" }>
 
-export function composePortal(upstream: Export, sandboxGuide: Export, upstreamFactRevision: string) {
+export function composePortal(
+  upstream: Export,
+  sandboxGuide: Export,
+  upstreamFactRevision: string,
+) {
   const result = composePublishedOverlays({ id: "developer-portal", context: {} }, upstream, [
     {
       owner: "developer-support",

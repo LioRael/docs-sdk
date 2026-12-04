@@ -22,19 +22,17 @@ import {
   type Manifest,
 } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
-import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
-import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
-import {
-  privateResponseHeaders as policyHeaders,
-  servePublicationMcp,
-} from "@docs-sdk-dev/node/internal/publication-mcp"
-import { mountHtml, mountMarkdown } from "@docs-sdk-dev/node/internal/site-mount"
+import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/publication"
+import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-serving"
+import { privateResponseHeaders as policyHeaders } from "@docs-sdk-dev/node/internal/mcp"
+import { servePublicationMcp } from "@docs-sdk-dev/node"
+import { mountHtml, mountMarkdown } from "@docs-sdk-dev/node/internal/web-serving"
 import {
   siteAccessAssets,
   siteAccessFile,
   type StoredSiteAccess,
-} from "@docs-sdk-dev/node/internal/web"
-import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+} from "@docs-sdk-dev/node/internal/site-build"
+import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/site-build"
 import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 import { createDocs } from "@docs-sdk-dev/web/application"
 import type { RuntimeReader } from "@docs-sdk-dev/web/runtime"

@@ -17,9 +17,13 @@ description: "为后续步骤和相关页面提供少量清晰的入口。"
 import { Cards } from "@docs-sdk-dev/solid/content"
 
 export function Related() {
-  return <Cards.Root>
-    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
-  </Cards.Root>
+  return (
+    <Cards.Root>
+      <Cards.Item>
+        <Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link>
+      </Cards.Item>
+    </Cards.Root>
+  )
 }
 ```
 
@@ -30,9 +34,13 @@ export function Related() {
 import { Cards } from "@docs-sdk-dev/react/content"
 
 export function Related() {
-  return <Cards.Root>
-    <Cards.Item><Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link></Cards.Item>
-  </Cards.Root>
+  return (
+    <Cards.Root>
+      <Cards.Item>
+        <Cards.Link href="/framework/hosts/">Choose a Web host</Cards.Link>
+      </Cards.Item>
+    </Cards.Root>
+  )
 }
 ```
 

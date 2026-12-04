@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto"
 import { dirname, relative, resolve, sep } from "node:path"
 import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import type { Document } from "@docs-sdk-dev/core"
-import { nextNativeRouteGroup } from "@docs-sdk-dev/node/internal/snapshot-inputs"
-import type { WebPublication } from "@docs-sdk-dev/node/internal/web-publication"
+import { nextNativeRouteGroup } from "@docs-sdk-dev/node/internal/project-inputs"
+import type { WebPublication } from "@docs-sdk-dev/node/publication"
 
 export interface NativeRoutes {
   /** Module exporting `docs` and `renderDocsPage`, shared by the catch-all and native App Router entries. */

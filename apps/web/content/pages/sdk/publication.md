@@ -67,16 +67,22 @@ import { defineConfig, publish } from "@docs-sdk-dev/node/config"
 
 export default defineConfig({
   publication: {
-    targets: [publish.skills([{
-      name: "garden-guide",
-      description: "Maintain the garden watering schedule.",
-      instructions: "Read the watering reference before changing the schedule.",
-      references: [{
-        name: "watering",
-        document: { scope: "guide", id: "water" },
-        section: "body",
-      }],
-    }])],
+    targets: [
+      publish.skills([
+        {
+          name: "garden-guide",
+          description: "Maintain the garden watering schedule.",
+          instructions: "Read the watering reference before changing the schedule.",
+          references: [
+            {
+              name: "watering",
+              document: { scope: "guide", id: "water" },
+              section: "body",
+            },
+          ],
+        },
+      ]),
+    ],
   },
 })
 ```
@@ -98,7 +104,11 @@ import { createHash } from "node:crypto"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import {
-  canonicalJson, createCompiler, createManifest, documentMarkdown, sectionMarkdown,
+  canonicalJson,
+  createCompiler,
+  createManifest,
+  documentMarkdown,
+  sectionMarkdown,
 } from "@docs-sdk-dev/core"
 
 const readerEntry = process.argv[2] ?? "@docs-sdk-dev/core/reader"
@@ -121,13 +131,17 @@ const artifacts = new Map([
 for (const [index, entry] of page.sections.entries()) {
   artifacts.set(entry.markdown, sectionMarkdown(document.sections[index]))
 }
-const inventory = canonicalJson({
-  schemaVersion: 1,
-  buildRevision: manifest.buildRevision,
-  files: Object.fromEntries([...artifacts].map(([path, text]) => [
-    path, { sha256: sha256(text), bytes: Buffer.byteLength(text) },
-  ])),
-}) + "\n"
+const inventory =
+  canonicalJson({
+    schemaVersion: 1,
+    buildRevision: manifest.buildRevision,
+    files: Object.fromEntries(
+      [...artifacts].map(([path, text]) => [
+        path,
+        { sha256: sha256(text), bytes: Buffer.byteLength(text) },
+      ]),
+    ),
+  }) + "\n"
 
 const directory = "dist/portable"
 for (const [path, text] of artifacts) {

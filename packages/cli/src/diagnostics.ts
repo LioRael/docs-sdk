@@ -1,4 +1,4 @@
-import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/derivations"
+import { projectDerivationOptions } from "@docs-sdk-dev/node/internal/authoring"
 import {
   buildSemanticIndex,
   checkContracts,
@@ -16,9 +16,9 @@ import {
   planPublicationAccess,
   publicationAssetBytes,
   publicPublicationAccess,
-} from "@docs-sdk-dev/node/internal/access-publication"
+} from "@docs-sdk-dev/node/internal/publication"
 
-import { prepareMetadata } from "@docs-sdk-dev/node/internal/metadata-publication"
+import { prepareMetadata } from "@docs-sdk-dev/node/internal/site-build"
 
 /** The same deterministic observations are available in CI, the workstation and an explicitly discovered agent operation. */
 export async function diagnose(root: string, expectedSnapshot?: string) {

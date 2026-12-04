@@ -10,12 +10,18 @@ Open the content directory to see its source file.
 import { FileList } from "@docs-sdk-dev/solid/content"
 
 export function GuideFolder() {
-  return <FileList.Root><FileList.Node>
-    <FileList.Branch open>
-      <FileList.Label>content</FileList.Label>
-      <FileList.Children><FileList.Node>guide.mdx</FileList.Node></FileList.Children>
-    </FileList.Branch>
-  </FileList.Node></FileList.Root>
+  return (
+    <FileList.Root>
+      <FileList.Node>
+        <FileList.Branch open>
+          <FileList.Label>content</FileList.Label>
+          <FileList.Children>
+            <FileList.Node>guide.mdx</FileList.Node>
+          </FileList.Children>
+        </FileList.Branch>
+      </FileList.Node>
+    </FileList.Root>
+  )
 }
 ```
 

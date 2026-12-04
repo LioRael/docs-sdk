@@ -10,11 +10,11 @@ Copy writes <https://docs-sdk.dev/> and reports whether the write succeeded.
 import { CopyButton } from "@docs-sdk-dev/solid/content/copy"
 
 export function CopyDocsUrl() {
-  return <CopyButton
-    text="https://docs-sdk.dev/"
-    copied="URL copied"
-    failed="Copy failed"
-  >Copy documentation URL</CopyButton>
+  return (
+    <CopyButton text="https://docs-sdk.dev/" copied="URL copied" failed="Copy failed">
+      Copy documentation URL
+    </CopyButton>
+  )
 }
 ```
 

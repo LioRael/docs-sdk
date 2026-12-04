@@ -17,7 +17,10 @@ description: "Switch an edition or bind a selector to an available reading prefe
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
 
-export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+export function FrameworkSelect(props: {
+  choices: DimensionSelectChoice[]
+  select(value: string): void
+}) {
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```
@@ -30,7 +33,10 @@ export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; selec
 
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/react/dimension-picker"
 
-export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+export function FrameworkSelect(props: {
+  choices: DimensionSelectChoice[]
+  select(value: string): void
+}) {
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```

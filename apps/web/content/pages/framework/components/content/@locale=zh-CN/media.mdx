@@ -17,10 +17,12 @@ description: "嵌入图片、音频或视频，并提供可访问的图注或文
 import { Media } from "@docs-sdk-dev/solid/content"
 
 export function AppIcon() {
-  return <Media.Root>
-    <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
-    <Media.Caption>The Docs SDK app icon.</Media.Caption>
-  </Media.Root>
+  return (
+    <Media.Root>
+      <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+      <Media.Caption>The Docs SDK app icon.</Media.Caption>
+    </Media.Root>
+  )
 }
 ```
 
@@ -31,10 +33,12 @@ export function AppIcon() {
 import { Media } from "@docs-sdk-dev/react/content"
 
 export function AppIcon() {
-  return <Media.Root>
-    <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
-    <Media.Caption>The Docs SDK app icon.</Media.Caption>
-  </Media.Root>
+  return (
+    <Media.Root>
+      <Media.Image src="/favicon.ico" alt="Docs SDK app icon" width={64} height={64} />
+      <Media.Caption>The Docs SDK app icon.</Media.Caption>
+    </Media.Root>
+  )
 }
 ```
 

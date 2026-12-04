@@ -9,7 +9,10 @@ The selector switches the example between Solid and React.
 ```tsx
 import { DimensionSelect, type DimensionSelectChoice } from "@docs-sdk-dev/solid/dimension-picker"
 
-export function FrameworkSelect(props: { choices: DimensionSelectChoice[]; select(value: string): void }) {
+export function FrameworkSelect(props: {
+  choices: DimensionSelectChoice[]
+  select(value: string): void
+}) {
   return <DimensionSelect label="Example framework" choices={props.choices} select={props.select} />
 }
 ```

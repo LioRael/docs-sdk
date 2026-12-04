@@ -25,10 +25,20 @@ Import `composeView` from `@docs-sdk-dev/reader/composition` to resolve fragment
 ```js
 import { composeOverlays } from "@docs-sdk-dev/reader/composition"
 
-const result = composeOverlays(view, [{
-  owner: "support", entity: "fragment:team-install", slot: "example", priority: 10,
-  context: { version: "2" }, upstreamFactRevision: reviewedUpstreamFact,
-}], semanticReader)
+const result = composeOverlays(
+  view,
+  [
+    {
+      owner: "support",
+      entity: "fragment:team-install",
+      slot: "example",
+      priority: 10,
+      context: { version: "2" },
+      upstreamFactRevision: reviewedUpstreamFact,
+    },
+  ],
+  semanticReader,
+)
 ```
 
 A ready result holds the composed blocks, source dependencies and a portable receipt for all candidates, including shadowed owners. The highest priority wins each slot. Equal winning priorities, competing placement overrides, missing targets and changed upstream pins return diagnostics. The host selects eligible overlay providers and grants projection permissions.
@@ -41,10 +51,15 @@ import { composePublishedOverlays } from "@docs-sdk-dev/reader/composition"
 const guide = await official.readExport("setup", edition)
 const note = await team.readExport("setup-policy", edition)
 if (guide.status === "exact" && note.status === "exact") {
-  const composed = composePublishedOverlays({ id: "help-panel", context: edition }, guide, [{
-    slot: "example", owner: "support", priority: 1, content: note,
-    upstreamFactRevision: reviewedGuideRevision,
-  }])
+  const composed = composePublishedOverlays({ id: "help-panel", context: edition }, guide, [
+    {
+      slot: "example",
+      owner: "support",
+      priority: 1,
+      content: note,
+      upstreamFactRevision: reviewedGuideRevision,
+    },
+  ])
   // Save a ready receipt in the optional project documentation lock.
 }
 ```
@@ -67,10 +82,13 @@ const directory = defineView<{ title: string; deprecated: boolean }>({
   from: "apis",
   where: { deprecated: true },
   sortBy: "title",
-  link: item => ({ href: apiRoute(item.id), title: item.value.title }),
+  link: (item) => ({ href: apiRoute(item.id), title: item.value.title }),
 })
 const records = await docs.withContext({ version: "v2" }).entities("api", readApiMetadata)
-const result = directory.resolve(new Map([["apis", records]]), { context: { version: "v2" }, limit: 20 })
+const result = directory.resolve(new Map([["apis", records]]), {
+  context: { version: "v2" },
+  limit: 20,
+})
 ```
 
 The result includes stable IDs, navigation and portable content. After a source change, resolve the same view again and pass the two selections to `diffCollectionViews` to find new, removed, moved and revised members.

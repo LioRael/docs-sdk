@@ -158,7 +158,9 @@ function ExampleWorkspace(props: {
   const labels = readClientLabels()
   const hasCode = () => props.files.length > 0 || !!props.setup
   const [view, updateView] = createSignal(
-    hasCode() && props.host.hasAttribute("data-docs-example-code-open") ? "code" : "preview",
+    untrack(() =>
+      hasCode() && props.host.hasAttribute("data-docs-example-code-open") ? "code" : "preview",
+    ),
   )
   function setView(view: string) {
     props.host.toggleAttribute("data-docs-example-code-open", view === "code")
@@ -305,20 +307,24 @@ function ExampleWorkspace(props: {
     ) : (
       workspace()
     )
-  return hasCode() ? (
-    <Tabs
-      value={view()}
-      activation="manual"
-      onValueChange={(next) => {
-        if (next === null) return
-        if (next === "code") setEditing(false)
-        setView(next)
-      }}
-    >
-      {surface()}
-    </Tabs>
-  ) : (
-    surface()
+  return (
+    <>
+      {hasCode() ? (
+        <Tabs
+          value={view()}
+          activation="manual"
+          onValueChange={(next) => {
+            if (next === null) return
+            if (next === "code") setEditing(false)
+            setView(next)
+          }}
+        >
+          {surface()}
+        </Tabs>
+      ) : (
+        surface()
+      )}
+    </>
   )
 }
 
@@ -340,15 +346,17 @@ function Playground(props: {
   // With controls, the component itself renders with the reader's props, starting from the example's own.
   const behavior = createPlaygroundBehavior(() => props.controls)
   const { values, set, reset } = behavior
-  if (props.register && props.controls && (props.component || props.foreign))
-    onCleanup(
-      props.register({
+  // Registration belongs to this mounted example. The behavior reads current controls independently.
+  const unregister = untrack(() => {
+    if (props.register && props.controls && (props.component || props.foreign))
+      return props.register({
         name: props.name,
         active: () => !!example(),
         controls: props.controls.props,
         behavior,
-      }),
-    )
+      })
+  })
+  if (unregister) onCleanup(unregister)
   let disposed = false
   onCleanup(() => {
     disposed = true
@@ -410,15 +418,23 @@ function Playground(props: {
       })()}
     </div>
   )
-  const editor = props.controls?.props.length
-    ? { controls: props.controls, values, set, reset }
-    : undefined
-  return editor || props.files.length || props.setup ? (
-    <ExampleWorkspace host={props.host} editor={editor} files={props.files} setup={props.setup}>
-      {preview()}
-    </ExampleWorkspace>
-  ) : (
-    preview()
+  const editor = () =>
+    props.controls?.props.length ? { controls: props.controls, values, set, reset } : undefined
+  return (
+    <>
+      {editor() || props.files.length || props.setup ? (
+        <ExampleWorkspace
+          host={props.host}
+          editor={editor()}
+          files={props.files}
+          setup={props.setup}
+        >
+          {preview()}
+        </ExampleWorkspace>
+      ) : (
+        preview()
+      )}
+    </>
   )
 }
 
@@ -440,7 +456,7 @@ function FrameworkExample(props: {
           module.mount(
             controller.signal,
             surface,
-            () => props.context,
+            () => untrack(() => props.context),
             undefined,
             undefined,
             () => {

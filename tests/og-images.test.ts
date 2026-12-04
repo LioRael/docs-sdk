@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 import test from "node:test"
 import { defineOgRenderer, defineOgTemplate } from "@docs-sdk-dev/core"
 import type { GeneratedImage } from "@docs-sdk-dev/core/metadata"
-import { createOgFileCache, createOgImages } from "@docs-sdk-dev/node/internal/og-images"
+import { createOgFileCache, createOgImages } from "../packages/node/src/og-images.js"
 
 const root = fileURLToPath(new URL("../apps/web", import.meta.url))
 const image: GeneratedImage = {

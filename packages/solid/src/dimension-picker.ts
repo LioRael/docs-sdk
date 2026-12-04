@@ -1,4 +1,4 @@
-import { createComponent, createEffect, createMemo, createSignal, Show } from "solid-js"
+import { createComponent, createEffect, createMemo, createSignal, Show, untrack } from "solid-js"
 import {
   Select,
   SelectTrigger,
@@ -42,9 +42,7 @@ export function DimensionSelect(props: {
     get value() {
       return model().value
     },
-    onValueChange(value) {
-      model().select(value, (selected) => props.select(selected))
-    },
+    onValueChange: (value) => untrack(() => model().select(value, props.select.bind(props))),
     get children() {
       return [
         createComponent(SelectTrigger, {
@@ -92,7 +90,7 @@ export function DocumentDimensionPicker(props: {
   text?: EditionText
   navigate(route: string): void
 }) {
-  const [revision, setRevision] = createSignal(props.behavior.revision())
+  const [revision, setRevision] = createSignal(untrack(() => props.behavior.revision()))
   createEffect(
     () => props.behavior,
     (behavior) => {
@@ -117,8 +115,13 @@ export function DocumentDimensionPicker(props: {
           return choices()
         },
         select(value) {
-          props.behavior.select(props.document, props.dimension, value, (route) =>
-            props.navigate(route),
+          untrack(() =>
+            props.behavior.select(
+              props.document,
+              props.dimension,
+              value,
+              props.navigate.bind(props),
+            ),
           )
         },
       })
@@ -132,7 +135,7 @@ export function ContextDimensionPicker(props: {
   label: string
   valueLabel?(value: string): string
 }) {
-  const [value, setValue] = createSignal(props.context.get(props.name))
+  const [value, setValue] = createSignal(untrack(() => props.context.get(props.name)))
   createEffect(
     () => [props.context, props.name] as const,
     ([context, name]) => {

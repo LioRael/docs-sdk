@@ -18,12 +18,16 @@ description: "Expand one or more headings to read focused sections of an article
 import { Accordion } from "@docs-sdk-dev/solid/content/choices"
 
 export function CaptureDetails() {
-  return <Accordion.Root defaultValue={["capture"]} multiple>
-    <Accordion.Item value="capture">
-      <Accordion.Header><Accordion.Trigger>Capture</Accordion.Trigger></Accordion.Header>
-      <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
-    </Accordion.Item>
-  </Accordion.Root>
+  return (
+    <Accordion.Root defaultValue={["capture"]} multiple>
+      <Accordion.Item value="capture">
+        <Accordion.Header>
+          <Accordion.Trigger>Capture</Accordion.Trigger>
+        </Accordion.Header>
+        <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion.Root>
+  )
 }
 ```
 
@@ -36,12 +40,16 @@ export function CaptureDetails() {
 import { Accordion } from "@docs-sdk-dev/react/content/client"
 
 export function CaptureDetails() {
-  return <Accordion.Root defaultValue={["capture"]} multiple>
-    <Accordion.Item value="capture">
-      <Accordion.Header><Accordion.Trigger>Capture</Accordion.Trigger></Accordion.Header>
-      <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
-    </Accordion.Item>
-  </Accordion.Root>
+  return (
+    <Accordion.Root defaultValue={["capture"]} multiple>
+      <Accordion.Item value="capture">
+        <Accordion.Header>
+          <Accordion.Trigger>Capture</Accordion.Trigger>
+        </Accordion.Header>
+        <Accordion.Panel>Read the source files and declared dependencies.</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion.Root>
+  )
 }
 ```
 

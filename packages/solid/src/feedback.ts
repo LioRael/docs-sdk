@@ -1,4 +1,11 @@
-import { createComponent, createContext, createEffect, createSignal, useContext } from "solid-js"
+import {
+  createComponent,
+  createContext,
+  createEffect,
+  createSignal,
+  untrack,
+  useContext,
+} from "solid-js"
 import { dynamic, type JSX } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 
@@ -10,7 +17,7 @@ type Behavior = ReturnType<typeof createFeedbackBehavior>
 const Current = createContext<{ behavior: Behavior; status: Behavior["status"] }>()
 
 function Root(props: { behavior: Behavior; label: string; children: JSX.Element }) {
-  const [status, setStatus] = createSignal(props.behavior.status())
+  const [status, setStatus] = createSignal(untrack(() => props.behavior.status()))
   createEffect(
     () => props.behavior,
     (behavior) => {

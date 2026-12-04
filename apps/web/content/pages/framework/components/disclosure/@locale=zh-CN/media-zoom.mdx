@@ -17,14 +17,16 @@ description: "在带标题和关闭操作的对话框中放大媒体预览。"
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
 
 export function Zoom() {
-  return <MediaZoom.Root>
-    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-    <MediaZoom.Preview>
-      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-      <img src="/favicon.ico" alt="Docs SDK app icon" />
-      <MediaZoom.Close>Close</MediaZoom.Close>
-    </MediaZoom.Preview>
-  </MediaZoom.Root>
+  return (
+    <MediaZoom.Root>
+      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+      <MediaZoom.Preview>
+        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+        <img src="/favicon.ico" alt="Docs SDK app icon" />
+        <MediaZoom.Close>Close</MediaZoom.Close>
+      </MediaZoom.Preview>
+    </MediaZoom.Root>
+  )
 }
 ```
 
@@ -37,14 +39,16 @@ export function Zoom() {
 import { MediaZoom } from "@docs-sdk-dev/react/content/client"
 
 export function Zoom() {
-  return <MediaZoom.Root>
-    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-    <MediaZoom.Preview>
-      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-      <img src="/favicon.ico" alt="Docs SDK app icon" />
-      <MediaZoom.Close>Close</MediaZoom.Close>
-    </MediaZoom.Preview>
-  </MediaZoom.Root>
+  return (
+    <MediaZoom.Root>
+      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+      <MediaZoom.Preview>
+        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+        <img src="/favicon.ico" alt="Docs SDK app icon" />
+        <MediaZoom.Close>Close</MediaZoom.Close>
+      </MediaZoom.Preview>
+    </MediaZoom.Root>
+  )
 }
 ```
 

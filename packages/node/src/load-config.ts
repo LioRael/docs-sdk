@@ -210,7 +210,6 @@ export type ProjectDefinition = Omit<
   >
 }
 
-type ConfiguredProject = Omit<ProjectDefinition, "sourceAssets">
 export function discoverConfig(files: ReadonlyMap<string, unknown>) {
   return {
     entry: files.has("docs.config.ts") ? "docs.config.ts" : undefined,

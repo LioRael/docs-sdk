@@ -7,10 +7,7 @@ import {
   variantId,
   type SemanticIndex,
 } from "@docs-sdk-dev/reader"
-import {
-  formatDerivationLock,
-  type DerivationLock,
-} from "@docs-sdk-dev/node/internal/derivation-lock"
+import { formatDerivationLock, type DerivationLock } from "@docs-sdk-dev/node/internal/authoring"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 
 /** Convert the previously reviewed source revisions in a legacy semantic publication. */

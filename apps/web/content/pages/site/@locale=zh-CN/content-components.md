@@ -12,11 +12,13 @@ description: "为操作步骤、可选方案、参考资料和媒体选用内容
     ### Build the site
 
     Run `docs build` in the documentation project.
+
   </Step>
   <Step>
     ### Inspect the publication
 
     Open `manifest.json` in the output directory.
+
   </Step>
 </Steps>
 ```

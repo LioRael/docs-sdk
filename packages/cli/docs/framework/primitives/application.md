@@ -20,14 +20,16 @@ A native `Search.Root` uses UI SDK Command. Bind its `behavior` when an external
 import { Search } from "@docs-sdk-dev/solid/search"
 
 export function Topics(props: { open(path: string): void }) {
-  return <Search.Root>
-    <Search.Input aria-label="Find a topic" />
-    <Search.Results>
-      <Search.Item value="/framework/hosts/" onSelect={() => props.open("/framework/hosts/")}>
-        Choose a Web host
-      </Search.Item>
-    </Search.Results>
-  </Search.Root>
+  return (
+    <Search.Root>
+      <Search.Input aria-label="Find a topic" />
+      <Search.Results>
+        <Search.Item value="/framework/hosts/" onSelect={() => props.open("/framework/hosts/")}>
+          Choose a Web host
+        </Search.Item>
+      </Search.Results>
+    </Search.Root>
+  )
 }
 ```
 

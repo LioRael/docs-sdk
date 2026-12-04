@@ -26,14 +26,14 @@ import {
   planPublicationAccess,
   populateAccessPresentation,
   publicPublicationAccess,
-} from "@docs-sdk-dev/node/internal/access-publication"
-import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/source-write"
+} from "@docs-sdk-dev/node/internal/publication"
+import { replaceSource, withSourceLock } from "@docs-sdk-dev/node/internal/authoring"
 import { diagnose } from "./diagnostics.js"
-import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/scaffold"
+import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/registry"
 import { navigationPath } from "@docs-sdk-dev/reader"
-import { discoverConfig } from "@docs-sdk-dev/node/internal/load-config"
+import { discoverConfig } from "@docs-sdk-dev/node/internal/project"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
-import { projectSymbols } from "@docs-sdk-dev/node/internal/project-symbols"
+import { projectSymbols } from "@docs-sdk-dev/node/internal/project"
 
 export async function inspectProject(root: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)

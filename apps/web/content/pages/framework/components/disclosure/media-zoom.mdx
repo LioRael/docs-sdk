@@ -18,14 +18,16 @@ description: "Open a larger media preview in a labelled dialog with a close acti
 import { MediaZoom } from "@docs-sdk-dev/solid/content/interactive"
 
 export function Zoom() {
-  return <MediaZoom.Root>
-    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-    <MediaZoom.Preview>
-      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-      <img src="/favicon.ico" alt="Docs SDK app icon" />
-      <MediaZoom.Close>Close</MediaZoom.Close>
-    </MediaZoom.Preview>
-  </MediaZoom.Root>
+  return (
+    <MediaZoom.Root>
+      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+      <MediaZoom.Preview>
+        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+        <img src="/favicon.ico" alt="Docs SDK app icon" />
+        <MediaZoom.Close>Close</MediaZoom.Close>
+      </MediaZoom.Preview>
+    </MediaZoom.Root>
+  )
 }
 ```
 
@@ -38,14 +40,16 @@ export function Zoom() {
 import { MediaZoom } from "@docs-sdk-dev/react/content/client"
 
 export function Zoom() {
-  return <MediaZoom.Root>
-    <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
-    <MediaZoom.Preview>
-      <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
-      <img src="/favicon.ico" alt="Docs SDK app icon" />
-      <MediaZoom.Close>Close</MediaZoom.Close>
-    </MediaZoom.Preview>
-  </MediaZoom.Root>
+  return (
+    <MediaZoom.Root>
+      <MediaZoom.Trigger>Enlarge app icon</MediaZoom.Trigger>
+      <MediaZoom.Preview>
+        <MediaZoom.Title>Docs SDK app icon</MediaZoom.Title>
+        <img src="/favicon.ico" alt="Docs SDK app icon" />
+        <MediaZoom.Close>Close</MediaZoom.Close>
+      </MediaZoom.Preview>
+    </MediaZoom.Root>
+  )
 }
 ```
 

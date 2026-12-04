@@ -54,10 +54,15 @@ import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content
 
 const records = [
   { id: "press", revision: "en-1", context: { locale: "en" }, value: "Check **coolant**." },
-  { id: "press", revision: "fr-1", context: { locale: "fr" }, value: "Vérifiez le **liquide de refroidissement**." },
+  {
+    id: "press",
+    revision: "fr-1",
+    context: { locale: "fr" },
+    value: "Vérifiez le **liquide de refroidissement**.",
+  },
 ]
 const { items } = queryCollection(records, { context: { locale: "fr" } })
-const board = items.map(item => projectContent(parseContentMarkdown(item.value).content))
+const board = items.map((item) => projectContent(parseContentMarkdown(item.value).content))
 console.log(JSON.stringify(board))
 ```
 
@@ -86,14 +91,34 @@ A native content tree can wrap formatted inline children in an `annotation` carr
 ```ts
 import { projectContent, type AnnotationProjection } from "@docs-sdk-dev/core/content"
 
-const annotations = new Map<string, AnnotationProjection>([["handbook.term", {
-  schema: { version: 1, validate: attrs => typeof attrs === "string" && attrs.length > 0 },
-  project: term => ({ type: "link", url: "/terms/" + encodeURIComponent(String(term)) }),
-}]])
-const page = projectContent({ schemaVersion: 1, blocks: [{
-  type: "paragraph", children: [{ type: "annotation", name: "handbook.term", attrs: "edition",
-    children: [{ type: "text", value: "edition" }] }],
-}] }, { annotations, source: "guide.json" })
+const annotations = new Map<string, AnnotationProjection>([
+  [
+    "handbook.term",
+    {
+      schema: { version: 1, validate: (attrs) => typeof attrs === "string" && attrs.length > 0 },
+      project: (term) => ({ type: "link", url: "/terms/" + encodeURIComponent(String(term)) }),
+    },
+  ],
+])
+const page = projectContent(
+  {
+    schemaVersion: 1,
+    blocks: [
+      {
+        type: "paragraph",
+        children: [
+          {
+            type: "annotation",
+            name: "handbook.term",
+            attrs: "edition",
+            children: [{ type: "text", value: "edition" }],
+          },
+        ],
+      },
+    ],
+  },
+  { annotations, source: "guide.json" },
+)
 ```
 
 The host supplies trusted projection code. Its wrapper can be a link, strong, emphasis or strikethrough. The schema can migrate older attributes one version at a time on a copy. An unknown name leaves the formatted children visible and adds a warning to both Web and Markdown projection records. Invalid registered attributes and projections that would nest links raise a diagnostic. The original JSON stays available for editing.
@@ -120,11 +145,15 @@ import { defineOutline } from "@docs-sdk-dev/reader"
 
 export default {
   site: {
-    navigation: { views: { sidebar: defineNavigation([
-      nav.group("Learn", [nav.document("guide/start")]),
-      nav.group("Reference", [nav.collection("commands")]),
-      nav.group("Deprecated", [nav.query({ type: "api", where: { deprecated: true } })]),
-    ]) } },
+    navigation: {
+      views: {
+        sidebar: defineNavigation([
+          nav.group("Learn", [nav.document("guide/start")]),
+          nav.group("Reference", [nav.collection("commands")]),
+          nav.group("Deprecated", [nav.query({ type: "api", where: { deprecated: true } })]),
+        ]),
+      },
+    },
     outline: defineOutline({ depth: [2, 6] }),
   },
 }

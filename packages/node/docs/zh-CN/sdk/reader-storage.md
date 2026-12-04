@@ -18,7 +18,9 @@ export function openMirror(baseUrl: URL, inventoryRevision: string) {
       },
       async sha256(bytes) {
         const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes))
-        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")
+        return Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, "0"),
+        ).join("")
       },
     },
   })
@@ -42,7 +44,8 @@ import { createHash } from "node:crypto"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import { verifyStoreCapabilities } from "@docs-sdk-dev/core/testing"
 
-const create = () => createMemoryContentStore(text => createHash("sha256").update(text).digest("hex"))
+const create = () =>
+  createMemoryContentStore((text) => createHash("sha256").update(text).digest("hex"))
 const store = create()
 const base = await store.commit("guide/returns", null, {
   format: "markdown",

@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js"
 import { dynamic } from "@solidjs/web"
 import type { EditionPart } from "@docs-sdk-dev/core"
 
@@ -18,8 +19,11 @@ const Link = dynamic(() => "a" as const)
 const Text = dynamic(() => "span" as const)
 
 export function DimensionOption(props: { part: EditionPart }) {
-  const { part } = props
-  return (part.element === "a" ? Link : Text)({ ...part.attrs, children: part.text })
+  const rendered = createMemo(() => {
+    const { part } = props
+    return (part.element === "a" ? Link : Text)({ ...part.attrs, children: part.text })
+  })
+  return <>{rendered()}</>
 }
 export const DimensionSwitcher = {
   Root: dynamic(() => "nav" as const),

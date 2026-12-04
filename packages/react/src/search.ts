@@ -9,7 +9,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
@@ -40,10 +39,8 @@ import {
   sectionSearchMessage,
   sectionSearchResults,
   type SearchBehaviorOptions,
-  type SearchSnapshot,
   type SectionSearchHit,
   type SectionSearchOptions,
-  type SectionSearchResult,
   type SectionSearchSlots,
 } from "@docs-sdk-dev/web/search-behavior"
 import type { RuntimeSearchOptions } from "@docs-sdk-dev/web/runtime"

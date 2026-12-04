@@ -27,5 +27,7 @@ pnpm-lock.yaml
 /examples/runtime/content/snapshots/
 # Fumadocs compiles full MDX expressions that Prettier's MDX parser treats as prose.
 /examples/fumadocs/content/support/terms.mdx
+# Generated from upstream source inventories; retain the original line and column evidence.
+/docs/framework-migration-receipts.md
 *.fixture
 *.snap

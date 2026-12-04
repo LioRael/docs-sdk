@@ -20,14 +20,28 @@ import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/sol
 export function Commands() {
   const check = createCodeBlockBehavior(() => ({ value: "bun run check", language: "sh" }))
   const build = createCodeBlockBehavior(() => ({ value: "bun run build", language: "sh" }))
-  return <CodeGroup.Root defaultValue="check">
-    <CodeGroup.List aria-label="Commands">
-      <CodeGroup.Trigger value="check">Check</CodeGroup.Trigger>
-      <CodeGroup.Trigger value="build">Build</CodeGroup.Trigger>
-    </CodeGroup.List>
-    <CodeGroup.Panel value="check"><CodeBlock.Root behavior={check}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
-    <CodeGroup.Panel value="build"><CodeBlock.Root behavior={build}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
-  </CodeGroup.Root>
+  return (
+    <CodeGroup.Root defaultValue="check">
+      <CodeGroup.List aria-label="Commands">
+        <CodeGroup.Trigger value="check">Check</CodeGroup.Trigger>
+        <CodeGroup.Trigger value="build">Build</CodeGroup.Trigger>
+      </CodeGroup.List>
+      <CodeGroup.Panel value="check">
+        <CodeBlock.Root behavior={check}>
+          <CodeBlock.Viewport>
+            <CodeBlock.Content />
+          </CodeBlock.Viewport>
+        </CodeBlock.Root>
+      </CodeGroup.Panel>
+      <CodeGroup.Panel value="build">
+        <CodeBlock.Root behavior={build}>
+          <CodeBlock.Viewport>
+            <CodeBlock.Content />
+          </CodeBlock.Viewport>
+        </CodeBlock.Root>
+      </CodeGroup.Panel>
+    </CodeGroup.Root>
+  )
 }
 ```
 
@@ -41,16 +55,34 @@ import { useState } from "react"
 import { CodeGroup, CodeBlock, createCodeBlockBehavior } from "@docs-sdk-dev/react/content/client"
 
 export function Commands() {
-  const [check] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run check", language: "sh" })))
-  const [build] = useState(() => createCodeBlockBehavior(() => ({ value: "bun run build", language: "sh" })))
-  return <CodeGroup.Root defaultValue="check">
-    <CodeGroup.List aria-label="Commands">
-      <CodeGroup.Trigger value="check">Check</CodeGroup.Trigger>
-      <CodeGroup.Trigger value="build">Build</CodeGroup.Trigger>
-    </CodeGroup.List>
-    <CodeGroup.Panel value="check"><CodeBlock.Root behavior={check}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
-    <CodeGroup.Panel value="build"><CodeBlock.Root behavior={build}><CodeBlock.Viewport><CodeBlock.Content /></CodeBlock.Viewport></CodeBlock.Root></CodeGroup.Panel>
-  </CodeGroup.Root>
+  const [check] = useState(() =>
+    createCodeBlockBehavior(() => ({ value: "bun run check", language: "sh" })),
+  )
+  const [build] = useState(() =>
+    createCodeBlockBehavior(() => ({ value: "bun run build", language: "sh" })),
+  )
+  return (
+    <CodeGroup.Root defaultValue="check">
+      <CodeGroup.List aria-label="Commands">
+        <CodeGroup.Trigger value="check">Check</CodeGroup.Trigger>
+        <CodeGroup.Trigger value="build">Build</CodeGroup.Trigger>
+      </CodeGroup.List>
+      <CodeGroup.Panel value="check">
+        <CodeBlock.Root behavior={check}>
+          <CodeBlock.Viewport>
+            <CodeBlock.Content />
+          </CodeBlock.Viewport>
+        </CodeBlock.Root>
+      </CodeGroup.Panel>
+      <CodeGroup.Panel value="build">
+        <CodeBlock.Root behavior={build}>
+          <CodeBlock.Viewport>
+            <CodeBlock.Content />
+          </CodeBlock.Viewport>
+        </CodeBlock.Root>
+      </CodeGroup.Panel>
+    </CodeGroup.Root>
+  )
 }
 ```
 

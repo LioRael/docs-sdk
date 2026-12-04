@@ -19,10 +19,15 @@ description: "在宿主布局里渲染编译后的内容或限定范围的章节
 import { Document } from "@docs-sdk-dev/solid/document"
 
 export function GuideBody() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }} anchorPrefix="help">
-    <Document.Title level={2} />
-    <Document.Content />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }}
+      anchorPrefix="help"
+    >
+      <Document.Title level={2} />
+      <Document.Content />
+    </Document.Root>
+  )
 }
 ```
 
@@ -37,10 +42,15 @@ export function GuideBody() {
 import { Document } from "@docs-sdk-dev/react/document/client"
 
 export function GuideBody() {
-  return <Document.Root identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }} anchorPrefix="help">
-    <Document.Title level={2} />
-    <Document.Content />
-  </Document.Root>
+  return (
+    <Document.Root
+      identity={{ scope: "framework", id: "content-primitives", dimensions: { locale: "zh-CN" } }}
+      anchorPrefix="help"
+    >
+      <Document.Title level={2} />
+      <Document.Content />
+    </Document.Root>
+  )
 }
 ```
 

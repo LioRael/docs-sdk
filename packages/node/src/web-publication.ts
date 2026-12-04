@@ -53,7 +53,6 @@ import {
   publicationContexts,
   type AccessPresentation,
   type PrivateWebPublication,
-  type WebResourceAsset,
   type WebPublication,
 } from "./web-publication-reader.js"
 export {

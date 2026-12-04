@@ -65,3 +65,5 @@ export function webModules(documents: readonly Document[]) {
     ].sort(),
   }
 }
+
+export { islandRuntimeFile, islandRuntimeSource, isIslandFramework } from "./island-runtime.js"

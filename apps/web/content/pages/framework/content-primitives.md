@@ -14,23 +14,31 @@ Use published content for the document body. Compose primitives when a custom la
 import { Callout, Heading, Table } from "@docs-sdk-dev/solid/content"
 
 export function SupportTable() {
-  return <>
-    <Heading.Root depth={2} anchor="support">Support</Heading.Root>
-    <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
-    <Callout.Root>
-      <Callout.Title>Supported formats</Callout.Title>
-      <Callout.Content>Both formats have a text projection.</Callout.Content>
-    </Callout.Root>
-    <Table.Root>
-      <caption>Export formats</caption>
-      <Table.Header>
-        <Table.Row><Table.HeaderCell scope="col">Format</Table.HeaderCell></Table.Row>
-      </Table.Header>
-      <Table.Body>
-        <Table.Row><Table.Cell>Markdown</Table.Cell></Table.Row>
-      </Table.Body>
-    </Table.Root>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="support">
+        Support
+      </Heading.Root>
+      <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
+      <Callout.Root>
+        <Callout.Title>Supported formats</Callout.Title>
+        <Callout.Content>Both formats have a text projection.</Callout.Content>
+      </Callout.Root>
+      <Table.Root>
+        <caption>Export formats</caption>
+        <Table.Header>
+          <Table.Row>
+            <Table.HeaderCell scope="col">Format</Table.HeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>Markdown</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+    </>
+  )
 }
 ```
 
@@ -41,23 +49,31 @@ export function SupportTable() {
 import { Callout, Heading, Table } from "@docs-sdk-dev/react/content"
 
 export function SupportTable() {
-  return <>
-    <Heading.Root depth={2} anchor="support">Support</Heading.Root>
-    <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
-    <Callout.Root>
-      <Callout.Title>Supported formats</Callout.Title>
-      <Callout.Content>Both formats have a text projection.</Callout.Content>
-    </Callout.Root>
-    <Table.Root>
-      <caption>Export formats</caption>
-      <Table.Header>
-        <Table.Row><Table.HeaderCell scope="col">Format</Table.HeaderCell></Table.Row>
-      </Table.Header>
-      <Table.Body>
-        <Table.Row><Table.Cell>Markdown</Table.Cell></Table.Row>
-      </Table.Body>
-    </Table.Root>
-  </>
+  return (
+    <>
+      <Heading.Root depth={2} anchor="support">
+        Support
+      </Heading.Root>
+      <Heading.Anchor anchor="support">Link to support</Heading.Anchor>
+      <Callout.Root>
+        <Callout.Title>Supported formats</Callout.Title>
+        <Callout.Content>Both formats have a text projection.</Callout.Content>
+      </Callout.Root>
+      <Table.Root>
+        <caption>Export formats</caption>
+        <Table.Header>
+          <Table.Row>
+            <Table.HeaderCell scope="col">Format</Table.HeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>Markdown</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+    </>
+  )
 }
 ```
 
@@ -77,20 +93,26 @@ import { PackageInstall } from "@docs-sdk-dev/solid/content"
 
 export function InstallExample() {
   const [manager, setManager] = createSignal<string | null>("npm")
-  return <PackageInstall.Root value={manager()} onValueChange={setManager}>
-    <PackageInstall.List aria-label="Package manager">
-      <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
-      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
-    </PackageInstall.List>
-    <PackageInstall.Panel value="npm">
-      <PackageInstall.Command value="npm install example" />
-      <PackageInstall.CopyTrigger value="npm install example">Copy npm command</PackageInstall.CopyTrigger>
-    </PackageInstall.Panel>
-    <PackageInstall.Panel value="bun">
-      <PackageInstall.Command value="bun add example" />
-      <PackageInstall.CopyTrigger value="bun add example">Copy Bun command</PackageInstall.CopyTrigger>
-    </PackageInstall.Panel>
-  </PackageInstall.Root>
+  return (
+    <PackageInstall.Root value={manager()} onValueChange={setManager}>
+      <PackageInstall.List aria-label="Package manager">
+        <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
+        <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+      </PackageInstall.List>
+      <PackageInstall.Panel value="npm">
+        <PackageInstall.Command value="npm install example" />
+        <PackageInstall.CopyTrigger value="npm install example">
+          Copy npm command
+        </PackageInstall.CopyTrigger>
+      </PackageInstall.Panel>
+      <PackageInstall.Panel value="bun">
+        <PackageInstall.Command value="bun add example" />
+        <PackageInstall.CopyTrigger value="bun add example">
+          Copy Bun command
+        </PackageInstall.CopyTrigger>
+      </PackageInstall.Panel>
+    </PackageInstall.Root>
+  )
 }
 ```
 
@@ -105,20 +127,26 @@ import { PackageInstall } from "@docs-sdk-dev/react/content/client"
 
 export function InstallExample() {
   const [manager, setManager] = useState<string | null>("npm")
-  return <PackageInstall.Root value={manager} onValueChange={setManager}>
-    <PackageInstall.List aria-label="Package manager">
-      <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
-      <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
-    </PackageInstall.List>
-    <PackageInstall.Panel value="npm">
-      <PackageInstall.Command value="npm install example" />
-      <PackageInstall.CopyTrigger value="npm install example">Copy npm command</PackageInstall.CopyTrigger>
-    </PackageInstall.Panel>
-    <PackageInstall.Panel value="bun">
-      <PackageInstall.Command value="bun add example" />
-      <PackageInstall.CopyTrigger value="bun add example">Copy Bun command</PackageInstall.CopyTrigger>
-    </PackageInstall.Panel>
-  </PackageInstall.Root>
+  return (
+    <PackageInstall.Root value={manager} onValueChange={setManager}>
+      <PackageInstall.List aria-label="Package manager">
+        <PackageInstall.Trigger value="npm">npm</PackageInstall.Trigger>
+        <PackageInstall.Trigger value="bun">Bun</PackageInstall.Trigger>
+      </PackageInstall.List>
+      <PackageInstall.Panel value="npm">
+        <PackageInstall.Command value="npm install example" />
+        <PackageInstall.CopyTrigger value="npm install example">
+          Copy npm command
+        </PackageInstall.CopyTrigger>
+      </PackageInstall.Panel>
+      <PackageInstall.Panel value="bun">
+        <PackageInstall.Command value="bun add example" />
+        <PackageInstall.CopyTrigger value="bun add example">
+          Copy Bun command
+        </PackageInstall.CopyTrigger>
+      </PackageInstall.Panel>
+    </PackageInstall.Root>
+  )
 }
 ```
 

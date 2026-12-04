@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Show, untrack } from "solid-js"
 import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 import { Textarea } from "@ui-sdk/solid/textarea"
@@ -407,7 +407,7 @@ function Workbench() {
                           !dirty() ||
                           window.confirm("Discard unsaved changes and reload the current source?")
                         )
-                          void run(() => open(page()!))
+                          void run(() => open(untrack(page)!))
                       }}
                     >
                       Reload source

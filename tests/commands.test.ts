@@ -1,7 +1,7 @@
 import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import { createCompiler, documentMarkdown } from "@docs-sdk-dev/core"
 import { commands, operations, parseCommand, utilityCommands } from "@docs-sdk-dev/cli"
 import { cliCommands, cliReference } from "../apps/playground/content/cli-reference.ts"
@@ -157,8 +157,12 @@ test("the site's CLI reference is generated from the table and the registry", as
   }
   const compiler = createCompiler(read)
   const cli = cliReference()
+  const sourceDirectory = "packages/cli/src"
+  const files = (await readdir(sourceDirectory))
+    .filter((file) => file.startsWith("operations-") && file.endsWith(".ts"))
+    .map((file) => sourceDirectory + "/" + file)
   const documents = [
-    ...(await compiler.collection(cli, await readCollection(cli, read), {
+    ...(await compiler.collection(cli, await readCollection(cli, read, files), {
       definitionRevision: "d",
     })),
     ...(await compiler.collection(cliCommands, await readCollection(cliCommands, read), {
@@ -196,9 +200,11 @@ test("the site's CLI reference is generated from the table and the registry", as
   const entity = documents
     .find((document) => document.identity.id === "docs-search")!
     .entities?.find((item) => item.id === "operation:cli/docs.search")
-  const declared = (await readFile("packages/cli/src/operations.ts", "utf8")).split("\n")
+  const provenance = entity!.provenance[0]!
+  assert.equal(provenance.source, "packages/cli/src/operations-retrieval.ts")
+  const declared = (await readFile(provenance.source, "utf8")).split("\n")
   assert.match(
-    declared[entity!.provenance[0]!.range!.start]!,
+    declared[provenance.range!.start]!,
     /id: "docs\.search"/,
     "the entity cites the lines that declare it",
   )

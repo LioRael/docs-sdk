@@ -87,8 +87,8 @@ dimensionDefinitions:
 # Verify a disclosure
 
 <Tabs context="inputMethod">
-<Tab value="keyboard">Focus the button and press Enter.</Tab>
-<Tab value="pointer">Click the button.</Tab>
+  <Tab value="keyboard">Focus the button and press Enter.</Tab>
+  <Tab value="pointer">Click the button.</Tab>
 </Tabs>
 ```
 

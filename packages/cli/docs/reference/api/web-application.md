@@ -26,9 +26,9 @@ export type AuthorizedPublication<P, State = undefined> = {
 ```typescript
 export interface DocsApplicationOptions<P extends RuntimeReader, R = undefined, State = undefined> {
     /** Opening again selects the latest public revision. An open scope stays pinned. */
-    publication: P | ((signal?: AbortSignal) => Awaitable<P>);
+    publication: ((signal?: AbortSignal) => Awaitable<P>) | P;
     host?: DocsHost<P, State>;
-    runtime?: Omit<ReaderRuntimeOptions<R>, "reader" | "visibility" | "signal" | "router" | "events" | "search">;
+    runtime?: Omit<ReaderRuntimeOptions<R>, "events" | "reader" | "router" | "search" | "signal" | "visibility">;
 }
 ```
 

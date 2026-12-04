@@ -85,10 +85,12 @@
     },
     "./experience": {
       "types": "./dist/experience.d.ts",
+      "browser": "./dist/experience.browser.js",
       "default": "./dist/experience.js"
     },
     "./document": {
       "types": "./dist/document.d.ts",
+      "browser": "./dist/document.browser.js",
       "default": "./dist/document.js"
     },
     "./reading": {
@@ -105,6 +107,7 @@
     },
     "./ask-ai": {
       "types": "./dist/ask-ai.d.ts",
+      "browser": "./dist/ask-ai.browser.js",
       "default": "./dist/ask-ai.js"
     },
     "./ask-ai.css": {
@@ -113,6 +116,7 @@
     },
     "./verified-examples": {
       "types": "./dist/verified-examples.d.ts",
+      "browser": "./dist/verified-examples.browser.js",
       "default": "./dist/verified-examples.js"
     },
     "./verified-examples.css": {
@@ -129,6 +133,7 @@
     },
     "./banner": {
       "types": "./dist/banner.d.ts",
+      "browser": "./dist/banner.browser.js",
       "default": "./dist/banner.js"
     },
     "./banner.css": {
@@ -137,6 +142,7 @@
     },
     "./page-actions": {
       "types": "./dist/page-actions.d.ts",
+      "browser": "./dist/page-actions.browser.js",
       "default": "./dist/page-actions.js"
     },
     "./page-actions.css": {
@@ -149,6 +155,7 @@
     },
     "./content": {
       "types": "./dist/content.d.ts",
+      "browser": "./dist/content.browser.js",
       "default": "./dist/content.js"
     },
     "./native-page": {
