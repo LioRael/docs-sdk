@@ -1,0 +1,21 @@
+examples/next/content/pages/guide/profiles.mdx
+  s_6c5624fa96c12e::t_860cf2bd3fef9b 9
+.prettierrc.json
+  s_6c5624fa96c12e::t_860cf2bd3fef9b 6-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df8834f687e720301f9bbf35f305fe288b455dff",
+  "prompts": {},
+  "sessions": {
+    "s_6c5624fa96c12e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24283-f48b-7ed0-a1f7-3d1be938857a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
