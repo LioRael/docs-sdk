@@ -1,7 +1,7 @@
 import { compile as compileTailwind } from "tailwindcss"
-import { examples, discover } from "@docs-sdk-dev/core/sources"
+import { defineSource, examples, discover } from "@docs-sdk-dev/core/sources"
 import { notion } from "@docs-sdk-dev/cli/notion"
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { value } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContextKey } from "@docs-sdk-dev/core/context"
@@ -101,18 +101,20 @@ export default defineConfig({
       },
     },
   },
-  sources: [handbook, demos],
-  providers: [{
-    id:"button-tailwind", revision:"tailwindcss@4.1.18",inputs:["site/react-tailwind.tsx","site/utilities.css"],
-    async collect(read) {
+  sources: [
+    handbook,
+    demos,
+    defineSource({
+      sourceId: "button-tailwind",
+      async load({ read }) {
       const template=(await read("site/react-tailwind.tsx")).text
       const classes=template.match(/className:\s*"([^"]+)"/)?.[1]?.split(/\s+/)
       if (!classes) throw Error("The Tailwind variant must declare class names.")
       const compiler=await compileTailwind((await read("site/utilities.css")).text)
-      return {entities:[],assets:[{path:"notion-demo/button-tailwind.css",bytes:new TextEncoder().encode(compiler.build(classes))}]}
-    },
-  },
-    resourceProvider({
+      return {assets:[{path:"notion-demo/button-tailwind.css",bytes:new TextEncoder().encode(compiler.build(classes))}]}
+      },
+    }),
+    resourceSource({
       id: "reviewed-buttons",
       sources: [
         { id: "example:button/basic", context: { framework: "solid", review: "authored" }, source: "site/solid.tsx" },

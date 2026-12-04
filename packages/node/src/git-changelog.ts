@@ -1,3 +1,4 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { createHash } from "node:crypto"
 import { defineCollection, postTemplate } from "@docs-sdk-dev/core/authoring"
 import { readGitHistory } from "./git-source.js"
@@ -33,7 +34,7 @@ export async function gitChangelog(
     id: scope,
     scope,
     template: postTemplate(),
-    load: () =>
+    from: inlineSource(() =>
       records.map((record) => ({
         id: record.commit,
         title: record.title,
@@ -55,6 +56,7 @@ export async function gitChangelog(
               : ""),
         },
       })),
+    ),
   })
   const version = createHash("sha256")
     .update(JSON.stringify([1, records, scope, title, base.href]))

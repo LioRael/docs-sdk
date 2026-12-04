@@ -21,7 +21,7 @@ export default defineModule({
 要构建可移植发布物，在 `docs.config.ts` 中选择 Markdown 和语义输出。
 
 ```ts
-import { defineConfig, definePublication, publish } from "@docs-sdk-dev/cli/config"
+import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
 
 export default defineConfig({
   publication: definePublication({
@@ -62,7 +62,7 @@ export default defineConfig({
 构建需要交付带版本的 Agent 指令及选定文档时，使用 `publish.skills()`。在项目清单填写包名与版本，并向 `docs.config.ts` 添加交付目标。
 
 ```ts title="docs.config.ts"
-import { defineConfig, publish } from "@docs-sdk-dev/cli/config"
+import { defineConfig, publish } from "@docs-sdk-dev/node/config"
 
 export default defineConfig({
   publication: {

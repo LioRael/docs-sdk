@@ -5,7 +5,6 @@ import {
   createSearchRecordBuilder,
   createProjectionCache,
   DocsError,
-  type ProviderCache,
 } from "@docs-sdk-dev/core"
 import { buildSite } from "./build.js"
 import { digest, createPageAssemblyCache } from "@docs-sdk-dev/node/internal/project"
@@ -29,7 +28,6 @@ export function createDevBuilder(root: string) {
   const search = createSearchRecordBuilder()
   const assemblies = createPageAssemblyCache()
   const projections = createProjectionCache()
-  const providers: ProviderCache = new Map()
   return async function build(): Promise<DevBuildReply> {
     const sourceStats = assemblies.sources!.stats()
     const previousPages = assemblies.stats()
@@ -40,7 +38,6 @@ export function createDevBuilder(root: string) {
       const result = await buildSite(root, {
         accessSsr: true,
         projections,
-        providers,
         assemblies,
         builders: { entities, manifest, search: search.records, semantic: semantic.encode },
         onOgCache(document, observation) {

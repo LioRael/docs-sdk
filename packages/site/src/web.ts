@@ -4,12 +4,7 @@ import {
   inputConfig,
   webEnvironmentInput,
 } from "@docs-sdk-dev/node/internal/snapshot-inputs"
-import {
-  digest,
-  materializeSnapshot,
-  siteThemePlugins,
-  toolchainState,
-} from "@docs-sdk-dev/node/internal/project"
+import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
 import {
   captureThemePackage,
   themePackageName,
@@ -19,7 +14,7 @@ import type { WithWeb } from "@docs-sdk-dev/node/internal/web-adapter"
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
-import { buildSite } from "./adapter.js"
+import { buildSiteAssets } from "./adapter.js"
 import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
 import { siteViteConfig } from "./vite-options.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
@@ -35,6 +30,7 @@ export const withWeb: WithWeb = async (
   persistenceModules,
   site,
   dev,
+  themeLayers,
 ) => {
   const vite = siteViteConfig(site)
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
@@ -76,6 +72,17 @@ export const withWeb: WithWeb = async (
         { source: path },
       )
     }
+    for (const layer of themeLayers ?? [])
+      for (const input of [layer.package ? undefined : layer.server, layer.client]) {
+        if (!input) continue
+        if (!snapshot.files.has(input) || snapshot.files.get(input)?.git)
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "Site theme module is absent from the local capture.",
+            { source: input },
+          )
+        if (blocked(input)) throw blockedError(input)
+      }
     if (blocked("site/style.css")) throw blockedError("site/style.css")
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
@@ -144,7 +151,7 @@ export const withWeb: WithWeb = async (
           nativeView.module,
           !!nativeView.interactive || nativePages.get(nativeView.module) === true,
         )
-    const web = await buildSite(
+    const web = await buildSiteAssets(
       root,
       stage,
       snapshot.files.get("site/style.css")?.text,
@@ -166,7 +173,7 @@ export const withWeb: WithWeb = async (
         dev,
         protected: !!access,
         themeConfig: theme,
-        themePlugins: siteThemePlugins(snapshot.files.keys()),
+        themePlugins: themeLayers,
         components,
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),

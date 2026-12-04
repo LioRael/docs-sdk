@@ -33,16 +33,17 @@ test("review an installed TypeScript API change, stale documentation pin, failin
     const provider = import.meta.resolve("@docs-sdk-dev/typescript")
     await writeFile(
       join(library, "docs.config.ts"),
-      `
+      `import { defineSource } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))}
+
       import { extractComponent, componentEntities } from ${JSON.stringify(provider)}
-      export default {providers:[{id:"widgets", revision:"1", inputs:["index.ts"], async collect(read) {
+      export default {sources:[defineSource({sourceId:"widgets", implementationRevision:"1", inputs:["index.ts"], cache: { version: "1", inputs: "context" }, async load({ read }) {
         const facts = await extractComponent(read, {source:"index.ts", export:"Button"})
-        return {entities:componentEntities(facts, {id:"component:widgets/button"}).entities.filter(entity => entity.type !== "component")}
-      }}]}`,
+        return {facts:componentEntities(facts, {id:"component:widgets/button"}).entities.filter(entity => entity.type !== "component")}
+      }})]}`,
     )
     await writeFile(
       join(page, "usage.md"),
-      `---\nreferences:\n  - object: prop:widgets/button#label\n${beforePin ? "    revision: " + beforePin + "\n" : ""}---\n# Usage\n\nSupply a label.\n`,
+      `---\nreferences:\n  - object: prop:widgets/button#label\n${beforePin ? '    pin: {variant: "prop:widgets/button#label", domain: fact, version: 1, revision: "' + beforePin + '"}\n' : ""}---\n# Usage\n\nSupply a label.\n`,
     )
     await writeFile(join(page, "migration.md"), `# Migration\n\nUse a ${labelType} label.\n`)
     for (const locale of beforePin ? ["en"] : ["en", "zh"]) {
@@ -109,7 +110,7 @@ test("review an installed TypeScript API change, stale documentation pin, failin
   const original = await historical.readExport("label")
   assert.equal(original.status, "exact")
   assert.equal(original.kind, "entity")
-  const after = await release("2.0.0", "number", original.value.revision)
+  const after = await release("2.0.0", "number", original.value.factRevision!)
   const report = await reviewDocumentationUpgrade({
     software: name,
     before,

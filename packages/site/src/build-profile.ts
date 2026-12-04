@@ -1,6 +1,6 @@
 import { posix } from "node:path"
 import { build, type PluginOption } from "vite"
-import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import type { BuildEntry, BuildProfile, BuildInput } from "@docs-sdk-dev/core/resources"
 import { staticChunkClosure, type StaticChunk } from "./chunk-closure.js"
 
@@ -21,14 +21,14 @@ export function viteBuildProfile(
       const ordered = [...group].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
       for (const [index, resource] of ordered.entries()) {
         const directory = "/@docs-resource/" + index + "/"
-        if (!isProviderAssetPath(resource.file))
+        if (!isSourceAssetPath(resource.file))
           throw new DocsError(
             "DOCS_BUILD_PROFILE_INPUT",
             "Expected a captured relative source path.",
             { source: resource.file },
           )
         for (const [path, text] of inputs) {
-          if (!isProviderAssetPath(path))
+          if (!isSourceAssetPath(path))
             throw new DocsError(
               "DOCS_BUILD_PROFILE_INPUT",
               "Expected a captured relative input path.",

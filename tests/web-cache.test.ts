@@ -43,11 +43,11 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
         "--input-type=module",
         "-e",
         `
-      import { buildSite } from "@docs-sdk-dev/site/adapter"
+      import { buildSiteAssets } from "@docs-sdk-dev/site/adapter"
       import { mkdtemp, readdir, readFile } from "node:fs/promises"
       import { join, resolve } from "node:path"
       const stage = await mkdtemp(resolve("stage-"))
-      const result = await buildSite(process.cwd(), stage, undefined, ["example.ts"], { directory: resolve("cache"), toolchain: "test" })
+      const result = await buildSiteAssets(process.cwd(), stage, undefined, ["example.ts"], { directory: resolve("cache"), toolchain: "test" })
       const assets = join(stage, "public/assets")
       const styles = (await readdir(assets)).filter(name => name.endsWith(".css"))
       console.log(JSON.stringify([result.cache, (await Promise.all(styles.map(file => readFile(join(assets, file), "utf8")))).join("")]))
@@ -319,7 +319,7 @@ test("dotenv changes are attributed to web output without exposing private file 
 })
 
 test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {
-  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
+  const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
   const source = process.cwd()
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(source, ".docs-sdk/identity-"))
@@ -327,7 +327,7 @@ test("a build's identity covers what it ships, so a changed adapter style or scr
     const cache = { directory: join(root, "cache"), toolchain: "t" }
     const build = async (css: string) => {
       const stage = await mkdtemp(join(root, "stage-"))
-      return buildSite(source, stage, css, [], cache)
+      return buildSiteAssets(source, stage, css, [], cache)
     }
     const first = await build("body { color: red }")
     const again = await build("body { color: red }")
@@ -348,7 +348,7 @@ test("a build's identity covers what it ships, so a changed adapter style or scr
 })
 
 test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async (t) => {
-  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
+  const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
   const base = resolve(".docs-sdk")
   await mkdir(base, { recursive: true })
   const root = await mkdtemp(join(base, "cache-inputs-"))
@@ -368,7 +368,7 @@ test("effective Vite environment and installed dependency bytes invalidate cache
   await writeFile(env, "VITE_DOCS_CACHE_FIXTURE=FIRST_ENV_VALUE")
   const run = async () => {
     const stage = await mkdtemp(join(root, "stage-"))
-    const built = await buildSite(root, stage, undefined, ["example.ts"], {
+    const built = await buildSiteAssets(root, stage, undefined, ["example.ts"], {
       directory: join(root, "cache"),
       toolchain: "same-lock",
     })
@@ -401,7 +401,10 @@ test("a project-owned Solid theme composes default regions and updates on an imp
   await mkdir(join(root, "site"))
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(join(root, "package.json"), '{"type":"module"}')
-  await writeFile(join(root, "content/project.ts"), "export const collections = () => ({})")
+  await writeFile(
+    join(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+  )
   await writeFile(join(root, "content/pages/guide/about.md"), "# About")
   const theme = join(root, "site/theme.tsx"),
     label = join(root, "site/label.ts")

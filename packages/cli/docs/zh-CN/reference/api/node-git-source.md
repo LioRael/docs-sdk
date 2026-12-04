@@ -1,8 +1,8 @@
-# @docs-sdk-dev/cli/git-source
+# @docs-sdk-dev/node/git-source
 
 ## 导出 [#exports]
 
-从 `@docs-sdk-dev/cli/git-source` 导入。完整签名见已安装入口的 TypeScript 声明。
+从 `@docs-sdk-dev/node/git-source` 导入。完整签名见已安装入口的 TypeScript 声明。
 
 ### GitSourceLock
 

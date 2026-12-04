@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createCompiler, defineContextKey, value, resolveValue } from "@docs-sdk-dev/core"
+import { createCompiler, value, resolveValue } from "@docs-sdk-dev/core"
+import { defineContextKey } from "@docs-sdk-dev/core/context"
 import { content } from "@docs-sdk-dev/core/content"
 import { contentTabValue, createContentTabsModel } from "@docs-sdk-dev/web/choices"
 import { contextChoice, observeBoundCase } from "@docs-sdk-dev/web/context-bridge"
@@ -43,7 +44,6 @@ test("bound panels project an authorized finite context and retain nested read r
       {
         id: "group",
         scope: "group",
-        load: () => [],
         template: { id: "tpl", source: "tpl.ts", sections: [{ id: "body", build: () => tabs }] },
       },
       [{ id: "doc", title: "Doc", data: {} }],

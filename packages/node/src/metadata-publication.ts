@@ -120,7 +120,7 @@ export async function prepareMetadata({
       const path = url.pathname.slice(mount.length)
       if (access && !access.view.allowsAsset(path)) return
       if (path.startsWith("/protected-assets/")) return
-      if (definition?.providerAssets?.has(path.slice(1))) return url.href
+      if (definition?.sourceAssets?.has(path.slice(1))) return url.href
       return localImage(path, source)
     }
     return localImage(value, source)

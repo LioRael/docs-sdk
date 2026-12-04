@@ -184,8 +184,8 @@ async function mountPage(initial = false, refresh = false) {
     if (signal.aborted) return
     module.mount(signal, document, context, scheduling, custom?.islandLoaders)
   }
-  if (document.querySelector('[data-docs-widget="legacy-page"]'))
-    enhance(import("./legacy-page.tsx"), ({ mount }) => mount(signal))
+  if (document.querySelector('[data-docs-widget="external-page"]'))
+    enhance(import("./external-page.tsx"), ({ mount }) => mount(signal))
   if (document.querySelector('[data-docs-widget="api-request"]'))
     enhance(import("./api-request-panel.tsx"), ({ mount }) => mount(signal))
   if (document.querySelector("[data-docs-image-zoom]"))

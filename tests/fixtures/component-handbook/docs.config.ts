@@ -1,5 +1,6 @@
-import { defineClaim, defineCollection, extendTemplate, type SourceContext } from "@docs-sdk-dev/core/authoring"
-import { discover, examples, githubReleases } from "@docs-sdk-dev/core/sources"
+import { defineClaim, defineCollection, extendTemplate } from "@docs-sdk-dev/core/authoring"
+import { type SourceContext } from "@docs-sdk-dev/core/sources"
+import { defineSource, discover, examples, githubReleases } from "@docs-sdk-dev/core/sources"
 import { apiTemplate, openapi } from "@docs-sdk-dev/openapi"
 import { componentTemplate, components } from "@docs-sdk-dev/typescript"
 
@@ -20,9 +21,10 @@ const entries = (["v1", "v2"] as const).map(version => ({
   source: components({ entry: "library/" + version + "/index.ts", select: ["Button", "Dialog", "Select"],
     props: { Button: ["onClick"], Dialog: ["children"], Select: ["children"] } }),
 }))
+type ComponentData = NonNullable<Awaited<ReturnType<ReturnType<typeof components>["load"]>>["records"][number]["data"]>
 async function editions(context: SourceContext) {
   const groups = await Promise.all(entries.map(async ({ source, dimensions }) => {
-    const records = await source(context)
+    const records = (await context.readSource!(source, { scope: context.scope })).records ?? []
     return records.map(record => ({ ...record, dimensions,
       entities: record.entities?.map(entity => ({ ...entity, context: dimensions })) }))
   }))
@@ -34,7 +36,7 @@ export default {
   contractRules: [defineClaim({id:"button-action-optional",ref:"prop:ui/button#onClick",assert:{required:false},severity:"warning"})],
   collections: [
     defineCollection({id:"examples", from:demos}),
-    defineCollection({ id: "ui", from: editions, template }),
+    defineCollection({ id: "ui", from: defineSource<ComponentData>({ load: async (context) => ({ records: await editions(context) }) }), template }),
     defineCollection({ id: "api", from: openapi("api.json"), template: apiTemplate() }),
     defineCollection({ id: "releases", from: githubReleases({ file: "releases.json" }) }),
   ],

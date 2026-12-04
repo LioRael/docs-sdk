@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import {
   assignedComponents,
   publicComponentNames,
@@ -16,7 +17,7 @@ import {
   type ReadSource,
   type Template,
 } from "@docs-sdk-dev/core"
-import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+import type { SourceContext } from "@docs-sdk-dev/core/sources"
 import { componentEntities, extractProgramComponent, type ExtractedComponent } from "./index.js"
 
 type ComponentData = {
@@ -329,8 +330,10 @@ export async function capturedProgram(
 }
 
 export function components(options: ComponentOptions) {
-  return Object.assign(
-    async (context: SourceContext) => {
+  return defineSource<ComponentData>({
+    sourceId: "components",
+    cache: { version: "1", inputs: "context" as const, options },
+    load: async (context: SourceContext) => {
       const { scope } = context
       const { program, paths, reference, sources } = await capturedProgram(options, context)
       const checker = program.getTypeChecker()
@@ -404,8 +407,7 @@ export function components(options: ComponentOptions) {
           "Missing selected value exports: " + [...missing].join(", "),
           { source: paths.join(", ") },
         )
-      return entries
+      return { records: entries }
     },
-    { sourceId: "components", cache: { version: "1", inputs: "context" as const, options } },
-  )
+  })
 }

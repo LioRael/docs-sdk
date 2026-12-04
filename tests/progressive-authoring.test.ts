@@ -3,9 +3,15 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import test, { type TestContext } from "node:test"
-import { createManifest, planAccessView, publicAccessView, scopedContext } from "@docs-sdk-dev/core"
-import { createDirectoryNavigation } from "@docs-sdk-dev/reader"
-import { createContextBridge } from "@docs-sdk-dev/web/context-bridge"
+import {
+  createManifest,
+  planAccessView,
+  publicAccessView,
+  dimensionContext,
+  scopedContext,
+} from "@docs-sdk-dev/core"
+import { createDimensionRegistry, createDirectoryNavigation } from "@docs-sdk-dev/reader"
+import { createContextBridge, createContextSnapshot } from "@docs-sdk-dev/web/context-bridge"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
 import { workbenchSource } from "../packages/node/src/workbench.ts"
 import { inspectBlocks } from "../packages/cli/src/block-edit.ts"
@@ -67,15 +73,16 @@ test("typed metadata orders generated and mixed-root authored pages", async (t) 
   )
   await write(
     "docs.config.ts",
-    `
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
     import { defineConfig } from "@docs-sdk-dev/site/config"
-    import { defineTemplate } from "@docs-sdk-dev/core"
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     const template = defineTemplate({ id: "guide", source: "docs.config.ts", sections: [] })
     export default defineConfig({ collections: [{
       id: "generated",
       scope: "guide",
       template,
-      load: () => [{ id: "example", title: "Example", data: {} }],
+      from: inlineSource(() => [{ id: "example", title: "Example", data: {} }]),
     }] })
   `,
   )
@@ -174,6 +181,53 @@ test("folder context cannot introduce grants, change a parent lock or replace a 
   })
 })
 
+test("a bound Context key uses the registered Dimension and validates portable writes before commit", async () => {
+  const scope = "guides"
+  const identity = { scope, id: "start", dimensions: { version: "v2" } }
+  const registry = createDimensionRegistry(
+    [],
+    [
+      {
+        owner: { kind: "scope", scope },
+        definitions: {
+          runtime: {
+            kind: "preference",
+            contextKey: "engine",
+            values: ["node", "bun"],
+            default: "node",
+          },
+        },
+        source: "docs.config.ts",
+      },
+    ],
+    { order: ["version"], axes: {}, profiles: { supported: { version: "v2", runtime: "node" } } },
+  )
+  const contract = dimensionContext(
+    registry.definitions(identity),
+    {
+      keys: [{ id: "engine", default: "old", values: ["old"] }],
+      grants: { Tabs: { read: ["engine"], write: ["engine"] } },
+    },
+    { identity, policy: registry.policyFor(identity) },
+  )!
+  assert.equal(contract.dimensionBindings?.engine, registry.definitions(identity)[0]?.id)
+  const commits: string[] = []
+  const browser = createContextBridge(contract, {
+    signal: new AbortController().signal,
+    onSelect: (key) => commits.push(key),
+  })
+  assert.equal(browser.root.get("engine"), "node")
+  assert.throws(() => browser.bridge("Tabs")!.set("engine", "bun"), {
+    code: "DOCS_CONTEXT_UNAVAILABLE",
+  })
+  assert.equal(browser.root.get("engine"), "node")
+  assert.deepEqual(commits, [])
+  const snapshot = await createContextSnapshot(contract, {
+    url: new URL("https://docs.test/?ctx.runtime=node"),
+  })
+  assert.deepEqual(snapshot.requested, { engine: "node" })
+})
+
 test("generated documents and authored pages use the same folder authorization", async (t) => {
   const { root, write } = await fixture(t)
   await write("package.json", '{"type":"module"}')
@@ -189,8 +243,10 @@ test("generated documents and authored pages use the same folder authorization",
   await write("content/index.md", "# Introduction")
   await write(
     "docs.config.ts",
-    `
-    import { defineAccess, defineTemplate } from "@docs-sdk-dev/core"
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
+    import { defineAccess } from "@docs-sdk-dev/core"
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     import { defineConfig } from "@docs-sdk-dev/site/config"
     const template = defineTemplate({
       id: "generated",
@@ -213,7 +269,7 @@ test("generated documents and authored pages use the same folder authorization",
         id: "generated",
         scope: "internal",
         template,
-        load: () => [{ id: "summary", title: "Summary", data: {} }],
+        from: inlineSource(() => [{ id: "summary", title: "Summary", data: {} }]),
       }],
     })
   `,

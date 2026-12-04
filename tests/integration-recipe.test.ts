@@ -199,6 +199,7 @@ test("an installed recipe serves recorded checks and the runnable source of its 
   const source = join(root, "producer")
   const installed = join(root, "node_modules", "counter-recipes")
   await cp("examples/runtime/content", join(source, "content"), { recursive: true })
+  await cp("examples/runtime/docs.config.ts", join(source, "docs.config.ts"))
   const software = { name: "counter-recipes", version: "1.0.0", type: "module" }
   await writeFile(join(source, "package.json"), JSON.stringify(software))
   const release = await publishDocumentation({

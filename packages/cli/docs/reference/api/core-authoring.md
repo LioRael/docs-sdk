@@ -6,8 +6,6 @@ Import from `@docs-sdk-dev/core/authoring`. Inspect the installed entry’s Type
 
 ### Collection
 
-### CollectionDefinition
-
 ### ComposedView
 
 ### ComposedViewDefinition
@@ -44,8 +42,6 @@ Requested producer checks. A declaration carries no verifier result.
 
 ### IslandPreload
 
-### LegacyPage
-
 ### MetadataDefinition
 
 ### MetadataInput
@@ -60,21 +56,9 @@ Requested producer checks. A declaration carries no verifier result.
 
 ### PackageSource
 
-### PageView
-
-Render an existing authored document with a trusted native module.
-
 ### ProjectView
 
 ### ProjectViewDefinition
-
-### SecretReference
-
-### SourceAdapterContext
-
-### SourceCachePolicy
-
-The adapter promises deterministic records using only its options and tracked SourceContext inputs.
 
 ### SourceCollection
 
@@ -97,12 +81,6 @@ export interface SourceCollection<Data> {
 ### SourceCollectionDefinition
 
 A convention can supply the ID and resolve a referenced template's origin.
-
-### SourceContext
-
-### SourceInstance
-
-### SourceRecord
 
 ### SourceReference
 
@@ -131,13 +109,14 @@ Check literal, type-sensitive expectations against the public fields of a semant
 ```typescript
 export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "template" | "from"> & {
     from: From;
+    scope: string;
     template: Template<Data>;
 }): Omit<SourceCollection<Data>, "from"> & {
     from: From;
+    scope: string;
     template: Template<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>;
-export declare function defineCollection<Data>(collection: Collection<Data>): Collection<Data>;
 export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template" | "from"> & {
     from: From;
     template: TemplateDefinition<Data>;
@@ -146,18 +125,30 @@ export declare function defineCollection<Data, From extends SourceCollection<NoI
     template: TemplateDefinition<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollectionDefinition<Data>): SourceCollectionDefinition<Data>;
-export declare function defineCollection<Data>(collection: CollectionDefinition<Data>): CollectionDefinition<Data>;
 ```
 
 ### defineConnection
 
-### defineContext
-
-### defineContextKey
-
 ### defineDerivedSection
 
+```typescript
+export declare function defineDerivedSection<Data, Inputs extends JsonValue>(definition: {
+    id: string;
+    title?: string;
+    required?: boolean;
+    inputs(entry: TemplateInputs<Data>): Inputs;
+    revision?: GenerationRevision;
+    dependencies?(entry: TemplateInputs<Data>): GenerationPlan["inputs"];
+    validate?(output: Contents | null, inputs: Inputs): void | Promise<void>;
+    generate(inputs: Inputs): Contents | null | Promise<Contents | null>;
+}): Template<Data>["sections"][number];
+```
+
 ### defineDocument
+
+```typescript
+export declare const defineDocument: <const Page extends PageInput>(page: Page) => Page;
+```
 
 ### defineExample
 
@@ -188,21 +179,6 @@ export declare const defineOgRenderer: (renderer: OgRendererDefinition) => OgRen
 export declare const defineOgTemplate: (template: OgTemplateDefinition) => OgTemplateDefinition;
 ```
 
-### defineSource
-
-Discover and extract captured records, or configure a schema-validated, data-only loader.
-
-```typescript
-/** Discover and extract captured records, or configure a schema-validated, data-only loader. */
-export declare function defineSource<Input, Item extends Seed, Options, Data>(adapter: ConfiguredDiscovery<Item, Options, Data> & {
-    options: StandardSchemaV1<Input, Options>;
-}): (options: Input) => SourceInstance<Data>;
-export declare function defineSource<Input, Options, Data>(adapter: Loader<Options, Data> & {
-    options: StandardSchemaV1<Input, Options>;
-}): (options: Input) => SourceInstance<Data>;
-export declare function defineSource<Item extends Seed, Data>(adapter: Discovery<Item, Data>): SourceInstance<Data>;
-```
-
 ### defineTemplate
 
 Declare sections by name, with static content, a callback, or the full section contract.
@@ -223,6 +199,7 @@ export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Da
 export declare function defineView<const Definition extends {
     id?: string;
     route?: string;
+    from?: never;
     content: readonly unknown[];
 }>(definition: Definition): Definition;
 export declare function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>;
@@ -232,15 +209,7 @@ export declare function defineView<From extends object>(definition: InferredQuer
 
 ### doc
 
-### enrichSource
-
-Join by source-owned identity or an explicit key, within the same edition. Each joined field keeps its own provenance.
-
 ### entity
-
-### env
-
-Describe a producer input without reading the host environment during discovery.
 
 ### exampleModuleKey
 
@@ -269,25 +238,11 @@ Read original documents once; a template may also consume their title, metadata 
 /** Read original documents once; a template may also consume their title, metadata and authored body. */
 export declare function files(pattern: string, options?: {
     exclude?: readonly string[];
-}): ((context: SourceContext) => Promise<{
-    id: string;
+}): SourceInstance<{
     title: string;
-    description: string | undefined;
-    dimensions: Record<string, string> | undefined;
-    dimensionDefinitions: Readonly<Record<string, import("@docs-sdk-dev/reader").Dimension>> | undefined;
-    slug: string | undefined;
-    source: string;
-    document: import("./pages.js").DiscoveredPage & {
-        order: number;
-    };
-    data: {
-        title: string;
-        body: string;
-        meta: Record<string, unknown> | undefined;
-    };
-}[]>) & {
-    documentScope: string;
-};
+    body: string;
+    meta: Record<string, unknown> | undefined;
+}>;
 ```
 
 ### groupExamples
@@ -297,10 +252,6 @@ export declare function files(pattern: string, options?: {
 ### isPackageModuleSpecifier
 
 ### islandPreloadPolicies
-
-### legacyPages
-
-Keep legacy execution in its original renderer. Docs SDK consumes a declared, independently reviewable projection.
 
 ### markdown
 
@@ -317,10 +268,6 @@ A public export of a host-selected documentation module.
 ### reference
 
 ### source
-
-### sourceDocumentAccess
-
-Carry the restrictions of every part when a producer consumes the whole source document.
 
 ### webExampleVariants
 

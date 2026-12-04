@@ -319,7 +319,7 @@ function createStore() {
           const pinned =
             includeEditions &&
             relation.targetContext !== undefined &&
-            ["localizedFrom", "derivesFrom", "variantOf", "supersedes"].includes(relation.type)
+            ["derivesFrom", "variantOf", "supersedes"].includes(relation.type)
           if (
             !pinned &&
             !relation.propagatesImpact &&

@@ -39,7 +39,7 @@ test("only the experimental tool page registers a read-only published Markdown t
     }
     await writeFile(
       resolve(root, "docs.config.ts"),
-      'import { publish } from "@docs-sdk-dev/cli/config"\nexport default { publication: { targets: [publish.web(), publish.webMcp()] } }',
+      'import { publish } from "@docs-sdk-dev/node/config"\nexport default { publication: { targets: [publish.web(), publish.webMcp()] } }',
     )
     await buildSite(root)
     const preview = await servePreview(root, { port: 0 })

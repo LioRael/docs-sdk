@@ -1,8 +1,8 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
-  defineCollection,
-  defineTemplate,
   DocsError,
   inlineCode,
   markdown,
@@ -13,6 +13,7 @@ import {
   type ExampleControls,
   type ReadSource,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { content, parseContentMarkdown, type Inline } from "@docs-sdk-dev/core/content"
 import {
   componentEntities,
@@ -376,19 +377,16 @@ const component = defineTemplate<ComponentData>({
   ],
 })
 
-export function componentReference(
-  options: {
-    id: string
-    scope: string
-    templateConfig?: string
-    /** Where the entries are declared, recorded as their provenance. */
-    source?: string
-    entries: readonly Entry<ComponentInput>[]
-    /** Replacements for the text the preset writes, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
-    text?: Record<string, Partial<PresetText>>
-  },
-  read: ReadSource,
-) {
+export function componentReference(options: {
+  id: string
+  scope: string
+  templateConfig?: string
+  /** Where the entries are declared, recorded as their provenance. */
+  source?: string
+  entries: readonly Entry<ComponentInput>[]
+  /** Replacements for the text the preset writes, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
+  text?: Record<string, Partial<PresetText>>
+}) {
   presetTextFor(undefined, options.text)
   return defineCollection({
     id: options.id,
@@ -396,7 +394,7 @@ export function componentReference(
     templateConfig: options.templateConfig,
     template: component,
     source: options.source,
-    async load() {
+    from: inlineSource<ComponentData>(async ({ read }) => {
       return Promise.all(
         options.entries.map(async (entry): Promise<Entry<ComponentData>> => {
           if (entry.replace !== undefined) return entry
@@ -410,6 +408,6 @@ export function componentReference(
           return { ...entry, data, entities: [...(entry.entities ?? []), ...entities] }
         }),
       )
-    },
+    }),
   })
 }

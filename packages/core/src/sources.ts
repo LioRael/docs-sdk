@@ -1,3 +1,6 @@
+export type { SourceDiagnostic, SourceDeclaration } from "@docs-sdk-dev/reader"
+export * from "./source.js"
+export { enrichSource } from "./enrich-source.js"
 export { storybook, storybookCatalog, type StorybookEntry } from "./storybook-source.js"
 export { designTokens, designTokenCatalog, type TokenFact } from "./token-source.js"
 export { dataRecords } from "./data-records.js"
@@ -25,3 +28,5 @@ export {
   type ExampleDiscovery,
 } from "./example-discovery.js"
 export { githubReleases } from "./github-releases.js"
+
+export { hostedPages, type HostedPage } from "./hosted-pages.js"

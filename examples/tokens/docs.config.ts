@@ -8,6 +8,6 @@ const catalog = designTokenCatalog({
 })
 export default defineConfig({
   site: { title: "Design token reference" },
-  providers: [catalog.provider],
-  collections: (_read, entities) => [catalog.reference(entities)],
+  sources: [catalog.source],
+  collections: [catalog.reference()],
 })

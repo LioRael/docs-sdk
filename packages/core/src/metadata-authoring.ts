@@ -48,8 +48,6 @@ const reservedFields = new Set<string>([
   "acknowledgedRevision",
   "tracking",
   "trackingState",
-  "translation",
-  "translatedFrom",
 ])
 
 const authoringControls = new Set([

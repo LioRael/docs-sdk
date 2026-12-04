@@ -18,7 +18,8 @@
     "solid-js": "2.0.3",
     "@solidjs/web": "2.0.3",
     "vue": "3.5.46",
-    "svelte": "5.59.2"
+    "svelte": "5.59.2",
+    "@docs-sdk-dev/node": "workspace:*"
   },
   "devDependencies": {
     "@vue/compiler-sfc": "3.5.46",

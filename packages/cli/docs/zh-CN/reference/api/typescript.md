@@ -47,24 +47,11 @@ export declare function componentLibrary({ scope, ...options }: ComponentOptions
             component: import("./index.js").ExtractedComponent;
             ids: ReturnType<typeof import("./index.js").componentEntities>["ids"];
         }>, "from"> & {
-            from: ((context: import("@docs-sdk-dev/core/authoring").SourceContext) => Promise<{
-                id: string;
-                title: string;
-                description: string | undefined;
-                source: string;
-                data: {
-                    component: import("./index.js").ExtractedComponent;
-                    ids: import("./index.js").ComponentEntityIds;
-                };
-                entities: import("@docs-sdk-dev/core").EntityInput<unknown>[];
-            }[]>) & {
-                sourceId: string;
-                cache: {
-                    version: string;
-                    inputs: "context";
-                    options: ComponentOptions;
-                };
-            };
+            from: import("@docs-sdk-dev/core/sources").SourceInstance<{
+                component: import("./index.js").ExtractedComponent;
+                ids: ReturnType<typeof import("./index.js").componentEntities>["ids"];
+            }>;
+            scope: string;
             template: import("@docs-sdk-dev/core/authoring").Template<{
                 component: import("./index.js").ExtractedComponent;
                 ids: ReturnType<typeof import("./index.js").componentEntities>["ids"];
@@ -79,24 +66,7 @@ export declare function componentLibrary({ scope, ...options }: ComponentOptions
 ### components
 
 ```typescript
-export declare function components(options: ComponentOptions): ((context: SourceContext) => Promise<{
-    id: string;
-    title: string;
-    description: string | undefined;
-    source: string;
-    data: {
-        component: ExtractedComponent;
-        ids: import("./index.js").ComponentEntityIds;
-    };
-    entities: import("@docs-sdk-dev/core").EntityInput<unknown>[];
-}[]>) & {
-    sourceId: string;
-    cache: {
-        version: string;
-        inputs: "context";
-        options: ComponentOptions;
-    };
-};
+export declare function components(options: ComponentOptions): import("@docs-sdk-dev/core/sources").SourceInstance<ComponentData>;
 ```
 
 ### exampleProps
@@ -141,35 +111,11 @@ export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModu
     readonly version: "1";
     readonly collections: readonly [
         Omit<import("@docs-sdk-dev/core/authoring").SourceCollection<import("./module-reference.js").SdkReferenceModuleData>, "from"> & {
-            from: ((context: import("@docs-sdk-dev/core/authoring").SourceContext) => Promise<{
-                dimensions?: {
-                    locale: string;
-                } | undefined;
-                id: string;
-                title: string;
-                description: string;
-                source: string;
-                data: {
-                    specifier: string;
-                    facts: import("@docs-sdk-dev/core").EntityInput<SdkExport>[];
-                };
-                entities: import("@docs-sdk-dev/core").EntityInput<SdkExport>[];
-            }[]>) & {
-                cache: {
-                    version: string;
-                    inputs: "context";
-                    options: {
-                        declarations: [
-                            string,
-                            import("./module-reference.js").SdkReferenceModule
-                        ][];
-                        symbolScope: string;
-                        locale: string | undefined;
-                        localizations: Readonly<Record<string, import("./module-reference.js").SdkReferenceModuleText>> | undefined;
-                        includeMembers: boolean;
-                    };
-                };
-            };
+            from: import("@docs-sdk-dev/core/sources").SourceInstance<{
+                specifier: string;
+                facts: import("@docs-sdk-dev/core").EntityInput<SdkExport>[];
+            }>;
+            scope: string;
             template: import("@docs-sdk-dev/core/authoring").Template<import("./module-reference.js").SdkReferenceModuleData>;
         }
     ];
@@ -181,16 +127,11 @@ export declare function sdkReference(options: SdkEntryReferenceOptions | SdkModu
             symbol: string;
             value: SdkExport;
         }>, "from"> & {
-            from: (context: import("@docs-sdk-dev/core/authoring").SourceContext) => Promise<{
-                id: string;
-                title: string;
-                source: string;
-                data: {
-                    symbol: string;
-                    value: SdkExport;
-                };
-                entities: import("@docs-sdk-dev/core").EntityInput<SdkExport>[];
-            }[]>;
+            from: import("@docs-sdk-dev/core/sources").SourceInstance<{
+                symbol: string;
+                value: SdkExport;
+            }>;
+            scope: string;
             template: import("@docs-sdk-dev/core/authoring").Template<{
                 symbol: string;
                 value: SdkExport;

@@ -1,29 +1,14 @@
-import type { PortableSchema, SchemaInput, SchemaOutput } from "./schema.js"
+import {
+  validateSchema,
+  type JsonSchema,
+  type PortableSchema,
+  type SchemaInput,
+  type SchemaOutput,
+} from "./schema.js"
 import { schemaDescriptor } from "./extension-schema.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { DocsError, isDocsError } from "./model.js"
 import { canonicalJson } from "./semantic.js"
-
-/**
- * The JSON Schema subset operation contracts use. Validation covers exactly these keywords; anything else in a
- * schema is documentation only.
- */
-export interface JsonSchema {
-  type?: JsonType | JsonType[]
-  description?: string
-  oneOf?: readonly JsonSchema[]
-  dependentRequired?: Readonly<Record<string, readonly string[]>>
-  properties?: Record<string, JsonSchema>
-  required?: readonly string[]
-  additionalProperties?: boolean | JsonSchema
-  items?: JsonSchema
-  enum?: readonly unknown[]
-  pattern?: string
-  maximum?: number
-  minimum?: number
-  minLength?: number
-}
-type JsonType = "object" | "array" | "string" | "number" | "integer" | "boolean" | "null"
 
 /** `read` never changes project sources or published output. `write` may, and must be allowed explicitly. */
 export type OperationEffect = "read" | "write"
@@ -116,11 +101,6 @@ export function defineOperation(
   return operation
 }
 
-/** Compatibility entry for callers that declare both schemas with Standard Schema. */
-export const defineTypedOperation: <I extends AnySchema, O extends AnySchema, H>(
-  definition: PortableDefinition<I, O, H>,
-) => PortableOperation<I, O, H> = defineOperation
-
 type ClientInput<D extends Operation> = D extends { readonly [wireTypes]: [infer I, unknown] }
   ? I
   : Parameters<D["run"]>[0]
@@ -167,80 +147,6 @@ function schemaIssues(
       ),
     ].join("."),
   }))
-}
-
-export interface SchemaIssue {
-  path: string
-  message: string
-}
-
-const typeOf = (value: unknown): JsonType =>
-  value === null
-    ? "null"
-    : Array.isArray(value)
-      ? "array"
-      : Number.isInteger(value)
-        ? "integer"
-        : (typeof value as JsonType)
-
-export function validateSchema(schema: JsonSchema, value: unknown, path = "input"): SchemaIssue[] {
-  const issues: SchemaIssue[] = []
-  if (schema.type) {
-    const allowed = Array.isArray(schema.type) ? schema.type : [schema.type]
-    const actual = typeOf(value)
-    if (!allowed.includes(actual) && !(actual === "integer" && allowed.includes("number")))
-      return [{ path, message: `Expected ${allowed.join(" or ")}, got ${actual}.` }]
-  }
-  if (
-    schema.oneOf &&
-    schema.oneOf.filter((option) => !validateSchema(option, value, path).length).length !== 1
-  )
-    issues.push({ path, message: "Expected exactly one of the declared alternatives." })
-  if (schema.enum && !schema.enum.some((item) => canonicalJson(item) === canonicalJson(value)))
-    issues.push({
-      path,
-      message: `Expected one of ${schema.enum.map((item) => JSON.stringify(item)).join(", ")}.`,
-    })
-  if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum)
-    issues.push({ path, message: `Expected at least ${schema.minimum}.` })
-  if (typeof value === "number" && schema.maximum !== undefined && value > schema.maximum)
-    issues.push({ path, message: `Expected at most ${schema.maximum}.` })
-  if (typeof value === "string") {
-    if (schema.minLength !== undefined && [...value].length < schema.minLength)
-      issues.push({
-        path,
-        message: `Expected at least ${schema.minLength} character${schema.minLength === 1 ? "" : "s"}.`,
-      })
-    if (schema.pattern && !new RegExp(schema.pattern).test(value))
-      issues.push({ path, message: `Expected to match ${schema.pattern}.` })
-  }
-  if (Array.isArray(value) && schema.items)
-    value.forEach((item, index) =>
-      issues.push(...validateSchema(schema.items!, item, `${path}.${index}`)),
-    )
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const record = value as Record<string, unknown>
-    for (const [property, required] of Object.entries(schema.dependentRequired ?? {})) {
-      if (Object.hasOwn(record, property))
-        for (const key of required)
-          if (!Object.hasOwn(record, key))
-            issues.push({ path: `${path}.${key}`, message: `Required with ${property}.` })
-    }
-    for (const key of schema.required ?? [])
-      if (!Object.hasOwn(record, key)) issues.push({ path: `${path}.${key}`, message: "Required." })
-    for (const [key, item] of Object.entries(record)) {
-      const property =
-        schema.properties && Object.hasOwn(schema.properties, key)
-          ? schema.properties[key]
-          : undefined
-      if (property) issues.push(...validateSchema(property, item, `${path}.${key}`))
-      else if (schema.additionalProperties === false)
-        issues.push({ path: `${path}.${key}`, message: "Unknown field." })
-      else if (typeof schema.additionalProperties === "object")
-        issues.push(...validateSchema(schema.additionalProperties, item, `${path}.${key}`))
-    }
-  }
-  return issues
 }
 
 export interface OperationRequest {

@@ -246,11 +246,19 @@ test("a full build in the values style publishes, links, redirects and indexes t
       await mkdir(dirname(resolve(root, path)), { recursive: true })
       await writeFile(resolve(root, path), text)
     }
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "docs.config.ts")
     const original = await readFile(definition, "utf8")
-    const settings =
-      'export const dimensions = ["locale", "version"]\nexport const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr"] }\n'
-    await writeFile(definition, `${original}\n${settings}`)
+    const settings = original
+      .replace(/  scopes: \{[\s\S]*?\n  \},\n/, "")
+      .replace(
+        "dimensions: readingDimensions,",
+        'dimensions: { locale: {}, version: { default: "v2" }, ...readingDimensions },',
+      )
+      .replace(
+        "/components/version/v1/locale/en/disclosure/",
+        "/components/locale/en/version/v1/disclosure/",
+      )
+    await writeFile(definition, settings)
     const before = await capture(root)
     const pairsProject = await loadProject(root, before)
     const pairsDocuments = await project(before, pairsProject).compile()
@@ -266,7 +274,12 @@ test("a full build in the values style publishes, links, redirects and indexes t
 
     await writeFile(
       definition,
-      `${original}\n${settings}export const urls = { editions: "values", omitDefaults: true, redirectPairs: true }\n`,
+      settings
+        .replace("/components/locale/en/version/v1/disclosure/", "/v1/components/disclosure/")
+        .replace(
+          "defineConfig({",
+          'defineConfig({ editions: { defaultLocale: "en" }, urls: { editions: "values", omitDefaults: true, redirectPairs: true },',
+        ),
     )
     const snapshot = await capture(root)
     const loaded = await loadProject(root, snapshot)

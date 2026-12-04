@@ -44,7 +44,7 @@ function edition(page: Document) {
   return value ? (JSON.parse(value) as Record<string, string>) : {}
 }
 
-function policy(): Manifest["preferences"] {
+function policy(): import("@docs-sdk-dev/reader").PreferenceChoices | undefined {
   const raw =
     document.querySelector<HTMLElement>("[data-docs-preferences]")?.dataset.docsPreferences
   return raw ? JSON.parse(raw) : undefined

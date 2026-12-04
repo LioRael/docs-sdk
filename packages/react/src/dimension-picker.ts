@@ -47,28 +47,30 @@ type DimensionBehavior = ReturnType<typeof createDimensionBehavior>
 export function useDimensionBehavior(manifest: Manifest) {
   const surface = useContextSurface()
   const requested = useMemo(() => {
-    const aliases = new Set(surface?.contract.dimensionKeys)
+    const aliases = surface?.contract.dimensionBindings ?? {}
     return (_page: Manifest["documents"][number], axes: readonly RegisteredDimension[] = []) => {
       const values = surface?.requested?.() ?? {}
       const query = surface?.persistence ? new URLSearchParams(location.search) : undefined
       const requested = Object.fromEntries(
         axes.flatMap((axis) => {
-          const value = aliases.has(axis.name)
-            ? values[axis.name]
-            : axis.url !== false && query?.get(contextParameter(axis.name))
+          const key = axis.contextKey ?? axis.name
+          const value =
+            aliases[key] === axis.id
+              ? values[key]
+              : axis.url !== false && query?.get(contextParameter(axis.name))
           return typeof value === "string" && axis.values.includes(value)
             ? [[axis.name, value]]
             : []
         }),
       )
       const locked = Object.fromEntries(
-        surface?.contract.keys.flatMap((key) =>
-          aliases.has(key.id) &&
-          surface.contract.locked?.includes(key.id) &&
-          typeof key.default === "string"
-            ? [[key.id, key.default]]
-            : [],
-        ) ?? [],
+        axes.flatMap((axis) => {
+          const id = axis.contextKey ?? axis.name
+          const key = surface?.contract.keys.find((key) => key.id === id)
+          return surface?.contract.locked?.includes(id) && typeof key?.default === "string"
+            ? [[axis.name, key.default]]
+            : []
+        }),
       )
       return { requested, locked }
     }

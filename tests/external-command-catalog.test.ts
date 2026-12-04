@@ -60,7 +60,7 @@ test("external CLI discovery publishes exact alias metadata and traces its workf
 })
 
 test("the external catalog rejects malformed schemas and duplicate aliases with their source key", async () => {
-  const { provider } = commandCatalog({ executable: "acme", scope: "acme", source })
+  const { source: provider } = commandCatalog({ executable: "acme", scope: "acme", source })
   const text = await readFile(resolve(example, source), "utf8")
   const original = JSON.parse(text)
   for (const [input, message] of [
@@ -82,7 +82,14 @@ test("the external catalog rejects malformed schemas and duplicate aliases with 
     ],
   ] as const) {
     await assert.rejects(
-      async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
+      async () =>
+        provider.load({
+          scope: "test",
+          files: [],
+          glob: () => [],
+          stat: async () => undefined,
+          read: async () => ({ text: input, revision: "fixture" }),
+        }),
       { code: "DOCS_COMMAND_CATALOG", location: { source }, message },
     )
   }

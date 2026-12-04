@@ -2,7 +2,12 @@
   "schemaVersion": 1,
   "acknowledgements": {
     "document:components/disclosure@locale=fr,version=v1": {
-      "document:components/disclosure@locale=en,version=v1": "0b435c9d9090c5a6ffde8836009c3e401471d24243bad01ad408341593865b60"
+      "document:components/disclosure@locale=en,version=v1": {
+        "variant": "document:components/disclosure@locale=en,version=v1",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0b435c9d9090c5a6ffde8836009c3e401471d24243bad01ad408341593865b60"
+      }
     }
   }
 }

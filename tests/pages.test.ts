@@ -115,7 +115,7 @@ test("frontmatter is YAML: lists, nesting and multi-line values; unknown fields 
       "references:",
       "  - api:reference/getComponent",
       "  - object: field:reference/Component#id",
-      "    revision: abc123",
+      '    pin: {variant: "field:reference/Component#id", domain: fact, version: 1, revision: abc123}',
       "order: 3",
       "---",
       "",
@@ -132,7 +132,15 @@ test("frontmatter is YAML: lists, nesting and multi-line values; unknown fields 
   )
   assert.deepEqual(page.references, [
     { object: "api:reference/getComponent" },
-    { object: "field:reference/Component#id", revision: "abc123" },
+    {
+      object: "field:reference/Component#id",
+      pin: {
+        variant: "field:reference/Component#id",
+        domain: "fact",
+        version: 1,
+        revision: "abc123",
+      },
+    },
   ])
   assert.deepEqual(page.meta, {
     tags: ["deploy", "hosting"],
@@ -183,7 +191,7 @@ test("page files that cannot be a page are errors that name the file and field",
     [
       "guide/deploy.md",
       "---\nreferences:\n  - object: not an id\n---\n# Deploy\n",
-      /references\[0\] names an entity ID/,
+      /references\[0\] requires an entity ID/,
     ],
     ["guide/deploy.md", "---\ntitle: A\n# Deploy\n", /not closed/],
     ["guide/deploy.md", "---\norder: soon\n---\n# Deploy\n", /order must be a number/],

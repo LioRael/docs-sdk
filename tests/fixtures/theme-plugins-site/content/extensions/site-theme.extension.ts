@@ -1,0 +1,2 @@
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+export default defineExtension({id:"fixture/theme",version:"1.0.0",siteThemes:[{id:"ask-ai",server:"site/plugins/ask-ai.ts"},{id:"image-zoom",server:"site/plugins/image-zoom.ts"},{id:"page-actions",server:"site/plugins/page-actions.ts"},{id:"twoslash",server:"site/plugins/twoslash.ts"},{id:"reading-marker",server:"site/plugins/reading-marker.tsx",client:"site/plugins/reading-marker.client.ts"}]})

@@ -13,7 +13,6 @@
 | `docs lsp` | 在 stdio 上提供 Markdown 和 MDX 语言服务器，支持实时诊断、路由与锚点补全、组件和属性补全、实体 ID 补全、悬停和转到定义。 |
 | `docs mcp [--advanced [--extensions]] [--allow read\|read,write] [--no-project-code] \| --remote <site-url> [--pin <sha256>]` | 通过 stdio 将操作提供为 MCP 工具。默认只读，由 `--allow` 增加写权限。`--remote` 对照产物清单验证已部署的静态站点，并提供只读查询。 |
 | `docs explain <target> [--expected-snapshot <sha256>]` | 说明公开内容的实际发现、组合和出处。 |
-| `docs inspect <target>` | 说明公开内容的实际发现、组合和出处。 |
 | `docs new <path> [--title <title>] [--kind markdown\|mdx\|json]` | 预览新文档的文件、标识和路由。 |
 | `docs new <path> [--title <title>] [--kind markdown\|mdx\|json] --apply <review>` | 在捕获的源修订版上创建已复核的文档。 |
 | `docs fix [file]` | 预览安全的链接修复，并报告尚未解决的诊断。 |
@@ -78,7 +77,7 @@
 | `docs mdx-apply <request-json>` | 在源文件锁保护下，应用已复核的本地 MDX 字面量属性改动。 |
 | `docs mdx-inspect <request-json>` | 分页列出可编辑的 MDX 元素及源位置，无需渲染；用 `nextOffset` 和 `expectedRevision` 续读。 |
 | `docs mdx <file> [<edit-json> <expected-revision>]` | 检查支持的 MDX 属性，或在 Markdown 和 HTML 中预览固定修订版的字面量改动。 |
-| `docs inspect template <binding> [--expected-snapshot <sha256>]` | 说明模板绑定，包括章节、实际顺序、可编辑 schema 和使用方。 |
+| `docs template inspect <binding> [--expected-snapshot <sha256>]` | 说明模板绑定，包括章节、实际顺序、可编辑 schema 和使用方。 |
 | `docs inspect-page <request-json>` | 分页读取模板绑定的使用方。续读时传入绑定、作为 `expectedSnapshot` 的返回快照和 `nextCursor`。 |
 | `docs plan <request-json>` | 对照全部输出验证 `section.move` 并保存确切候选，需要提供检查时的快照。 |
 | `docs plan-read <request-json>` | 读取保存的变更前后配置字节，或已变更文档的 Markdown。用相同选择器和 `nextCursor` 续读。 |

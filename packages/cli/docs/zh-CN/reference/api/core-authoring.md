@@ -6,8 +6,6 @@
 
 ### Collection
 
-### CollectionDefinition
-
 ### ComposedView
 
 ### ComposedViewDefinition
@@ -44,8 +42,6 @@
 
 ### IslandPreload
 
-### LegacyPage
-
 ### MetadataDefinition
 
 ### MetadataInput
@@ -60,21 +56,9 @@
 
 ### PackageSource
 
-### PageView
-
-用受信任的原生模块渲染已有手写文档。
-
 ### ProjectView
 
 ### ProjectViewDefinition
-
-### SecretReference
-
-### SourceAdapterContext
-
-### SourceCachePolicy
-
-适配器承诺仅使用选项和追踪的 SourceContext 输入产生确定性记录。
 
 ### SourceCollection
 
@@ -97,12 +81,6 @@ export interface SourceCollection<Data> {
 ### SourceCollectionDefinition
 
 约定可提供 ID 并解析被引用模板的来源。
-
-### SourceContext
-
-### SourceInstance
-
-### SourceRecord
 
 ### SourceReference
 
@@ -131,13 +109,14 @@ export interface SourceCollection<Data> {
 ```typescript
 export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "template" | "from"> & {
     from: From;
+    scope: string;
     template: Template<Data>;
 }): Omit<SourceCollection<Data>, "from"> & {
     from: From;
+    scope: string;
     template: Template<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>;
-export declare function defineCollection<Data>(collection: Collection<Data>): Collection<Data>;
 export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template" | "from"> & {
     from: From;
     template: TemplateDefinition<Data>;
@@ -146,18 +125,30 @@ export declare function defineCollection<Data, From extends SourceCollection<NoI
     template: TemplateDefinition<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollectionDefinition<Data>): SourceCollectionDefinition<Data>;
-export declare function defineCollection<Data>(collection: CollectionDefinition<Data>): CollectionDefinition<Data>;
 ```
 
 ### defineConnection
 
-### defineContext
-
-### defineContextKey
-
 ### defineDerivedSection
 
+```typescript
+export declare function defineDerivedSection<Data, Inputs extends JsonValue>(definition: {
+    id: string;
+    title?: string;
+    required?: boolean;
+    inputs(entry: TemplateInputs<Data>): Inputs;
+    revision?: GenerationRevision;
+    dependencies?(entry: TemplateInputs<Data>): GenerationPlan["inputs"];
+    validate?(output: Contents | null, inputs: Inputs): void | Promise<void>;
+    generate(inputs: Inputs): Contents | null | Promise<Contents | null>;
+}): Template<Data>["sections"][number];
+```
+
 ### defineDocument
+
+```typescript
+export declare const defineDocument: <const Page extends PageInput>(page: Page) => Page;
+```
 
 ### defineExample
 
@@ -188,21 +179,6 @@ export declare const defineOgRenderer: (renderer: OgRendererDefinition) => OgRen
 export declare const defineOgTemplate: (template: OgTemplateDefinition) => OgTemplateDefinition;
 ```
 
-### defineSource
-
-发现并提取捕获的记录，或配置经 schema 验证、只处理数据的加载器。
-
-```typescript
-/** Discover and extract captured records, or configure a schema-validated, data-only loader. */
-export declare function defineSource<Input, Item extends Seed, Options, Data>(adapter: ConfiguredDiscovery<Item, Options, Data> & {
-    options: StandardSchemaV1<Input, Options>;
-}): (options: Input) => SourceInstance<Data>;
-export declare function defineSource<Input, Options, Data>(adapter: Loader<Options, Data> & {
-    options: StandardSchemaV1<Input, Options>;
-}): (options: Input) => SourceInstance<Data>;
-export declare function defineSource<Item extends Seed, Data>(adapter: Discovery<Item, Data>): SourceInstance<Data>;
-```
-
 ### defineTemplate
 
 具名声明章节，可使用静态内容、回调或完整章节契约。
@@ -223,6 +199,7 @@ export declare function defineTemplate<Data>(declaration: TemplateDeclaration<Da
 export declare function defineView<const Definition extends {
     id?: string;
     route?: string;
+    from?: never;
     content: readonly unknown[];
 }>(definition: Definition): Definition;
 export declare function defineView<Value extends object>(definition: QueryDefinition<Value>): ReturnType<typeof queryView<Value, string, QueryDefinition<Value>>>;
@@ -232,15 +209,7 @@ export declare function defineView<From extends object>(definition: InferredQuer
 
 ### doc
 
-### enrichSource
-
-在同一版本中，按来源标识或显式键连接数据，各连接字段保留自身出处。
-
 ### entity
-
-### env
-
-描述生产端输入，而无需在发现阶段读取宿主环境。
 
 ### exampleModuleKey
 
@@ -269,25 +238,11 @@ export declare function extendTemplate<Data>(base: Template<Data>, extension: {
 /** Read original documents once; a template may also consume their title, metadata and authored body. */
 export declare function files(pattern: string, options?: {
     exclude?: readonly string[];
-}): ((context: SourceContext) => Promise<{
-    id: string;
+}): SourceInstance<{
     title: string;
-    description: string | undefined;
-    dimensions: Record<string, string> | undefined;
-    dimensionDefinitions: Readonly<Record<string, import("@docs-sdk-dev/reader").Dimension>> | undefined;
-    slug: string | undefined;
-    source: string;
-    document: import("./pages.js").DiscoveredPage & {
-        order: number;
-    };
-    data: {
-        title: string;
-        body: string;
-        meta: Record<string, unknown> | undefined;
-    };
-}[]>) & {
-    documentScope: string;
-};
+    body: string;
+    meta: Record<string, unknown> | undefined;
+}>;
 ```
 
 ### groupExamples
@@ -297,10 +252,6 @@ export declare function files(pattern: string, options?: {
 ### isPackageModuleSpecifier
 
 ### islandPreloadPolicies
-
-### legacyPages
-
-旧代码由原有渲染器执行。Docs SDK 消费声明好的、可以独立复核的投影。
 
 ### markdown
 
@@ -317,10 +268,6 @@ export declare function files(pattern: string, options?: {
 ### reference
 
 ### source
-
-### sourceDocumentAccess
-
-生产方读取整个源文档时，继承各部分的限制。
 
 ### webExampleVariants
 

@@ -1,3 +1,4 @@
+import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
@@ -44,47 +45,48 @@ async function build(
     english?: Partial<typeof disclosure>
   } = {},
 ) {
-  const collection = componentReference(
-    {
-      id: "components",
-      scope: "components",
-      source: "content/project.ts",
-      entries: [
-        {
-          id: "disclosure",
-          title: "Disclosure",
-          dimensions: { version: "v1", locale: "en" },
-          data: { ...disclosure, ...extra.english },
-          ...(extra.orphan ? { entities: [orphan] } : {}),
-        },
-        {
-          id: "disclosure",
-          title: "Disclosure (fr)",
-          dimensions: { version: "v1", locale: "fr" },
-          data: disclosure,
-        },
-        ...(extra.bare
-          ? [
-              {
-                id: "bare",
-                title: "Bare",
-                dimensions: { version: "v1", locale: "en" },
-                data: {
-                  ...disclosure,
-                  source: "undocumented.tsx",
-                  export: "Bare",
-                  example: "site/examples/callout.tsx",
-                },
+  const collection = componentReference({
+    id: "components",
+    scope: "components",
+    source: "content/project.ts",
+    entries: [
+      {
+        id: "disclosure",
+        title: "Disclosure",
+        dimensions: { version: "v1", locale: "en" },
+        data: { ...disclosure, ...extra.english },
+        ...(extra.orphan ? { entities: [orphan] } : {}),
+      },
+      {
+        id: "disclosure",
+        title: "Disclosure (fr)",
+        dimensions: { version: "v1", locale: "fr" },
+        data: disclosure,
+      },
+      ...(extra.bare
+        ? [
+            {
+              id: "bare",
+              title: "Bare",
+              dimensions: { version: "v1", locale: "en" },
+              data: {
+                ...disclosure,
+                source: "undocumented.tsx",
+                export: "Bare",
+                example: "site/examples/callout.tsx",
               },
-            ]
-          : []),
-      ],
-    },
-    read,
-  )
-  const documents = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
+            },
+          ]
+        : []),
+    ],
   })
+  const documents = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const { index, diagnostics } = buildSemanticIndex(documents, { digest })
   assert.deepEqual(diagnostics, [])
   return { index, view: createSemanticReader(index) }
@@ -261,25 +263,26 @@ test("facts extracted from code do not change the authored revision a translatio
       revision: digest(path + "x"),
     }
   }
-  const collection = componentReference(
-    {
-      id: "components",
-      scope: "components",
-      source: "content/project.ts",
-      entries: [
-        {
-          id: "disclosure",
-          title: "Disclosure",
-          dimensions: { version: "v1", locale: "en" },
-          data: disclosure,
-        },
-      ],
-    },
-    read,
-  )
-  const documents = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
+  const collection = componentReference({
+    id: "components",
+    scope: "components",
+    source: "content/project.ts",
+    entries: [
+      {
+        id: "disclosure",
+        title: "Disclosure",
+        dimensions: { version: "v1", locale: "en" },
+        data: disclosure,
+      },
+    ],
   })
+  const documents = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const { index } = buildSemanticIndex(documents, { digest })
   assert.match(
     JSON.stringify(

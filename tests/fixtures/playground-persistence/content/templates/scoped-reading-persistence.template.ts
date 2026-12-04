@@ -1,4 +1,4 @@
-import { defineTemplate } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { sectionDetail } from "../extensions/reading-persistence.extension.js"
 

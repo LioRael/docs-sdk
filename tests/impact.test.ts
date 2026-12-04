@@ -1,3 +1,4 @@
+import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
@@ -20,44 +21,45 @@ const data = {
   summary: "Reveal content.",
   accessibility: "Keyboard operable.",
 }
-const collection = componentReference(
-  {
-    id: "components",
-    scope: "components",
-    source: "content/project.ts",
-    templateConfig: "content/templates/components.json",
-    entries: [
-      { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data },
-      {
-        id: "disclosure",
-        title: "Disclosure (fr)",
-        dimensions: { version: "v1", locale: "fr" },
-        data,
-        sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
+const collection = componentReference({
+  id: "components",
+  scope: "components",
+  source: "docs.config.ts",
+  templateConfig: "content/templates/components.json",
+  entries: [
+    { id: "disclosure", title: "Disclosure", dimensions: { version: "v1", locale: "en" }, data },
+    {
+      id: "disclosure",
+      title: "Disclosure (fr)",
+      dimensions: { version: "v1", locale: "fr" },
+      data,
+      sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
+    },
+    {
+      id: "callout",
+      title: "Callout",
+      dimensions: { version: "v1", locale: "en" },
+      data: {
+        ...data,
+        source: "site/card.tsx",
+        export: "Callout",
+        example: "site/examples/callout.tsx",
       },
-      {
-        id: "callout",
-        title: "Callout",
-        dimensions: { version: "v1", locale: "en" },
-        data: {
-          ...data,
-          source: "site/card.tsx",
-          export: "Callout",
-          example: "site/examples/callout.tsx",
-        },
-      },
-    ],
-  },
-  read,
-)
-const documents = await createCompiler(read).collection(collection, await collection.load(), {
-  definitionRevision: "d",
+    },
+  ],
 })
+const documents = await createCompiler(read).collection(
+  collection,
+  await readCollection(collection, read),
+  {
+    definitionRevision: "d",
+  },
+)
 const { index } = buildSemanticIndex(documents, { digest })
 const sources = buildSourceIndex(index)
 const roles: Record<string, SourceRole> = {
   "bun.lock": "toolchain",
-  "content/project.ts": "project",
+  "docs.config.ts": "project",
   "site/style.css": "projection",
 }
 const analyze = (...changes: FileChange[]) =>
@@ -131,7 +133,7 @@ test("unattributable changes are conservative, unrelated files report no dependa
   )
   for (const [path, attribution] of [
     ["content/helpers.ts", "unknown-effect"],
-    ["content/project.ts", "project"],
+    ["docs.config.ts", "project"],
     ["bun.lock", "toolchain"],
   ] as const) {
     const report = await analyze({
@@ -158,32 +160,29 @@ test("the semantic diff reports only facts and sections whose content changed", 
     return { text, revision: digest(text) }
   }
   const compile = async () => {
-    const editedCollection = componentReference(
-      {
-        id: "components",
-        scope: "components",
-        source: "content/project.ts",
-        entries: [
-          {
-            id: "disclosure",
-            title: "Disclosure",
-            dimensions: { version: "v1", locale: "en" },
-            data,
-          },
-          {
-            id: "disclosure",
-            title: "Disclosure (fr)",
-            dimensions: { version: "v1", locale: "fr" },
-            data,
-            sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
-          },
-        ],
-      },
-      readEdited,
-    )
+    const editedCollection = componentReference({
+      id: "components",
+      scope: "components",
+      source: "docs.config.ts",
+      entries: [
+        {
+          id: "disclosure",
+          title: "Disclosure",
+          dimensions: { version: "v1", locale: "en" },
+          data,
+        },
+        {
+          id: "disclosure",
+          title: "Disclosure (fr)",
+          dimensions: { version: "v1", locale: "fr" },
+          data,
+          sections: { props: { before: { file: "content/_notes/disclosure-fr.md" } } },
+        },
+      ],
+    })
     const compiled = await createCompiler(readEdited).collection(
       editedCollection,
-      await editedCollection.load(),
+      await readCollection(editedCollection, readEdited),
       { definitionRevision: "d" },
     )
     return buildSemanticIndex(compiled, { digest }).index
@@ -254,7 +253,7 @@ test("a renamed or added document changes navigation", () => {
             context: {},
             revision: "r",
             data: { title, route: "/guide/a/" },
-            provenance: [{ source: "content/project.ts" }],
+            provenance: [{ source: "docs.config.ts" }],
           },
         ],
       },
@@ -278,10 +277,10 @@ test("a renamed or added document changes navigation", () => {
     ],
   })
   assert.equal(diffSemanticIndexes(index("A"), index("A")).documents.length, 0)
-  const renamed = diffSemanticIndexes(index("A"), index("Alpha"), ["content/project.ts"])
+  const renamed = diffSemanticIndexes(index("A"), index("Alpha"), ["docs.config.ts"])
   assert.deepEqual(
     [renamed.navigation, renamed.documents[0]!.change, renamed.documents[0]!.causes],
-    [true, "modified", ["content/project.ts"]],
+    [true, "modified", ["docs.config.ts"]],
   )
   const grown = diffSemanticIndexes(index("A"), index("A", true))
   assert.deepEqual(

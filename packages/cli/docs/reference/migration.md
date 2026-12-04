@@ -36,6 +36,10 @@ Declare the former source-language policy with `derivation: { from: "en", track:
 
 If an existing theme relied on the automatic metadata table, add `showMetadata` with the fields readers should see. Check the article, portable Markdown and SEO output independently.
 
+## Keep a page on its original host
+
+Use `hostedPages` from `@docs-sdk-dev/core/sources` when the original host still runs an executable MDX page. Register the configured Source in `sources`. Give each page its source path, original URL and a separate Markdown projection. The projection supplies Reader and search content. Site can open the original page in a sandboxed frame on request. Both input revisions are recorded. If the Markdown is a full export, set `projectionFormat: "document"` to resolve relative links against the original URL.
+
 ## Load a migration Skill
 
 The [docs-site Skill](../agent/skills.md) includes a shared migration workflow and source notes for all six adapters. Use the installed CLI to confirm preview and apply options.

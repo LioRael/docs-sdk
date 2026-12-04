@@ -15,6 +15,18 @@ A context supplies dimensions such as locale and version. Reader compares the av
 
 A revision pins the bytes being read. Use the inventory revision when composing pages from one publication or retaining the source of an answer. Two builds can contain the same document IDs and different facts.
 
+A page can pin the exact fact edition it describes in frontmatter. Copy the selected variant ID and the revision in the domain you reviewed. Use `fact` for content and schema changes, `provenance` for evidence changes, or `variant` to track both. `reference-current` checks both the selected variant ID and the stated revision domain.
+
+```yaml
+references:
+  - object: api:reference/getComponent
+    pin:
+      variant: api:reference/getComponent@version=v2
+      domain: fact
+      version: 1
+      revision: "<factRevision from the selected variant>"
+```
+
 ## Start with a document
 
 Ordinary prose remains a document. Extract a fact when someone must query its value, trace it to a source line, or check a promise about it. For example, a generated parameter table can derive from field entities. It then becomes possible to find the pages affected when a parameter becomes required. See [validation and impact](/sdk/contracts/).

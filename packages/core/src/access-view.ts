@@ -28,7 +28,7 @@ import type {
   DimensionDefinitions,
   NavigationPlacement,
   PublishedNavigation,
-  ReadingPreferences,
+  PreferenceChoices,
 } from "@docs-sdk-dev/reader"
 import type { EditionPolicy } from "./editions.js"
 import type { LocalizedText } from "./navigation.js"
@@ -63,7 +63,6 @@ export interface AccessViewPlan {
   derivedDimensionSources?: Readonly<Record<string, DerivedDimensionValues>>
   /** Compatibility for sealed server publications that stored only navigation selectors. */
   derivedDimensionViews?: Readonly<Record<string, { view: string; role: string }>>
-  preferences?: ReadingPreferences
   editions?: EditionPolicy
   relationTypes?: readonly RelationDefinition[]
 }
@@ -76,7 +75,6 @@ export interface AccessView {
   navigationViews?: PublishedNavigation[]
   navigationTitles?: Readonly<Record<string, LocalizedText>>
   dimensionDeclarations?: DimensionDeclaration[]
-  preferences?: ReadingPreferences
   editions?: EditionPolicy
   relationTypes?: readonly RelationDefinition[]
   siteAllowed: boolean
@@ -783,7 +781,7 @@ function allowedView(
       nodes: placements(view.nodes),
       reads: view.reads.filter((read) => visibleVariants.has(read.variant)),
     }))
-  const { dimensionDeclarations, editions, preferences } = viewDimensions(plan, selected, {
+  const { dimensionDeclarations, editions } = viewDimensions(plan, selected, {
     navigationViews,
   })
   return {
@@ -802,7 +800,6 @@ function allowedView(
     navigationViews,
     navigationTitles,
     dimensionDeclarations,
-    preferences,
     editions,
     relationTypes: plan.relationTypes,
     siteAllowed: !denied.has(site) && !denied.has(publication),
@@ -830,7 +827,7 @@ function viewDimensions(
       publishedDimensionValueIds(reference, resources),
     ]),
   )
-  function preference<T extends ReadingPreferences[string]>(name: string, choice: T) {
+  function preference<T extends PreferenceChoices[string]>(name: string, choice: T) {
     const ids = available.get(name)
     if (!ids) return choice
     const values = choice.values.filter((value) => ids.has(value))
@@ -841,14 +838,6 @@ function viewDimensions(
       default: choice.default && (values.includes(choice.default) ? choice.default : values[0]),
     }
   }
-  const preferences =
-    plan.preferences &&
-    Object.fromEntries(
-      Object.entries(plan.preferences).flatMap(([name, choice]) => {
-        const filtered = preference(name, choice)
-        return filtered ? [[name, filtered]] : []
-      }),
-    )
   const localeKey = localeDimension(plan.editions)
   const localeFor = createLocaleResolver(documents, localeKey, plan.editions?.defaultLocale)
   function values(name: string, within: readonly Document[]) {
@@ -914,7 +903,7 @@ function viewDimensions(
         ]
       : []
   })
-  if (!plan.editions) return { dimensionDeclarations, preferences }
+  if (!plan.editions) return { dimensionDeclarations }
   const {
     axes,
     defaultLocale,
@@ -935,7 +924,6 @@ function viewDimensions(
   const visibleLocales = locales?.filter((locale) => localeChoices.has(locale))
   return {
     dimensionDeclarations,
-    preferences,
     editions: {
       ...(editionAxes && { axes: editionAxes }),
       ...(visibleLocales?.length && { locales: visibleLocales }),

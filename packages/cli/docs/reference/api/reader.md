@@ -34,8 +34,6 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### ContextScopeOptions
 
-### ContextStorage
-
 ### ContextStoreOptions
 
 ### DerivedContextKey
@@ -79,6 +77,10 @@ A stable public name maps to an identity across editions, optionally restricted 
 ### EntityInput
 
 An entity variant contributed by a provider or preset. Identical contributions merge; differing data conflicts.
+
+### EntityRevisionDomain
+
+### EntityRevisionPin
 
 ### EntityType
 
@@ -174,6 +176,8 @@ export interface OutlineView {
 }
 ```
 
+### PageReference
+
 ### PersistenceAdapter
 
 ### PersistenceAdapterContext
@@ -181,8 +185,6 @@ export interface OutlineView {
 ### PersistenceAdapterId
 
 ### PersistenceDiagnostic
-
-### PersistenceLegacyKey
 
 ### PersistenceMigration
 
@@ -200,6 +202,8 @@ export interface OutlineView {
 
 Serialized, validated preference records for the initial server and client render.
 
+### PreferenceChoices
+
 ### ProjectedOutline
 
 ### ProjectionLoss
@@ -208,14 +212,6 @@ Something a projection target cannot express. `warning` means readers of that ta
 deliberate reduction, such as an interactive example shown as text in Markdown.
 
 ### Provenance
-
-### ProviderDeclaration
-
-### ProviderDiagnostic
-
-### ProviderOutputKind
-
-### ProviderReceipt
 
 ### PublicationHost
 
@@ -234,8 +230,6 @@ Published entry or section metadata with its resolved Markdown and optional head
 ### PublishedPersistencePolicy
 
 ### ReadDocumentExport
-
-### ReadingPreferences
 
 ### RegisteredDimension
 
@@ -256,6 +250,8 @@ A source-owned edge contributed separately from either endpoint. The source edit
 Exact means every dimension the variant declares equals the request. Extra requested dimensions are ignored, so a
 locale-independent entity resolves under any locale. No partial match is ever returned as a fallback.
 
+### RevisionPin
+
 ### SemanticDiagnostic
 
 ### SemanticEntity
@@ -270,6 +266,14 @@ Manifest pointer to a sharded semantic index. Shards are keyed by subject; see `
 
 One subject's entities and every relation that starts or ends at them. Provenance records are stored once per shard
 and referenced by position; variant and relation IDs are derived on load.
+
+### SourceDeclaration
+
+### SourceDiagnostic
+
+### SourceReceipt
+
+Producer-side evidence, excluding raw record values and credential values.
 
 ### SourceRole
 
@@ -316,6 +320,10 @@ Read-only context inspection also serves pinned hosts that do not own any mutabl
 ### createDirectoryNavigation
 
 Index directory order and edition variants once, then select the closest routes for a page.
+
+### createDocumentSelector
+
+Resolve editions and context projections without reading document bodies.
 
 ### createPersistenceRuntime
 
@@ -478,8 +486,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             section: string;
         })[];
     }>;
-    /** Read a published document using its declared policy. */
-    resolveEdition(identity: Identity): Resolution<{
+    resolveEdition: (identity: Identity) => Resolution<{
         key: string;
         identity: Identity & {
             dimensions: Record<string, string>;
@@ -578,8 +585,9 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             losses?: (ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
     };
+    resolve: (identity: Identity) => Resolution<Manifest["documents"][number]>;
     context(identity: Identity, request?: DimensionRequest): DimensionInspection<{
         key: string;
         identity: Identity & {
@@ -701,8 +709,6 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         to?: undefined;
     };
-    /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
-    resolve(identity: Identity): Resolution<Manifest["documents"][number]>;
     /**
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
@@ -732,10 +738,6 @@ Decode the v1 inventory used by both complete-directory verification and on-dema
 
 Expand a serialized shard into entities and relations, restoring the IDs and provenance it stores compactly.
 
-### defineContext
-
-Declare reading choices separately from edition identities and routes.
-
 ### defineContextKey
 
 ### defineDerivedContext
@@ -759,10 +761,6 @@ export declare function defineOutline(view?: OutlineProjection): OutlineProjecti
 
 Stable paths, including assets only one publication contains.
 
-### dimensionDeclarationsFor
-
-Lift legacy project preferences into the same scoped registry used by new declarations.
-
 ### dimensionPersistenceBinding
 
 Address a Context key explicitly bound to this Dimension's semantic selection.
@@ -785,6 +783,10 @@ export declare function doc(path: string, options?: {
 
 ### entity
 
+### entityRevision
+
+### entityRevisionDomains
+
 ### filterNavigationView
 
 Prune inapplicable destinations and groups that lose all their children.
@@ -796,6 +798,8 @@ Prune inapplicable destinations and groups that lose all their children.
 Project modules loaded in a separate module namespace can use another copy of this class.
 
 ### isEntityId
+
+### isExactVariantId
 
 ### isPublicationPath
 
@@ -815,6 +819,8 @@ default locale), then the first one given. Plain text reads the same in every lo
 ### localizedTitles
 
 Section and folder titles resolved for one locale.
+
+### matchesEntityPin
 
 ### navigationPath
 
@@ -927,7 +933,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
     }) | {
         status: "unavailable";
         available: Context[];
@@ -1024,7 +1030,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
         status: "exact" | "fallback";
         value: import("./document-reader.js").PublishedMarkdownRead;
         identity: import("./model.js").Identity & {
@@ -1135,7 +1141,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
         entity: string;
         adaptation?: {
             provider: string;
@@ -1265,7 +1271,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1362,7 +1368,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1467,7 +1473,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1564,7 +1570,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1674,7 +1680,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -1981,7 +1987,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 section: string;
             })[];
         }>;
-        resolveEdition(identity: import("./model.js").Identity): import("./semantic.js").Resolution<{
+        resolveEdition: (identity: import("./model.js").Identity) => import("./semantic.js").Resolution<{
             key: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
@@ -2160,8 +2166,9 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         };
+        resolve: (identity: import("./model.js").Identity) => import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
         context(identity: import("./model.js").Identity, request?: import("./dimension-runtime.js").DimensionRequest): import("./dimension-runtime.js").DimensionInspection<{
             key: string;
             identity: import("./model.js").Identity & {
@@ -2362,7 +2369,6 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             to?: undefined;
         };
-        resolve(identity: import("./model.js").Identity): import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
         read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<import("./document-reader.js").PublishedMarkdownRead | null>;
     };
     resolve(id: string, dimensions?: Context): Promise<{
@@ -2435,7 +2441,11 @@ export declare function packageDoc(name: string, exported: string): {
 };
 ```
 
-### providerOutputKinds
+### pageReference
+
+Normalize the portable citation used by page frontmatter and inherited folder defaults.
+
+### projectReadingChoices
 
 ### readPublicationArtifacts
 
@@ -2480,6 +2490,8 @@ component and its props share a subject, so one shard answers most questions abo
 ### sharedPageContext
 
 Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages.
+
+### sourceOutputKinds
 
 ### validPersistenceId
 

@@ -1,3 +1,4 @@
+import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { exampleProps } from "@docs-sdk-dev/typescript"
@@ -48,27 +49,24 @@ export function Badge(props: BadgeProps) { return null }`,
     revision: "r",
   })
   const collection = (example: string) =>
-    componentReference(
-      {
-        id: "ui",
-        scope: "ui",
-        entries: [
-          {
-            id: "badge",
-            title: "Badge",
-            data: {
-              source: "src/badge.tsx",
-              export: "Badge",
-              example,
-              summary: "A badge.",
-              accessibility: "Text.",
-            },
+    componentReference({
+      id: "ui",
+      scope: "ui",
+      entries: [
+        {
+          id: "badge",
+          title: "Badge",
+          data: {
+            source: "src/badge.tsx",
+            export: "Badge",
+            example,
+            summary: "A badge.",
+            accessibility: "Text.",
           },
-        ],
-      },
-      read,
-    )
-  const [entry] = (await collection("src/badge-example.tsx").load()) as unknown as {
+        },
+      ],
+    })
+  const [entry] = (await readCollection(collection("src/badge-example.tsx"), read)) as unknown as {
     data: { controls?: unknown }
   }[]
   assert.deepEqual(
@@ -91,7 +89,10 @@ export function Badge(props: BadgeProps) { return null }`,
     },
     "onPress has no control; count starts from its @default",
   )
-  const [wrapped] = (await collection("src/wrapped-example.tsx").load()) as unknown as {
+  const [wrapped] = (await readCollection(
+    collection("src/wrapped-example.tsx"),
+    read,
+  )) as unknown as {
     data: { controls?: unknown }
   }[]
   assert.equal(wrapped!.data.controls, undefined, "a wrapped example stays a plain example")

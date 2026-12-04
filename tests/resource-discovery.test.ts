@@ -94,7 +94,7 @@ test("colocated resources, trusted activation and imported declarations share th
   }
   const read = async (declarationsOnly = false) => {
     const snapshot = await capture(root)
-    const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+    const definition = await loadProject(root, snapshot, undefined, false, {
       declarationsOnly,
     })
     return { definition, compile: () => project(snapshot, definition).compile() }
@@ -113,7 +113,8 @@ test("colocated resources, trusted activation and imported declarations share th
     "content/pages/guide/list.source.ts",
     `
     import cms from "./cms.connection"
-    export default () => [{ id: "one", data: cms.project, title: "One" }]
+    import { inlineSource } from "@docs-sdk-dev/core/sources"
+    export default inlineSource([{ id: "one", data: cms.project, title: "One" }])
   `,
   )
   await put(
@@ -155,12 +156,12 @@ test("colocated resources, trusted activation and imported declarations share th
 
   // A registered provider exposes its declaration during an operation-catalog lookup.
   await put(
-    "content/providers/fault.provider.ts",
-    'export default { id: "fault", collect() {}, prepare() { throw Error("producer ran") } }',
+    "content/sources/fault.source.ts",
+    'import { defineSource } from "@docs-sdk-dev/core/sources"; export default defineSource({ sourceId: "fault", load() { throw Error("producer ran") } })',
   )
   await read(true)
   await assert.rejects(read(), /producer ran/)
-  await rm(join(root, "content/providers/fault.provider.ts"))
+  await rm(join(root, "content/sources/fault.source.ts"))
 
   await put(
     "content/components/duplicate.component.ts",

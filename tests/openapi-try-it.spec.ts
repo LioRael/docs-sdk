@@ -141,7 +141,7 @@ The second panel can be linked to directly.
       `import { defineConfig } from "@docs-sdk-dev/site/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
 export default defineConfig({ site: { title: "Shop" },
-  collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/shop.json" }, read)] })
+  collections: [apiReference({ id: "api", scope: "reference", spec: "content/api/shop.json" })] })
 `,
     )
     site = await serveDev(root, { port: 0, log() {} })

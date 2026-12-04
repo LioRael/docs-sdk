@@ -92,12 +92,12 @@ The second panel can be linked to directly.
     )
     await writeFile(
       join(directory, "docs.config.ts"),
-      `import { defineConfig } from "@docs-sdk-dev/cli/config"
+      `import { defineConfig } from "@docs-sdk-dev/node/config"
 import { apiReference } from "@docs-sdk-dev/openapi"
 export default defineConfig({ site: { title: "Docs" },
   dimensions: { locale: { values: ["en", "fr"], default: "en" } },
   urls: { editions: "values", omitDefaults: true },
-  collections: read => [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" }, read)] })
+  collections: [apiReference({ id: "api", scope: "reference", spec: "content/api/fixture.json" })] })
 `,
     )
     await mkdir(join(directory, "content/guide/@locale=fr"), { recursive: true })

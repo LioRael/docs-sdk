@@ -12,7 +12,8 @@ import {
   type BuildInput,
 } from "./resource-build.js"
 import {
-  createGenerationCache,
+  createGenerationExecutor,
+  type GenerationOutputs,
   generationKey,
   type GenerationRevision,
   type GenerationPlan,
@@ -38,7 +39,8 @@ export {
 } from "./resource-discovery.js"
 import type { ResourceDiscovery } from "./resource-discovery.js"
 import type { JsonValue } from "./content-schema.js"
-import { isProviderAssetPath, type ContentProvider } from "./providers.js"
+import { isSourceAssetPath } from "./source-path.js"
+import { defineSource, type SourceContext, type SourceInstance } from "./source.js"
 
 export interface ResourceVariant {
   id: string
@@ -329,10 +331,38 @@ export type DerivationRun =
     }
 
 /** Each host supplies revision identifiers, never its private configuration or credentials. */
-export function createResourceRuntime(project: ResourceProject) {
+export function createResourceRuntime(
+  project: ResourceProject,
+  generation?: SourceContext["generation"],
+) {
   const resolver = createResourceResolver(project)
   const steps = new Map(project.steps.map((step) => [step.id, step]))
-  const cache = createGenerationCache<{ text: string; files: { path: string; text: string }[] }>()
+  const executor = generation?.executor ?? createGenerationExecutor()
+  function run(
+    plan: GenerationPlan,
+    lineage: string,
+    produce: (signal: AbortSignal) => Promise<GenerationOutputs["files"]>,
+    signal?: AbortSignal,
+  ) {
+    return executor.run(
+      "files",
+      {
+        ...plan,
+        generator: project.id + "/" + plan.generator,
+        revision: {
+          ...plan.revision,
+          configuration: canonicalJson([
+            plan.revision.configuration,
+            generation?.revision,
+            lineage,
+          ]),
+        },
+      },
+      generation?.authority,
+      produce,
+      signal,
+    )
+  }
   async function prepare(request: ResourceVariant, read: ReadSource) {
     const path = resolver.plan(request)
     const chain = "source" in path ? path.steps.map((id) => steps.get(id)!) : []
@@ -426,7 +456,8 @@ export function createResourceRuntime(project: ResourceProject) {
         target,
       }
       revision += generationKey(stepPlan)
-      const generated = await cache.run(
+      const generated = await run(
+        stepPlan,
         revision,
         async (sharedSignal) => {
           const files = new Map(outputFiles.map((file) => [file.path, file.text]))
@@ -443,7 +474,7 @@ export function createResourceRuntime(project: ResourceProject) {
             output = await step.transform(inputText, {
               ...execution,
               stage(path, value) {
-                if (!isProviderAssetPath(path) || typeof value !== "string" || files.has(path))
+                if (!isSourceAssetPath(path) || typeof value !== "string" || files.has(path))
                   throw problem(step.id, "Invalid or duplicate staged file " + path)
                 files.set(path, value)
               },
@@ -480,7 +511,8 @@ export function createResourceRuntime(project: ResourceProject) {
         current.steps,
         current.validation,
       ])
-      await cache.run(
+      await run(
+        { ...current.generation, generator: "validation/" + validation.id },
         key,
         async (sharedSignal) => {
           try {
@@ -579,11 +611,7 @@ export function createResourceRuntime(project: ResourceProject) {
         )
       const files = new Map<string, string>()
       for (const file of output.files ?? []) {
-        if (
-          !isProviderAssetPath(file.path) ||
-          typeof file.text !== "string" ||
-          files.has(file.path)
-        )
+        if (!isSourceAssetPath(file.path) || typeof file.text !== "string" || files.has(file.path))
           throw problem(reviewed.requested.id, "Invalid staged file.")
         files.set(file.path, file.text)
       }
@@ -640,35 +668,43 @@ export function createResourceRuntime(project: ResourceProject) {
       }
     }
   }
-  return { plan, explain: resolver.explain, materialize, execute, validate, stats: cache.stats }
+  return {
+    plan,
+    explain: resolver.explain,
+    materialize,
+    execute,
+    validate,
+    stats: () => executor.stats("files"),
+  }
 }
 
-export interface ResourceProvider extends ContentProvider {
+export interface ResourcePublisher extends SourceInstance<never> {
   resources: ResourceProject
 }
-export function resourceProvider(project: ResourceProject): ResourceProvider {
-  if (project.discover?.length)
-    return {
-      resources: project,
-      id: project.id,
-      revision: "discovery",
-      async prepare(snapshot) {
+
+export function resourceSource(project: ResourceProject): ResourcePublisher {
+  return {
+    ...defineSource<never>({
+      sourceId: project.id,
+      async load(context) {
         const { discover = [], ...definition } = project
-        const results = await Promise.all(discover.map((discovery) => discovery(snapshot)))
+        const results = await Promise.all(discover.map((discovery) => discovery(context)))
         const sources = [...project.sources, ...results.flat()].sort((a, b) =>
           canonicalJson(a).localeCompare(canonicalJson(b)),
         )
-        return resourceProvider({ ...definition, sources })
+        return materializeResources({ ...definition, sources }, context)
       },
-      collect() {
-        throw problem(project.id, "Discover the provider's inputs before materialization.")
-      },
-    }
-  const runtime = createResourceRuntime(project)
+    }),
+    resources: project,
+  }
+}
+
+async function materializeResources(project: ResourceProject, context: SourceContext) {
+  const { read, signal } = context
+  const runtime = createResourceRuntime(project, context.generation)
   const requests = new Map<string, ResourceVariant>()
   for (const item of [...project.sources, ...project.targets])
     requests.set(variantId(item.id, item.context), item)
-  const inputs = new Set<string>()
   const profiles = project.buildProfiles ?? []
   const profileIDs = new Set<string>()
   for (const profile of profiles) {
@@ -686,68 +722,41 @@ export function resourceProvider(project: ResourceProject): ResourceProvider {
       )
     profileIDs.add(profile.id)
   }
-  for (const path of project.validation?.inputs ?? []) inputs.add(path)
-  for (const target of requests.values()) {
-    for (const path of runtime.explain(target).dependencies) inputs.add(path)
+  const entities: EntityInput[] = []
+  const groups = new Map<BuildProfile, BuildInput[]>()
+  const published = new Set<string>()
+  for (const request of requests.values()) {
+    const { source, context, text, steps, provenance, priority, generation, files } =
+      await runtime.materialize(request, read, signal)
+    const key = variantId(request.id, context)
+    if (published.has(key)) continue
+    published.add(key)
+    const kind = request.id.split(":")[0]!
+    const profile = selectBuildProfile(profiles, kind, context)
+    if (profile) {
+      const group = groups.get(profile) ?? []
+      group.push({ key, context, text, files, file: source, source: provenance })
+      groups.set(profile, group)
+    }
+    entities.push({
+      id: request.id,
+      type: kind,
+      context,
+      ...(priority && { priority }),
+      data: { text, steps, ...(files && { files }), ...(generation && { generation }) },
+      provenance,
+    })
   }
-  return {
-    resources: project,
-    id: project.id,
-    revision: canonicalJson([
-      project.revision ?? null,
-      project.validation && [
-        project.validation.id,
-        project.validation.version,
-        project.validation.when,
-        project.validation.inputs,
-      ],
-      profiles.map(({ build, ...metadata }) => metadata),
-      project.policy ?? null,
-      project.sources,
-      project.targets,
-      project.fallbacks ?? [],
-      project.steps.map(({ transform, validate, supports, ...spec }) => spec),
-    ]),
-    inputs: [...inputs].sort(),
-    declaration: { outputs: profiles.length ? ["entities", "assets"] : ["entities"] },
-    async collect(read) {
-      const entities: EntityInput[] = []
-      const groups = new Map<BuildProfile, BuildInput[]>()
-      const published = new Set<string>()
-      for (const request of requests.values()) {
-        const { source, context, text, steps, provenance, priority, generation, files } =
-          await runtime.materialize(request, read)
-        const key = variantId(request.id, context)
-        if (published.has(key)) continue
-        published.add(key)
-        const kind = request.id.split(":")[0]!
-        const profile = selectBuildProfile(profiles, kind, context)
-        if (profile) {
-          const group = groups.get(profile) ?? []
-          group.push({ key, context, text, files, file: source, source: provenance })
-          groups.set(profile, group)
-        }
-        entities.push({
-          id: request.id,
-          type: kind,
-          context,
-          ...(priority && { priority }),
-          data: { text, steps, ...(files && { files }), ...(generation && { generation }) },
-          provenance,
-        })
+  const { assets, bundles } = await buildResourceGroups(project.id, groups, read)
+  for (const entity of entities) {
+    const bundle = bundles.get(variantId(entity.id, entity.context))
+    if (bundle) {
+      entity.data = {
+        ...(entity.data as { text: string; steps: MaterializedResource["steps"] }),
+        bundle,
       }
-      const { assets, bundles } = await buildResourceGroups(project.id, groups, read)
-      for (const entity of entities) {
-        const bundle = bundles.get(variantId(entity.id, entity.context))
-        if (bundle) {
-          entity.data = {
-            ...(entity.data as { text: string; steps: MaterializedResource["steps"] }),
-            bundle,
-          }
-          entity.provenance = [...entity.provenance, ...bundle.environment]
-        }
-      }
-      return { recordFactRevisions: true, entities, assets }
-    },
+      entity.provenance = [...entity.provenance, ...bundle.environment]
+    }
   }
+  return { facts: entities, assets }
 }

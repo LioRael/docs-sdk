@@ -1,8 +1,4 @@
-export {
-  registerCollection,
-  type SourceHostOptions,
-  type ProjectFactory,
-} from "@docs-sdk-dev/node/internal/project"
+export { type SourceHostOptions } from "@docs-sdk-dev/node/internal/project"
 export { audit, execute, operations, type Host, type PublicationSource } from "./operations.js"
 export { agentGuide } from "./guide.js"
 export { commands, parseCommand, utilityCommands, type Command } from "./commands.js"

@@ -1,5 +1,8 @@
+import type { SourceContext } from "./source.js"
+import { defineSource } from "./source.js"
 import { defineExtension } from "./extensions.js"
-import { defineCollection, type SourceInstance } from "./authoring.js"
+import { defineCollection } from "./authoring.js"
+import { type SourceInstance } from "./source.js"
 import { DocsError } from "./model.js"
 import type {
   ContentTree,
@@ -82,67 +85,70 @@ function source(
   options: Options,
   extract: (raw: unknown, d: Decoder) => Article[],
 ): SourceInstance<CmsRecord> {
-  return Object.assign(
-    async (ctx: Parameters<SourceInstance<Article>>[0]) => {
+  return defineSource({
+    sourceId: kind,
+    cache: { version: "3", inputs: "context" as const, options },
+    load: async (ctx: SourceContext) => {
       const file = await ctx.read(options.file),
         d = decode(options.file)
       let raw: unknown
       try {
         raw = JSON.parse(file.text)
       } catch {
-        return d.fail("$", "Expected a JSON snapshot.")
+        return { records: d.fail("$", "Expected a JSON snapshot.") }
       }
-      return extract(raw, d).map((article) => {
-        const id =
-          /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(article.id) && !article.id.startsWith("cms-id-")
-            ? article.id
-            : "cms-id-" +
-              Array.from(new TextEncoder().encode(article.id), (byte) =>
-                byte.toString(16).padStart(2, "0"),
-              ).join("")
-        const entity = {
-          id: "cms:" + ctx.scope + "/" + id,
-          type: "cms",
-          data: {
-            provider: kind,
-            remoteId: article.id,
-            ...(article.revision && { revision: article.revision }),
-            original: article.original,
-          },
-          provenance: [
-            {
-              source: options.file,
-              revision: file.revision,
-              symbol: article.id,
-              ...(file.git && { git: file.git }),
+      return {
+        records: extract(raw, d).map((article) => {
+          const id =
+            /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(article.id) && !article.id.startsWith("cms-id-")
+              ? article.id
+              : "cms-id-" +
+                Array.from(new TextEncoder().encode(article.id), (byte) =>
+                  byte.toString(16).padStart(2, "0"),
+                ).join("")
+          const entity = {
+            id: "cms:" + ctx.scope + "/" + id,
+            type: "cms",
+            data: {
+              provider: kind,
+              remoteId: article.id,
+              ...(article.revision && { revision: article.revision }),
+              original: article.original,
             },
-          ],
-        }
-        const document =
-          options.output !== "facts" && article.blocks
-            ? {
-                id,
-                scope: ctx.scope,
-                title: article.title,
-                file: options.file,
-                sourceRevision: file.revision,
+            provenance: [
+              {
+                source: options.file,
+                revision: file.revision,
+                symbol: article.id,
                 ...(file.git && { git: file.git }),
-                contentDependencies: [entity.id],
-                content: { schemaVersion: 1 as const, blocks: article.blocks },
-              }
-            : undefined
-        return {
-          id,
-          title: article.title,
-          data: { ...article, blocks: article.blocks ?? [], entity: entity.id },
-          source: options.file,
-          entities: [entity],
-          ...(document && { document }),
-        }
-      })
+              },
+            ],
+          }
+          const document =
+            options.output !== "facts" && article.blocks
+              ? {
+                  id,
+                  scope: ctx.scope,
+                  title: article.title,
+                  file: options.file,
+                  sourceRevision: file.revision,
+                  ...(file.git && { git: file.git }),
+                  contentDependencies: [entity.id],
+                  content: { schemaVersion: 1 as const, blocks: article.blocks },
+                }
+              : undefined
+          return {
+            id,
+            title: article.title,
+            data: { ...article, blocks: article.blocks ?? [], entity: entity.id },
+            source: options.file,
+            entities: [entity],
+            ...(document && { document }),
+          }
+        }),
+      }
     },
-    { sourceId: kind, cache: { version: "3", inputs: "context" as const, options } },
-  )
+  })
 }
 
 /** Keep the selected record queryable and link the generated section to its upstream fact. */

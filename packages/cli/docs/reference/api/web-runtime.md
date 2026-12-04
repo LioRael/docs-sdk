@@ -20,6 +20,9 @@ export interface DocsRuntime<R = unknown> {
     };
     search(text: string, options?: RuntimeSearchOptions): Promise<SearchResult[]>;
     present: ReturnType<typeof createDocumentPresenter>;
+    resolvePage(request: PageRequest & {
+        match: "exact";
+    }): DocumentState;
     resolvePage(request: PageRequest): Exclude<PageResolution, {
         status: "denied";
     }>;

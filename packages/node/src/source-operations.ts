@@ -2,7 +2,7 @@ import { sourceAccess, type SourceAccess } from "./source-access.js"
 import { randomUUID } from "node:crypto"
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { DocsError, isProviderAssetPath, type Provenance } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath, type Provenance } from "@docs-sdk-dev/core"
 import { syncHttpSource, mountHttpSource } from "./http-source.js"
 import {
   openGitSource,
@@ -267,7 +267,7 @@ export async function mountGitSources(
       })
     if (
       !Array.isArray(assets) ||
-      assets.some((path) => !isProviderAssetPath(path)) ||
+      assets.some((path) => !isSourceAssetPath(path)) ||
       new Set(assets).size !== assets.length
     )
       throw new DocsError("DOCS_GIT_SOURCE", "Expected unique locked paths in mount.assets.", {

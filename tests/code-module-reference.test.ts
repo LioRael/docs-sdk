@@ -24,8 +24,8 @@ test("the Code module reference publishes real releases, target conventions and 
     readBytes: (path) => readFile(resolve(site, path)),
   })
   const sourceRevision = digest(await readFile(resolve(root, source)))
-  assert.deepEqual(publication.manifest.providers?.[0]?.inputs, [
-    { source, revision: sourceRevision },
+  assert.deepEqual(publication.manifest.sources?.[0]?.reads, [
+    { path: source, revision: sourceRevision },
   ])
   assert.deepEqual(
     publication.manifest.documents.map((document) => document.route),
@@ -93,7 +93,7 @@ test("the Code module reference publishes real releases, target conventions and 
 })
 
 test("the Code module reader reports malformed sources and invalid target conventions", async () => {
-  const { provider } = codeModuleCatalog({ scope: "code-modules", source })
+  const { source: provider } = codeModuleCatalog({ scope: "code-modules", source })
   const text = await readFile(resolve("examples/code-modules", source), "utf8")
   for (const [input, message] of [
     ["[modules", /Invalid TOML/],
@@ -108,7 +108,14 @@ test("the Code module reader reports malformed sources and invalid target conven
     [text.replace('version = "0.2.1"', 'version = "0.2.0"'), /Duplicate release 0\.2\.0/],
   ] as const) {
     await assert.rejects(
-      async () => provider.collect(async () => ({ text: input, revision: "fixture" })),
+      async () =>
+        provider.load({
+          scope: "test",
+          files: [],
+          glob: () => [],
+          stat: async () => undefined,
+          read: async () => ({ text: input, revision: "fixture" }),
+        }),
       { code: "DOCS_CODE_MODULE_DIRECTORY", location: { source }, message },
     )
   }

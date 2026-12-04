@@ -1,7 +1,9 @@
+import type { PageReference } from "./references.js"
 import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
 import { createSemanticLoader } from "./reader.js"
 import {
   readingContext,
+  projectReadingChoices,
   openPinnedReader,
   type PublicationHost,
   type Manifest,
@@ -168,7 +170,10 @@ export async function openDocumentModule(
     imports: module.imports,
     ...(module.adaptation && { adaptation: module.adaptation }),
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(pinned.manifest.preferences, dimensions)
+      dimensions = readingContext(
+        projectReadingChoices(pinned.manifest.dimensionDeclarations),
+        dimensions,
+      )
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity =
@@ -218,7 +223,10 @@ export async function openDocumentModule(
       return contexts.map((context) => ({ ...context }))
     },
     async consumersOf(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(pinned.manifest.preferences, dimensions)
+      dimensions = readingContext(
+        projectReadingChoices(pinned.manifest.dimensionDeclarations),
+        dimensions,
+      )
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
       if (!target || !("entity" in target) || !facts) return []
       const edges = await facts.relations(target.entity, { context: dimensions, direction: "in" })
@@ -228,23 +236,26 @@ export async function openDocumentModule(
         const source = await facts.resolve(edge.source, edge.context ?? dimensions)
         if (source.status !== "exact") continue
         const data = source.value.data as {
-          references?: { object: string; revision?: string }[]
+          references?: PageReference[]
         } | null
-        const expectedRevision =
+        const expectedPin =
           edge.type === "references" && Array.isArray(data?.references)
-            ? data.references.find((ref) => ref.object === target.entity)?.revision
+            ? data.references.find((ref) => ref.object === target.entity)?.pin
             : undefined
         consumers.push({
           entity: edge.source,
           relation: edge.type,
           provenance: source.value.provenance,
-          expectedRevision,
+          expectedPin,
         })
       }
       return consumers
     },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(pinned.manifest.preferences, dimensions)
+      dimensions = readingContext(
+        projectReadingChoices(pinned.manifest.dimensionDeclarations),
+        dimensions,
+      )
       if (!Object.hasOwn(module.exports, name))
         return { status: "not-found" as const, export: name }
       const target = module.exports[name]!

@@ -1,16 +1,14 @@
+import type { SourceDiagnostic } from "@docs-sdk-dev/core/sources"
+import { defineSource, type SourceContext, type SourceOutput } from "@docs-sdk-dev/core/sources"
 import { createHash } from "node:crypto"
 import { createRequire } from "node:module"
 import {
   canonicalJson,
   DocsError,
-  isProviderAssetPath,
-  type ContentProvider,
+  isSourceAssetPath,
   type DefinedExample,
   type EntityInput,
   type ExampleVerification,
-  type ProviderDiagnostic,
-  type ProviderOutput,
-  type ProviderDiscovery,
   type ReadSource,
 } from "@docs-sdk-dev/core"
 
@@ -37,15 +35,15 @@ interface Declaration {
 }
 
 /** Import an explicitly saved local verifier report using only input bytes supplied by the build host. */
-export function exampleVerificationProvider(options: {
+export function exampleVerificationSource(options: {
   report: string
   examples: readonly DefinedExample[]
-}): ContentProvider {
+}) {
   const { report } = options
   function invalid(message: string): never {
     throw new DocsError("DOCS_EXAMPLE_EVIDENCE", message, { source: report })
   }
-  if (!isProviderAssetPath(report)) invalid("Expected a project-relative verification report path.")
+  if (!isSourceAssetPath(report)) invalid("Expected a project-relative verification report path.")
   const declarations = new Map<string, Declaration>()
   for (const { example } of options.examples) {
     for (const variant of example.variants ?? [example]) {
@@ -62,46 +60,32 @@ export function exampleVerificationProvider(options: {
       })
     }
   }
-  const provider: ContentProvider = {
-    id: "example-verification:" + report,
-    revision: "1",
-    declaration: {
-      outputs: ["entities", "diagnostics"],
-      entityTypes: ["example"],
-      runtime: "node",
-    },
-    prepare({ files, snapshotRevisionWith }) {
-      // The report may be written after verification, or replace an older saved report at this path.
-      const members = [...files].filter((file) => file !== report).sort()
-      return {
-        ...provider,
-        prepare: undefined,
-        async collect(read) {
-          try {
-            return await collect(read, members, files.includes(report), snapshotRevisionWith)
-          } catch (error) {
-            if (!(error instanceof DocsError) || error.code !== "DOCS_EXAMPLE_EVIDENCE") throw error
-            const result = await collect(read, members, false, snapshotRevisionWith)
-            return {
-              ...result,
-              diagnostics: [
-                { code: error.code, severity: "warning", source: report, message: error.message },
-              ],
-            }
-          }
-        },
+  const source = defineSource<never>({
+    sourceId: "example-verification:" + report,
+    implementationRevision: "1",
+    async load({ files, read, snapshotRevisionWith }) {
+      const members = files.filter((path) => path !== report).sort()
+      try {
+        return await collect(read, members, files.includes(report), snapshotRevisionWith)
+      } catch (error) {
+        if (!(error instanceof DocsError) || error.code !== "DOCS_EXAMPLE_EVIDENCE") throw error
+        const result = await collect(read, members, false, snapshotRevisionWith)
+        return {
+          ...result,
+          diagnostics: [
+            { code: error.code, severity: "warning", source: report, message: error.message },
+          ],
+        }
       }
     },
-    collect: () =>
-      invalid("Example verification evidence requires a captured project file listing."),
-  }
+  })
   async function collect(
     read: ReadSource,
     members: string[],
     hasReport: boolean,
-    snapshotRevisionWith: ProviderDiscovery["snapshotRevisionWith"],
-  ): Promise<ProviderOutput> {
-    const diagnostics: ProviderDiagnostic[] = []
+    snapshotRevisionWith: SourceContext["snapshotRevisionWith"],
+  ): Promise<Omit<SourceOutput<never>, "records">> {
+    const diagnostics: SourceDiagnostic[] = []
     const entries = new Map<string, Fields>()
     const evidenceFile = hasReport ? await read(report) : undefined
     let reportDigest: string | undefined
@@ -286,7 +270,7 @@ export function exampleVerificationProvider(options: {
         },
       })
     }
-    return { recordFactRevisions: true, entities, diagnostics }
+    return { facts: entities, diagnostics }
   }
-  return provider
+  return source
 }

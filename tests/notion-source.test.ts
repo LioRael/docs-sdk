@@ -401,7 +401,7 @@ test("Notion cancellation rejects even with a transport that ignores the signal 
   const source = notion({ root: options.root, connection })
   await assert.rejects(
     async () =>
-      source({
+      source.load({
         scope: "guide",
         files: [],
         read: async () => {

@@ -1,6 +1,8 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { performance } from "node:perf_hooks"
 import { readdir, readFile, stat } from "node:fs/promises"
 import { createHash } from "node:crypto"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
   buildSearchIndex,
   buildSemanticIndex,
@@ -8,11 +10,10 @@ import {
   createCompiler,
   encodeSemanticShards,
   createManifest,
-  defineCollection,
-  defineTemplate,
   documentMarkdown,
   markdown,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { createSearch } from "@docs-sdk-dev/reader/search"
 import { analyzeImpact, buildSourceIndex } from "@docs-sdk-dev/core"
 import { createReader, createSemanticReader } from "@docs-sdk-dev/reader"
@@ -60,14 +61,23 @@ const collection = defineCollection({
   id: "bench",
   scope: "components",
   template,
-  load: () =>
+  from: inlineSource(() =>
     Array.from({ length: count }, (_, index) => ({
       id: `component-${index}`,
       title: `Component ${index}`,
       data: index,
     })),
+  ),
 })
-const entries = collection.load() as readonly import("@docs-sdk-dev/core").Entry<number>[]
+const { records: entries } = await collection.from.load({
+  scope: collection.scope,
+  files: [],
+  glob: () => [],
+  stat: async () => undefined,
+  read: async () => {
+    throw Error("Unexpected fixture read")
+  },
+})
 const compiler = createCompiler(async () => {
   throw new Error("Unexpected read")
 })

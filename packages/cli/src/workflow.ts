@@ -4,7 +4,7 @@ import {
   createNavigation,
   documentEntityId,
   DocsError,
-  isProviderAssetPath,
+  isSourceAssetPath,
   markdownLinks,
   pageAnchors,
   parsePageFrontmatter,
@@ -97,7 +97,7 @@ export async function explainProject(
   const snapshot = await captureExpected(root, expectedSnapshot)
   // Registration is meaningful even when a source cannot be read or a document cannot compile.
   if (target.startsWith("extension:")) {
-    const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+    const definition = await loadProject(root, snapshot, undefined, false, {
       declarationsOnly: true,
     })
     const registry = definition.registry
@@ -110,7 +110,7 @@ export async function explainProject(
       kind: "extension",
       target,
       snapshot: snapshot.revision,
-      source: source && isProviderAssetPath(source) ? source : undefined,
+      source: source && isSourceAssetPath(source) ? source : undefined,
       enabledBy:
         definition.extensionActivations?.get(extensionIdentity(extension)) ??
         "extension-dependency",
@@ -128,7 +128,7 @@ export async function explainProject(
   }
   const state = await inspectProject(root, snapshot.revision)
   const publicSource = (source: string | undefined): source is string =>
-    source !== undefined && isProviderAssetPath(source) && !state.privateSources.has(source)
+    source !== undefined && isSourceAssetPath(source) && !state.privateSources.has(source)
   const route = target.startsWith("/") && !target.endsWith("/") ? target + "/" : target
   const redirect = state.redirects.find((item) => item.from === route)
   const lookup = redirect?.to ?? route

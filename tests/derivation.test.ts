@@ -166,13 +166,15 @@ test("a project replays CLI plans, validates the staged output, and publishes re
   await writeFile(join(root, "input.txt"), "hello")
   await writeFile(
     join(root, "docs.config.ts"),
-    `
-import {defineDerivation,resourceProvider} from "@docs-sdk-dev/core/resources"
-import {defineCollection,defineTemplate,defineDerivedSection} from "@docs-sdk-dev/core"
-export default {providers:[resourceProvider(defineDerivation({id:"demo",inputs:[{id:"snippet:hello",context:{format:"plain"},source:"input.txt"}],
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
+import {defineDerivation,resourceSource} from "@docs-sdk-dev/core/resources"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineTemplate, defineDerivedSection } from "@docs-sdk-dev/core/authoring"
+export default {sources:[resourceSource(defineDerivation({id:"demo",inputs:[{id:"snippet:hello",context:{format:"plain"},source:"input.txt"}],
   targets:[{id:"snippet:hello",context:{format:"upper"}}],steps:[{id:"upper",version:"1",kind:"snippet",from:{format:"plain"},to:{format:"upper"},transform:(text,host)=>{host.stage("result.txt",text.toUpperCase());return text.toUpperCase()}}],
   validation:{id:"nonempty",version:"1",when:{format:"upper"},validate(text,host){if(!text.trim() || host.files.get("result.txt")!==text)throw Error("Need text")}}}))],
-  collections:[defineCollection({id:"guide",scope:"guide",source:"input.txt",load:()=>[{id:"answer",title:"Answer",data:{label:"Result"}}],
+  collections:[defineCollection({id:"guide",scope:"guide",source:"input.txt",from: inlineSource(() => [{id:"answer",title:"Answer",data:{label:"Result"}}]),
     template:defineTemplate({id:"answer",source:"docs.config.ts",sections:[defineDerivedSection({id:"body",inputs:({data})=>data.label,
       revision:{implementation:"2",validator:"1"},dependencies:()=>[{source:"editorial",revision:"7"}],generate:label=>({markdown:label}),
       validate(value){if(!value.markdown)throw Error("Expected a label")}})]})})]}`,

@@ -1,3 +1,5 @@
+import { readCollection } from "./fixtures/read-collection.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { componentRegistry, createCompiler, defineExample, type Artifact } from "@docs-sdk-dev/core"
@@ -75,14 +77,14 @@ test("example fallback blocks retain native players, outline contributions, loss
   const collection = {
     id: "samples",
     scope: "guide",
-    load: () => [{ id: "sample", title: "Sample", data: {} }],
+    from: inlineSource(() => [{ id: "sample", title: "Sample", data: {} }]),
     template: {
       id: "sample",
       source: "templates/example.ts",
       sections: [{ id: "demo", build: () => example }],
     },
   }
-  const [doc] = await compiler.collection(collection, collection.load(), {
+  const [doc] = await compiler.collection(collection, await readCollection(collection), {
     definitionRevision: "d",
   })
   check(doc!.sections[0]!.artifacts[0]!)

@@ -10,7 +10,7 @@ import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
 import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { DocsMetadata } from "@docs-sdk-dev/react/server"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
-import { hasPackageIslands, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { hasPackageIslands, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
@@ -119,7 +119,7 @@ async function openRuntime() {
       const parts = pathname.slice(1).split("/").map(decodeURIComponent)
       const name = parts.join("/")
       const valid = name.startsWith("resource-assets/")
-        ? isProviderAssetPath(name)
+        ? isSourceAssetPath(name)
         : isPublicationPath(name)
       if (parts.every((part) => !part.includes("/")) && valid) resourcePath = name
     } catch {

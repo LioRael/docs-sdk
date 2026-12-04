@@ -26,10 +26,6 @@
 
 ### FrontmatterSchema
 
-### PageView
-
-用受信任的原生模块渲染已有手写文档。
-
 ### PublicationConfig
 
 ### SourceView

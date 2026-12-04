@@ -61,7 +61,7 @@ export async function check(
   checkSite(
     documents,
     definition.redirects,
-    assetFiles(snapshot, definition.providerAssets),
+    assetFiles(snapshot, definition.sourceAssets),
     definition,
   )
   const { index, diagnostics, derivations } = buildSemanticIndex(documents, {
@@ -96,7 +96,7 @@ export async function check(
     scope.reason = "Project contract rules can inspect the full graph."
   if (git && git.reason) scope.reason = git.reason
   else if (against !== undefined || (options.changed && !customRules)) {
-    // Compare the graph that will be checked, including results from live providers.
+    // Compare the graph that will be checked, including results from live Sources.
     const previous = await impact(
       root,
       { against, baselinePin },
@@ -147,9 +147,9 @@ export async function check(
       for (const variant of changedEvidence) only.add(variant)
       if (changedEvidence.size)
         for (const { identity, references } of documents) {
-          // A reference revision includes provenance even when the provider's facts stay the same.
+          // Evidence changes affect provenance and combined variant pins.
           const affected = references?.some((reference) => {
-            if (!reference.revision) return false
+            if (!reference.pin || reference.pin.domain === "fact") return false
             const target = reader.resolve(reference.object, identity.dimensions)
             return target.status === "exact" && changedEvidence.has(target.value.variantId)
           })
@@ -178,7 +178,7 @@ export async function check(
   }
 }
 
-/** Page through one contract report, even when providers can change without moving the source snapshot. */
+/** Page through one contract report, even when Sources can change without moving the source snapshot. */
 export async function checkPage(
   root: string,
   { limit = 25, cursor, ...options }: CheckOptions & { limit?: number; cursor?: string },

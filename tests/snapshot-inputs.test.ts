@@ -52,8 +52,8 @@ test("scoped project snapshots prune unrelated files and check local config impo
   const select = (...include: string[]) =>
     put("docs.inputs.json", JSON.stringify({ schemaVersion: 1, include }))
   await put(
-    "content/project.ts",
-    'import { title } from "../shared/site.ts"; export const site = { title }; export const collections = () => ({})',
+    "docs.config.ts",
+    'import { title } from "./shared/site.ts"; export const site = { title }; export const collections = () => ({})\nexport default { site, collections: Object.values(collections()) }\n',
   )
   await put("shared/site.ts", 'export const title = "One"')
   await put("notes/idea.md", "unrelated")
@@ -94,8 +94,8 @@ for (const scoped of [false, true])
     await mkdir(join(root, "content"))
     await writeFile(join(root, "package.json"), '{"type":"module"}')
     await writeFile(
-      join(root, "content/project.ts"),
-      'import { title } from "./settings.ts"; export const site = { title }; export const collections = () => ({})',
+      join(root, "docs.config.ts"),
+      'import { title } from "./content/settings.ts"; export const site = { title }; export const collections = () => ({})\nexport default { site, collections: Object.values(collections()) }\n',
     )
     if (scoped) await writeFile(join(root, "docs.inputs.json"), '{"schemaVersion":1,"include":[]}')
     const helper = join(root, "content/settings.ts")
@@ -271,26 +271,34 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
   )
   await writeFile(join(root, "package.json"), '{"type":"module"}')
   await writeFile(
-    join(root, "content/project.ts"),
-    `
-    import { registerCollection } from "@docs-sdk-dev/cli"
-    export function configureProject({ environment }) {
+    join(root, "docs.config.ts"),
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+import { defineSource } from "@docs-sdk-dev/core/sources"
+
+    function configureProject({ environment }) {
       if (!Object.isFrozen(environment)) throw new Error("Mutable configuration input")
       const value = environment.DOCS_TEST_AUDIENCE
-      return { collections: () => ({ edition: registerCollection({
-          id: "edition", scope: "edition", template: { id: "edition", source: "content/project.ts",
+      return { collections: () => ({ edition: ({...{
+          id: "edition", scope: "edition", template: { id: "edition", source: "docs.config.ts",
             sections: [{ id: "body", build: () => ({ markdown: "Audience edition" }) }] },
-          load: async () => [{ id: "index", title: "Edition " + (value?.charAt(0) || "default"), data: {} }]
-        }, { revision: "1", inputs: [] }) }), site: { title: value ? "Audience " + value.length : "Welcome" },
-        providers: [{ id: "audience", revision: "1", inputs: [], collect() {
-          return { entities: [{ type: "record", id: "record:audience", data: value?.length ?? null, provenance: [] }] }
-        } }] }
+          from: defineSource({
+            sourceId: "edition", inputs: [], cache: { version: "1", inputs: "context" },
+            load: () => ({ records: [{ id: "index", title: "Edition " + (value?.charAt(0) || "default"), data: {} }] }),
+          })
+        }}) }), site: { title: value ? "Audience " + value.length : "Welcome" },
+        sources: [defineSource({ sourceId: "audience", implementationRevision: "1", inputs: [], cache: { version: "1", inputs: "context" }, load() {
+          return { facts: [{ type: "record", id: "record:audience", data: value?.length ?? null, provenance: [] }] }
+        } })] }
     }
-  `,
+
+export default (context) => { const config = configureProject(context); return { ...config, collections: Object.values(config.collections()) } }
+`,
   )
-  const cache: import("@docs-sdk-dev/core").ProviderCache = new Map()
+  const { createSourceCache } = await import("@docs-sdk-dev/node/sources")
+  const cache = createSourceCache()
   const read = async (snapshot: Awaited<ReturnType<typeof capture>>) =>
-    (await loadProject(root, snapshot, undefined, cache)).entities?.[0]?.data
+    (await loadProject(root, snapshot, undefined, false, { sourceCache: cache.begin() }))
+      .entities?.[0]?.data
   delete process.env[name]
   const absent = await capture(root)
   process.env[name] = ""
@@ -304,7 +312,9 @@ test("captured deployment inputs drive configuration, Provider reuse and publish
   const assemblies = createPageAssemblyCache()
   const edition = async () => {
     const snapshot = await capture(root)
-    const definition = await loadProject(root, snapshot, undefined, cache)
+    const definition = await loadProject(root, snapshot, undefined, false, {
+      sourceCache: cache.begin(),
+    })
     const docs = await project(snapshot, definition, undefined, undefined, assemblies).compile()
     return docs.find((doc) => doc.identity.scope === "edition")!.title
   }

@@ -13,7 +13,7 @@ test("review and apply nested navigation without project code, preserving titles
   const dir = join(root, "content/pages/guide"),
     file = "content/pages/guide/_meta.json"
   await mkdir(join(dir, "nested"), { recursive: true })
-  await writeFile(join(root, "content/project.ts"), 'throw new Error("Project code evaluated")')
+  await writeFile(join(root, "docs.config.ts"), 'throw new Error("Project code evaluated")')
   const original = '{\r\n  "title": {"fr":"Guides"},\r\n  "pages": [ "a", "nested" ]\r\n}\r\n'
   await writeFile(join(root, file), original)
   for (const id of ["a", "b", "nested/c"]) await writeFile(join(dir, id + ".md"), "# " + id)

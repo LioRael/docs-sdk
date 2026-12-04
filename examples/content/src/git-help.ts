@@ -1,18 +1,18 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
-import { type ContentProvider } from "@docs-sdk-dev/core"
-import { openGitSource, type GitSourceLock } from "@docs-sdk-dev/cli/git-source"
+import { openGitSource, type GitSourceLock } from "@docs-sdk-dev/node/git-source"
 
 /** The project owns its JSON lock. The upstream team owns the Markdown behind the mounted fragment. */
-export function gitHelpProvider(cache: string, lockPath: string, file: string): ContentProvider {
-  return {
-    id: "upstream-help",
-    revision: "1",
-    async collect(read) {
+export function gitHelpSource(cache: string, lockPath: string, file: string) {
+  return defineSource({
+    sourceId: "upstream-help",
+    implementationRevision: "1",
+    async load({ read }) {
       const lock: GitSourceLock = JSON.parse((await read(lockPath)).text)
       const mount = openGitSource(cache, lock)
       const markdown = await mount.read(file)
       return {
-        entities: [
+        facts: [
           {
             id: "fragment:upstream-help",
             type: "fragment",
@@ -22,5 +22,5 @@ export function gitHelpProvider(cache: string, lockPath: string, file: string): 
         ],
       }
     },
-  }
+  })
 }

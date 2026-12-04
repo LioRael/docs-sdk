@@ -59,7 +59,7 @@ export async function verifyExamples(root: string, args: string[], signal?: Abor
   signal?.throwIfAborted()
   const id = flags[1]
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot, undefined, undefined, false, { signal })
+  const definition = await loadProject(root, snapshot, undefined, false, { signal })
   const candidates = new Map<string, { module: ExampleModule; route?: string }>()
   function register(asset: ExampleAsset, route?: string) {
     if (id && asset.id !== id) return

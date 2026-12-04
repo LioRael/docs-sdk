@@ -28,7 +28,6 @@ export {
   type ThemeConfig,
   type ThemeTokens,
   type ThemePreset,
-  type PageView,
   type ViewModule,
   type ComponentDefinition,
   type ComponentProp,

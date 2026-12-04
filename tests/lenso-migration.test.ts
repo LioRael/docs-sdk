@@ -83,7 +83,7 @@ test("a literal legacy collection stays editable through one SDK template and un
     '{id:"welcome",slug:"start",title:"Bienvenue",dimensions:{locale:"fr"},data:{body:"Le contenu."}},',
     '{id:"welcome",slug:"start",title:"Welcome",dimensions:{locale:"en"},data:{body:"The content."}}',
     "],template:entry=>entry.data.body})",
-    'const unsafe=defineCollection({id:"other",scope:"guides",load:()=>{throw new Error("do not run")},template:()=>"hidden"})',
+    'const unsafe=defineCollection({id:"other",scope:"guides",load: () => {throw new Error("do not run")},template:()=>"hidden"})',
     'export default {title:"Notes",collections:[notes,unsafe]}',
   ].join("\n")
   await writeFile(join(root, "docs.config.ts"), config)

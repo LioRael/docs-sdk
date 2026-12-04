@@ -264,7 +264,9 @@ export async function prepareLensoMigration(
         "    id: " + JSON.stringify(c.id) + ",",
         "    scope: " + JSON.stringify(c.scope) + ",",
         '    source: "docs.config.ts",',
-        "    load: () => " + JSON.stringify(c.entries, null, 2).replaceAll("\n", "\n    ") + ",",
+        "    from: inlineSource(" +
+          JSON.stringify(c.entries, null, 2).replaceAll("\n", "\n    ") +
+          "),",
         "    template: defineTemplate<" + type + ">({",
         "      id: " + JSON.stringify(c.id) + ",",
         '      source: "docs.config.ts",',
@@ -449,9 +451,11 @@ export async function prepareLensoMigration(
       )
   }
   const outConfig = [
-    'import { defineConfig } from "@docs-sdk-dev/cli/config"',
+    'import { defineConfig } from "@docs-sdk-dev/node/config"',
     ...(rendered.length
-      ? ['import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"']
+      ? [
+          'import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core/authoring"\nimport { inlineSource } from "@docs-sdk-dev/core/sources"',
+        ]
       : []),
     "",
     "export default defineConfig({",

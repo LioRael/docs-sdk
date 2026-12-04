@@ -1,11 +1,7 @@
+import type { SourceAsset } from "@docs-sdk-dev/core/sources"
 import { createHash } from "node:crypto"
 import { isIP } from "node:net"
-import {
-  DocsError,
-  isProviderAssetPath,
-  type ProviderAsset,
-  type ReadSource,
-} from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath, type ReadSource } from "@docs-sdk-dev/core"
 import { boundedBytes, readHttpResponse } from "./source-http-response.js"
 import { fetchPublicAsset, publicAddress } from "./remote-asset.js"
 
@@ -31,7 +27,7 @@ export type AssetMediaType = keyof typeof media
 
 export type AssetInput = {
   id: string
-  access?: ProviderAsset["access"]
+  access?: SourceAsset["access"]
   /** Optional pin for the input before any transform. */
   sha256?: string
 } & (
@@ -98,7 +94,7 @@ export function createAssetResolver(options: AssetResolverOptions = {}) {
     cacheBytes = 0,
   } = options
   if (
-    !isProviderAssetPath(prefix) ||
+    !isSourceAssetPath(prefix) ||
     !Number.isSafeInteger(maxBytes) ||
     maxBytes < 1 ||
     !Number.isSafeInteger(timeoutMs) ||
@@ -204,7 +200,7 @@ export function createAssetResolver(options: AssetResolverOptions = {}) {
     } else if (input.kind === "file" || input.kind === "external") {
       const reader = options.read
       if (input.kind === "file") {
-        if (!isProviderAssetPath(input.path) || !reader)
+        if (!isSourceAssetPath(input.path) || !reader)
           throw invalid(id, "Local assets need a relative source path and a captured file reader.")
         source = { kind: "file", path: input.path }
       } else {
@@ -264,7 +260,7 @@ export function createAssetResolver(options: AssetResolverOptions = {}) {
 
     const revision = digest(asset.bytes)
     const path = prefix + "/" + revision + "." + media[asset.mediaType][0]
-    const projection: ProviderAsset = {
+    const projection: SourceAsset = {
       path,
       bytes: Uint8Array.from(asset.bytes),
       ...(input.access !== undefined && { access: input.access }),

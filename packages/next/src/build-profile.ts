@@ -1,6 +1,6 @@
 import { dirname, relative, resolve, posix, extname } from "node:path"
 import { build, type BuildOptions, type Loader } from "esbuild"
-import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import type { BuildEntry, BuildInput, BuildProfile } from "@docs-sdk-dev/core/resources"
 
 export {
@@ -51,7 +51,7 @@ export function esbuildBuildProfile({
       for (const [index, resource] of ordered.entries()) {
         const prefix = `/${index}/`
         const capture = (path: string, text: string) => {
-          if (!isProviderAssetPath(path))
+          if (!isSourceAssetPath(path))
             throw new DocsError(
               "DOCS_BUILD_PROFILE_INPUT",
               "Expected a captured relative source path.",

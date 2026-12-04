@@ -80,8 +80,9 @@ test("Workbench edits typed template fields, reorders sections and scaffolds a g
   )
   await writeFile(
     join(root, "docs.config.ts"),
-    `export default { collections: [{ id: "auto",
-    from: () => [{ id: "news", title: "Generated news", data: {} }], template: {
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+export default { collections: [{ id: "auto",
+    from: defineSource({ load: () => ({ records: [{ id: "news", title: "Generated news", data: {} }] }) }), template: {
       id: "article", source: "docs.config.ts", sections: [{ id: "body", build: () => ({ markdown: "News item" }) }] } }] }`,
   )
   const server = await serveDev(root, { port: 0, workbench: true, log() {} })

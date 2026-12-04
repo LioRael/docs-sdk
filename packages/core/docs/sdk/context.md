@@ -14,8 +14,6 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
-  dimensions: [runtime],
-  preferences: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -23,6 +21,8 @@ export default defineContext({
 Save this declaration as `content/contexts/runtime.context.ts`. A `<Tabs context="runtime">` with child values `node` and `bun` can then read and update the choice. Use `content.tabs({ bind: runtime, items })` for structured content. A Markdown projection should carry the labeled instructions for both choices.
 
 See [Persist Context and Dimension choices](persistence.md) to share one reading preference between controls and recover it in a later visit.
+
+For a finite reading choice, define the values once in the project, scope, or document Dimension declaration. Use `kind: "preference"` and `contextKey: "runtime"` when the Dimension binds to an existing Context capability. The bound Dimension supplies the available values and default.
 
 ## Select content with a reading preference
 

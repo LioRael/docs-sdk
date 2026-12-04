@@ -24,7 +24,7 @@ test("a portable publication omits the web bundle, verifies custom delivery and 
   await writeFile(resolve(root, "content/pages/guide/intro.md"), "# Intro\n\nRead me.\n")
   const config = (
     name: string,
-  ) => `import { defineConfig, definePublication, publish } from "@docs-sdk-dev/cli/config"
+  ) => `import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
 export default defineConfig({ publication: definePublication({ targets: [publish.custom({ id: "titles", version: "1",
   requires: ["semantic"], async deliver(manifest) { return { [${JSON.stringify(name)}]: manifest.documents[0].title } } })] }) })`
   await writeFile(resolve(root, "docs.config.ts"), config("index.txt"))
@@ -102,7 +102,7 @@ test("the opt-in skill target publishes only selected references and detects cha
   await writeFile(resolve(root, "content/pages/guide/soil.md"), "# Soil\n\nUnselected reference.")
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `import {publish} from "@docs-sdk-dev/cli/config"
+    `import {publish} from "@docs-sdk-dev/node/config"
 export default {publication:{targets:[publish.skills([{name:"gardener",description:"Care for a garden.",instructions:"Read the watering guide.",
 references:[{name:"watering",document:{scope:"guide",id:"water"},section:"body"}]}])]}}`,
   )
@@ -184,7 +184,7 @@ test("fixed Git history publishes readable commit editions and an RSS feed from 
   const pin = commit("Add A & B", "Changes <here> & there.")
   const config = (
     revision: string,
-  ) => `import { defineConfig, gitChangelog, publish } from "@docs-sdk-dev/cli/config"
+  ) => `import { defineConfig, gitChangelog, publish } from "@docs-sdk-dev/node/config"
 export default defineConfig(async () => {
   const changes = await gitChangelog(${JSON.stringify(repository)}, { commit: ${JSON.stringify(revision)}, baseUrl: "https://docs.example/handbook/" })
   return { collections: [changes.collection], publication: { targets: [changes.feed, publish.webMcp()] } }

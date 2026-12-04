@@ -29,7 +29,7 @@ export default defineTemplate<{ days: number }>({
 
 自定义内容类型应提供 schema，以及需要保留内容的各个目标的投影。消费者能实际加载的额外输出可以用 `defineProjectionTarget` 定义。将浏览器模块与生产端声明分开。Markdown 投影和稳定锚点使读者和 Agent 在交互代码加载前也能读取有用信息。
 
-自定义来源适配器应从捕获的输入读取。提供方可以声明输出的种类及实体类型，便于编译器验证新产物和已缓存产物。计算资源时，通过 `defineDerivation` 声明派生，再借助 `resourceProvider` 接入。[资源生成](resource-generation.md)介绍了构建配置和示例证据。
+自定义来源适配器应从捕获的输入读取。提供方可以声明输出的种类及实体类型，便于编译器验证新产物和已缓存产物。计算资源时，通过 `defineDerivation` 声明派生，再借助 `resourceSource` 接入。[资源生成](resource-generation.md)介绍了构建配置和示例证据。
 
 ## 追踪扩展来源
 

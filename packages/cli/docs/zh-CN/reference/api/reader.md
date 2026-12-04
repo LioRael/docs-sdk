@@ -34,8 +34,6 @@
 
 ### ContextScopeOptions
 
-### ContextStorage
-
 ### ContextStoreOptions
 
 ### DerivedContextKey
@@ -79,6 +77,10 @@
 ### EntityInput
 
 提供方或预设贡献的实体变体。相同贡献合并，数据不同则产生冲突。
+
+### EntityRevisionDomain
+
+### EntityRevisionPin
 
 ### EntityType
 
@@ -172,6 +174,8 @@ export interface OutlineView {
 }
 ```
 
+### PageReference
+
 ### PersistenceAdapter
 
 ### PersistenceAdapterContext
@@ -179,8 +183,6 @@ export interface OutlineView {
 ### PersistenceAdapterId
 
 ### PersistenceDiagnostic
-
-### PersistenceLegacyKey
 
 ### PersistenceMigration
 
@@ -198,6 +200,8 @@ export interface OutlineView {
 
 首次服务端和客户端渲染使用的已序列化且经过验证的偏好记录。
 
+### PreferenceChoices
+
 ### ProjectedOutline
 
 ### ProjectionLoss
@@ -205,14 +209,6 @@ export interface OutlineView {
 某个投影目标无法表达的信息。`warning` 表示该目标会丢失读者需要的内容。`info` 表示有意简化，例如将交互示例以文字投影到 Markdown。
 
 ### Provenance
-
-### ProviderDeclaration
-
-### ProviderDiagnostic
-
-### ProviderOutputKind
-
-### ProviderReceipt
 
 ### PublicationHost
 
@@ -232,8 +228,6 @@ export interface OutlineView {
 
 ### ReadDocumentExport
 
-### ReadingPreferences
-
 ### RegisteredDimension
 
 ### Relation
@@ -252,6 +246,8 @@ export interface OutlineView {
 
 确切匹配要求变体声明的每个维度都等于请求值。请求中多余维度会忽略，因此不依赖语言的实体在任意语言请求下都能解析。部分匹配不会作为回退返回。
 
+### RevisionPin
+
 ### SemanticDiagnostic
 
 ### SemanticEntity
@@ -265,6 +261,14 @@ export interface OutlineView {
 ### SemanticShard
 
 同一主题的实体及以这些实体为起点或终点的关联。出处每个分片只存一份，由位置引用，加载时派生变体和关联 ID。
+
+### SourceDeclaration
+
+### SourceDiagnostic
+
+### SourceReceipt
+
+Producer-side evidence, excluding raw record values and credential values.
 
 ### SourceRole
 
@@ -311,6 +315,10 @@ A document can require a reading preference without changing its edition identit
 ### createDirectoryNavigation
 
 一次索引目录顺序和版本变体，再为每页选择最接近的路由。
+
+### createDocumentSelector
+
+Resolve editions and context projections without reading document bodies.
 
 ### createPersistenceRuntime
 
@@ -473,8 +481,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             section: string;
         })[];
     }>;
-    /** Read a published document using its declared policy. */
-    resolveEdition(identity: Identity): Resolution<{
+    resolveEdition: (identity: Identity) => Resolution<{
         key: string;
         identity: Identity & {
             dimensions: Record<string, string>;
@@ -573,8 +580,9 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             losses?: (ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
     };
+    resolve: (identity: Identity) => Resolution<Manifest["documents"][number]>;
     context(identity: Identity, request?: DimensionRequest): DimensionInspection<{
         key: string;
         identity: Identity & {
@@ -696,8 +704,6 @@ export declare function createReader(manifest: Manifest, readText: (path: string
         };
         to?: undefined;
     };
-    /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
-    resolve(identity: Identity): Resolution<Manifest["documents"][number]>;
     /**
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent
      * semantic anchor reads its projected block.
@@ -726,10 +732,6 @@ export declare function createReader(manifest: Manifest, readText: (path: string
 
 将序列化分片展开成实体和关联，恢复其中压缩保存的 ID 与出处。
 
-### defineContext
-
-独立于版本标识和路由声明阅读选项。
-
 ### defineContextKey
 
 ### defineDerivedContext
@@ -753,10 +755,6 @@ export declare function defineOutline(view?: OutlineProjection): OutlineProjecti
 
 稳定路径，包括只有一个发布物包含的资源。
 
-### dimensionDeclarationsFor
-
-将旧项目偏好提升到新声明共用的作用域注册表。
-
 ### dimensionPersistenceBinding
 
 寻址显式绑定到本维度语义选择的上下文键。
@@ -779,6 +777,10 @@ export declare function doc(path: string, options?: {
 
 ### entity
 
+### entityRevision
+
+### entityRevisionDomains
+
 ### filterNavigationView
 
 Prune inapplicable destinations and groups that lose all their children.
@@ -790,6 +792,8 @@ Prune inapplicable destinations and groups that lose all their children.
 从独立模块命名空间加载的项目模块可以使用此类的另一个副本。
 
 ### isEntityId
+
+### isExactVariantId
 
 ### isPublicationPath
 
@@ -808,6 +812,8 @@ Find the edition dimension that carries locale semantics, including older public
 ### localizedTitles
 
 为某种语言解析出的章节及目录标题。
+
+### matchesEntityPin
 
 ### navigationPath
 
@@ -920,7 +926,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
     }) | {
         status: "unavailable";
         available: Context[];
@@ -1017,7 +1023,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
         status: "exact" | "fallback";
         value: import("./document-reader.js").PublishedMarkdownRead;
         identity: import("./model.js").Identity & {
@@ -1128,7 +1134,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             losses?: (import("./model.js").ProjectionLoss & {
                 section: string;
             })[];
-        }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+        }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
         entity: string;
         adaptation?: {
             provider: string;
@@ -1258,7 +1264,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1355,7 +1361,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1460,7 +1466,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         }) | {
             status: "unavailable";
             available: Context[];
@@ -1557,7 +1563,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             status: "exact" | "fallback";
             value: import("./document-reader.js").PublishedMarkdownRead;
             identity: import("./model.js").Identity & {
@@ -1667,7 +1673,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons"> | undefined;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
             entity: string;
             adaptation?: {
                 provider: string;
@@ -1974,7 +1980,7 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 section: string;
             })[];
         }>;
-        resolveEdition(identity: import("./model.js").Identity): import("./semantic.js").Resolution<{
+        resolveEdition: (identity: import("./model.js").Identity) => import("./semantic.js").Resolution<{
             key: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
@@ -2153,8 +2159,9 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
         };
+        resolve: (identity: import("./model.js").Identity) => import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
         context(identity: import("./model.js").Identity, request?: import("./dimension-runtime.js").DimensionRequest): import("./dimension-runtime.js").DimensionInspection<{
             key: string;
             identity: import("./model.js").Identity & {
@@ -2355,7 +2362,6 @@ export declare function openDocs({ revision, host, packages, publicSearch, }: {
             };
             to?: undefined;
         };
-        resolve(identity: import("./model.js").Identity): import("./semantic.js").Resolution<import("./document-reader.js").Manifest["documents"][number]>;
         read(identity: import("./model.js").Identity, sectionId?: string, headingId?: string, requested?: Context): Promise<import("./document-reader.js").PublishedMarkdownRead | null>;
     };
     resolve(id: string, dimensions?: Context): Promise<{
@@ -2428,7 +2434,11 @@ export declare function packageDoc(name: string, exported: string): {
 };
 ```
 
-### providerOutputKinds
+### pageReference
+
+Normalize the portable citation used by page frontmatter and inherited folder defaults.
+
+### projectReadingChoices
 
 ### readPublicationArtifacts
 
@@ -2472,6 +2482,8 @@ export declare function semanticOutline(document: OutlineDocument, view?: Outlin
 ### sharedPageContext
 
 规范路由维度决定文档版本。公开的 `pm` 偏好决定其他页面上的安装示例。
+
+### sourceOutputKinds
 
 ### validPersistenceId
 

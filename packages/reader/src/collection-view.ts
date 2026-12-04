@@ -8,9 +8,15 @@ import { resolveContext, variantId, type Context } from "./semantic.js"
 export interface CollectionRecord<Value> {
   id: string
   context?: Context
+  priority?: number
   revision: string
   value: Value
   provenance?: readonly Provenance[]
+}
+
+export interface CollectionQueryHost<Value> {
+  /** Project the selected record under host authority. Omit a denied record entirely. */
+  project?(record: Readonly<CollectionRecord<Value>>): { value: Value } | undefined
 }
 
 export interface CollectionQuery<Value> {
@@ -43,6 +49,7 @@ export function groupCollectionItems<Item>(
 export function queryCollection<Value>(
   records: Iterable<CollectionRecord<Value>>,
   query: CollectionQuery<Value> = {},
+  host: CollectionQueryHost<Value> = {},
 ) {
   const { context = {}, offset = 0, limit } = query
   if (
@@ -54,11 +61,14 @@ export function queryCollection<Value>(
       "DOCS_QUERY_RANGE",
       "Collection offset and limit must be non-negative safe integers.",
     )
-  const editions = new Map<string, { context: Context; record: CollectionRecord<Value> }[]>()
+  const editions = new Map<
+    string,
+    { context: Context; priority?: number; record: CollectionRecord<Value> }[]
+  >()
   for (const record of records) {
     let list = editions.get(record.id)
     if (!list) editions.set(record.id, (list = []))
-    list.push({ record, context: record.context ?? {} })
+    list.push({ record, context: record.context ?? {}, priority: record.priority })
   }
   const matches: CollectionRecord<Value>[] = []
   for (const [id, variants] of editions) {
@@ -67,7 +77,9 @@ export function queryCollection<Value>(
       throw new DocsError("DOCS_QUERY_AMBIGUOUS", `Ambiguous editions of ${id}.`)
     if (result.status !== "exact") continue
     const { record } = result.value
-    if (!query.filter || query.filter(record.value)) matches.push(record)
+    const projection = host.project ? host.project(record) : { value: record.value }
+    if (!projection || (query.filter && !query.filter(projection.value))) continue
+    matches.push({ ...record, value: projection.value })
   }
   matches.sort(
     (a, b) => query.compare?.(a.value, b.value) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
@@ -142,8 +154,9 @@ export interface QueryView<Value> extends ViewPlacement {
 export function resolveQueryView<Value>(
   view: QueryView<Value>,
   records: Iterable<CollectionRecord<Value>>,
+  host?: CollectionQueryHost<Value>,
 ) {
-  const selection = queryCollection(records, view.query)
+  const selection = queryCollection(records, view.query, host)
   const link = view.link
   const navigation = link
     ? selection.items.map((item) => ({ id: item.id, variant: item.variant, ...link(item) }))
@@ -188,6 +201,7 @@ export function matchesFields(value: unknown, fields: Readonly<Record<string, un
 export type QueryDefinition<Value extends object, From = string> = ViewPlacement & {
   dimensionDefinitions?: import("./dimensions.js").DimensionDefinitions
   from: From
+  content?: never
   title?: LocalizedText
   where?: Partial<Pick<Value, FieldOf<Value, Scalar>>>
   sortBy?: FieldOf<Value, string | number>
@@ -195,8 +209,8 @@ export type QueryDefinition<Value extends object, From = string> = ViewPlacement
   link?: QueryView<Value>["link"]
 }
 
-type SourceData<From> = From extends (...args: any[]) => infer Records
-  ? Awaited<Records> extends readonly (infer Row)[]
+type SourceData<From> = From extends { kind: "docs-source"; load(...args: any[]): infer Output }
+  ? Awaited<Output> extends { records?: readonly (infer Row)[] }
     ? Extract<Row, { data: object }>["data"]
     : never
   : From extends { from: infer Source }
@@ -213,7 +227,12 @@ type InferredQueryDefinition<Value extends object, From> = Omit<
 }
 
 export function defineView<
-  const Definition extends { id?: string; route?: string; content: readonly unknown[] },
+  const Definition extends {
+    id?: string
+    route?: string
+    from?: never
+    content: readonly unknown[]
+  },
 >(definition: Definition): Definition
 export function defineView<Value extends object>(
   definition: QueryDefinition<Value>,
@@ -229,9 +248,15 @@ export function defineView<From extends object>(
 export function defineView(
   definition: { id?: string; content: readonly unknown[] } | { id?: string; from: unknown },
 ): unknown {
-  return "content" in definition
-    ? definition
-    : queryView<object, unknown, typeof definition>(definition)
+  if ("content" in definition) {
+    if ("from" in definition)
+      throw new DocsError(
+        "DOCS_QUERY_SOURCE",
+        "A view declares either a source query or composed content.",
+      )
+    return definition
+  }
+  return queryView<object, unknown, typeof definition>(definition)
 }
 
 function queryView<
@@ -246,6 +271,7 @@ function queryView<
       this: { id?: string } | void,
       sources: ReadonlyMap<From, Iterable<CollectionRecord<Value>>>,
       page: Pick<CollectionQuery<Value>, "offset" | "limit" | "context"> = {},
+      host?: CollectionQueryHost<Value>,
     ) {
       const id = definition.id ?? this?.id
       if (!id)
@@ -269,6 +295,7 @@ function queryView<
           },
         },
         records,
+        host,
       )
     },
   }

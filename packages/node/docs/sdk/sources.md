@@ -1,13 +1,13 @@
 # Connect and discover source records
 
-Start with what the producer needs to read. If a directory already holds finished pages, use file discovery and a Source View. If the input is structured data, use a Source to extract records. If it must emit facts, relations, diagnostics or assets during a compiler hook, use a Provider.
+Start with what the producer needs to read. If a directory already holds finished pages, use file discovery and a Source View. If the input is structured data, use a Source to extract records. A named Source can emit facts, relations, diagnostics and assets directly. Register it in `sources` on the project or Extension. A fact-only Source does not create a document.
 
 | Responsibility                                             | Resource                                                                              |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Describe an input location or specific external connection | Connection, such as a colocated `.connection.ts` or a tracked HTTP source declaration |
 | Enumerate eligible resources in a project capture          | File discovery or the adapter's `discover` function                                   |
 | Extract typed data and identify source provenance          | Source                                                                                |
-| Emit compiler facts, relations, findings or assets         | Provider                                                                              |
+| Emit compiler facts, relations, findings or assets         | Source                                                                                |
 | Select records and optionally structure their pages        | [Collection and Template](https://docs-sdk.dev/sdk/composition/)                                          |
 | Give readers a filtered or composed presentation           | View                                                                                  |
 
@@ -19,13 +19,13 @@ A Connection object groups settings. The adapter uses those settings to read inp
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Local Markdown, MDX or document JSON | `files(pattern, { exclude })` from `@docs-sdk-dev/core/authoring`.                                                                                                                      |
 | HTTP JSON                            | Declare a named capture, run `docs sources sync NAME`, and retain its lock. [HTTP example](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)                          |
-| Git or GitHub repository             | Use `pinGitSource`, `restoreGitSource` and `openGitSource` from `@docs-sdk-dev/cli/git-source` for a fixed commit.                                                                      |
+| Git or GitHub repository             | Use `pinGitSource`, `restoreGitSource` and `openGitSource` from `@docs-sdk-dev/node/git-source` for a fixed commit.                                                                     |
 | Database                             | Export the needed data into a validated snapshot with a deterministic query. [SQLite example](https://github.com/LioRael/docs-sdk/tree/main/examples/database)                          |
 | Notion, Contentful and Sanity        | Read captured JSON using `notionDocs`, `notionBlocks`, `contentfulEntries` or `sanityDocuments` from `@docs-sdk-dev/core/sources`. Select the adapter matching the shape of the export. |
 | GitHub Releases                      | Use `githubReleases({ file })` with captured release JSON.                                                                                                                              |
 | Tabular data, schemas and registries | Use `dataRecords` for captured JSON or CSV, `configuration` for JSON Schema fields, and `registry` for a Docs SDK registry catalog.                                                     |
 | Storybook and design tokens          | Use `storybook` or `storybookCatalog` for index entries, and `designTokens` or `designTokenCatalog` for captured token definitions.                                                     |
-| Declaration files and OpenAPI        | Use the [TypeScript and OpenAPI providers](https://docs-sdk.dev/framework/generation/) against the input your release actually ships.                                                                       |
+| Declaration files and OpenAPI        | Use the [TypeScript and OpenAPI Sources](https://docs-sdk.dev/framework/generation/) against the input your release actually ships.                                                                         |
 
 Preserve the lock or input revision so another checkout can reproduce the compilation. Put authenticated requests in the synchronization process. The build reads the verified snapshot and enforces the source grants. The Reader sees published data and provenance.
 
@@ -39,23 +39,25 @@ Use `files()` when the finished pages already live in the project capture. Use `
 
 Select the adapter for the captured response. `notionDocs` builds a document from one parent's direct blocks. `sanityDocuments` reads GROQ result rows, and `contentfulEntries` reads one complete entries response in the selected locale. The adapters retain upstream IDs and input revisions. Choose fields intended for distribution, because selected source records become published facts.
 
-The [CMS consumer](https://github.com/LioRael/docs-sdk/tree/main/examples/cms) connects the adapters to Collections and `cmsTemplate()`. To reproduce one provider, configure its capture in `docs.sources.json` and run `docs sources sync <name>` followed by `docs build`. A local JSON fixture can supply the same adapter's `file`. Verify one article's portable output and source fact from a separate Reader. Use a custom projection for unsupported blocks, rich references or nested objects.
+The [CMS consumer](https://github.com/LioRael/docs-sdk/tree/main/examples/cms) connects the adapters to Collections and `cmsTemplate()`. To reproduce one captured input, configure its capture in `docs.sources.json` and run `docs sources sync <name>` followed by `docs build`. A local JSON fixture can supply the same adapter's `file`. Verify one article's portable output and source fact from a separate Reader. Use a custom projection for unsupported blocks, rich references or nested objects.
 
 ## Publish reference pages from a catalog
 
-Use the [Storybook example](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook) to turn a captured Storybook index into a reference. Register `storybookCatalog({ scope, index, url }).provider`, then select entry IDs through that catalog's `reference(entities, entryIds)` in `collections`. Unselected entries remain facts. Each selected page links to Storybook and retains the input revision. The capture supplies metadata. The URL still needs to serve its own Storybook preview.
+Use the [Storybook example](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook) to turn a captured Storybook index into a reference. Register `storybookCatalog({ scope, index, url }).source`, then select entry IDs through that catalog's `reference(entryIds)` in `collections`. Unselected entries remain facts. Each selected page links to Storybook and retains the input revision. The capture supplies metadata. The URL still needs to serve its own Storybook preview.
 
-For governed token definitions, use the [token example](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) with `designTokenCatalog({ scope, source, title })`. Register its provider and call `reference(entities)` to produce the reference. Compare one token's page and fact after a source update. Resolve an invalid input at the location reported by the catalog.
+For governed token definitions, use the [token example](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens) with `designTokenCatalog({ scope, source, title })`. Register its `source` and add `reference()` to `collections` to produce the reference. Compare one token's page and fact after a source update. Resolve an invalid input at the location reported by the catalog.
 
 ## Write a source adapter
 
 Use `defineSource({ discover, extract })` when enumeration and extraction are separate. A discover result includes a stable ID and source path. Extract the record through `context.read` so input revisions can be tracked. If the adapter needs reusable validated options, provide their Standard Schema plus either `load(options, context)` or the configured `discover` and `extract` pair. Supply a `record` schema when adapter outputs need validation too.
 
-Share the same Source instance among Collections to reuse extraction. A Source can join already registered Provider facts through `context.readProvider(id)`. Keep byte access in the adapter and avoid credentials in record data, page source or output metadata.
+Share the same Source instance among Collections to reuse extraction. Use `await context.readSource(other)` to consume another configured Source in the same capture. Its dependencies and restrictions accompany the result. Keep byte access in the adapter and avoid credentials in record data, page source or output metadata.
+
+An adapter can opt into scalar predicate pushdown with `acceptsSelection: true`. When the host supplies `context.selection`, return the exact predicate as `appliedWhere` after executing it. A receipt records the applied stage. The host keeps complete candidates for views that need edition or access resolution before filtering and paging.
 
 ## Inspect build and cache behavior
 
-Run `docs sources inspect` to view input paths, revisions and provider receipts. An adapter using a `cache` policy with `inputs: "context"` promises deterministic records from tracked reads and options. Use its version to invalidate the cache when extraction changes. Treat cancellation as cooperative and pass the adapter's `signal` to long-running work. When a capture fails, inspect its diagnostics and the active lock before retrying. A failed candidate build leaves the prior publication available.
+Run `docs sources inspect` to view input paths, revisions, upstream Sources and emitted output revisions. An adapter using a `cache` policy with `inputs: "context"` promises deterministic records from tracked reads and options. Use its version to invalidate the cache when extraction changes. Treat cancellation as cooperative and pass the adapter's `signal` to long-running work. When a capture fails, inspect its diagnostics and the active lock before retrying. A failed candidate build leaves the prior publication available.
 
 ## Publish GraphQL and AsyncAPI references
 

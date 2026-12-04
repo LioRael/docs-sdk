@@ -109,10 +109,11 @@ console.log(JSON.stringify({route:page.url,title:page.data.title,description:pag
   await writeFile(join(dependency, "headings.json"), JSON.stringify(original.toc))
   await writeFile(
     join(dependency, "docs.config.ts"),
-    `export default {collections: [{id:"guide",from:async ({read}) => {
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+export default {collections: [{id:"guide",from:defineSource({ load: async ({read}) => {
     const input = await read("headings.json")
-    return [{id:"companion",title:"Reading companion",data:JSON.parse(input.text),source:"headings.json"}]
-  },template:{id:"outline",source:"docs.config.ts",sections:[{id:"anchors",build:({data})=>({markdown:data.map(anchor=>"- "+anchor).join("\\n")})}]}}]}`,
+    return { records: await ([{id:"companion",title:"Reading companion",data:JSON.parse(input.text),source:"headings.json"}]) }
+  } }),template:{id:"outline",source:"docs.config.ts",sections:[{id:"anchors",build:({data})=>({markdown:data.map(anchor=>"- "+anchor).join("\\n")})}]}}]}`,
   )
   const enhanced = render(await install())
   for (const item of [adopted, enhanced]) {

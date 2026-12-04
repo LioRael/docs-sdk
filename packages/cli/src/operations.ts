@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { buildProjectSnapshot } from "./site-host.js"
 import {
   buildPhases,
@@ -8,7 +9,7 @@ import {
   createResourceRuntime,
   type DerivationPlan,
   type MaterializedResource,
-  type ResourceProvider,
+  type ResourcePublisher,
   type ResourceVariant,
 } from "@docs-sdk-dev/core/resources"
 import {
@@ -38,7 +39,6 @@ import {
   applyRegistry,
   type RegistryInput,
 } from "@docs-sdk-dev/node/internal/template-registry"
-import { configMigration } from "@docs-sdk-dev/node/internal/load-config"
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { basename, isAbsolute, relative, resolve, sep } from "node:path"
@@ -59,7 +59,6 @@ import {
   type ReadSource,
   type ProjectionCache,
   type RelationType,
-  type ProviderCacheStore,
   type Operation,
   type OperationEffect,
   type OperationRequest,
@@ -750,7 +749,19 @@ const derivationSelection = {
     source: { ...text, description: "Source entity identity or variant ID." },
   },
 } satisfies JsonSchema
-const derivationStatus = { enum: ["missing", "untracked", "stale", "current"] }
+const derivationStatus = { enum: ["missing", "untracked", "stale", "current", "unverifiable"] }
+const derivationDomain = { enum: ["authored", "content", "fact"] }
+const derivationPin = {
+  type: "object",
+  required: ["variant", "domain", "version", "revision"],
+  properties: {
+    variant: text,
+    domain: derivationDomain,
+    version: { enum: [1] },
+    revision: text,
+    verification: { enum: ["unverifiable"] },
+  },
+} satisfies JsonSchema
 const derivationInput = {
   ...derivationSelection,
   properties: {
@@ -764,12 +775,13 @@ const derivationInput = {
 } satisfies JsonSchema
 const derivationEndpoint = {
   type: "object",
-  required: ["document", "variantId", "context"],
+  required: ["document", "variantId", "context", "domain"],
   properties: {
     document: text,
     variantId: text,
     context,
-    revision: sha256,
+    domain: derivationDomain,
+    revision: text,
     route: text,
     file: text,
   },
@@ -785,7 +797,7 @@ const derivationRows = {
       missing: { enum: ["source", "target"] },
       target: derivationEndpoint,
       source: derivationEndpoint,
-      acknowledgedRevision: text,
+      acknowledged: derivationPin,
     },
   },
 } satisfies JsonSchema
@@ -799,8 +811,14 @@ const derivationOutput = {
     status: { enum: ["pass", "fail"] },
     summary: {
       type: "object",
-      required: ["missing", "untracked", "stale", "current"],
-      properties: { missing: offset, untracked: offset, stale: offset, current: offset },
+      required: ["missing", "untracked", "stale", "current", "unverifiable"],
+      properties: {
+        missing: offset,
+        untracked: offset,
+        stale: offset,
+        current: offset,
+        unverifiable: offset,
+      },
     },
     diagnostics: {
       type: "array",
@@ -1253,8 +1271,8 @@ const impactRows = {
   dependants: diffRows.dependants,
   externalReferences: diffRows.externalReferences,
   assetDependants: impactAsset,
-  providerAssets: text,
-  providerReceipts: text,
+  sourceAssets: text,
+  sourceReceipts: text,
   removedRoutes: text,
   unchecked: text,
 } satisfies Record<ImpactSection, JsonSchema>
@@ -1609,14 +1627,12 @@ const answersSchema: JsonSchema = {
 export async function buildSite(
   root: string,
   projections?: ProjectionCache,
-  providers?: ProviderCacheStore,
   assemblies?: ReturnType<typeof createPageAssemblyCache>,
   builders: OutputBuilders = {},
   sourceHost: import("@docs-sdk-dev/node/internal/project").SourceHostOptions = {},
 ) {
   return buildProjectSnapshot(root, await capture(root, sourceHost.sourceAccess), {
     projections,
-    providers,
     assemblies,
     builders,
     sourceHost,
@@ -1738,7 +1754,7 @@ const workflowWrite = {
   idempotent: false,
 } as const
 
-export const operations = [
+export const operations: readonly Operation<any, any, Host>[] = [
   defineOperation({
     ...workflowRead,
     id: "docs.explain",
@@ -2020,16 +2036,16 @@ export const operations = [
       ) {
         const { root } = host
         const snapshot = await captureExpected(root, input.expectedSnapshot)
-        const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+        const definition = await loadProject(root, snapshot, undefined, false, {
           declarationsOnly: true,
         })
-        const provider = definition.providers?.find((p) => p.id === input.provider) as
-          ResourceProvider | undefined
-        if (!provider?.resources)
-          throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource provider.", {
+        const source = definition.configuredSources?.get(input.provider) as
+          ResourcePublisher | undefined
+        if (!source?.resources)
+          throw new DocsError("DOCS_RESOURCE_UNKNOWN", "Unknown resource source.", {
             source: input.provider,
           })
-        const { resources } = provider
+        const { resources } = source
         const pin = { snapshotRevision: snapshot.revision }
         if (action === "validate" || action === "available-values") {
           const policy = resources.policy ?? { dimensions: {} }
@@ -2365,7 +2381,7 @@ export const operations = [
     },
     async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root, signal }: Host) {
       const snapshot = await captureExpected(root, expectedSnapshot)
-      const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+      const definition = await loadProject(root, snapshot, undefined, false, {
         inspectSources: true,
         signal,
       })
@@ -3315,16 +3331,15 @@ export const operations = [
           throw error
         }
       }
-      const [site, linker, configured, legacy, published] = await Promise.all([
+      const [site, linker, configured, published] = await Promise.all([
         available("@docs-sdk-dev/site"),
         available("@docs-sdk-dev/linker"),
         exists(resolve(root, "docs.config.ts")),
-        exists(resolve(root, "content/project.ts")),
         exists(resolve(root, "dist/site/manifest.json")),
       ])
       return {
         node: process.versions.node,
-        configuration: configured ? "docs.config.ts" : legacy ? "content/project.ts" : "automatic",
+        configuration: configured ? "docs.config.ts" : "automatic",
         capabilities: { site, linker },
         published,
       }
@@ -3393,20 +3408,18 @@ export const operations = [
       const snapshot = await captureExpected(root, expectedSnapshot)
       const definition = await loadProject(root, snapshot)
       const documents = await project(snapshot, definition).compile()
-      const publicFiles = assetFiles(snapshot, definition.providerAssets)
+      const publicFiles = assetFiles(snapshot, definition.sourceAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
       const { index } = validateSemantics(documents, { ...definition, snapshot })
       const { compileProjectNavigation } =
         await import("@docs-sdk-dev/node/internal/access-publication")
       compileProjectNavigation(definition, documents, index, snapshot)
-      const migration = configMigration(snapshot.files)
       return {
         valid: true,
         snapshotRevision: snapshot.revision,
-        ...(migration && { diagnostics: [migration] }),
         documents: documents.length,
-        ...(definition.providerReceipts && { providers: definition.providerReceipts }),
+        ...(definition.publishedSources && { sources: definition.publishedSources }),
       }
     },
   }),
@@ -4338,7 +4351,7 @@ export const operations = [
         includeEditions: {
           type: "boolean",
           description:
-            "Also follow localizedFrom, variantOf and supersedes relations with an explicit target edition.",
+            "Also follow derivesFrom, variantOf and supersedes relations with an explicit target edition.",
         },
         maxSteps: {
           type: "integer",
@@ -4487,7 +4500,7 @@ export const operations = [
             {},
             url.searchParams.get("pm"),
             url.searchParams,
-            manifest.preferences,
+            projectReadingChoices(manifest.dimensionDeclarations),
           )
           requested = { ...from.identity.dimensions, ...shared }
           remembered = Object.fromEntries(
@@ -4500,9 +4513,10 @@ export const operations = [
             from.identity.dimensions,
             url.searchParams.get("pm"),
             url.searchParams,
-            manifest.preferences,
+            projectReadingChoices(manifest.dimensionDeclarations),
           )
-      } else requested = readingContext(manifest.preferences, requested)
+      } else
+        requested = readingContext(projectReadingChoices(manifest.dimensionDeclarations), requested)
       const scoped = contextualSearch(manifest, reader, requested, from, remembered)
       const documents = scoped.documents
       const gaps = new Map<string, { document: string; status: string; editions: Context[] }>()
@@ -4679,7 +4693,7 @@ export const operations = [
         expectedBuildRevision,
         expectedInventoryRevision,
       )
-      context = readingContext(manifest.preferences, context)
+      context = readingContext(projectReadingChoices(manifest.dimensionDeclarations), context)
       const scope = digest(
         canonicalJson([
           receipt.buildRevision,
@@ -4885,7 +4899,10 @@ export const operations = [
         reader
           ? {
               query(query, options) {
-                const requested = readingContext(manifest.preferences, options?.context)
+                const requested = readingContext(
+                  projectReadingChoices(manifest.dimensionDeclarations),
+                  options?.context,
+                )
                 return search.query(query, {
                   ...contextualSearch(manifest, reader, requested).options,
                   limit: options?.limit,
@@ -5461,7 +5478,7 @@ export const operations = [
           type: "object",
           additionalProperties: {
             type: "object",
-            additionalProperties: text,
+            additionalProperties: derivationPin,
           },
         },
       },

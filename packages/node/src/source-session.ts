@@ -1,42 +1,34 @@
+import { sourceOutputKinds } from "@docs-sdk-dev/reader"
 import type { CachedSource, SourceReuse } from "./source-cache.js"
 import { createHash } from "node:crypto"
 import { matchesFields, type FieldSelection } from "@docs-sdk-dev/reader/collection"
 import { posix } from "node:path"
 import {
   documentDimensions,
+  factPayload,
+  variantId,
+  type RelationContribution,
   createExtractionSession,
-  isProviderAssetPath,
+  isSourceAssetPath,
   canonicalJson,
   DocsError,
   type EntityInput,
   type PageInput,
   type ReadSource,
 } from "@docs-sdk-dev/core"
+import { type SourceCollection } from "@docs-sdk-dev/core/authoring"
 import {
+  isSource,
   sourceDocumentAccess,
-  type SourceCollection,
   type SourceContext,
   type SourceInstance,
   type SourceRecord,
-} from "@docs-sdk-dev/core/authoring"
+  type SourceOutput,
+  type SourceReceipt,
+} from "@docs-sdk-dev/core/sources"
 import { accessRules, type AccessRules } from "@docs-sdk-dev/core/access"
 import { type AccessOrigin } from "@docs-sdk-dev/core"
 
-/** Producer-side evidence, excluding raw record values and credential values. */
-export interface SourceLoadReceipt {
-  adapter: string
-  scope: string
-  consumers: string[]
-  reads: { path: string; revision: string }[]
-  missing: string[]
-  globs: { pattern: string; exclude: readonly string[]; members: readonly string[] }[]
-  selectionRevision?: string
-  accessRevision?: string
-  provider?: import("@docs-sdk-dev/core").ProviderReceipt
-  providers?: string[]
-  fileInventoryRevision?: string
-  records: { id: string; context: Record<string, string>; revision: string }[]
-}
 const inputMetadata = (file: Awaited<ReturnType<ReadSource>>) =>
   canonicalJson([!!file.bytes, file.git ?? null])
 const fingerprint = (value: unknown) =>
@@ -50,6 +42,7 @@ function portableData(
   if (value === undefined) return allowUndefined
   if (value === null || typeof value === "string" || typeof value === "boolean") return true
   if (typeof value === "number") return Number.isFinite(value)
+  if (allowUndefined && value instanceof Uint8Array) return true
   if (typeof value !== "object" || ancestors.has(value)) return false
   if (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value)))
     return false
@@ -98,6 +91,8 @@ export function sourceSession(
   reuse?: SourceReuse,
   extraction = createExtractionSession(read),
   readModule?: SourceContext["readMetadataModule"],
+  snapshotRevisionWith?: SourceContext["snapshotRevisionWith"],
+  generation?: SourceContext["generation"],
 ) {
   read = extraction.read
   const declarations = new Map<string, ReturnType<NonNullable<SourceContext["readDeclaration"]>>>()
@@ -107,8 +102,13 @@ export function sourceSession(
       if (!declarations.has(path)) declarations.set(path, readDeclaration(path))
       return declarations.get(path)
     })
-  const receipts: SourceLoadReceipt[] = []
-  type Loaded = { scope: string; records: Promise<readonly SourceRecord<any>[]> }
+  const receipts: SourceReceipt[] = []
+  type Loaded = {
+    scope: string
+    receipt: SourceReceipt
+    output: Promise<SourceOutput<any>>
+  }
+  const registered = new Map<string, Set<SourceInstance<any>>>()
   const results = new Map<SourceInstance<any>, Map<string, Loaded>>()
   const dependencies = new Map<SourceInstance<any>, Set<SourceInstance<any>>>()
   function dependsOn(
@@ -128,35 +128,43 @@ export function sourceSession(
     SourceInstance<any>,
     { collection: SourceCollection<any>; origin: AccessOrigin }[]
   >()
-  for (const collection of collections) {
-    const rules = accessRules(collection.access, collection.source ?? collection.id)
-    for (const [index, source] of (typeof collection.from === "function"
-      ? [collection.from]
-      : collection.from
-    ).entries()) {
-      const ids = placements.get(source) ?? []
-      ids.push(collection.id + "#" + index)
-      placements.set(source, ids)
-      const values = scopes.get(source) ?? new Set()
-      values.add(collection.scope ?? collection.id)
-      scopes.set(source, values)
-      if (rules.length) {
-        const linked = protectedCollections.get(source) ?? []
-        linked.push({
-          collection,
-          origin: {
-            resource: {
-              kind: "collection",
-              id: collection.id,
-              scope: collection.scope ?? collection.id,
+  function registerCollections(collections: readonly SourceCollection<any>[]) {
+    for (const collection of collections) {
+      const rules = accessRules(collection.access, collection.source ?? collection.id)
+      for (const [index, source] of (isSource(collection.from)
+        ? [collection.from]
+        : collection.from
+      ).entries()) {
+        if (source.sourceId) {
+          const instances = registered.get(source.sourceId) ?? new Set()
+          instances.add(source)
+          registered.set(source.sourceId, instances)
+        }
+        const ids = placements.get(source) ?? []
+        ids.push(collection.id + "#" + index)
+        placements.set(source, ids)
+        const values = scopes.get(source) ?? new Set()
+        values.add(collection.scope ?? collection.id)
+        scopes.set(source, values)
+        if (rules.length) {
+          const linked = protectedCollections.get(source) ?? []
+          linked.push({
+            collection,
+            origin: {
+              resource: {
+                kind: "collection",
+                id: collection.id,
+                scope: collection.scope ?? collection.id,
+              },
+              rules,
             },
-            rules,
-          },
-        })
-        protectedCollections.set(source, linked)
+          })
+          protectedCollections.set(source, linked)
+        }
       }
     }
   }
+  registerCollections(collections)
   function collectionOrigins(source: SourceInstance<any>, record: SourceRecord<any>) {
     return (
       protectedCollections
@@ -180,8 +188,13 @@ export function sourceSession(
       ...(record.document ? sourceDocumentAccess(record.document) : []),
     ]
   }
-  function load(source: SourceInstance<any>, scope: string, selection?: FieldSelection) {
-    const key = canonicalJson(selection ?? null)
+  function load(
+    source: SourceInstance<any>,
+    scope: string,
+    selection?: FieldSelection,
+    explicitScope = false,
+  ) {
+    const key = canonicalJson([explicitScope ? scope : null, selection ?? null])
     const queries = results.get(source) ?? new Map<string, Loaded>()
     results.set(source, queries)
     const existing = queries.get(key)
@@ -189,6 +202,10 @@ export function sourceSession(
     const children = dependencies.get(source) ?? new Set<SourceInstance<any>>()
     dependencies.set(source, children)
     const policy = source.cache
+    const paths = source.inputs
+      ?.map((input) => (typeof input === "string" ? input : input.path))
+      .sort()
+    const allowed = paths && new Set(paths)
     const cacheKey =
       reuse &&
       policy?.inputs === "context" &&
@@ -200,6 +217,9 @@ export function sourceSession(
             reuse.hostRevision,
             extraction.accessRevision ?? null,
             source.sourceId,
+            source.implementationRevision ?? null,
+            paths ?? null,
+            source.declaration ?? null,
             policy.version,
             policy.permissions ?? null,
             "options" in policy ? [policy.options] : [],
@@ -209,29 +229,25 @@ export function sourceSession(
             !!readDeclaration,
           ])
         : undefined
-    const track = observe || !!cacheKey
+    const track = observe || !!cacheKey || !!allowed
     const declared = new Map<string, string | undefined>()
     let reliable = true
     const secrets = new Set<string>()
     const metadata = new Map<string, string>()
-    const providerInputs = new Map<string, string>()
     const inheritedOrigins: AccessOrigin[] = []
-    function providerRevision(id: string) {
-      const provider = extraction.providers.get(id)
-      if (!provider?.captured || !portableData(provider.facts, true)) return undefined
-      return fingerprint([
-        provider.receipt.id,
-        provider.receipt.revision,
-        provider.receipt.inputs,
-        provider.facts,
-      ])
-    }
+    const upstreamReceipts = new Map<SourceReceipt, string>()
+    const upstreamInputs = new Map<string, NonNullable<CachedSource["upstream"]>[number]>()
+    let verifiableUpstream = true
     const observed = new Map<string, string>(),
       missing = new Set<string>()
-    const globs = new Map<string, SourceLoadReceipt["globs"][number]>()
-    const receipt: SourceLoadReceipt = {
+    const globs = new Map<string, SourceReceipt["globs"][number]>()
+    const receipt: SourceReceipt = {
       ...(extraction.accessRevision && { accessRevision: extraction.accessRevision }),
       adapter: source.sourceId ?? scope,
+      ...(source.declaration && { declaration: source.declaration }),
+      ...(source.implementationRevision && {
+        implementationRevision: source.implementationRevision,
+      }),
       scope,
       ...(selection && { selectionRevision: fingerprint(selection) }),
       consumers: [...(scopes.get(source) ?? [])].sort(),
@@ -242,6 +258,8 @@ export function sourceSession(
     }
     if (observe) receipts.push(receipt)
     const captureRead: ReadSource = async (path) => {
+      if (allowed && !allowed.has(path))
+        throw new DocsError("DOCS_SOURCE_INPUT", "Undeclared source input.", { source: path })
       let value: Awaited<ReturnType<ReadSource>>
       try {
         value = await read(path)
@@ -255,12 +273,22 @@ export function sourceSession(
         else reliable = false
         throw error
       }
-      observed.set(path, value.revision)
-      metadata.set(path, inputMetadata(value))
-      return value
+      if (track) {
+        observed.set(path, value.revision)
+        metadata.set(path, inputMetadata(value))
+      }
+      return {
+        get text() {
+          return value.text
+        },
+        revision: value.revision,
+        ...(value.git && { git: { ...value.git } }),
+        ...(value.bytes && { bytes: () => new Uint8Array(value.bytes!()) }),
+      }
     }
     const context: SourceContext = {
       scope,
+      generation,
       selection,
       readSecret(reference) {
         reliable = false
@@ -277,7 +305,8 @@ export function sourceSession(
         return value
       },
       signal: read.signal,
-      read: track ? extraction.reader(captureRead) : read,
+      read: extraction.reader(captureRead),
+      snapshotRevisionWith,
       readMetadataModule:
         readModule &&
         (async (path) => {
@@ -301,29 +330,7 @@ export function sourceSession(
               throw error
             }
           }),
-      readProvider(id) {
-        const resolved = extraction.providers.get(id)
-        if (!resolved)
-          throw new DocsError("DOCS_SOURCE_MISSING", "Unknown registered provider: " + id, {
-            source: id,
-          })
-        if (track) {
-          const revision = providerRevision(id)
-          if (revision) providerInputs.set(id, revision)
-          else reliable = false // A per-run producer cannot attest that its external input set was complete.
-        }
-        if (observe) {
-          receipt.providers = [...new Set([...(receipt.providers ?? []), id])].sort()
-        }
-        for (const fact of resolved.facts)
-          if (fact.access?.length)
-            inheritedOrigins.push({
-              resource: { kind: "fact", id: fact.id, context: fact.context ?? {} },
-              rules: fact.access,
-            })
-        return structuredClone(resolved.facts)
-      },
-      async resolveSource(child) {
+      async readSource(child, options) {
         if (dependsOn(child, source))
           throw new DocsError(
             "DOCS_SOURCE_CYCLE",
@@ -335,8 +342,30 @@ export function sourceSession(
             { source: source.sourceId ?? scope },
           )
         children.add(child)
-        const upstream = load(child, child.sourceId ?? scope)
-        const records = await upstream.records
+        const upstream = load(
+          child,
+          options?.scope ?? child.sourceId ?? scope,
+          undefined,
+          options?.scope !== undefined,
+        )
+        const output = await upstream.output
+        const { records } = output
+        const input = child.sourceId
+        const known = input ? registered.get(input) : undefined
+        if (input && known?.size === 1 && known.has(child) && portableData(output, true)) {
+          const revision = fingerprint(output)
+          const explicitScope = options?.scope !== undefined
+          upstreamInputs.set(canonicalJson([input, upstream.scope, explicitScope]), {
+            source: input,
+            scope: upstream.scope,
+            explicitScope,
+            revision,
+          })
+          upstreamReceipts.set(upstream.receipt, revision)
+        } else {
+          verifiableUpstream = false
+          upstreamReceipts.set(upstream.receipt, fingerprint(upstream.receipt))
+        }
         for (const record of records) {
           inheritedOrigins.push(
             ...collectionOrigins(child, record),
@@ -354,7 +383,18 @@ export function sourceSession(
               rules,
             })
         }
-        return records
+        for (const fact of output.facts ?? [])
+          if (fact.access?.length)
+            inheritedOrigins.push({
+              resource: { kind: "fact", id: fact.id, context: fact.context ?? {} },
+              rules: fact.access,
+            })
+        for (const asset of output.assets ?? []) {
+          const rules = [...accessRules(asset.access, asset.path), ...(asset.inheritedAccess ?? [])]
+          if (rules.length)
+            inheritedOrigins.push({ resource: { kind: "asset", path: asset.path }, rules })
+        }
+        return portableData(output, true) ? structuredClone(output) : output
       },
       glob(pattern, options) {
         const exclude = options?.exclude ?? []
@@ -384,8 +424,6 @@ export function sourceSession(
         if (file.revision !== revision || inputMetadata(file) !== entry.inputMetadata.get(path))
           return false
       }
-      for (const [id, revision] of entry.providerInputs ?? [])
-        if (providerRevision(id) !== revision) return false
       for (const [path, revision] of entry.declarations)
         if (declaration?.(path)?.revision !== revision) return false
       for (const { pattern, exclude, members } of entry.globs) {
@@ -393,17 +431,31 @@ export function sourceSession(
         if (current.length !== members.length || current.some((path, i) => path !== members[i]))
           return false
       }
+      const upstream = new Map<SourceReceipt, string>()
+      for (const dependency of entry.upstream ?? []) {
+        const candidates = registered.get(dependency.source)
+        if (candidates?.size !== 1) return false
+        const child = candidates.values().next().value!
+        if (dependsOn(child, source)) return false
+        children.add(child)
+        const loaded = load(child, dependency.scope, undefined, dependency.explicitScope)
+        const value = await loaded.output
+        if (!portableData(value, true) || fingerprint(value) !== dependency.revision) return false
+        upstream.set(loaded.receipt, dependency.revision)
+      }
+      for (const [receipt, revision] of upstream) upstreamReceipts.set(receipt, revision)
       return true
     }
     const result = {
       scope,
-      records: Promise.resolve().then(async () => {
+      receipt,
+      output: Promise.resolve().then(async () => {
         let cached: CachedSource | undefined
-        const records = await extraction.run(
+        const output = await extraction.run(
           source,
           canonicalJson([scope, selection ?? null]),
           async () => {
-            cached = cacheKey ? reuse!.cache.get(cacheKey) : undefined
+            cached = cacheKey ? await reuse!.cache.get(cacheKey) : undefined
             if (cached) {
               try {
                 if (!(await valid(cached))) cached = undefined
@@ -411,11 +463,11 @@ export function sourceSession(
                 cached = undefined
               }
             }
-            return cached && structuredClone(cached.records)
+            return cached && structuredClone(cached.output)
           },
           async () => {
-            const records = await Promise.resolve()
-              .then(() => source(context))
+            const output = await Promise.resolve()
+              .then(() => source.load(context))
               .catch((error: unknown) => {
                 if (!secrets.size) throw error
                 throw new DocsError(
@@ -423,36 +475,146 @@ export function sourceSession(
                   "A credentialed source failed. Check its credentials and provider connection.",
                 )
               })
-            if (secrets.size && containsSecret(records, secrets))
+            if (secrets.size && containsSecret(output, secrets))
               throw new DocsError(
                 "DOCS_SOURCE_SECRET",
                 "A source returned a credential in its content or assets.",
               )
-            if (!inheritedOrigins.length) return records
+            if (!inheritedOrigins.length) return output
             const origins = [
               ...new Map(
                 inheritedOrigins.map((origin) => [canonicalJson(origin), origin]),
               ).values(),
             ]
-            return records.map((record) => ({
-              ...record,
-              accessOrigins: [...(record.accessOrigins ?? []), ...origins],
-            }))
+            const inherited = origins.flatMap((origin) => origin.rules)
+            return {
+              ...output,
+              records: output.records.map((record) => ({
+                ...record,
+                accessOrigins: [...(record.accessOrigins ?? []), ...origins],
+              })),
+              facts: output.facts?.map((fact) => ({
+                ...fact,
+                access: [...(fact.access ?? []), ...inherited],
+              })),
+              assets: output.assets?.map((asset) => ({
+                ...asset,
+                inheritedAccess: [...(asset.inheritedAccess ?? []), ...inherited],
+              })),
+            }
           },
         )
-        if (!track) return records
-        // Nested loads validate their own inputs. Re-run the parent join so changed child records always flow through.
-        if (!cached && cacheKey && reliable && !children.size && portableData(records, true)) {
+        const declaration = source.declaration
+        if (declaration) {
+          const { outputs, entityTypes } = declaration
+          if (
+            !Array.isArray(outputs) ||
+            !outputs.length ||
+            new Set(outputs).size !== outputs.length ||
+            outputs.some((kind) => !sourceOutputKinds.includes(kind)) ||
+            (entityTypes &&
+              (!outputs.includes("facts") || new Set(entityTypes).size !== entityTypes.length))
+          )
+            throw new DocsError("DOCS_SOURCE_DECLARATION", "Invalid Source declaration.", {
+              source: scope,
+            })
+          const emitted = sourceOutputKinds.find(
+            (kind) =>
+              !outputs.includes(kind) &&
+              (output[kind]?.length ||
+                (kind === "relations" && output.facts?.some((fact) => fact.relations?.length))),
+          )
+          if (
+            emitted ||
+            (entityTypes && output.facts?.some((fact) => !entityTypes.includes(fact.type)))
+          )
+            throw new DocsError(
+              "DOCS_SOURCE_DECLARATION",
+              "Source emitted data outside its declaration.",
+              { source: scope },
+            )
+        }
+        if (output.appliedWhere !== undefined) {
+          if (
+            !selection ||
+            canonicalJson(output.appliedWhere) !== canonicalJson(selection) ||
+            output.records.some((record) => !matchesFields(record.data, selection))
+          )
+            throw new DocsError(
+              "DOCS_SOURCE_SELECTION",
+              "Source reported a predicate outside the requested selection.",
+              { source: scope },
+            )
+          receipt.appliedSelection = ["where"]
+        }
+        const recordKeys = new Set<string>()
+        for (const record of output.records) {
+          const key = canonicalJson([
+            record.document?.scope ?? scope,
+            record.id,
+            record.dimensions ?? {},
+          ])
+          if (recordKeys.has(key))
+            throw new DocsError("DOCS_SOURCE_CONFLICT", "Duplicate source record: " + key, {
+              source: source.sourceId ?? scope,
+            })
+          recordKeys.add(key)
+        }
+        const factKeys = new Set<string>()
+        for (const fact of output.facts ?? []) {
+          const key = variantId(fact.id, fact.context)
+          if (factKeys.has(key))
+            throw new DocsError("DOCS_SOURCE_CONFLICT", "Duplicate source fact: " + key, {
+              source: source.sourceId ?? scope,
+            })
+          factKeys.add(key)
+        }
+        const paths = new Set<string>()
+        for (const asset of output.assets ?? []) {
+          if (
+            !isSourceAssetPath(asset.path) ||
+            !(asset.bytes instanceof Uint8Array) ||
+            paths.has(asset.path)
+          )
+            throw new DocsError(
+              "DOCS_SOURCE_ASSET",
+              "Expected unique relative asset paths and bytes.",
+              {
+                source: source.sourceId ?? scope,
+              },
+            )
+          paths.add(asset.path)
+        }
+        const error = output.diagnostics?.find((item) => item.severity === "error")
+        if (error)
+          throw new DocsError(error.code, error.message, {
+            source: error.source ?? scope,
+            line: error.line,
+          })
+        receipt.facts = output.facts?.map((fact) => ({
+          variant: variantId(fact.id, fact.context),
+          revision: createHash("sha256")
+            .update(factPayload(fact.type, fact.data, fact.schemaVersion, fact.priority))
+            .digest("hex"),
+        }))
+        receipt.assets = output.assets?.map((asset) => ({
+          path: asset.path,
+          bytes: asset.bytes.byteLength,
+          revision: createHash("sha256").update(asset.bytes).digest("hex"),
+        }))
+        receipt.diagnostics = output.diagnostics
+        if (!track) return output
+        if (!cached && cacheKey && reliable && verifiableUpstream && portableData(output, true)) {
           try {
             cached = {
-              records: structuredClone(records),
+              output: structuredClone(output),
               reads: observed,
               inputMetadata: metadata,
               missing,
               declarations: declared,
-              providerInputs,
               globs: [...globs.values()],
               files: receipt.fileInventoryRevision,
+              ...(upstreamInputs.size && { upstream: [...upstreamInputs.values()] }),
             }
             reuse!.cache.save(cacheKey, cached, false)
           } catch {
@@ -466,29 +628,49 @@ export function sourceSession(
             if (revision === undefined) absent.add(path)
             else reads.set(path, revision)
           }
-          const providers = [
-            ...new Set([
-              ...(receipt.providers ?? []),
-              ...(cached?.providerInputs ?? providerInputs).keys(),
+          const gitPins = new Map(
+            [...(cached?.inputMetadata ?? metadata)].flatMap(([path, value]) => {
+              const [, git] = JSON.parse(value) as [boolean, SourceReceipt["reads"][number]["git"]]
+              return git ? [[path, git] as const] : []
+            }),
+          )
+          const observedGlobs = new Map(
+            [...(cached?.globs ?? globs.values())].map((glob) => [
+              canonicalJson([glob.pattern, glob.exclude]),
+              glob,
             ]),
-          ].sort()
-          if (providers.length) {
-            receipt.providers = providers
-            for (const id of providers)
-              for (const input of extraction.providers.get(id)!.receipt.inputs)
-                reads.set(input.source, input.revision)
+          )
+          if (upstreamReceipts.size) {
+            receipt.upstream = [...upstreamReceipts]
+              .map(([input, upstreamRevision]) => {
+                for (const { path, revision, git } of input.reads) {
+                  reads.set(path, revision)
+                  if (git) gitPins.set(path, git)
+                }
+                for (const path of input.missing) absent.add(path)
+                for (const glob of input.globs)
+                  observedGlobs.set(canonicalJson([glob.pattern, glob.exclude]), glob)
+                return {
+                  source: input.adapter,
+                  revision: upstreamRevision,
+                }
+              })
+              .sort(
+                (a, b) => a.source.localeCompare(b.source) || a.revision.localeCompare(b.revision),
+              )
           }
-          receipt.reads = [...reads.keys()]
-            .sort()
-            .map((path) => ({ path, revision: reads.get(path)! }))
+          receipt.reads = [...reads.keys()].sort().map((path) => {
+            const git = gitPins.get(path)
+            return { path, revision: reads.get(path)!, ...(git && { git }) }
+          })
           receipt.missing = [...absent].sort()
-          receipt.globs = [...(cached?.globs ?? globs.values())].sort((a, b) =>
+          receipt.globs = [...observedGlobs.values()].sort((a, b) =>
             canonicalJson([a.pattern, a.exclude]).localeCompare(
               canonicalJson([b.pattern, b.exclude]),
             ),
           )
           if (cached?.files) receipt.fileInventoryRevision = cached.files
-          receipt.records = records.map((record) => ({
+          receipt.records = output.records.map((record) => ({
             id: record.id,
             context: record.dimensions ?? {},
             revision: fingerprint(
@@ -505,7 +687,7 @@ export function sourceSession(
             ),
           }))
         }
-        return records
+        return output
       }),
     }
     queries.set(key, result)
@@ -513,7 +695,7 @@ export function sourceSession(
   }
   async function select(collection: SourceCollection<any>) {
     const scope = collection.scope ?? collection.id
-    const sources = typeof collection.from === "function" ? [collection.from] : collection.from
+    const sources = isSource(collection.from) ? [collection.from] : collection.from
     const groups = await Promise.all(
       sources.map(async (source) => {
         const placementScopes = scopes.get(source)
@@ -525,6 +707,8 @@ export function sourceSession(
         const terms = collection.where
         const push =
           source.acceptsSelection &&
+          !collection.access &&
+          !protectedCollections.has(source) &&
           placements.get(source)?.length === 1 &&
           terms &&
           typeof terms === "object" &&
@@ -532,7 +716,7 @@ export function sourceSession(
             (value) => value === null || ["string", "number", "boolean"].includes(typeof value),
           )
         const loaded = load(source, sourceScope, push ? (terms as FieldSelection) : undefined)
-        return (await loaded.records).map((record) => {
+        return (await loaded.output).records.map((record) => {
           const document = record.document
           const origins = [...(record.accessOrigins ?? []), ...collectionOrigins(source, record)]
           const inherited =
@@ -563,14 +747,8 @@ export function sourceSession(
       }),
     )
     const seen = new Set<string>()
-    const records = groups.flat().filter((record) => {
-      const where = collection.where
-      return (
-        !where ||
-        (typeof where === "function" ? where(record.data) : matchesFields(record.data, where))
-      )
-    })
-    for (const record of records) {
+    const entries = groups.flat()
+    for (const record of entries) {
       const key = canonicalJson([
         record.document?.scope ?? scope,
         record.id,
@@ -582,6 +760,12 @@ export function sourceSession(
         })
       seen.add(key)
     }
+    const { where } = collection
+    const records = where
+      ? entries.filter((record) =>
+          typeof where === "function" ? where(record.data) : matchesFields(record.data, where),
+        )
+      : entries
     const sort = collection.sortBy
     if (sort)
       records.sort((a, b) => {
@@ -650,7 +834,7 @@ export function sourceSession(
           })
         }
         for (const asset of record.assets ?? []) {
-          if (!isProviderAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
+          if (!isSourceAssetPath(asset.path) || !(asset.bytes instanceof Uint8Array))
             throw new DocsError("DOCS_SOURCE_ASSET", "Expected a relative asset path and bytes.", {
               source: collection.id,
             })
@@ -664,6 +848,7 @@ export function sourceSession(
             ...(assetAccess.get(asset.path) ?? []),
             ...rules,
             ...accessRules(asset.access, asset.path),
+            ...(asset.inheritedAccess ?? []),
           ]
           if (access.length) assetAccess.set(asset.path, access)
         }
@@ -712,5 +897,41 @@ export function sourceSession(
     }
     return { pages, entities, assets, assetAccess }
   }
-  return { select, collect, receipts, recordRules }
+  async function publish(sources: readonly { id: string; from: SourceInstance<any> }[]) {
+    const facts: EntityInput[] = []
+    const relations: RelationContribution[] = []
+    const assets = new Map<string, Uint8Array>()
+    const assetAccess = new Map<string, AccessRules>()
+    const published: SourceReceipt[] = []
+    const seen = new Set<SourceInstance<any>>()
+    const ids = new Set<string>()
+    for (const { id, from } of sources) {
+      if (!id || ids.has(id))
+        throw new DocsError("DOCS_SOURCE_CONFLICT", "Duplicate or empty Source ID.", { source: id })
+      ids.add(id)
+      if (seen.has(from)) continue
+      seen.add(from)
+      const entry = load(from, id)
+      const output = await entry.output
+      published.push(entry.receipt)
+      facts.push(...(output.facts ?? []))
+      relations.push(...(output.relations ?? []))
+      const inherited = (output.facts ?? []).flatMap((fact) => fact.access ?? [])
+      for (const asset of output.assets ?? []) {
+        if (assets.has(asset.path))
+          throw new DocsError("DOCS_SOURCE_ASSET", "Multiple sources emit " + asset.path + ".", {
+            source: id,
+          })
+        const rules = [
+          ...inherited,
+          ...accessRules(asset.access, asset.path),
+          ...(asset.inheritedAccess ?? []),
+        ]
+        assets.set(asset.path, new Uint8Array(asset.bytes))
+        if (rules.length) assetAccess.set(asset.path, rules)
+      }
+    }
+    return { facts, relations, assets, assetAccess, receipts: published }
+  }
+  return { select, collect, publish, receipts, recordRules, registerCollections }
 }

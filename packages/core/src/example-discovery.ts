@@ -1,6 +1,7 @@
-import type { SourceContext, SourceInstance } from "./authoring.js"
+import { defineSource } from "./source.js"
+import type { SourceContext, SourceInstance } from "./source.js"
 import { DocsError, type ExampleVerification } from "./model.js"
-import { isProviderAssetPath } from "./providers.js"
+import { isSourceAssetPath } from "./source-path.js"
 import { filePattern } from "./resource-discovery.js"
 import { canonicalJson, contextKey, isEntityId } from "./semantic.js"
 import { defineExample, source, type ExampleProjection } from "./source-reference.js"
@@ -34,7 +35,7 @@ function invalid(message: string, path: string): never {
 function relative(file: string, prefix = "") {
   if (typeof file !== "string") return invalid("Expected a relative example file.", prefix)
   const path = prefix + file.replace(/^\.\//, "")
-  if (!isProviderAssetPath(path)) invalid("Expected a file inside the example directory.", path)
+  if (!isSourceAssetPath(path)) invalid("Expected a file inside the example directory.", path)
   return path
 }
 function candidates(raw: unknown, path: string): LocatedCandidate[] {
@@ -118,11 +119,13 @@ const convention = discover.files({
 export function examples(options: {
   root: string
   discover?: readonly ExampleDiscovery[]
-}): SourceInstance<ExampleCandidate> & { exampleSource: true } {
+}): SourceInstance<ExampleCandidate> {
   const root = options.root.replace(/^\.\//, "").replace(/\/$/, "")
   const prefix = root === "." ? "" : relative(root) + "/"
-  return Object.assign(
-    async (context: SourceContext) => {
+  return defineSource({
+    sourceId: "examples/" + (root === "." ? "root" : root),
+    exampleSource: true as const,
+    load: async (context: SourceContext) => {
       const files = context
         .glob(prefix + "**/*")
         .map((file) => file.slice(prefix.length))
@@ -204,8 +207,7 @@ export function examples(options: {
             ],
           })
         }
-      return records
+      return { records: records }
     },
-    { sourceId: "examples/" + (root === "." ? "root" : root), exampleSource: true as const },
-  )
+  })
 }

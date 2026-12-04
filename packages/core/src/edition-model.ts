@@ -57,7 +57,6 @@ export interface EditionsOptions {
   dimensions?: readonly string[]
   /** The project's edition policy. */
   declarations?: readonly DimensionDeclaration[]
-  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   persistence?: PersistenceRuntime
   editions?: EditionPolicy
 }
@@ -88,7 +87,6 @@ export function createEditions<Document extends NavigableDocument>(
     {
       documents,
       dimensionDeclarations: options.declarations,
-      preferences: options.preferences,
       dimensionPolicy: { ...policy, axes: policy.axes ?? {}, order: dimensionOrder },
     },
     { persistence: options.persistence },

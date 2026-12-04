@@ -36,11 +36,11 @@ import { componentLibrary, sdkReference } from "@docs-sdk-dev/typescript"
 import { apiReferencePreset } from "@docs-sdk-dev/openapi"
 import { selectExtension } from "@docs-sdk-dev/core/extensions"
 import { defineCollection, files, postTemplate } from "@docs-sdk-dev/core/authoring"
-export default { presets: [
+export default { extensions: [
   documentation({pattern:"inputs/guide/*.md"}), knowledgeBase({pattern:"inputs/knowledge/*.md"}), changelog({pattern:"inputs/releases/*.md"}),
   selectExtension(componentLibrary({entry:"src/public.tsx", select:["Button"]}), ["collections"]),
   sdkReference({entry:"src/public.tsx", exports:["Options"]}), apiReferencePreset("api.json"),
-] }`
+].map(extension => ({ extension, mode: "defaults" })) }`
   await file("docs.config.ts", config)
   async function build() {
     const result = await execute(root, { operation: "docs.build" })
@@ -65,8 +65,8 @@ export default { presets: [
   await file(
     "docs.config.ts",
     config.replace(
-      "] }",
-      '], collections: [defineCollection({id:"knowledge",from:files("inputs/override.md"),template:postTemplate()})] }',
+      'mode: "defaults" })) }',
+      'mode: "defaults" })), collections: [defineCollection({id:"knowledge",from:files("inputs/override.md"),template:postTemplate()})] }',
     ),
   )
   const updated = await build()

@@ -1,12 +1,9 @@
-import {
-  defineCollection,
-  defineTemplate,
-  DocsError,
-  inlineCode,
-  type ContentProvider,
-  type EntityInput,
-} from "./index.js"
-import type { SourceInstance } from "./authoring.js"
+import type { SourceContext } from "./source.js"
+import { defineSource } from "./source.js"
+import { defineCollection, defineTemplate } from "./authoring.js"
+import { DocsError } from "./model.js"
+import { inlineCode } from "./template.js"
+import type { SourceInstance } from "./source.js"
 
 interface Token {
   path: string
@@ -157,14 +154,13 @@ export function designTokenCatalog({
 }) {
   const prefix = `token:${scope}/`
   const id = (path: string) => prefix + encodeURIComponent(path)
-  const provider: ContentProvider = {
-    id: scope,
-    revision: JSON.stringify([1, scope, source]),
-    inputs: [source],
-    async collect(read) {
+  const publisher = defineSource<never>({
+    sourceId: scope,
+    implementationRevision: JSON.stringify([1, scope, source]),
+    async load({ read }) {
       const file = await read(source)
       return {
-        entities: readTokens(file.text, source).map(({ data, references }) => ({
+        facts: readTokens(file.text, source).map(({ data, references }) => ({
           id: id(data.path),
           type: "token",
           data,
@@ -173,7 +169,7 @@ export function designTokenCatalog({
         })),
       }
     },
-  }
+  })
 
   const template = defineTemplate<readonly TokenFact[]>({
     id: scope,
@@ -212,56 +208,60 @@ export function designTokenCatalog({
     ],
   })
 
-  function reference(entities: readonly EntityInput[]) {
-    const data = entities.flatMap((entity) =>
-      entity.id.startsWith(prefix) && tokenFact(entity.data) ? [entity.data] : [],
-    )
-    return defineCollection({
-      id: scope,
-      scope,
-      template,
-      load: () => [{ id: "reference", title, source, data }],
+  function reference() {
+    const from = defineSource<readonly TokenFact[]>({
+      async load({ readSource }) {
+        if (!readSource) throw Error("Token reference requires a project capture.")
+        const { facts = [] } = await readSource(publisher)
+        const data = facts.flatMap((fact) =>
+          fact.id.startsWith(prefix) && tokenFact(fact.data) ? [fact.data] : [],
+        )
+        return { records: [{ id: "reference", title, source, data }] }
+      },
     })
+    return defineCollection<readonly TokenFact[]>({ id: scope, scope, template, from })
   }
 
-  return { provider, reference }
+  return { source: publisher, reference }
 }
 
 /** Extract design tokens, resolving aliases and retaining each reference as a typed relation. */
 export function designTokens(options: { source: string }): SourceInstance<TokenFact> {
-  return Object.assign(
-    async ({ scope, read }: Parameters<SourceInstance<TokenFact>>[0]) => {
+  return defineSource({
+    sourceId: "design-tokens",
+    load: async ({ scope, read }: SourceContext) => {
       const file = await read(options.source)
       const subject = (path: string) => "token:" + scope + "/" + encodeURIComponent(path)
-      return readTokens(file.text, options.source).map(({ data, references }) => {
-        const provenance = [
-          { source: options.source, revision: file.revision, symbol: data.path, git: file.git },
-        ]
-        const id = data.path
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "")
-        return {
-          id,
-          title: data.path,
-          data,
-          source: options.source,
-          provenance,
-          entities: [
-            {
-              id: subject(data.path),
-              type: "token",
-              data,
-              provenance,
-              relations: [...references].map((path) => ({
-                type: "requires" as const,
-                target: subject(path),
-              })),
-            },
-          ],
-        }
-      })
+      return {
+        records: readTokens(file.text, options.source).map(({ data, references }) => {
+          const provenance = [
+            { source: options.source, revision: file.revision, symbol: data.path, git: file.git },
+          ]
+          const id = data.path
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+          return {
+            id,
+            title: data.path,
+            data,
+            source: options.source,
+            provenance,
+            entities: [
+              {
+                id: subject(data.path),
+                type: "token",
+                data,
+                provenance,
+                relations: [...references].map((path) => ({
+                  type: "requires" as const,
+                  target: subject(path),
+                })),
+              },
+            ],
+          }
+        }),
+      }
     },
-    { sourceId: "design-tokens" },
-  )
+  })
 }

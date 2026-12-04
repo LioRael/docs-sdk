@@ -53,6 +53,8 @@ export default defineConfig({
   site: { url: "https://docs.example.test" },
 })`,
     "site/labels/fr.json": '{"searchDocs":"Rechercher dans le guide"}',
+    "content/extensions/page-actions.extension.ts": `import { defineExtension } from "@docs-sdk-dev/core/extensions"
+export default defineExtension({ id: "fixture/page-actions", version: "1.0.0", siteThemes: [{ id: "page-actions", server: "site/plugins/page-actions.ts" }] })`,
     "site/plugins/page-actions.ts": `import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
 export default pageActions({ targets: ["copy"] })`,
     "content/pages/guide/_meta.json": '{"title":{"en":"Guides","fr":"Guides pratiques"}}',

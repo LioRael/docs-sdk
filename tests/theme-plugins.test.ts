@@ -1,6 +1,5 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { siteThemePlugins } from "@docs-sdk-dev/node/internal/project"
 import { composeSiteTheme, defineThemePlugin } from "@docs-sdk-dev/site/theme-plugins"
 import {
   composeThemes,
@@ -51,14 +50,6 @@ test("Site discovers explicit plugins and composes their required layers before 
     "site/plugins/nested/hidden.ts",
     "node_modules/theme/site/plugins/installed.ts",
   ]
-  assert.deepEqual(siteThemePlugins(files), [
-    { id: "alpha", server: "site/plugins/alpha.ts", client: "site/plugins/alpha.client.ts" },
-    { id: "z-base", server: "site/plugins/z-base.ts", client: undefined },
-  ])
-  assert.throws(
-    () => siteThemePlugins([...files, "site/plugins/alpha.js"]),
-    /Duplicate theme plugin/,
-  )
   const base = { Header: () => "base" }
   const themed = composeSiteTheme(base, [
     [

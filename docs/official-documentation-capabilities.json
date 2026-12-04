@@ -92,7 +92,7 @@
       "review": {
         "environment": "Node producer with named package",
         "example": "Publish one chosen section with its source and integrity receipt.",
-        "exports": ["@docs-sdk-dev/cli/config#publish"]
+        "exports": ["@docs-sdk-dev/node/config#publish"]
       }
     },
     {
@@ -205,7 +205,7 @@
       "review": {
         "environment": "Node producer",
         "example": "Join Storybook and project Markdown records to typed API data.",
-        "exports": ["@docs-sdk-dev/core/authoring#enrichSource"]
+        "exports": ["@docs-sdk-dev/core/sources#enrichSource"]
       }
     },
     {
@@ -709,7 +709,7 @@
       "review": {
         "environment": "Trusted project compiler",
         "example": "Discover Source records with stable IDs and capture their bytes through context.read. Use a Provider for compiler facts and share extraction across Collections.",
-        "exports": ["@docs-sdk-dev/core/authoring#defineSource"]
+        "exports": ["@docs-sdk-dev/core/sources#defineSource"]
       }
     },
     {
@@ -720,7 +720,7 @@
       "review": {
         "environment": "Trusted producer and a restored Git source cache",
         "example": "Sync a Git pin, advance the upstream branch, and verify restored documentation and binary bytes before syncing a new version.",
-        "exports": ["@docs-sdk-dev/cli/git-source#restoreGitSource"]
+        "exports": ["@docs-sdk-dev/node/git-source#restoreGitSource"]
       }
     },
     {
@@ -780,7 +780,7 @@
         "environment": "Node producer",
         "example": "Select captured records through a collection, render them with a template and filter their placements with a view.",
         "exports": [
-          "@docs-sdk-dev/core/authoring#defineSource",
+          "@docs-sdk-dev/core/sources#defineSource",
           "@docs-sdk-dev/core/authoring#defineCollection",
           "@docs-sdk-dev/core/authoring#defineTemplate",
           "@docs-sdk-dev/core/authoring#defineView"
@@ -886,7 +886,7 @@
       "review": {
         "environment": "Node producer",
         "example": "Publish portable output or an additional delivery adapter while preserving a prior verified revision on failure.",
-        "exports": ["@docs-sdk-dev/cli/config#publish"]
+        "exports": ["@docs-sdk-dev/node/config#publish"]
       }
     },
     {
@@ -1169,18 +1169,6 @@
       "guide": "/site/authoring/"
     },
     {
-      "name": "preferences",
-      "guide": "/framework/reading/"
-    },
-    {
-      "name": "presets",
-      "guide": "/sdk/extensions/"
-    },
-    {
-      "name": "providers",
-      "guide": "/sdk/sources/"
-    },
-    {
       "name": "publication",
       "guide": "/sdk/publication/"
     },
@@ -1271,10 +1259,6 @@
     {
       "name": "site.outline",
       "guide": "/framework/reading/"
-    },
-    {
-      "name": "site.migrateLegacyContext",
-      "guide": "/sdk/persistence/#evolve-stored-values"
     },
     {
       "name": "site.persistenceId",

@@ -7,7 +7,7 @@ import {
   editionRoute,
   documentEntityId,
   variantId,
-  isProviderAssetPath,
+  isSourceAssetPath,
   markdownLinks,
   pageBodyOffset,
   type Document,
@@ -132,7 +132,7 @@ function planEditor(snapshot: Snapshot) {
   const move = (before: string, after: string) => {
     if (before === after) invalid("Choose a new source destination.", before)
     if (
-      !isProviderAssetPath(after) ||
+      !isSourceAssetPath(after) ||
       snapshot.files.has(after) ||
       [...moves.values()].includes(after)
     )
@@ -385,7 +385,7 @@ async function proveCandidate(root: string, snapshot: Snapshot, files: readonly 
       if (change.after === null) candidate.files.delete(change.file)
       else candidate = replaceSnapshotInput(candidate, change.file, change.after)
     await materializeSnapshot(stage, candidate, root)
-    const definition = await loadProject(root, candidate, undefined, undefined, false, {
+    const definition = await loadProject(root, candidate, undefined, false, {
       moduleDirectory: stage,
     })
     const model = project(candidate, definition)
@@ -546,10 +546,7 @@ function renameDefinitions(
       const axis =
         input.kind === "dimension" &&
         !literal.property &&
-        (dimensionOwners.includes(literal.owner ?? "") ||
-          metadata ||
-          file === "docs.config.ts" ||
-          file === "content/project.ts") &&
+        (dimensionOwners.includes(literal.owner ?? "") || metadata || file === "docs.config.ts") &&
         ((keys.at(-2) === dimension && (last === "default" || keys.at(-1) === "values")) ||
           (last === dimension &&
             keys

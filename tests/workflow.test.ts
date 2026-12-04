@@ -614,17 +614,20 @@ test("a saved plan pages every collection sharing its editable config", async ()
     await cp("bun.lock", resolve(root, "bun.lock"))
     await writeFile(resolve(root, "content/order.json"), "{}")
     await writeFile(
-      resolve(root, "content/project.ts"),
-      `
-      import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
-      import { registerCollection } from "@docs-sdk-dev/cli"
-      const template = defineTemplate({ id: "shared", source: "content/project.ts",
+      resolve(root, "docs.config.ts"),
+      `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
+      import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
+      const template = defineTemplate({ id: "shared", source: "docs.config.ts",
         sections: ["a", "b"].map(id => ({ id, build: () => ({ markdown: id === "a" ? "[共用🙂](/guide/page-0/)" : id }) })) })
       export const site = { url: "https://example.test/docs" }
-      export const collections = read => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
-        registerCollection(defineCollection({ id, scope: id, template, ...(id === "guide" && { templateOperations: [] }), ...(id !== "conditional" && { templateConfig: "content/order.json" }),
-          load: async () => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} })) }))]))
-    `,
+      const collections = () => Object.fromEntries(["help", "guide", "conditional"].map(id => [id,
+        defineCollection({ id, scope: id, template, ...(id === "guide" && { templateOperations: [] }), ...(id !== "conditional" && { templateConfig: "content/order.json" }),
+          from: inlineSource(async ({read}) => id === "conditional" ? [{ id: JSON.parse((await read("content/order.json")).text).order ? "new" : "old", title: "Topic", data: {} }] : Array.from({ length: 15 }, (_, i) => ({ id: "page-" + i, title: "Page " + i, data: {} }))) })]))
+
+export default { site, collections: Object.values(collections()) }
+`,
     )
     await writeFile(
       resolve(root, "docs.inputs.json"),
@@ -641,8 +644,8 @@ test("a saved plan pages every collection sharing its editable config", async ()
       JSON.parse(
         execFileSync(process.execPath, [cli, ...command, "--root", root], { encoding: "utf8" }),
       )
-    const inspected = run("inspect", "help", "--expected-snapshot", captured.revision)
-    assert.deepEqual(run("inspect", "guide").editable.operations, [])
+    const inspected = run("template", "inspect", "help", "--expected-snapshot", captured.revision)
+    assert.deepEqual(run("template", "inspect", "guide").editable.operations, [])
     const denied = await plan(root, {
       schemaVersion: 1,
       binding: "guide",
@@ -875,11 +878,12 @@ test("inspect locates the patch that omitted a section and describes how to rest
   await mkdir(resolve(root, "content"))
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `export default { collections: [{
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+export default { collections: [{
     id: "guide", scope: "guide", templateConfig: "content/shared.json",
     template: { id: "notes", source: "docs.config.ts", sections: [
       { id: "notes", build: () => ({ markdown: "Restored notes" }) }
-    ] }, load: () => [{ id: "example", title: "Example", data: {} }]
+    ] }, from: inlineSource(() => [{ id: "example", title: "Example", data: {} }])
   }] }`,
   )
   const config = resolve(root, "content/shared.json")
@@ -904,7 +908,8 @@ test("template inspection and candidate validation report the project's actual d
   await writeFile(resolve(root, "order.json"), "{}")
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
     export default {
       publication: {targets:[{ id:"outline", version:"1", requires:["search"],
         async deliver(manifest) {
@@ -912,7 +917,7 @@ test("template inspection and candidate validation report the project's actual d
           return {"order.txt":ids.join("\\n"), [ids[0]+".txt"]:ids[0]}
         }}]},
       collections:[{id:"guide",scope:"guide",templateConfig:"order.json",
-        load:() => [{id:"page",title:"Page",data:{}}],
+        from: inlineSource(() => [{id:"page",title:"Page",data:{}}]),
         template:{id:"guide",source:"docs.config.ts",
           sections:["a","b"].map(id => ({id,build:() => ({markdown:id})}))}}]
     }
@@ -927,7 +932,7 @@ test("template inspection and candidate validation report the project's actual d
         { encoding: "utf8" },
       ),
     )
-  const descriptor = cli("inspect", "guide")
+  const descriptor = cli("template", "inspect", "guide")
   const expected = ["markdown", "manifest", "semantic", "search", "delivery/outline"]
   assert.deepEqual(descriptor.template.targets, expected)
   const candidate = cli(
@@ -1014,11 +1019,12 @@ test("a plan predicts the exact applied publication when config and Web import t
   await writeFile(resolve(root, "helpers/format.ts"), 'export {format} from "format-order"')
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
     import binding from "./public/order.json" with { type: "json" }
     import {format} from "./helpers/format.ts"
     export default { collections: [{ id: "guide", scope: "guide", templateConfig: "public/order.json",
-      load: () => [{ id: "page", title: format(binding.order), data: {} }],
+      from: inlineSource(() => [{ id: "page", title: format(binding.order), data: {} }]),
       template: { id: "guide", source: "docs.config.ts", sections: ["a","b"].map(id => ({
         id, build: () => ({markdown:id})
       })) }
@@ -1060,7 +1066,7 @@ test("a plan predicts the exact applied publication when config and Web import t
     ) as import("@docs-sdk-dev/reader").ArtifactInventory
   }
   const original = await capturePublication("a-b")
-  const snapshot = cli("inspect", "guide").snapshot
+  const snapshot = cli("template", "inspect", "guide").snapshot
   const candidate = cli(
     "plan",
     JSON.stringify({
@@ -1074,7 +1080,7 @@ test("a plan predicts the exact applied publication when config and Web import t
   assert.equal(candidate.status, "ready", JSON.stringify(candidate))
   const preview = cli("plan-artifacts", candidate.planId, "0", "100", "--no-project-code")
   assert.equal(preview.nextOffset, null)
-  assert.equal(cli("inspect", "guide").snapshot, snapshot)
+  assert.equal(cli("template", "inspect", "guide").snapshot, snapshot)
   cli("apply", candidate.planId)
   const applied = await capturePublication("b-a")
   const changes = diffArtifacts(original, applied)

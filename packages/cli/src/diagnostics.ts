@@ -37,7 +37,7 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       const plan = planPublicationAccess(definition, documents, snapshot)
       const publicFiles = plan
         ? [...publicationAssetBytes(definition, snapshot).keys()].map((path) => "public" + path)
-        : assetFiles(snapshot, definition.providerAssets)
+        : assetFiles(snapshot, definition.sourceAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       const settings = siteSettings(
         definition.site,
@@ -94,7 +94,7 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
         ...documentationDiagnostics({
           findings,
           documents,
-          providers: definition.providerReceipts,
+          sources: definition.publishedSources,
           semantic: diagnostics,
           errors,
         }),

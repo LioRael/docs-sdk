@@ -2,334 +2,912 @@
   "schemaVersion": 1,
   "acknowledgements": {
     "document:agent/documentation@locale=zh-CN": {
-      "document:agent/documentation@locale=en": "03c9378991283da66b1b7d10a5ff2a123e85f96608f751327c02ed2f31d19e77"
+      "document:agent/documentation@locale=en": {
+        "variant": "document:agent/documentation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "03c9378991283da66b1b7d10a5ff2a123e85f96608f751327c02ed2f31d19e77",
+        "verification": "unverifiable"
+      }
     },
     "document:agent/overview@locale=zh-CN": {
-      "document:agent/overview@locale=en": "a9ca76576b0297eb5afaf34bda00de96cda31e132c4c81cf6fa060ff1e4af932"
+      "document:agent/overview@locale=en": {
+        "variant": "document:agent/overview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a9ca76576b0297eb5afaf34bda00de96cda31e132c4c81cf6fa060ff1e4af932"
+      }
     },
     "document:agent/skills@locale=zh-CN": {
-      "document:agent/skills@locale=en": "9d8f51334424a9b9033992d1011c3e78316406b6e03f9b2eeac8b48448da91c0"
+      "document:agent/skills@locale=en": {
+        "variant": "document:agent/skills@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "9d8f51334424a9b9033992d1011c3e78316406b6e03f9b2eeac8b48448da91c0",
+        "verification": "unverifiable"
+      }
     },
     "document:agent/validation@locale=zh-CN": {
-      "document:agent/validation@locale=en": "a28f8eab8dde66ccbe89892435f3b17ee3b37608fd09c0b7fdd633b24d050d3a"
+      "document:agent/validation@locale=en": {
+        "variant": "document:agent/validation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a28f8eab8dde66ccbe89892435f3b17ee3b37608fd09c0b7fdd633b24d050d3a"
+      }
     },
     "document:agent/workflows@locale=zh-CN": {
-      "document:agent/workflows@locale=en": "4027b4a8ec88a3ee09f8d4e81ccfc58e6d809cf3974e1eed073c3ae511adb07e"
+      "document:agent/workflows@locale=en": {
+        "variant": "document:agent/workflows@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "4027b4a8ec88a3ee09f8d4e81ccfc58e6d809cf3974e1eed073c3ae511adb07e"
+      }
     },
     "document:agent/working-with-agents@locale=zh-CN": {
-      "document:agent/working-with-agents@locale=en": "512cadb4085867b6160c0696981ec7763db239f3f5b8eb4eaaae4d55bdd068b6"
+      "document:agent/working-with-agents@locale=en": {
+        "variant": "document:agent/working-with-agents@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "512cadb4085867b6160c0696981ec7763db239f3f5b8eb4eaaae4d55bdd068b6"
+      }
     },
     "document:framework/agent-quick-start@locale=zh-CN": {
-      "document:framework/agent-quick-start@locale=en": "6549d43760deb5e5f73fb35f4c1bb0163cdc466d1488b397db119de069c24716"
+      "document:framework/agent-quick-start@locale=en": {
+        "variant": "document:framework/agent-quick-start@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6549d43760deb5e5f73fb35f4c1bb0163cdc466d1488b397db119de069c24716",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/api-reference-example@locale=zh-CN": {
-      "document:framework/api-reference-example@locale=en": "dcd976f75200aa2b295348602e79816b8011cd778b83ffe193cb97f5471a8900"
+      "document:framework/api-reference-example@locale=en": {
+        "variant": "document:framework/api-reference-example@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "dcd976f75200aa2b295348602e79816b8011cd778b83ffe193cb97f5471a8900"
+      }
     },
     "document:framework/behaviors/content@locale=zh-CN": {
-      "document:framework/behaviors/content@locale=en": "2a7c15125af5de573625fab2ecc9617a1730570ee406e23d09f9794e0aab631d"
+      "document:framework/behaviors/content@locale=en": {
+        "variant": "document:framework/behaviors/content@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "2a7c15125af5de573625fab2ecc9617a1730570ee406e23d09f9794e0aab631d"
+      }
     },
     "document:framework/behaviors/index@locale=zh-CN": {
-      "document:framework/behaviors/index@locale=en": "96b2cab8625f304ab59182845d5fc180bdd057eb79d1bc9c4e25b5165acf7fee"
+      "document:framework/behaviors/index@locale=en": {
+        "variant": "document:framework/behaviors/index@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "96b2cab8625f304ab59182845d5fc180bdd057eb79d1bc9c4e25b5165acf7fee"
+      }
     },
     "document:framework/behaviors/navigation@locale=zh-CN": {
-      "document:framework/behaviors/navigation@locale=en": "654bf65b65d7d108e97ae5a5922df7577dc212a338df19d1cc737c0ecbb311e0"
+      "document:framework/behaviors/navigation@locale=en": {
+        "variant": "document:framework/behaviors/navigation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "654bf65b65d7d108e97ae5a5922df7577dc212a338df19d1cc737c0ecbb311e0"
+      }
     },
     "document:framework/behaviors/reading@locale=zh-CN": {
-      "document:framework/behaviors/reading@locale=en": "42c29b77e1e1e5b87ab436ebe86050dfd4a3d1e655f702a565d8578c52e83d2c"
+      "document:framework/behaviors/reading@locale=en": {
+        "variant": "document:framework/behaviors/reading@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "42c29b77e1e1e5b87ab436ebe86050dfd4a3d1e655f702a565d8578c52e83d2c"
+      }
     },
     "document:framework/behaviors/resources@locale=zh-CN": {
-      "document:framework/behaviors/resources@locale=en": "d3ea2b37a506cd5c048c232aca0bf72a458df852bc45e94ed770c6c96c72f01b"
+      "document:framework/behaviors/resources@locale=en": {
+        "variant": "document:framework/behaviors/resources@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "d3ea2b37a506cd5c048c232aca0bf72a458df852bc45e94ed770c6c96c72f01b"
+      }
     },
     "document:framework/behaviors/search@locale=zh-CN": {
-      "document:framework/behaviors/search@locale=en": "5784884a803a02baf8272a19c9333953e303ee538c91ef8625ece94bb5a9ad7f"
+      "document:framework/behaviors/search@locale=en": {
+        "variant": "document:framework/behaviors/search@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "5784884a803a02baf8272a19c9333953e303ee538c91ef8625ece94bb5a9ad7f"
+      }
     },
     "document:framework/components/code/code-block@locale=zh-CN": {
-      "document:framework/components/code/code-block@locale=en": "812981939d94f6726330c1a01e312df5645570f28e650c0283aff17850724225"
+      "document:framework/components/code/code-block@locale=en": {
+        "variant": "document:framework/components/code/code-block@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "812981939d94f6726330c1a01e312df5645570f28e650c0283aff17850724225"
+      }
     },
     "document:framework/components/code/code-group@locale=zh-CN": {
-      "document:framework/components/code/code-group@locale=en": "c9a1c5c18be8b2a616013030dca6de290c35e0a922424c3924b7f572b440bf0e"
+      "document:framework/components/code/code-group@locale=en": {
+        "variant": "document:framework/components/code/code-group@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "c9a1c5c18be8b2a616013030dca6de290c35e0a922424c3924b7f572b440bf0e"
+      }
     },
     "document:framework/components/code/copy@locale=zh-CN": {
-      "document:framework/components/code/copy@locale=en": "98cc89b02163b3a8728e27da4d7539ed2d5bbc2d3a0c2ada4e54f8a0392e64cc"
+      "document:framework/components/code/copy@locale=en": {
+        "variant": "document:framework/components/code/copy@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "98cc89b02163b3a8728e27da4d7539ed2d5bbc2d3a0c2ada4e54f8a0392e64cc"
+      }
     },
     "document:framework/components/code/package-install@locale=zh-CN": {
-      "document:framework/components/code/package-install@locale=en": "c80d68ac926c1076b1f0fe28666712bd47823f4ae383ce58e4d1f319e3a00559"
+      "document:framework/components/code/package-install@locale=en": {
+        "variant": "document:framework/components/code/package-install@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "c80d68ac926c1076b1f0fe28666712bd47823f4ae383ce58e4d1f319e3a00559"
+      }
     },
     "document:framework/components/content/callout@locale=zh-CN": {
-      "document:framework/components/content/callout@locale=en": "2eb2e784bd6be39cd056365a3620c6e507dce78328d6386fe863d36d2106bfd9"
+      "document:framework/components/content/callout@locale=en": {
+        "variant": "document:framework/components/content/callout@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "2eb2e784bd6be39cd056365a3620c6e507dce78328d6386fe863d36d2106bfd9"
+      }
     },
     "document:framework/components/content/cards@locale=zh-CN": {
-      "document:framework/components/content/cards@locale=en": "913601db1e30534844a03a5f2f1b5017a62bdca97107d43d9b0bf830610434b4"
+      "document:framework/components/content/cards@locale=en": {
+        "variant": "document:framework/components/content/cards@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "913601db1e30534844a03a5f2f1b5017a62bdca97107d43d9b0bf830610434b4"
+      }
     },
     "document:framework/components/content/file-list@locale=zh-CN": {
-      "document:framework/components/content/file-list@locale=en": "ab6ef3a8a604e6f93af6459902dac40be2ad6efcb8a1ac974f921b55ab7be7bd"
+      "document:framework/components/content/file-list@locale=en": {
+        "variant": "document:framework/components/content/file-list@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "ab6ef3a8a604e6f93af6459902dac40be2ad6efcb8a1ac974f921b55ab7be7bd"
+      }
     },
     "document:framework/components/content/heading@locale=zh-CN": {
-      "document:framework/components/content/heading@locale=en": "d019c6e5de6fe01cbfc378bcc641b8bf630befb4a6f7255abef5e9f991452e8c"
+      "document:framework/components/content/heading@locale=en": {
+        "variant": "document:framework/components/content/heading@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "d019c6e5de6fe01cbfc378bcc641b8bf630befb4a6f7255abef5e9f991452e8c"
+      }
     },
     "document:framework/components/content/media@locale=zh-CN": {
-      "document:framework/components/content/media@locale=en": "8f8da6a983491cb067027f604e76c79542a894e9cdb3241e568f9f74b1352c3e"
+      "document:framework/components/content/media@locale=en": {
+        "variant": "document:framework/components/content/media@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8f8da6a983491cb067027f604e76c79542a894e9cdb3241e568f9f74b1352c3e"
+      }
     },
     "document:framework/components/content/steps@locale=zh-CN": {
-      "document:framework/components/content/steps@locale=en": "12be80cc41b01b38b8f8854a1b9f07cdfa0130fb22e116bdf6d78f2915c21c0d"
+      "document:framework/components/content/steps@locale=en": {
+        "variant": "document:framework/components/content/steps@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "12be80cc41b01b38b8f8854a1b9f07cdfa0130fb22e116bdf6d78f2915c21c0d"
+      }
     },
     "document:framework/components/content/table@locale=zh-CN": {
-      "document:framework/components/content/table@locale=en": "8d2960a1aaca10067af7e7288accea68808d57ec600edd6308a624d54dbb428a"
+      "document:framework/components/content/table@locale=en": {
+        "variant": "document:framework/components/content/table@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8d2960a1aaca10067af7e7288accea68808d57ec600edd6308a624d54dbb428a"
+      }
     },
     "document:framework/components/content/type-table@locale=zh-CN": {
-      "document:framework/components/content/type-table@locale=en": "7c34fa41d6c859098855931ba27fc0300eca33363404eb35bf26a12b2e1790ca"
+      "document:framework/components/content/type-table@locale=en": {
+        "variant": "document:framework/components/content/type-table@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "7c34fa41d6c859098855931ba27fc0300eca33363404eb35bf26a12b2e1790ca"
+      }
     },
     "document:framework/components/disclosure/accordion@locale=zh-CN": {
-      "document:framework/components/disclosure/accordion@locale=en": "0d80d75247703cd7526f84840695e9d93e2a6ab07453747810e1cbe5f56e653b"
+      "document:framework/components/disclosure/accordion@locale=en": {
+        "variant": "document:framework/components/disclosure/accordion@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0d80d75247703cd7526f84840695e9d93e2a6ab07453747810e1cbe5f56e653b"
+      }
     },
     "document:framework/components/disclosure/file-tree@locale=zh-CN": {
-      "document:framework/components/disclosure/file-tree@locale=en": "d36fb2f276e2f0437872e9a8db0601698ed9349883e330e4bb0bd1f86238ee86"
+      "document:framework/components/disclosure/file-tree@locale=en": {
+        "variant": "document:framework/components/disclosure/file-tree@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "d36fb2f276e2f0437872e9a8db0601698ed9349883e330e4bb0bd1f86238ee86"
+      }
     },
     "document:framework/components/disclosure/media-zoom@locale=zh-CN": {
-      "document:framework/components/disclosure/media-zoom@locale=en": "2217b7efa796fb61d24570995340400d38fa5265660a61bc45beebe80dac4d80"
+      "document:framework/components/disclosure/media-zoom@locale=en": {
+        "variant": "document:framework/components/disclosure/media-zoom@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "2217b7efa796fb61d24570995340400d38fa5265660a61bc45beebe80dac4d80"
+      }
     },
     "document:framework/components/disclosure/tabs@locale=zh-CN": {
-      "document:framework/components/disclosure/tabs@locale=en": "6c3e6f0ce23f18b80bf5d8f96b56545a8e6c32091948623cb8a835f2a020b59c"
+      "document:framework/components/disclosure/tabs@locale=en": {
+        "variant": "document:framework/components/disclosure/tabs@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6c3e6f0ce23f18b80bf5d8f96b56545a8e6c32091948623cb8a835f2a020b59c"
+      }
     },
     "document:framework/components/document/agent-actions@locale=zh-CN": {
-      "document:framework/components/document/agent-actions@locale=en": "4f0e100281d89da76f2fa760e6dc1c341d3c944b77e9239c661ac3a02a306a61"
+      "document:framework/components/document/agent-actions@locale=en": {
+        "variant": "document:framework/components/document/agent-actions@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "4f0e100281d89da76f2fa760e6dc1c341d3c944b77e9239c661ac3a02a306a61"
+      }
     },
     "document:framework/components/document/document-content@locale=zh-CN": {
-      "document:framework/components/document/document-content@locale=en": "b68252446acb63e024019503a23d1af172b73e06402cd709316b1e69d8ac7267"
+      "document:framework/components/document/document-content@locale=en": {
+        "variant": "document:framework/components/document/document-content@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "b68252446acb63e024019503a23d1af172b73e06402cd709316b1e69d8ac7267",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/document/document@locale=zh-CN": {
-      "document:framework/components/document/document@locale=en": "25442f82ef91920ff1cd8b917b1b848628fe080d9e6272a019fe43717e04af32"
+      "document:framework/components/document/document@locale=en": {
+        "variant": "document:framework/components/document/document@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "25442f82ef91920ff1cd8b917b1b848628fe080d9e6272a019fe43717e04af32",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/document/search@locale=zh-CN": {
-      "document:framework/components/document/search@locale=en": "7d98b5dc36c803b63bea96816f258c2f22ac1b012e6c58011cb2a90cc1b4e3dd"
+      "document:framework/components/document/search@locale=en": {
+        "variant": "document:framework/components/document/search@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "7d98b5dc36c803b63bea96816f258c2f22ac1b012e6c58011cb2a90cc1b4e3dd",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/examples/playground@locale=zh-CN": {
-      "document:framework/components/examples/playground@locale=en": "fe2cfecc9d34406000ef956afa7d41895919d53e2be918ca480bbb8431e83058"
+      "document:framework/components/examples/playground@locale=en": {
+        "variant": "document:framework/components/examples/playground@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "fe2cfecc9d34406000ef956afa7d41895919d53e2be918ca480bbb8431e83058"
+      }
     },
     "document:framework/components/examples/resource-preview@locale=zh-CN": {
-      "document:framework/components/examples/resource-preview@locale=en": "8becf531143a2ba4a4a60abba8253735130b64d418f0caee0b00a29bb848a3f4"
+      "document:framework/components/examples/resource-preview@locale=en": {
+        "variant": "document:framework/components/examples/resource-preview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8becf531143a2ba4a4a60abba8253735130b64d418f0caee0b00a29bb848a3f4"
+      }
     },
     "document:framework/components/examples/sandbox-preview@locale=zh-CN": {
-      "document:framework/components/examples/sandbox-preview@locale=en": "0bdf411842501b836f461b55254a8c9e3c40261dd5bfe8e91d9697bea554cf17"
+      "document:framework/components/examples/sandbox-preview@locale=en": {
+        "variant": "document:framework/components/examples/sandbox-preview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0bdf411842501b836f461b55254a8c9e3c40261dd5bfe8e91d9697bea554cf17"
+      }
     },
     "document:framework/components/examples/variant-playground@locale=zh-CN": {
-      "document:framework/components/examples/variant-playground@locale=en": "f59a870caceb5a0413ab12c8db2ee7299a30fba59446f736f020eb472bd4bd5d"
+      "document:framework/components/examples/variant-playground@locale=en": {
+        "variant": "document:framework/components/examples/variant-playground@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "f59a870caceb5a0413ab12c8db2ee7299a30fba59446f736f020eb472bd4bd5d"
+      }
     },
     "document:framework/components/index@locale=zh-CN": {
-      "document:framework/components/index@locale=en": "6ca1313a28058a9a692fe2c6acabc00f355dc0ddcddf8f5b5c97e22059e3ef87"
+      "document:framework/components/index@locale=en": {
+        "variant": "document:framework/components/index@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6ca1313a28058a9a692fe2c6acabc00f355dc0ddcddf8f5b5c97e22059e3ef87"
+      }
     },
     "document:framework/components/navigation/dimension-picker@locale=zh-CN": {
-      "document:framework/components/navigation/dimension-picker@locale=en": "c3dc00563b499187047b500a6a39514ed99f50ea919b06e55e844f17bbc2990c"
+      "document:framework/components/navigation/dimension-picker@locale=en": {
+        "variant": "document:framework/components/navigation/dimension-picker@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "c3dc00563b499187047b500a6a39514ed99f50ea919b06e55e844f17bbc2990c",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/navigation/document-navigation@locale=zh-CN": {
-      "document:framework/components/navigation/document-navigation@locale=en": "3e858d8b9d278875dd7f0b9d4e80ebc5a50210335ac15234917be9a7aee87e10"
+      "document:framework/components/navigation/document-navigation@locale=en": {
+        "variant": "document:framework/components/navigation/document-navigation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3e858d8b9d278875dd7f0b9d4e80ebc5a50210335ac15234917be9a7aee87e10",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/navigation/navigation-tree@locale=zh-CN": {
-      "document:framework/components/navigation/navigation-tree@locale=en": "3172f14b3bbe11bb0a7a1405a524265f351afb8eda795ba7bc658158396819d3"
+      "document:framework/components/navigation/navigation-tree@locale=en": {
+        "variant": "document:framework/components/navigation/navigation-tree@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3172f14b3bbe11bb0a7a1405a524265f351afb8eda795ba7bc658158396819d3"
+      }
     },
     "document:framework/components/navigation/outline@locale=zh-CN": {
-      "document:framework/components/navigation/outline@locale=en": "6fda974cde71955b42476b43151fea70ed2196af3e003e3b7bcc6d62bef2b8fc"
+      "document:framework/components/navigation/outline@locale=en": {
+        "variant": "document:framework/components/navigation/outline@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6fda974cde71955b42476b43151fea70ed2196af3e003e3b7bcc6d62bef2b8fc",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/reading/appearance@locale=zh-CN": {
-      "document:framework/components/reading/appearance@locale=en": "a8099e788ca60aa3c040dbc49ab91b61fa0ce9142397f2cfb231ee87d37ca5cd"
+      "document:framework/components/reading/appearance@locale=en": {
+        "variant": "document:framework/components/reading/appearance@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a8099e788ca60aa3c040dbc49ab91b61fa0ce9142397f2cfb231ee87d37ca5cd"
+      }
     },
     "document:framework/components/reading/feedback@locale=zh-CN": {
-      "document:framework/components/reading/feedback@locale=en": "8f607a9c87068c2f19227a5b2d6a0b93f555ae139acd2686871f211bd65e40c5"
+      "document:framework/components/reading/feedback@locale=en": {
+        "variant": "document:framework/components/reading/feedback@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8f607a9c87068c2f19227a5b2d6a0b93f555ae139acd2686871f211bd65e40c5",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/reading/reading-mode@locale=zh-CN": {
-      "document:framework/components/reading/reading-mode@locale=en": "2ed2cacb6b91cad89a18a34eb1194a2d29dcc125d01d417716d10ce3f6056c1a"
+      "document:framework/components/reading/reading-mode@locale=en": {
+        "variant": "document:framework/components/reading/reading-mode@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "2ed2cacb6b91cad89a18a34eb1194a2d29dcc125d01d417716d10ce3f6056c1a",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/reading/reading-preferences@locale=zh-CN": {
-      "document:framework/components/reading/reading-preferences@locale=en": "c5c62552ea4cbda30be9c1924eeb5c801b8268a3fea0c2693470d3b52235d92e"
+      "document:framework/components/reading/reading-preferences@locale=en": {
+        "variant": "document:framework/components/reading/reading-preferences@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "c5c62552ea4cbda30be9c1924eeb5c801b8268a3fea0c2693470d3b52235d92e",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/reading/reading-progress@locale=zh-CN": {
-      "document:framework/components/reading/reading-progress@locale=en": "28d360dc43426f258f58a31b08661978d3f30fdd3ef124a97869f72aa7f62b09"
+      "document:framework/components/reading/reading-progress@locale=en": {
+        "variant": "document:framework/components/reading/reading-progress@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "28d360dc43426f258f58a31b08661978d3f30fdd3ef124a97869f72aa7f62b09",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/components/references/api-reference@locale=zh-CN": {
-      "document:framework/components/references/api-reference@locale=en": "905370479158e506d1864bea79b2a6cf0ab6d5405339d349086fb57aeb2669d4"
+      "document:framework/components/references/api-reference@locale=en": {
+        "variant": "document:framework/components/references/api-reference@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "905370479158e506d1864bea79b2a6cf0ab6d5405339d349086fb57aeb2669d4"
+      }
     },
     "document:framework/components/references/api-request@locale=zh-CN": {
-      "document:framework/components/references/api-request@locale=en": "e2a8e681b4dce498cb384b998438eadbbb920bf5afdf75227a6b6108bf4eaba3"
+      "document:framework/components/references/api-request@locale=en": {
+        "variant": "document:framework/components/references/api-request@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "e2a8e681b4dce498cb384b998438eadbbb920bf5afdf75227a6b6108bf4eaba3"
+      }
     },
     "document:framework/components/references/reference-link@locale=zh-CN": {
-      "document:framework/components/references/reference-link@locale=en": "c80ce60f629db68878e4431aef478c7eb462f33ca7b4e53c917059977c275bb9"
+      "document:framework/components/references/reference-link@locale=en": {
+        "variant": "document:framework/components/references/reference-link@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "c80ce60f629db68878e4431aef478c7eb462f33ca7b4e53c917059977c275bb9"
+      }
     },
     "document:framework/components/references/reference-preview@locale=zh-CN": {
-      "document:framework/components/references/reference-preview@locale=en": "51907dbd87230afd7dc8a2a1426bd63e1cfd8dc5d53593373283fcbf58d3498e"
+      "document:framework/components/references/reference-preview@locale=en": {
+        "variant": "document:framework/components/references/reference-preview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "51907dbd87230afd7dc8a2a1426bd63e1cfd8dc5d53593373283fcbf58d3498e"
+      }
     },
     "document:framework/content-primitives@locale=zh-CN": {
-      "document:framework/content-primitives@locale=en": "da57f97747ab99adbce22880bc7e2b08ab4b7d9a469378c69e35c9a6329dc53a"
+      "document:framework/content-primitives@locale=en": {
+        "variant": "document:framework/content-primitives@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "da57f97747ab99adbce22880bc7e2b08ab4b7d9a469378c69e35c9a6329dc53a"
+      }
     },
     "document:framework/custom-layout@locale=zh-CN": {
-      "document:framework/custom-layout@locale=en": "8f0a4d8300b4efe176b70e95675bf351efd1417a5f1520ad3a9d0d176f738bec"
+      "document:framework/custom-layout@locale=en": {
+        "variant": "document:framework/custom-layout@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8f0a4d8300b4efe176b70e95675bf351efd1417a5f1520ad3a9d0d176f738bec"
+      }
     },
     "document:framework/extensions@locale=zh-CN": {
-      "document:framework/extensions@locale=en": "6b2c6644b0bae9e5b83a79acaf2bd313bd04b18b4d7c930d66a2f5b7761aac85"
+      "document:framework/extensions@locale=en": {
+        "variant": "document:framework/extensions@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6b2c6644b0bae9e5b83a79acaf2bd313bd04b18b4d7c930d66a2f5b7761aac85"
+      }
     },
     "document:framework/generation@locale=zh-CN": {
-      "document:framework/generation@locale=en": "5a9f0f4a3369a89309ec85953be856f3b25e119612c22d07f0229cfdeaf65478"
+      "document:framework/generation@locale=en": {
+        "variant": "document:framework/generation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "5a9f0f4a3369a89309ec85953be856f3b25e119612c22d07f0229cfdeaf65478",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/hosts@locale=zh-CN": {
-      "document:framework/hosts@locale=en": "1095d449be1262c4de0b5b4337426be60b44cb2db7673439b7d17d13eb7a4000"
+      "document:framework/hosts@locale=en": {
+        "variant": "document:framework/hosts@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "1095d449be1262c4de0b5b4337426be60b44cb2db7673439b7d17d13eb7a4000",
+        "verification": "unverifiable"
+      }
     },
     "document:framework/overview@locale=zh-CN": {
-      "document:framework/overview@locale=en": "cdf938de372bfcc584576b0ef7727a3425b0915af7a4c22cebd9b9b5d8475ef6"
+      "document:framework/overview@locale=en": {
+        "variant": "document:framework/overview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "cdf938de372bfcc584576b0ef7727a3425b0915af7a4c22cebd9b9b5d8475ef6"
+      }
     },
     "document:framework/primitives/application@locale=zh-CN": {
-      "document:framework/primitives/application@locale=en": "604d13b4a93841bae75d6386b1f8d8d8e506f1abfa45e009b65d6dd6e45bbf13"
+      "document:framework/primitives/application@locale=en": {
+        "variant": "document:framework/primitives/application@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "604d13b4a93841bae75d6386b1f8d8d8e506f1abfa45e009b65d6dd6e45bbf13"
+      }
     },
     "document:framework/primitives/content@locale=zh-CN": {
-      "document:framework/primitives/content@locale=en": "6d18e631812a1d077c6a02049af1504f4634e7b123a708ddb223d08a453c5682"
+      "document:framework/primitives/content@locale=en": {
+        "variant": "document:framework/primitives/content@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6d18e631812a1d077c6a02049af1504f4634e7b123a708ddb223d08a453c5682"
+      }
     },
     "document:framework/primitives/document@locale=zh-CN": {
-      "document:framework/primitives/document@locale=en": "8050c0f7c0d2b28d02f1932280106551023941fbcd84d257204828308bd7c56a"
+      "document:framework/primitives/document@locale=en": {
+        "variant": "document:framework/primitives/document@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "8050c0f7c0d2b28d02f1932280106551023941fbcd84d257204828308bd7c56a"
+      }
     },
     "document:framework/primitives/index@locale=zh-CN": {
-      "document:framework/primitives/index@locale=en": "97498f20b1c52238ea465e87ecdf2cc1702fe81f4ef1a536db60313752d3a420"
+      "document:framework/primitives/index@locale=en": {
+        "variant": "document:framework/primitives/index@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "97498f20b1c52238ea465e87ecdf2cc1702fe81f4ef1a536db60313752d3a420"
+      }
     },
     "document:framework/primitives/interactive@locale=zh-CN": {
-      "document:framework/primitives/interactive@locale=en": "3a0164af45474e68b39ae0fb16ed8179929d4946aa2c5c5891c7bfc40f79baf2"
+      "document:framework/primitives/interactive@locale=en": {
+        "variant": "document:framework/primitives/interactive@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3a0164af45474e68b39ae0fb16ed8179929d4946aa2c5c5891c7bfc40f79baf2"
+      }
     },
     "document:framework/reading@locale=zh-CN": {
-      "document:framework/reading@locale=en": "871099ae34cce8bc8469e8b1911b77a24bc05e4f7e7d6adaefc0303b899a2485"
+      "document:framework/reading@locale=en": {
+        "variant": "document:framework/reading@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "871099ae34cce8bc8469e8b1911b77a24bc05e4f7e7d6adaefc0303b899a2485"
+      }
     },
     "document:framework/rendering@locale=zh-CN": {
-      "document:framework/rendering@locale=en": "9157067327cbeac1af7ab96fc5fc282e2b3516b3854c7d44a1191de4ae27cb3e"
+      "document:framework/rendering@locale=en": {
+        "variant": "document:framework/rendering@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "9157067327cbeac1af7ab96fc5fc282e2b3516b3854c7d44a1191de4ae27cb3e"
+      }
     },
     "document:framework/sources@locale=zh-CN": {
-      "document:framework/sources@locale=en": "325d0151e94efdf09ebad9b8718638f1d5c06942839624bb4a35ea515eecc63e"
+      "document:framework/sources@locale=en": {
+        "variant": "document:framework/sources@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "325d0151e94efdf09ebad9b8718638f1d5c06942839624bb4a35ea515eecc63e"
+      }
     },
     "document:framework/vite@locale=zh-CN": {
-      "document:framework/vite@locale=en": "9ea698738f347983645d306c979f5d5bd34da9face63256f5b7b09ff250ff5ab"
+      "document:framework/vite@locale=en": {
+        "variant": "document:framework/vite@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "9ea698738f347983645d306c979f5d5bd34da9face63256f5b7b09ff250ff5ab",
+        "verification": "unverifiable"
+      }
     },
     "document:get-started/choosing-an-approach@locale=zh-CN": {
-      "document:get-started/choosing-an-approach@locale=en": "e4d866cf70df0f20d17ebb3fd090b54f9b42a21c466fe672840496420c707179"
+      "document:get-started/choosing-an-approach@locale=en": {
+        "variant": "document:get-started/choosing-an-approach@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "e4d866cf70df0f20d17ebb3fd090b54f9b42a21c466fe672840496420c707179"
+      }
     },
     "document:get-started/concepts@locale=zh-CN": {
-      "document:get-started/concepts@locale=en": "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
+      "document:get-started/concepts@locale=en": {
+        "variant": "document:get-started/concepts@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "94a87cd85063a0a41c8a54e4fa8ab41946d17657fdc42d3c5f8c97d4dfe6f95b"
+      }
     },
     "document:get-started/installation@locale=zh-CN": {
-      "document:get-started/installation@locale=en": "f4ce9ba35b7d8c81dba06ce9df8a35941ce1d78972af50dcfe7a85ccd6f08e66"
+      "document:get-started/installation@locale=en": {
+        "variant": "document:get-started/installation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "f4ce9ba35b7d8c81dba06ce9df8a35941ce1d78972af50dcfe7a85ccd6f08e66",
+        "verification": "unverifiable"
+      }
     },
     "document:get-started/introduction@locale=zh-CN": {
-      "document:get-started/introduction@locale=en": "46dfa4910e8a1d16bfeb92bcce0465a02e6ee81e901bf22ef33ed09736aadfba"
+      "document:get-started/introduction@locale=en": {
+        "variant": "document:get-started/introduction@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "46dfa4910e8a1d16bfeb92bcce0465a02e6ee81e901bf22ef33ed09736aadfba"
+      }
     },
     "document:get-started/project-structure@locale=zh-CN": {
-      "document:get-started/project-structure@locale=en": "50f6fcd2dba775c86fb92e9795e158cd659b54cf8967617ed689df99f9b10096"
+      "document:get-started/project-structure@locale=en": {
+        "variant": "document:get-started/project-structure@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "50f6fcd2dba775c86fb92e9795e158cd659b54cf8967617ed689df99f9b10096"
+      }
     },
     "document:get-started/quick-start@locale=zh-CN": {
-      "document:get-started/quick-start@locale=en": "17183d1afc14e79698aa6744c11aa5216e4f8d0246abb535055547210866c843"
+      "document:get-started/quick-start@locale=en": {
+        "variant": "document:get-started/quick-start@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "17183d1afc14e79698aa6744c11aa5216e4f8d0246abb535055547210866c843",
+        "verification": "unverifiable"
+      }
     },
     "document:reference/api@locale=zh-CN": {
-      "document:reference/api@locale=en": "f15bdf296294cddbf0604d091d87cbc6064f9a3c47c8f488ec298c05e051f592"
+      "document:reference/api@locale=en": {
+        "variant": "document:reference/api@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "f15bdf296294cddbf0604d091d87cbc6064f9a3c47c8f488ec298c05e051f592",
+        "verification": "unverifiable"
+      }
     },
     "document:reference/cli@locale=zh-CN": {
-      "document:reference/cli@locale=en": "331e8dbeeebd1d1e8e96736d10b716eb047d8b427c0aa7722394bc1b58cf4ef9"
+      "document:reference/cli@locale=en": {
+        "variant": "document:reference/cli@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "331e8dbeeebd1d1e8e96736d10b716eb047d8b427c0aa7722394bc1b58cf4ef9"
+      }
     },
     "document:reference/compatibility@locale=zh-CN": {
-      "document:reference/compatibility@locale=en": "b9011fef58f16c14d0926d7e9821f8829e59664724fa1a16d1fe485d472f242b"
+      "document:reference/compatibility@locale=en": {
+        "variant": "document:reference/compatibility@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "19186bab71a7c8ae54c1a7450074d2901b669806f0ba4a5c69500b3128b412d2"
+      }
     },
     "document:reference/configuration@locale=zh-CN": {
-      "document:reference/configuration@locale=en": "01159b974b3bf28ebbd009fd47870fc99123f78ac06d645a5569b9a9f91f1dbd"
+      "document:reference/configuration@locale=en": {
+        "variant": "document:reference/configuration@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "01159b974b3bf28ebbd009fd47870fc99123f78ac06d645a5569b9a9f91f1dbd",
+        "verification": "unverifiable"
+      }
     },
     "document:reference/diagnostics@locale=zh-CN": {
-      "document:reference/diagnostics@locale=en": "895fb21a0499a121ae6432cb1189f406dba89a93f2022da9a25ff4395ff2c964"
+      "document:reference/diagnostics@locale=en": {
+        "variant": "document:reference/diagnostics@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "1e813d4b29029ea121b5d4d26fa14323f786187d89e938346c98d54bf3430e1d"
+      }
     },
     "document:reference/metadata-api@locale=zh-CN": {
-      "document:reference/metadata-api@locale=en": "6bc17241285eb6ea7f4cbf0b7a4e6accf92112dc68b848d4196b180601522dd6"
+      "document:reference/metadata-api@locale=en": {
+        "variant": "document:reference/metadata-api@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6bc17241285eb6ea7f4cbf0b7a4e6accf92112dc68b848d4196b180601522dd6"
+      }
     },
     "document:reference/migration@locale=zh-CN": {
-      "document:reference/migration@locale=en": "784046b2696bdab7d6bbb4c812374228a3bac982404f704a101ecca8ae5c43e4"
+      "document:reference/migration@locale=en": {
+        "variant": "document:reference/migration@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "784046b2696bdab7d6bbb4c812374228a3bac982404f704a101ecca8ae5c43e4",
+        "verification": "unverifiable"
+      }
     },
     "document:reference/syntax@locale=zh-CN": {
-      "document:reference/syntax@locale=en": "fc24fa6efe61be13461769b9f96b1a21f557a13d3cf212888f7489c45fb5d950"
+      "document:reference/syntax@locale=en": {
+        "variant": "document:reference/syntax@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "fc24fa6efe61be13461769b9f96b1a21f557a13d3cf212888f7489c45fb5d950"
+      }
     },
     "document:sdk/agent-quick-start@locale=zh-CN": {
-      "document:sdk/agent-quick-start@locale=en": "ab8028e5e9e126a656acdc978f34e14962b5d8043ea20b3a67975e8d87b1af06"
+      "document:sdk/agent-quick-start@locale=en": {
+        "variant": "document:sdk/agent-quick-start@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "ab8028e5e9e126a656acdc978f34e14962b5d8043ea20b3a67975e8d87b1af06",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/composition@locale=zh-CN": {
-      "document:sdk/composition@locale=en": "0eeb607924d48ba10e47e564b20d80dcc43f39ac45644da4bc720bdb173e1b30"
+      "document:sdk/composition@locale=en": {
+        "variant": "document:sdk/composition@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0eeb607924d48ba10e47e564b20d80dcc43f39ac45644da4bc720bdb173e1b30",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/content-model@locale=zh-CN": {
-      "document:sdk/content-model@locale=en": "2ebca3072b93f224c8bdcca7ab40cfb5e2c147fcee61595c8075de16919993d4"
+      "document:sdk/content-model@locale=en": {
+        "variant": "document:sdk/content-model@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "2ebca3072b93f224c8bdcca7ab40cfb5e2c147fcee61595c8075de16919993d4"
+      }
     },
     "document:sdk/context@locale=zh-CN": {
-      "document:sdk/context@locale=en": "d6f09ed733f9553a6a06b7acbbc22c9edda07aec6b45ca9ee32513e05129b4af"
+      "document:sdk/context@locale=en": {
+        "variant": "document:sdk/context@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "29db5fa9d6accf8b625615c3a169bf8fed2b8a4a4af5ce97f8ca9357f9abcce9"
+      }
     },
     "document:sdk/contracts@locale=zh-CN": {
-      "document:sdk/contracts@locale=en": "3cbad4a906f525977c0b2cf9f13c42017b83f1203f0e27194cc8a1c6dea8cd76"
+      "document:sdk/contracts@locale=en": {
+        "variant": "document:sdk/contracts@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3cbad4a906f525977c0b2cf9f13c42017b83f1203f0e27194cc8a1c6dea8cd76"
+      }
     },
     "document:sdk/extensions@locale=zh-CN": {
-      "document:sdk/extensions@locale=en": "0be17b2e8318b27ebe11f7059bf759253da67c331ea647c7890ba82a4a7733d6"
+      "document:sdk/extensions@locale=en": {
+        "variant": "document:sdk/extensions@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0be17b2e8318b27ebe11f7059bf759253da67c331ea647c7890ba82a4a7733d6"
+      }
     },
     "document:sdk/identity@locale=zh-CN": {
-      "document:sdk/identity@locale=en": "a92bbd714faa64fba97bdfd7161db2517bf6cd4b9f11256147db3ca0d5551ecc"
+      "document:sdk/identity@locale=en": {
+        "variant": "document:sdk/identity@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a92bbd714faa64fba97bdfd7161db2517bf6cd4b9f11256147db3ca0d5551ecc"
+      }
     },
     "document:sdk/linker@locale=zh-CN": {
-      "document:sdk/linker@locale=en": "acf3345bd933a4340b70683335237e14feb26b6877b612040702cfad344a2059"
+      "document:sdk/linker@locale=en": {
+        "variant": "document:sdk/linker@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "acf3345bd933a4340b70683335237e14feb26b6877b612040702cfad344a2059",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/overview@locale=zh-CN": {
-      "document:sdk/overview@locale=en": "adf842920a21169ffa849b660a3df942ea8c2e6a6246e776995d5aef124fd13b"
+      "document:sdk/overview@locale=en": {
+        "variant": "document:sdk/overview@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "adf842920a21169ffa849b660a3df942ea8c2e6a6246e776995d5aef124fd13b"
+      }
     },
     "document:sdk/persistence@locale=zh-CN": {
-      "document:sdk/persistence@locale=en": "5d9896909df5fd5d90ef5ca5e47d39ec45c723179bcbaecede568d85be2b9a38"
+      "document:sdk/persistence@locale=en": {
+        "variant": "document:sdk/persistence@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "ed49ed5e83361d84137afd8b7677e8a61ac94b869cba3cf2fd9250965b4af584"
+      }
     },
     "document:sdk/publication@locale=zh-CN": {
-      "document:sdk/publication@locale=en": "cf62fc20704479982e4fb8aa218567c7d5a862d3e5eea0aae59888f3f9c57e7c"
+      "document:sdk/publication@locale=en": {
+        "variant": "document:sdk/publication@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "b88d7ddb238e6c70b5b7db6f23e4d5eb437667db7b741ac2695095c688e87ca6"
+      }
     },
     "document:sdk/reader-storage@locale=zh-CN": {
-      "document:sdk/reader-storage@locale=en": "f36bc519e58bdec7859f3aef4e7c38556d3be2e461f515ba11db9cfe09163119"
+      "document:sdk/reader-storage@locale=en": {
+        "variant": "document:sdk/reader-storage@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "f36bc519e58bdec7859f3aef4e7c38556d3be2e461f515ba11db9cfe09163119",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/reader@locale=zh-CN": {
-      "document:sdk/reader@locale=en": "04308d66ed6db08189e12ad63ab101363fe652f71e5a842cb141dad77f563961"
+      "document:sdk/reader@locale=en": {
+        "variant": "document:sdk/reader@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "04308d66ed6db08189e12ad63ab101363fe652f71e5a842cb141dad77f563961",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/resource-generation@locale=zh-CN": {
-      "document:sdk/resource-generation@locale=en": "fbdbf509aee1a9f701236ba88eb1ce6c6fdb17f0aa979e9a2b37b32401ee0fac"
+      "document:sdk/resource-generation@locale=en": {
+        "variant": "document:sdk/resource-generation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "fbdbf509aee1a9f701236ba88eb1ce6c6fdb17f0aa979e9a2b37b32401ee0fac"
+      }
     },
     "document:sdk/sdk-validation@locale=zh-CN": {
-      "document:sdk/sdk-validation@locale=en": "397ea3aaf3b6217b3dddf5956391820ac39e3e21584abe9a6eddd7791fd8b2ee"
+      "document:sdk/sdk-validation@locale=en": {
+        "variant": "document:sdk/sdk-validation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "397ea3aaf3b6217b3dddf5956391820ac39e3e21584abe9a6eddd7791fd8b2ee",
+        "verification": "unverifiable"
+      }
     },
     "document:sdk/sources@locale=zh-CN": {
-      "document:sdk/sources@locale=en": "f51632dc4913b932b6a0ab813d8b3f0fcf74a29faaef2331835071bf3df044d0"
+      "document:sdk/sources@locale=en": {
+        "variant": "document:sdk/sources@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "574dee31ebc0b130bd69785cf9865d98e13dd6217e30bb3163ae2919dc44c658"
+      }
     },
     "document:site/access@locale=zh-CN": {
-      "document:site/access@locale=en": "0c461e83b9a087d7dd9c859f4230874ec4530c1875f8c703899a2d8acb368c0d"
+      "document:site/access@locale=en": {
+        "variant": "document:site/access@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0c461e83b9a087d7dd9c859f4230874ec4530c1875f8c703899a2d8acb368c0d"
+      }
     },
     "document:site/agent-quick-start@locale=zh-CN": {
-      "document:site/agent-quick-start@locale=en": "ec240de0f7e653409743dc00d135d9cffa98bfa3649e2fa90c0fd3be9c7abc64"
+      "document:site/agent-quick-start@locale=en": {
+        "variant": "document:site/agent-quick-start@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "ec240de0f7e653409743dc00d135d9cffa98bfa3649e2fa90c0fd3be9c7abc64",
+        "verification": "unverifiable"
+      }
     },
     "document:site/appearance@locale=zh-CN": {
-      "document:site/appearance@locale=en": "16dd138b401ae9e303f7d06ff16e4228fd2889288fde89af286271526591b05d"
+      "document:site/appearance@locale=en": {
+        "variant": "document:site/appearance@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "038c4ca4fedc2f225b8f2815113bfdf17217035f376e2b9824a2d1b247aeadef"
+      }
     },
     "document:site/authoring@locale=zh-CN": {
-      "document:site/authoring@locale=en": "f80b1ca1990c1c93c8e6a3f9c68f96b8256238a4c16e641cdc2256f470acb8d9"
+      "document:site/authoring@locale=en": {
+        "variant": "document:site/authoring@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "3b769655342333cdea70c32cea819098c5678423092f9c9b2468b4a8ce95abcf"
+      }
     },
     "document:site/composition@locale=zh-CN": {
-      "document:site/composition@locale=en": "0f5cf0a1e5cfb2b27c5ddeafa090b2945e96b36b42f301f3ac6944436cc9534d"
+      "document:site/composition@locale=en": {
+        "variant": "document:site/composition@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "0f5cf0a1e5cfb2b27c5ddeafa090b2945e96b36b42f301f3ac6944436cc9534d"
+      }
     },
     "document:site/content-components@locale=zh-CN": {
-      "document:site/content-components@locale=en": "645c941176f0ffc57dc43ecab14367ef72fc3aa149c85919f2af35bb2ab13332"
+      "document:site/content-components@locale=en": {
+        "variant": "document:site/content-components@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "645c941176f0ffc57dc43ecab14367ef72fc3aa149c85919f2af35bb2ab13332"
+      }
     },
     "document:site/deploy@locale=zh-CN": {
-      "document:site/deploy@locale=en": "68db917242a6a3817b3ac8c70376913a73689c661c9072761c2b593d388bd752"
+      "document:site/deploy@locale=en": {
+        "variant": "document:site/deploy@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "68db917242a6a3817b3ac8c70376913a73689c661c9072761c2b593d388bd752"
+      }
     },
     "document:site/deployment-guides@locale=zh-CN": {
-      "document:site/deployment-guides@locale=en": "a820eff0ea6d8235da6aae17d7656e8a4dec2672002faa3ce2b6c94ca4d2bc9f"
+      "document:site/deployment-guides@locale=en": {
+        "variant": "document:site/deployment-guides@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a820eff0ea6d8235da6aae17d7656e8a4dec2672002faa3ce2b6c94ca4d2bc9f"
+      }
     },
     "document:site/development@locale=zh-CN": {
-      "document:site/development@locale=en": "352614e2ac4d78ecc07c1121db5d3832ed6250166b989172114d522ffc0dc918"
+      "document:site/development@locale=en": {
+        "variant": "document:site/development@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "352614e2ac4d78ecc07c1121db5d3832ed6250166b989172114d522ffc0dc918"
+      }
     },
     "document:site/editions@locale=zh-CN": {
-      "document:site/editions@locale=en": "1e02300b66733966db2b73225b05e6085485a46028cca6ad35ddc3a8116088ff"
+      "document:site/editions@locale=en": {
+        "variant": "document:site/editions@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "1e02300b66733966db2b73225b05e6085485a46028cca6ad35ddc3a8116088ff"
+      }
     },
     "document:site/metadata@locale=zh-CN": {
-      "document:site/metadata@locale=en": "6ce0ce7c3020f650535de55cdec86725ad9befa9332bfa82f42df587041f1e79"
+      "document:site/metadata@locale=en": {
+        "variant": "document:site/metadata@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "6ce0ce7c3020f650535de55cdec86725ad9befa9332bfa82f42df587041f1e79"
+      }
     },
     "document:site/navigation@locale=zh-CN": {
-      "document:site/navigation@locale=en": "a784d6087dbbcac054bba7ecdd7a9b57e432f11a27def793ee326da0fabeef89"
+      "document:site/navigation@locale=en": {
+        "variant": "document:site/navigation@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "a784d6087dbbcac054bba7ecdd7a9b57e432f11a27def793ee326da0fabeef89"
+      }
     },
     "document:site/search@locale=zh-CN": {
-      "document:site/search@locale=en": "ebcffcbffba1d4e6bd69108cb5ba9617c02d07d9943babb67e0f49d500519410"
+      "document:site/search@locale=en": {
+        "variant": "document:site/search@locale=en",
+        "domain": "authored",
+        "version": 1,
+        "revision": "ebcffcbffba1d4e6bd69108cb5ba9617c02d07d9943babb67e0f49d500519410"
+      }
     }
   }
 }

@@ -1,8 +1,4 @@
-import {
-  createPersistenceRuntime,
-  definePersistenceAdapter,
-  type PersistenceLegacyKey,
-} from "@docs-sdk-dev/core/context"
+import { createPersistenceRuntime, definePersistenceAdapter } from "@docs-sdk-dev/core/context"
 
 type RuntimeOptions = NonNullable<Parameters<typeof createPersistenceRuntime>[0]>
 
@@ -67,17 +63,9 @@ export function createCookiePersistenceAdapter(options: CookiePersistenceOptions
 export interface BrowserPersistenceOptions extends RuntimeOptions {
   window?: Window
   cookie?: Omit<CookiePersistenceOptions, "readCookie" | "writeCookie">
-  /** The exact mount path used by older Site releases, for example "/help/". */
-  legacyBasePath?: string
-  /** Opt in only when older Context records on this origin belong to this project. */
-  migrateLegacyContext?: boolean
 }
 
-function webStorage(
-  browser: Window,
-  id: "local" | "session",
-  legacyAddress: (key: PersistenceLegacyKey) => string | undefined,
-) {
+function webStorage(browser: Window, id: "local" | "session") {
   const storage = () => (id === "local" ? browser.localStorage : browser.sessionStorage)
   const listeners = new Map<string, Set<() => void>>()
   let area: Storage | undefined
@@ -94,14 +82,6 @@ function webStorage(
     read: (key) => storage().getItem(key) ?? undefined,
     write: (key, record) => storage().setItem(key, record),
     remove: (key) => storage().removeItem(key),
-    readLegacy(key) {
-      const address = legacyAddress(key)
-      return address === undefined ? undefined : (storage().getItem(address) ?? undefined)
-    },
-    removeLegacy(key) {
-      const address = legacyAddress(key)
-      if (address !== undefined) storage().removeItem(address)
-    },
     ...(id === "local" && {
       subscribe(key: string, listener: () => void) {
         if (!listeners.size) {
@@ -186,23 +166,11 @@ function browserCookie(browser: Window, options: BrowserPersistenceOptions["cook
 
 /** Create one browser preference runtime per mounted host and active account. */
 export function createBrowserPersistence(options: BrowserPersistenceOptions) {
-  const {
-    window: browser = globalThis.window,
-    cookie,
-    legacyBasePath,
-    migrateLegacyContext,
-    ...runtime
-  } = options
+  const { window: browser = globalThis.window, cookie, ...runtime } = options
   const adapters = [...(runtime.adapters ?? [])]
   if (browser) {
-    const legacyAddress = ({ kind, id }: PersistenceLegacyKey) => {
-      if (kind === "dimension" && legacyBasePath !== undefined)
-        return "docs:" + legacyBasePath + ":" + id
-      if (kind === "context" && migrateLegacyContext) return "docs-context:" + id
-    }
     for (const id of ["local", "session"] as const)
-      if (!adapters.some((adapter) => adapter.id === id))
-        adapters.push(webStorage(browser, id, legacyAddress))
+      if (!adapters.some((adapter) => adapter.id === id)) adapters.push(webStorage(browser, id))
     if (!adapters.some((adapter) => adapter.id === "cookie"))
       adapters.push(browserCookie(browser, cookie))
   }

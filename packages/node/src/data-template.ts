@@ -1,4 +1,10 @@
-import { DocsError, validateSchema, type JsonSchema, type Template } from "@docs-sdk-dev/core"
+import {
+  DocsError,
+  fromJsonSchema,
+  validateSchema,
+  type JsonSchema,
+  type Template,
+} from "@docs-sdk-dev/core"
 import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { accessRules, type AccessRule } from "@docs-sdk-dev/core/access"
 
@@ -64,20 +70,7 @@ export function dataTemplate(bytes: string, source: string): Template<Data> {
   return defineTemplate<Data>({
     id: value.id,
     source,
-    jsonSchema,
-    schema: {
-      "~standard": {
-        version: 1,
-        vendor: "docs-sdk",
-        validate(input) {
-          const issues = validateSchema(jsonSchema, input, "data").map((issue) => ({
-            message: issue.message,
-            path: issue.path === "data" ? [] : [issue.path.slice(5)],
-          }))
-          return issues.length ? { issues } : { value: input as Data }
-        },
-      },
-    },
+    schema: fromJsonSchema<Data>(jsonSchema),
     sections: sections.map(({ id, title, required, markdown, field, access }) => ({
       id,
       title,

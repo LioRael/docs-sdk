@@ -2,12 +2,10 @@ import { DocsError } from "./model.js"
 import type { JsonValue } from "./content-schema.js"
 import {
   contextScopeAddress,
-  createPersistenceRuntime,
   validPersistencePolicy,
   type ContextPersistenceBinding,
   type ContextScopeIdentity,
   type ContextScopeKind,
-  type PersistenceAdapter,
   type PersistencePolicy,
   type PersistenceRuntime,
   type PersistenceSlot,
@@ -110,14 +108,14 @@ export interface ContextStoreOptions extends ContextScopeOptions {
   requested?: Record<string, Json>
   persistence?: PersistenceRuntime
   bindings?: Readonly<Record<string, ContextPersistenceBinding>>
-  storage?: Record<string, ContextStorage>
+  validateSelection?(
+    id: string,
+    value: Json | undefined,
+    read: (id: string) => Json,
+    identity?: ContextScopeIdentity,
+  ): void
   onSelect?(id: string, value: Json | undefined): void
 }
-export interface ContextStorage {
-  read(key: string): Json | undefined
-  write(key: string, value: Json | undefined): void
-}
-
 function fail(code: string, id: string): never {
   throw new DocsError(
     "DOCS_CONTEXT_" + code,
@@ -157,25 +155,7 @@ export function createContextStore(
   const registry = new Map<string, ContextDefinition>()
   const defaults = new Map<string, Json>()
   const observers = new Set<() => void>()
-  const persistence =
-    options.persistence ??
-    ((options.storage || options.bindings) &&
-      createPersistenceRuntime({
-        projectId: "legacy-context",
-        adapters: Object.entries(options.storage ?? {}).map(([id, storage]): PersistenceAdapter => {
-          const legacyKey = (key: string) =>
-            (JSON.parse(key.slice("docs:v1:".length)) as string[]).at(-1)!
-          return {
-            id,
-            read(key) {
-              const value = storage.read(legacyKey(key))
-              if (value !== undefined) return JSON.stringify({ version: 1, value })
-            },
-            write: (key, record) => storage.write(legacyKey(key), JSON.parse(record).value),
-            remove: (key) => storage.write(legacyKey(key), undefined),
-          }
-        }),
-      }))
+  const { persistence } = options
   let committing = false
   let journal: (() => void)[] | undefined
   let effects = new Map<string, () => void>()
@@ -311,7 +291,6 @@ export function createContextStore(
         id: alias?.id ?? key.id,
         scope: kind,
         identity: parent ? identity : (alias?.identity ?? identity),
-        legacy: alias?.legacy ?? (kind === "project" ? [{ kind: "context", id: key.id }] : []),
         policy: alias?.policy ?? key.persistence,
         validate: (value) => validate(key, value),
       })
@@ -380,6 +359,7 @@ export function createContextStore(
         return
       }
       const next = value === undefined ? undefined : validate(key, value)
+      options.validateSelection?.(id, next, get, identity)
       const previousRequest = requested.get(id)
       requested.delete(id)
       journal!.push(() => {

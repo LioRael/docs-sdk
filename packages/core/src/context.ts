@@ -1,9 +1,4 @@
-import {
-  DocsError,
-  defineContext as readingPreferences,
-  type ReadingPreferences,
-  type DimensionDefinitions,
-} from "@docs-sdk-dev/reader"
+import { DocsError } from "@docs-sdk-dev/reader"
 import {
   isContentTree,
   type ContentTree,
@@ -27,7 +22,6 @@ export {
   type ContextKey,
   type ContextScope,
   type ContextController,
-  type ContextStorage,
   type ContextScopeIdentity,
   type ContextScopeOptions,
   type ContextStoreOptions,
@@ -37,7 +31,6 @@ export {
   type PersistenceAdapter,
   type PersistenceAdapterContext,
   type PersistenceAdapterId,
-  type PersistenceLegacyKey,
   type PersistenceMigration,
   type PersistenceOptions,
   type PersistencePolicy,
@@ -57,7 +50,13 @@ export interface PublishedContext {
   /** Placement locks supplied by the compiler. */
   locked?: readonly string[]
   /** Explicit aliases to finite semantic dimensions in this publication. */
-  dimensionKeys?: readonly string[]
+  dimensionBindings?: Readonly<Record<string, string>>
+  /** Portable validation inputs for the bound dimensions visible at this document. */
+  dimensionSelection?: {
+    policy?: import("@docs-sdk-dev/reader").ContextPolicy
+    names: Readonly<Record<string, string>>
+    edition: Readonly<Record<string, string>>
+  }
   keys: readonly (Omit<ContextKey, "validate" | "persistence"> & {
     persistence?: PublishedPersistencePolicy
   })[]
@@ -75,25 +74,11 @@ export interface PublishedContext {
 
 export interface ContextDeclaration {
   keys: readonly ContextKey[]
-  /** Only these finite, named choices participate in resource selection. */
-  dimensions?: readonly (ContextKey | string)[]
-  /** Reading choices reflected in shareable URLs are explicitly selected. */
-  preferences?: readonly (ContextKey | string)[]
   grants?: PublishedContext["grants"]
 }
 
-export interface ProjectContext extends PublishedContext {
-  dimensions: DimensionDefinitions
-  preferences: ReadingPreferences
-}
-
-export function defineContext(declaration: ContextDeclaration): ProjectContext
-export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy
-export function defineContext(
-  input: ContextDeclaration | ReadingPreferences,
-): ProjectContext | ReadingPreferences {
-  if (!Array.isArray(input.keys)) return readingPreferences(input as ReadingPreferences)
-  const { keys, dimensions = [], preferences = [], grants = {} } = input as ContextDeclaration
+export function defineContext(input: ContextDeclaration): PublishedContext {
+  const { keys, grants = {} } = input
   const store = createContextStore(keys)
   store.dispose()
   const publishedKeys = keys.map(({ validate, persistence, ...key }) => {
@@ -116,26 +101,6 @@ export function defineContext(
     }
   })
   const byId = new Map(publishedKeys.map((key) => [key.id, key]))
-  function choices(selected: readonly (ContextKey | string)[]): ReadingPreferences {
-    const result: Record<string, { values: string[]; default: string }> = Object.create(null)
-    for (const entry of selected) {
-      const id = typeof entry === "string" ? entry : entry.id
-      const key = byId.get(id)
-      if (
-        !key ||
-        typeof key.default !== "string" ||
-        !key.values?.every((v): v is string => typeof v === "string") ||
-        Object.hasOwn(result, id)
-      )
-        throw new DocsError(
-          "DOCS_CONTEXT_INVALID",
-          "Expected a distinct key with declared string choices.",
-          { field: id },
-        )
-      result[id] = { values: [...key.values], default: key.default }
-    }
-    return readingPreferences(result)
-  }
   for (const [component, grant] of Object.entries(grants)) {
     for (const id of [
       ...grant.read,
@@ -150,27 +115,7 @@ export function defineContext(
         })
     }
   }
-  const dimensionChoices = choices(dimensions)
-  const readingChoices = choices(preferences)
-  const bound = [...new Set([...Object.keys(dimensionChoices), ...Object.keys(readingChoices)])]
-  return {
-    keys: publishedKeys,
-    ...(bound.length && { dimensionKeys: bound }),
-    grants,
-    dimensions: Object.fromEntries(
-      Object.entries(dimensionChoices).map(([id, choice]) => [
-        id,
-        {
-          kind: "preference" as const,
-          ...choice,
-          contextKey: id,
-          persistence: byId.get(id)?.persistence,
-          url: byId.get(id)?.url,
-        },
-      ]),
-    ),
-    preferences: readingChoices,
-  }
+  return { keys: publishedKeys, grants }
 }
 
 /** Shared Svelte-readable and React external-store binding. The originating controller enforces all writes. */

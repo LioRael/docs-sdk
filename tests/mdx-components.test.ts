@@ -264,7 +264,7 @@ test("a Vue or Svelte component fails the web build with the packages to install
   const { mkdtemp, rm } = await import("node:fs/promises")
   const { join } = await import("node:path")
   const { tmpdir } = await import("node:os")
-  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
+  const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
   // Outside the repository, so nothing resolves the workspace's own Vue or Svelte.
   const root = await mkdtemp(join(tmpdir(), "docs-components-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -273,7 +273,7 @@ test("a Vue or Svelte component fails the web build with the packages to install
     ["svelte", "site/poll.svelte", "@sveltejs/vite-plugin-svelte and svelte"],
   ] as const) {
     await assert.rejects(
-      buildSite(root, join(root, "stage"), undefined, [], undefined, {
+      buildSiteAssets(root, join(root, "stage"), undefined, [], undefined, {
         components: { Poll: { module, framework } },
       }),
       (error: unknown) =>

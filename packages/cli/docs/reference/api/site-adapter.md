@@ -24,7 +24,7 @@ A search record as the site indexes it: the page's `tags` frontmatter, when it d
 
 ### SiteSsrInput
 
-### buildSite
+### buildSiteAssets
 
 Build the Solid renderer and client bundle into `stage`. With `cache`, a previous build is reused when the toolchain
 revision, this adapter, the declared examples and every bundled source module are unchanged; any edit to a bundled

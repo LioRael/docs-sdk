@@ -21,8 +21,10 @@ test("a shared reading context selects runnable examples and follows navigation 
     await writeFile(resolve(root, "content/install.mdx"), '<PackageInstall packages="relay" />')
     await writeFile(
       resolve(root, "docs.config.ts"),
-      `
-      import { defineCollection, defineTemplate } from "@docs-sdk-dev/core"
+      `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
+      import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
       const variants = [["legacy", "v1"], ["current", "v2"]]
       const template = defineTemplate({ id: "previews", source: "docs.config.ts", sections: [
         { id: "install", title: "Install", build: () => ({ file: "content/install.mdx" }) },
@@ -37,7 +39,7 @@ test("a shared reading context selects runnable examples and follows navigation 
         entities: variants.map(([name]) => ({ id: "example:" + name, type: "example", data: { name },
           provenance: [{ source: "site/" + name + ".tsx", range: { start: 1, end: 1 }, evidence: "declared" }] })),
         collections: [
-        defineCollection({ id: "previews", scope: "guide", template, load: () => [{ id: "play", title: "Play", data: {} }] })
+        defineCollection({ id: "previews", scope: "guide", template, from: inlineSource(() => [{ id: "play", title: "Play", data: {} }]) })
       ] }
     `,
     )

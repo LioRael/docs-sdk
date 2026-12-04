@@ -8,6 +8,7 @@ export {
 } from "@docs-sdk-dev/reader"
 import type {
   Context,
+  PageReference,
   Identity,
   Provenance,
   ProjectionLoss,
@@ -200,18 +201,17 @@ export interface Template<Data> {
       source: string
       context?: Readonly<Record<string, string>>
       meta?: Readonly<NonNullable<Document["meta"]>>
-    }) => Contents | null
-    prepare?: (context: import("./generation.js").TemplateInputs<Data>) => {
-      plan?: import("./generation.js").GenerationPlan
-      key: string
-      generate(): Contents | null
-    }
+    }) =>
+      | Contents
+      | null
+      | import("./generation.js").PreparedSection
+      | Promise<Contents | null | import("./generation.js").PreparedSection>
   }[]
   /** Validates entry input and supplies the normalized data to every section. */
-  schema?: StandardSchemaV1<unknown, Data>
-  /** JSON Schema for field completion and form consumers. */
-  jsonSchema?: Readonly<Record<string, unknown>>
-  validateData?: (data: unknown) => data is Data
+  schema?: StandardSchemaV1<unknown, Data> &
+    Partial<
+      Pick<import("./schema.js").PortableSchema<unknown, Data>, "jsonSchema" | "outputJsonSchema">
+    >
 }
 interface EntryMetadata {
   availability?: Record<string, string>
@@ -264,7 +264,6 @@ export interface Collection<Data> {
   templateOperations?: readonly "section.move"[]
   /** Where entries are declared. Entry provenance falls back to it before the template source. */
   source?: string
-  load: () => readonly Entry<Data>[] | Promise<readonly Entry<Data>[]>
 }
 
 export type { RenderKind, RenderElement, RenderSegment } from "./render-plan.js"
@@ -373,7 +372,7 @@ export interface Document {
   showMetadata?: readonly string[]
   presentation?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["presentation"]
   /** Entities the page describes, pinned to the entity revision it was written against. */
-  references?: readonly { object: string; revision?: string }[]
+  references?: readonly PageReference[]
   origin?: import("@docs-sdk-dev/reader").Manifest["documents"][number]["origin"]
   mode: "template" | "replacement" | "markdown"
   binding?: string

@@ -18,20 +18,24 @@ export async function createPageBridge(signal: AbortSignal) {
   const identity: Identity | undefined = element.dataset.docsContextIdentity
     ? JSON.parse(element.dataset.docsContextIdentity)
     : page?.identity
-  const bindings = contextDimensionBindings(contract, page?.state.definitions ?? [])
+  const axes = page?.state.definitions ?? []
+  const bindings = contextDimensionBindings(contract, axes)
+  const axisNames = Object.fromEntries(
+    axes.map((axis) => [axis.contextKey ?? axis.name, axis.name]),
+  )
   scoped?.lock(
     Object.fromEntries(
       contract.keys.flatMap((key) =>
         contract.locked?.includes(key.id) && typeof key.default === "string"
-          ? [[key.id, key.default]]
+          ? [[axisNames[key.id] ?? key.id, key.default]]
           : [],
       ),
     ),
     signal,
   )
-  const urlKeys = page?.state.definitions
-    .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
-    .map((axis) => axis.name)
+  const urlKeys = Object.keys(bindings).filter((key) =>
+    axes.some((axis) => axis.id === contract.dimensionBindings?.[key] && axis.url !== false),
+  )
   const persistence = await sitePersistence()
   if (signal.aborted) return
   const urlContract = {
@@ -48,9 +52,25 @@ export async function createPageBridge(signal: AbortSignal) {
     bindings,
     urlKeys,
     defer: true,
+    validateSelection(name, value, read, scope) {
+      if (!scoped || !Object.hasOwn(bindings, name)) return
+      const target = scope?.document?.dimensions ? scope.document : identity
+      const requested = Object.fromEntries(
+        Object.keys(bindings).flatMap((id) => {
+          const choice = read(id)
+          return typeof choice === "string" ? [[axisNames[id] ?? id, choice]] : []
+        }),
+      )
+      scoped.validateChoice(
+        axisNames[name] ?? name,
+        typeof value === "string" ? value : undefined,
+        requested,
+        target,
+      )
+    },
     onSelect(name, value) {
       if (scoped && Object.hasOwn(bindings, name)) {
-        scoped.applyChoice(name, typeof value === "string" ? value : undefined)
+        scoped.applyChoice(axisNames[name] ?? name, typeof value === "string" ? value : undefined)
         return false
       }
       queueMicrotask(() => {

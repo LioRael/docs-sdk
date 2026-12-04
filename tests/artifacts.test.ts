@@ -415,7 +415,7 @@ test("publication reports compare the public routes of differently mounted build
   const pages = join(root, "content/pages/guide")
   await mkdir(pages, { recursive: true })
   await writeFile(join(pages, "start.md"), "# Start\n\n## Details\n\nLearn more.")
-  const config = join(root, "content/project.ts")
+  const config = join(root, "docs.config.ts")
   const external = "https://legacy.example/manual?edition=1#start"
   const configure = (mount: string) =>
     writeFile(
@@ -424,7 +424,9 @@ test("publication reports compare the public routes of differently mounted build
     export const collections = () => ({})
     export const site = { url: "https://docs.example.test/${mount}" }
     export const redirects = [{ from: "/legacy/", to: "/guide/start/?edition=1#details" }, { from: "/external/", to: ${JSON.stringify(external)} }]
-  `,
+
+export default { collections: Object.values(collections()), site, redirects }
+`,
     )
   await configure("original")
   await buildSite(root)

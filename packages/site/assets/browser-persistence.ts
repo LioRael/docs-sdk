@@ -30,12 +30,10 @@ async function open() {
   const base = document.documentElement.dataset.docsRoot ?? "/"
   return createBrowserPersistence({
     projectId,
-    legacyBasePath: base,
     initial: pageContextSnapshot()?.persistence,
     defer: true,
     onError,
     cookie: { path: base },
-    migrateLegacyContext: page?.hasAttribute("data-docs-migrate-legacy-context"),
     ...modules,
   })
 }

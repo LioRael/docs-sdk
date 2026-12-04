@@ -46,7 +46,7 @@ Disclosure and Callout both use the component reference preset. Their shared ord
 Run these commands in a POSIX shell with `jq` installed:
 
 ```sh
-snapshot=$(bun --silent run docs inspect components | jq -er .snapshot)
+snapshot=$(bun --silent run docs template inspect components | jq -er .snapshot)
 request=$(jq -cn --arg snapshot "$snapshot" '{
   schemaVersion: 1, binding: "components", expectedSnapshot: $snapshot,
   operation: {type: "section.move", section: "props", before: "examples"}

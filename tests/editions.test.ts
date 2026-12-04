@@ -49,11 +49,13 @@ test("edition folders publish editions of one document at named URLs, in the pro
       "content/pages/tool/@version=v1/@locale=en/install.md": "# Install\n\nThe v1 installer.\n",
     }
     files["content/pages/tool/_meta.json"] = JSON.stringify({ title: { en: "Tool", fr: "Outil" } })
-    const definition = resolve(root, "content/project.ts")
+    const definition = resolve(root, "docs.config.ts")
     await writeFile(
       definition,
-      (await readFile(definition, "utf8")) +
-        '\nexport const pages = [{ scope: "tool", id: "configure", title: "Configurer", file: "content/handbook/Réglages avancés.md", dimensions: { locale: "fr", version: "v2" } }]\n',
+      (await readFile(definition, "utf8")).replace(
+        "defineConfig({",
+        'defineConfig({ pages: [{ scope: "tool", id: "configure", title: "Configurer", file: "content/handbook/Réglages avancés.md", dimensions: { locale: "fr", version: "v2" } }],',
+      ),
     )
     for (const [path, text] of Object.entries(files)) {
       await mkdir(dirname(resolve(root, path)), { recursive: true })
@@ -152,7 +154,12 @@ test("edition folders publish editions of one document at named URLs, in the pro
     const original = await readFile(definition, "utf8")
     await writeFile(
       definition,
-      `${original}\nexport const editions = { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true }\n`,
+      original
+        .replace(/  scopes: \{[\s\S]*?\n  \},\n/, "")
+        .replace(
+          "defineConfig({",
+          'defineConfig({ editions: { defaultVersion: "v2", defaultLocale: "en", locales: ["en", "fr", "de"], fallbackToDefaultLocale: true },',
+        ),
     )
     await mkdir(resolve(root, "content/pages/tool/@version=v1/@locale=fr"), { recursive: true })
     await writeFile(
@@ -206,7 +213,16 @@ test("edition folders publish editions of one document at named URLs, in the pro
     // A project can put the language first.
     await writeFile(
       definition,
-      `${await readFile(definition, "utf8")}\nexport const dimensions = ["locale", "version"]\n`,
+      original
+        .replace(/  scopes: \{[\s\S]*?\n  \},\n/, "")
+        .replace(
+          "dimensions: readingDimensions,",
+          "dimensions: { locale: {}, version: {}, ...readingDimensions },",
+        )
+        .replace(
+          "/components/version/v1/locale/en/disclosure/",
+          "/components/locale/en/version/v1/disclosure/",
+        ),
     )
     const reordered = await capture(root)
     const routes = (await project(reordered, await loadProject(root, reordered)).compile())
@@ -215,10 +231,7 @@ test("edition folders publish editions of one document at named URLs, in the pro
     assert.ok(routes.includes("/tool/locale/fr/version/v2/install/"))
     await writeFile(
       definition,
-      `${await readFile(definition, "utf8")}\nexport const dimensions = ["locale", "locale"]\n`.replace(
-        'export const dimensions = ["locale", "version"]\n',
-        "",
-      ),
+      original.replace("dimensions: readingDimensions,", 'dimensions: ["locale", "locale"],'),
     )
     const invalid = await capture(root)
     await assert.rejects(async () => project(invalid, await loadProject(root, invalid)).compile(), {
@@ -262,7 +275,13 @@ test("derivation report pages keep the reviewed sources, filters and full summar
     expectedSnapshot,
   )
   assert.equal(full.snapshotRevision, expectedSnapshot)
-  assert.deepEqual(full.summary, { missing: 1, untracked: 1, stale: 0, current: 0 })
+  assert.deepEqual(full.summary, {
+    missing: 1,
+    untracked: 1,
+    unverifiable: 0,
+    stale: 0,
+    current: 0,
+  })
   const first = run("derivations-page", JSON.stringify({ context: { locale: "fr" }, limit: 1 }))
   assert.equal(first.snapshotRevision, expectedSnapshot)
   assert.equal(first.total, 2)

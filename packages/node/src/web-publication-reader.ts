@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
 import { localeDimension } from "@docs-sdk-dev/reader"
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
@@ -107,11 +108,9 @@ export type AccessPresentation = {
   outline?: Manifest["outlineView"]
   outlineViews?: Manifest["outlineViews"]
   context?: PublishedContext
-  preferences?: Manifest["preferences"]
   dimensions?: readonly string[]
   basePath?: string
   persistenceId?: string
-  migrateLegacyContext?: boolean
 }
 
 export function publicationContexts(
@@ -125,12 +124,19 @@ export function publicationContexts(
   for (const document of documents) {
     const axes = dimensions?.definitions(document.identity) ?? []
     const contract = scopedContext(
-      dimensionContext(axes, context),
+      dimensionContext(
+        axes,
+        context,
+        dimensions && {
+          policy: dimensions.policyFor(document.identity),
+          identity: document.identity,
+        },
+      ),
       document.contextScope,
       document.provenance[0]?.source,
     )
     const registered = new Set(contract?.keys.map((key) => key.id))
-    const preferences = { ...manifest.preferences }
+    const preferences = { ...projectReadingChoices(manifest.dimensionDeclarations) }
     if (
       !registered.has("packageManager") &&
       !preferences.packageManager &&
@@ -152,10 +158,7 @@ export function publicationContexts(
       contexts[document.key] = {
         ...contract,
         keys: [...(contract?.keys ?? []), ...additions],
-        dimensionKeys: [
-          ...(contract?.dimensionKeys ?? []),
-          ...names.filter((id) => Object.hasOwn(manifest.preferences ?? {}, id)),
-        ],
+        dimensionBindings: contract?.dimensionBindings,
         grants: {
           ...contract?.grants,
           Tabs: {
@@ -190,7 +193,6 @@ export function createWebPublicationView(
       ...presentation,
       dimensionDeclarations: view.dimensionDeclarations,
       editions: view.editions,
-      preferences: view.preferences ?? presentation.preferences,
     },
     presentation.context,
   )
@@ -201,7 +203,6 @@ export function createWebPublicationView(
   if (presentation.outlineViews) manifest.outlineViews = presentation.outlineViews
   if (presentation.basePath) manifest.basePath = presentation.basePath
   if (presentation.persistenceId) manifest.persistenceId = presentation.persistenceId
-  if (presentation.migrateLegacyContext) manifest.migrateLegacyContext = true
   let search: WebPublication["search"] | undefined
   let graph: SemanticIndex | undefined
   let compiled: Document[] | undefined

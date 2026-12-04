@@ -1,7 +1,7 @@
 import { lstat, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
 import { dirname, relative, resolve, sep } from "node:path"
-import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import type { Document } from "@docs-sdk-dev/core"
 import { nextNativeRouteGroup } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import type { WebPublication } from "@docs-sdk-dev/node/internal/web-publication"
@@ -30,7 +30,7 @@ export async function writeNativeRoutes(
     new DocsError("DOCS_NEXT_ROUTE", message, { source })
   if (
     !["app", "src/app"].includes(appDirectory) ||
-    !isProviderAssetPath(options.entry) ||
+    !isSourceAssetPath(options.entry) ||
     (await realpath(entry)) !== entry ||
     (await realpath(app)) !== app
   )
@@ -65,7 +65,7 @@ export async function writeNativeRoutes(
   const files = new Map<string, string>()
   function emit(route: string, slug: readonly string[], native?: Document["nativeView"]) {
     if (
-      slug.some((part) => !isProviderAssetPath(part) || !/^[A-Za-z0-9][A-Za-z0-9._=-]*$/.test(part))
+      slug.some((part) => !isSourceAssetPath(part) || !/^[A-Za-z0-9][A-Za-z0-9._=-]*$/.test(part))
     )
       throw error(route, "The native route contains a reserved App Router segment.")
     const parts = route.split("/").filter(Boolean).map(decodeURIComponent)

@@ -1,22 +1,27 @@
-import type { SourceRecord } from "@docs-sdk-dev/core/authoring"
-import type { SourceLoadReceipt } from "./source-session.js"
+import type { SourceReceipt, SourceOutput } from "@docs-sdk-dev/core/sources"
 
 export interface CachedSource {
-  records: readonly SourceRecord<any>[]
+  output: SourceOutput<any>
   reads: Map<string, string>
   inputMetadata: Map<string, string>
   missing: Set<string>
   declarations: Map<string, string | undefined>
-  providerInputs?: Map<string, string>
-  globs: SourceLoadReceipt["globs"]
+  globs: SourceReceipt["globs"]
   files?: string
+  upstream?: readonly { source: string; scope: string; explicitScope: boolean; revision: string }[]
 }
 
 /** A successful build replaces one generation. Concurrent or abandoned builds never share pending writes. */
-export function createSourceCache() {
+export interface SourceCacheStore {
+  get(key: string): CachedSource | undefined | Promise<CachedSource | undefined>
+  save(entries: ReadonlyMap<string, CachedSource>): void | Promise<void>
+}
+
+export function createSourceCache(store?: SourceCacheStore) {
   let generation = 0,
     hits = 0,
     loads = 0
+  let saving: Promise<void> | undefined
   let committed = new Map<string, CachedSource>()
   return {
     stats: () => ({ hits, loads }),
@@ -27,7 +32,7 @@ export function createSourceCache() {
       let reused = 0,
         extracted = 0
       return {
-        get: (key: string) => previous.get(key),
+        get: (key: string) => previous.get(key) ?? store?.get(key),
         save(key: string, value: CachedSource, hit: boolean) {
           next.set(key, value)
           if (hit) reused++
@@ -39,6 +44,12 @@ export function createSourceCache() {
           committed = next
           hits += reused
           loads += extracted
+          if (!store) return
+          const staged = saving
+            ? saving.catch(() => undefined).then(() => store.save(next))
+            : Promise.resolve().then(() => store.save(next))
+          saving = staged
+          return staged
         },
       }
     },

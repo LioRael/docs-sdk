@@ -101,7 +101,7 @@ test("legacy content placement can retain its ID and optionally emit a redirect"
 test("resource and context renames edit authored declarations and references", async (t) => {
   const root = await fixture(t, {
     "content/templates/reading.template.ts":
-      'import { defineTemplate } from "@docs-sdk-dev/core"\nexport default defineTemplate({ id: "reading", sections: [] })\n',
+      'import { defineTemplate } from "@docs-sdk-dev/core/authoring"\nexport default defineTemplate({ id: "reading", sections: [] })\n',
     "content/contexts/reader.context.ts":
       'import { defineContext, defineContextKey } from "@docs-sdk-dev/core/context"\nexport const choice = defineContextKey({ id: "choice", default: "morning" })\nexport default defineContext({ keys: [choice], grants: { Tabs: { read: ["choice"] } } })\n',
     "content/_meta.json":

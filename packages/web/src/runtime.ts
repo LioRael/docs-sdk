@@ -10,6 +10,8 @@ import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import {
   doc,
   createReader,
+  createDocumentSelector,
+  createDimensionInspector,
   createSemanticLoader,
   isPublicationPath,
   localeDimension,
@@ -27,6 +29,7 @@ import {
   type SearchQueryOptions,
   type SearchResult,
 } from "@docs-sdk-dev/reader/search"
+import { contextDimensionBindings } from "./context-bridge.js"
 import { productSearchOptions } from "./product-search.js"
 import { awaitOperation, createReadCache } from "./runtime-loading.js"
 
@@ -162,6 +165,7 @@ export type ResolvedDocument = ReturnType<typeof documentParts> &
     loadCompiledDocument(options?: { signal?: AbortSignal }): Promise<Document | undefined>
     hasNativeView(options?: { signal?: AbortSignal }): Promise<boolean>
     readContext(): PublishedContext | undefined
+    readContextBindings(): ReturnType<typeof contextDimensionBindings> | undefined
     resources: {
       read(path: string, options?: { signal?: AbortSignal }): Promise<RuntimeResource | undefined>
     }
@@ -191,6 +195,7 @@ export interface DocsRuntime<R = unknown> {
   facts: { resolve(id: string, context?: Context): Promise<Resolution<EntityVariant>> }
   search(text: string, options?: RuntimeSearchOptions): Promise<SearchResult[]>
   present: ReturnType<typeof createDocumentPresenter>
+  resolvePage(request: PageRequest & { match: "exact" }): DocumentState
   resolvePage(request: PageRequest): Exclude<PageResolution, { status: "denied" }>
   prefetch(
     request: PageRequest,
@@ -215,12 +220,15 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     : lifetime.signal
   const reader =
     publication.reader ?? createReader(manifest, (path) => publication.readText(path, { signal }))
+  const selectDocument = createDocumentSelector(reader, manifest)
   const search = options.search ?? publication.search?.bind(publication)
   const contextual = manifest.documents.some(
     (page) => page.availability || page.contextVariants?.length,
   )
   const present = createPublishedDocumentPresenter(manifest, options.navigation)
   const readCache = createReadCache(signal)
+  let dimensions:
+    ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   let facts: ReturnType<typeof createSemanticLoader> | undefined
 
@@ -323,6 +331,16 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
         signal.throwIfAborted()
         return publication.readContext?.(document)
       },
+      readContextBindings() {
+        signal.throwIfAborted()
+        const contract = publication.readContext?.(document)
+        if (!contract?.dimensionBindings || !Object.keys(contract.dimensionBindings).length) return
+        dimensions ??= createDimensionInspector(manifest)
+        return contextDimensionBindings(
+          contract,
+          dimensions.registry.definitions(document.identity),
+        )
+      },
       resources: {
         read: (path, { signal: request } = {}) =>
           readCache.load(
@@ -350,57 +368,19 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
     }
   }
 
+  function resolvePage(request: PageRequest & { match: "exact" }): DocumentState
+  function resolvePage(request: PageRequest): Exclude<PageResolution, { status: "denied" }>
   function resolvePage({ identity, context, fallback, match }: PageRequest) {
     signal.throwIfAborted()
     const target: Identity = typeof identity === "string" ? doc(identity) : identity
-    const dimensions =
-      match === "exact"
-        ? { ...target.dimensions, ...context }
-        : { ...options.context, ...target.dimensions, ...context }
-    const resolve: typeof reader.resolveEdition =
-      match === "exact" ? reader.resolve : reader.resolveEdition
-    const keys =
-      contextual && match === "exact"
-        ? new Set(
-            reader
-              .context(target)
-              .definitions.filter((axis) => axis.kind === "preference")
-              .map((axis) => axis.name),
-          )
-        : undefined
-    const select = (values: Context) =>
-      resolve({
-        ...target,
-        dimensions: keys
-          ? Object.fromEntries(Object.entries(values).filter(([key]) => !keys.has(key)))
-          : values,
-      })
-    const selection = select(dimensions)
-    const retry = selection.status === "unsupported-context" && fallback !== undefined
-    const requested = retry ? { ...dimensions, ...fallback } : dimensions
-    const result = retry ? select(requested) : selection
-    if (result.status !== "exact") return result
-    const effective = contextual
-      ? reader.context(result.value.identity, {
-          requested,
-          edition: result.value.identity.dimensions,
-        }).effective
-      : undefined
-    const projection = effective
-      ? reader.projection(result.value.identity, effective)
-      : result.value
-    if (!projection)
-      return {
-        status: "unsupported-context" as const,
-        available: [result.value.availability ?? result.value.identity.dimensions],
-      }
-    const view = page(projection, effective)
-    return Object.assign(view, {
-      status:
-        retry || result.resolution?.status === "fallback"
-          ? ("fallback" as const)
-          : ("exact" as const),
-    })
+    const dimensions = {
+      ...(match !== "exact" && options.context),
+      ...target.dimensions,
+      ...context,
+    }
+    const result = selectDocument({ ...target, dimensions }, { match, fallback })
+    if (result.status !== "exact" && result.status !== "fallback") return result
+    return Object.assign(page(result.value, result.effective), { status: result.status })
   }
 
   return {
@@ -476,6 +456,5 @@ export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
 
 /** Strict resolution for document primitives supplied with an exact identity. */
 export function resolveDocument(runtime: DocsRuntime, target: Identity | string): DocumentState {
-  const view = runtime.resolvePage({ identity: target, match: "exact" })
-  return view.status === "fallback" ? Object.assign(view, { status: "exact" as const }) : view
+  return runtime.resolvePage({ identity: target, match: "exact" })
 }

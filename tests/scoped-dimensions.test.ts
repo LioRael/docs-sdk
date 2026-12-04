@@ -1,3 +1,4 @@
+import { createPersistenceRuntime } from "@docs-sdk-dev/reader"
 import test from "node:test"
 import { createResourceResolver } from "@docs-sdk-dev/core/resources"
 import assert from "node:assert/strict"
@@ -79,18 +80,26 @@ test("semantic owners inherit definitions, deduplicate edition sources and isola
 
 test("fallback and explicit edition URLs preserve intent across navigation, subscription and storage restore", () => {
   const memory = new Map<string, string>()
-  const storage = {
-    local: {
-      read: (key: string) => memory.get(key),
-      write(key: string, value: string | undefined) {
-        if (value === undefined) memory.delete(key)
-        else memory.set(key, value)
-      },
-    },
-  }
-  const runtime = createDimensionRuntime(publication, { storage })
+  const options = () => ({
+    persistence: createPersistenceRuntime({
+      projectId: "docs",
+      adapters: [
+        {
+          id: "local",
+          read: (key) => memory.get(key),
+          write(key, value) {
+            memory.set(key, value)
+          },
+          remove(key) {
+            memory.delete(key)
+          },
+        },
+      ],
+    }),
+  })
+  const runtime = createDimensionRuntime(publication, options())
   runtime.select(chinese.identity, "locale", "zh")
-  assert.equal(memory.get("project:locale"), "zh")
+  assert.equal(JSON.parse([...memory.values()][0]!).value, "zh")
   const fallback = runtime.inspect(englishOnly.identity)
   assert.equal(fallback.status, "fallback")
   assert.deepEqual(fallback.reasons, [
@@ -108,7 +117,7 @@ test("fallback and explicit edition URLs preserve intent across navigation, subs
       ["zh", false, true, false],
     ],
   )
-  const restored = createDimensionRuntime(publication, { storage })
+  const restored = createDimensionRuntime(publication, options())
   const direct = restored.inspect(english.identity, { edition: english.identity.dimensions })
   assert.equal(direct.document, english)
   assert.equal(direct.reasons[0]?.reason, "explicit-edition")

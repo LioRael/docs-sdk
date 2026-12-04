@@ -114,10 +114,11 @@ test("a consumer overlays an independently published team Markdown export and pi
     if (template)
       await writeFile(
         join(project, "docs.config.ts"),
-        `export default {providers:[{
-      id:"upstream", revision:"1", inputs:[], collect(){return {entities:[{id:"fragment:upstream-guide",type:"fragment",provenance:[],
+        `import { defineSource } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))}
+export default {sources:[defineSource({
+      sourceId:"upstream", implementationRevision:"1", inputs:[], cache: { version: "1", inputs: "context" }, load(){return {facts:[{id:"fragment:upstream-guide",type:"fragment",provenance:[],
         data:{schemaVersion:1,blocks:[{type:"slot",name:"example",fallback:[{type:"markdown",value:"Official example"}]}]}}]}}
-    }]}`,
+    })]}`,
       )
     const artifact = await publishDocumentation({
       root: project,

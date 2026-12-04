@@ -1,20 +1,9 @@
 import { DocsError } from "./model.js"
 import { validPersistencePolicy, type PublishedPersistencePolicy } from "./persistence.js"
 
-export type ReadingPreferences = Readonly<
+export type PreferenceChoices = Readonly<
   Record<string, { values: readonly string[]; default?: string }>
 >
-
-/** Declare reading choices separately from edition identities and routes. */
-export function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy {
-  if (!policy || typeof policy !== "object" || Array.isArray(policy))
-    throw new DocsError("DOCS_CONTEXT_INVALID", "Expected named reading choices.")
-  for (const [name, choice] of Object.entries(policy)) {
-    if (!/^[A-Za-z][A-Za-z0-9._-]*$/.test(name)) invalidReadingChoice(name)
-    validateReadingChoice(name, choice)
-  }
-  return policy
-}
 
 function invalidReadingChoice(name: string): never {
   throw new DocsError(

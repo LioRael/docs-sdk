@@ -123,7 +123,7 @@ if (action === "worker") {
       `import { source } from "@docs-sdk-dev/core"
 import { components, componentTemplate } from "@docs-sdk-dev/typescript"
 import { openapi, apiTemplate } from "@docs-sdk-dev/openapi"
-import { publish } from "@docs-sdk-dev/cli/config"
+import { publish } from "@docs-sdk-dev/node/config"
 const widgets = components({ entry: "packages/widgets/index.tsx" })
 const badge = components({ entry: source.package("shared-package", { version: "1.0.0", export: "Badge" }) })
 const api = openapi("packages/service/api.json")

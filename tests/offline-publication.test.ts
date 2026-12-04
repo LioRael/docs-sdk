@@ -19,7 +19,10 @@ test("a disconnected portal replays two independent pins and never exposes an in
     database = resolve(dir, "offline.sqlite")
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await mkdir(resolve(root, "public"), { recursive: true })
-  await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+  )
   const image = Uint8Array.of(0, 128, 255)
   await writeFile(resolve(root, "public/sample.bin"), image)
   const page = resolve(root, "content/pages/guide/arrival.md")

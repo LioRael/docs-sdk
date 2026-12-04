@@ -16,7 +16,6 @@ export const commands: readonly Command[] = [
     arguments: "<target> [--expected-snapshot <sha256>]",
     operation: "docs.explain",
   },
-  { name: "inspect", arguments: "<target>", operation: "docs.explain" },
   {
     name: "new",
     arguments: "<path> [--title <title>] [--kind markdown|mdx|json]",
@@ -206,8 +205,8 @@ export const commands: readonly Command[] = [
     operation: "content.mdx.preview",
   },
   {
-    name: "inspect",
-    arguments: "template <binding> [--expected-snapshot <sha256>]",
+    name: "template",
+    arguments: "inspect <binding> [--expected-snapshot <sha256>]",
     operation: "template.inspect",
   },
   { name: "inspect-page", arguments: "<request-json>", operation: "template.inspect.page" },
@@ -799,18 +798,19 @@ export function parseCommand(
             }),
         },
       }
-    case "inspect":
+    case "template":
     case "explain": {
-      const explicitTemplate = name === "inspect" && args[0] === "template" && args.length >= 2
-      const template =
-        name === "inspect" && (explicitTemplate || /^[a-z0-9.-]+$/i.test(args[0] ?? ""))
-      const { positional, input } = workflowArgs(explicitTemplate ? args.slice(1) : args, {
+      if (name === "template" && args[0] !== "inspect")
+        throw new Error("Expected template inspect <binding>.")
+      const { positional, input } = workflowArgs(name === "template" ? args.slice(1) : args, {
         "--expected-snapshot": "expectedSnapshot",
       })
+      if (name === "template") {
+        if (positional.length !== 1) throw new Error("Expected a template binding.")
+        return { operation: "template.inspect", input: { ...input, binding: positional[0] } }
+      }
       if (positional.length !== 1) throw new Error("Expected a route, identity, or resource.")
-      return template
-        ? { operation: "template.inspect", input: { ...input, binding: positional[0] } }
-        : { operation: "docs.explain", input: { ...input, target: positional[0] } }
+      return { operation: "docs.explain", input: { ...input, target: positional[0] } }
     }
     case "new":
     case "fix": {

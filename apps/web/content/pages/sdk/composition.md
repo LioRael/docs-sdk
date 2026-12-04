@@ -8,7 +8,8 @@ description: "Use Source-backed and explicit Collections, reusable Templates, an
 Choose the output before choosing a resource. A directory of completed pages can publish directly. A data catalog can contribute records with no article for each one. An API catalog can pair those records with one shared layout and a View for browsing.
 
 ```ts title="content/catalog/catalog.collection.ts"
-import { defineCollection, defineSource, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 
 const source = defineSource({
   discover: ({ glob }) => glob("content/catalog/notes/*.txt").map((path) => ({
@@ -52,7 +53,8 @@ The following helpers are part of the workspace distribution. Check your install
 Use `enrichSource` when a catalog entry needs data owned by another Source. The join preserves the primary record's identity and carries the matched records' provenance into the result. For example, add a Markdown note whose record ID and dimensions match the product:
 
 ```ts
-import { enrichSource, files, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+import { files } from "@docs-sdk-dev/core/authoring"
+import { enrichSource, type SourceInstance } from "@docs-sdk-dev/core/sources"
 
 export function documentProducts(products: SourceInstance<{ sku: string }>) {
   return enrichSource(products, {

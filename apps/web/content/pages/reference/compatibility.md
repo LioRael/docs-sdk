@@ -51,7 +51,7 @@ The server serves Workbench only on loopback and accepts edit requests from that
 
 ## Browser WebMCP [#webmcp]
 
-`publish.webMcp()` from the source distribution's `@docs-sdk-dev/node/config` or `@docs-sdk-dev/cli/config` opts into a separate browser tool page. The public CLI 0.3.0 config export does not provide `publish`. The WebMCP target requires Markdown and does not load scripts on ordinary documentation pages.
+`publish.webMcp()` from the source distribution's `@docs-sdk-dev/node/config` opts into a separate browser tool page. The public CLI 0.3.0 config export does not provide `publish`. The WebMCP target requires Markdown and does not load scripts on ordinary documentation pages.
 
 ```ts
 import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"

@@ -11,6 +11,4 @@ export const packageManager = defineContextKey({
 
 export default defineContext({
   keys: [packageManager],
-  dimensions: [packageManager],
-  preferences: [packageManager],
 })

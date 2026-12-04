@@ -10,6 +10,18 @@
 
 修订版将读取内容固定到确切字节。组合某个发布物中的页面或记录答案出处时，使用产物清单的修订版。即便两次构建包含相同的文档 ID，其中的事实也可能不同。
 
+页面可以在 frontmatter 中固定其描述的事实版本。填写实际选中的变体 ID 和所审阅修订域中的值。`fact` 跟踪事实与 schema，`provenance` 跟踪证据，`variant` 同时跟踪两者。`reference-current` 会核对选中的精确变体及修订域。
+
+```yaml
+references:
+  - object: api:reference/getComponent
+    pin:
+      variant: api:reference/getComponent@version=v2
+      domain: fact
+      version: 1
+      revision: "<实际选中变体的 factRevision>"
+```
+
 ## 从文档入手
 
 普通说明可以直接写在文档中。需要查询一个值、追溯其源文件行号，或核验某项声明时，再将其提取为事实。例如，生成的参数表可以派生自字段实体。参数变成必填时，就能找到受影响的页面。参阅[契约验证与变更影响](contracts.md)。

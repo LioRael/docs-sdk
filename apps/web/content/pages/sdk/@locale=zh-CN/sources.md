@@ -1,5 +1,5 @@
 ---
-description: "接入捕获的输入、发现来源记录，并将来源与编译提供方组合。"
+description: "接入捕获的输入、发现记录并发布来源事实与资产。"
 ---
 
 # 连接输入并发现记录
@@ -11,7 +11,7 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 | 描述输入的位置或特定外部连接     | 连接，例如就近放置的 `.connection.ts` 或可追踪的 HTTP 来源声明 |
 | 枚举项目捕获中符合条件的资源     | 文件发现或适配器的 `discover` 函数                             |
 | 提取有类型的数据并记录出处       | 来源（Source）                                                 |
-| 生成编译事实、关系、发现项或资源 | 提供方（Provider）                                             |
+| 生成编译事实、关系、发现项或资源 | 来源（Source）                                                 |
 | 选择记录，按需为页面定义结构     | [集合和模板](/zh-CN/sdk/composition/)                          |
 | 向读者展示经过筛选或组合的内容   | 视图（View）                                                   |
 
@@ -23,7 +23,7 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 本地 Markdown、MDX 或文档 JSON | 使用 `@docs-sdk-dev/core/authoring` 的 `files(pattern, { exclude })`。                                                                                |
 | HTTP JSON                      | 声明具名捕获，运行 `docs sources sync NAME` 并保存锁定记录。参阅 [HTTP 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/http-source)。    |
-| Git 或 GitHub 仓库             | 从 `@docs-sdk-dev/cli/git-source` 使用 `pinGitSource`、`restoreGitSource` 和 `openGitSource` 固定到一个提交。                                         |
+| Git 或 GitHub 仓库             | 从 `@docs-sdk-dev/node/git-source` 使用 `pinGitSource`、`restoreGitSource` 和 `openGitSource` 固定到一个提交。                                        |
 | 数据库                         | 通过确定性查询，将所需数据导出到经过验证的快照。参阅 [SQLite 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/database)。                 |
 | Notion、Contentful 和 Sanity   | 从 `@docs-sdk-dev/core/sources` 用 `notionDocs`、`notionBlocks`、`contentfulEntries` 或 `sanityDocuments` 读取捕获的 JSON，按导出数据形状选择适配器。 |
 | GitHub Releases                | 用 `githubReleases({ file })` 读取捕获的发布 JSON。                                                                                                   |
@@ -47,19 +47,21 @@ description: "接入捕获的输入、发现来源记录，并将来源与编译
 
 ## 从目录生成参考页 [#publish-catalog-reference]
 
-[Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).provider`，再在 `collections` 调用该目录的 `reference(entities, entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
+[Storybook 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/storybook)将抓取的 Storybook 索引组织成参考页。注册 `storybookCatalog({ scope, index, url }).source`，再在 `collections` 调用该目录的 `reference(entryIds)` 选择条目。未选条目仍会保留为事实。每个已选页面都链接到 Storybook 并记录输入修订。抓取文件提供元数据，配置的 URL 仍需能提供 Storybook 预览。
 
-对于集中维护的设计 Token，参考 [Token 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)。调用 `designTokenCatalog({ scope, source, title })`、注册它的 Provider，再用 `reference(entities)` 生成参考页。改动来源后，比较一个 Token 的页面和事实。输入不合法时，根据目录生成的诊断定位并修复。
+对于集中维护的设计 Token，参考 [Token 示例](https://github.com/LioRael/docs-sdk/tree/main/examples/tokens)。调用 `designTokenCatalog({ scope, source, title })`、注册它的 `source`，再把 `reference()` 加到 `collections` 生成参考页。改动来源后，比较一个 Token 的页面和事实。输入不合法时，根据目录生成的诊断定位并修复。
 
 ## 编写来源适配器 [#write-a-source-adapter]
 
 枚举与提取分开时，使用 `defineSource({ discover, extract })`。发现结果应包含稳定 ID 和源路径。通过 `context.read` 提取记录，以追踪输入修订版。适配器需要可复用且需验证的选项时，为选项提供 Standard Schema，并实现 `load(options, context)` 或可配置的 `discover`、`extract`。需要校验适配器输出时，同时提供 `record` schema。
 
-在集合之间共享同一来源实例可以复用提取结果。来源可以通过 `context.readProvider(id)` 关联已注册提供方的事实。由适配器负责字节读取，记录、页面源文件和输出元数据里应避免包含凭据。
+应先确定生产者读取哪些输入。已有完整页面时，使用文件发现和来源视图。结构化输入可以通过 Source 提取记录。将输出事实、关系、诊断或资产的 Source 登记到项目或扩展的 `sources`；仅输出事实时无需创建文档。
+
+适配器可用 `acceptsSelection: true` 启用标量谓词下推。宿主提供 `context.selection` 后，适配器执行条件，并将实际执行的同一条件作为 `appliedWhere` 返回。收据会记录已执行的阶段。需要先解析版本或访问权限的视图，由宿主保留完整候选，再筛选和分页。
 
 ## 检查构建和缓存行为 [#inspect-build-and-cache-behavior]
 
-用 `docs sources inspect` 查看输入路径、修订版和提供方回执。使用 `inputs: "context"` 缓存策略的适配器，承诺只按追踪的读取和选项产生可复现的记录。提取逻辑改变时，用适配器版本使缓存失效。对耗时工作传递 `signal`，由任务主动配合取消。捕获失败时，先检查诊断和当前锁定记录再重试。候选构建失败后，上一次成功发布仍可用。
+用 `docs sources inspect` 查看输入路径、修订版、上游 Source 和产物修订版。使用 `inputs: "context"` 缓存策略的适配器，承诺只按追踪的读取和选项产生可复现的记录。提取逻辑改变时，用适配器版本使缓存失效。对耗时工作传递 `signal`，由任务主动配合取消。捕获失败时，先检查诊断和当前锁定记录再重试。候选构建失败后，上一次成功发布仍可用。
 
 ## 发布 GraphQL 和 AsyncAPI 参考文档 [#schema-sources]
 

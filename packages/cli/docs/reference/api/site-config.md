@@ -29,10 +29,6 @@ export type DocsConfig = ProjectConfig & {
 
 ### FrontmatterSchema
 
-### PageView
-
-Render an existing authored document with a trusted native module.
-
 ### SiteViteConfig
 
 ### SiteViteOptions

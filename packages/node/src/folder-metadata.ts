@@ -18,7 +18,6 @@ function staticMetadata(text: string, source: string) {
         if (
           ![
             "@docs-sdk-dev/site/config",
-            "@docs-sdk-dev/cli/config",
             "@docs-sdk-dev/node/config",
             "@docs-sdk-dev/core",
           ].includes(String(statement.source.value)) ||

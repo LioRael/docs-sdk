@@ -13,7 +13,6 @@
 | `docs lsp` | Serve a language server for Markdown and MDX pages on stdio: diagnostics as you type, completion of routes, anchors, components, props and entity IDs, hover and go to definition. |
 | `docs mcp [--advanced [--extensions]] [--allow read\|read,write] [--no-project-code] \| --remote <site-url> [--pin <sha256>]` | Serve the operations as MCP tools on stdio; read-only unless `--allow` adds write. `--remote` serves a deployed static site read-only, verified against its artifact inventory. |
 | `docs explain <target> [--expected-snapshot <sha256>]` | Explain observed discovery, composition and provenance of public content. |
-| `docs inspect <target>` | Explain observed discovery, composition and provenance of public content. |
 | `docs new <path> [--title <title>] [--kind markdown\|mdx\|json]` | Preview the file, identity and route of a new authored document. |
 | `docs new <path> [--title <title>] [--kind markdown\|mdx\|json] --apply <review>` | Create the reviewed document on the captured source revision. |
 | `docs fix [file]` | Preview safe link repairs and report outstanding diagnostics. |
@@ -78,7 +77,7 @@
 | `docs mdx-apply <request-json>` | Apply a reviewed literal attribute edit to a locally owned MDX page under the source lock. |
 | `docs mdx-inspect <request-json>` | List a page of editable MDX elements and their source positions without rendering the page. Continue with nextOffset and expectedRevision. |
 | `docs mdx <file> [<edit-json> <expected-revision>]` | Inspect supported MDX properties or preview a revision-pinned literal edit in Markdown and HTML. |
-| `docs inspect template <binding> [--expected-snapshot <sha256>]` | Describe a template binding: sections, effective order, editable schema and consumers. |
+| `docs template inspect <binding> [--expected-snapshot <sha256>]` | Describe a template binding: sections, effective order, editable schema and consumers. |
 | `docs inspect-page <request-json>` | Read bounded consumer rows for a template binding. Continue with the binding, returned snapshot as expectedSnapshot, and nextCursor. |
 | `docs plan <request-json>` | Validate a section.move against every output and save the exact candidate. Requires the snapshot from inspect. |
 | `docs plan-read <request-json>` | Read saved before or after configuration bytes or a changed document's Markdown. Continue with the same selector and nextCursor. |

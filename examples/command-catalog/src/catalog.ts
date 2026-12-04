@@ -1,11 +1,8 @@
-import {
-  defineCollection,
-  defineTemplate,
-  DocsError,
-  inlineCode,
-  type ContentProvider,
-  type EntityInput,
-} from "@docs-sdk-dev/core"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { DocsError, inlineCode, type EntityInput } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 
 type JsonObject = Record<string, unknown>
 interface Argument {
@@ -112,14 +109,15 @@ export function commandCatalog({
   source: string
 }) {
   const prefix = `command:${scope}/`
-  const provider: ContentProvider = {
-    id: scope,
-    revision: JSON.stringify([1, scope, source]),
+  const provider = defineSource({
+    sourceId: scope,
+    implementationRevision: JSON.stringify([1, scope, source]),
     inputs: [source],
-    async collect(read) {
+    cache: { version: "1", inputs: "context" },
+    async load({ read }) {
       const file = await read(source)
       return {
-        entities: parseCatalog(file.text, source).map(({ data, symbol }) => ({
+        facts: parseCatalog(file.text, source).map(({ data, symbol }) => ({
           id: prefix + data.path.join("/"),
           type: "command",
           data,
@@ -127,7 +125,7 @@ export function commandCatalog({
         })),
       }
     },
-  }
+  })
 
   const template = defineTemplate<{ entity: string; command: Command }>({
     id: scope,
@@ -186,13 +184,14 @@ export function commandCatalog({
     ],
   })
 
-  function reference(entities: readonly EntityInput[]) {
+  function reference() {
     return defineCollection({
       id: scope,
       scope,
       template,
-      load: () =>
-        entities.flatMap((entity) => {
+      from: inlineSource(async ({ readSource }) => {
+        const { facts = [] } = await readSource!(provider)
+        return facts.flatMap((entity) => {
           if (!entity.id.startsWith(prefix) || !command(entity.data)) return []
           const data = entity.data
           return [
@@ -204,9 +203,10 @@ export function commandCatalog({
               data: { entity: entity.id, command: data },
             },
           ]
-        }),
+        })
+      }),
     })
   }
 
-  return { provider, reference }
+  return { source: provider, reference }
 }

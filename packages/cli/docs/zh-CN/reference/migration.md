@@ -36,6 +36,10 @@ docs derivations migrate /path/to/legacy/site --json > derivations.candidate.jso
 
 如果现有主题依赖自动显示的元数据表格，请用 `showMetadata` 选择需要展示的字段，并分别检查正文、可移植 Markdown 和 SEO 输出。
 
+## 保留由原站渲染的页面
+
+如果原站仍负责运行某个可执行 MDX 页面，可以使用 `@docs-sdk-dev/core/sources` 的 `hostedPages`，并将配置好的 Source 登记到 `sources`。为每页提供原始源文件路径、原始 URL 和单独的 Markdown 投影。Reader 和搜索使用投影，Site 可在读者请求时在沙箱框架中打开原页面。两份输入都会记录修订值。如果 Markdown 是整页导出，设置 `projectionFormat: "document"`，使相对链接以原始 URL 为基准。
+
 ## 加载迁移 Skill
 
 [docs-site Skill](../agent/skills.md) 为六种适配器提供共用迁移流程和各来源的说明。预览和应用选项以已安装的 CLI 为准。

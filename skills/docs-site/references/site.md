@@ -14,7 +14,7 @@ A page inherits its outline policy from directory metadata or the project. Use a
 
 The default theme supplies English, French and Simplified Chinese. For other axis names use `role: "locale"`. Put isolated interface copy overrides in `site/labels/<locale>.json`. Localize page titles in editions and navigation group titles in folder metadata.
 
-For a Site theme plugin, look for `site/plugins/` in the installed appearance guide and `docs add --package @docs-sdk-dev/site` in the installed CLI. Preview the named resource and apply its review when authorized. If this release only documents explicit composition, reuse its existing theme and imports. Independently verify a framework host against that host's plugin API.
+For a Site theme plugin, look for the `siteThemes` Extension contribution in the installed appearance guide and `docs add --package @docs-sdk-dev/site` in the installed CLI. Preview the named resource and apply its review when authorized. If this release only documents explicit composition, reuse its existing theme and imports. Independently verify a framework host against that host's plugin API.
 
 For server-side public ranking providers, read “Use a search provider” in the installed Site search guide. Keep protected views on local search.
 

@@ -28,7 +28,7 @@ const custom = examples({root:"./variants",discover:[
   discover.modules({pattern:"**/example.meta.json"}),
   async host => [{id:"provided",module:"react/basic.tsx",when:{framework:"react"},markdown:(await host.read("description.txt")).text}],
 ]})
-export default {preferences:{framework:{values:["react","vue","solid"],default:"react"}},
+export default {dimensions:{framework:{kind:"preference",values:["react","vue","solid"],default:"react"}},
   sources:[defaults], collections:[defineCollection({id:"showcase",from:custom})]}
 `,
     )

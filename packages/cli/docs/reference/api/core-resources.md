@@ -28,7 +28,7 @@ Import from `@docs-sdk-dev/core/resources`. Inspect the installed entry’s Type
 
 ### ResourceProject
 
-### ResourceProvider
+### ResourcePublisher
 
 ### ResourceSource
 
@@ -60,4 +60,4 @@ Discover project authoring modules from a captured inventory without loading the
 
 ### projectResourceFile
 
-### resourceProvider
+### resourceSource

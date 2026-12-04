@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { readFile, realpath, stat } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
@@ -269,7 +270,6 @@ export async function openSiteRequestAccess(
           persistenceId: undefined,
           dimensionManifest: publication?.manifest,
           context: publication?.contexts?.[document.key],
-          preferences: publication?.manifest.preferences,
           dimensions: publication?.manifest.dimensionPolicy?.order,
           outlineView: publication?.manifest.outlineView,
           navigationViews: publication?.manifest.navigationViews,
@@ -368,7 +368,10 @@ export async function openSiteRequestAccess(
     if (operation === "search" || operation === "search-page") {
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
-      const requested = readingContext(manifest.preferences, context)
+      const requested = readingContext(
+        projectReadingChoices(manifest.dimensionDeclarations),
+        context,
+      )
       const { reader } = scope.runtime!
       const options = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options

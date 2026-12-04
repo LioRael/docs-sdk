@@ -158,7 +158,7 @@ test("a native v2 upgrade crosses CLI review and MCP apply while preserving the 
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"))
   await writeFile(
-    join(root, "content/project.ts"),
+    join(root, "docs.config.ts"),
     'throw new Error("Project code must stay unloaded")',
   )
   const file = "content/handbook.json",

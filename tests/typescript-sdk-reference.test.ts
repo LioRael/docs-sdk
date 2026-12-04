@@ -168,7 +168,6 @@ test("the real Site configuration reference publishes declarations and traceable
   assert.equal(resolution.status, "exact")
   assert.deepEqual([...new Set(resolution.value.provenance.map((item) => item.source))].sort(), [
     "content/sources/site-config.json",
-    "packages/cli/dist/config.d.ts",
     "packages/site/dist/config.d.ts",
   ])
   const markdown = await publication.readText("content/sdk/site-config/index.md")
@@ -177,7 +176,7 @@ test("the real Site configuration reference publishes declarations and traceable
     markdown,
     /declare function defineConfig\(config: DocsConfigFactory\): DocsConfigFactory/,
   )
-  assert.match(markdown, /Severity overrides and reasoned exceptions/)
+  assert.match(markdown, /export type DocsConfig = ProjectConfig &/)
   assert.match(
     await publication.readText("sdk/site-config/index.html"),
     /<h2[^>]*>ThemePreset<\/h2>/,

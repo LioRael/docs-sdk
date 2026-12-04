@@ -32,7 +32,6 @@ export function createDimensionBehavior(
     dimensions: policy?.order,
     editions: policy,
     declarations: manifest.dimensionDeclarations,
-    preferences: manifest.preferences,
     persistence: options.persistence,
   })
   const pages = new Map(manifest.documents.map((page) => [documentKey(page.identity), page]))

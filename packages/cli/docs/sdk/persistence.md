@@ -15,7 +15,6 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
-  dimensions: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -78,8 +77,6 @@ Pass `adapters` to `createPersistenceRuntime` or `createBrowserPersistence`. An 
 ## Evolve stored values
 
 Increase `version` when changing the meaning or accepted representation of a preference. Set `migrate` to a registered function name in a published contract. A standalone Context store can take a callback. Return a replacement value or `undefined` to discard the old preference. The runtime validates replacements before saving them. Set `expiration` in milliseconds to use a finite lifetime. A missing, expired, invalid or inaccessible record falls back to an eligible value.
-
-For existing Site Dimension records, pass the previous mount as `legacyBasePath` when assembling a custom browser runtime. Early Context records used origin-wide keys with no project identity. Set `site.migrateLegacyContext: true` for Site, or `migrateLegacyContext: true` in a custom browser runtime, only when you can attribute those records to this project. The runtime reuses the valid old value and removes its old record after a successful write. Existing headless `ContextStorage` adapters still work.
 
 ## Render and hydrate
 

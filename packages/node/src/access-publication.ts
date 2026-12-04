@@ -34,7 +34,7 @@ type AccessProject = Pick<
   | "assetAccess"
   | "site"
   | "publication"
-  | "providerAssets"
+  | "sourceAssets"
   | "entities"
   | "privateFacts"
   | "relations"
@@ -48,7 +48,7 @@ type AccessProject = Pick<
 >
 
 export function publicationAssetBytes(
-  definition: Pick<AccessProject, "providerAssets">,
+  definition: Pick<AccessProject, "sourceAssets">,
   snapshot: Snapshot,
 ) {
   const assets = new Map<string, Uint8Array>()
@@ -60,7 +60,7 @@ export function publicationAssetBytes(
     assets.set(path, bytes)
   }
   for (const [path, bytes] of snapshot.publicAssets) add(path.slice("public".length), bytes)
-  for (const [path, bytes] of definition.providerAssets ?? []) add("/" + path, bytes)
+  for (const [path, bytes] of definition.sourceAssets ?? []) add("/" + path, bytes)
   for (const [path, file] of snapshot.files)
     if (path.startsWith("protected-assets/"))
       add("/" + path, file.bytes?.() ?? Buffer.from(file.text))
@@ -259,7 +259,6 @@ export function populateAccessPresentation(
   plan.editions = definition.editions
   if (definition.derivedDimensionSources) {
     plan.derivedDimensionSources = definition.derivedDimensionSources
-    plan.preferences = definition.preferences
   }
   const titles = { ...pageTitles(snapshot), ...definition.site?.navigation?.titles }
   if (Object.keys(titles).length) plan.navigationTitles = titles

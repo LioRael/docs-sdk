@@ -167,7 +167,7 @@ The authorization fixture contains a private inspection marker.
     `
     import assert from "node:assert/strict"
     import { readFile } from "node:fs/promises"
-    import { doc } from "@docs-sdk-dev/reader"
+    import { doc, projectReadingChoices } from "@docs-sdk-dev/reader"
     import { openWebPublicationView } from "@docs-sdk-dev/node/publication"
     import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
     import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
@@ -187,8 +187,8 @@ The authorization fixture contains a private inspection marker.
     assert.deepEqual(member.reader.outline(identity, "full").map(item => item.anchor), ["private-inspection-marker"])
     assert.ok((await member.search("private inspection marker")).some(hit => hit.route.startsWith("/guide/access-fixture/")))
     assert.ok(!JSON.stringify(anonymous.manifest.navigationViews).includes("products/member"))
-    assert.ok(!anonymous.manifest.preferences.product.values.includes("products/member"))
-    assert.ok(member.manifest.preferences.product.values.includes("products/member"))
+    assert.ok(!projectReadingChoices(anonymous.manifest.dimensionDeclarations).product.values.includes("products/member"))
+    assert.ok(projectReadingChoices(member.manifest.dimensionDeclarations).product.values.includes("products/member"))
     assert.deepEqual(await anonymous.search("private inspection marker", { product: "products/member" }), [])
     assert.deepEqual(await member.search("private inspection marker", { product: "products/guide" }), [])
     assert.ok((await member.search("private inspection marker", { product: "products/member" }))
@@ -699,7 +699,7 @@ try {
       await writeFile(
         join(project, "docs.config.ts"),
         `
-        import { defineConfig } from "@docs-sdk-dev/cli/config"
+        import { defineConfig } from "@docs-sdk-dev/node/config"
         export default defineConfig({ site: { url: ${JSON.stringify(canonical)}, persistenceId: ${JSON.stringify(persistenceId)} }, redirects: [{ from: "/old-guide/", to: "/guide/introduction/" }] })
       `,
       )
@@ -820,13 +820,13 @@ openGraph:
     const config = join(project, "docs.config.ts")
     const configSource = await readFile(config, "utf8").catch((error) => {
       if (error.code !== "ENOENT") throw error
-      return `import { defineConfig } from "@docs-sdk-dev/cli/config"
+      return `import { defineConfig } from "@docs-sdk-dev/node/config"
 export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenceId)} } })
 `
     })
     await writeFile(
       config,
-      'import { fromNavigation } from "@docs-sdk-dev/core"\n' +
+      'import { fromNavigation } from "@docs-sdk-dev/core"\nimport { defineSource } from "@docs-sdk-dev/core/sources"\n' +
         configSource.replace(
           "defineConfig({",
           `defineConfig({
@@ -838,10 +838,10 @@ export default defineConfig({ site: { persistenceId: ${JSON.stringify(persistenc
           product: { kind: "preference", values: fromNavigation("products", { role: "product" }),
             default: "products/guide", url: false, persistence: "local" },
         },
-        providers: [{ id: "framework-parity", revision: "1", inputs: [], collect: () => ({
-          entities: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
+        sources: [defineSource({ sourceId: "framework-parity", implementationRevision: "1", inputs: [], cache: { version: "1", inputs: "context" }, load: () => ({
+          facts: [], assets: [{ path: "resource-assets/framework-parity/report.txt",
             bytes: new TextEncoder().encode("The same published asset for each host.\\n") }],
-        }) }],
+        }) })],
       `,
         ),
     )
@@ -1042,6 +1042,56 @@ The second panel remains addressable.
         }
       `,
       )
+      const queryRoute = join(app, "api/published-query")
+      await mkdir(queryRoute, { recursive: true })
+      await writeFile(
+        join(queryRoute, "route.js"),
+        `
+        import { readFile } from "node:fs/promises"
+        import { createHash } from "node:crypto"
+        import { encodeSemanticShards } from "@docs-sdk-dev/core"
+        import { createDocs, publicPublication } from "@docs-sdk-dev/next/server"
+        const file = ".docs-sdk/web-publication.json"
+        const open = publicPublication(file)
+        let publication
+        const docs = createDocs({
+          publicPublication() {
+            return publication ??= readBase()
+          },
+        })
+        async function readBase() {
+          const { search, semantic } = JSON.parse(await readFile(file, "utf8"))
+          const shards = encodeSemanticShards(semantic, {
+            digest: (text) => createHash("sha256").update(text).digest("hex"),
+          })
+          const files = new Map(shards.files.map(({ path, text }) => [path, text]))
+          files.set("search.json", JSON.stringify(search))
+          const base = await open()
+          return {
+            manifest: { ...base.manifest, search: { path: "search.json" }, semantic: shards.pointer },
+            readText: async (path) => files.get(path) ?? base.readText(path),
+            readDocument: base.readDocument,
+          }
+        }
+        export async function GET(request) {
+          const scope = await docs.forRequest(request)
+          const context = { language: "en" }
+          const subject = "document:guide/capability"
+          const [publicHits, requestHits, publicFact, requestFact] = await Promise.all([
+            docs.search("Shared capability fixture", { context }),
+            scope.search("Shared capability fixture", { context }),
+            docs.resolveFact(subject, context),
+            scope.resolveFact(subject, context),
+          ])
+          return Response.json({
+            publicRoutes: publicHits.map(({ route }) => route),
+            requestRoutes: requestHits.map(({ route }) => route),
+            publicStatus: publicFact.status,
+            requestStatus: requestFact.status,
+          })
+        }
+      `,
+      )
       const catchAll = join(app, "[...slug]/page.js")
       const source = await readFile(catchAll, "utf8")
       await writeFile(
@@ -1135,11 +1185,12 @@ The second panel remains addressable.
         `
       import assert from "node:assert/strict"
       import { readFile } from "node:fs/promises"
-      import { createReader, doc } from "@docs-sdk-dev/reader"
+      import { createReader, doc, projectReadingChoices } from "@docs-sdk-dev/reader"
       const output = JSON.parse(await readFile(${JSON.stringify(manifestPath)}, "utf8"))
       const manifest = output.manifest ?? output
-      assert.deepEqual(manifest.preferences.handbook.values, ["handbook/guide"])
-      assert.deepEqual(manifest.preferences.product.values, ["products/guide", "products/reference"])
+      const choices = projectReadingChoices(manifest.dimensionDeclarations)
+      assert.deepEqual(choices.handbook.values, ["handbook/guide"])
+      assert.deepEqual(choices.product.values, ["products/guide", "products/reference"])
       const french = manifest.documents.find(({ identity }) => identity.id === "localized" && identity.dimensions.language === "fr")
       assert.equal(french.route, "/fr/guide/localized/")
       assert.deepEqual(french.meta, { reviewer: "Fixture reviewer" })
@@ -1281,6 +1332,19 @@ The second panel remains addressable.
           verifyLocalized(await (await fetch(origin + mounted + localizedPath)).text())
           await verifyMetadata(origin)
           await verifyGeneratedImage(origin, project)
+          const queries = await fetch(origin + mounted + "/api/published-query", {
+            headers: crawler,
+          })
+          assert.equal(queries.status, 200)
+          const { publicRoutes, requestRoutes, publicStatus, requestStatus } = await queries.json()
+          assert.ok(
+            publicRoutes.some((route: string) =>
+              route.split("#", 1)[0]?.endsWith("/guide/capability/"),
+            ),
+          )
+          assert.deepEqual(publicRoutes, requestRoutes)
+          assert.equal(publicStatus, "exact")
+          assert.equal(requestStatus, "exact")
           const ssr = await fetch(origin + mounted + "/guide/ssr/", {
             headers: { ...crawler, cookie: preferenceCookie() },
             redirect: "manual",

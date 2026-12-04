@@ -205,7 +205,6 @@ test("heading positions combine a titled template section's Markdown and MDX fra
     {
       id: "help",
       scope: identity.scope,
-      load: () => [],
       template: {
         id: "help",
         source: "help.ts",

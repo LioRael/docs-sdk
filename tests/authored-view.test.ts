@@ -32,10 +32,6 @@ test("a native Document View presents existing Markdown and composed bodies", as
   `,
   )
   await put(
-    "content/views/policy.view.ts",
-    `export default { file: ${JSON.stringify(guide)}, view: { module: "site/reading-view.tsx" } }`,
-  )
-  await put(
     "content/views/status.view.ts",
     `
     import { content } from "@docs-sdk-dev/core/content"
@@ -63,10 +59,23 @@ test("a native Document View presents existing Markdown and composed bodies", as
       data: {},
     }),
   )
-  await put(
-    "content/views/schedule.view.ts",
-    `export default { file: ${JSON.stringify(templatePage)}, view: { module: "site/reading-view.tsx" } }`,
-  )
+  const configure = (module: string) =>
+    put(
+      "docs.config.ts",
+      `
+    import { readFileSync } from "node:fs"
+    import { readPage } from "@docs-sdk-dev/core"
+    const native = (path, id, module) => {
+      const { order, ...page } = readPage(id, readFileSync(new URL(path, import.meta.url), "utf8"), path.slice(2))
+      return { ...page, nativeView: { module, semantic: true } }
+    }
+    export default { pages: [
+      native("./${guide}", "guide/policy.md", ${JSON.stringify(module)}),
+      native("./${templatePage}", "guide/schedule.doc.json", "site/reading-view.tsx"),
+    ] }
+  `,
+    )
+  await configure("site/reading-view.tsx")
   const built = await buildSite(root)
   assert.equal(built.documents, 3)
   for (const [route, heading, copy] of [
@@ -82,10 +91,7 @@ test("a native Document View presents existing Markdown and composed bodies", as
   }
 
   await put("public/private-view.tsx", "export default () => null")
-  await put(
-    "content/views/policy.view.ts",
-    `export default { file: ${JSON.stringify(guide)}, view: { module: "public/private-view.tsx" } }`,
-  )
+  await configure("public/private-view.tsx")
   await assert.rejects(buildSite(root), { code: "DOCS_VIEW_INVALID" })
   const published = await readFile(resolve(root, "dist/site/guide/policy/index.html"), "utf8")
   assert.match(published, /data-owned-view/)

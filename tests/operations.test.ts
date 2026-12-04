@@ -343,7 +343,7 @@ test("the template plan contract requires the result fields needed for its statu
 })
 
 test("schema-backed operation calls infer wire types, validate transformed input and retain authorization", async () => {
-  const { createOperationClient, defineTypedOperation, portableSchema, schema } =
+  const { createOperationClient, defineOperation, portableSchema, schema } =
     await import("@docs-sdk-dev/core")
   const length = portableSchema<string, number>(
     {
@@ -359,7 +359,7 @@ test("schema-backed operation calls infer wire types, validate transformed input
     },
     { type: "string" },
   )
-  const op = defineTypedOperation({
+  const op = defineOperation({
     id: "sample.names",
     version: 1,
     summary: "Measure names.",

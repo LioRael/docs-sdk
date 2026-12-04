@@ -8,6 +8,6 @@
 
 从宿主管理的已运行会话捕获三种文档输入。
 
-### exampleRuntimeProvider
+### exampleRuntimeSource
 
 使用可信 Example Runtime v1 快照的源码与验证证据。

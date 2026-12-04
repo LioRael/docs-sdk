@@ -146,6 +146,7 @@
       "dependencies": {
         "@docs-sdk-dev/core": "workspace:*",
         "@docs-sdk-dev/next": "workspace:*",
+        "@docs-sdk-dev/node": "workspace:*",
         "@docs-sdk-dev/react": "workspace:*",
         "@docs-sdk-dev/reader": "workspace:*",
         "@docs-sdk-dev/typescript": "workspace:*",

@@ -1,5 +1,9 @@
 import { createContextStore } from "./context-store.js"
-import type { ContextPersistenceBinding, PersistenceRuntime } from "./persistence.js"
+import {
+  createPersistenceRuntime,
+  type ContextPersistenceBinding,
+  type PersistenceRuntime,
+} from "./persistence.js"
 import {
   defineDimensions,
   validateContext,
@@ -7,7 +11,6 @@ import {
   type Dimension,
   type DimensionDefinitions,
   type ContextPolicy,
-  type ReadingPreferences,
 } from "./dimensions.js"
 import { DocsError, type Identity } from "./model.js"
 import { canonicalJson, resolveContext, type Context, type Resolution } from "./semantic.js"
@@ -56,7 +59,6 @@ export interface DimensionPublication<D extends Edition> {
   documents: readonly D[]
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
-  preferences?: ReadingPreferences
 }
 
 function ownerId(owner: DimensionOwner) {
@@ -334,41 +336,6 @@ export interface DimensionInspection<D extends Edition> {
   reasons: DimensionReason[]
   candidates?: readonly Context[]
 }
-interface DimensionStorage {
-  read(id: string): unknown
-  write(id: string, value: string | undefined): void
-}
-
-/** Lift legacy project preferences into the same scoped registry used by new declarations. */
-export function dimensionDeclarationsFor(
-  publication: Pick<DimensionPublication<Edition>, "dimensionDeclarations" | "preferences">,
-): DimensionDeclaration[] {
-  const declarations = [...(publication.dimensionDeclarations ?? [])]
-  const project = new Map(
-    declarations
-      .filter((entry) => entry.owner.kind === "project")
-      .flatMap((entry) => Object.entries(entry.definitions)),
-  )
-  const preferences: Record<string, Dimension> = Object.create(null)
-  for (const [name, preference] of Object.entries(publication.preferences ?? {})) {
-    const existing = project.get(name)
-    if (!existing) preferences[name] = { ...preference, kind: "preference" }
-    else if (
-      existing.kind !== "preference" ||
-      existing.default !== preference.default ||
-      canonicalJson(existing.values) !== canonicalJson(preference.values)
-    )
-      invalid("project:" + name, "Reading preference conflicts with project dimensions.")
-  }
-  if (Object.keys(preferences).length)
-    declarations.push({
-      owner: { kind: "project" },
-      definitions: preferences,
-      source: "preferences",
-    })
-  return declarations
-}
-
 function buildDimensionInspector<D extends Edition>(
   publication: DimensionPublication<D>,
   validate?: (definitions: DimensionDefinitions) => unknown,
@@ -376,7 +343,7 @@ function buildDimensionInspector<D extends Edition>(
   const policy = publication.dimensionPolicy
   const registry = buildDimensionRegistry(
     publication.documents,
-    dimensionDeclarationsFor(publication),
+    publication.dimensionDeclarations ?? [],
     policy,
     validate,
   )
@@ -568,40 +535,19 @@ export function dimensionPersistenceBinding(axis: RegisteredDimension): ContextP
             scope: owner.scope,
             ...(owner.kind === "document" && { document: { scope: owner.scope, id: owner.id } }),
           },
-    legacy: [
-      { kind: "dimension", id: axis.id },
-      ...(owner.kind === "project" && axis.contextKey
-        ? [{ kind: "context" as const, id: axis.contextKey }]
-        : []),
-    ],
   }
 }
 
 export function createDimensionRuntime<D extends Edition>(
   publication: DimensionPublication<D>,
-  options: { storage?: Record<string, DimensionStorage>; persistence?: PersistenceRuntime } = {},
+  options: { persistence?: PersistenceRuntime } = {},
 ) {
   const reader = buildDimensionInspector(publication, defineDimensions)
   const { registry } = reader
   validateDimensionOwnership(registry)
   const selectable = registry.all.filter((axis) => axis.values.length)
   const axes = new Map(selectable.map((axis) => [axis.id, axis]))
-  const storage = Object.fromEntries(
-    Object.entries(options.storage ?? {}).map(([name, adapter]) => [
-      name,
-      {
-        read(id: string) {
-          const value = adapter.read(id)
-          return typeof value === "string" && axes.get(id)?.values.includes(value)
-            ? value
-            : undefined
-        },
-        write(id: string, value: unknown) {
-          adapter.write(id, typeof value === "string" ? value : undefined)
-        },
-      },
-    ]),
-  )
+  const persistence = options.persistence ?? createPersistenceRuntime({ projectId: "dimensions" })
   const bindings = Object.fromEntries(
     selectable.map((axis) => [axis.id, dimensionPersistenceBinding(axis)]),
   )
@@ -613,7 +559,7 @@ export function createDimensionRuntime<D extends Edition>(
       values: axis.values,
       persistence: axis.persistence,
     })),
-    { storage: options.storage && storage, bindings, persistence: options.persistence },
+    { bindings, persistence },
   )
   const listeners = new Set<() => void>()
   let revision = 0
@@ -641,12 +587,40 @@ export function createDimensionRuntime<D extends Edition>(
     )
     return { ...reader.inspect(identity, { ...input, requested }), persisted }
   }
+  function validateSelection(
+    identity: Identity,
+    name: string,
+    value: string | undefined,
+    input: DimensionRequest = {},
+  ) {
+    const axis = registry.definitions(identity).find((axis) => axis.name === name)
+    if (input.locked && Object.hasOwn(input.locked, name))
+      throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Dimension is locked.", { field: name })
+    if (!axis || (value !== undefined && !axis.values.includes(value)))
+      throw new DocsError(
+        "DOCS_CONTEXT_UNAVAILABLE",
+        "Unknown dimension or value for this document.",
+        { field: name },
+      )
+    if (
+      value !== undefined &&
+      !inspect(identity, {
+        requested: { ...inspect(identity, input).effective, [name]: value },
+        locked: input.locked,
+      }).reasons.every((reason) => reason.reason === "fallback" || reason.reason === "availability")
+    )
+      throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
+        field: name,
+      })
+    return axis
+  }
   return {
     registry,
     inspect,
     revision: () => revision,
     dispose() {
       selections.dispose()
+      if (!options.persistence) persistence.dispose()
       listeners.clear()
     },
     subscribe(listener: () => void) {
@@ -655,33 +629,14 @@ export function createDimensionRuntime<D extends Edition>(
         listeners.delete(listener)
       }
     },
+    validateSelection,
     select(
       identity: Identity,
       name: string,
       value: string | undefined,
       input: DimensionRequest = {},
     ) {
-      const axis = registry.definitions(identity).find((axis) => axis.name === name)
-      if (input.locked && Object.hasOwn(input.locked, name))
-        throw new DocsError("DOCS_CONTEXT_READ_ONLY", "Dimension is locked.", { field: name })
-      if (!axis || (value !== undefined && !axis.values.includes(value)))
-        throw new DocsError(
-          "DOCS_CONTEXT_UNAVAILABLE",
-          "Unknown dimension or value for this document.",
-          { field: name },
-        )
-      if (
-        value !== undefined &&
-        !inspect(identity, {
-          requested: { ...inspect(identity, input).effective, [name]: value },
-          locked: input.locked,
-        }).reasons.every(
-          (reason) => reason.reason === "fallback" || reason.reason === "availability",
-        )
-      )
-        throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
-          field: name,
-        })
+      const axis = validateSelection(identity, name, value, input)
       if (!axes.has(axis.id)) return
       if (value === undefined) selections.reset(axis.id)
       else selections.set(axis.id, value)

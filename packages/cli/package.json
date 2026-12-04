@@ -31,10 +31,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./git-source": {
-      "types": "./dist/git-source.d.ts",
-      "default": "./dist/git-source.js"
-    },
     "./example-verification": {
       "types": "./dist/example-verification-evidence.d.ts",
       "default": "./dist/example-verification-evidence.js"
@@ -50,10 +46,6 @@
     "./audit": {
       "types": "./dist/site-audit.d.ts",
       "default": "./dist/site-audit.js"
-    },
-    "./config": {
-      "types": "./dist/config.d.ts",
-      "default": "./dist/config.js"
     },
     "./command": "./dist/cli.js",
     "./dependency": {

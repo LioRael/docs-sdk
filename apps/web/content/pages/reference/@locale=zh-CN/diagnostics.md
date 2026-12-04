@@ -14,9 +14,6 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 | `DOCS_DISCOVERY_METADATA`  | 发现规则或元数据模块没有描述有效的已捕获资源。检查描述符数组、源文件和所拥有的模块路径。              |
 | `DOCS_DISCOVERY_PATTERN`   | 资源发现模式包含无效或重复的捕获组。使用项目相对模式，确保捕获名称唯一。                              |
 | `DOCS_DISCOVERY_ROOT`      | 发现根目录隐藏或位于项目外部。选择项目内可见的相对目录。                                              |
-| `DOCS_LEGACY_CONFIG`       | 项目使用仍受支持的旧式命名导出配置。迁移时在 docs.config.ts 中默认导出 defineConfig()，直接返回集合。 |
-| `DOCS_LEGACY_PROJECTION`   | 旧路由缺少有效的 Markdown 投影。提供投影文件，并核对它与托管页面内容一致。                            |
-| `DOCS_LEGACY_URL`          | 旧路由的地址不受支持。设置站点相对路径或绝对 HTTPS URL。                                              |
 | `DOCS_NEW_PATH`            | 新页面路径超出内容发现范围或与已有资源冲突。使用可发现的内容相对路径重新预览。                        |
 | `DOCS_NEW_TITLE`           | 生成页面的标题为空、包含多行或不适合作为标题。提供一行标题文本。                                      |
 | `DOCS_PROJECT_CODE_DENIED` | 此操作会在禁止执行项目代码的配置中加载或运行项目代码。保留只读模式，或审查项目后明确启用执行。        |
@@ -107,39 +104,40 @@ description: "通过编译诊断定位无效输入、过期方案和投影中缺
 
 ## 来源、提供方与扩展 [#source-providers]
 
-| 诊断码                       | 原因与修复方式                                                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `DOCS_ASSET_INVALID`         | 本地或远程素材未通过路径、来源、媒体、大小或摘要检查。修复所报资源或其声明的策略后重新捕获。                    |
-| `DOCS_CMS_SOURCE`            | CMS 快照形状与适配器不匹配。检查所报字段，并捕获适配器需要的导出、块或条目格式。                                |
-| `DOCS_EXTENSION_CONFLICT`    | 扩展提供了冲突的 ID、类型或操作影响。移除冲突的启用项，或为各项分配不同身份。                                   |
-| `DOCS_EXTENSION_INVALID`     | 扩展声明或贡献无效。检查其带版本的定义以及所报资源或组件字段。                                                  |
-| `DOCS_EXTENSION_LOAD`        | 已启用扩展的入口无法导入。安装目标包版本，并核对配置的公开导出。                                                |
-| `DOCS_EXTENSION_SCHEMA`      | 扩展的 Standard Schema 或验证结果无效。检查 schema 实现和所报字段及问题。                                       |
-| `DOCS_EXTENSION_SKILL`       | Skill 引用与已启用扩展或安装产物不匹配。选定一个已启用扩展，并核对声明的 Skill 路径和包。                       |
-| `DOCS_EXTENSION_UNKNOWN`     | 引用的实体、钩子或扩展贡献不可用。启用其所属扩展，或修正声明的标识符。                                          |
-| `DOCS_GIT_SOURCE`            | Git 来源缺失、未固定或无法恢复。确认登记的仓库、ref、目录和锁文件后再恢复。                                     |
-| `DOCS_HTTP_SOURCE`           | HTTP 来源的声明、响应或挂载无效。重新同步前检查捕获设置、授权来源、修订版和目标。                               |
-| `DOCS_NOTION_SOURCE`         | Notion 捕获的 ID、响应或数据格式无效。核对来源声明，并重新捕获目标页面或数据库。                                |
-| `DOCS_PROVIDER_ASSET`        | 提供方返回的素材名或字节无效。使用唯一的相对路径，并为输出提供实际字节。                                        |
-| `DOCS_PROVIDER_DECLARATION`  | 提供方的输出声明或宿主要求无效。收集前声明受支持的输出类型和所需能力。                                          |
-| `DOCS_PROVIDER_INPUT`        | 提供方的捕获输入路径存在缺失或重复。选择互不重复的有效输入，并纳入项目捕获。                                    |
-| `DOCS_PROVIDER_INVALID`      | 提供方尚未就绪、准备过程中改变了身份，或返回了无效输出。遵循提供方生命周期并检查所报记录。                      |
-| `DOCS_REGISTRY_PIN`          | 已安装的注册表资源与审查过的绑定不同。审查已安装条目，在重建前更新固定绑定。                                    |
-| `DOCS_REGISTRY_RESOURCE`     | 请求的注册表条目未知、不兼容或无效。检查注册表、资源 ID 和对应的已安装依赖。                                    |
-| `DOCS_SOURCE_ASSET`          | 来源输出与提供方或其他视图争用同一素材路径。重命名冲突输出并重建。                                              |
-| `DOCS_SOURCE_CANCELLED`      | 来源读取、提取或同步已取消。用有效请求重启，在新捕获成功前保留上一份已验证快照。                                |
-| `DOCS_SOURCE_CONFLICT`       | Source 记录、视图或关联在字段、身份或基数上冲突。检查适配器输入和匹配维度。                                     |
-| `DOCS_SOURCE_CYCLE`          | 来源或提供方的相互依赖形成环。检查报告链路，移除一条依赖或提取共享输入。                                        |
-| `DOCS_SOURCE_INVALID`        | 捕获来源或适配器结果的格式无效。修复所报位置的数据格式、声明或记录，必要时重新捕获。                            |
-| `DOCS_SOURCE_MISSING`        | 请求的捕获文件、来源或提供方不可用。检查发现规则，并安装或启用所属提供方。                                      |
-| `DOCS_SOURCE_PERMISSION`     | 适配器请求了明确授权之外的输入。缩小读取范围，或仅在生产端授予所需路径、来源或数据库。                          |
-| `DOCS_SOURCE_REFERENCE`      | 声明的来源引用格式无效，或指向不允许的路径或导出。使用有效捕获路径和受支持的公开导出。                          |
-| `DOCS_SOURCE_SECRET`         | Source 请求了名称无效的机密，或从不具备机密读取权限的宿主请求。请在获授权的生产端声明，并使用要求的环境变量名。 |
-| `DOCS_SOURCE_SECRET_MISSING` | 必需的生产端环境变量未设置。在获授权的进程环境中提供，并避免写入任何发布文件。                                  |
-| `DOCS_STORYBOOK_ENTRY`       | 请求的 Storybook 条目缺失或元数据无效。检查捕获索引中的条目 ID 和类型。                                         |
-| `DOCS_STORYBOOK_INDEX`       | 捕获的 Storybook 索引不符合支持的 v4 或 v5 格式。导出包含条目的构建索引并重新捕获。                             |
-| `DOCS_STORYBOOK_URL`         | 配置的 Storybook 根地址无效。使用相应 Storybook 构建已部署目录的绝对 HTTP(S) 地址。                             |
-| `DOCS_TOKEN_SOURCE`          | 捕获的设计 token 来源不符合适配器的结构或引用约束。修复所报 token 路径及其值或别名。                            |
+| 诊断码                        | 原因与修复方式                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `DOCS_ASSET_INVALID`          | 本地或远程素材未通过路径、来源、媒体、大小或摘要检查。修复所报资源或其声明的策略后重新捕获。                    |
+| `DOCS_CMS_SOURCE`             | CMS 快照形状与适配器不匹配。检查所报字段，并捕获适配器需要的导出、块或条目格式。                                |
+| `DOCS_EXTENSION_CONFLICT`     | 扩展提供了冲突的 ID、类型或操作影响。移除冲突的启用项，或为各项分配不同身份。                                   |
+| `DOCS_EXTENSION_INVALID`      | 扩展声明或贡献无效。检查其带版本的定义以及所报资源或组件字段。                                                  |
+| `DOCS_EXTENSION_LOAD`         | 已启用扩展的入口无法导入。安装目标包版本，并核对配置的公开导出。                                                |
+| `DOCS_EXTENSION_SCHEMA`       | 扩展的 Standard Schema 或验证结果无效。检查 schema 实现和所报字段及问题。                                       |
+| `DOCS_EXTENSION_SKILL`        | Skill 引用与已启用扩展或安装产物不匹配。选定一个已启用扩展，并核对声明的 Skill 路径和包。                       |
+| `DOCS_EXTENSION_UNKNOWN`      | 引用的实体、钩子或扩展贡献不可用。启用其所属扩展，或修正声明的标识符。                                          |
+| `DOCS_GIT_SOURCE`             | Git 来源缺失、未固定或无法恢复。确认登记的仓库、ref、目录和锁文件后再恢复。                                     |
+| `DOCS_HTTP_SOURCE`            | HTTP 来源的声明、响应或挂载无效。重新同步前检查捕获设置、授权来源、修订版和目标。                               |
+| `DOCS_NOTION_SOURCE`          | Notion 捕获的 ID、响应或数据格式无效。核对来源声明，并重新捕获目标页面或数据库。                                |
+| `DOCS_REGISTRY_PIN`           | 已安装的注册表资源与审查过的绑定不同。审查已安装条目，在重建前更新固定绑定。                                    |
+| `DOCS_REGISTRY_RESOURCE`      | 请求的注册表条目未知、不兼容或无效。检查注册表、资源 ID 和对应的已安装依赖。                                    |
+| `DOCS_HOSTED_PAGE_URL`        | 提供站点相对路径，或不包含凭据的 HTTPS 绝对 URL。                                                               |
+| `DOCS_HOSTED_PAGE_PROJECTION` | 为托管页面的可移植投影提供一个已捕获的 Markdown 文件，扩展名为 `.md`。                                          |
+| `DOCS_SOURCE_INPUT`           | Source 读取了未声明的输入。将已捕获的路径加入输入声明，或修改读取逻辑。                                         |
+| `DOCS_SOURCE_DECLARATION`     | 声明互不重复且受支持的输出种类，并检查输出事实与声明的实体类型相符。                                            |
+| `DOCS_SOURCE_SELECTION`       | 只确认宿主传入的精确谓词，并检查返回的每条记录都满足该谓词。                                                    |
+| `DOCS_SOURCE_ASSET`           | 为每项资产使用唯一的项目相对路径并提供字节。解决 Source 和 View 之间的路径冲突。                                |
+| `DOCS_SOURCE_CANCELLED`       | 来源读取、提取或同步已取消。用有效请求重启，在新捕获成功前保留上一份已验证快照。                                |
+| `DOCS_SOURCE_CONFLICT`        | Source 记录、视图或关联在字段、身份或基数上冲突。检查适配器输入和匹配维度。                                     |
+| `DOCS_SOURCE_CYCLE`           | 检查报告中的 Source 依赖链，移除成环依赖或提取共享输入。                                                        |
+| `DOCS_SOURCE_INVALID`         | 捕获来源或适配器结果的格式无效。修复所报位置的数据格式、声明或记录，必要时重新捕获。                            |
+| `DOCS_SOURCE_MISSING`         | 检查捕获和发现规则，或启用所属的 Source。                                                                       |
+| `DOCS_SOURCE_PERMISSION`      | 适配器请求了明确授权之外的输入。缩小读取范围，或仅在生产端授予所需路径、来源或数据库。                          |
+| `DOCS_SOURCE_REFERENCE`       | 声明的来源引用格式无效，或指向不允许的路径或导出。使用有效捕获路径和受支持的公开导出。                          |
+| `DOCS_SOURCE_SECRET`          | Source 请求了名称无效的机密，或从不具备机密读取权限的宿主请求。请在获授权的生产端声明，并使用要求的环境变量名。 |
+| `DOCS_SOURCE_SECRET_MISSING`  | 必需的生产端环境变量未设置。在获授权的进程环境中提供，并避免写入任何发布文件。                                  |
+| `DOCS_STORYBOOK_ENTRY`        | 请求的 Storybook 条目缺失或元数据无效。检查捕获索引中的条目 ID 和类型。                                         |
+| `DOCS_STORYBOOK_INDEX`        | 捕获的 Storybook 索引不符合支持的 v4 或 v5 格式。导出包含条目的构建索引并重新捕获。                             |
+| `DOCS_STORYBOOK_URL`          | 配置的 Storybook 根地址无效。使用相应 Storybook 构建已部署目录的绝对 HTTP(S) 地址。                             |
+| `DOCS_TOKEN_SOURCE`           | 捕获的设计 token 来源不符合适配器的结构或引用约束。修复所报 token 路径及其值或别名。                            |
 
 ## Schema 与 TypeScript 提取 [#schema-types]
 

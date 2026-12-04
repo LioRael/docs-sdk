@@ -155,8 +155,8 @@ test("an explicitly adapted executable Fumadocs page keeps its portable projecti
   await writeFile(join(project, "portable.md"), "Renew within fourteen days of expiration.")
   await writeFile(
     join(project, "docs.config.ts"),
-    `import { legacyPages } from "@docs-sdk-dev/core/authoring"
-    export default { collections: [legacyPages({ id: "handbook", pages: [{ id: "terms", title: "Terms", source: "legacy.mdx", url: "/legacy.html", projection: "portable.md" }] })] }`,
+    `import { hostedPages } from "@docs-sdk-dev/core/sources"
+    export default { sources: [hostedPages({ id: "handbook", pages: [{ id: "terms", title: "Terms", source: "legacy.mdx", url: "/legacy.html", projection: "portable.md" }] })] }`,
   )
   const server = await serveDev(project, { port: 0, log() {} })
   try {

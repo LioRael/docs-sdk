@@ -194,7 +194,8 @@ test("the Site and blog publish the shared sign-in content alongside generated o
     await cp("examples/content/content", resolve(root, "content"), { recursive: true })
     await cp("examples/content/src", resolve(root, "src"), { recursive: true })
     await writeFile(resolve(root, "package.json"), JSON.stringify({ type: "module" }))
-    const config = resolve(root, "content/project.ts")
+    await cp("examples/content/docs.config.ts", resolve(root, "docs.config.ts"))
+    const config = resolve(root, "docs.config.ts")
     const source = await readFile(config, "utf8")
     await buildSite(root)
     const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
@@ -218,11 +219,11 @@ test("the Site and blog publish the shared sign-in content alongside generated o
       spec,
       await readFile(resolve(root, "content/sources/sessions.openapi.json"), "utf8"),
     )
-    assert.equal(manifest.providers[0].assets[0].revision, digest(spec))
+    assert.equal(manifest.sources[0].assets[0].revision, digest(spec))
     const inventory = JSON.parse(await file("artifacts.json"))
     assert.equal(inventory.files["downloads/sessions.openapi.json"].sha256, digest(spec))
     assert.deepEqual(
-      manifest.providers[0].inputs.map((item: { source: string }) => item.source),
+      manifest.sources[0].reads.map((item: { path: string }) => item.path),
       [
         "content/sources/auth/en.md",
         "content/sources/auth/zh.md",
@@ -260,7 +261,7 @@ test("the Site and blog publish the shared sign-in content alongside generated o
     await writeFile(config, source.replace("encode(spec.text)", 'encode(spec.text + " ")'))
     const report = await impact(root)
     assert.ok(report.mode === "semantic")
-    assert.deepEqual(report.providerAssets, ["downloads/sessions.openapi.json"])
+    assert.deepEqual(report.sourceAssets, ["downloads/sessions.openapi.json"])
     const consumers = (manifest.documents as { route: string }[])
       .filter((doc) => doc.route.startsWith("/api/"))
       .map((doc) => ({ route: doc.route, sections: ["schema-download"] }))
@@ -302,8 +303,10 @@ test("the Site and blog publish the shared sign-in content alongside generated o
     }
     await writeFile(
       config,
-      source +
-        '\nexport const entities = [{ id: "article:sign-in", type: "article", data: "conflict", provenance: [] }]',
+      source.replace(
+        "export default {",
+        'export default { entities: [{ id: "article:sign-in", type: "article", data: "conflict", provenance: [] }],',
+      ),
     )
     const result = await execute(root, { operation: "docs.validate", input: {} }, ["read"])
     assert.equal(
@@ -904,7 +907,6 @@ test("a host without a custom projection shows the source-owned text alternative
     {
       id: "catalog",
       scope: "catalog",
-      load: () => [],
       template: {
         id: "price",
         source: "catalog.ts",
@@ -1045,7 +1047,7 @@ test("a pinned sign-in publication keeps four placements on their selected editi
   await mkdir(".docs-sdk", { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/sign-in-placements-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const name of ["content", "src"])
+  for (const name of ["content", "src", "docs.config.ts"])
     await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), JSON.stringify({ type: "module" }))
   async function publish() {

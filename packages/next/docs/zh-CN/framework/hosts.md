@@ -33,7 +33,7 @@ npm run start
 
 Next 入门项目为公开原生页面生成 App Router 入口，使某个页面使用的客户端组件无需进入其他指南的初始脚本。已有 App Router 可以通过 `buildPublication` 和 `buildNext` 的 `NativeRoutes` 参数启用此功能。共享一个导出 `docs` 和 `renderDocsPage` 的宿主模块，再在兜底路由使用 `docs.generateStaticParams({ excludeNative: true })`。把 `app/(docs-sdk-native)` 留给生成的入口。
 
-在 `resourceProvider({ buildProfiles })` 中注册资源构建配置。对于捕获的 JavaScript、TypeScript 和 CSS，可以用 `@docs-sdk-dev/next/build-profile` 的 `esbuildBuildProfile()`，也可以通过 `defineBuildProfile()` 自定义适配器。有可移植 Markdown 后备内容的配置可以通过 `Example` 引用提供受信任的交互预览。Next 入门项目提供发布后的资源，并在 `npm run build` 中检查预渲染 HTML。
+在 `resourceSource({ buildProfiles })` 中注册资源构建配置。对于捕获的 JavaScript、TypeScript 和 CSS，可以用 `@docs-sdk-dev/next/build-profile` 的 `esbuildBuildProfile()`，也可以通过 `defineBuildProfile()` 自定义适配器。有可移植 Markdown 后备内容的配置可以通过 `Example` 引用提供受信任的交互预览。Next 入门项目提供发布后的资源，并在 `npm run build` 中检查预渲染 HTML。
 
 安装同一个 Docs SDK 发布版本或源码快照的包。宿主生成用于服务端渲染的编译发布物时，应将该文件保存在公开资源目录之外。公开加载器支持静态生成、搜索及 Markdown。
 

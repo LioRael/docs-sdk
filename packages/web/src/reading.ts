@@ -4,7 +4,7 @@ import type {
 } from "@docs-sdk-dev/core/events"
 import { readingScrollRoot } from "./anchor-navigation.js"
 export { readingScrollRoot } from "./anchor-navigation.js"
-import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/reader"
+import { readingContext, type PreferenceChoices } from "@docs-sdk-dev/reader"
 import type { Context } from "@docs-sdk-dev/core"
 
 export interface ReadingPreferenceHost {
@@ -15,7 +15,7 @@ export interface ReadingPreferenceHost {
   subscribe?(name: string, notify: () => void): () => void
 }
 
-export function createReadingPreferences(policy: ReadingPreferences, host: ReadingPreferenceHost) {
+export function createReadingPreferences(policy: PreferenceChoices, host: ReadingPreferenceHost) {
   const choices = (name: string) => (Object.hasOwn(policy, name) ? policy[name]!.values : [])
   const available = (name: string, value: string) =>
     !!host.change && choices(name).includes(value) && (host.allowed?.(name, value) ?? true)

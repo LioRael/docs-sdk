@@ -1,6 +1,8 @@
+import type { SourceContext } from "./source.js"
+import { defineSource } from "./source.js"
 import { DocsError, isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import type { JsonValue } from "@docs-sdk-dev/reader/content-schema"
-import type { SourceInstance } from "./authoring.js"
+import type { SourceInstance } from "./source.js"
 import { discoverProjectResources } from "./resource-discovery.js"
 import { isPackageModuleSpecifier } from "./source-reference.js"
 
@@ -68,39 +70,42 @@ function records<Data extends Named>(
   options: Options,
   extract: (value: unknown, source: string) => Data[],
 ): SourceInstance<Data> {
-  return Object.assign(
-    async ({ scope, read }: Parameters<SourceInstance<Data>>[0]) => {
+  return defineSource({
+    sourceId: kind,
+    cache: { version: "1", inputs: "context" as const, options },
+    load: async ({ scope, read }: SourceContext) => {
       const { text, revision, git } = await read(options.source)
       let value: unknown
       try {
         value = JSON.parse(text)
       } catch {
-        return invalid(options.source, "Expected valid JSON.")
+        return { records: invalid(options.source, "Expected valid JSON.") }
       }
-      return extract(value, options.source).map((data) => {
-        // Preserve arbitrary property names, including case and punctuation, without slug collisions.
-        const id =
-          /^[a-z][a-z0-9-]*$/.test(data.name) && !data.name.startsWith("encoded-")
-            ? data.name
-            : "encoded-" +
-              [...new TextEncoder().encode(data.name)]
-                .map((byte) => byte.toString(16).padStart(2, "0"))
-                .join("")
-        const provenance = [
-          { source: options.source, revision, symbol: data.name, ...(git && { git }) },
-        ]
-        return {
-          id,
-          title: data.name || "(empty key)",
-          source: options.source,
-          data,
-          provenance,
-          entities: [{ id: kind + ":" + scope + "/" + id, type: kind, data, provenance }],
-        }
-      })
+      return {
+        records: extract(value, options.source).map((data) => {
+          // Preserve arbitrary property names, including case and punctuation, without slug collisions.
+          const id =
+            /^[a-z][a-z0-9-]*$/.test(data.name) && !data.name.startsWith("encoded-")
+              ? data.name
+              : "encoded-" +
+                [...new TextEncoder().encode(data.name)]
+                  .map((byte) => byte.toString(16).padStart(2, "0"))
+                  .join("")
+          const provenance = [
+            { source: options.source, revision, symbol: data.name, ...(git && { git }) },
+          ]
+          return {
+            id,
+            title: data.name || "(empty key)",
+            source: options.source,
+            data,
+            provenance,
+            entities: [{ id: kind + ":" + scope + "/" + id, type: kind, data, provenance }],
+          }
+        }),
+      }
     },
-    { sourceId: kind, cache: { version: "1", inputs: "context" as const, options } },
-  )
+  })
 }
 
 export type RegistryItem =

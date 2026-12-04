@@ -318,7 +318,7 @@ test("local MDX edits apply reviewed bytes once and reject a stale or different 
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(
-    join(root, "content/project.ts"),
+    join(root, "docs.config.ts"),
     'throw new Error("Project code must stay unloaded")',
   )
   const file = "content/pages/guide/intro.mdx",
@@ -378,7 +378,7 @@ test("CLI and read-only MCP page through MDX elements pinned to the inspected so
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content/pages/guide"), { recursive: true })
   await writeFile(
-    join(root, "content/project.ts"),
+    join(root, "docs.config.ts"),
     'throw new Error("Project code must stay unloaded")',
   )
   const file = "content/pages/guide/intro.mdx"

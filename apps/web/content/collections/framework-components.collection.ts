@@ -1,6 +1,7 @@
 import { discoverPages, DocsError } from "@docs-sdk-dev/core"
 import { localizedText, scopeLabel } from "@docs-sdk-dev/reader"
-import { defineCollection, defineSource } from "@docs-sdk-dev/core/authoring"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 
 const pagesDirectory = "content/pages"
 const scope = "framework/components"

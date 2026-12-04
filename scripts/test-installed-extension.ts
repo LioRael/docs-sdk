@@ -105,10 +105,12 @@ export async function testInstalledExtension({
   await writeFile(authorManifest, JSON.stringify(metadata))
   await writeFile(
     join(author, "index.ts"),
-    `
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     import { writeFileSync } from "node:fs"
     import { defineComponent, source } from "@docs-sdk-dev/core"
-    import { defineCollection, defineTemplate, env, type SourceContext } from "@docs-sdk-dev/core/authoring"
+    import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { env, type SourceContext } from "@docs-sdk-dev/core/sources"
     import { defineExtension } from "@docs-sdk-dev/core/extensions"
     const marker = process.env.DOCS_PACK_EXTENSION_MARKER
     if (marker) writeFileSync(marker, "trusted build activation")
@@ -133,10 +135,10 @@ export async function testInstalledExtension({
         },
         collections: [defineCollection({
           id: instance, scope: "releases", template: baseTemplate,
-          from: (context: SourceContext) => {
+          from: defineSource({ load: (context: SourceContext) => {
             context.readSecret?.(env("DOCS_PACK_EXTENSION_SERVER_PROOF"))
-            return [{ id: instance, title: instance, data: { release: instance } }]
-          },
+            return { records: [{ id: instance, title: instance, data: { release: instance } }] }
+          } }),
         })],
       })
     }
@@ -255,7 +257,7 @@ export async function testInstalledExtension({
     assert.equal(explained.enabledBy, "activation-file")
     assert.equal(explained.source, "content/extensions/stable.extension.ts")
     assert.equal(
-      JSON.parse(run(command, ["inspect", "/releases/stable/"], consumer)).origin,
+      JSON.parse(run(command, ["explain", "/releases/stable/"], consumer)).origin,
       "generated",
     )
     const declarations = run(command, ["typegen", "--project"], consumer)

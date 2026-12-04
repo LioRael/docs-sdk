@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { execFileSync } from "node:child_process"
@@ -8,7 +9,6 @@ import {
   defineCollection,
   doc,
   extendTemplate,
-  legacyPages,
   packageDoc,
   include,
   defineView,
@@ -17,12 +17,31 @@ import {
   reference,
 } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
-import { buildSemanticIndex, checkContracts } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, checkContracts, DocsError } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { openDocs } from "@docs-sdk-dev/reader"
 import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 import { loadConfig } from "../packages/node/src/load-config.ts"
 import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
+
+async function compileConfig(root: string, definition: Awaited<ReturnType<typeof loadConfig>>) {
+  const snapshot = await capture(root)
+  const prepared = await definition.prepareSources!(
+    async (path) => {
+      const input = snapshot.files.get(path)
+      if (!input)
+        throw new DocsError("DOCS_SOURCE_MISSING", "Source absent from fixture.", { source: path })
+      return input
+    },
+    [...snapshot.files.keys()],
+  )
+  return project(snapshot, {
+    ...definition,
+    pages: [...(definition.pages ?? []), ...prepared.pages],
+    entities: [...(definition.entities ?? []), ...prepared.entities],
+    relations: [...(definition.relations ?? []), ...prepared.relations],
+  }).compile()
+}
 
 test("discovered component collection follows barrel edits and exact-edition authored replacements", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-components-"))
@@ -56,7 +75,7 @@ test("discovered component collection follows barrel edits and exact-edition aut
     },
     {},
   )
-  const compile = async () => project(await capture(root), config).compile()
+  const compile = async () => compileConfig(root, config)
   const [button] = await compile()
   assert.deepEqual(
     button.sections.map((s) => s.id),
@@ -123,7 +142,7 @@ test("discovered component collection follows barrel edits and exact-edition aut
     },
     {},
   )
-  const pages = await project(await capture(root), multi).compile()
+  const pages = await compileConfig(root, multi)
   assert.deepEqual(
     pages.map(({ identity, title }) => [identity.id, title]),
     [["stable-action", "Action control"]],
@@ -138,7 +157,7 @@ test("publication reads keep their context and reject changed bytes", async (t) 
   await writeFile(join(root, "package.json"), '{"name":"guide","version":"1.0.0"}')
   await writeFile(
     join(root, "docs.config.ts"),
-    'export default { preferences: { runtime: { values: ["node", "browser"], default: "node" } } }',
+    'export default { dimensions: { runtime: { kind: "preference", values: ["node", "browser"], default: "node" } } }',
   )
   await writeFile(
     join(root, "content/documentation.module.ts"),
@@ -217,7 +236,7 @@ test("project templates bind Markdown, MDX and JSON without a collection", async
   const root = await templateFixture(t, "docs-page-template-")
   await writeFile(
     join(root, "content/templates/topic.template.ts"),
-    `import { defineTemplate } from "@docs-sdk-dev/core"
+    `import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     export default defineTemplate({
       schema: { "~standard": { version: 1, vendor: "fixture", validate(data) {
         return typeof data?.summary === "string" ? { value: { ...data, summary: data.summary.toUpperCase() } }
@@ -286,7 +305,7 @@ test("project templates bind Markdown, MDX and JSON without a collection", async
 })
 
 test("Markdown posts and custom discovery observe the same captured membership and bytes", async (t) => {
-  const { files, defineSource, postTemplate } = await import("@docs-sdk-dev/core/authoring")
+  const { files, postTemplate } = await import("@docs-sdk-dev/core/authoring")
   const root = await mkdtemp(join(tmpdir(), "docs-discovery-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "posts/drafts"), { recursive: true })
@@ -319,7 +338,7 @@ test("Markdown posts and custom discovery observe the same captured membership a
     },
     {},
   )
-  const compile = async () => project(await capture(root), config).compile()
+  const compile = async () => compileConfig(root, config)
   assert.deepEqual(
     (await compile()).map((page) => page.title),
     ["First"],
@@ -360,7 +379,7 @@ test("an OpenAPI source and template compile through automatic collection discov
     }),
     {},
   )
-  const [page] = await project(await capture(root), config).compile()
+  const [page] = await compileConfig(root, config)
   assert.equal(page!.identity.id, "list-notes")
   assert.match(
     page!.sections.find((section) => section.id === "responses")!.artifacts[0]!.markdown,
@@ -396,7 +415,11 @@ test("named template parts and explicit inheritance preserve definition lineage"
         defineCollection({
           id: "guide",
           template,
-          from: () => [{ id: "start", title: "Start", data: "Welcome", source: "topic.ts" }],
+          from: defineSource({
+            load: () => ({
+              records: [{ id: "start", title: "Start", data: "Welcome", source: "topic.ts" }],
+            }),
+          }),
         }),
       ],
     },
@@ -407,7 +430,7 @@ test("named template parts and explicit inheritance preserve definition lineage"
     },
     {},
   )
-  const compile = async () => (await project(await capture(root), config).compile())[0]!
+  const compile = async () => (await compileConfig(root, config))[0]!
   const page = await compile()
   assert.deepEqual(
     page.sections.map((section) => section.id),
@@ -471,13 +494,14 @@ test("a discovered collection can import a template that has no explicit ID or s
   )
   await writeFile(
     join(root, "content/collections/releases.collection.ts"),
-    `
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     import { defineCollection } from "@docs-sdk-dev/core/authoring"
     import release from "../templates/release.template.js"
     export default defineCollection({
       scope: "releases",
       template: release,
-      from: () => [{ id: "v1", title: "First release", data: { changes: "Markdown support" } }],
+      from: defineSource({ load: () => ({ records: [{ id: "v1", title: "First release", data: { changes: "Markdown support" } }] }) }),
     })
   `,
   )
@@ -515,22 +539,29 @@ test("generated template bindings resolve later collections, authored takeovers 
   const config = await loadConfig(
     {
       collections: [
-        defineCollection({ id: "guide", template: consumer, from }),
+        defineCollection({
+          id: "guide",
+          template: consumer,
+          from: defineSource({ load: () => ({ records: from() }) }),
+        }),
         defineCollection({
           id: "source",
           template: original,
-          from: () =>
-            from().map((entry) => ({
-              ...entry,
-              entities: [
-                {
-                  id: "setting:limits",
-                  type: "setting",
-                  data: { size: 17 },
-                  provenance: [{ source: "template.ts" }],
-                },
-              ],
-            })),
+          from: defineSource({
+            load: () => ({
+              records: from().map((entry) => ({
+                ...entry,
+                entities: [
+                  {
+                    id: "setting:limits",
+                    type: "setting",
+                    data: { size: 17 },
+                    provenance: [{ source: "template.ts" }],
+                  },
+                ],
+              })),
+            }),
+          }),
         }),
       ],
     },
@@ -541,7 +572,7 @@ test("generated template bindings resolve later collections, authored takeovers 
     },
     {},
   )
-  const compile = async () => project(await capture(root), config).compile()
+  const compile = async () => compileConfig(root, config)
   const pages = await compile()
   const [body, count] = pages[0]!.sections
   assert.match(body!.artifacts[0]!.markdown, /Generated text/)
@@ -749,7 +780,7 @@ test("MDX embeds only authorized package exports with exact publication and edit
   await writeFile(
     collectionPath,
     `export default {
-    id: "summary", from: () => [{ id: "setup", title: "Setup", data: {} }],
+    id: "summary", from: { kind: "docs-source", async load() { return { records: [{ id: "setup", title: "Setup", data: {} }] } } },
     template: { id: "summary", source: "content/collections/summary.collection.ts", sections: [
       { id: "body", build: () => ({ include: { package: "notes", export: "setup" } }) },
       { id: "fact", build: () => ({ reference: { entity: "document:guide/start", select: "title" } }) }
@@ -884,7 +915,7 @@ test("explicit partial overlays keep generated facts, follow unmodified fields a
     },
     {},
   )
-  const compile = async () => project(await capture(root), config).compile()
+  const compile = async () => compileConfig(root, config)
   const [first] = await compile()
   assert.equal(first!.origin?.kind, "generated")
   const set = (extra: object) =>
@@ -1080,7 +1111,7 @@ test("React memo and forwardRef use their imported bindings and retain local pro
     },
     {},
   )
-  const docs = await project(await capture(root), definition).compile()
+  const docs = await compileConfig(root, definition)
   assert.deepEqual(docs.map((doc) => doc.title).sort(), ["Input", "Label"])
   const props = docs
     .find((doc) => doc.title === "Input")!
@@ -1184,7 +1215,7 @@ test("scaffolding previews exact edition bytes, preserves routes and refuses sta
   t.after(() => rm(root, { recursive: true, force: true }))
   const source = join(root, "docs.config.ts")
   const config = (text: string) => `export default { collections: [{ id: "notes",
-    from: () => [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }],
+    from: { kind: "docs-source", async load() { return { records: [{ id: "intro", title: "Start", slug: "start-here", dimensions: { locale: "en" }, source: "docs.config.ts", data: {} }] } } },
     template: { id: "note", source: "docs.config.ts", sections: [{ id: "intro", title: "Introduction", build: () => ({ markdown: ${JSON.stringify(text)}, widget: {name: "demo",description: "interactive demo",props:{}} }) }] }
   }] }`
   await writeFile(source, config("First edition. Use {token} or `{token}`."))
@@ -1387,37 +1418,35 @@ test("default component discovery resolves real installed React declarations wit
   )
 })
 
-test("legacy page provenance tracks the original source and missing Markdown stays visible", async (t) => {
+test("hosted page provenance tracks the original source and missing Markdown stays visible", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-legacy-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const source = "terms.mdx"
   await writeFile(join(root, source), '{(() => { throw Error("host only") })()}')
   const compile = async (url: string) => {
-    const collection = legacyPages({
-      id: "legacy",
-      pages: [{ id: "terms", title: "Terms", source, url }],
-    })
-    const config = await loadConfig(
-      { collections: [collection] },
-      undefined,
-      [],
-      async () => {
-        throw Error()
-      },
-      {},
+    await writeFile(
+      join(root, "docs.config.ts"),
+      `
+      import { hostedPages } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))}
+      export default { sources: [hostedPages({ id: "legacy", pages: ${JSON.stringify([
+        { id: "terms", title: "Terms", source, url },
+      ])} })] }
+    `,
     )
-    return project(await capture(root), config).compile()
+    const snapshot = await capture(root)
+    return project(snapshot, await loadProject(root, snapshot)).compile()
   }
   const [page] = await compile("https://support.example/terms")
+  assert.equal(page.template, undefined)
   const artifact = page.sections[0].artifacts[0]
-  assert.match(artifact.markdown, /Open the legacy page/)
+  assert.match(artifact.markdown, /Open the original page/)
   assert.ok(artifact.losses?.some((loss) => loss.severity === "warning" && loss.source === source))
-  const before = page.entities?.find((entity) => entity.type === "legacy")?.provenance
+  const before = page.entities?.find((entity) => entity.type === "hosted-page")?.provenance
   assert.ok(before?.length)
   await writeFile(join(root, source), "{7 * 2}")
   const [changed] = await compile("https://support.example/terms")
   assert.notDeepEqual(
-    changed.entities?.find((entity) => entity.type === "legacy")?.provenance,
+    changed.entities?.find((entity) => entity.type === "hosted-page")?.provenance,
     before,
   )
   for (const url of [
@@ -1426,7 +1455,7 @@ test("legacy page provenance tracks the original source and missing Markdown sta
     "https://[",
     "https://user@example.org/",
   ])
-    await assert.rejects(compile(url), { code: "DOCS_LEGACY_URL" })
+    await assert.rejects(compile(url), { code: "DOCS_HOSTED_PAGE_URL" })
 })
 
 test("a configured claim checks each edition, source evidence, scalar types and a removed subject", async (t) => {
@@ -1514,7 +1543,18 @@ test("qualified template replacement checks authored and generated instances aga
     ...base,
     id: "replacement",
     source: replacement,
-    validateData: (data: unknown) => typeof (data as { text?: unknown })?.text === "string",
+    schema: {
+      "~standard": {
+        version: 1 as const,
+        vendor: "fixture",
+        validate(data: unknown) {
+          const text = (data as { text?: unknown })?.text
+          return typeof text === "string"
+            ? { value: { text } }
+            : { issues: [{ message: "Entry data does not match the template contract." }] }
+        },
+      },
+    },
     sections: [
       { id: "body", build: ({ data }: { data: { text: string } }) => ({ markdown: data.text }) },
       {
@@ -1546,22 +1586,26 @@ test("qualified template replacement checks authored and generated instances aga
           {
             id: "guide",
             template: base,
-            from: () => [
-              {
-                id: "intro",
-                title: "Generated",
-                source,
-                data: { text: "Generated data" },
-                entities: [
+            from: defineSource({
+              load: () => ({
+                records: [
                   {
-                    id: fact.entity,
-                    type: "release",
-                    data: { version: "v3" },
-                    provenance: [{ source }],
+                    id: "intro",
+                    title: "Generated",
+                    source,
+                    data: { text: "Generated data" },
+                    entities: [
+                      {
+                        id: fact.entity,
+                        type: "release",
+                        data: { version: "v3" },
+                        provenance: [{ source }],
+                      },
+                    ],
                   },
                 ],
-              },
-            ],
+              }),
+            }),
           },
         ],
       },
@@ -1570,7 +1614,7 @@ test("qualified template replacement checks authored and generated instances aga
       async (path) => ({ default: path === source ? base : next }),
       {},
     )
-    return project(await capture(root), definition).compile()
+    return compileConfig(root, definition)
   }
   const rules = [{ source, id: "note", use: "replacement" }]
   const docs = (await compile(rules)).filter((page) => page.identity.id !== "shared")
@@ -1646,38 +1690,23 @@ test("a complete hosted Markdown export retains source evidence and resolves its
   )
   await writeFile(join(root, projection), raw)
   const url = "https://docs.example/guide/usage"
-  const config = await loadConfig(
-    {
-      collections: [
-        legacyPages({
-          id: "guide",
-          pages: [
-            {
-              id: "usage",
-              title: "Usage",
-              source,
-              projection,
-              projectionFormat: "document",
-              url,
-            },
-          ],
-        }),
-      ],
-    },
-    undefined,
-    [],
-    async () => {
-      throw Error()
-    },
-    {},
+  await writeFile(
+    join(root, "docs.config.ts"),
+    `
+    import { hostedPages } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))}
+    export default { sources: [hostedPages({ id: "guide", pages: ${JSON.stringify([
+      { id: "usage", title: "Usage", source, projection, projectionFormat: "document", url },
+    ])} })] }
+  `,
   )
-  const [page] = await project(await capture(root), config).compile()
+  const snapshot = await capture(root)
+  const [page] = await project(snapshot, await loadProject(root, snapshot)).compile()
   const body = page.sections[0]!.artifacts[0]!
   assert.match(body.markdown, /## Usage/)
   assert.match(body.markdown, /https:\/\/docs\.example\/guide\/setup#node/)
   assert.ok(body.markdown.includes(url + "#examples"))
   assert.ok(body.markdown.includes("# Literal"))
-  const fact = page.entities?.find((entity) => entity.type === "legacy")
+  const fact = page.entities?.find((entity) => entity.type === "hosted-page")
   assert.ok(fact?.provenance?.some((p) => p.source === projection && p.revision === digest(raw)))
 })
 
@@ -1715,7 +1744,8 @@ test("template-optional collections compile captured direct documents and share 
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import {defineCollection, defineSource, files, defineTemplate} from "@docs-sdk-dev/core/authoring"
+import { defineCollection, files, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 const options = {"~standard": {version:1, vendor:"test", validate:value => ({value})}}
 const record = {"~standard": {version:1, vendor:"test", validate:value => typeof value.label === "string" ? {value} : {issues:[{message:"A label is required",path:["label"]}]}}}
 let reads = 0
@@ -1766,28 +1796,36 @@ export default {sources:[rows], collections:[
 })
 
 test("source enrichment joins by stable key and exact edition with field provenance", async () => {
-  const { enrichSource } = await import("@docs-sdk-dev/core/authoring")
+  const { enrichSource } = await import("@docs-sdk-dev/core/sources")
   const { sourceSession } = await import("../packages/node/src/source-session.ts")
   const read = async (path: string) => ({ text: path, revision: digest(path) })
   const session = sourceSession(read, ["component.ts", "example.fr.tsx", "example.tsx"])
   let baseReads = 0
-  const base = Object.assign(
-    async () => {
+  const base = defineSource({
+    sourceId: "ui",
+    load: async () => {
       baseReads++
-      return [{ id: "button", title: "Button", data: { name: "Button" }, source: "component.ts" }]
+      return {
+        records: await [
+          { id: "button", title: "Button", data: { name: "Button" }, source: "component.ts" },
+        ],
+      }
     },
-    { sourceId: "ui" },
-  )
-  const extras = async () => [
-    { id: "primary", title: "Primary", data: { componentId: "button" }, source: "example.tsx" },
-    {
-      id: "local",
-      title: "French",
-      data: { componentId: "button" },
-      dimensions: { locale: "fr" },
-      source: "example.fr.tsx",
-    },
-  ]
+  })
+  const extras = defineSource({
+    load: () => ({
+      records: [
+        { id: "primary", title: "Primary", data: { componentId: "button" }, source: "example.tsx" },
+        {
+          id: "local",
+          title: "French",
+          data: { componentId: "button" },
+          dimensions: { locale: "fr" },
+          source: "example.fr.tsx",
+        },
+      ],
+    }),
+  })
   const join = {
     as: "example" as const,
     from: extras,
@@ -1809,7 +1847,11 @@ test("source enrichment joins by stable key and exact edition with field provena
   await assert.rejects(
     session.select({
       id: "bad",
-      from: enrichSource(base, { ...join, from: async () => [], required: true }),
+      from: enrichSource(base, {
+        ...join,
+        from: defineSource({ load: async () => ({ records: [] }) }),
+        required: true,
+      }),
     }),
     { code: "DOCS_SOURCE_CONFLICT" },
   )
@@ -1829,7 +1871,7 @@ test("a private standalone source projects only the selected field with verified
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import { defineSource } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 export default { sources: [defineSource({ id:"planets", async discover({read}) {return [{id:"earth",source:"facts.json", value:JSON.parse((await read("facts.json")).text)}]},extract(seed){return seed.value} })] }
 `,
   )
@@ -1857,13 +1899,9 @@ export default { sources: [defineSource({ id:"planets", async discover({read}) {
 
 test("concurrent source dependency cycles reject without waiting on each other's pending result", async () => {
   const { sourceSession } = await import("../packages/node/src/source-session.ts")
-  type Source = import("@docs-sdk-dev/core/authoring").SourceInstance<string>
-  const a: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(b), {
-    sourceId: "a",
-  })
-  const b: Source = Object.assign(async (ctx: Parameters<Source>[0]) => ctx.resolveSource!(a), {
-    sourceId: "b",
-  })
+  type Source = import("@docs-sdk-dev/core/sources").SourceInstance<string>
+  const a: Source = defineSource({ sourceId: "a", load: (ctx) => ctx.readSource!(b) })
+  const b: Source = defineSource({ sourceId: "b", load: (ctx) => ctx.readSource!(a) })
   const session = sourceSession(async () => {
     throw Error("no reads expected")
   }, [])
@@ -1873,7 +1911,7 @@ test("concurrent source dependency cycles reject without waiting on each other's
 })
 
 test("a configured discover/extract source validates its options and record schema and reads snapshot JSON", async () => {
-  const { defineSource } = await import("@docs-sdk-dev/core/authoring")
+  const { defineSource } = await import("@docs-sdk-dev/core/sources")
   const strings: import("@docs-sdk-dev/core").StandardSchemaV1<string> = {
     "~standard": {
       version: 1 as const,
@@ -1905,12 +1943,12 @@ test("a configured discover/extract source validates its options and record sche
     glob: () => [],
     stat: async () => undefined,
   })
-  assert.equal((await inventory("data.json")(context('["first"]')))[0]?.data, "first")
-  await assert.rejects(async () => inventory("data.json")(context("[false]")), {
+  assert.equal((await inventory("data.json").load(context('["first"]'))).records[0]?.data, "first")
+  await assert.rejects(async () => inventory("data.json").load(context("[false]")), {
     code: "DOCS_SOURCE_INVALID",
     location: { source: "data.json", field: "0" },
   })
-  await assert.rejects(async () => inventory("data.json")(context("oops")), {
+  await assert.rejects(async () => inventory("data.json").load(context("oops")), {
     code: "DOCS_SOURCE_INVALID",
     location: { source: "data.json" },
   })

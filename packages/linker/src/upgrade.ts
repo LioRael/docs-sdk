@@ -1,5 +1,6 @@
 import {
   canonicalJson,
+  matchesEntityPin,
   type OpenDocumentModule,
   type ReadDocumentExport,
 } from "@docs-sdk-dev/reader"
@@ -108,8 +109,7 @@ export async function reviewDocumentationUpgrade(options: UpgradeOptions): Promi
     const staleReferences =
       current.status === "exact" && current.kind === "entity"
         ? (await after.consumersOf(name, context)).filter(
-            (source) =>
-              source.expectedRevision && source.expectedRevision !== current.value.revision,
+            (source) => source.expectedPin && !matchesEntityPin(source.expectedPin, current.value),
           )
         : []
     const reason = changed ?? (staleReferences.length ? "stale-reference" : undefined)

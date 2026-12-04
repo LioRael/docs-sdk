@@ -1,18 +1,19 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
   buildSemanticIndex,
   createCompiler,
   createManifest,
   DocsError,
-  defineCollection,
-  defineTemplate,
   documentMarkdown,
   markdown,
   type Entry,
   type Template,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { checkContracts } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 
@@ -38,7 +39,12 @@ const template = defineTemplate<{ note: string }>({
     },
   ],
 })
-const collection = defineCollection({ id: "c", scope: "guide", template, load: () => [] })
+const collection = defineCollection({
+  id: "c",
+  scope: "guide",
+  template,
+  from: inlineSource<never>([]),
+})
 const compile = (note: string) =>
   createCompiler(read).collection(collection, [{ id: "page", title: "Page", data: { note } }], {
     definitionRevision: "d",
@@ -55,7 +61,12 @@ test("footnotes link to the correct note and each reference when template fragme
       { id: "second", build: () => markdown(sharedNote("Gamma")) },
     ],
   })
-  const collection = defineCollection({ id: "notes", scope: "guide", template, load: () => [] })
+  const collection = defineCollection({
+    id: "notes",
+    scope: "guide",
+    template,
+    from: inlineSource<never>([]),
+  })
   const [page] = await createCompiler(read).collection(
     collection,
     [{ id: "notes", title: "Notes", data: {} }],

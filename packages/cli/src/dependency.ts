@@ -55,7 +55,6 @@ export async function publishDocumentation(options: {
     root,
     snapshot,
     undefined,
-    undefined,
     options.exports === undefined,
   )
   const declaration = options.exports === undefined ? projectDefinition.module : options
@@ -178,19 +177,19 @@ export async function publishDocumentation(options: {
     .filter((entity) => entity.type === "example")
     .flatMap((entity) => entity.variants)
   const receipts = !access
-    ? projectDefinition.providerReceipts?.filter(
+    ? projectDefinition.publishedSources?.filter(
         (receipt) =>
-          receipt.inputs.length > 0 &&
+          receipt.reads.length > 0 &&
           examples.some(
             (example) =>
               example.provenance.some(
                 (source) =>
-                  receipt.id === "example-runtime:" + source.source &&
-                  receipt.revision === "v1:" + source.revision,
+                  receipt.adapter === "example-runtime:" + source.source &&
+                  receipt.implementationRevision === "v1:" + source.revision,
               ) &&
-              receipt.inputs.every((input) =>
+              receipt.reads.every((input) =>
                 example.provenance.some(
-                  (source) => source.source === input.source && source.revision === input.revision,
+                  (source) => source.source === input.path && source.revision === input.revision,
                 ),
               ),
           ),
@@ -205,7 +204,6 @@ export async function publishDocumentation(options: {
       Object.fromEntries(Object.entries(axes).filter(([name]) => !derived.has(name)))
     publishDimensions(manifest, {
       ...projectDefinition,
-      preferences: projectDefinition.preferences && publicAxes(projectDefinition.preferences),
       dimensionDeclarations: projectDefinition.dimensionDeclarations
         ?.filter((item) => item.owner.kind === "project" || publicScopes.has(item.owner.scope))
         .map((item) =>
@@ -216,7 +214,7 @@ export async function publishDocumentation(options: {
         .filter(({ definitions }) => Object.keys(definitions).length),
     })
   }
-  if (receipts?.length) manifest.providers = receipts
+  if (receipts?.length) manifest.sources = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(
     canonicalJson([

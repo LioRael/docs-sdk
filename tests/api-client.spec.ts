@@ -14,6 +14,7 @@ test("the SDK console and an external Swagger UI execute the same verified API",
   try {
     await cp("examples/content/content", resolve(root, "content"), { recursive: true })
     await cp("examples/content/src", resolve(root, "src"), { recursive: true })
+    await cp("examples/content/docs.config.ts", resolve(root, "docs.config.ts"))
     await writeFile(resolve(root, "package.json"), '{"type":"module"}')
     const { inventoryRevision } = await buildSite(root)
     const directory = resolve(root, "dist/site")

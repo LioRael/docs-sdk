@@ -260,6 +260,7 @@ export declare function useDimensionBehavior(manifest: Manifest): {
         revision: () => number;
         dispose(): void;
         subscribe(listener: () => void): () => void;
+        validateSelection: (identity: import("@docs-sdk-dev/core").Identity, name: string, value: string | undefined, input?: import("@docs-sdk-dev/reader").DimensionRequest) => import("@docs-sdk-dev/reader").RegisteredDimension;
         select(identity: import("@docs-sdk-dev/core").Identity, name: string, value: string | undefined, input?: import("@docs-sdk-dev/reader").DimensionRequest): void;
         choices(identity: import("@docs-sdk-dev/core").Identity, name: string, input?: import("@docs-sdk-dev/reader").DimensionRequest): {
             value: string;

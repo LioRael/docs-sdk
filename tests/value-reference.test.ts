@@ -1,3 +1,4 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
@@ -62,7 +63,6 @@ test("the same entity-field reference produces escaped Markdown, MDX, JSON and t
       {
         id: "cards",
         scope: "guide",
-        load: () => [],
         template: {
           id: "card",
           source: "template.ts",
@@ -312,7 +312,8 @@ test("registered compute arguments round-trip through text, MDX, native blocks a
   )
   await writeFile(
     join(root, "docs.config.ts"),
-    `import { value, valueToken } from "@docs-sdk-dev/core"
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+import { value, valueToken } from "@docs-sdk-dev/core"
 const args = ${JSON.stringify(args)}
 export default { publication: { targets: ["markdown", "semantic"] }, values: {
   computed: { format: ({args}, read) => ({value: String(read(value.compute("double", args.count))) + args.unit}),
@@ -320,7 +321,7 @@ export default { publication: { targets: ["markdown", "semantic"] }, values: {
 }, components: [{ name: "Badge", props: {label: {type:"string"}}, markdown: ({props}) => props.label }],
 collections: [{ id: "typed", scope: "typed", template: { id: "computed", source: "docs.config.ts", sections: [{
   id: "body", build: () => ({markdown: valueToken(value.compute("format", args))})
-}] }, load: () => [{ id: "example", title: "Typed", data: {} }] }] }`,
+}] }, from: inlineSource(() => [{ id: "example", title: "Typed", data: {} }]) }] }`,
   )
   const build = await buildSite(root)
   const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")

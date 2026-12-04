@@ -20,14 +20,17 @@ test("authorization selects a complete private publication before ranked search 
     const source = "content/" + word + ".json"
     await writeFile(join(folder, source), JSON.stringify({ code: word }))
     await writeFile(
-      join(folder, "content/project.ts"),
-      `export const collections = () => ({})
-      export const providers = [{ id: "dispatch", revision: "1", inputs: [${JSON.stringify(source)}], async collect(read) {
+      join(folder, "docs.config.ts"),
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+export const collections = () => ({})
+      export const sources = [defineSource({ sourceId: "dispatch", implementationRevision: "1", inputs: [${JSON.stringify(source)}], cache: { version: "1", inputs: "context" }, async load({ read }) {
         const source = ${JSON.stringify(source)}, file = await read(source)
         const provenance = [{ source, revision: file.revision }]
-        return { entities: [{ id: "api:dispatch", type: "api", data: JSON.parse(file.text), provenance }],
+        return { facts: [{ id: "api:dispatch", type: "api", data: JSON.parse(file.text), provenance }],
           relations: [{ source: "section:help/guide#body", type: "derivedFrom", target: "api:dispatch", provenance }] }
-      } }]`,
+      } })]
+export default { collections: Object.values(collections()), sources }
+`,
     )
     await writeFile(
       join(pages, "guide.md"),

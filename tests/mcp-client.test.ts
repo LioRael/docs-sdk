@@ -17,7 +17,10 @@ test(
     const root = await mkdtemp(resolve(dir, "mcp-client-"))
     t.after(() => rm(root, { recursive: true, force: true }))
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-    await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+    )
     await writeFile(
       resolve(root, "content/pages/guide/orchard.md"),
       "# Orchard\n\nPrune dormant pear trees. 果樹🍐。\n",
@@ -639,19 +642,22 @@ test("bounded CLI and MCP relation reads share cursors pinned to the published g
   const source = resolve(root, "content/pages/guide/index.md")
   await writeFile(source, "# Catalog")
   await writeFile(
-    resolve(root, "content/project.ts"),
-    `
+    resolve(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     export const collections = () => ({})
-    export const providers = [{ id: "catalog", revision: "1", collect() {
+    export const sources = [defineSource({ sourceId: "catalog", implementationRevision: "1", load() {
       const entities = Array.from({ length: 27 }, (_, i) => ({ type: "record", id: "record:entry-" + i,
         data: i, provenance: [], relations: [{ type: "references", target: "record:catalog", order: i }] }))
-      return { entities: [...entities,
+      return { facts: [...entities,
         { type: "record", id: "record:catalog", data: { title: "Catalog" }, provenance: [{ source: "content/pages/guide/index.md" }] },
         { type: "record", id: "record:localized", context: { locale: "en" }, data: "English", provenance: [] },
         { type: "record", id: "record:localized", context: { version: "v1" }, data: "Version one", provenance: [] },
       ] }
-    } }]
-  `,
+    } })]
+
+export default { collections: Object.values(collections()), sources }
+`,
   )
   await buildSite(root)
   const id = "record:catalog",
@@ -928,13 +934,14 @@ test("a resources-only MCP consumer can attach verified facts in a publication w
   )
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `import { defineConfig } from "@docs-sdk-dev/site/config"
-    export default defineConfig({ providers: [{ id: "catalog", revision: "1", async collect(read) {
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineConfig } from "@docs-sdk-dev/site/config"
+    export default defineConfig({ sources: [defineSource({ sourceId: "catalog", implementationRevision: "1", async load({ read }) {
       const source = "content/catalog.json", { text, revision } = await read(source)
-      return { entities: JSON.parse(text).map((subject, i) => ({ id: "record:" + subject, type: "record",
+      return { facts: JSON.parse(text).map((subject, i) => ({ id: "record:" + subject, type: "record",
         context: { version: "v1" }, data: { ordinal: i }, provenance: [{ source, revision }],
         relations: i ? [] : [{ type: "references", target: "record:catalog/1" }] })) }
-    } }] })`,
+    } })] })`,
   )
   await buildSite(root)
   const client = new Client({ name: "attachment-reader", version: "1" })

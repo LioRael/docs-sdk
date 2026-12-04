@@ -141,7 +141,7 @@ async function bundle(
   env.siteAdapter = JSON.parse(
     await readFile(join(dirname(entry), "../package.json"), "utf8"),
   ).version
-  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
+  const { buildSiteAssets } = await import("@docs-sdk-dev/site/adapter")
   // The normal host selects an export dynamically. A static re-export also makes a missing
   // selected export a linker error when the producer requests build verification alone.
   const selected = [example, ...(example.controls ? [example.controls] : [])]
@@ -172,7 +172,7 @@ async function bundle(
         },
       }
     : {}
-  const built = await buildSite(
+  const built = await buildSiteAssets(
     root,
     stage,
     undefined,

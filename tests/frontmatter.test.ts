@@ -24,7 +24,7 @@ test("frontmatter sets the slug, keeps custom fields, and pins entities that doc
     const { documents: before } = await compile()
     const revision = buildSemanticIndex(before, { digest }).index.entities.find(
       (entity) => entity.id === "api:reference/getComponent",
-    )!.variants[0]!.revision
+    )!.variants[0]!.factRevision!
     const page = (pin: string) =>
       [
         "---",
@@ -32,7 +32,7 @@ test("frontmatter sets the slug, keeps custom fields, and pins entities that doc
         "tags: [api, read]",
         "references:",
         `  - object: api:reference/getComponent`,
-        `    revision: ${pin}`,
+        `    pin: {variant: "api:reference/getComponent", domain: fact, version: 1, revision: "${pin}"}`,
         "---",
         "",
         "# Fetch a component",
@@ -71,7 +71,7 @@ test("frontmatter sets the slug, keeps custom fields, and pins entities that doc
     assert.equal(finding?.entity, "document:guide/fetch")
     assert.match(
       finding!.message,
-      /api:reference\/getComponent changed since this page was written against it\. Review the page, then pin revision [0-9a-f]{64}\./,
+      /api:reference\/getComponent changed since review\. Review api:reference\/getComponent, then pin its fact revision [0-9a-f]{64}\./,
     )
     assert.doesNotMatch(finding!.message, new RegExp(revision))
 

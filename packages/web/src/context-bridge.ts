@@ -1,4 +1,10 @@
-import { createDimensionInspector, type Identity, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createDimensionInspector,
+  DocsError,
+  validateContext,
+  type Identity,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import type { ContentScope } from "@docs-sdk-dev/core"
 import { dimensionPersistenceBinding, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import {
@@ -33,11 +39,12 @@ export function contextDimensionBindings(
   contract: PublishedContext,
   axes: readonly RegisteredDimension[],
 ): ContextDimensionBindings {
-  const aliases = new Set(contract.dimensionKeys)
+  const registered = new Map(axes.map((axis) => [axis.id, axis]))
   return Object.fromEntries(
-    axes
-      .filter(({ name }) => aliases.has(name))
-      .map((axis) => [axis.name, dimensionPersistenceBinding(axis)]),
+    Object.entries(contract.dimensionBindings ?? {}).flatMap(([key, id]) => {
+      const axis = registered.get(id)
+      return axis ? [[key, dimensionPersistenceBinding(axis)]] : []
+    }),
   )
 }
 
@@ -46,18 +53,44 @@ export function createContextBridge(
   options: StoreOptions & { signal: AbortSignal },
 ) {
   const locked = new Set([...(contract.locked ?? []), ...(options.locked ?? [])])
-  const root = createContextStore(
-    contract.keys,
-    locked.size
-      ? {
-          ...options,
-          locked: [...locked],
-          values: Object.fromEntries(
-            Object.entries(options.values ?? {}).filter(([id]) => !contract.locked?.includes(id)),
-          ),
-        }
-      : options,
+  const selection = contract.dimensionSelection
+  const defaults = Object.fromEntries(
+    Object.entries(selection?.policy?.dimensions ?? {}).flatMap(([name, axis]) =>
+      axis.default === undefined ? [] : [[name, axis.default]],
+    ),
   )
+  const root = createContextStore(contract.keys, {
+    ...options,
+    ...(locked.size && {
+      locked: [...locked],
+      values: Object.fromEntries(
+        Object.entries(options.values ?? {}).filter(([id]) => !contract.locked?.includes(id)),
+      ),
+    }),
+    validateSelection(key, value, read, identity) {
+      const name = selection?.names[key]
+      const changed = value ?? contract.keys.find(({ id }) => id === key)?.default
+      if (
+        selection?.policy &&
+        name &&
+        typeof changed === "string" &&
+        Object.hasOwn(contract.dimensionBindings ?? {}, key)
+      ) {
+        const values = { ...defaults, ...selection.edition }
+        for (const [id, axis] of Object.entries(selection.names)) {
+          if (!Object.hasOwn(contract.dimensionBindings ?? {}, id)) continue
+          const current = read(id)
+          if (typeof current === "string") values[axis] = current
+        }
+        values[name] = changed
+        if (!validateContext(selection.policy, values).valid)
+          throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
+            field: key,
+          })
+      }
+      options.validateSelection?.(key, value, read, identity)
+    },
+  })
   const keys = new Set(contract.keys.map((key) => key.id))
   if (options.signal.aborted) root.dispose()
   else options.signal.addEventListener("abort", () => root.dispose(), { once: true })
@@ -111,7 +144,7 @@ export function createContextBridge(
 
 type ContextInputs = Pick<
   StoreOptions,
-  "identity" | "values" | "requested" | "bindings" | "persistence" | "locked"
+  "identity" | "values" | "requested" | "bindings" | "persistence" | "locked" | "validateSelection"
 > & {
   edition?: Readonly<Record<string, string>>
   url?: URL
@@ -125,6 +158,12 @@ export interface ContextSnapshot {
   persistence?: PersistenceSnapshot
 }
 
+function parameterKey(contract: PublishedContext, key: string) {
+  return Object.hasOwn(contract.dimensionBindings ?? {}, key)
+    ? (contract.dimensionSelection?.names[key] ?? key)
+    : key
+}
+
 function urlKeys(contract: PublishedContext, input: ContextInputs) {
   return contract.keys.filter(
     (key) =>
@@ -133,7 +172,7 @@ function urlKeys(contract: PublishedContext, input: ContextInputs) {
       !input.locked?.includes(key.id) &&
       (key.url !== false || input.urlKeys?.includes(key.id)) &&
       key.values?.every((value) => typeof value === "string") &&
-      !Object.hasOwn(input.edition ?? {}, key.id),
+      !Object.hasOwn(input.edition ?? {}, parameterKey(contract, key.id)),
   )
 }
 
@@ -141,13 +180,13 @@ function contextRequest(contract: PublishedContext, input: ContextInputs, url?: 
   const requested: NonNullable<StoreOptions["requested"]> = Object.create(null)
   for (const key of contract.keys) {
     if (contract.locked?.includes(key.id) || input.locked?.includes(key.id)) continue
-    const edition = input.edition?.[key.id]
+    const edition = input.edition?.[parameterKey(contract, key.id)]
     if (edition !== undefined && key.values?.includes(edition)) requested[key.id] = edition
     else if (Object.hasOwn(input.requested ?? {}, key.id))
       requested[key.id] = input.requested![key.id]!
   }
   for (const key of urlKeys(contract, input)) {
-    const value = url?.searchParams.get(contextParameter(key.id))
+    const value = url?.searchParams.get(contextParameter(parameterKey(contract, key.id)))
     if (value != null && key.values!.includes(value)) requested[key.id] = value
   }
   return requested
@@ -243,7 +282,7 @@ export function createBrowserContextBridge(
       const handled = input.onSelect?.(id, value) === false
       if (!handled && browser && enabled.has(id)) {
         const url = new URL(browser.location.href)
-        const parameter = contextParameter(id)
+        const parameter = contextParameter(parameterKey(contract, id))
         if (typeof value === "string") url.searchParams.set(parameter, value)
         else url.searchParams.delete(parameter)
         if (url.href !== browser.location.href)
@@ -338,9 +377,9 @@ export function createPageContextPresenter(manifest: Manifest, base = manifest.b
     registry ??= createDimensionInspector(manifest).registry
     const axes = registry.definitions(identity)
     const bindings = contextDimensionBindings(contract, axes)
-    const urlKeys = axes
-      .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
-      .map(({ name }) => name)
+    const urlKeys = Object.entries(contract.dimensionBindings ?? {}).flatMap(([key, id]) =>
+      axes.some((axis) => axis.id === id && axis.url !== false) ? [key] : [],
+    )
     const projectId =
       !restricted || preferences?.account !== undefined ? manifest.persistenceId : undefined
     const adapterIds = new Set(["cookie", ...(preferences?.adapters?.map(({ id }) => id) ?? [])])
@@ -383,8 +422,6 @@ export function createPageContextPresenter(manifest: Manifest, base = manifest.b
             projectId,
             namespace: preferences?.namespace,
             account: preferences?.account,
-            legacyBasePath: base.replace(/\/$/, "") + "/",
-            migrateLegacyContext: manifest.migrateLegacyContext === true,
           }
         : undefined,
     }

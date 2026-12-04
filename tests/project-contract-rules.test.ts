@@ -19,11 +19,12 @@ test("contract checks pin their source snapshot and compare a verified older pub
   const configure = (description: string) =>
     writeFile(
       config,
-      `
-    export default { providers: [{ id: "fields", revision: "1", collect() { return {
-      entities: [{ id: "field:items/Item#name", type: "field",
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+
+    export default { sources: [defineSource({ sourceId: "fields", implementationRevision: "1", load() { return {
+      facts: [{ id: "field:items/Item#name", type: "field",
         data: { name: "name", description: ${JSON.stringify(description)} }, provenance: [] }]
-    } } }] }
+    } } })] }
   `,
     )
   await configure("The item name.")
@@ -136,17 +137,18 @@ test("CLI and MCP page through one findings report and reject drift in live resu
   await writeFile(live, "")
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     import { readFile } from "node:fs/promises"
     export default {
       contracts: { "field-has-description": { severity: "error", exceptions: [{ entity: "field:a", reason: "Internal field." }] } },
-      providers: [{ id: "fields", revision: "1", async collect() {
+      sources: [defineSource({ sourceId: "fields", implementationRevision: "1", async load() {
         const description = await readFile(new URL("./.docs-sdk/live.txt", import.meta.url), "utf8")
-        return { entities: ["a", "b", "c"].map((name) => ({
+        return { facts: ["a", "b", "c"].map((name) => ({
           id: "field:" + name, type: "field", data: { name, description: name === "c" ? description : "" },
           provenance: [{ source: "docs.config.ts" }],
         })) }
-      } }],
+      } })],
     }
   `,
   )
@@ -214,11 +216,12 @@ test("changed checks run all rules without a baseline and still report invalid b
   t.after(() => rm(root, { recursive: true, force: true }))
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     export default {
-      providers: [{ id: "fields", revision: "1", collect() { return {
-        entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name" }, provenance: [] }]
-      } } }],
+      sources: [defineSource({ sourceId: "fields", implementationRevision: "1", load() { return {
+        facts: [{ id: "field:items/Item#name", type: "field", data: { name: "name" }, provenance: [] }]
+      } } })],
       contracts: { "field-has-description": { severity: "error" } }
     }
   `,
@@ -255,11 +258,12 @@ test("changed checks include unchanged pages whose referenced facts or source ev
   const configure = (value: string, revision: string) =>
     writeFile(
       resolve(root, "docs.config.ts"),
-      `
-    export default { providers: [{ id: "policy", revision: "1", collect() {
-      return { entities: [{ id: "${target}", type: "fragment", data: { value: "${value}" },
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+
+    export default { sources: [defineSource({ sourceId: "policy", implementationRevision: "1", load() {
+      return { facts: [{ id: "${target}", type: "fragment", data: { value: "${value}" },
         provenance: [{ source: "policy.md", revision: "${revision}" }] }] }
-    } }] }
+    } })] }
   `,
     )
   await configure("Original", "one")
@@ -268,7 +272,7 @@ test("changed checks include unchanged pages whose referenced facts or source ev
   const revision = index.entities.find((entity) => entity.id === target)!.variants[0]!.revision
   await writeFile(
     resolve(pages, "intro.md"),
-    `---\nreferences:\n  - object: ${target}\n    revision: ${revision}\n---\n\n# Intro\n\nRead the policy.`,
+    `---\nreferences:\n  - object: ${target}\n    pin: {variant: "${target}", domain: variant, version: 1, revision: "${revision}"}\n---\n\n# Intro\n\nRead the policy.`,
   )
   await buildSite(root)
   assert.deepEqual((await check(root, { changed: true })).findings, [])
@@ -298,10 +302,10 @@ test("project graph contracts inspect outgoing relation types and gate the candi
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "graph-contract-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const name of ["src", "content"])
+  for (const name of ["src", "content", "docs.config.ts"])
     await cp("examples/content/" + name, resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
-  const config = resolve(root, "content/project.ts")
+  const config = resolve(root, "docs.config.ts")
   const source = await readFile(config, "utf8")
   assert.equal((await check(root)).status, "pass")
   const article = resolve(root, "content/sources/help.json")
@@ -333,16 +337,19 @@ test("changed checks compare and validate the same graph from a live provider", 
   await mkdir(resolve(root, "content"))
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   await writeFile(
-    resolve(root, "content/project.ts"),
-    `
+    resolve(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     let calls = 0
     export const collections = () => ({})
-    export const providers = [{ id: "live", revision: "1", collect() {
+    export const sources = [defineSource({ sourceId: "live", implementationRevision: "1", load() {
       const description = ++calls % 2 === 0 ? "" : "The item name."
-      return { entities: [{ id: "field:items/Item#name", type: "field", data: { name: "name", description }, provenance: [] }] }
-    } }]
+      return { facts: [{ id: "field:items/Item#name", type: "field", data: { name: "name", description }, provenance: [] }] }
+    } })]
     export const contracts = { "field-has-description": { severity: "error" } }
-  `,
+
+export default { collections: Object.values(collections()), sources, contracts }
+`,
   )
   const baseline = await buildSite(root)
   const report = await check(root, { changed: true })
@@ -366,14 +373,17 @@ test("changed-only checks detect removed waivers and enabled rules without fact 
   const entity = "field:items/Item#name"
   const configure = (rule: object) =>
     writeFile(
-      resolve(root, "content/project.ts"),
-      `
+      resolve(root, "docs.config.ts"),
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     export const collections = () => ({})
-    export const providers = [{ id: "fields", revision: "1", collect() {
-      return { entities: [{ id: "${entity}", type: "field", data: { name: "name" }, provenance: [] }] }
-    } }]
+    export const sources = [defineSource({ sourceId: "fields", implementationRevision: "1", load() {
+      return { facts: [{ id: "${entity}", type: "field", data: { name: "name" }, provenance: [] }] }
+    } })]
     export const contracts = { "field-has-description": ${JSON.stringify(rule)} }
-  `,
+
+export default { collections: Object.values(collections()), sources, contracts }
+`,
     )
   const enabled = { severity: "error" }
   for (const rule of [

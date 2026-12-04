@@ -16,8 +16,6 @@
 
 ### Host
 
-### ProjectFactory
-
 ### PublicationSource
 
 供读取操作替代项目 `dist/site` 使用的已发布站点，例如部署后的静态站点。每次读取都按所打开发布物的产物清单核验。
@@ -65,10 +63,6 @@
 ### protocolVersions
 
 按从新到旧排列。客户端请求其中一个时返回该版本，其余请求使用最新版本。
-
-### registerCollection
-
-集合只依赖项目代码、列出的来源读取及当前修订版时，可启用开发构建复用。
 
 ### remoteSiteUrl
 

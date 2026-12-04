@@ -26,7 +26,7 @@ export interface ProductMenuProps {
 
 function useProductPreference() {
   const surface = useContextSurface()
-  const root = surface?.contract.dimensionKeys?.includes("product") ? surface.root : undefined
+  const root = surface?.contract.dimensionBindings?.product !== undefined ? surface.root : undefined
   const preferred = useSyncExternalStore(
     (change) => root?.subscribeResolution(["product"], change) ?? (() => {}),
     () => root?.resolution("product").persisted,

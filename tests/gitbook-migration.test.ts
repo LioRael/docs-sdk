@@ -62,7 +62,7 @@ test("Git Sync plans capture navigation, pinned attachments and hint contents an
   assert.equal((await execute(root, command("--write", ...review))).status, "ok")
   await file(
     "docs.config.ts",
-    'import {migratedAssets,migratedNavigation,migratedRedirects} from "./content/pages/kb/redirects.ts"\nexport default {providers:[migratedAssets],redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}',
+    'import {migratedAssets,migratedNavigation,migratedRedirects} from "./content/pages/kb/redirects.ts"\nexport default {sources:[migratedAssets],redirects:migratedRedirects,site:{navigation:{views:{sidebar:migratedNavigation}}}}',
   )
   const build = await execute(root, { operation: "docs.build" })
   assert.equal(build.status, "ok", JSON.stringify(build.diagnostics))

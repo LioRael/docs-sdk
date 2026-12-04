@@ -1,8 +1,6 @@
-import type { EntityInput } from "./semantic.js"
-import type { ProviderReceipt } from "./providers.js"
 import { DocsError, type ReadSource } from "./model.js"
 
-/** One captured project and authority. Record adapters and legacy fact providers use this same extraction queue. */
+/** One captured project and authority. Source adapters, composite reads and generated facts use this extraction queue. */
 export function createExtractionSession(
   input: ReadSource,
   access: {
@@ -24,10 +22,6 @@ export function createExtractionSession(
     return access.resolveExternal(name)
   }
   const files = new Map<string, ReturnType<ReadSource>>()
-  const providers = new Map<
-    string,
-    { facts: readonly EntityInput[]; receipt: ProviderReceipt; captured: boolean }
-  >()
   const pending = new WeakMap<object, Map<string, Promise<unknown>>>()
   const read: ReadSource = (path) => {
     check()
@@ -83,7 +77,6 @@ export function createExtractionSession(
     resolveExternal,
     check,
     run,
-    providers,
     accessRevision: access.revision,
   }
 }

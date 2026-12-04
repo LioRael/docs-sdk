@@ -1,11 +1,7 @@
-import {
-  defineCollection,
-  defineTemplate,
-  markdown,
-  type EntityInput,
-  type JsonSchema,
-  type ReadSource,
-} from "@docs-sdk-dev/core"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { markdown, type EntityInput, type JsonSchema } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { commands, operations, toolName, utilityCommands } from "@docs-sdk-dev/cli"
 
 /**
@@ -112,13 +108,13 @@ const page = defineTemplate<CliData>({
   ],
 })
 
-export function cliReference(read: ReadSource) {
+export function cliReference() {
   return defineCollection({
     id: "cli",
     scope: "cli",
     template: page,
     source: registry,
-    async load() {
+    from: inlineSource(async ({ read }) => {
       const { text, revision } = await read(registry)
       const lines = text.split("\n")
       const starts = lines.flatMap((line, index) =>
@@ -168,7 +164,7 @@ export function cliReference(read: ReadSource) {
           },
         }
       })
-    },
+    }),
   })
 }
 
@@ -208,7 +204,7 @@ export const cliCommands = defineCollection({
   scope: "cli",
   template: commandList,
   source: table,
-  load: () => [
+  from: inlineSource(() => [
     {
       id: "commands",
       title: "Commands",
@@ -216,5 +212,5 @@ export const cliCommands = defineCollection({
         "Every docs command, the operation it runs, and the commands that serve operations to agents.",
       data: {},
     },
-  ],
+  ]),
 })
