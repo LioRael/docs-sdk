@@ -12,6 +12,10 @@ For organization, read the installed navigation guide. Use a folder's existing m
 
 A page inherits its outline policy from directory metadata or the project. Use a named `*.outline.ts` definition for reuse and `outline: null` to restore the host default. Inspect the effective policy and source with `docs explain /page`. When changing a semantic anchor, verify a direct fragment link, Reader output, and search citations after building. Keep extension renderers anchored to their portable projection. For two Reader-bound instances in one page, give each a distinct `anchorPrefix` and verify both links reach their own content.
 
+For a Site theme plugin, look for `site/plugins/` in the installed appearance guide and `docs add --package @docs-sdk-dev/site` in the installed CLI. Preview the named resource and apply its review when authorized. If this release only documents explicit composition, reuse its existing theme and imports. Independently verify a framework host against that host's plugin API.
+
+For server-side public ranking providers, read “Use a search provider” in the installed Site search guide. Keep protected views on local search.
+
 For styling, consult the installed appearance guide. Change a token for an accent or spacing. Use a layout or full theme when the structure changes. Test a rendered page in the affected appearance and viewport.
 
 For generated pages, trace the source. Edit a declaration or input record when the facts changed. When one edition needs a lasting manual exception, check the installed scaffold preview and its projection losses before applying the reviewed revision.
@@ -21,3 +25,7 @@ For generated pages, trace the source. Edit a declaration or input record when t
 Read the CLI's installed `docs/site/metadata.md` when changing SEO, social cards, or indexing. Use `content/metadata.ts` for shared metadata, a scoped declaration under `content/pages/` for directory or edition defaults, and page metadata for an individual override. Place the shared image at `content/og.png` or a page image beside its source as `<document>.og.png`. For automatic cards, enable `openGraph: { image: "auto" }` and install the renderer documented for that SDK version.
 
 Set `site.url` to the eventual deployment URL and mount path. Inspect the built HTML without JavaScript and request its social image directly. Compare canonical, alternates, indexing directives, and sitemap membership for the changed editions. When the site uses access control, make the same requests anonymously and verify that protected routes and their images remain outside public output. Use `docs audit --site` and the dev inspector to locate configuration and rendering problems.
+
+## Prepare a deployment
+
+Run `docs deploy --help` against the installed CLI to check the available targets. If it lists the staging command, build first and run `docs deploy static` or the matching platform target, then verify it with `docs deploy verify <target>`. Use `docs build --ssr` before staging Node and keep the server output private. Report the verified inventory SHA separately from a remote deployment.

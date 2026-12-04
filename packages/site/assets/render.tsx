@@ -207,6 +207,15 @@ function defaultHtmlPage(
   const agentIndexHref = auth?.dynamic ? "/api/docs/llms.txt" : "/llms.txt"
   const manifestHref = auth?.dynamic ? "/api/docs/manifest" : "/manifest.json"
   const lang = document.identity.dimensions.locale ?? "en"
+  // An explicit script subtag takes precedence for languages written in several scripts.
+  let direction: "ltr" | "rtl" = "ltr"
+  try {
+    const script = new Intl.Locale(lang).maximize().script
+    if (script && /^(?:Adlm|Arab|Hebr|Mand|Nkoo|Rohg|Samr|Syrc|Thaa)$/.test(script))
+      direction = "rtl"
+  } catch {
+    // Sites can use a custom locale identifier outside BCP 47.
+  }
   const labels = labelsFor(lang, site.labels)
   const clientLabels = JSON.stringify(
     Object.fromEntries(clientLabelKeys.map((key) => [key, labels[key]])),
@@ -1760,6 +1769,7 @@ function defaultHtmlPage(
     <NoHydration>
       <html
         lang={lang}
+        dir={direction}
         data-docs-root="/"
         data-lenso-docs={fumadocs ? "" : undefined}
         data-docs-appearance-default={appearance}

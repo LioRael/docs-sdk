@@ -218,3 +218,27 @@ test("without scripts the banner shows without its dismiss control", async ({ br
   await expect(page.locator("[data-docs-ask-ai-open]")).toBeHidden()
   await context.close()
 })
+
+test("a conventional client entry loads only when its plugin marker is present", async ({
+  page,
+}) => {
+  await open(page, "/guide/next/")
+  const marker = page.locator('[data-docs-plugin="reading-marker"]')
+  await expect(marker).toHaveCount(0)
+  await page.goto("http://localhost/guide/start/")
+  await expect(marker).toHaveAttribute("data-mounted", "true")
+})
+
+test("the default theme keeps RTL reading within a narrow dark viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.emulateMedia({ colorScheme: "dark" })
+  await open(page, "/guide/locale/ar/arabic/")
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar")
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 17, 17)")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("دليل التشغيل")
+  const overflows = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )
+  expect(overflows).toBe(false)
+})

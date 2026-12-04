@@ -4,7 +4,12 @@ import {
   inputConfig,
   webEnvironmentInput,
 } from "@docs-sdk-dev/node/internal/snapshot-inputs"
-import { digest, materializeSnapshot, toolchainState } from "@docs-sdk-dev/node/internal/project"
+import {
+  digest,
+  materializeSnapshot,
+  siteThemePlugins,
+  toolchainState,
+} from "@docs-sdk-dev/node/internal/project"
 import {
   captureThemePackage,
   themePackageName,
@@ -200,6 +205,7 @@ export const withWeb: WithWeb = async (
         : cache,
       {
         themeConfig: theme,
+        themePlugins: siteThemePlugins(snapshot.files.keys()),
         components,
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),

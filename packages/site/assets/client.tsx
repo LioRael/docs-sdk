@@ -1,5 +1,9 @@
 import { loadDimensions, scoped } from "./package-manager.ts"
-import { loadThemeClient, themeClientOnReading } from "virtual:docs-theme-client"
+import {
+  loadThemeClient,
+  themeClientOnReading,
+  themePluginClients,
+} from "virtual:docs-theme-client"
 import loadNativeClient from "virtual:docs-native-client"
 import { mountRoutes } from "./routes.ts"
 import { syncAppearance } from "./preference.ts"
@@ -96,6 +100,9 @@ async function mountPage(initial = false) {
         if (!signal.aborted) module?.mountTheme?.(document, signal)
       })
       .catch(report)
+  for (const [id, load] of themePluginClients)
+    if (document.querySelector(`[data-docs-plugin="${id}"]`))
+      enhance(load(), (module) => module.mountTheme?.(document, signal))
   if (document.querySelector("details[data-slot=edition-list]")) {
     navigation ??= await import("./navigation.tsx")
     if (signal.aborted) return
