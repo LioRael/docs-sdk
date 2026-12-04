@@ -25,9 +25,17 @@
       "types": "./dist/labels.d.ts",
       "default": "./dist/labels.js"
     },
+    "./internal/resource-scheduler": {
+      "types": "./dist/resource-scheduler.d.ts",
+      "default": "./dist/resource-scheduler.js"
+    },
     "./internal/theme-labels": {
       "types": "./dist/theme-labels.d.ts",
       "default": "./dist/theme-labels.js"
+    },
+    "./internal/page-resource-plan": {
+      "types": "./dist/page-resource-plan.d.ts",
+      "default": "./dist/page-resource-plan.js"
     },
     "./internal/labels-runtime": {
       "types": "./dist/labels-runtime.d.ts",

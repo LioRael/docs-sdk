@@ -223,7 +223,16 @@ export function createWebPublicationView(
   return {
     manifest,
     get documents() {
-      return (compiled ??= attachExampleVerifications(documents, semantic()))
+      // Only documents displaying examples need verification facts. Ordinary reads can leave the graph lazy.
+      return (compiled ??= documents.some((document) =>
+        document.sections.some((section) =>
+          section.artifacts.some(
+            (artifact) => artifact.example || artifact.embeddedExamples?.length,
+          ),
+        ),
+      )
+        ? attachExampleVerifications(documents, semantic())
+        : documents)
     },
     get search() {
       return (search ??= indexSearchRecords(

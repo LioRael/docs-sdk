@@ -52,10 +52,10 @@
 | `docs sources sync <name>` | 解析已注册的 Git 或 HTTP JSON 来源，并保存修订锁。 |
 | `docs sources restore <name>` | 根据追踪的锁定记录恢复已注册来源的缓存。 |
 | `docs module publish [--expected-snapshot <sha256>]` | 将声明的公开文档导出发布为 `dist/docs` 下按内容寻址的本地发布版本。 |
-| `docs build [--ssr] [--expected-snapshot <sha256>]` | 编译项目并原子发布 HTML、Markdown、清单及索引，可选用请求时 Site 渲染器。 |
+| `docs build [--ssr] [--profile] [--expected-snapshot <sha256>]` | 编译项目并原子发布 HTML、Markdown、清单及索引，可选用请求时 Site 渲染器。 |
 | `docs deploy <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Stage a verified local publication for a static host, Node, Vercel or Cloudflare. |
 | `docs deploy verify <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Verify a staged deployment and its pinned public publication without loading project code. |
-| `docs build --isolated [--expected-snapshot <sha256>]` | 在全新的私有运行目录构建独立固定的发布物和缓存，供验证使用。 |
+| `docs build --isolated [--profile] [--expected-snapshot <sha256>]` | 在全新的私有运行目录构建独立固定的发布物和缓存，供验证使用。 |
 | `docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>]` | 编译公开 Web 发布物；使用 `privateOutput` 时另编译仅供请求授权的服务端发布物。 |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | 比较两个已验证发布物的产物字节、路由、重定向、语义事实、证据及传递使用方。 |
 | `docs diff-page <request-json>` | 读取一页发布变更。续读请求固定两个已验证的清单和所选部分。 |

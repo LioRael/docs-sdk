@@ -6,12 +6,45 @@ interface Mermaid {
 }
 
 let nextDiagramId = 0
+let loading: Promise<Mermaid> | undefined
 
-export function mount(script: HTMLScriptElement, signal: AbortSignal) {
-  const runtime = () => (window as Window & { mermaid?: Mermaid }).mermaid
-  const draw = async () => {
-    const mermaid = runtime()
-    if (!mermaid) return
+function runtime(source: string) {
+  const windowRuntime = () => (window as Window & { mermaid?: Mermaid }).mermaid
+  const existing = windowRuntime()
+  if (existing) return Promise.resolve(existing)
+  loading ??= new Promise<Mermaid>((resolve, reject) => {
+    const script = document.createElement("script")
+    script.dataset.docsMermaidRuntime = ""
+    script.src = source
+    script.onload = () => {
+      const loaded = windowRuntime()
+      if (loaded) resolve(loaded)
+      else reject(new Error("Mermaid did not initialize"))
+    }
+    script.onerror = () => {
+      script.remove()
+      reject(new Error("Could not load Mermaid"))
+    }
+    document.head.append(script)
+  }).catch((error) => {
+    loading = undefined
+    throw error
+  })
+  return loading
+}
+
+export function mount(source: string, signal: AbortSignal) {
+  const blocks = Array.from(
+    document.querySelectorAll<HTMLElement>(".prose pre > code.language-mermaid"),
+  )
+  if (!blocks.length) return
+  const root = document.documentElement.dataset.docsRoot ?? "/"
+  const url = new URL(source.slice(1), new URL(root, location.origin))
+
+  const draw = async (visible: readonly HTMLElement[]) => {
+    if (signal.aborted) return
+    const mermaid = await runtime(url.href)
+    if (signal.aborted) return
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
@@ -19,7 +52,7 @@ export function mount(script: HTMLScriptElement, signal: AbortSignal) {
       flowchart: { htmlLabels: false },
     })
     const label = readClientLabels().diagramSource
-    for (const code of document.querySelectorAll(".prose pre > code.language-mermaid")) {
+    for (const code of visible) {
       if (signal.aborted) break
       const block = code.parentElement!
       const sourceBlock = block.closest("[data-docs-code-frame]") ?? block
@@ -54,6 +87,27 @@ export function mount(script: HTMLScriptElement, signal: AbortSignal) {
       }
     }
   }
-  if (runtime()) void draw()
-  else script.addEventListener("load", draw, { once: true, signal })
+  let drawing = Promise.resolve()
+  const render = (visible: readonly HTMLElement[]) => {
+    // Mermaid shares a rendering sandbox. Keep its work ordered across observer callbacks.
+    drawing = drawing.then(() => draw(visible)).catch(() => {})
+  }
+  if (typeof IntersectionObserver !== "function") {
+    render(blocks)
+    return
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (signal.aborted) return
+      const visible = entries.flatMap((entry) => {
+        if (!entry.isIntersecting) return []
+        observer.unobserve(entry.target)
+        return [entry.target as HTMLElement]
+      })
+      if (visible.length) render(visible)
+    },
+    { rootMargin: "240px" },
+  )
+  signal.addEventListener("abort", () => observer.disconnect(), { once: true })
+  for (const block of blocks) observer.observe(block)
 }

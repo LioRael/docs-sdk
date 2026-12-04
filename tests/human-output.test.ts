@@ -26,6 +26,15 @@ test("a terminal gets text and a pipe gets JSON unless a flag chooses", () => {
   assert.deepEqual(withoutOutputFlags(["--format", "markdown"]), ["--format", "markdown"])
 })
 
+test("build phase timings appear only on request", () => {
+  const receipt = { directory: "dist/site", documents: 1 }
+  assert.equal(formatResult("build", receipt, ".", plain), "✓ Built 1 document into dist/site.\n")
+  assert.match(
+    formatResult("build", { ...receipt, phasesMs: { capture: 0.4, compile: 5 } }, ".", plain)!,
+    /capture 0\.4 ms, compile 5 ms/,
+  )
+})
+
 test("check findings read as severity, contract, location, message and entity, errors first and waived last", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-human-"))
   t.after(() => rm(root, { recursive: true, force: true }))

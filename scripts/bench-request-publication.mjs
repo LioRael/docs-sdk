@@ -54,7 +54,7 @@ const view = {
   allowsAsset: () => true,
 }
 let check = 0
-for (const mode of ["metadata-only", "materialized"]) {
+for (const mode of ["metadata-only", "read-documents", "materialized"]) {
   // Alternating order reduces drift between the compared implementations.
   const measurements = implementations.map(() => [])
   for (let run = 0; run < 22; run++) {
@@ -62,11 +62,9 @@ for (const mode of ["metadata-only", "materialized"]) {
       const start = performance.now()
       const projected = implementations[index](view, "r1")
       check += projected.manifest.documents[0].title.length
+      if (mode !== "metadata-only") check += projected.documents.length
       if (mode === "materialized")
-        check +=
-          projected.documents.length +
-          projected.search.entries.length +
-          projected.semantic.entities.length
+        check += projected.search.entries.length + projected.semantic.entities.length
       const elapsed = performance.now() - start
       if (run >= 4) measurements[index].push(elapsed)
     }
@@ -80,7 +78,13 @@ for (const mode of ["metadata-only", "materialized"]) {
       milliseconds: measurements.map((samples, index) => {
         const sorted = samples.sort((a, b) => a - b)
         const percentile = (p) => +sorted[Math.ceil(p * sorted.length) - 1].toFixed(2)
-        return { checkout: checkouts[index], median: percentile(0.5), p95: percentile(0.95) }
+        return {
+          checkout: checkouts[index],
+          min: percentile(1 / sorted.length),
+          median: percentile(0.5),
+          p95: percentile(0.95),
+          max: percentile(1),
+        }
       }),
       check,
     }),

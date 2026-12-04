@@ -116,6 +116,8 @@ function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevis
   return digest(JSON.stringify(environmentRevision ? [inputs, environmentRevision] : inputs))
 }
 
+const snapshotBatchSize = 16
+
 export async function capture(root: string, authorized?: SourceAccess) {
   const files = new Map<
     string,
@@ -131,6 +133,36 @@ export async function capture(root: string, authorized?: SourceAccess) {
     values: Object.freeze(values),
     revision: digest(canonicalJson(values)),
   }
+  const pending: string[] = []
+  async function readBatch() {
+    const paths = pending.splice(0)
+    const batch = await Promise.all(
+      paths.map((path) =>
+        path === inputConfig && selection ? selection.bytes : readFile(resolve(root, path)),
+      ),
+    )
+    // Populate in traversal order regardless of when each read finishes. The order enters the revision hash.
+    for (const [index, path] of paths.entries()) {
+      const bytes = batch[index]!
+      const revision = digest(bytes)
+      if (path.startsWith("public/")) publicAssets.set(path, bytes)
+      if (
+        (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json")) ||
+        (path.startsWith("content/") &&
+          projectResourceFile(path)?.kind === "extension" &&
+          bytes.toString("utf8", 0, registryActivationHeader.length) === registryActivationHeader)
+      )
+        registryBindings.set(path, bytes.toString("utf8"))
+      let text: string | undefined
+      files.set(path, {
+        get text() {
+          return (text ??= bytes.toString("utf8"))
+        },
+        revision,
+        bytes: () => new Uint8Array(bytes),
+      })
+    }
+  }
   async function walk(directory: string) {
     const entries = await readdir(resolve(root, directory), { withFileTypes: true })
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
@@ -139,25 +171,8 @@ export async function capture(root: string, authorized?: SourceAccess) {
       if (selection && !selection.includes(path)) continue
       if (entry.isDirectory()) await walk(path)
       else if (entry.isFile()) {
-        const bytes =
-          path === inputConfig && selection ? selection.bytes : await readFile(resolve(root, path))
-        const revision = digest(bytes)
-        if (path.startsWith("public/")) publicAssets.set(path, bytes)
-        if (
-          (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json")) ||
-          (path.startsWith("content/") &&
-            projectResourceFile(path)?.kind === "extension" &&
-            bytes.toString("utf8", 0, registryActivationHeader.length) === registryActivationHeader)
-        )
-          registryBindings.set(path, bytes.toString("utf8"))
-        let text: string | undefined
-        files.set(path, {
-          get text() {
-            return (text ??= bytes.toString("utf8"))
-          },
-          revision,
-          bytes: () => new Uint8Array(bytes),
-        })
+        pending.push(path)
+        if (pending.length === snapshotBatchSize) await readBatch()
       } else
         throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", {
           source: path,
@@ -165,6 +180,7 @@ export async function capture(root: string, authorized?: SourceAccess) {
     }
   }
   await walk("")
+  if (pending.length) await readBatch()
   if (registryBindings.size)
     await (await import("./registry-source.js")).checkPackageBindings(root, registryBindings)
   await mountGitSources(root, files, publicAssets, authorized)
@@ -196,25 +212,38 @@ export async function materializeSnapshot(
   snapshot: Snapshot,
   installedAt?: string,
 ) {
-  const directories = new Set([directory])
-  for (const [path, file] of snapshot.files) {
+  const directories = new Map<string, Promise<unknown>>([[directory, Promise.resolve()]])
+  const pending: Promise<void>[] = []
+  async function writeBatch() {
+    // Before propagating a failure, wait for all staged writes so the caller can safely remove the stage.
+    const failed = (await Promise.allSettled(pending.splice(0))).find(
+      (result) => result.status === "rejected",
+    )
+    if (failed) throw failed.reason
+  }
+  async function writeInput(path: string, file: SnapshotFile) {
     const target = resolve(directory, path)
     if (!target.startsWith(directory + sep))
       throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a project-relative snapshot path.", {
         source: path,
       })
     const folder = dirname(target)
-    if (!directories.has(folder)) {
-      await mkdir(folder, { recursive: true })
-      directories.add(folder)
-    }
+    let ready = directories.get(folder)
+    if (!ready) directories.set(folder, (ready = mkdir(folder, { recursive: true })))
+    await ready
     await writeFile(target, file.bytes?.() ?? file.text)
   }
+  for (const [path, file] of snapshot.files) {
+    pending.push(writeInput(path, file))
+    if (pending.length === snapshotBatchSize) await writeBatch()
+  }
+  if (pending.length) await writeBatch()
   if (installedAt) {
     // A nested project module can resolve a different installed dependency than the root config.
-    for (const folder of directories) {
+    for (const folder of directories.keys()) {
       if (folder === directory) continue
-      directories.add(dirname(folder))
+      const parent = dirname(folder)
+      if (!directories.has(parent)) directories.set(parent, Promise.resolve())
       const modules = resolve(installedAt, relative(directory, folder), "node_modules")
       const installed = await realpath(modules).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error
@@ -275,6 +304,7 @@ export function toolchainState(inputs: ReadonlyMap<string, { revision: string }>
 }
 
 export type Snapshot = Awaited<ReturnType<typeof capture>>
+type SnapshotFile = NonNullable<ReturnType<Snapshot["files"]["get"]>>
 
 /** The scoped content root. The flat content convention uses the same discovery and navigation pipeline. */
 export const pagesDirectory = "content/pages"

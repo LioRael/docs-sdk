@@ -4,12 +4,13 @@ import type {
   IslandResource,
   IslandResourceFile,
 } from "@docs-sdk-dev/core"
+import { estimatedIslandFileBytes, islandFileKey, type IslandPreloadBudget } from "./island-plan.js"
 import {
-  defaultIslandPreloadBudget,
-  estimatedIslandFileBytes,
-  islandFileKey,
-  type IslandPreloadBudget,
-} from "./island-plan.js"
+  admitResources,
+  isNetworkPreloadAllowed,
+  resourceQueue,
+  type ResourceJob,
+} from "./resource-scheduler.js"
 
 export type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/core"
 export { selectIslandPreloads, type IslandPreloadBudget } from "./island-plan.js"
@@ -28,155 +29,72 @@ interface PreloadOptions {
   onEvent?(event: IslandPreloadEvent): void
 }
 
-interface Job {
-  concurrency: number
-  signal: AbortSignal
-  reason: IslandPreloadReason
-  key: string
-  file: IslandResourceFile
-  complete(status: "reused" | "failed" | "loaded" | "canceled"): void
-}
+const retained = new WeakMap<Document, Set<HTMLLinkElement>>()
 
-const priorities: Record<IslandPreloadReason, number> = {
-  intent: 0,
-  eager: 1,
-  "near-viewport": 2,
-  navigation: 3,
-  idle: 4,
-}
-const documents = new WeakMap<Document, ReturnType<typeof resourceQueue>>()
-
-function resourceQueue(document: Document) {
-  const cache = new Set<string>()
-  const completed = new Map<string, HTMLLinkElement>()
-  const pending: Job[] = []
-  let active = 0
-  let route: string | undefined
-  let spent = { bytes: 0, requests: 0 }
-  function drain() {
-    while (pending.length) {
-      const next = pending.findIndex((job) => active < job.concurrency)
-      if (next < 0) return
-      const job = pending.splice(next, 1)[0]!
-      if (job.signal.aborted) {
-        job.complete("canceled")
-        continue
-      }
-      if (cache.has(job.key)) {
-        job.complete("reused")
-        continue
-      }
-      const { file } = job
-      // Hints emitted by the host share the same browser request mode.
-      const hinted = Array.from(
-        document.head.querySelectorAll<HTMLLinkElement>(
-          'link[rel="modulepreload"],link[rel="preload"][as="style"],link[rel="stylesheet"]',
-        ),
-      ).some(
-        (link) =>
-          islandFileKey(
-            {
-              ...file,
-              kind: link.rel === "modulepreload" ? "module" : "style",
-              credentials:
-                link.crossOrigin === "use-credentials"
-                  ? "use-credentials"
-                  : link.crossOrigin === null
-                    ? undefined
-                    : "anonymous",
-            },
-            link.href,
-          ) === islandFileKey(file),
-      )
-      if (hinted) {
-        job.complete("reused")
-        continue
-      }
-      const link = document.createElement("link")
-      link.dataset.docsIslandHint = ""
-      link.setAttribute("fetchpriority", "low")
-      link.rel = file.kind === "module" ? "modulepreload" : "preload"
-      if (!link.relList.supports(link.rel)) {
-        job.complete("canceled")
-        continue
-      }
-      if (file.kind === "style") link.as = "style"
-      if (file.credentials || file.kind === "module")
-        link.crossOrigin = file.credentials ?? "anonymous"
-      link.href = file.href
-      const win = document.defaultView!
-      const request = new Promise<"failed" | "loaded">((resolve) => {
-        function finish(result: "failed" | "loaded") {
-          win.clearTimeout(timeout)
-          link.onload = link.onerror = null
-          if (result === "failed") link.remove()
-          resolve(result)
-        }
-        const timeout = win.setTimeout(() => finish("failed"), 20_000)
-        link.onload = () => finish("loaded")
-        link.onerror = () => finish("failed")
-      })
-      cache.add(job.key)
-      active++
-      document.head.append(link)
-      void request.then((result) => {
-        active--
-        if (result === "failed") cache.delete(job.key)
-        else {
-          completed.set(job.key, link)
-          if (completed.size > 128) {
-            const [key, oldest] = completed.entries().next().value!
-            oldest.remove()
-            completed.delete(key)
-            cache.delete(key)
-          }
-        }
-        if (!job.signal.aborted) job.complete(result)
-        drain()
-      })
-    }
-  }
-  return {
-    has: (key: string) => cache.has(key) || pending.some((job) => job.key === key),
-    pageBudget(pathname: string) {
-      if (route !== pathname) {
-        route = pathname
-        spent = { bytes: 0, requests: 0 }
-      }
-      return spent
-    },
-    enqueue(jobs: Job[]) {
-      pending.push(...jobs)
-      pending.sort((left, right) => priorities[left.reason] - priorities[right.reason])
-      drain()
-    },
-    cancel(signal: AbortSignal) {
-      for (let index = pending.length - 1; index >= 0; index--) {
-        const job = pending[index]!
-        if (job.signal !== signal) continue
-        pending.splice(index, 1)
-        job.complete("canceled")
-      }
-    },
-  }
-}
-
-function connectionState(navigator: Navigator) {
-  const connection = (
-    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-  ).connection
-  if (
-    navigator.onLine === false ||
-    connection?.saveData === true ||
-    /2g$/.test(connection?.effectiveType ?? "")
+function headResourceKeys(document: Document) {
+  const links = document.head.querySelectorAll<HTMLLinkElement>(
+    'link[rel="modulepreload"],link[rel="preload"][as="style"],link[rel="stylesheet"]',
   )
-    return "constrained"
-  return connection?.effectiveType === "3g" ? "slow" : "normal"
+  return new Set(
+    Array.from(links, (link) =>
+      islandFileKey({
+        kind: link.rel === "modulepreload" ? "module" : "style",
+        href: link.href,
+        credentials:
+          link.crossOrigin === "use-credentials"
+            ? "use-credentials"
+            : link.crossOrigin === null
+              ? undefined
+              : "anonymous",
+      }),
+    ),
+  )
+}
+
+function hint(document: Document, file: IslandResourceFile, reason: IslandPreloadReason) {
+  // A host may add a hint or stylesheet after this work was queued.
+  if (headResourceKeys(document).has(islandFileKey(file))) return "reused"
+
+  const link = document.createElement("link")
+  link.dataset.docsIslandHint = ""
+  if (reason !== "intent") link.setAttribute("fetchpriority", "low")
+  link.rel = file.kind === "module" ? "modulepreload" : "preload"
+  if (!link.relList.supports(link.rel)) return "canceled"
+  if (file.kind === "style") link.as = "style"
+  if (file.credentials || file.kind === "module") link.crossOrigin = file.credentials ?? "anonymous"
+  link.href = file.href
+  const win = document.defaultView!
+  return new Promise<"failed" | "loaded">((done) => {
+    function finish(status: "failed" | "loaded") {
+      win.clearTimeout(timeout)
+      link.onload = link.onerror = null
+      if (status === "failed") link.remove()
+      else {
+        let links = retained.get(document)
+        if (!links) retained.set(document, (links = new Set()))
+        links.add(link)
+        if (links.size > 128) {
+          const oldest = links.values().next().value!
+          oldest.remove()
+          links.delete(oldest)
+        }
+      }
+      done(status)
+    }
+    const timeout = win.setTimeout(() => finish("failed"), 20_000)
+    link.onload = () => finish("loaded")
+    link.onerror = () => finish("failed")
+    document.head.append(link)
+  })
 }
 
 /** Check the current browser connection before starting optional navigation work. */
 export function canPreloadIslandResources(navigator: Navigator) {
-  return connectionState(navigator) !== "constrained"
+  return isNetworkPreloadAllowed(navigator)
+}
+
+function reportDiagnosticFailure(error: unknown) {
+  console.warn("Could not report a documentation resource event.", error)
 }
 
 export function createIslandPreloader(
@@ -184,10 +102,7 @@ export function createIslandPreloader(
   { signal, budget, onEvent }: PreloadOptions,
 ) {
   const win = document.defaultView
-  const limits = { ...defaultIslandPreloadBudget, ...budget }
-  const queue = documents.get(document) ?? resourceQueue(document)
-  documents.set(document, queue)
-  const scheduled = new Set<string>()
+  const queue = resourceQueue(document)
   const near = new Map<Element, () => void>()
   let observer: IntersectionObserver | undefined
   signal.addEventListener(
@@ -199,6 +114,17 @@ export function createIslandPreloader(
     },
     { once: true },
   )
+
+  const notify = onEvent
+    ? (event: IslandPreloadEvent) => {
+        try {
+          const result: unknown = onEvent(event)
+          if (result !== undefined) void Promise.resolve(result).catch(reportDiagnosticFailure)
+        } catch (error) {
+          reportDiagnosticFailure(error)
+        }
+      }
+    : undefined
 
   const lifetimes = new WeakMap<AbortSignal, AbortSignal>()
   function scope(lifetime: AbortSignal) {
@@ -216,26 +142,17 @@ export function createIslandPreloader(
     lifetime = signal,
   ) {
     const jobSignal = scope(lifetime)
-    if (!win || jobSignal.aborted || !resource.files.length || limits.concurrency < 1) return
-    const network = connectionState(win.navigator)
-    if (network === "constrained") {
-      onEvent?.({ reason, status: "network", files: 0, bytes: 0 })
+    if (!win || jobSignal.aborted || !resource.files.length || (budget?.concurrency ?? 1) < 1)
+      return
+    const admission = admitResources(document, reason, jobSignal, budget)
+    if (!admission) {
+      notify?.({ reason, status: "network", files: 0, bytes: 0 })
       return
     }
-    const lowPriority = network === "slow" && reason !== "intent"
-    // A direct gesture can justify warming a larger framework already chosen by the reader.
-    const byteLimit =
-      reason === "intent"
-        ? (budget?.bytes ?? 320 * 1024)
-        : lowPriority
-          ? Math.min(64 * 1024, limits.bytes)
-          : limits.bytes
-    const concurrency = Math.min(
-      limits.concurrency,
-      lowPriority ? 2 : defaultIslandPreloadBudget.concurrency,
-    )
-    const spent = queue.pageBudget(win.location.pathname)
-    const jobs = new Map<string, Job>()
+    const { demand, reserve, release } = admission
+    const jobs = new Map<string, ResourceJob>()
+    let hinted: Set<string> | undefined
+    const shared = new Set<string>()
     let cost = 0
     for (const entry of resource.files) {
       let url: URL
@@ -246,40 +163,37 @@ export function createIslandPreloader(
       }
       if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return
       const file = { ...entry, href: url.href }
-      const key = JSON.stringify([resource.revision, islandFileKey(file)])
-      if (scheduled.has(key) || jobs.has(key) || queue.has(key)) continue
-      cost += estimatedIslandFileBytes(file)
+      const fileKey = islandFileKey(file)
+      const key = JSON.stringify([resource.revision, fileKey])
+      if (jobs.has(key) || shared.has(key)) continue
+      if (queue.has(key)) {
+        shared.add(key)
+        continue
+      }
+      if ((hinted ??= headResourceKeys(document)).has(fileKey)) continue
+      const bytes = estimatedIslandFileBytes(file)
+      cost += bytes
       jobs.set(key, {
         key,
-        file,
-        reason,
-        concurrency,
-        signal: jobSignal,
+        demands: new Map([[jobSignal, demand]]),
+        run(priority) {
+          return hint(document, file, priority)
+        },
         complete(status) {
-          if (status === "canceled") {
-            scheduled.delete(key)
-            spent.bytes -= estimatedIslandFileBytes(file)
-            spent.requests--
-            return
-          }
-          if (status === "failed") scheduled.delete(key)
-          onEvent?.({ reason, status, files: 1, bytes: estimatedIslandFileBytes(file) })
+          if (status === "canceled" || status === "reused") release(bytes, 1)
+          if (status !== "canceled" && !jobSignal.aborted)
+            notify?.({ reason, status, files: 1, bytes })
         },
       })
     }
-    if (!jobs.size) {
-      onEvent?.({ reason, status: "reused", files: resource.files.length, bytes: 0 })
+    if (!reserve(cost, jobs.size)) {
+      notify?.({ reason, status: "budget", files: jobs.size, bytes: cost })
       return
     }
-    if (spent.bytes + cost > byteLimit || spent.requests + jobs.size > limits.requests) {
-      onEvent?.({ reason, status: "budget", files: jobs.size, bytes: cost })
-      return
-    }
-    for (const key of jobs.keys()) scheduled.add(key)
-    spent.bytes += cost
-    spent.requests += jobs.size
-    onEvent?.({ reason, status: "queued", files: jobs.size, bytes: cost })
-    queue.enqueue([...jobs.values()])
+    if (jobs.size) notify?.({ reason, status: "queued", files: jobs.size, bytes: cost })
+    else notify?.({ reason, status: "reused", files: resource.files.length, bytes: 0 })
+    for (const key of shared) queue.join(key, demand)
+    queue.enqueue(jobs.values())
   }
 
   function watch(

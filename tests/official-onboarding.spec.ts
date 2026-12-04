@@ -149,3 +149,30 @@ test("the official rendering guide preloads the calculator on keyboard intent an
   await days.fill("3")
   await expect(calculator.locator("output")).toHaveText("24 GB")
 })
+
+test("code annotation styles follow the document during soft navigation", async ({ page }) => {
+  await page.goto("http://localhost/get-started/introduction/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  const styles = page.locator('link[data-docs-page-style="twoslash"]')
+  await expect(styles).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /^Search/ })).toBeEnabled()
+  await page.locator("main").evaluate((main) => {
+    main.dataset.navigationProbe = "ready"
+    const link = document.createElement("a")
+    link.href = "/site/appearance/"
+    link.textContent = "Open annotated page"
+    main.prepend(link)
+    document.documentElement.dataset.navigationProbe = "ready"
+  })
+  await page.getByRole("link", { name: "Open annotated page" }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-navigation-probe", "ready")
+  await expect(styles).toHaveCount(1)
+  await expect(page.locator("pre[data-docs-twoslash] [data-docs-type]").first()).toHaveCSS(
+    "cursor",
+    "help",
+  )
+  await page.goBack()
+  await expect(page.locator("html")).toHaveAttribute("data-navigation-probe", "ready")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introduction")
+  await expect(styles).toHaveCount(0)
+})

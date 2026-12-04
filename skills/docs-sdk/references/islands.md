@@ -7,3 +7,5 @@
 5. Trace a cold navigation and a warm interaction in the production build. Check request start relative to activation, shared dependency requests, CSS timing and wasted bytes. Repeat with scripting disabled, with a constrained network and with the alternate Context selected. Check that an anonymous request to a protected route receives neither its markup nor its resource plan.
 
 See [Schedule island resources](https://docs-sdk.dev/framework/rendering/#schedule-island-resources) for strategy definitions.
+
+Use the development Site Inspector to inspect the reason and raw size of blocking stylesheets, the native entry and the island dependency closure. Compare an ordinary route with the route that declares the feature. Start with the production HTML when a stylesheet loads unexpectedly. A native view or an annotated code block can select its own styles. Custom theme and extension imports can belong to the shared stylesheet. Measure both routes before changing a stylesheet's scope, and verify an in-place navigation as well as a full page load.

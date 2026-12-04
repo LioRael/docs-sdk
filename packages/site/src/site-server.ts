@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, resolve } from "node:path"
 import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
-import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
+import { prefersMarkdown, publishedTypes, sendAsset, sendHtml } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
@@ -38,6 +38,20 @@ export async function openSiteRequestHandler(root: string, directory: string) {
   pages.add("/")
   const redirects = new Map(manifest.redirects?.map((rule) => [rule.from, rule.to]))
   const files = new Set([inventoryPath, ...Object.keys(inventory.files)])
+  function assetCache(name: string) {
+    const hash = inventory.files[name]?.sha256
+    // Site-generated font, theme, and standalone vendor names carry a SHA-256 digest.
+    const nameDigest = /^assets\/[^/]+-([a-f0-9]{12}|[a-f0-9]{64})\.(?:css|js|woff2)$/.exec(
+      name,
+    )?.[1]
+    const immutable =
+      name.startsWith("resource-assets/metadata/") || (nameDigest && hash?.startsWith(nameDigest))
+    return {
+      cacheControl: immutable ? "public, max-age=31536000, immutable" : "no-cache",
+      ...(hash && { etag: `W/"${hash}"` }),
+    }
+  }
+
   const access =
     render.protected &&
     (await (
@@ -75,18 +89,18 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         if (rendered === undefined) throw new Error("No renderer for the published route " + route)
         const body = base ? mountHtml(rendered.html, base) : rendered.html
         const protectedMiss = access && status === 404
-        response.writeHead(status, {
-          "content-type": "text/html; charset=utf-8",
-          "content-length": Buffer.byteLength(body),
-          "cache-control":
-            protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
-          vary: protectedMiss
+        await sendHtml(
+          request,
+          response,
+          status,
+          body,
+          protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
+          protectedMiss
             ? "Authorization, Cookie, Save-Data"
             : rendered.personalized
               ? "Accept, Cookie, Save-Data"
               : "Accept, Save-Data",
-        })
-        response.end(request.method === "HEAD" ? undefined : body)
+        )
       } finally {
         response.off("close", stop)
       }
@@ -153,7 +167,9 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       if (markdown && files.has(markdown)) {
         const file = join(directory, markdown)
         const info = await stat(file)
-        return sendAsset(request, response, file, publishedTypes[".md"]!, info.size, "no-cache", {
+        const { cacheControl, ...cacheHeaders } = assetCache(markdown)
+        return sendAsset(request, response, file, publishedTypes[".md"]!, info.size, cacheControl, {
+          ...cacheHeaders,
           vary: "Accept, Save-Data",
           "content-location": base + "/" + markdown,
         })
@@ -165,17 +181,18 @@ export async function openSiteRequestHandler(root: string, directory: string) {
       const file = await realpath(join(directory, name)).catch(() => undefined)
       if (file === join(directory, name)) {
         const info = await stat(file)
-        if (info.isFile())
+        if (info.isFile()) {
+          const { cacheControl, ...cacheHeaders } = assetCache(name)
           return sendAsset(
             request,
             response,
             file,
             publishedTypes[extname(name).toLowerCase()] ?? "application/octet-stream",
             info.size,
-            name.startsWith("resource-assets/metadata/")
-              ? "public, max-age=31536000, immutable"
-              : "no-cache",
+            cacheControl,
+            cacheHeaders,
           )
+        }
       }
     }
     return html("/404.html", 404)

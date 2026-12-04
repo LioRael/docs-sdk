@@ -30,28 +30,54 @@ export function IslandNavigationLink({
       attempt.current?.abort()
       attempt.current = null
     },
-    [href, rel],
+    [href, rel, endpoint],
   )
   function warmNext() {
     if (rel !== "next" || attempt.current) return
     const route = new URL(href, location.origin)
     const url = new URL(endpoint, location.origin)
-    if (route.origin !== location.origin || url.origin !== location.origin) return
+    if (
+      route.origin !== location.origin ||
+      url.origin !== location.origin ||
+      url.username ||
+      url.password
+    )
+      return
+    url.hash = ""
     url.pathname = url.pathname.replace(/\/$/, "") + route.pathname.replace(/\/$/, "")
     const lifetime = new AbortController()
     attempt.current = lifetime
-    void import("@docs-sdk-dev/web/islands")
-      .then(async ({ canPreloadIslandResources, createIslandPreloader }) => {
-        if (!canPreloadIslandResources(navigator) || lifetime.signal.aborted) {
+    void import("@docs-sdk-dev/web/internal/resource-scheduler")
+      .then(async ({ scheduleResourceOperation }) => {
+        const plan = await scheduleResourceOperation(
+          document,
+          {
+            key: "next:public-island-plan:" + url.href,
+            bytes: 4 * 1024,
+            reason: "navigation",
+            signal: lifetime.signal,
+          },
+          async (operation): Promise<IslandResource | null> => {
+            const response = await fetch(url, {
+              signal: AbortSignal.any([operation, AbortSignal.timeout(10_000)]),
+              credentials: "omit",
+              redirect: "error",
+              priority: "low",
+            })
+            if (response.status === 404) return null
+            if (!response.ok) throw new Error("Preview resources unavailable.")
+            return (await response.json()) as IslandResource
+          },
+        )
+        if (plan === undefined) {
           if (attempt.current === lifetime) attempt.current = null
           return
         }
-        const response = await fetch(url, { signal: lifetime.signal, credentials: "omit" })
-        if (response.status === 404) return
-        if (!response.ok) throw new Error("Preview resources unavailable.")
-        const plan: IslandResource = await response.json()
-        if (!lifetime.signal.aborted)
-          createIslandPreloader(document, { signal: lifetime.signal }).preload(plan, "navigation")
+        if (plan && !lifetime.signal.aborted) {
+          const { createIslandPreloader } = await import("@docs-sdk-dev/web/islands")
+          if (!lifetime.signal.aborted)
+            createIslandPreloader(document, { signal: lifetime.signal }).preload(plan, "navigation")
+        }
       })
       .catch(() => {
         if (attempt.current === lifetime) attempt.current = null

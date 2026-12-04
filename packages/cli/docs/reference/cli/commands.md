@@ -52,10 +52,10 @@
 | `docs sources sync <name>` | Resolve a registered Git or HTTP JSON source and save its revision lock. |
 | `docs sources restore <name>` | Restore a registered source cache from its tracked lock. |
 | `docs module publish [--expected-snapshot <sha256>]` | Publish declared public document exports to a local content-addressed release in dist/docs. |
-| `docs build [--ssr] [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer. |
+| `docs build [--ssr] [--profile] [--expected-snapshot <sha256>]` | Compile the project and publish HTML, Markdown, manifest and indexes atomically, optionally with a request-time Site renderer. |
 | `docs deploy <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Stage a verified local publication for a static host, Node, Vercel or Cloudflare. |
 | `docs deploy verify <static\|node\|vercel\|cloudflare> [--hybrid] [--revision <build-sha256>]` | Verify a staged deployment and its pinned public publication without loading project code. |
-| `docs build --isolated [--expected-snapshot <sha256>]` | Build an independently pinned publication and caches in a fresh private run directory for verification. |
+| `docs build --isolated [--profile] [--expected-snapshot <sha256>]` | Build an independently pinned publication and caches in a fresh private run directory for verification. |
 | `docs prepare-web [--expected-snapshot <sha256>] [--private-output <path>]` | Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization. |
 | `docs diff <baseline-dir> [--baseline-pin <sha256>] [--current-pin <sha256>]` | Compare two verified publications by artifact bytes, routes, redirects, semantic facts, evidence and transitive consumers. |
 | `docs diff-page <request-json>` | Read one page of publication changes. A continuation pins both verified inventories and the selected section. |

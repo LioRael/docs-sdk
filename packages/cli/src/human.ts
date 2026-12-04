@@ -293,12 +293,20 @@ export function formatResult(
     return formatCheck(value as unknown as CheckReport, root, style)
   if (command === "validate" && value.valid === true)
     return `${style.green("✓")} Valid: ${plural(Number(value.documents), "document")}, nothing written.\n`
-  if (command === "build" && typeof value.directory === "string")
+  if (command === "build" && typeof value.directory === "string") {
+    const phases =
+      value.phasesMs && typeof value.phasesMs === "object"
+        ? Object.entries(value.phasesMs)
+            .map(([phase, ms]) => `${phase} ${ms} ms`)
+            .join(", ")
+        : ""
     return (
       `${style.green("✓")} Built ${plural(Number(value.documents), "document")} into ${value.directory}` +
       (value.webCache ? style.dim(` (web cache: ${value.webCache})`) : "") +
       ".\n" +
-      (typeof value.webCacheReason === "string" ? style.dim(value.webCacheReason) + "\n" : "")
+      (typeof value.webCacheReason === "string" ? style.dim(value.webCacheReason) + "\n" : "") +
+      (phases ? `${style.dim(phases)}\n` : "")
     )
+  }
   return formatWorkflow(command, value, style)
 }

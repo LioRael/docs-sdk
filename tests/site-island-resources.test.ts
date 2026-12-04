@@ -1,5 +1,13 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import type { Document } from "@docs-sdk-dev/core"
+import { planPageResources } from "../packages/site/assets/page-resources.ts"
+import {
+  compileGeneratedStyle,
+  featureRuleOwners,
+  partitionRendererStylesheet,
+  rendererStylePlan,
+} from "../packages/site/src/style-graph.ts"
 import { staticChunkClosure } from "../packages/site/src/chunk-closure.ts"
 
 test("the Site chunk graph follows only static imports and keeps shared CSS order", () => {
@@ -21,4 +29,90 @@ test("the Site chunk graph follows only static imports and keeps shared CSS orde
     css: ["shared.css", "left.css", "runtime.css", "right.css", "example.css"],
     assets: ["icon.svg"],
   })
+})
+
+test("native stylesheet closures stay route-local while unknown SSR branches retain their CSS", () => {
+  const result = rendererStylePlan(
+    {
+      renderer: {
+        file: "renderer.js",
+        isEntry: true,
+        imports: ["shared"],
+        dynamicImports: ["one", "two", "theme"],
+      },
+      shared: { file: "shared.js", css: ["shared.css"] },
+      theme: { file: "theme.js", css: ["theme.css"] },
+      one: { file: "one.js", imports: ["shared"], css: ["one.css"], dynamicImports: ["child"] },
+      two: { file: "two.js", css: ["two.css"] },
+      child: { file: "child.js", css: ["child.css"] },
+    },
+    ["one", "two"],
+  )
+  assert.deepEqual(result, {
+    shell: ["shared.css", "theme.css"],
+    native: { one: ["one.css", "child.css"], two: ["two.css"] },
+  })
+})
+
+test("the page plan selects styles and optional runtime from compiled content", () => {
+  const assets = {
+    script: "/assets/bootstrap.js",
+    styles: ["/assets/shell.css", "/assets/twoslash.css", "/assets/overrides.css"],
+    featureStyles: { "/assets/twoslash.css": "twoslash" as const },
+    diagramScript: "/assets/diagram.js",
+  }
+  const options = { customRenderers: false, restricted: false, inlineExamples: false }
+  const plan = (artifacts: { html: string }[], customRenderers = false) =>
+    planPageResources(
+      { identity: { dimensions: {} }, sections: [{ artifacts }] } as Document,
+      assets,
+      { ...options, customRenderers },
+    )
+  assert.deepEqual(
+    plan([]).styles.map(({ href }) => href),
+    ["/assets/shell.css", "/assets/overrides.css"],
+  )
+  assert.equal(plan([]).diagramScript, undefined)
+  assert.deepEqual(
+    plan([{ html: '<pre data-docs-twoslash=""><code>type</code></pre>' }]).styles.map(
+      ({ href }) => href,
+    ),
+    assets.styles,
+  )
+  assert.equal(
+    plan([{ html: '<pre><code class="language-mermaid">graph</code></pre>' }]).diagramScript,
+    assets.diagramScript,
+  )
+  assert.deepEqual(
+    plan([], true).styles.map(({ href }) => href),
+    assets.styles,
+  )
+})
+
+test("ordered stylesheet partitions preserve foreign rules and only select recognized feature rules", () => {
+  const feature = "[data-docs-twoslash] [data-docs-type]:focus-visible { outline: 2px solid red; }"
+  const owners = featureRuleOwners(new Map([["twoslash", feature]]))
+  const scope = compileGeneratedStyle(feature)
+  const leading = '/*! license */\n@layer tokens;\n.demo::before{content:"😀"}'
+  const trailing = "\n@layer theme{[data-docs-type]{color:blue}}"
+  const css = leading + scope + trailing
+  const chunks = partitionRendererStylesheet(css, owners)
+  assert.deepEqual(
+    chunks.map(({ feature }) => feature),
+    [undefined, "twoslash", undefined],
+  )
+  assert.equal(chunks.map(({ css }) => css).join(""), css)
+  assert.equal(chunks[0]?.css, leading)
+  assert.equal(chunks[2]?.css, trailing.trimStart())
+  assert.deepEqual(partitionRendererStylesheet('@namespace url("urn:svg");' + scope, owners), [
+    { css: '@namespace url("urn:svg");' + scope },
+  ])
+  assert.deepEqual(
+    partitionRendererStylesheet(scope + "/*# sourceMappingURL=styles.map */", owners),
+    [{ css: scope + "/*# sourceMappingURL=styles.map */" }],
+  )
+  assert.equal(
+    partitionRendererStylesheet(scope.replace("red", "blue"), owners)[0]?.feature,
+    undefined,
+  )
 })

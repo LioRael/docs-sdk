@@ -8,8 +8,40 @@ import {
   capture,
   createPageAssemblyCache,
   loadProject,
+  materializeSnapshot,
   project,
 } from "../packages/node/src/project.ts"
+
+test("batched snapshots retain source order and stage the captured bytes after edits", async (t) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(join(process.cwd(), ".docs-sdk/snapshot-batches-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const source = join(root, "source")
+  const staged = join(root, "staged")
+  const pages = join(source, "content/pages")
+  await mkdir(pages, { recursive: true })
+  await mkdir(join(source, "public"))
+  await mkdir(staged)
+  const paths = Array.from(
+    { length: 34 },
+    (_, index) => `content/pages/page-${String(index).padStart(2, "0")}.md`,
+  )
+  for (const [index, path] of paths.entries())
+    await writeFile(join(source, path), "# Captured" + " content".repeat(index))
+  const asset = Buffer.from([0, 255, 83, 128, 0])
+  await writeFile(join(source, "public/sample.bin"), asset)
+
+  const snapshot = await capture(source)
+  assert.deepEqual([...snapshot.files.keys()], [...paths, "public/sample.bin"])
+  await writeFile(join(source, paths[0]!), "# Changed")
+  await rm(join(source, paths[16]!))
+  assert.notEqual((await capture(source)).revision, snapshot.revision)
+
+  await materializeSnapshot(staged, snapshot)
+  assert.equal((await capture(staged)).revision, snapshot.revision)
+  assert.equal(await readFile(join(staged, paths[0]!), "utf8"), "# Captured")
+  assert.deepEqual(await readFile(join(staged, "public/sample.bin")), asset)
+})
 
 test("scoped project snapshots prune unrelated files and check local config imports against the capture", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "fixtures": {
+    "official": {
+      "/get-started/introduction/": {
+        "html": 4653,
+        "blockingCss": 15077,
+        "headModules": 9204,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0,
+        "searchMetadata": 29837
+      },
+      "/zh-CN/get-started/introduction/": {
+        "html": 5228,
+        "blockingCss": 15077,
+        "headModules": 9204,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0,
+        "searchMetadata": 33847
+      },
+      "/site/appearance/": {
+        "html": 15270,
+        "blockingCss": 15690,
+        "headModules": 9204,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0
+      },
+      "/reference/syntax/": {
+        "html": 9029,
+        "blockingCss": 15077,
+        "headModules": 9204,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0
+      },
+      "/framework/rendering/": {
+        "html": 9901,
+        "blockingCss": 15690,
+        "headModules": 9204,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 49546
+      }
+    },
+    "playground": {
+      "/guide/getting-started/": {
+        "html": 4346,
+        "blockingCss": 15077,
+        "headModules": 11922,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0,
+        "searchMetadata": 6801
+      },
+      "/guide/authoring/": {
+        "html": 5163,
+        "blockingCss": 15077,
+        "headModules": 11922,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0
+      },
+      "/guide/deploy/": {
+        "html": 3581,
+        "blockingCss": 15077,
+        "headModules": 11922,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 0
+      },
+      "/components/version/v1/locale/en/disclosure/": {
+        "html": 5348,
+        "blockingCss": 15077,
+        "headModules": 11922,
+        "headSpeculation": 0,
+        "headFonts": 0,
+        "islandAssets": 68247
+      }
+    }
+  }
+}

@@ -75,13 +75,41 @@ test("docs start renders each page request from the deployed SSR build and serve
   assert.ok(first > 0)
   assert.match(html, /The deployed handbook/)
   assert.match(html, /href="\/handbook\//)
-  const head = await get("handbook/guide/start/index.html", { method: "HEAD" })
+  const head = await get("handbook/guide/start/index.html", {
+    method: "HEAD",
+    headers: { "accept-encoding": "identity" },
+  })
   assert.equal(head.status, 200)
   assert.ok(Number(head.headers.get("content-length")) > 0)
   assert.equal(await head.text(), "")
   const home = await (await get("handbook/index.html")).text()
   assert.match(home, new RegExp(`data-render="${first + 2}"`))
   assert.match(home, /The deployed handbook/)
+  for (const encoding of ["br", "gzip"]) {
+    const delivered = await get("handbook/guide/start/", {
+      headers: { "accept-encoding": encoding, "if-none-match": "*" },
+    })
+    assert.equal(delivered.status, 200)
+    assert.equal(delivered.headers.get("content-encoding"), encoding)
+    assert.equal(delivered.headers.get("cache-control"), "no-cache")
+    assert.equal(delivered.headers.get("etag"), null)
+    assert.equal(delivered.headers.get("vary"), "Accept, Save-Data, Accept-Encoding")
+    assert.match(await delivered.text(), /The deployed handbook/)
+  }
+  const compressedHead = await get("handbook/guide/start/", {
+    method: "HEAD",
+    headers: { "accept-encoding": "br" },
+  })
+  assert.equal(compressedHead.status, 200)
+  assert.equal(compressedHead.headers.get("content-encoding"), "br")
+  assert.equal(compressedHead.headers.get("content-length"), null)
+  assert.equal(await compressedHead.text(), "")
+  const unacceptable = await get("handbook/guide/start/", {
+    headers: { "accept-encoding": "identity;q=0, br;q=0, gzip;q=0" },
+  })
+  assert.equal(unacceptable.status, 406)
+  assert.equal(unacceptable.headers.get("cache-control"), "no-store")
+
   assert.equal(
     (await get("handbook/guide/start?lang=en")).headers.get("location"),
     "/handbook/guide/start/?lang=en",
@@ -213,7 +241,7 @@ test("Site SSR initializes native Context from each request without caching pref
   t.after(() => server.close())
   const path = server.url + "handbook/guide/read/"
   const [personal, anonymous, explicit, corrupted] = await Promise.all([
-    fetch(path, { headers: { cookie } }),
+    fetch(path, { headers: { cookie, "accept-encoding": "br", "if-none-match": "*" } }),
     fetch(path),
     fetch(path + "?ctx.density=full&ctx.layout=columns", { headers: { cookie } }),
     fetch(path, { headers: { cookie: cookie.replace(/=.*/, "=%zz") } }),
@@ -223,6 +251,8 @@ test("Site SSR initializes native Context from each request without caching pref
     assert.equal(response.headers.get("cache-control"), "private, no-store")
     assert.match(response.headers.get("vary") ?? "", /\bCookie\b/)
     assert.equal(response.headers.get("set-cookie"), null)
+    assert.equal(response.headers.get("content-encoding"), null)
+    assert.equal(response.headers.get("etag"), null)
   }
   const html = await personal.text()
   assert.match(html, /data-preference="compact"/)

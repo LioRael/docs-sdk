@@ -13,7 +13,7 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, hmr: false },
     logLevel: "error",
   })
   try {
@@ -127,7 +127,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, hmr: false },
     logLevel: "error",
   })
   try {
@@ -190,8 +190,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
           .sort(),
       )
       .toEqual(["/dependency.js", "/entry.js", "/example.css"])
-    await page.locator("#activate").hover()
-    await page.locator("#second").hover()
+    await page.locator("#second").focus()
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -219,6 +218,256 @@ test("resource-only intent preloads the closure once without evaluation or activ
         ["example.run", "setup-preview"],
       ])
     expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
+  } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("shared hints wait for initial rendering and promote surviving reader intent", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/island-priority-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  function latch() {
+    let resolve!: () => void
+    const promise = new Promise<void>((done) => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+  const critical = latch()
+  const blocking = latch()
+  const started = latch()
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Resource priority</title><h1>Readable content</h1><img src="/critical.svg" alt=""><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        const scope = new AbortController()
+        const canceled = new AbortController()
+        const intent = new AbortController()
+        const budget = { concurrency: 1 }
+        const first = createIslandPreloader(document, { signal: scope.signal, budget })
+        const second = createIslandPreloader(document, { signal: intent.signal, budget })
+        const resource = (href) => ({ revision: "r1", files: [{ href, kind: "module", bytes: 1 }] })
+        window.block = () => second.preload(resource("/blocking-intent.js"), "intent")
+        first.preload(resource("/speculative.js"), "idle")
+        first.preload(resource("/canceled.js"), "navigation", canceled.signal)
+        first.preload(resource("/intent.js"), "near-viewport")
+        window.promote = () => {
+          second.preload(resource("/intent.js"), "intent")
+          scope.abort()
+          canceled.abort()
+          second.preload(resource("/after-render.js"), "navigation")
+        }
+        document.documentElement.dataset.ready = ""
+        `,
+      ),
+    ])
+    await page.route("**/critical.svg", async (route) => {
+      started.resolve()
+      await critical.promise
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
+      })
+    })
+    const hints: string[] = []
+    await page.route(
+      /\/(speculative|canceled|intent|blocking-intent|after-render)\.js$/,
+      async (route) => {
+        const path = new URL(route.request().url()).pathname
+        hints.push(path)
+        if (path === "/blocking-intent.js") await blocking.promise
+        await route.fulfill({ contentType: "text/javascript", body: "export {}" })
+      },
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!, { waitUntil: "domcontentloaded" })
+    await started.promise
+    await expect(page.locator("[data-ready]")).toHaveCount(1)
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+
+    await page.evaluate(() => Reflect.get(window, "block")())
+    await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js"])
+    await page.evaluate(() => Reflect.get(window, "promote")())
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(1)
+    blocking.resolve()
+    await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js", "/intent.js"])
+    expect(await page.evaluate(() => document.readyState)).toBe("interactive")
+
+    const deferred = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/after-render.js" && response.ok(),
+    )
+    critical.resolve()
+    await page.waitForLoadState("load")
+    await deferred
+    expect(hints).toEqual(["/blocking-intent.js", "/intent.js", "/after-render.js"])
+  } finally {
+    blocking.resolve()
+    critical.resolve()
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("host operations share the document's hint budget and abort only when every reader leaves", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/resource-operations-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  let release!: () => void
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Shared scheduler</title><h1>Reader</h1><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { scheduleResourceOperation } from "@docs-sdk-dev/web/internal/resource-scheduler"
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        const scopes = Array.from({ length: 5 }, () => new AbortController())
+        window.results = {}
+        window.aborted = []
+        window.cancel = (...indexes) => indexes.forEach(index => scopes[index].abort())
+        function load(index, path) {
+          void scheduleResourceOperation(document, { key: path, bytes: 1, reason: "intent", signal: scopes[index].signal }, async signal => {
+            signal.addEventListener("abort", () => window.aborted.push(path), { once: true })
+            const response = await fetch(path, { signal })
+            return response.text()
+          }).then(value => { window.results[index] = value })
+        }
+        load(0, "/shared")
+        load(1, "/shared")
+        load(2, "/second")
+        load(3, "/third")
+        load(4, "/fourth")
+        createIslandPreloader(document, { signal: new AbortController().signal }).preload({
+          revision: "test",
+          files: [{ kind: "module", href: "/hint.js", bytes: 1 }],
+        }, "intent")
+        `,
+      ),
+    ])
+    const requests: string[] = []
+    await page.route(/\/(shared|second|third|fourth|hint\.js)$/, async (route) => {
+      const path = new URL(route.request().url()).pathname
+      requests.push(path)
+      if (path !== "/hint.js") await held
+      await route.fulfill({
+        contentType: path === "/hint.js" ? "text/javascript" : "text/plain",
+        body: path === "/hint.js" ? "export {}" : path,
+      })
+    })
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await expect
+      .poll(() => requests.toSorted())
+      .toEqual(["/fourth", "/second", "/shared", "/third"])
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+
+    await page.evaluate(() => Reflect.get(window, "cancel")(0, 2))
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "aborted")))
+      .toEqual(["/second"])
+    await expect.poll(() => requests.filter((path) => path === "/hint.js").length).toBe(1)
+    release()
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, "results")[1])).toBe("/shared")
+    expect(await page.evaluate(() => Reflect.get(window, "results")[0])).toBeUndefined()
+    expect(await page.evaluate(() => Reflect.get(window, "results")[2])).toBeUndefined()
+    expect(requests.filter((path) => path === "/shared")).toHaveLength(1)
+
+    requests.length = 0
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } })
+    })
+    await page.reload()
+    await expect
+      .poll(() => page.evaluate(() => Object.keys(Reflect.get(window, "results") ?? {}).length))
+      .toBe(5)
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+    expect(requests).toEqual([])
+  } finally {
+    release()
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("diagnostic callback failures leave queued resource hints running", async ({ page }) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/resource-diagnostics-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Diagnostics</title><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        window.statuses = []
+        createIslandPreloader(document, {
+          signal: new AbortController().signal,
+          budget: { concurrency: 1 },
+          onEvent(event) {
+            window.statuses.push(event.status)
+            if (event.status === "queued") return Promise.reject(new Error("Queue diagnostics failed."))
+            if (event.status === "loaded") throw new Error("Load diagnostics failed.")
+          },
+        }).preload({
+          revision: "test",
+          files: ["/first.js", "/second.js"].map(href => ({ href, kind: "module", bytes: 1 })),
+        })
+        `,
+      ),
+    ])
+    await page.route(/\/(first|second)\.js$/, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: "export {}" }),
+    )
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    await server.listen()
+    const second = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/second.js" && response.ok(),
+      { timeout: 4_000 },
+    )
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await second
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "statuses")))
+      .toEqual(["queued", "loaded", "loaded"])
+    expect(errors).toEqual([])
   } finally {
     await server.close()
     await rm(root, { recursive: true, force: true })

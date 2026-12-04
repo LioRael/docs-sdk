@@ -170,7 +170,7 @@ const builtInPresets = new Map<string, ThemeTokens>([
         onAccent: { light: "#ffffff", dark: "#111111" },
       },
       typography: {
-        body: "Geist,ui-sans-serif,system-ui,sans-serif",
+        body: 'Geist,"Geist Fallback",ui-sans-serif,system-ui,sans-serif',
         code: "Geist Mono,ui-monospace,monospace",
         brandSize: "20px",
         codeSize: "13px",

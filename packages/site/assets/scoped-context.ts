@@ -6,9 +6,7 @@ type Input = Parameters<typeof createDimensionRuntime>[0] & {
   redirects?: { from: string; to: string }[]
 }
 type Values = Record<string, string>
-export async function loadScopedContext() {
-  const root = document.documentElement.dataset.docsRoot ?? "/"
-  const response = await fetch(root + "dimensions.json")
+export async function loadScopedContext(root: string, response: Response) {
   if (!response.ok) throw new Error("Cannot read published dimensions.")
   const manifest: Input = await response.json()
   const pages = new Map(

@@ -4,6 +4,7 @@ import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
 import { nonPublicMetadata, resolveMetadata } from "@docs-sdk-dev/core/metadata"
 import { planIslands } from "./island-plan.ts"
+import { planPageResources } from "./page-resources.ts"
 import { productNavigation } from "@docs-sdk-dev/web/navigation"
 import { docsChrome, isStaticRegion } from "@docs-sdk-dev/web/theme"
 import { appearanceScript } from "@docs-sdk-dev/web/appearance"
@@ -182,8 +183,14 @@ function nativeHeadAdditions(html: string) {
     const attributes = Object.fromEntries(
       node.attrs.map(({ name, value }) => [name, value.toLowerCase()]),
     )
-    if (node.tagName === "link")
+    if (node.tagName === "link") {
+      if (
+        attributes.rel === "stylesheet" &&
+        !Object.hasOwn(attributes, "data-docs-native-head-style")
+      )
+        node.attrs.push({ name: "data-docs-native-head-style", value: "" })
       return attributes.rel !== "canonical" && !Object.hasOwn(attributes, "hreflang")
+    }
     if (node.tagName !== "meta") return true
     const name = attributes.name ?? ""
     return (
@@ -490,10 +497,26 @@ function defaultHtmlPage(
   const sectionOutline = outline.filter((item) => item.level === 1)
   const activeNode = (node: NavigationNode) => node.active
   const fumadocs = assets.theme?.preset === "fumadocs"
-  const resourcePlan =
-    assets.script && !auth?.dynamic && assets.islandResources
-      ? planIslands(document, assets.islandResources, fumadocs)
-      : undefined
+  const pageResources = planPageResources(document, assets, {
+    native: native?.view,
+    customRenderers: !!(
+      localPage ||
+      customLayout ||
+      renderers ||
+      theme.islandPreviews ||
+      theme.Header ||
+      theme.Sidebar ||
+      theme.Outline ||
+      theme.OutlineActions ||
+      theme.Footer ||
+      theme.ArticleHeader ||
+      theme.Pagination ||
+      theme.ExampleStatus
+    ),
+    restricted: !!auth?.dynamic,
+    inlineExamples: fumadocs,
+  })
+  const resourcePlan = pageResources.islands
   const uiSdk = assets.theme?.preset === "default"
   const indexPage = (node: NavigationNode) =>
     node.items.find((item) => item.entity === `document:${node.scope}/index`)
@@ -1856,8 +1879,8 @@ function defaultHtmlPage(
             ),
           )}
           <script innerHTML={appearanceScript}></script>
-          {assets.styles.map((style) => (
-            <link rel="stylesheet" href={style} />
+          {pageResources.styles.map(({ href, feature }) => (
+            <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
           ))}
           {!site.saveData &&
             resourcePlan?.hints.map((file) => (
@@ -1878,21 +1901,19 @@ function defaultHtmlPage(
               innerHTML={JSON.stringify(resourcePlan.resources).replaceAll("<", "\\u003c")}
             />
           )}
-          {native &&
-            assets.nativeStyles?.[native.view.module]?.map((style) => (
-              <link rel="stylesheet" data-docs-native-style href={style} />
-            ))}
+          {pageResources.nativeStyles?.map((style) => (
+            <link rel="stylesheet" data-docs-native-style href={style} />
+          ))}
           {nativeView?.head && ssr(nativeHeadAdditions(nativeView.head))}
-          {native?.view.interactive && assets.nativeScript && (
-            <link rel="modulepreload" data-docs-native-client href={assets.nativeScript} />
+          {pageResources.nativeScript && (
+            <link rel="modulepreload" data-docs-native-client href={pageResources.nativeScript} />
           )}
-          {assets.diagramScript &&
-            document.sections.some((section) =>
-              section.artifacts.some((artifact) =>
-                artifact.html.includes('<pre><code class="language-mermaid">'),
-              ),
-            ) && <script defer data-docs-mermaid src={assets.diagramScript}></script>}
-          {assets.script && <script type="module" data-docs-client src={assets.script}></script>}
+          {pageResources.diagramScript && (
+            <meta data-docs-mermaid="" content={pageResources.diagramScript} />
+          )}
+          {pageResources.script && (
+            <script type="module" data-docs-client src={pageResources.script}></script>
+          )}
         </head>
         <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
           <a class={fumadocs ? "skip-link" : "skip"} href="#main">

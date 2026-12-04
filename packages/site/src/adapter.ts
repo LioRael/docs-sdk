@@ -34,7 +34,12 @@ import { componentModules, DocsError, type Document, type SearchRecord } from "@
 import { scopeLabel } from "@docs-sdk-dev/reader"
 import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { buildStaticIndex } from "@zbsearch/static"
-import { transform } from "lightningcss"
+import {
+  compileGeneratedStyle,
+  featureRuleOwners,
+  partitionRendererStylesheet,
+  rendererStylePlan,
+} from "./style-graph.js"
 import type { InlineConfig, Manifest, Plugin } from "vite"
 import {
   cacheDiagnostic,
@@ -45,7 +50,11 @@ import {
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { staticChunkClosure } from "./chunk-closure.js"
 
-import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
+import type {
+  SiteRender as Render,
+  SiteRenderTheme,
+  SiteStyleFeature,
+} from "@docs-sdk-dev/node/internal/web-adapter"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/code-annotations"
 export type {
   SitePageRenderInput,
@@ -840,7 +849,6 @@ export async function buildSite(
   // Compiler plugins run in Node, outside the bundle, so the key records their installed versions instead.
   const compilers = await frameworkPlugins(projectRoot, options.components ?? {})
   const nativePages = options.nativePages ?? []
-  const nativePaths = new Set(nativePages.map(([file]) => file))
   const hydrateNative = nativePages.some(([, interactive]) => interactive)
   const key =
     cache &&
@@ -1150,9 +1158,7 @@ export async function buildSite(
   if (design.cssMode === "replace" && css === undefined)
     throw new DocsError("DOCS_SITE_INVALID", "site.theme.cssMode replace requires site/style.css.")
   if (design.cssMode === "extend") {
-    const code = Buffer.from(await themeStyles(design, output, digest))
-    const compact = transform({ filename: "docs.css", code, minify: true }).code
-    await stylesheet(new TextDecoder().decode(compact))
+    await stylesheet(compileGeneratedStyle(await themeStyles(design, output, digest)))
   }
   if (css !== undefined && design.cssMode === "replace") await stylesheet(css)
   const { appearance, density, contrast, preset, cssMode } = design
@@ -1186,26 +1192,69 @@ export async function buildSite(
   const serverManifest: Manifest = JSON.parse(
     await readFile(join(server, ".vite/manifest.json"), "utf8"),
   )
-  function rendererStyles(key: string, styles: Set<string>, visited: Set<string>, routes: boolean) {
-    if (visited.has(key) || (!routes && nativePaths.has(key))) return
-    visited.add(key)
-    const chunk = serverManifest[key]!
-    for (const dependency of chunk.imports ?? [])
-      rendererStyles(dependency, styles, visited, routes)
-    for (const file of chunk.css ?? []) styles.add("/" + file)
-    for (const dependency of chunk.dynamicImports ?? [])
-      rendererStyles(dependency, styles, visited, routes)
+  const stylePlan = rendererStylePlan(
+    serverManifest,
+    nativePages.map(([file]) => file),
+  )
+  const featureStyles: NonNullable<
+    import("@docs-sdk-dev/node/internal/web-adapter").SiteAssets["featureStyles"]
+  > = {}
+  const featureNames: readonly SiteStyleFeature[] = [
+    "twoslash",
+    "image-zoom",
+    "page-actions",
+    "ask-ai",
+  ]
+  const customClient =
+    options.local?.client ||
+    options.themeClientPackage ||
+    options.themePlugins?.some(({ client }) => client)
+  const owners =
+    options.vite || customClient || !stylePlan.shell.length
+      ? new Map<string, SiteStyleFeature>()
+      : featureRuleOwners(
+          new Map(
+            await Promise.all(
+              featureNames.map(
+                async (name) =>
+                  [
+                    name,
+                    await readFile(
+                      new URL(import.meta.resolve(`@docs-sdk-dev/web/${name}.css`)),
+                      "utf8",
+                    ),
+                  ] as const,
+              ),
+            ),
+          ),
+        )
+  const styleOccurrences = new Map<string, number>()
+  for (const file of stylePlan.shell) {
+    const href = "/" + file
+    if (!owners.size) {
+      styles.add(href)
+      continue
+    }
+    const source = await readFile(join(server, file), "utf8")
+    const parts = partitionRendererStylesheet(source, owners)
+    if (parts.length === 1) {
+      styles.add(href)
+      if (parts[0]!.feature) featureStyles[href] = parts[0]!.feature
+      continue
+    }
+    for (const { css, feature } of parts) {
+      const hash = digest(css)
+      const occurrence = (styleOccurrences.get(hash) ?? 0) + 1
+      styleOccurrences.set(hash, occurrence)
+      // Repeated slices can have different cascade positions even when their contents match.
+      const split = `/assets/style-${occurrence}-${hash.slice(0, 12)}.css`
+      await writeFile(join(output, split), css)
+      styles.add(split)
+      if (feature) featureStyles[split] = feature
+    }
   }
-  const visited = new Set<string>()
-  for (const [key, chunk] of Object.entries(serverManifest))
-    if (chunk.isEntry) rendererStyles(key, styles, visited, false)
   const nativeStyles = Object.fromEntries(
-    nativePages.flatMap(([file]) => {
-      if (!serverManifest[file]) return []
-      const local = new Set<string>()
-      rendererStyles(file, local, new Set(visited), true)
-      return local.size ? [[file, [...local]]] : []
-    }),
+    Object.entries(stylePlan.native).map(([file, css]) => [file, css.map((path) => "/" + path)]),
   )
   if (css !== undefined && design.cssMode === "extend") await stylesheet(css)
   const built = new Set(
@@ -1238,6 +1287,7 @@ export async function buildSite(
       clientEntry.file,
       assetDigests,
       [...styles],
+      featureStyles,
       theme,
       diagramScript,
     ]),
@@ -1283,6 +1333,7 @@ export async function buildSite(
   const assets = {
     script: "/" + clientEntry.file,
     styles: [...styles],
+    featureStyles,
     theme,
     diagramScript,
     islandResources: {

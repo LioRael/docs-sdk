@@ -1,5 +1,10 @@
 import { buildProjectSnapshot } from "./site-host.js"
 import {
+  buildPhases,
+  startBuildPhase,
+  type BuildPhaseProfile,
+} from "@docs-sdk-dev/node/internal/build"
+import {
   createResourceRuntime,
   type DerivationPlan,
   type MaterializedResource,
@@ -417,6 +422,27 @@ const snapshotPinInput: JsonSchema = {
     },
   },
 }
+const profiledBuildInput = {
+  ...snapshotPinInput,
+  properties: { ...snapshotPinInput.properties, profile: { type: "boolean" } },
+} satisfies JsonSchema
+const buildPhaseTimings: JsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: [...buildPhases],
+  properties: Object.fromEntries(
+    buildPhases.map((phase) => [phase, { type: "number", minimum: 0 }]),
+  ),
+}
+
+async function captureBuildInputs(root: string, expectedSnapshot?: string, profile?: boolean) {
+  const phasesMs: BuildPhaseProfile | undefined = profile ? {} : undefined
+  const captured = startBuildPhase(phasesMs, "capture")
+  const snapshot = await captureExpected(root, expectedSnapshot)
+  captured?.()
+  return { snapshot, phasesMs }
+}
+
 const migrationSource = {
   from: { enum: [...migrationFrameworks], description: "The system to migrate from." },
   source: {
@@ -2823,8 +2849,8 @@ export const operations = [
     changes: ["output", "host-state"],
     idempotent: false,
     input: {
-      ...snapshotPinInput,
-      properties: { ...snapshotPinInput.properties, ssr: { type: "boolean" } },
+      ...profiledBuildInput,
+      properties: { ...profiledBuildInput.properties, ssr: { type: "boolean" } },
     },
     output: {
       type: "object",
@@ -2845,16 +2871,19 @@ export const operations = [
         projectionCache: buildCacheStats,
         searchTextCache: buildCacheStats,
         semanticShardCache: buildCacheStats,
+        phasesMs: buildPhaseTimings,
       },
     },
     async run(
-      { expectedSnapshot, ssr }: { expectedSnapshot?: string; ssr?: boolean },
+      {
+        expectedSnapshot,
+        ssr,
+        profile,
+      }: { expectedSnapshot?: string; ssr?: boolean; profile?: boolean },
       { root, signal }: Host,
     ) {
-      return buildProjectSnapshot(root, await captureExpected(root, expectedSnapshot), {
-        sourceHost: { signal },
-        ssr,
-      })
+      const { snapshot, phasesMs } = await captureBuildInputs(root, expectedSnapshot, profile)
+      return buildProjectSnapshot(root, snapshot, { sourceHost: { signal }, ssr, phasesMs })
     },
   }),
   defineOperation({
@@ -2933,7 +2962,7 @@ export const operations = [
     effect: "write",
     changes: ["host-state"],
     idempotent: false,
-    input: snapshotPinInput,
+    input: profiledBuildInput,
     output: {
       type: "object",
       required: [
@@ -2951,17 +2980,21 @@ export const operations = [
         buildRevision: sha256,
         inventoryRevision: sha256,
         documents: offset,
+        phasesMs: buildPhaseTimings,
       },
     },
-    async run({ expectedSnapshot }: { expectedSnapshot?: string }, { root }: Host) {
-      const snapshot = await captureExpected(root, expectedSnapshot)
+    async run(
+      { expectedSnapshot, profile }: { expectedSnapshot?: string; profile?: boolean },
+      { root }: Host,
+    ) {
+      const { snapshot, phasesMs } = await captureBuildInputs(root, expectedSnapshot, profile)
       const base = resolve(await realpath(root), ".docs-sdk")
       await mkdir(base, { recursive: true })
       if ((await realpath(base)) !== base)
         throw new DocsError("DOCS_RUN_DIRECTORY", "Expected a local private build directory.")
       const state = await mkdtemp(resolve(base, "isolated-"))
       try {
-        const result = await buildProjectSnapshot(root, snapshot, { stateRoot: state })
+        const result = await buildProjectSnapshot(root, snapshot, { stateRoot: state, phasesMs })
         const run = basename(state)
         return { ...result, run, directory: ".docs-sdk/" + run + "/dist/site" }
       } catch (error) {

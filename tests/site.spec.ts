@@ -3,9 +3,15 @@ import { readFile, readdir } from "node:fs/promises"
 import { extname, resolve } from "node:path"
 
 const route = "/components/version/v1/locale/en/disclosure/"
-async function openSite(page: Page, query = "", path = route) {
+async function openSite(
+  page: Page,
+  query = "",
+  path = route,
+  beforeResponse?: (url: URL) => Promise<void>,
+) {
   await page.route("http://localhost/**", async (request) => {
     const url = new URL(request.request().url())
+    await beforeResponse?.(url)
     const file = resolve(
       ".docs-sdk/playground-tests/dist/site",
       "." + url.pathname + (url.pathname.endsWith("/") ? "index.html" : ""),
@@ -663,6 +669,35 @@ test("on a phone, an untitled code frame scrolls independently of its floating C
   ).toBe("border-box")
 })
 
+test("the first search shortcut works while dimension resources are pending", async ({ page }) => {
+  let markRequested!: () => void
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve
+  })
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const query = "filter components by framework"
+  try {
+    await openSite(page, "", "/guide/getting-started/", async (url) => {
+      if (url.pathname !== "/dimensions.json") return
+      markRequested()
+      await pending
+    })
+    await requested
+    const trigger = page.getByRole("button", { name: "Search", exact: true })
+    await expect(trigger).toBeEnabled()
+    await page.keyboard.press("ControlOrMeta+k")
+    await page.keyboard.type(query)
+    const search = page.getByRole("dialog")
+    await expect(search.getByRole("combobox", { name: "Search query" })).toHaveValue(query)
+    await expect(search.getByRole("option").first()).toHaveText(/^List components › Parameters/)
+  } finally {
+    release()
+  }
+})
+
 test("a phone can close search on a page with long inline commands", async ({ browser }) => {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -1148,7 +1183,19 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
   page,
   browser,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 420 })
+  const runtime = /\/assets\/mermaid-[^/]+\.js$/
+  const requested: string[] = []
+  page.on("request", (request) => {
+    if (runtime.test(request.url())) requested.push(request.url())
+  })
   await openSite(page, "", "/guide/authoring/")
+  const source = page.locator("code.language-mermaid")
+  await expect(source).toBeAttached()
+  expect(requested).toHaveLength(0)
+  const request = page.waitForRequest(runtime)
+  await source.scrollIntoViewIfNeeded()
+  await request
   const diagram = page.getByRole("img", { name: "From source to publication" })
   await expect(diagram).toBeVisible()
   await page.getByText("Diagram source", { exact: true }).click()
@@ -1156,7 +1203,9 @@ test("Mermaid diagrams load on their own page and preserve readable source", asy
     "Source --> Draft --> Publication",
   )
   await page.goto("http://localhost/guide/deploy/")
-  await expect(page.locator("script[data-docs-mermaid]")).toHaveCount(0)
+  await expect(
+    page.locator("meta[data-docs-mermaid],script[data-docs-mermaid-runtime]"),
+  ).toHaveCount(0)
   const plain = await browser.newPage({ javaScriptEnabled: false })
   try {
     await openSite(plain, "", "/guide/authoring/")

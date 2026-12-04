@@ -7,21 +7,23 @@ const pageRegion = ":scope > [data-docs-page-region]"
 const externalControls = (page: Document) =>
   Array.from(page.querySelectorAll("[data-docs-switcher]")).some((node) => !node.closest("main"))
 const metadata =
-  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources]'
-const stylesheets = 'link[rel="stylesheet"]:not([data-docs-native-style])'
+  'title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], meta[name="robots"], script[data-docs-metadata], link[rel="canonical"], link[hreflang], link[rel="alternate"][type="text/markdown"], link[data-docs-native-client], script[data-docs-island-resources], meta[data-docs-mermaid]'
+const stylesheets = "link[data-docs-style], link[data-docs-native-style]"
+const shellStylesheets = "link[data-docs-style]:not([data-docs-page-style])"
+const nativeHeadStylesheets = "link[data-docs-native-head-style]"
 const buildMeta = 'meta[name="docs-build"]'
 const accordionHosts = "[data-docs-accordions]"
 const clientScript = (page: Document) =>
   page.querySelector("script[data-docs-client]")?.getAttribute("src")
-const styleHrefs = (page: Document) =>
+const styleHrefs = (page: Document, selector = stylesheets) =>
   JSON.stringify(
-    Array.from(page.querySelectorAll(stylesheets), (link) => link.getAttribute("href")),
+    Array.from(page.head.querySelectorAll(selector), (link) => link.getAttribute("href")),
   )
 const identity = (page: Document) =>
   JSON.stringify([
     page.querySelector<HTMLMetaElement>(buildMeta)?.content,
     clientScript(page),
-    styleHrefs(page),
+    styleHrefs(page, shellStylesheets),
   ])
 
 /** How a page change treats history: a new entry, a browser traversal, or the displayed page updated in place. */
@@ -113,24 +115,68 @@ function restoreFocus(layout: HTMLElement, focus: PageState["focus"]) {
     target.focus({ preventScroll: true })
 }
 
-/** Replace the page's stylesheets with the incoming ones, removing the old ones only once the new ones apply. */
-async function swapStylesheets(next: Document) {
-  const current = Array.from(document.head.querySelectorAll(stylesheets))
-  const incoming = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets), (link) =>
-    document.importNode(link, true),
-  )
-  const anchor = current[0] ?? null
-  for (const link of incoming) document.head.insertBefore(link, anchor)
-  await Promise.all(
-    incoming.map(
-      (link) =>
-        new Promise((done) => {
-          link.addEventListener("load", done, { once: true })
-          link.addEventListener("error", done, { once: true })
-        }),
-    ),
-  )
-  for (const link of current) link.remove()
+async function prepareStylesheets(next: Document, url: URL, signal: AbortSignal) {
+  const current = Array.from(document.head.querySelectorAll<HTMLLinkElement>(stylesheets))
+  const existing = new Map(current.map((link, index) => [link.href, { link, index }]))
+  const staged: { link: HTMLLinkElement; media: string; before: Node | null }[] = []
+  const incoming = new Set<HTMLLinkElement>()
+  let before = current.at(-1)?.nextSibling ?? document.head.querySelector(nativeHeadStylesheets)
+  let previousIndex = current.length
+  const styles = Array.from(next.head.querySelectorAll<HTMLLinkElement>(stylesheets))
+  for (const node of styles.reverse()) {
+    const source = node.getAttribute("href")!
+    const href = new URL(source, url).href
+    const retained = existing.get(href)
+    if (retained) {
+      if (retained.index >= previousIndex) return
+      previousIndex = retained.index
+      before = retained.link
+      incoming.add(retained.link)
+      continue
+    }
+    const link = document.importNode(node, true)
+    staged.push({ link, media: link.media, before })
+    if (new URL(source, document.baseURI).href !== href) link.href = href
+    link.media = "not all"
+    before = link
+  }
+  const wait = new AbortController()
+  const lifetime = AbortSignal.any([signal, wait.signal, AbortSignal.timeout(10_000)])
+  try {
+    await Promise.all(
+      staged.map(
+        ({ link, before }) =>
+          new Promise<void>((resolve, reject) => {
+            if (lifetime.aborted) return reject(lifetime.reason)
+            lifetime.addEventListener("abort", () => reject(lifetime.reason), {
+              once: true,
+              signal: wait.signal,
+            })
+            link.addEventListener("load", () => resolve(), { once: true, signal: lifetime })
+            link.addEventListener("error", () => reject(new Error(`Could not load ${link.href}`)), {
+              once: true,
+              signal: lifetime,
+            })
+            document.head.insertBefore(link, before)
+          }),
+      ),
+    )
+    signal.throwIfAborted()
+  } catch (error) {
+    for (const { link } of staged) link.remove()
+    throw error
+  } finally {
+    wait.abort()
+  }
+  return () => {
+    if (signal.aborted) {
+      for (const { link } of staged) link.remove()
+      signal.throwIfAborted()
+    }
+    // Moving existing stylesheet nodes can begin a new fetch and temporarily remove their rules.
+    for (const { link, media } of staged) link.media = media
+    for (const link of current) if (!incoming.has(link)) link.remove()
+  }
 }
 
 export function mountRoutes(options: {
@@ -255,6 +301,7 @@ export function mountRoutes(options: {
         !next.documentElement.hasAttribute("data-docs-soft-navigation") ||
         next.documentElement.dataset.docsPreset !== document.documentElement.dataset.docsPreset ||
         next.documentElement.lang !== document.documentElement.lang ||
+        styleHrefs(next, nativeHeadStylesheets) !== styleHrefs(document, nativeHeadStylesheets) ||
         // A rebuild names a new revision and may restyle the page, but a new client script needs a reload.
         (refresh ? clientScript(next) !== clientScript(document) : identity(next) !== build) ||
         next.body.dataset.docsLabels !== document.body.dataset.docsLabels ||
@@ -267,9 +314,13 @@ export function mountRoutes(options: {
         return
       }
       const state = refresh ? captureState(layout!) : undefined
-      if (refresh && styleHrefs(next) !== styleHrefs(document)) {
-        await swapStylesheets(next)
-        if (controller.signal.aborted) return
+      if (styleHrefs(next) !== styleHrefs(document)) {
+        const commitStyles = await prepareStylesheets(next, url, controller.signal)
+        if (!commitStyles) {
+          fallback()
+          return
+        }
+        commitStyles()
       }
 
       canonicalContextUrl(url, next)
@@ -306,16 +357,6 @@ export function mountRoutes(options: {
       else layout!.setAttribute("data-layout", layoutName)
       for (const node of document.head.querySelectorAll(metadata)) node.remove()
       document.head.append(...next.head.querySelectorAll(metadata))
-      for (const node of document.head.querySelectorAll("[data-docs-native-style]")) node.remove()
-      document.head.append(...next.head.querySelectorAll("[data-docs-native-style]"))
-      const diagram = next.head.querySelector<HTMLScriptElement>("script[data-docs-mermaid]")
-      if (diagram && !document.head.querySelector("script[data-docs-mermaid]")) {
-        const script = document.createElement("script")
-        script.dataset.docsMermaid = ""
-        script.src = diagram.getAttribute("src")!
-        document.head.append(script)
-      }
-
       const main = layout!.querySelector("main")!
       main.tabIndex = -1
       if (state) {

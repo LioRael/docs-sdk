@@ -38,7 +38,21 @@ const list = (rows: string[], empty: string) =>
     ? "<ul>" + rows.map((row) => "<li>" + escape(row) + "</li>").join("") + "</ul>"
     : "<p>" + empty + "</p>"
 
-async function inspectIslands(directory: string, route: string) {
+async function inspectResources(
+  directory: string,
+  route: string,
+  base: string,
+  artifact: (path: string) => { bytes: number },
+) {
+  function size(href: string) {
+    if (!href.startsWith(base + "/") || href.startsWith("//")) return
+    try {
+      const path = new URL(href, "http://localhost").pathname.slice(base.length + 1)
+      return artifact(path).bytes
+    } catch {
+      // External and dev-only resources need not be in the verified publication.
+    }
+  }
   const text = await readFile(join(directory, route.slice(1), "index.html"), "utf8").catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return ""
@@ -49,6 +63,7 @@ async function inspectIslands(directory: string, route: string) {
   const attr = (node: Html.Element, name: string) =>
     node.attrs.find((attribute) => attribute.name === name)?.value
   const entries: Html.Element[] = []
+  const headResources: { href: string; reason: string }[] = []
   const hints = new Set<string>()
   let serialized: string | undefined
   function visit(node: Html.ParentNode) {
@@ -59,6 +74,26 @@ async function inspectIslands(directory: string, route: string) {
         attr(child, "data-docs-example") !== undefined
       )
         entries.push(child)
+      if (child.tagName === "link") {
+        const href = attr(child, "href")
+        const feature = attr(child, "data-docs-page-style")
+        if (href) {
+          if (feature) headResources.push({ href, reason: "Critical CSS for " + feature })
+          else if (attr(child, "data-docs-native-style") !== undefined)
+            headResources.push({ href, reason: "Critical CSS for the native view" })
+          else if (attr(child, "data-docs-style") !== undefined)
+            headResources.push({ href, reason: "Critical CSS for the shell and theme" })
+          else if (attr(child, "data-docs-native-client") !== undefined)
+            headResources.push({ href, reason: "Interactive native view entry" })
+        }
+      }
+      if (attr(child, "data-docs-client") !== undefined && attr(child, "src"))
+        headResources.push({ href: attr(child, "src")!, reason: "Site interaction bootstrap" })
+      if (attr(child, "data-docs-mermaid") !== undefined && attr(child, "content"))
+        headResources.push({
+          href: attr(child, "content")!,
+          reason: "Deferred Mermaid runtime near the viewport",
+        })
       if (attr(child, "data-docs-island-hint") !== undefined)
         hints.add((attr(child, "href") ?? "").replace(/^\//, ""))
       if (attr(child, "data-docs-island-resources") !== undefined)
@@ -69,7 +104,17 @@ async function inspectIslands(directory: string, route: string) {
     }
   }
   visit(html)
-  if (!entries.length) return ""
+  const head = headResources.length
+    ? "<h2>Page resources</h2>" +
+      list(
+        headResources.map(({ href, reason }) => {
+          const bytes = size(href)
+          return reason + " · " + href + (bytes === undefined ? "" : ` · ${bytes} B raw`)
+        }),
+        "",
+      )
+    : ""
+  if (!entries.length) return head
   const resources:
     | {
         revision: string
@@ -150,6 +195,7 @@ async function inspectIslands(directory: string, route: string) {
     )
   }
   return (
+    head +
     "<h2>Island resources</h2>" +
     (resources ? "<small>Resource revision " + escape(resources.revision) + "</small>" : "") +
     list([...rows], "No executable islands in the publication.")
@@ -304,7 +350,12 @@ export async function inspectPage(
       roles: manifest.snapshot?.roles,
       semantic: reader,
     }))
-  const islands = await inspectIslands(directory, doc.route)
+  const resources = await inspectResources(
+    directory,
+    doc.route,
+    manifest.basePath ?? "",
+    published.artifact,
+  )
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inspect · ${escape(doc.title)}</title><style>
 :root{color-scheme:light dark;font:1rem/1.55 system-ui}body{max-width:55rem;margin:auto;padding:2rem 1rem 4rem}h1{line-height:1.15}h2{margin-top:2rem;font-size:1.2rem}code,li{overflow-wrap:anywhere}li{margin:.35rem 0}small{display:block}figure{margin:0;max-width:37rem}figure img{display:block;width:100%;height:auto}figcaption{font-weight:650;margin-block:.5rem}pre{overflow:auto}a{color:LinkText}
@@ -368,7 +419,7 @@ ${list(publicationMetadata.diagnostics?.map(({ code, message }) => code + " · "
     consumers.map((e) => e.source + " → " + e.type + " → " + e.target),
     "No external uses in this publication.",
   )}
-${islands}
+${resources}
 <h2>Recorded evidence</h2>${list(checks.flat(), "No recorded facts.")}
 <h2>Diagnostics</h2>${list(
     diagnostics.map((f) =>
