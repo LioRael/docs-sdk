@@ -149,7 +149,10 @@ try {
         "--no-audit",
         "--no-fund",
         ...new Set(
-          [...names, ...(names.includes("cli") ? ["node"] : [])].map((name) => tarballs.get(name)!),
+          [
+            ...names,
+            ...(names.includes("cli") ? ["node", "web"] : names.includes("node") ? ["web"] : []),
+          ].map((name) => tarballs.get(name)!),
         ),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
       ],

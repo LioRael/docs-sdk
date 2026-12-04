@@ -1,3 +1,4 @@
+import { englishLabels, type Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import {
   Children,
   cloneElement,
@@ -207,12 +208,26 @@ function annotatedCode(annotations: CodeAnnotations, numbered: boolean): ReactNo
   ])
 }
 
-const builtInCodeBlock: ContentRenderer<ReactNode> = ({ node, children, renderDefault }) => {
+function codeCopyLabels({
+  copyCodeLabel: label,
+  copied,
+  copyFailed: failed,
+}: Labels = englishLabels) {
+  return { label, copied, failed }
+}
+
+const builtInCodeBlock: ContentRenderer<ReactNode> = ({
+  node,
+  context,
+  children,
+  renderDefault,
+}) => {
   const body = renderDefault()
   const text = node.value
   if (text === undefined) return body
   const button = createElement(CopyCode, {
     text,
+    ...codeCopyLabels(context.labels),
     icon: !(node.tag === "figure" && isPlainCode(node.variant)),
   })
   const floating = createElement("span", { className: codeCopyPlacement.floating }, button)
@@ -402,6 +417,12 @@ export function renderArtifact(
           )
         : variants,
       base: resourceBase!,
+      labels: context.labels && {
+        runExample: context.labels.runExample,
+        exampleSource: context.labels.exampleSource,
+        exampleSourceLoading: context.labels.exampleSourceLoading,
+        exampleSourceFailed: context.labels.exampleSourceFailed,
+      },
       fallback,
       restricted,
       initial: typeof initial === "string" ? (JSON.parse(initial) as Context) : {},
@@ -598,6 +619,7 @@ export function renderArtifact(
       ) {
         const button = createElement(CopyCode, {
           text: codeCopyText(contentText(node), true),
+          ...codeCopyLabels(context.labels),
           icon: true,
         })
         return createElement(
@@ -652,7 +674,12 @@ function contentArtifact(
       const recorded = verifications[example]
       if (!recorded || placed.has(example)) return null
       placed.add(example)
-      return ExampleStatus({ example, verifications: recorded, locale: context.locale })
+      return ExampleStatus({
+        example,
+        verifications: recorded,
+        locale: context.locale,
+        labels: context.labels,
+      })
     })
   const body = renderArtifact(
     artifact,
@@ -731,6 +758,7 @@ export function DocumentContent({
   document,
   renderers,
   locale = document.identity.dimensions.locale ?? "en",
+  labels,
   profile,
   surface = "page",
   resourceBase,
@@ -744,6 +772,7 @@ export function DocumentContent({
   section?: string
   renderers?: Renderers
   locale?: string
+  labels?: Labels
   profile?: string
   surface?: ContentRenderContext["surface"]
   resourceBase?: string
@@ -784,7 +813,7 @@ export function DocumentContent({
       ...section.artifacts.map((artifact, key) =>
         contentArtifact(
           artifact,
-          { document, section, source: artifact.provenance[0], locale, surface, profile },
+          { document, section, source: artifact.provenance[0], locale, labels, surface, profile },
           renderers,
           resourceBase,
           key,

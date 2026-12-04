@@ -1,4 +1,7 @@
 {
-  "title": "Behaviors",
-  "pages": ["index", "navigation", "search", "content", "reading", "resources"]
+  "title": {
+    "en": "Behaviors",
+    "zh-CN": "交互行为"
+  },
+  "pages": ["index", "navigation", "search", "content", "reading", "resources", "..."]
 }

@@ -23,10 +23,11 @@ export function selectNavigationView(
   name: string,
   context: Context,
 ) {
+  const size = Object.keys(context).length
   return views.find(
     (view) =>
       view.name === name &&
-      Object.keys(view.context).length === Object.keys(context).length &&
+      Object.keys(view.context).length === size &&
       Object.entries(view.context).every(([key, value]) => context[key] === value),
   )
 }

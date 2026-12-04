@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@docs-sdk-dev/core": "0.3.0",
+    "@docs-sdk-dev/web": "0.3.0",
     "parse5": "8.1.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

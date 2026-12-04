@@ -1,10 +1,11 @@
 import { createElement } from "react"
-import { DocsPage } from "@docs-sdk-dev/react/server"
-import { SearchDialog, ThemeSwitcher } from "@docs-sdk-dev/react/client"
+import { PreparedDocsPage } from "@docs-sdk-dev/react/server"
+import { SearchDialog } from "@docs-sdk-dev/react/internal/search-dialog"
+import { ThemeSwitcher } from "@docs-sdk-dev/react/internal/appearance"
 
 export function Page({ page, islands }) {
   const base = page.resourceBase ?? ""
-  return createElement(DocsPage, {
+  return createElement(PreparedDocsPage, {
     page,
     siteTitle: "{{name}}",
     link: base

@@ -58,10 +58,7 @@ export function pageActionsTheme(options: PageActionsOptions = {}): ReactDocsThe
         prompt: options.prompt,
       })
       if (!actions.length) return props.children
-      const labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels = labelsFor(props.locale, options.labels, props.labels)
       return createElement(
         Fragment,
         null,

@@ -23,6 +23,7 @@ import { publishDimensions } from "@docs-sdk-dev/node/internal/published-dimensi
 import { validateSemantics } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {
+  compileProjectNavigation,
   planPublicationAccess,
   publicPublicationAccess,
 } from "@docs-sdk-dev/node/internal/access-publication"
@@ -71,6 +72,8 @@ export async function publishDocumentation(options: {
     ? { ...projectDefinition, entities: [...(projectDefinition.entities ?? []), ...options.facts] }
     : projectDefinition
   let { index } = validateSemantics(compiled, inputs)
+  if (projectDefinition.derivedDimensionSources)
+    compileProjectNavigation(projectDefinition, compiled, index, snapshot)
   const access = planPublicationAccess(inputs, compiled, snapshot)
   if (access) {
     const view = publicPublicationAccess(access, compiled)
@@ -196,13 +199,24 @@ export async function publishDocumentation(options: {
     : undefined
   const manifest = createManifest(documents, "")
   const publicScopes = new Set(documents.map((document) => document.identity.scope))
-  if (!access)
+  if (!access) {
+    // Package exports contain selected documents and facts without the host resource projections.
+    const derived = new Set(Object.keys(projectDefinition.derivedDimensionSources ?? {}))
+    const publicAxes = <T>(axes: Readonly<Record<string, T>>) =>
+      Object.fromEntries(Object.entries(axes).filter(([name]) => !derived.has(name)))
     publishDimensions(manifest, {
       ...projectDefinition,
-      dimensionDeclarations: projectDefinition.dimensionDeclarations?.filter(
-        (item) => item.owner.kind === "project" || publicScopes.has(item.owner.scope),
-      ),
+      preferences: projectDefinition.preferences && publicAxes(projectDefinition.preferences),
+      dimensionDeclarations: projectDefinition.dimensionDeclarations
+        ?.filter((item) => item.owner.kind === "project" || publicScopes.has(item.owner.scope))
+        .map((item) =>
+          item.owner.kind === "project" && derived.size
+            ? { ...item, definitions: publicAxes(item.definitions) }
+            : item,
+        )
+        .filter(({ definitions }) => Object.keys(definitions).length),
     })
+  }
   if (receipts?.length) manifest.providers = receipts
   if (semantic) manifest.semantic = semantic.pointer
   const revision = digest(

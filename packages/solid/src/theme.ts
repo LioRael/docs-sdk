@@ -81,6 +81,9 @@ export function DocsLayout(
     get locale() {
       return props.locale
     },
+    get labels() {
+      return props.labels
+    },
     get siteTitle() {
       return props.siteTitle
     },

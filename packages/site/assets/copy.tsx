@@ -7,7 +7,7 @@ import {
 } from "@docs-sdk-dev/web/code-block"
 import { copyFeedback, copyIcon } from "@docs-sdk-dev/web/copy"
 import { render } from "@solidjs/web"
-import { readClientLabels } from "@docs-sdk-dev/web/labels"
+import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 
 export function mount(signal: AbortSignal, source?: HTMLElement) {
   const labels = readClientLabels()

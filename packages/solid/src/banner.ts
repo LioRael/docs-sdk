@@ -41,10 +41,7 @@ export function bannerTheme(options: BannerOptions): SolidDocsTheme {
   const dismissible = options.dismissible !== false
   return {
     Header: staticRegion((props) => {
-      const labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels = labelsFor(props.locale, options.labels, props.labels)
       const link = options.link
       const banner = element("div", {
         class: "docs-banner",

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "6858a1461a6c5f7857f1a9f4f7b609e313d245e5f4994ce82989a1f9466d4bf6"
+translatedFrom: "c25899d88d55f9aeea35e7c628d33d37d859b10e01538a2604eeaa2b8de81509"
 description: "查看影响资源发现、导航、发布和检查的项目设置。"
 ---
 
@@ -35,7 +35,7 @@ export default defineConfig({
 | `redirects`            | 将旧路由映射到当前目标。                                                |
 | `publication`          | 选择交付目标。默认构建完整网站。                                        |
 
-把资源文件放在 `content/` 下。默认发现可识别以 `.ts`、`.mts`、`.js` 和 `.mjs` 结尾的 `.template`、`.source`、`.connection`、`.view`、`.collection`、`.component`、`.context` 及 `.extension` 文件。可以将这些文件放在页面旁。用 `resourceDiscovery.roots` 选择项目内的其他目录，用 `exclude` 排除匹配的文件。使用 `docs.inputs.json` 的项目需要显式捕获标准输入外的自定义目录。嵌入式宿主也可以直接传资源数组。参阅[项目结构](/zh-CN/get-started/project-structure/)及[启用扩展](/zh-CN/framework/extensions/)。
+把资源文件放在 `content/` 下。默认发现可识别以 `.ts`、`.mts`、`.js` 和 `.mjs` 结尾的 `.template`、`.source`、`.connection`、`.view`、`.collection`、`.component`、`.context`、`.navigation` 及 `.extension` 文件。可以将这些文件放在页面旁。用 `resourceDiscovery.roots` 选择项目内的其他目录，用 `exclude` 排除匹配的文件。使用 `docs.inputs.json` 的项目需要显式捕获标准输入外的自定义目录。嵌入式宿主也可以直接传资源数组。参阅[项目结构](/zh-CN/get-started/project-structure/)及[启用扩展](/zh-CN/framework/extensions/)。
 
 从项目根目录运行 `docs validate` 编译配置、检查链接。支持的编辑器可用 `docs lsp` 获取带位置的编写诊断。字段类型及其他选项见生成的 [DocsConfig 声明](/zh-CN/reference/api/site-config/)。
 
@@ -156,11 +156,11 @@ export default defineConfig(({ environment }) => ({
 | `site.migrateLegacyContext` | 整个源都属于此项目时，导入旧的同源全局偏好键。                      |
 | `site.persistenceId`        | 设置偏好使用的稳定项目标识，默认回退到项目包名。                    |
 | `site.theme`                | 选择主题及呈现设置。                                                |
-| `site.labels`               | 覆盖站点界面中的本地化字符串。                                      |
+| `site.labels`               | 程序化覆盖内置或自动发现的界面文案。                                |
 | `site.searchCode`           | 将代码纳入或排除出搜索投影。                                        |
 | `site.outline`              | 设置发布物的默认目录视图。                                          |
 | `site.navigation`           | 设置已发布站点的导航呈现。                                          |
-| `site.navigation.views`     | 基于同一批文档标识添加具名视图。                                    |
+| `site.navigation.views`     | 显式注册具名视图。优先通过 `*.navigation.ts` 自动发现。             |
 | `site.navigation.sidebar`   | 选择 `all`、`section`、`window` 或 `auto` 侧栏行为。                |
 | `site.navigation.titles`    | 为导航作用域指定显示标题。                                          |
 | `site.access`               | 设置站点访问规则。页面和资源也可以配置规则。                        |

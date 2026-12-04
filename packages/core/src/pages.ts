@@ -413,11 +413,6 @@ export function readPage(
     }
   }
   const translatedFrom = (values.translatedFrom as string | undefined)?.trim()
-  if (translatedFrom !== undefined && !dimensions.locale)
-    invalid(
-      "translatedFrom",
-      "translatedFrom records the revision a translation was made from, so it belongs on a page with a locale.",
-    )
   let references: PageReference[] | undefined
   if (values.references !== undefined) {
     if (!Array.isArray(values.references))
@@ -791,9 +786,14 @@ export function discoverPages(
   }
   function documentOrder(documents: readonly import("./model.js").Document[]) {
     const navigations = [...metas].filter(([, meta]) => meta.pages?.length)
-    if (!navigations.length) return [...documents]
-    const result = [...documents]
     const files = new Map(pages.map((page) => [page.file, page]))
+    const result = documents.map((document) => {
+      const authored = files.get(document.provenance[0]?.source ?? "")
+      const directory = authored && scopeOf(authored.folder)
+      return directory !== undefined && directory !== document.identity.scope
+        ? { ...document, navigationDirectory: directory }
+        : document
+    })
     for (const [folder, meta] of navigations) {
       const nodes = new Map<
         string,

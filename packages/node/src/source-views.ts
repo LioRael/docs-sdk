@@ -180,6 +180,7 @@ export async function placeSourceViews(
   sources: ReadonlyMap<SourceView, string>,
   style: RouteStyle,
   defaultLocale?: string,
+  localeKey = "locale",
 ) {
   const navigation: Record<string, SourceNavigationView> = Object.create(null)
   const key = (page: PageInput) => canonicalJson([page.scope, page.id, page.dimensions ?? {}])
@@ -344,7 +345,7 @@ export async function placeSourceViews(
               title:
                 view.title === undefined
                   ? undefined
-                  : localizedText(view.title, dimensions.locale, defaultLocale),
+                  : localizedText(view.title, dimensions[localeKey], defaultLocale),
               route: view.route,
               dimensions,
               dimensionDefinitions: view.dimensionDefinitions,

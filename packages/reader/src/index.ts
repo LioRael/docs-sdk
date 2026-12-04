@@ -31,6 +31,8 @@ export {
   validateContext,
   type ContextPolicy,
   type Dimension,
+  type DimensionRole,
+  localeDimension,
   type DimensionDefinitions,
   type DimensionSelection,
   type ReadingPreferences,

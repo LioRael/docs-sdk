@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { createDimensionRegistry } from "@docs-sdk-dev/reader"
 import {
   buildSemanticIndex,
@@ -15,6 +16,8 @@ import { gitBaseline } from "./git-baseline.js"
 import { impact } from "./impact.js"
 import { chunkOffset } from "./read-chunk.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
+
+import { compileProjectNavigation } from "@docs-sdk-dev/node/internal/access-publication"
 
 export interface CheckOptions {
   base?: string
@@ -72,6 +75,7 @@ export async function check(
     throw new DocsError(diagnostics[0]!.code, diagnostics[0]!.message, {
       source: diagnostics[0]!.source,
     })
+  compileProjectNavigation(definition, documents, index, snapshot)
   const reader = createSemanticReader(index)
   const contractOptions = {
     config: definition.contracts,
@@ -229,8 +233,9 @@ export async function translations(
     ...(definition.dimensionDeclarations ?? []),
     ...documents.flatMap((page) => page.dimensionDeclarations ?? []),
   ]
+  const localeKey = localeDimension(policy)
   const scoped = declarations.some(
-    (item) => item.owner.kind !== "project" && item.definitions.locale?.default,
+    (item) => item.owner.kind !== "project" && item.definitions[localeKey]?.default,
   )
     ? createDimensionRegistry(documents, declarations)
     : undefined
@@ -244,7 +249,7 @@ export async function translations(
         ((scope, id) =>
           scoped
             .definitions({ scope, id })
-            .find((axis) => axis.name === "locale" && axis.kind === "edition" && axis.default)),
+            .find((axis) => axis.name === localeKey && axis.kind === "edition" && axis.default)),
     ),
   }
 }

@@ -1,4 +1,5 @@
 import "server-only"
+import type { Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { headers } from "next/headers.js"
 import { connection } from "next/server.js"
 import type { Metadata } from "next"
@@ -6,6 +7,7 @@ import { cache, createElement, type ReactNode } from "react"
 import type { Document, ResolvedMetadata } from "@docs-sdk-dev/core"
 import {
   localeAlternates,
+  localeDimension,
   type SearchResult,
   type createSemanticReader,
 } from "@docs-sdk-dev/core/reader"
@@ -57,6 +59,7 @@ export interface DocsPublication {
   accessRequired?: boolean
   metadata?: Readonly<Record<string, ResolvedMetadata>>
   readDocument(page: PageEntry): Awaitable<Document>
+  readLabels?(locale: string): Labels
   readContext?(page: PageEntry): PresentedPage["context"]
   readMarkdown?(page: PageEntry): Awaitable<string>
   readText?(path: string): Promise<string>
@@ -98,7 +101,12 @@ function index({ manifest }: DocsPublication, base?: string) {
     routes,
     present,
     presentContext,
-    languages: () => (languages ??= localeAlternates(manifest.documents)),
+    languages: () =>
+      (languages ??= localeAlternates(
+        manifest.documents,
+        localeDimension(manifest.dimensionPolicy),
+        manifest.dimensionPolicy?.defaultLocale,
+      )),
   }
 }
 
@@ -246,9 +254,12 @@ export function createDocs(settings: {
       throw new Error(
         `The native Layout for ${entry.route} must be a Server Component. Place "use client" components inside the layout instead.`,
       )
+    const presentation = lookup.present(entry)
     return {
       document,
-      ...lookup.present(entry),
+      ...presentation,
+      themeLabels: publication.readLabels?.(presentation.locale ?? "en"),
+      basePath: basePath(publication),
       ...(native?.default && { native }),
       ...pageContext,
       ...(restricted && { private: true }),

@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { readFile, realpath, stat } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
@@ -326,10 +327,11 @@ export async function openSiteRequestAccess(
         ),
         200,
       )
+    const localeKey = localeDimension(manifest.dimensionPolicy)
     const context = Object.fromEntries(
       [...query].flatMap(([name, value]) =>
         name === "locale"
-          ? [[name, value]]
+          ? [[localeKey, value]]
           : /^ctx\.[a-zA-Z][a-zA-Z0-9._-]*$/.test(name)
             ? [[name.slice(4), value]]
             : [],
@@ -342,7 +344,7 @@ export async function openSiteRequestAccess(
       const reader = createReader(manifest, readText)
       const options = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
-        : { context: requested }
+        : { context: requested, locale: requested[localeKey] }
       const retrieval = createRetrieval({
         revision: manifest.buildRevision,
         index: publication.search,

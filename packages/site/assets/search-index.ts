@@ -95,9 +95,10 @@ export async function search(
   baseUrl: string,
   filter: SearchFilter = {},
   signal?: AbortSignal,
+  localeKey = "locale",
 ) {
   // The words that carry the question, as agent search ranks them: "how do I" and "the" do not count.
-  const term = queryTerms(text, context.locale).join(" ")
+  const term = queryTerms(text, context[localeKey]).join(" ")
   const { client, filters } = await load(baseUrl)
   const find = async (limit: number) => {
     signal?.throwIfAborted()
@@ -123,7 +124,7 @@ export async function search(
   // filters can discard candidates, so keep their wider search and backfill if a locale-only query encounters a mismatch.
   const limit = narrowed
     ? 100
-    : Object.keys(context).every((key) => key === "locale")
+    : Object.keys(context).every((key) => key === localeKey)
       ? visibleHits
       : 40
   const hits = await find(limit)
@@ -131,7 +132,7 @@ export async function search(
   if (limit === visibleHits && hits.length === visibleHits && records.length < visibleHits)
     records = (await find(40)).map((hit) => hit.document).filter(matching)
   return records.slice(0, visibleHits).map((record): SearchResult => {
-    const subheading = closestSubheading(record.subheadings, text, context.locale)
+    const subheading = closestSubheading(record.subheadings, text, context[localeKey])
     return {
       title: record.title,
       ...(record.heading ? { heading: record.heading } : {}),

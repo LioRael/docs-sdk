@@ -1,4 +1,7 @@
 {
-  "title": "References",
-  "pages": ["api-reference", "api-request", "reference-link", "reference-preview"]
+  "title": {
+    "en": "References",
+    "zh-CN": "参考资料"
+  },
+  "pages": ["reference-link", "reference-preview", "api-reference", "api-request", "..."]
 }

@@ -3,6 +3,7 @@ import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import {
   compileNavigationViews,
+  localeDimension,
   canonicalJson,
   buildSemanticIndex,
   encodeSemanticShards,
@@ -384,7 +385,20 @@ export async function impact(
     if (views || manifest.navigationViews)
       navigationOrderChanged ||=
         canonicalJson(manifest.navigationViews) !==
-        canonicalJson(views && compileNavigationViews(views, documents, after))
+        canonicalJson(
+          views || definition.registry?.ordered.some((extension) => extension.navigation?.transform)
+            ? compileNavigationViews(
+                views,
+                documents,
+                after,
+                definition.registry?.ordered,
+                { ...pageTitles(current), ...definition.site?.navigation?.titles },
+                definition.editions?.defaultLocale,
+                localeDimension(definition.editions),
+                definition.site?.navigation?.viewSources,
+              )
+            : undefined,
+        )
     const contracts =
       compiled?.contracts ??
       checkContracts(after, createSemanticReader(after), {

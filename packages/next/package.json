@@ -44,7 +44,8 @@
     "./config": {
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"
-    }
+    },
+    "./styles.css": "./styles/site.css"
   },
   "dependencies": {
     "@docs-sdk-dev/reader": "0.3.0",

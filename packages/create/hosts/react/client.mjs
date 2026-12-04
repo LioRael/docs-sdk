@@ -1,7 +1,7 @@
 import { createElement } from "react"
 import { createRoot, hydrateRoot } from "react-dom/client"
 import "@docs-sdk-dev/react/styles.css"
-import { ContextSurface } from "@docs-sdk-dev/react/client"
+import { ContextSurface } from "@docs-sdk-dev/react/internal/context"
 import { PackageIslands } from "./.docs-sdk/package-islands.mjs"
 import { Page } from "./page.mjs"
 

@@ -6,10 +6,7 @@ const section = (
   title: Parameters<typeof nav.group>[0],
   groups: readonly NavigationDefinition[],
 ) => nav.group(title, groups, { id, role: "section" })
-const componentGroup = (title: Parameters<typeof nav.group>[0], scope: string, ...ids: string[]) =>
-  nav.group(title, pages(...ids.map((id) => "framework/components/" + scope + "/" + id)))
-
-export const products = defineNavigation([
+export default defineNavigation([
   nav.group(
     "Docs Site",
     [
@@ -85,112 +82,55 @@ export const products = defineNavigation([
         ),
         nav.group({ en: "Agents", "zh-CN": "Agent 指南" }, pages("framework/agent-quick-start")),
       ]),
-      section("components", { en: "Components", "zh-CN": "组件" }, [
-        nav.group({ en: "Get started", "zh-CN": "快速入门" }, [
-          nav.document("framework/components/index"),
-          nav.document("views/component-catalog", {
-            title: { en: "Component catalog", "zh-CN": "组件目录" },
-          }),
-        ]),
-        componentGroup(
-          { en: "Content", "zh-CN": "内容" },
-          "content",
-          "callout",
-          "heading",
-          "cards",
-          "steps",
-          "table",
-          "type-table",
-          "media",
-          "file-list",
-        ),
-        componentGroup(
-          { en: "Code", "zh-CN": "代码" },
-          "code",
-          "code-block",
-          "code-group",
-          "package-install",
-          "copy",
-        ),
-        componentGroup(
-          { en: "Disclosure", "zh-CN": "展开与折叠" },
-          "disclosure",
-          "tabs",
-          "accordion",
-          "file-tree",
-          "media-zoom",
-        ),
-        componentGroup(
-          { en: "References", "zh-CN": "参考资料" },
-          "references",
-          "reference-link",
-          "reference-preview",
-          "api-reference",
-          "api-request",
-        ),
-        componentGroup(
-          { en: "Navigation", "zh-CN": "导航" },
-          "navigation",
-          "navigation-tree",
-          "outline",
-          "dimension-picker",
-          "document-navigation",
-        ),
-        componentGroup(
-          { en: "Reading", "zh-CN": "阅读" },
-          "reading",
-          "reading-progress",
-          "reading-mode",
-          "reading-preferences",
-          "feedback",
-          "appearance",
-        ),
-        componentGroup(
-          { en: "Examples", "zh-CN": "示例" },
-          "examples",
-          "playground",
-          "variant-playground",
-          "resource-preview",
-          "sandbox-preview",
-        ),
-        componentGroup(
-          { en: "Document experience", "zh-CN": "文档阅读体验" },
-          "document",
-          "document",
-          "document-content",
-          "search",
-          "agent-actions",
-        ),
-      ]),
-      section("primitives", { en: "Primitives", "zh-CN": "基础组件" }, [
-        nav.group(
-          { en: "Get started", "zh-CN": "快速入门" },
-          pages("framework/primitives/index", "framework/content-primitives"),
-        ),
-        nav.group(
-          { en: "Structure a document", "zh-CN": "组织文档结构" },
-          pages("framework/primitives/document", "framework/primitives/content"),
-        ),
-        nav.group(
-          { en: "Build an interactive reader", "zh-CN": "构建交互式阅读器" },
-          pages("framework/primitives/interactive", "framework/primitives/application"),
-        ),
-      ]),
-      section("behaviors", { en: "Behaviors", "zh-CN": "交互行为" }, [
-        nav.group({ en: "Get started", "zh-CN": "快速入门" }, pages("framework/behaviors/index")),
-        nav.group(
-          { en: "Find a document", "zh-CN": "查找文档" },
-          pages("framework/behaviors/navigation", "framework/behaviors/search"),
-        ),
-        nav.group(
-          { en: "Read and interact", "zh-CN": "阅读与交互" },
-          pages(
-            "framework/behaviors/content",
-            "framework/behaviors/reading",
-            "framework/behaviors/resources",
+      nav.directory("framework/components", {
+        role: "section",
+        children: [
+          nav.group({ en: "Get started", "zh-CN": "快速入门" }, [
+            nav.document("framework/components/index"),
+            nav.document("views/component-catalog", {
+              title: { en: "Component catalog", "zh-CN": "组件目录" },
+            }),
+          ]),
+          nav.auto(),
+        ],
+      }),
+      nav.directory("framework/primitives", {
+        role: "section",
+        children: [
+          nav.group(
+            { en: "Get started", "zh-CN": "快速入门" },
+            pages("framework/primitives/index", "framework/content-primitives"),
           ),
-        ),
-      ]),
+          nav.group(
+            { en: "Structure a document", "zh-CN": "组织文档结构" },
+            pages("framework/primitives/document", "framework/primitives/content"),
+          ),
+          nav.group(
+            { en: "Build an interactive reader", "zh-CN": "构建交互式阅读器" },
+            pages("framework/primitives/interactive", "framework/primitives/application"),
+          ),
+          nav.auto(),
+        ],
+      }),
+      nav.directory("framework/behaviors", {
+        role: "section",
+        children: [
+          nav.group({ en: "Get started", "zh-CN": "快速入门" }, pages("framework/behaviors/index")),
+          nav.group(
+            { en: "Find a document", "zh-CN": "查找文档" },
+            pages("framework/behaviors/navigation", "framework/behaviors/search"),
+          ),
+          nav.group(
+            { en: "Read and interact", "zh-CN": "阅读与交互" },
+            pages(
+              "framework/behaviors/content",
+              "framework/behaviors/reading",
+              "framework/behaviors/resources",
+            ),
+          ),
+          nav.auto(),
+        ],
+      }),
       section("guides", { en: "Guides", "zh-CN": "指南" }, [
         nav.group(
           { en: "Connect content", "zh-CN": "连接内容" },

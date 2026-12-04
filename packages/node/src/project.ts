@@ -1,3 +1,4 @@
+import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { bindPageViews } from "./source-views.js"
 import {
   createDimensionRegistry,
@@ -16,6 +17,7 @@ import {
   type DefinedExample,
 } from "@docs-sdk-dev/core"
 import { declarationHost } from "./declaration-host.js"
+import { loadThemeLabels } from "./theme-labels.js"
 import { loadRegistryTemplate } from "./template-registry.js"
 import * as nodeModule from "node:module"
 import {
@@ -883,7 +885,7 @@ export async function loadProject(
       ? "content/documentation.module.ts"
       : undefined
   if (!entry && !extensions.length && !moduleFile) {
-    const definition: ProjectDefinition = { collections: () => ({}) }
+    const definition = loadThemeLabels(snapshot.files, { collections: () => ({}) })
     plainDirectoryProjects.add(definition)
     plainDirectorySnapshots.add(snapshot)
     await discoveredCodePages(snapshot, definition, moduleDirectory)
@@ -975,6 +977,7 @@ export async function loadProject(
     }
     return module
   })
+  definition = loadThemeLabels(snapshot.files, definition, entry)
   if (declarationsOnly) return definition
   // Include importable local files even before a provider's first lazy import in this namespace.
   // Project code can declare other inputs through the provider read contract.
@@ -2145,20 +2148,26 @@ export function project(
       compiler: ReturnType<typeof makeCompiler>,
     ) {
       if (page.translatedFrom !== undefined) {
+        const localeKey = localeDimension(policy)
         const locale =
           scoped
             ?.definitions(page)
-            .find((axis) => axis.kind === "edition" && axis.name === "locale")?.default ??
+            .find((axis) => axis.kind === "edition" && axis.name === localeKey)?.default ??
           policy.defaultLocale
-        if (!locale || page.dimensions?.locale === locale)
+        if (!locale || !page.dimensions?.[localeKey] || page.dimensions[localeKey] === locale)
           throw new DocsError(
             "DOCS_PAGE_INVALID",
-            locale
-              ? "translatedFrom marks a translation; this page is in the default locale."
-              : "translatedFrom needs editions.defaultLocale or an inherited locale dimension default.",
+            !locale
+              ? "translatedFrom needs editions.defaultLocale or an inherited locale dimension default."
+              : !page.dimensions?.[localeKey]
+                ? "translatedFrom belongs on a page with a locale."
+                : "translatedFrom marks a translation; this page is in the default locale.",
             { source: page.file, field: "translatedFrom" },
           )
-        page = { ...page, translation: { from: { locale }, revision: page.translatedFrom } }
+        page = {
+          ...page,
+          translation: { from: { [localeKey]: locale }, revision: page.translatedFrom },
+        }
       }
       const native = nativeEntities.get(documentKey(page))
       if (page.meta && Object.hasOwn(page.meta, "template")) {

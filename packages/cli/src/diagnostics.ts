@@ -11,6 +11,7 @@ import {
 import { assetFiles, checkSite, siteSettings } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {
+  compileProjectNavigation,
   planPublicationAccess,
   publicationAssetBytes,
   publicPublicationAccess,
@@ -74,6 +75,12 @@ export async function diagnose(root: string, expectedSnapshot?: string) {
       entities: definition.entities,
       relations: definition.relations,
     })
+    try {
+      compileProjectNavigation(definition, documents, index, snapshot)
+    } catch (error) {
+      if (!isDocsError(error)) throw error
+      errors.push(error)
+    }
     const { findings } = checkContracts(index, createSemanticReader(index), {
       config: definition.contracts,
       additionalContracts: definition.contractRules,

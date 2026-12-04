@@ -69,8 +69,11 @@ const entityKey = (document: NavigableDocument) =>
   `document:${document.identity.scope}/${document.identity.id}`
 
 /** Index directory order and edition variants once, then select the closest routes for a page. */
-export function createDirectoryNavigation(documents: readonly NavigableDocument[]) {
-  const entities = new Map<string, NavigableDocument[]>()
+export function createDirectoryNavigation<D extends NavigableDocument>(
+  documents: readonly D[],
+  scopeOf?: (document: D) => string,
+) {
+  const entities = new Map<string, D[]>()
   for (const document of documents) {
     const key = entityKey(document)
     const editions = entities.get(key)
@@ -81,6 +84,7 @@ export function createDirectoryNavigation(documents: readonly NavigableDocument[
   return {
     for(current: NavigableDocument, labels?: Record<string, string>) {
       const currentEntity = entityKey(current)
+      let here = current.identity.scope
       const shared = (document: NavigableDocument) => {
         let count = 0
         for (const key in document.identity.dimensions)
@@ -96,8 +100,9 @@ export function createDirectoryNavigation(documents: readonly NavigableDocument[
               editions.reduce((best, document) =>
                 shared(document) > shared(best) ? document : best,
               ))
+        const scope = scopeOf?.(target) ?? target.identity.scope
+        if (target.key === current.key) here = scope
         if (target.navigationHidden) continue
-        const scope = target.identity.scope
         let group = groups.get(scope)
         if (!group)
           groups.set(
@@ -114,7 +119,6 @@ export function createDirectoryNavigation(documents: readonly NavigableDocument[
       // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
       const nodes = new Map<string, NavigationNode>()
       const sections: NavigationNode[] = []
-      const here = current.identity.scope
       const node = (scope: string): NavigationNode => {
         const found = nodes.get(scope)
         if (found) return found

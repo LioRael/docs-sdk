@@ -16,9 +16,9 @@ import {
 } from "./content-schema.js"
 import { DocsError } from "./model.js"
 
-function decodeRoot(source: string, file?: string) {
+function decodeRoot(source: string, file?: string, code = "DOCS_CONTENT_JSON") {
   function invalid(message: string, offset: number): never {
-    throw new DocsError("DOCS_CONTENT_JSON", message, {
+    throw new DocsError(code, message, {
       source: file,
       line: source.slice(0, offset).split(/\r\n?|\n/).length,
     })
@@ -105,6 +105,17 @@ function decode(source: string, file?: string) {
       return invalid(`Missing block ID at blocks[${missing}] in version 2.`, ranges[missing]!.start)
   }
   return { parsed: { source, sourceVersion, content, ranges }, blocks, version }
+}
+
+/** Decode a JSON object and report duplicate properties at their original source lines. */
+export function parseJsonObject(
+  source: string,
+  file?: string,
+  code?: string,
+): Record<string, unknown> {
+  const { root, invalid } = decodeRoot(source, file, code)
+  if (root.type !== "object") return invalid("Expected a JSON object.", root.offset)
+  return JSON.parse(source)
 }
 
 /** Decode a page envelope with the same duplicate-key and strict JSON rules as native blocks. */

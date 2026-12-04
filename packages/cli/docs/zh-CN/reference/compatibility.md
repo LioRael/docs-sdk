@@ -34,7 +34,7 @@ node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core
 
 ## 样式表与资源
 
-React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-dev/react/styles.css`。使用自定义视觉主题的接入方可通过 `@docs-sdk-dev/react/ui-sdk-layout.css` 和 `@docs-sdk-dev/solid/ui-sdk-layout.css` 使用共享的交互布局样式。
+React 应用使用文档组件时，从宿主样式表入口导入 `@docs-sdk-dev/react/styles.css`。在 Next.js App Router 的根布局导入 `@docs-sdk-dev/next/styles.css`，即可加载默认样式。使用自定义视觉主题的接入方可通过 `@docs-sdk-dev/react/ui-sdk-layout.css` 和 `@docs-sdk-dev/solid/ui-sdk-layout.css` 使用共享的交互布局样式。
 
 宿主作者也可直接加载 `@docs-sdk-dev/web/site.css` 和 `@docs-sdk-dev/web/default-theme.css`。`@docs-sdk-dev/web/ui-sdk-layout.css` 提供共享交互样式。`@docs-sdk-dev/web/fonts.css` 定义随包字体并引用 `@docs-sdk-dev/web/fonts/*`。已加载完整宿主主题时，沿用主题自身的导入。
 

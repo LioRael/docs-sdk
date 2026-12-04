@@ -1,3 +1,4 @@
+import { englishLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import { createElement, type ReactNode } from "react"
 import { Button } from "@ui-sdk/react/button"
 import type { ThemeAccessProps } from "@docs-sdk-dev/web/theme"
@@ -8,35 +9,36 @@ export type DocsAccessProps = Omit<ThemeAccessProps<ReactNode>, "children"> & {
 }
 
 /** Render account controls and statuses selected by the host's authorization boundary. */
-export function DocsAccess({ theme = uiSdkTheme, ...access }: DocsAccessProps): ReactNode {
+export function DocsAccess({
+  theme = uiSdkTheme,
+  labels = englishLabels,
+  ...access
+}: DocsAccessProps): ReactNode {
   function render(
     slot: "SignIn" | "UserMenu" | "AccessDenied" | "UpgradeRequired" | "ProtectedContent",
     children: ReactNode,
   ) {
     const Slot = theme[slot]
-    return Slot ? createElement(Slot, { ...access, children }) : children
+    return Slot ? createElement(Slot, { ...access, labels, children }) : children
   }
   const action = (href: string, label: string) =>
     createElement(Button, { render: createElement("a", { href }) }, label)
   if (access.status === "denied")
-    return render(
-      "AccessDenied",
-      createElement("p", null, "You don’t have access to this content."),
-    )
+    return render("AccessDenied", createElement("p", null, labels.accessDeniedNotice))
   if (access.status === "locked") {
     const upgrade =
-      access.upgrade && render("UpgradeRequired", action(access.upgrade, "View plans"))
+      access.upgrade && render("UpgradeRequired", action(access.upgrade, labels.accessUpgrade))
     return render(
       "ProtectedContent",
-      createElement("section", null, createElement("p", null, "This content is locked."), upgrade),
+      createElement("section", null, createElement("p", null, labels.accessLockedNotice), upgrade),
     )
   }
   if (access.status === "sign-in" || (!access.account && access.login))
     return render(
       "SignIn",
       access.login
-        ? action(access.login, "Sign in")
-        : createElement("p", null, "Sign in to continue."),
+        ? action(access.login, labels.accessSignIn)
+        : createElement("p", null, labels.accessSignInNotice),
     )
   if (!access.account) return null
   return render(
@@ -49,7 +51,7 @@ export function DocsAccess({ theme = uiSdkTheme, ...access }: DocsAccessProps): 
         createElement(
           "form",
           { action: access.logout, method: "post" },
-          createElement(Button, { type: "submit" }, "Sign out"),
+          createElement(Button, { type: "submit" }, labels.accessSignOut),
         ),
     ),
   )

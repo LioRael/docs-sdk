@@ -27,7 +27,7 @@ import {
 } from "@docs-sdk-dev/reader"
 import { anchoredMarkdown } from "@docs-sdk-dev/web/document"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import { productNavigation } from "../packages/site/assets/product-navigation.ts"
+import { productNavigation } from "@docs-sdk-dev/web/navigation"
 
 function page(id: string, locale: string, version = "v1"): Document {
   const identity = { scope: "guide", id, dimensions: { locale, version } }

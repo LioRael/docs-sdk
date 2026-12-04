@@ -40,10 +40,7 @@ export function askAiTheme(options: AskAiOptions): ReactDocsTheme {
   const maxLength = options.maxQuestionLength ?? 500
   return {
     Header: (props: ThemeRegionProps): ReactNode => {
-      const labels: Labels = labelsFor(
-        props.locale,
-        options.labels as Record<string, Record<string, string>> | undefined,
-      )
+      const labels: Labels = labelsFor(props.locale, options.labels, props.labels)
       const ask = createElement(
         "div",
         { className: "docs-ask-ai", "data-docs-ask-ai": options.endpoint },

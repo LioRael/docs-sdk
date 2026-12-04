@@ -1,3 +1,4 @@
+import { createThemeLabelReader, type ThemeLabelOverrides } from "./theme-labels.js"
 import type { Context, Document, EntityVariant, SemanticIndex } from "@docs-sdk-dev/core"
 import { createReader, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core/document-reader"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
@@ -8,10 +9,12 @@ import {
   type Resolution,
   type SearchIndex,
 } from "@docs-sdk-dev/core/reader"
+import { productSearchOptions } from "./product-search.js"
 import type { RuntimeSearchOptions } from "./runtime.js"
 
 export interface CompiledPublication {
   manifest: Manifest
+  themeLabels?: ThemeLabelOverrides
   documents: readonly Document[]
   search?: SearchIndex
   semantic?: SemanticIndex
@@ -23,6 +26,7 @@ export interface CompiledPublication {
 export function createCompiledPublication({
   manifest,
   documents,
+  themeLabels,
   search,
   semantic,
   contexts,
@@ -50,11 +54,13 @@ export function createCompiledPublication({
     return read()
   }
   const reader = createReader(manifest, readText)
+  let labels: ReturnType<typeof createThemeLabelReader> | undefined
   let searcher: ReturnType<typeof createSearch> | undefined
   let facts: ReturnType<typeof createSemanticReader> | undefined
   return {
     manifest,
     readDocument,
+    readLabels: (locale: string) => (labels ??= createThemeLabelReader(themeLabels))(locale),
     readText,
     reader,
     hasNativeView: (entry: { key: string }) => pages.get(entry.key)?.nativeView !== undefined,
@@ -66,7 +72,10 @@ export function createCompiledPublication({
     }),
     readMarkdown: (page: { key: string }) => documentMarkdown(readDocument(page)),
     search: (text: string, options?: RuntimeSearchOptions) =>
-      search ? (searcher ??= createSearch(search)).query(text, options).results : [],
+      search
+        ? (searcher ??= createSearch(search)).query(text, productSearchOptions(manifest, options))
+            .results
+        : [],
     resolve: (id: string, context?: Context): Resolution<EntityVariant> =>
       semantic
         ? (facts ??= createSemanticReader(semantic)).resolve(id, context)

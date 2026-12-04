@@ -23,7 +23,15 @@ If an application already owns the shell, use its [native adapter](/framework/ho
 
 ## Localize the chrome
 
-Use `site.labels` to supply supported interface strings for a locale. These strings name controls such as search and navigation. Localized document titles belong to the document edition and localized navigation labels belong to its metadata. Test both the article and the labels around it under a translated route.
+The default theme includes English, French and Simplified Chinese. Declare the site languages and write the matching document editions. Search, navigation, and accessible control names use the active page language.
+
+```json title="site/labels/zh-CN.json"
+{ "searchDocs": "搜索使用手册" }
+```
+
+The build discovers `site/labels/<locale>.json` when it exists. An activated Extension can supply a language pack with `themeLabels: [{ locale: "de", labels: { searchDocs: "Dokumentation durchsuchen" } }]`. For each locale, the file overrides the Extension and programmatic `site.labels` overrides the file. A repeated key from two Extensions produces a conflict with both origins. Keys for `fr-CA` take precedence over keys for `fr`. Missing keys use the built-in language, with English as the final fallback.
+
+Every override must use a supported key, nonempty text and the placeholders the label expects. Use `resolveThemeLabels` from [the Web labels API](/reference/api/web-labels/) to inspect the winning source for individual keys. Localize document titles in the document edition and navigation titles in folder metadata.
 
 ## Replace a region
 

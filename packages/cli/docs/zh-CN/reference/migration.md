@@ -25,3 +25,9 @@ docs migrate fumadocs content/docs --source-base /docs --scope handbook --previe
 ## 加载迁移 Skill
 
 CLI 随包的 Skill 包括 `docs-sdk-migrate-fumadocs`、`docs-sdk-migrate-mintlify`、`docs-sdk-migrate-docusaurus`、`docs-sdk-migrate-starlight`、`docs-sdk-migrate-vitepress` 和 `docs-sdk-migrate-nextra`。从项目已安装的 CLI 版本读取 Skill；提供源路径、目标宿主及一条必须继续可用的旧路由。在应用已复核的文件前，先让它返回计划和诊断。
+
+## 迁移到文件式导航和主题文案
+
+把现有的具名导航视图迁入 `content/navigation/<id>.navigation.ts`，以默认导出提供定义，然后移除 `site.navigation.views` 中重复的注册。保留视图 ID 和已保存偏好值所用的分组 ID。已通过 `_meta` 排序的目录可用 `nav.directory` 组合，产品偏好值可用 `fromNavigation` 派生。
+
+如果整份主题字典只提供内置的英语、法语或简体中文文案，可以移除它。需要自定义的键可以迁入 `site/labels/<locale>.json`，也可以保留在 `site.labels` 中作程序化覆盖。发布前对照原站点，核对 URL、语言替代链接、产品入口和已保存的阅读偏好。

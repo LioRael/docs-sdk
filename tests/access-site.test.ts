@@ -1,3 +1,5 @@
+import { explainProject } from "../packages/cli/src/workflow.js"
+import { generateProjectDeclarations } from "../packages/cli/src/project-symbols.js"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -186,12 +188,38 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
       !["/dist", "/.docs-sdk", "/node_modules"].some((segment) => path.endsWith(segment)),
   })
   const config = join(root, "docs.config.ts")
-  const options = await readFile(config, "utf8")
+  const options =
+    'import { fromNavigation } from "@docs-sdk-dev/core"\n' +
+    (await readFile(config, "utf8")).replace(
+      "  access,",
+      `  access,
+      dimensions: { product: {
+        kind: "preference", values: fromNavigation("products", { role: "product" }),
+        default: "products/plan", persistence: "local",
+      } },`,
+    )
+  await writeFile(config, options)
+  const navigation = join(root, "content/navigation")
+  await mkdir(navigation, { recursive: true })
+  await writeFile(
+    join(navigation, "products.navigation.ts"),
+    `import { defineNavigation, nav } from "@docs-sdk-dev/core"
+    export default defineNavigation([
+      nav.group("Plan a visit", [nav.document("guide/welcome")], { id: "plan", role: "product" }),
+      nav.group("Premium materials", [nav.document("guide/pro")], { id: "hidden-product-731", role: "product" }),
+    ])`,
+  )
   await writeFile(
     join(root, "package.json"),
     JSON.stringify({ type: "module", name: "access-site-acceptance", version: "1.0.0" }),
   )
   await assert.rejects(buildSite(root), { code: "DOCS_ACCESS_DELIVERY" })
+  const projectDeclarations = await generateProjectDeclarations(root)
+  assert.match(projectDeclarations, /products\/plan/)
+  assert.doesNotMatch(projectDeclarations, /hidden-product-731/)
+  const explanation = await explainProject(root, { target: "dimension:product" })
+  assert.match(JSON.stringify(explanation), /products\/plan/)
+  assert.doesNotMatch(JSON.stringify(explanation), /hidden-product-731/)
   await assert.rejects(
     publishDocumentation({
       root,
@@ -245,7 +273,7 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const build = await buildSite(root, { ssr: true })
   const publicPath = join(root, "dist/site")
   const forbidden =
-    /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\/|authorized-native-portable-731|hidden-only-native-source-731|\/guide\/native-private\//
+    /silverwhistle|moonspanner|Staff Notes|compassforge|greenfennel|purpleheath|eldermap|\/guide\/pro\/|authorized-native-portable-731|hidden-only-native-source-731|hidden-product-731|\/guide\/native-private\//
   for (const file of await readdir(publicPath, { recursive: true, withFileTypes: true }))
     if (file.isFile())
       assert.doesNotMatch(
@@ -337,6 +365,7 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   assert.doesNotMatch(await (await get("/guide/handbook/", member)).text(), forbidden)
   const protectedHtml = await (await get("/guide/handbook/", pro)).text()
   assert.match(protectedHtml, /silverwhistle/)
+  assert.match(protectedHtml, /hidden-product-731/)
   assert.match(protectedHtml, /revalidateProtectedHistory/)
   assert.doesNotMatch(await (await get("/guide/composed/", member)).text(), forbidden)
   assert.match(await (await get("/guide/composed/", pro)).text(), /silverwhistle/)

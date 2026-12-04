@@ -146,6 +146,7 @@ function abortable<T>(run: () => Promise<T> | T, signal: AbortSignal): Promise<T
 /** Rank only documents in the host's already-authorized index. Provider content is never used as evidence. */
 export function createRetrieval(input: RetrievalInput) {
   const { index, revision } = input
+  const localeKey = index.localeDimension ?? "locale"
   const external = input.audience === "public" && input.search && defineSearch(input.search)
   let native: ReturnType<typeof createSearch> | undefined
   let sections: Map<string, SearchEntry> | undefined
@@ -221,7 +222,7 @@ export function createRetrieval(input: RetrievalInput) {
                 searchEntryResult(
                   entry,
                   candidate.score ?? 0,
-                  closestSubheading(entry.subheadings, text, entry.context.locale),
+                  closestSubheading(entry.subheadings, text, entry.context[localeKey]),
                 ),
               )
               if (results.length === limit) break

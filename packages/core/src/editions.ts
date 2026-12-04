@@ -1,4 +1,4 @@
-import { defineDimensions } from "@docs-sdk-dev/reader"
+import { defineDimensions, localeDimension } from "@docs-sdk-dev/reader"
 import { DocsError } from "./model.js"
 import type { Redirect } from "./outputs.js"
 import { editionEntries, editionPrefix, editionRoute, type RouteStyle } from "./template.js"
@@ -100,13 +100,16 @@ export function editionPolicy(input: unknown): EditionPolicy {
       "compatibility rules need a when assignment and allowed values by dimension.",
       "compatibility",
     )
-  const locales = policy.locales
+  const axes = policy.axes as EditionPolicy["axes"]
+  const localeAxis = axes?.[localeDimension({ axes })]
+  const locale = localeAxis?.kind === "preference" ? undefined : localeAxis
+  const declaredLocales = policy.locales
   if (
-    locales !== undefined &&
-    (!Array.isArray(locales) ||
-      !locales.length ||
-      locales.some((item) => typeof item !== "string" || !value.test(item)) ||
-      new Set(locales).size !== locales.length)
+    declaredLocales !== undefined &&
+    (!Array.isArray(declaredLocales) ||
+      !declaredLocales.length ||
+      declaredLocales.some((item) => typeof item !== "string" || !value.test(item)) ||
+      new Set(declaredLocales).size !== declaredLocales.length)
   )
     fail('locales lists distinct language tags, such as ["en", "fr"].', "locales")
   if (
@@ -114,18 +117,24 @@ export function editionPolicy(input: unknown): EditionPolicy {
     typeof policy.fallbackToDefaultLocale !== "boolean"
   )
     fail("fallbackToDefaultLocale is true or false.", "fallbackToDefaultLocale")
-  if (policy.fallbackToDefaultLocale && policy.defaultLocale === undefined)
+  const defaultLocale = locale?.default ?? policy.defaultLocale
+  const locales = locale?.values ?? declaredLocales
+  if (policy.fallbackToDefaultLocale && defaultLocale === undefined)
     fail(
       "fallbackToDefaultLocale needs defaultLocale, the language to fall back to.",
       "fallbackToDefaultLocale",
     )
   if (
     Array.isArray(locales) &&
-    typeof policy.defaultLocale === "string" &&
-    !locales.includes(policy.defaultLocale)
+    typeof defaultLocale === "string" &&
+    !locales.includes(defaultLocale)
   )
     fail("defaultLocale must be one of locales.", "defaultLocale")
-  return policy as EditionPolicy
+  return {
+    ...policy,
+    ...(typeof defaultLocale === "string" && { defaultLocale }),
+    ...(Array.isArray(locales) && { locales }),
+  } as EditionPolicy
 }
 
 /**
@@ -193,7 +202,7 @@ export function urlPolicy(
 const defaultValues = (policy: EditionPolicy) => {
   const defaults: Record<string, string> = {}
   if (policy.defaultVersion) defaults.version = policy.defaultVersion
-  if (policy.defaultLocale) defaults.locale = policy.defaultLocale
+  if (policy.defaultLocale) defaults[localeDimension(policy)] = policy.defaultLocale
   return defaults
 }
 

@@ -24,6 +24,8 @@ The SHA-256 of the exact published bytes of every file except the inventory itse
 
 ### AuditRecord
 
+### AuthorDimensionDefinitions
+
 ### AuthoredPageData
 
 ### BrokenLink
@@ -128,15 +130,25 @@ What a contract check may read: the in-memory semantic reader satisfies it.
 
 ### DerivedContextKey
 
+### DerivedDimensionValues
+
+A declarative reference to a build-time semantic resource.
+
 ### Diagnostic
 
 ### Dimension
 
 ### DimensionDefinitions
 
+### DimensionRole
+
 ### DimensionSelection
 
-Author-side selection with completion for the names and literal values in defineDimensions.
+Author-side selection uses literal values where declared and strings for derived choices.
+
+### DimensionValueResources
+
+The resource projections available within one publication or authorized view.
 
 ### DiscoveredPage
 
@@ -911,6 +923,8 @@ Check literal, type-sensitive expectations against the public fields of a semant
 
 ### defineDimensions
 
+Declare project dimensions. Resource references are resolved and validated during project loading.
+
 ### defineDocument
 
 ### defineExample
@@ -1068,6 +1082,10 @@ Replace named sections in place and append new sections, with the same ordering 
 
 Canonical producer bytes shared by semantic variants and a provider’s output receipt.
 
+### fromNavigation
+
+Use the stable placement IDs of unconditional groups with the given role in a Navigation View.
+
 ### groupExamples
 
 ### hasPackageIslands
@@ -1133,6 +1151,10 @@ names scopes as the site's navigation does.
 Language alternates for each page: the editions of the same document that differ from it only in `locale`. Pages
 with one locale have none. Search engines use these (`hreflang`) to send readers to their language's edition.
 
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
+
 ### localized
 
 Whether a value is text, or text per locale with locale tags as keys.
@@ -1184,6 +1206,10 @@ Materialize Fumadocs show blocks for a host-declared static route. Unknown expre
 Authored image references use the same access dependencies as other publication assets.
 
 ### nav
+
+### navigationChoiceIds
+
+Placement IDs that have the declared role and a usable entry route in any visible edition.
 
 ### navigationPath
 
@@ -1241,6 +1267,10 @@ Attach a portable wire contract to an existing Standard Schema validator.
 ### publicAccessView
 
 Derive the build-safe view without invoking a context resolver or a policy.
+
+### publishedDimensionValueIds
+
+Stable resource choices represented in a published view.
 
 ### queryTerms
 

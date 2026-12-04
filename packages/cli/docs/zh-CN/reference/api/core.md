@@ -24,6 +24,8 @@
 
 ### AuditRecord
 
+### AuthorDimensionDefinitions
+
 ### AuthoredPageData
 
 ### BrokenLink
@@ -126,15 +128,25 @@
 
 ### DerivedContextKey
 
+### DerivedDimensionValues
+
+声明构建时使用的语义资源引用。
+
 ### Diagnostic
 
 ### Dimension
 
 ### DimensionDefinitions
 
+### DimensionRole
+
 ### DimensionSelection
 
-编写侧的选择定义，为 `defineDimensions` 声明的名称和字面量值提供补全。
+编写时，显式声明的选项使用字面量类型，派生选项使用字符串。
+
+### DimensionValueResources
+
+单个发布物或授权视图中可用的资源投影。
 
 ### DiscoveredPage
 
@@ -849,6 +861,8 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 
 ### defineDimensions
 
+声明项目维度。加载项目时解析并校验资源引用。
+
 ### defineDocument
 
 ### defineExample
@@ -991,6 +1005,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 语义变体和提供方输出回执共享的规范生产端字节。
 
+### fromNavigation
+
+使用导航视图中匹配角色且不附带条件的分组位置 ID。
+
 ### groupExamples
 
 ### hasPackageIslands
@@ -1047,6 +1065,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 页面语言替代链接指向同一文档中仅 `locale` 不同的版本。只有一种语言时不生成。搜索引擎用 `hreflang` 引导读者进入相应译文。
 
+### localeDimension
+
+Find the edition dimension that carries locale semantics, including older publications.
+
 ### localized
 
 判断值是普通文本，还是以语言标签为键、为各语言提供的文本。
@@ -1094,6 +1116,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 手写图片引用使用与其他发布资源相同的访问依赖。
 
 ### nav
+
+### navigationChoiceIds
+
+Placement IDs that have the declared role and a usable entry route in any visible edition.
 
 ### navigationPath
 
@@ -1150,6 +1176,10 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 ### publicAccessView
 
 无需调用上下文解析器或策略即可派生可安全构建的视图。
+
+### publishedDimensionValueIds
+
+获取发布视图中存在的稳定资源选项。
 
 ### queryTerms
 

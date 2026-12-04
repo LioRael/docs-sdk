@@ -1388,7 +1388,18 @@ const searchResults: JsonSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["section", "document", "route", "title", "context", "sources", "snippet", "score", "rank", "citation"],
+    required: [
+      "section",
+      "document",
+      "route",
+      "title",
+      "context",
+      "sources",
+      "snippet",
+      "score",
+      "rank",
+      "citation",
+    ],
     properties: {
       section: text,
       document: text,
@@ -1404,7 +1415,14 @@ const searchResults: JsonSchema = {
       citation: {
         type: "object",
         required: ["revision", "document", "section", "route", "context", "sources"],
-        properties: { revision: text, document: text, section: text, route: text, context, sources: paths },
+        properties: {
+          revision: text,
+          document: text,
+          section: text,
+          route: text,
+          context,
+          sources: paths,
+        },
       },
     },
   },
@@ -2837,24 +2855,6 @@ export const operations = [
     },
   }),
   defineOperation({
-    id: "docs.prepare-web",
-    version: 1,
-    reads: ["sources"],
-    projectCode: "required",
-    summary:
-      "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
-    effect: "write",
-    changes: ["host-state"],
-    idempotent: true,
-    input: {
-      ...snapshotPinInput,
-      properties: { ...snapshotPinInput.properties, privateOutput: text },
-    },
-    output: {
-      type: "object",
-      required: ["file", "documents", "buildRevision"],
-      properties: { file: text, documents: offset, buildRevision: sha256 },
-  defineOperation({
     id: "docs.deploy.prepare",
     version: 1,
     reads: ["output", "host-state"],
@@ -2893,6 +2893,24 @@ export const operations = [
       return verifyDeployment(root, input)
     },
   }),
+  defineOperation({
+    id: "docs.prepare-web",
+    version: 1,
+    reads: ["sources"],
+    projectCode: "required",
+    summary:
+      "Compile the public Web publication and, with privateOutput, a separate server-only publication for request authorization.",
+    effect: "write",
+    changes: ["host-state"],
+    idempotent: true,
+    input: {
+      ...snapshotPinInput,
+      properties: { ...snapshotPinInput.properties, privateOutput: text },
+    },
+    output: {
+      type: "object",
+      required: ["file", "documents", "buildRevision"],
+      properties: { file: text, documents: offset, buildRevision: sha256 },
     },
     async run(
       { expectedSnapshot, privateOutput }: { expectedSnapshot?: string; privateOutput?: string },
@@ -3298,7 +3316,10 @@ export const operations = [
       const publicFiles = assetFiles(snapshot, definition.providerAssets)
       checkSite(documents, definition.redirects, publicFiles, definition)
       siteSettings(definition.site, publicFiles, snapshot.files.has("site/style.css"))
-      validateSemantics(documents, definition)
+      const { index } = validateSemantics(documents, definition)
+      const { compileProjectNavigation } =
+        await import("@docs-sdk-dev/node/internal/access-publication")
+      compileProjectNavigation(definition, documents, index, snapshot)
       const migration = configMigration(snapshot.files)
       return {
         valid: true,

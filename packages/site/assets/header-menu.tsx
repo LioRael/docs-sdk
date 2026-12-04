@@ -46,12 +46,10 @@ export function mountHeaderMenus(signal: AbortSignal) {
         const update = () => {
           const preferred = context.current()?.state.persisted
           const product = options.find(({ value }) => value === preferred?.product)
+          const locale = preferred?.[context.localeKey]
           for (const [brand, initial] of brands) {
             const href = product && product !== options[0] ? product.href : initial
-            brand.setAttribute(
-              "href",
-              preferred?.locale ? context.localize(href, preferred.locale) : href,
-            )
+            brand.setAttribute("href", locale ? context.localize(href, locale) : href)
           }
         }
         update()

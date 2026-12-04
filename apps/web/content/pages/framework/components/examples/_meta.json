@@ -1,4 +1,7 @@
 {
-  "title": "Interactive Examples",
-  "pages": ["playground", "resource-preview", "sandbox-preview", "variant-playground"]
+  "title": {
+    "en": "Examples",
+    "zh-CN": "示例"
+  },
+  "pages": ["playground", "variant-playground", "resource-preview", "sandbox-preview", "..."]
 }

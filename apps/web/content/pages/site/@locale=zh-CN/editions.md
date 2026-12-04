@@ -1,5 +1,5 @@
 ---
-translatedFrom: "de2bf2dc6589325d74a84b398298a506ed0837e58f210c4017e988b5c53a7fcd"
+translatedFrom: "f568a93445212f9fdad65082ca1556c316581fade9244727afce13434e0fb135"
 description: "为文档的每种语言或发行版本发布独立的规范地址。"
 ---
 
@@ -28,6 +28,9 @@ export default defineConfig({
 ```
 
 可以用 `scopes[scope].dimensions` 将声明限定在某个栏目。如果只有一篇指南有多个版本，可以在该文档上单独声明。版本切换器会链接到实际发布的版本。
+名为 `locale` 的维度默认表示语言。需要在整个项目使用其他名称时，为该版本维度声明 `role: "locale"`，并在版本目录和 frontmatter 中使用该名称。例如 `language: { role: "locale", values: ["en", "zh-CN"], default: "en" }` 对应 `@language=zh-CN`。主题文案、语言切换、搜索和规范地址的语言替代链接都会按该语义角色工作。
+
+Docs Site 会设置页面的 HTML 语言。在 React 和 Next.js 中，可通过 `page.locale` 读取页面语言，`DocsPage` 会为内容容器设置 `lang`。外围界面的语言由应用的根布局设置。
 
 ## 核对译文
 

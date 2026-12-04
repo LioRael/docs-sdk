@@ -28,6 +28,11 @@ export interface Extension {
     persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>;
     /** Root-relative or package entry modules loaded by the standalone Site host. */
     persistenceModules?: readonly string[];
+    /** Language packs for the default Web theme, keyed by a BCP 47 locale. */
+    themeLabels?: readonly {
+        locale: string;
+        labels: Readonly<Record<string, string>>;
+    }[];
     metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[];
     ogTemplates?: readonly import("./og.js").OgTemplateDefinition[];
     ogRenderers?: readonly import("./og.js").OgRendererDefinition[];
@@ -42,7 +47,8 @@ export interface Extension {
     relations?: readonly RelationDefinition[];
     components?: readonly ComponentDefinition<any>[];
     navigation?: {
-        transform: import("./navigation-builder.js").NavigationTransform;
+        views?: Readonly<Record<string, readonly import("./navigation-builder.js").NavigationDefinition[]>>;
+        transform?: import("./navigation-builder.js").NavigationTransform;
     };
     sources?: readonly (SourceInstance<any> | ContentProvider)[];
     providers?: readonly ContentProvider[];
@@ -113,7 +119,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             name: `${string}/${string}`;
             from: string;
             to: string;
-            context: "compatible" | "explicit";
+            context: "explicit" | "compatible";
             impact: "none" | "dependants";
             cardinality: "one" | "many" | undefined;
             ordered: boolean | undefined;
@@ -138,6 +144,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         collections: string[];
         templates: string[];
         contracts: string[];
+        navigationViews?: string[] | undefined;
         hooks?: string[] | undefined;
         requires?: Readonly<Record<string, string>> | undefined;
         dependencies: string[];

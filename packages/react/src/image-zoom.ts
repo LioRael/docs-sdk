@@ -17,10 +17,7 @@ export function imageZoomTheme(options: ImageZoomOptions = {}): ReactDocsTheme {
   return {
     renderers: {
       image: (props) => {
-        const labels = labelsFor(
-          props.context.locale,
-          options.labels as Record<string, Record<string, string>> | undefined,
-        )
+        const labels = labelsFor(props.context.locale, options.labels, props.context.labels)
         return createElement(
           Fragment,
           null,

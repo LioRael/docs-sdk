@@ -8,7 +8,7 @@
       "question": "How do I install Docs SDK in an existing repository?",
       "expect": {
         "section": "section:get-started/installation#body",
-        "source": "content/get-started/installation.md"
+        "source": "content/pages/get-started/installation.md"
       }
     },
     {
@@ -24,7 +24,7 @@
       "question": "Which layer should I use if my app owns the route and layout?",
       "expect": {
         "section": "section:get-started/choosing-an-approach#body",
-        "source": "content/get-started/choosing-an-approach.md"
+        "source": "content/pages/get-started/choosing-an-approach.md"
       }
     },
     {
@@ -131,7 +131,7 @@
       },
       "expect": {
         "section": "section:get-started/installation#body",
-        "source": "content/get-started/@locale=zh-CN/installation.md"
+        "source": "content/pages/get-started/@locale=zh-CN/installation.md"
       }
     },
     {

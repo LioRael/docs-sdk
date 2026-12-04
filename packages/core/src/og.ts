@@ -6,6 +6,8 @@ export interface OgCardInput {
   category?: string
   siteName: string
   context: Readonly<Record<string, string>>
+  /** Locale selected by the publication, when its semantic dimension uses a custom name. */
+  locale?: string
 }
 
 export type OgNode =
