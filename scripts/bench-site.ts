@@ -7,6 +7,7 @@ import {
 } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createInterface } from "node:readline"
+import { prepareMetadata } from "../packages/node/src/metadata-publication.ts"
 import { parseArgs } from "node:util"
 import { performance } from "node:perf_hooks"
 import { existsSync } from "node:fs"
@@ -19,7 +20,7 @@ import {
   loadProject,
   project,
 } from "../packages/node/src/project.ts"
-import { publish, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
+import { publish, siteSettings, withWeb, writeOutputs } from "../packages/cli/src/web.ts"
 
 /**
  * Site build benchmark: copies the sample project, adds N generated Markdown guides, and times each phase of a real
@@ -42,8 +43,8 @@ const groupSize = Number(values["group-size"])
 if (!Number.isSafeInteger(groupSize) || groupSize < 1)
   throw new Error("Use a positive integer for --group-size.")
 const sizes = positionals.map(Number)
-if (!sizes.length || sizes.some((size) => !Number.isSafeInteger(size) || size < 0 || size > 5000))
-  throw new Error("Use page counts from 0 to 5000.")
+if (!sizes.length || sizes.some((size) => !Number.isSafeInteger(size) || size < 0 || size > 10000))
+  throw new Error("Use page counts from 0 to 10000.")
 const checkout = process.cwd()
 const corpus = resolve(values["fixture-root"] ?? checkout)
 const sample = existsSync(resolve(corpus, "apps/playground/docs.config.ts"))
@@ -119,11 +120,22 @@ for (const size of sizes) {
     const documents = await time("compile", () =>
       project(snapshot, loaded, undefined, projections, assemblies).compile(),
     )
+    const site = siteSettings(loaded.site)
+    const metadata = await time("metadata", () =>
+      prepareMetadata({
+        documents,
+        root,
+        snapshot,
+        definition: loaded,
+        site: { name: site.title, root: site.root, image: site.image },
+      }),
+    )
     await time("vite builds + outputs (no publish)", () =>
       withWeb(root, snapshot, documents, async (web) => {
         await time("render, index and write outputs", () =>
           writeOutputs(web.output, documents, "bench", web, {
             snapshot,
+            metadata,
             contracts: loaded.contracts,
             site: loaded.site,
           }),
@@ -260,6 +272,7 @@ for (const size of sizes) {
         warm,
         changed,
         rssMiB: Number((process.memoryUsage().rss / 1048576).toFixed(1)),
+        peakRssMiB: Number((process.resourceUsage().maxRSS / 1024).toFixed(1)),
       }),
     )
   } finally {

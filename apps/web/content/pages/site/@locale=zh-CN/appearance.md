@@ -31,6 +31,8 @@ export default defineConfig({
 
 ## 启用 Site 插件
 
+此约定在源码发行版中可用。已安装版本支持的入口见[兼容性参考](/zh-CN/reference/compatibility/)。
+
 运行 `docs add image-zoom` 预览启用文件，然后用 `docs add image-zoom --apply <review>` 应用返回的审查凭据，再按原方式构建。Site 注册表还提供 `page-actions`、`twoslash` 和 `ask-ai`。启用 Ask AI 前请检查端点。
 
 也可以自行编写启用文件。下面的示例启用页面操作及其样式和浏览器交互。
@@ -38,7 +40,10 @@ export default defineConfig({
 ```ts title="site/plugins/page-actions.ts"
 import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
 
-export default pageActions({ targets: ["copy", "chatgpt", "claude"] })
+export default pageActions({
+  url: "https://docs.example.com",
+  targets: ["copy", "chatgpt", "claude"],
+})
 ```
 
 Site 加载 `site/plugins/` 中直接存放的启用模块。删除启用文件即可禁用插件。已安装的包由本地文件显式导入后启用。现有的 `site/theme.tsx` 或主题包仍可提供基础主题。插件按文件名顺序组合，有依赖关系时先应用被依赖的插件。

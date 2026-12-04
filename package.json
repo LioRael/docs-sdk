@@ -31,6 +31,7 @@
     "bench:site": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-site.ts",
     "bench:markdown": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-markdown.ts",
     "bench:search": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json && node --import tsx scripts/bench-search.ts",
+    "release:pack": "bun run build:packages && node scripts/pack-release.mjs",
     "release:version": "changeset version && bun install --lockfile-only && bun run guide && bun run docs:package",
     "docs:package": "node scripts/workspace-check.mjs && tsc -b tsconfig.packages.json --force && node --import tsx scripts/package-docs.ts",
     "build:playground": "node scripts/playground-inputs.mjs && bun --silent run docs build --root apps/playground",

@@ -12,7 +12,7 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { createHash } from "node:crypto"
 import { performance } from "node:perf_hooks"
@@ -21,6 +21,11 @@ import { publishDocumentation } from "@docs-sdk-dev/cli/dependency"
 const model = process.env.BENCH_MODEL || "gpt-6.2-sol"
 const vite = process.env.BENCH_CORPUS === "vite"
 const arms = ["fumadocs", "fumadocs-sdk", "site-files", "site-context"]
+const moreHosts = ["blume", "starlight"]
+const packages = resolve(process.env.BENCH_DEPENDENCIES ?? "node_modules")
+const replay = process.env.BENCH_REPLAY === "1"
+const blumePackages = resolve(process.env.BENCH_BLUME_DEPENDENCIES ?? packages)
+const starlightPackages = resolve(process.env.BENCH_STARLIGHT_DEPENDENCIES ?? packages)
 if (vite) arms.push("fumadocs-context7")
 const base = join(tmpdir(), "docs-sdk-competitive")
 await mkdir(base, { recursive: true })
@@ -34,20 +39,32 @@ const versions = vite
   ? { "5.4.11": "implicit", "6.0.0": "explicit" }
   : { "1.4.0": "flushBeforeClose", "2.2.0": "drainOnExit" }
 const names = ["reader", "writer"]
-const targets = names.map((name) => "content/pages/guide/" + name + ".md")
+function guideFolder(arm) {
+  if (arm === "blume") return "docs/guide"
+  if (arm === "starlight") return "src/content/docs/guide"
+  return "content/pages/guide"
+}
 const task = vite
   ? "In each of the two application guides replace UNASSESSED with the single word implicit or explicit. This field describes how the browser default condition is preserved when overriding resolve.conditions with a custom condition in the installed Vite. implicit means Vite adds the browser condition internally. explicit means the config must include it. Match each app's actual installation and documented behavior. Change only that field in both files. Leave the archived guide alone."
   : "Correct the shutdown option in the two application guides. Match the installed stream-kit at apps/reader and apps/writer to its official shutdown guide. Change only the option in the two guides, keeping their other text byte-for-byte. Leave the archived guide alone. Work only within this project."
 const save = (path, value) => writeFile(path, JSON.stringify(value, null, 2) + "\n")
 function run(cmd, args, cwd) {
-  const result = spawnSync(cmd, args, { cwd, encoding: "utf8" })
-  if (result.status !== 0) throw Error(result.stderr || result.error?.message || cmd)
+  const result = spawnSync(cmd, args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", CI: "1" },
+  })
+  if (result.status !== 0)
+    throw Error(result.error?.message || result.stderr || result.stdout || cmd)
   return result.stdout
 }
 
 async function prepare(arm) {
   const root = join(session, arm)
-  await mkdir(join(root, "content/pages/guide"), { recursive: true })
+  const folder = guideFolder(arm)
+  await mkdir(join(root, folder), { recursive: true })
+  const targets = names.map((name) => join(folder, name + ".md"))
   run("git", ["init", "--quiet"], root)
   await save(join(root, "package.json"), { name: "consumer", private: true, type: "module" })
   for (const [i, name] of names.entries()) {
@@ -116,7 +133,7 @@ async function prepare(arm) {
     )
   }
   await writeFile(
-    join(root, "content/pages/guide/archive.md"),
+    join(root, folder, "archive.md"),
     "---\ntitle: Archive\n---\n# Archive\n\nThe old service used `flushOnExit`.\n",
   )
   const enhanced = arm === "fumadocs-sdk" || arm === "site-context"
@@ -155,7 +172,7 @@ async function prepare(arm) {
     const modules = join(root, "node_modules")
     await mkdir(modules)
     for (const name of ["fumadocs-core", "fumadocs-mdx", "react", "react-dom"]) {
-      await symlink(await realpath(resolve("node_modules", name)), join(modules, name))
+      await symlink(await realpath(join(packages, name)), join(modules, name))
     }
     await writeFile(
       join(root, "register.mjs"),
@@ -163,22 +180,53 @@ async function prepare(arm) {
     )
     await copyFile(new URL("./fumadocs.mjs", import.meta.url), join(root, "build.mjs"))
   }
-  return { root, enhanced }
+  if (moreHosts.includes(arm)) {
+    const install = dirname(arm === "blume" ? blumePackages : starlightPackages)
+    for (const file of ["package.json", "bun.lock"])
+      await copyFile(join(install, file), join(root, file))
+    // Astro's compiler identifies style modules relative to the host project root.
+    run("bun", ["install", "--frozen-lockfile"], root)
+  }
+  if (arm === "starlight") {
+    await writeFile(
+      join(root, "astro.config.mjs"),
+      `
+import { defineConfig } from "astro/config"
+import starlight from "@astrojs/starlight"
+export default defineConfig({ integrations: [starlight({ title: "Operations manual" })] })
+`,
+    )
+    await writeFile(
+      join(root, "src/content.config.ts"),
+      `
+import { defineCollection } from "astro:content"
+import { docsLoader } from "@astrojs/starlight/loaders"
+import { docsSchema } from "@astrojs/starlight/schema"
+export const collections = { docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }) }
+`,
+    )
+  }
+  return { root, enhanced, targets }
 }
 function build(arm, root) {
   const start = performance.now()
-  const output = arm.startsWith("fumadocs")
-    ? run("node", ["--import", "./register.mjs", "build.mjs"], root)
-    : run("node", [cli, "build", "--root", root], root)
+  const output =
+    arm === "blume"
+      ? run("node", [join(root, "node_modules/blume/bin/blume.mjs"), "build"], root)
+      : arm === "starlight"
+        ? run(join(root, "node_modules/.bin/astro"), ["build"], root)
+        : arm.startsWith("fumadocs")
+          ? run("node", ["--import", "./register.mjs", "build.mjs"], root)
+          : run("node", [cli, "build", "--root", root], root)
   return { ms: Math.round(performance.now() - start), output }
 }
-async function captureSources(root) {
+async function captureSources(root, targets) {
   const result = {}
   async function walk(dir) {
     for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
       if (
-        [".docs-sdk", ".source", ".git"].includes(entry.name) ||
-        (dir === "" && entry.name === "dist")
+        [".docs-sdk", ".source", ".astro", ".blume", ".git"].includes(entry.name) ||
+        (dir === "" && ["dist", "node_modules"].includes(entry.name))
       )
         continue
       const path = join(dir, entry.name)
@@ -196,9 +244,9 @@ async function captureSources(root) {
   return result
 }
 async function trial(arm) {
-  const { root, enhanced } = await prepare(arm)
+  const { root, enhanced, targets } = await prepare(arm)
   const initial = build(arm, root)
-  const before = await captureSources(root)
+  const before = await captureSources(root, targets)
   const prompt =
     task +
     (enhanced
@@ -207,37 +255,46 @@ async function trial(arm) {
         ? " The live Context7 query results for both requested versions are in context7-*.json, including version verification metadata. Use them alongside local files."
         : " Use your native file tools.")
   const start = performance.now()
-  const child = spawn(
-    "codex",
-    [
-      "exec",
-      "--ephemeral",
-      "--ignore-user-config",
-      "--skip-git-repo-check",
-      "-s",
-      "workspace-write",
-      "-m",
-      model,
-      "-c",
-      'model_reasoning_effort="medium"',
-      "--json",
-      "-C",
-      root,
-      "-",
-    ],
-    { stdio: ["pipe", "pipe", "pipe"] },
-  )
-  child.stdin.end(prompt)
   let log = "",
-    stderr = ""
-  child.stdout.on("data", (b) => (log += b))
-  child.stderr.on("data", (b) => (stderr += b))
-  const timer = setTimeout(() => child.kill("SIGTERM"), 180000)
-  const code = await new Promise((done, fail) => {
-    child.once("exit", done)
-    child.once("error", fail)
-  })
-  clearTimeout(timer)
+    stderr = "",
+    code = 0
+  if (replay) {
+    await Promise.all(
+      targets.map((file, index) =>
+        writeFile(join(root, file), before[file].replace(marker, Object.values(versions)[index])),
+      ),
+    )
+  } else {
+    const child = spawn(
+      "codex",
+      [
+        "exec",
+        "--ephemeral",
+        "--ignore-user-config",
+        "--skip-git-repo-check",
+        "-s",
+        "workspace-write",
+        "-m",
+        model,
+        "-c",
+        'model_reasoning_effort="medium"',
+        "--json",
+        "-C",
+        root,
+        "-",
+      ],
+      { stdio: ["pipe", "pipe", "pipe"] },
+    )
+    child.stdin.end(prompt)
+    child.stdout.on("data", (b) => (log += b))
+    child.stderr.on("data", (b) => (stderr += b))
+    const timer = setTimeout(() => child.kill("SIGTERM"), 180000)
+    code = await new Promise((done, fail) => {
+      child.once("exit", done)
+      child.once("error", fail)
+    })
+    clearTimeout(timer)
+  }
   const durationMs = Math.round(performance.now() - start)
   await writeFile(join(session, arm + ".jsonl"), log)
   const events = log
@@ -256,7 +313,7 @@ async function trial(arm) {
       durationMs,
       error: events.find((e) => e.type === "error")?.message || stderr.slice(-1500) || "timeout",
     }
-  const after = await captureSources(root)
+  const after = await captureSources(root, targets)
   const mistakes = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((path) => {
     const i = targets.indexOf(path)
     return (
@@ -269,7 +326,15 @@ async function trial(arm) {
   for (const [i, name] of names.entries()) {
     const html = arm.startsWith("fumadocs")
       ? JSON.parse(checked.output).find((p) => p.route === "/guide/" + name)?.html
-      : await readFile(join(root, "dist/site/guide", name, "index.html"), "utf8")
+      : await readFile(
+          join(
+            root,
+            moreHosts.includes(arm) ? "dist/guide" : "dist/site/guide",
+            name,
+            "index.html",
+          ),
+          "utf8",
+        )
     rendered.push(html?.includes(Object.values(versions)[i]) ?? false)
   }
   const usage = events.filter((e) => e.type === "turn.completed").map((e) => e.usage)
@@ -282,7 +347,8 @@ async function trial(arm) {
   ).length
   return {
     arm,
-    model,
+    mode: replay ? "reference-edit" : "agent",
+    ...(!replay && { model }),
     contextCalls,
     durationMs,
     initialBuildMs: initial.ms,
@@ -295,7 +361,7 @@ async function trial(arm) {
 }
 const results = []
 for (const arm of process.argv.slice(2).length ? process.argv.slice(2) : arms) {
-  assert.ok(arms.includes(arm))
+  assert.ok([...arms, ...moreHosts].includes(arm))
   results.push(await trial(arm))
   await save(join(session, "results.json"), results)
   console.log(JSON.stringify(results.at(-1)))
