@@ -16,7 +16,7 @@
 
 ### mountNavigationRoute
 
-Mount a publication-relative route without modifying external links.
+为发布物中的相对路由添加挂载路径，保留外部链接。
 
 ### namedNavigationView
 
@@ -32,4 +32,4 @@ Mount a publication-relative route without modifying external links.
 
 ### visitProductDocuments
 
-Enumerate the document placements of each product in a publication's visible navigation.
+枚举发布物可见导航中每个产品的文档位置。

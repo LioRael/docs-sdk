@@ -130,7 +130,7 @@
 
 ### DerivedDimensionValues
 
-A declarative reference to a build-time semantic resource.
+声明构建时使用的语义资源引用。
 
 ### Diagnostic
 
@@ -142,11 +142,11 @@ A declarative reference to a build-time semantic resource.
 
 ### DimensionSelection
 
-Author-side selection uses literal values where declared and strings for derived choices.
+编写时，显式声明的选项使用字面量类型，派生选项使用字符串。
 
 ### DimensionValueResources
 
-The resource projections available within one publication or authorized view.
+单个发布物或授权视图中可用的资源投影。
 
 ### DiscoveredPage
 
@@ -861,7 +861,7 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 
 ### defineDimensions
 
-Declare project dimensions. Resource references are resolved and validated during project loading.
+声明项目维度。加载项目时解析并校验资源引用。
 
 ### defineDocument
 
@@ -1007,7 +1007,7 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 ### fromNavigation
 
-Use the stable placement IDs of unconditional groups with the given role in a Navigation View.
+使用导航视图中匹配角色且不附带条件的分组位置 ID。
 
 ### groupExamples
 
@@ -1179,7 +1179,7 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 
 ### publishedDimensionValueIds
 
-Stable resource choices represented in a published view.
+获取发布视图中存在的稳定资源选项。
 
 ### queryTerms
 
