@@ -17,6 +17,7 @@ export const apiModules = {
   "@docs-sdk-dev/core/context": { id: "core-context", title: "Context and bindings" },
   "@docs-sdk-dev/core/document-reader": { id: "core-document-reader" },
   "@docs-sdk-dev/core/edit": { id: "core-edit" },
+  "@docs-sdk-dev/core/events": { id: "core-events", title: "Documentation events" },
   "@docs-sdk-dev/core/extensions": { id: "core-extensions", title: "Extensions" },
   "@docs-sdk-dev/core/metadata": { id: "metadata", title: "Metadata resolution" },
   "@docs-sdk-dev/core/presets": { id: "core-presets" },

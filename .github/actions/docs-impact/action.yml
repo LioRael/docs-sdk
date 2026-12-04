@@ -19,6 +19,15 @@ inputs:
   check:
     description: The contract-check command. The action appends the base publication directory and its inventory pin.
     default: bun --silent run docs check
+  review:
+    description: Optional docs review command. Supplies the versioned JSON maintenance report and its Markdown summary.
+    default: ""
+  upload-review:
+    description: Archive the complete JSON report. Enable this when the report is appropriate for repository artifact readers.
+    default: "false"
+  gate:
+    description: Review quality policy (report, errors, or strict).
+    default: errors
   comment:
     description: Post or update a pull request comment. Needs pull-requests write permission; read-only tokens, as on forks, keep the job summary only.
     default: "true"
@@ -42,7 +51,47 @@ runs:
           baseline="$RUNNER_TEMP/docs-impact-base/dist/site"
         fi
         echo "DOCS_IMPACT_BASELINE=$baseline" >> "$GITHUB_ENV"
+    - name: Review documentation against the pinned publication
+      if: inputs.review != ''
+      shell: bash
+      env:
+        REVIEW: ${{ inputs.review }}
+        GATE: ${{ inputs.gate }}
+      run: |
+        baseline="$DOCS_IMPACT_BASELINE"
+        pin=$(sha256sum "$baseline/artifacts.json" | cut -d ' ' -f 1)
+        report="$RUNNER_TEMP/docs-review.json"
+        summary="$RUNNER_TEMP/docs-impact.md"
+        status=0
+        eval "$REVIEW --against \"\$baseline\" --baseline-pin \"\$pin\" --gate \"\$GATE\" --json" > "$report" || status=$?
+        jq -e '.schemaVersion == 1 and .impact and .contracts and .tasks' "$report" > /dev/null
+        jq -r '
+          "## Documentation review",
+          "",
+          "Quality gate: **" + .status + "** (" + .gate.policy + ")",
+          "",
+          "Current source snapshot: `" + .snapshotRevision + "`",
+          "",
+          "Impact: " + (.impact.documents | length | tostring) + " documents, " +
+            (.impact.dependants | length | tostring) + " dependency consumers, " +
+            (.impact.removedRoutes | length | tostring) + " removed routes.",
+          "",
+          "Contracts: " + (.contracts.summary.errors | tostring) + " errors, " +
+            (.contracts.summary.warnings | tostring) + " warnings.",
+          "",
+          "The JSON report contains the full impact, task identities and evidence."
+        ' "$report" > "$summary"
+        cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"
+    - name: Archive the machine-readable review
+      if: always() && inputs.review != '' && inputs.upload-review == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: documentation-review
+        path: ${{ runner.temp }}/docs-review.json
+        if-no-files-found: ignore
     - name: Report the impact
+      if: inputs.review == ''
       shell: bash
       env:
         IMPACT: ${{ inputs.impact }}
@@ -50,6 +99,7 @@ runs:
         eval "$IMPACT \"\$DOCS_IMPACT_BASELINE\"" > "$RUNNER_TEMP/docs-impact.md"
         cat "$RUNNER_TEMP/docs-impact.md" >> "$GITHUB_STEP_SUMMARY"
     - name: Check contracts against the base publication
+      if: inputs.review == ''
       shell: bash
       env:
         CHECK: ${{ inputs.check }}
@@ -64,7 +114,7 @@ runs:
         fi
         exit "$status"
     - name: Update the pull request comment
-      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      if: '!cancelled() && inputs.comment == ''true'' && github.event_name == ''pull_request'''
       shell: bash
       continue-on-error: true
       env:
@@ -72,6 +122,7 @@ runs:
         REPOSITORY: ${{ github.repository }}
         NUMBER: ${{ github.event.pull_request.number }}
       run: |
+        [[ -s "$RUNNER_TEMP/docs-impact.md" ]] || exit 0
         marker='<!-- docs-sdk-impact -->'
         { echo "$marker"; cat "$RUNNER_TEMP/docs-impact.md"; } > "$RUNNER_TEMP/docs-impact-comment.md"
         id=$(gh api "repos/$REPOSITORY/issues/$NUMBER/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)

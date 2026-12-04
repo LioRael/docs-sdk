@@ -249,6 +249,12 @@ export const commands: readonly Command[] = [
   },
   { name: "impact-page", arguments: "<request-json>", operation: "docs.impact.page" },
   {
+    name: "review",
+    arguments:
+      "--against <dist-dir> --baseline-pin <sha256> [--expected-snapshot <sha256>] [--gate report|errors|strict] [--format markdown]",
+    operation: "docs.review",
+  },
+  {
     name: "impact",
     arguments:
       "[--files] [--against <dist-dir>] [--baseline-pin <sha256>] [--expected-snapshot <sha256>] [--format markdown]",
@@ -863,6 +869,23 @@ export function parseCommand(
           context: json(args[1]?.startsWith("--") ? undefined : args[1], {}),
           ...(args.includes("--include-editions") && { includeEditions: true }),
           ...(flag >= 0 && { maxSteps: Number(args[flag + 1]) }),
+        },
+      }
+    }
+    case "review": {
+      const flag = (name: string) => {
+        const index = args.indexOf(name)
+        return index < 0 ? undefined : (args[index + 1] ?? "")
+      }
+      return {
+        operation: "docs.review",
+        input: {
+          against: flag("--against"),
+          baselinePin: flag("--baseline-pin"),
+          ...(args.includes("--expected-snapshot") && {
+            expectedSnapshot: flag("--expected-snapshot"),
+          }),
+          ...(args.includes("--gate") && { gate: flag("--gate") }),
         },
       }
     }

@@ -4906,6 +4906,70 @@ export const operations = [
       applyMigration(root, input),
   }),
   defineOperation({
+    id: "docs.review",
+    version: 1,
+    reads: ["sources", "output", "host-state"],
+    projectCode: "required",
+    summary:
+      "Review a pinned publication against current sources, organize maintenance tasks, and check the documentation quality gate.",
+    effect: "read",
+    changes: [],
+    idempotent: true,
+    input: {
+      ...snapshotPinInput,
+      required: ["against", "baselinePin"],
+      properties: {
+        ...snapshotPinInput.properties,
+        against: text,
+        baselinePin: sha256,
+        gate: { enum: ["report", "errors", "strict"] },
+      },
+    },
+    output: {
+      type: "object",
+      required: [
+        "schemaVersion",
+        "status",
+        "gate",
+        "snapshotRevision",
+        "impact",
+        "contracts",
+        "tasks",
+      ],
+      properties: {
+        schemaVersion: { enum: [1] },
+        status: { enum: ["pass", "fail"] },
+        gate: {
+          type: "object",
+          required: ["policy", "reasons"],
+          properties: { policy: { enum: ["report", "errors", "strict"] }, reasons: paths },
+        },
+        snapshotRevision: sha256,
+        impact: { type: "object" },
+        contracts: { type: "object" },
+        tasks: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["action", "target"],
+            properties: {
+              action: { enum: ["restore-route", "review-document", "repair-contract"] },
+              target: text,
+              sectionIds: paths,
+              changedSources: paths,
+              dependencyCauses: paths,
+              finding: { type: "object" },
+            },
+          },
+        },
+      },
+    },
+    async run(input: import("./maintenance.js").DocumentationReviewOptions, { root }: Host) {
+      const { documentationReview } = await import("./maintenance.js")
+      return documentationReview(root, input)
+    },
+  }),
+  defineOperation({
     id: "docs.impact",
     version: 1,
     reads: ["sources", "output", "host-state"],

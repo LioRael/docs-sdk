@@ -3,5 +3,13 @@
     "en": "Build with an Agent",
     "zh-CN": "Agent"
   },
-  "pages": ["overview", "skills", "working-with-agents", "documentation", "workflows", "validation"]
+  "pages": [
+    "overview",
+    "skills",
+    "working-with-agents",
+    "documentation",
+    "workflows",
+    "maintenance",
+    "validation"
+  ]
 }

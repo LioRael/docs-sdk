@@ -1,6 +1,9 @@
+import type { DocumentationClientEvents } from "@docs-sdk-dev/core/events"
+
 export type FeedbackStatus = "idle" | "pending" | "sent" | "error"
 export interface FeedbackHost {
   allowed(value: string): boolean
+  events?: DocumentationClientEvents
   submit(value: string): Promise<void> | void
 }
 
@@ -31,6 +34,11 @@ export function createFeedbackBehavior(host: FeedbackHost) {
         return false
       }
       update("sent")
+      const events = host.events
+      if (events && events.visibility === "public") {
+        const subject = events.subject?.()
+        void events.channel.emit("feedback.submitted", subject ? { subject } : {}, events)
+      }
       return true
     },
   }

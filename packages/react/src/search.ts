@@ -70,6 +70,9 @@ export function useSearchBehavior<Hit, Filters = undefined>(
     () =>
       createSearchStore<Hit, Filters>({
         ...options,
+        get events() {
+          return latest.current.events
+        },
         search: (text, request) => latest.current.search(text, request),
         select: (hit) => latest.current.select?.(hit),
       }),
@@ -162,6 +165,7 @@ export type SectionSearchProps = SectionSearchOptions & SectionSearchSlots<React
 export function SectionSearch(props: SectionSearchProps): ReactNode {
   const state = useSearchBehavior<SectionSearchHit>({
     initialQuery: props.initialQuery,
+    events: props.events,
     search: (text, { signal }) => props.search(text, signal),
     select: (hit) => props.navigate(hit.route),
   })

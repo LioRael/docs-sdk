@@ -1,9 +1,11 @@
 import {
+  createDocumentationEvents,
   createSemanticIndexBuilder,
   createSearchRecordBuilder,
   createSemanticShardEncoder,
   DocsError,
   type ProjectionCache,
+  type DocumentationEventSink,
   type ProviderCacheStore,
 } from "@docs-sdk-dev/core"
 import {
@@ -30,6 +32,8 @@ export interface BuildOptions {
   accessSsr?: boolean
   withWeb?: WithWeb
   onOgCache?(document: string, observation: OgCacheObservation): void
+  events?: DocumentationEventSink
+  onEventError?: NonNullable<Parameters<typeof createDocumentationEvents<"build">>[1]>["onError"]
 }
 
 export async function buildSnapshot(
@@ -46,6 +50,8 @@ export async function buildSnapshot(
     accessSsr,
     withWeb,
     onOgCache,
+    events: sink,
+    onEventError,
   }: BuildOptions = {},
 ) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
@@ -84,28 +90,62 @@ export async function buildSnapshot(
     sourceCache,
     ...sourceHost,
   })
-  const documents = await project(
-    snapshot,
-    definition,
-    undefined,
-    projections ?? disk?.cache,
-    assemblies,
-  ).compile()
-  if (sourceHost.signal?.aborted)
-    throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
-  const result = await publish(
-    root,
-    snapshot,
-    documents,
-    { ...publicationOptions(definition), ssr, onOgCache },
-    outputBuilders,
-    stateRoot,
-    withWeb,
-    accessSsr,
-  )
-  await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
-  if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
-  sourceCache?.commit()
+  const compile = () =>
+    project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
+  const deliver = (documents: Awaited<ReturnType<typeof compile>>) =>
+    publish(
+      root,
+      snapshot,
+      documents,
+      { ...publicationOptions(definition), ssr, onOgCache },
+      outputBuilders,
+      stateRoot,
+      withWeb,
+      accessSsr,
+    )
+  const finish = async () => {
+    await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
+    if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
+    sourceCache?.commit()
+  }
+  const subscriptions = definition.registry?.ordered.filter((extension) => extension.events)
+  const lifecycle =
+    sink || subscriptions?.length
+      ? createDocumentationEvents("build", { onError: onEventError })
+      : undefined
+  if (sink) lifecycle?.subscribe(sink)
+  for (const extension of subscriptions ?? []) lifecycle?.use(extension.events!)
+  const delivery = { visibility: "host", signal: sourceHost.signal } as const
+  const current = { snapshotRevision: snapshot.revision }
+  const run = async () => {
+    await lifecycle?.emit("build.started", current, delivery)
+    try {
+      const documents = await compile()
+      if (sourceHost.signal?.aborted)
+        throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
+      await lifecycle?.emit("publication.started", current, delivery)
+      const result = await deliver(documents).catch(async (error) => {
+        await lifecycle?.emit("publication.failed", current, delivery)
+        throw error
+      })
+      await lifecycle?.emit(
+        "publication.completed",
+        { buildRevision: result.buildRevision, inventoryRevision: result.inventoryRevision },
+        delivery,
+      )
+      await finish()
+      await lifecycle?.emit(
+        "build.completed",
+        { ...current, buildRevision: result.buildRevision },
+        delivery,
+      )
+      return result
+    } catch (error) {
+      await lifecycle?.emit("build.failed", current, delivery)
+      throw error
+    }
+  }
+  const result = await run()
   const after = outputBuilders.entities?.stats()
   const entityIndex = after &&
     entityStats && {

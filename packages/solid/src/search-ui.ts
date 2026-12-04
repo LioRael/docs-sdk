@@ -28,6 +28,7 @@ export type SectionSearchProps = SectionSearchOptions &
 export function SectionSearch(props: SectionSearchProps) {
   const behavior = createSearchBehavior<SectionSearchHit>({
     initialQuery: props.initialQuery,
+    events: props.events,
     search: (text, { signal }) => props.search(text, signal),
     select: (hit) => props.navigate(hit.route),
   })

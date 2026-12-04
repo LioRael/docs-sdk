@@ -1,3 +1,7 @@
+import type {
+  DocumentationClientEvents,
+  DocumentationEventSubject,
+} from "@docs-sdk-dev/core/events"
 import { matchedRanges, type SearchResult } from "@docs-sdk-dev/core/reader"
 
 export type SectionSearchHit = Pick<
@@ -14,6 +18,7 @@ export interface SectionSearchResult {
 
 export interface SectionSearchOptions {
   search(text: string, signal: AbortSignal): Promise<readonly SectionSearchHit[]>
+  events?: SearchBehaviorOptions<SectionSearchHit, never>["events"]
   navigate(route: string): void
   label?: string
   placeholder?: string
@@ -104,6 +109,9 @@ export interface SearchBehaviorOptions<Hit, Filters> {
   initialQuery?: string
   filters?: Filters
   select?(hit: Hit): void
+  events?: Omit<DocumentationClientEvents, "subject"> & {
+    subject?(hit: Hit): DocumentationEventSubject | undefined
+  }
   historyLimit?: number
   initialHistory?: readonly string[]
 }
@@ -149,11 +157,21 @@ export function createSearchStore<Hit, Filters = undefined>(
     const controller = new AbortController()
     pending = controller
     update({ text, filters, results: [], status: "loading" })
+    const events = options.events
+    const delivery = events && {
+      visibility: events.visibility,
+      signal: events.signal
+        ? AbortSignal.any([events.signal, controller.signal])
+        : controller.signal,
+    }
+    if (events && delivery) void events.channel.emit("search.query", {}, delivery)
     try {
       const hits = await options.search(text, { signal: controller.signal, filters })
       if (!controller.signal.aborted) {
         pending = undefined
         update({ results: hits, status: hits.length ? "ready" : "empty" })
+        if (!hits.length && events && delivery)
+          void events.channel.emit("search.miss", {}, delivery)
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -190,6 +208,11 @@ export function createSearchStore<Hit, Filters = undefined>(
             historyLimit,
           ),
         })
+      const events = options.events
+      if (events && events.visibility === "public") {
+        const subject = events.subject?.(hit)
+        void events.channel.emit("search.result-clicked", subject ? { subject } : {}, events)
+      }
       options.select?.(hit)
     },
     cancel() {
