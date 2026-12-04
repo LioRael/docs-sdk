@@ -2,7 +2,7 @@
 
 For the adopted configuration, see [Package build and watch](package-build.md). These measurements describe the earlier experiment.
 
-The candidate uses tsdown 0.23.8 for package JavaScript and TypeScript 7.0.2 project references for declarations. The established build remains the default. The candidate packages pass the exercised shipping checks. Its watcher gives substantially earlier JavaScript feedback for existing files, but it intermittently misses a newly created package source file.
+The candidate uses tsdown 0.23.8 for package JavaScript and TypeScript 7.0.2 project references for declarations. The established build remained the default during this experiment. The candidate packages pass the exercised shipping checks. Its watcher gives substantially earlier JavaScript feedback for existing files, but it intermittently misses a newly created package source file.
 
 ## Existing-file edits
 
@@ -37,7 +37,7 @@ The Reader body edit changes the return value for a probe input to `mediaUrl`. T
 
 ## Reproduction
 
-Use `bun install --frozen-lockfile` in the experiment worktree. `bun run build:packages:tsdown` starts a clean candidate emit. `bun run watch:packages:tsdown` starts the existing-file watch workflow. Run pack and installed-host scripts directly against candidate output, as the established package script still selects the current builder.
+Check out the historical experiment revision `3e7fd728` in an isolated worktree and run `bun install --frozen-lockfile` there. `bun run build:packages:tsdown` starts a clean candidate emit. `bun run watch:packages:tsdown` starts the existing-file watch workflow. Run pack and installed-host scripts directly against candidate output, because that revision’s default package script selects the TypeScript builder.
 
 ```sh
 node --import tsx --test tests/package-boundaries.test.ts
