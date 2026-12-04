@@ -92,6 +92,7 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
         return count
       }
       const groups = new Map<string, NavigationGroup>()
+      let selection: { group: NavigationGroup; position: number } | undefined
       for (const [entity, editions] of order) {
         const target =
           editions.length === 1
@@ -109,12 +110,9 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
             scope,
             (group = { scope, label: labels?.[scope] ?? scopeLabel(scope), items: [] }),
           )
-        group.items.push({
-          entity,
-          title: target.title,
-          route: target.route,
-          current: entity === currentEntity,
-        })
+        const current = entity === currentEntity
+        if (current) selection = { group, position: group.items.length }
+        group.items.push({ entity, title: target.title, route: target.route, current })
       }
       // Nest groups by scope path, in first-appearance order; a parent appears where its first nested scope does.
       const nodes = new Map<string, NavigationNode>()
@@ -136,15 +134,22 @@ export function createDirectoryNavigation<D extends NavigableDocument>(
         ;(parent ? parent.children : sections).push(created)
         return created
       }
-      for (const group of groups.values()) node(group.scope).items = group.items
-      const items = [...groups.values()].flatMap((group) => group.items)
-      const position = items.findIndex((item) => item.current)
+      const ordered = [...groups.values()]
+      for (const group of ordered) node(group.scope).items = group.items
+      let previous: NavigationItem | undefined
+      let next: NavigationItem | undefined
+      if (selection) {
+        const { group, position } = selection
+        const groupIndex = ordered.indexOf(group)
+        previous = position > 0 ? group.items[position - 1] : ordered[groupIndex - 1]?.items.at(-1)
+        next = group.items[position + 1] ?? ordered[groupIndex + 1]?.items[0]
+      }
       return {
         variants: entities.get(currentEntity) ?? [current],
-        groups: [...groups.values()],
+        groups: ordered,
         sections,
-        ...(position > 0 ? { previous: items[position - 1] } : {}),
-        ...(position !== -1 && position < items.length - 1 ? { next: items[position + 1] } : {}),
+        ...(previous && { previous }),
+        ...(next && { next }),
       }
     },
   }
