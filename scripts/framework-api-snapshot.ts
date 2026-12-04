@@ -3,6 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import ts from "typescript"
+import { printDeclaration } from "./print-declaration.js"
 
 const snapshot = new URL("../tests/fixtures/framework-api.snapshot.json", import.meta.url)
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -39,40 +40,6 @@ export async function frameworkApiSnapshot() {
     },
   )
   const checker = program.getTypeChecker()
-  const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed })
-  function print(node: ts.Node) {
-    const source = node.getSourceFile()
-    const printNode = (value: ts.Node) => printer.printNode(ts.EmitHint.Unspecified, value, source)
-    const compare = (left: ts.Node, right: ts.Node) => {
-      const a = printNode(left)
-      const b = printNode(right)
-      return a < b ? -1 : a > b ? 1 : 0
-    }
-    // Incremental TypeScript emit can reorder union members and inferred object fields.
-    // Preserve overload order and snapshot every name, modifier, property and type.
-    const result = ts.transform(node, [
-      (context) => (root) => {
-        function visit(value: ts.Node): ts.Node {
-          const visited = ts.visitEachChild(value, visit, context)
-          if (ts.isUnionTypeNode(visited))
-            return context.factory.updateUnionTypeNode(
-              visited,
-              context.factory.createNodeArray([...visited.types].sort(compare)),
-            )
-          if (ts.isTypeLiteralNode(visited) && visited.members.every(ts.isPropertySignature))
-            return context.factory.updateTypeLiteralNode(
-              visited,
-              context.factory.createNodeArray([...visited.members].sort(compare)),
-            )
-          return visited
-        }
-        return visit(root)
-      },
-    ])
-    const signature = printNode(result.transformed[0]!)
-    result.dispose()
-    return signature
-  }
 
   const entries = []
   for (const [id, file] of [...modules].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -89,10 +56,17 @@ export async function frameworkApiSnapshot() {
           .map((item) => {
             const original =
               item.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(item) : item
-            return [item.name, original.declarations?.map(print) ?? []] as const
+            return [
+              item.name,
+              original.declarations?.map((node) =>
+                printDeclaration(node, { removeComments: true, sortProperties: true }),
+              ) ?? [],
+            ] as const
           })
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      : source.statements.map(print)
+      : source.statements.map((node) =>
+          printDeclaration(node, { removeComments: true, sortProperties: true }),
+        )
     entries.push([id, digest(JSON.stringify(declarations))])
   }
   return JSON.stringify(Object.fromEntries(entries), null, 2) + "\n"

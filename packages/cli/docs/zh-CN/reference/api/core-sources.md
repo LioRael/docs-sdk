@@ -167,7 +167,7 @@ Use already available records or resolve them through the same captured Source h
 
 ```typescript
 /** Use already available records or resolve them through the same captured Source host. */
-export declare function inlineSource<Data>(entries: readonly SourceRecord<Data>[] | ((context: SourceContext) => readonly SourceRecord<Data>[] | Promise<readonly SourceRecord<Data>[]>)): SourceInstance<Data>;
+export declare function inlineSource<Data>(entries: ((context: SourceContext) => Promise<readonly SourceRecord<Data>[]> | readonly SourceRecord<Data>[]) | readonly SourceRecord<Data>[]): SourceInstance<Data>;
 ```
 
 ### isRegistryEntry

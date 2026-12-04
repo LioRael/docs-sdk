@@ -73,7 +73,7 @@ export interface SourceCollection<Data> {
     templateOperations?: readonly "section.move"[];
     template?: Template<Data>;
     from: SourceInstance<Data> | readonly SourceInstance<Data>[];
-    where?: (Data extends object ? Partial<Data> : never) | ((data: Data) => boolean);
+    where?: ((data: Data) => boolean) | (Data extends object ? Partial<Data> : never);
     sortBy?: keyof Data & string;
 }
 ```
@@ -107,7 +107,7 @@ Check literal, type-sensitive expectations against the public fields of a semant
 ### defineCollection
 
 ```typescript
-export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "template" | "from"> & {
+export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollection<NoInfer<Data>>, "from" | "template"> & {
     from: From;
     scope: string;
     template: Template<Data>;
@@ -117,7 +117,7 @@ export declare function defineCollection<Data, From extends SourceCollection<NoI
     template: Template<Data>;
 };
 export declare function defineCollection<Data>(collection: SourceCollection<Data>): SourceCollection<Data>;
-export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "template" | "from"> & {
+export declare function defineCollection<Data, From extends SourceCollection<NoInfer<Data>>["from"] = SourceCollection<Data>["from"]>(collection: Omit<SourceCollectionDefinition<NoInfer<Data>>, "from" | "template"> & {
     from: From;
     template: TemplateDefinition<Data>;
 }): Omit<SourceCollectionDefinition<Data>, "from"> & {
@@ -139,8 +139,8 @@ export declare function defineDerivedSection<Data, Inputs extends JsonValue>(def
     inputs(entry: TemplateInputs<Data>): Inputs;
     revision?: GenerationRevision;
     dependencies?(entry: TemplateInputs<Data>): GenerationPlan["inputs"];
-    validate?(output: Contents | null, inputs: Inputs): void | Promise<void>;
-    generate(inputs: Inputs): Contents | null | Promise<Contents | null>;
+    validate?(output: Contents | null, inputs: Inputs): Promise<void> | void;
+    generate(inputs: Inputs): Contents | Promise<Contents | null> | null;
 }): Template<Data>["sections"][number];
 ```
 

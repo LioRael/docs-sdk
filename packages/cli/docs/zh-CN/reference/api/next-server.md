@@ -34,7 +34,7 @@ export declare function createDocs(settings: {
         signal: AbortSignal;
         dispose: () => void;
         reader: {
-            lookup: (identity: import("@docs-sdk-dev/core").Identity) => {
+            lookup: (identity: import("@docs-sdk-dev/core").Identity) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -48,7 +48,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -56,13 +56,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -123,8 +123,8 @@ export declare function createDocs(settings: {
                 losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                     section: string;
                 })[];
-            } | null;
-            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => {
+            };
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -138,7 +138,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -146,13 +146,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -213,7 +213,7 @@ export declare function createDocs(settings: {
                 losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                     section: string;
                 })[];
-            } | null;
+            };
             resolveCompatible: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
@@ -228,7 +228,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -236,13 +236,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -318,7 +318,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -326,13 +326,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -408,7 +408,7 @@ export declare function createDocs(settings: {
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];
                     presentation?: {
-                        layout?: string | false;
+                        layout?: false | string;
                         actions?: readonly {
                             text: string;
                             href: string;
@@ -416,13 +416,13 @@ export declare function createDocs(settings: {
                         rendererProfile?: string;
                     };
                     origin?: {
-                        kind: "generated" | "overlay" | "authored";
+                        kind: "authored" | "generated" | "overlay";
                         collection: string;
                         source: string;
                         upstreamRevision: string;
                         authored?: string;
                     };
-                    mode: "template" | "replacement" | "markdown";
+                    mode: "markdown" | "replacement" | "template";
                     template?: {
                         id: string;
                         revision: string;
@@ -483,7 +483,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+                }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
             };
             resolve: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
@@ -500,7 +500,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -508,13 +508,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -576,23 +576,15 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): null | undefined | {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
-            } | null | undefined;
+            };
             outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
-                status: "redirect";
-                to: string;
-                document?: undefined;
-            } | {
-                status: "not-found";
-                to?: undefined;
-                document?: undefined;
-            } | {
                 status: "document";
                 document: {
                     key: string;
@@ -608,7 +600,7 @@ export declare function createDocs(settings: {
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];
                     presentation?: {
-                        layout?: string | false;
+                        layout?: false | string;
                         actions?: readonly {
                             text: string;
                             href: string;
@@ -616,13 +608,13 @@ export declare function createDocs(settings: {
                         rendererProfile?: string;
                     };
                     origin?: {
-                        kind: "generated" | "overlay" | "authored";
+                        kind: "authored" | "generated" | "overlay";
                         collection: string;
                         source: string;
                         upstreamRevision: string;
                         authored?: string;
                     };
-                    mode: "template" | "replacement" | "markdown";
+                    mode: "markdown" | "replacement" | "template";
                     template?: {
                         id: string;
                         revision: string;
@@ -685,6 +677,14 @@ export declare function createDocs(settings: {
                     })[];
                 };
                 to?: undefined;
+            } | {
+                status: "not-found";
+                to?: undefined;
+                document?: undefined;
+            } | {
+                status: "redirect";
+                to: string;
+                document?: undefined;
             };
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };
@@ -710,7 +710,7 @@ export declare function createDocs(settings: {
         signal: AbortSignal;
         dispose: () => void;
         reader: {
-            lookup: (identity: import("@docs-sdk-dev/core").Identity) => {
+            lookup: (identity: import("@docs-sdk-dev/core").Identity) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -724,7 +724,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -732,13 +732,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -799,8 +799,8 @@ export declare function createDocs(settings: {
                 losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                     section: string;
                 })[];
-            } | null;
-            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => {
+            };
+            projection: (identity: import("@docs-sdk-dev/core").Identity, requested?: import("@docs-sdk-dev/core").Context) => null | {
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -814,7 +814,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -822,13 +822,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -889,7 +889,7 @@ export declare function createDocs(settings: {
                 losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                     section: string;
                 })[];
-            } | null;
+            };
             resolveCompatible: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
@@ -904,7 +904,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -912,13 +912,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -994,7 +994,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -1002,13 +1002,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1084,7 +1084,7 @@ export declare function createDocs(settings: {
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];
                     presentation?: {
-                        layout?: string | false;
+                        layout?: false | string;
                         actions?: readonly {
                             text: string;
                             href: string;
@@ -1092,13 +1092,13 @@ export declare function createDocs(settings: {
                         rendererProfile?: string;
                     };
                     origin?: {
-                        kind: "generated" | "overlay" | "authored";
+                        kind: "authored" | "generated" | "overlay";
                         collection: string;
                         source: string;
                         upstreamRevision: string;
                         authored?: string;
                     };
-                    mode: "template" | "replacement" | "markdown";
+                    mode: "markdown" | "replacement" | "template";
                     template?: {
                         id: string;
                         revision: string;
@@ -1159,7 +1159,7 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+                }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
             };
             resolve: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
@@ -1176,7 +1176,7 @@ export declare function createDocs(settings: {
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -1184,13 +1184,13 @@ export declare function createDocs(settings: {
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1252,23 +1252,15 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): {
+            navigation(identity: import("@docs-sdk-dev/core").Identity, view?: string, placement?: string, requested?: import("@docs-sdk-dev/core").Context): null | undefined | {
                 current: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 breadcrumbs: import("@docs-sdk-dev/reader").NavigationPlacement[];
                 previous: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 next: import("@docs-sdk-dev/reader").NavigationPlacement | undefined;
                 view: import("@docs-sdk-dev/reader").PublishedNavigation;
-            } | null | undefined;
+            };
             outline(identity: import("@docs-sdk-dev/core").Identity, view?: import("@docs-sdk-dev/reader").OutlineProjection | string, requested?: import("@docs-sdk-dev/core").Context): import("@docs-sdk-dev/reader").OutlineEntry[] | null;
             route(pathname: string): {
-                status: "redirect";
-                to: string;
-                document?: undefined;
-            } | {
-                status: "not-found";
-                to?: undefined;
-                document?: undefined;
-            } | {
                 status: "document";
                 document: {
                     key: string;
@@ -1284,7 +1276,7 @@ export declare function createDocs(settings: {
                     meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                     showMetadata?: readonly string[];
                     presentation?: {
-                        layout?: string | false;
+                        layout?: false | string;
                         actions?: readonly {
                             text: string;
                             href: string;
@@ -1292,13 +1284,13 @@ export declare function createDocs(settings: {
                         rendererProfile?: string;
                     };
                     origin?: {
-                        kind: "generated" | "overlay" | "authored";
+                        kind: "authored" | "generated" | "overlay";
                         collection: string;
                         source: string;
                         upstreamRevision: string;
                         authored?: string;
                     };
-                    mode: "template" | "replacement" | "markdown";
+                    mode: "markdown" | "replacement" | "template";
                     template?: {
                         id: string;
                         revision: string;
@@ -1361,6 +1353,14 @@ export declare function createDocs(settings: {
                     })[];
                 };
                 to?: undefined;
+            } | {
+                status: "not-found";
+                to?: undefined;
+                document?: undefined;
+            } | {
+                status: "redirect";
+                to: string;
+                document?: undefined;
             };
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };

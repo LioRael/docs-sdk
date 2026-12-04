@@ -14,40 +14,40 @@
 
 ```typescript
 export interface MetadataInput {
-    title?: string | {
+    title?: null | string | {
         template?: string;
         default?: string;
         absolute?: string;
-    } | null;
-    description?: string | null;
-    canonical?: string | null;
-    openGraph?: {
-        title?: string | null;
-        description?: string | null;
-        siteName?: string | null;
-        type?: "website" | "article";
+    };
+    description?: null | string;
+    canonical?: null | string;
+    openGraph?: null | {
+        title?: null | string;
+        description?: null | string;
+        siteName?: null | string;
+        type?: "article" | "website";
         image?: OgImageInput;
-    } | null;
-    twitter?: {
+    };
+    twitter?: null | {
         card?: "summary" | "summary_large_image";
-        title?: string | null;
-        description?: string | null;
-        image?: string | SocialImage | null;
-        site?: string | null;
-        creator?: string | null;
-    } | null;
-    indexing?: boolean | {
+        title?: null | string;
+        description?: null | string;
+        image?: SocialImage | null | string;
+        site?: null | string;
+        creator?: null | string;
+    };
+    indexing?: boolean | null | {
         latestVersion?: boolean;
         include?: readonly MetadataSelector[];
         exclude?: readonly MetadataSelector[];
-    } | null;
-    robots?: {
+    };
+    robots?: null | {
         follow?: boolean;
         archive?: boolean;
         disallow?: readonly string[];
         allow?: readonly string[];
-    } | null;
-    jsonLd?: false | readonly JsonValue[] | null;
+    };
+    jsonLd?: false | null | readonly JsonValue[];
 }
 ```
 
@@ -78,7 +78,7 @@ export interface ResolvedMetadata {
         description?: string;
         url?: string;
         siteName?: string;
-        type: "website" | "article";
+        type: "article" | "website";
         locale?: string;
         alternateLocales?: readonly string[];
         image?: SocialImage;

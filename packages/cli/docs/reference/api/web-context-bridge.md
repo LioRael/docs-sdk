@@ -38,7 +38,7 @@ export declare function createBrowserContextBridge(contract: PublishedContext, i
     snapshot?: ContextSnapshot;
     urlSync?: boolean;
     defer?: boolean;
-    onSelect?: (id: string, value: Parameters<NonNullable<StoreOptions["onSelect"]>>[1]) => void | false;
+    onSelect?: (id: string, value: Parameters<NonNullable<StoreOptions["onSelect"]>>[1]) => false | void;
 }): {
     activate: () => void;
     sync: () => void;
@@ -61,18 +61,18 @@ export declare function createPageContextPresenter(manifest: Manifest, base?: st
     request?: Request;
     preferences?: DocsRequestPreferences;
     restricted?: boolean;
-}) => Promise<{
+}) => Promise<undefined | {
     context: PublishedContext;
     contextSnapshot: ContextSnapshot | undefined;
     contextBindings: Readonly<Record<string, import("@docs-sdk-dev/reader").ContextPersistenceBinding>>;
     contextUrlKeys: string[];
     personalized: boolean;
-    persistence: {
+    persistence: undefined | {
         projectId: string;
         namespace: string | undefined;
         account: string | undefined;
-    } | undefined;
-} | undefined>;
+    };
+}>;
 ```
 
 ### createRequestContextSnapshot

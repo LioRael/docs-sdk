@@ -30,7 +30,7 @@ export interface DocsRuntime<R = unknown> {
         signal?: AbortSignal;
         section?: string;
         resources?: readonly string[];
-        format?: "markdown" | "compiled";
+        format?: "compiled" | "markdown";
     }): Promise<PageResolution["status"]>;
     dispose(): void;
 }
@@ -80,11 +80,11 @@ export interface PageRequest {
 ### PageResolution
 
 ```typescript
-export type PageResolution = DocumentState | {
-    status: "denied";
-} | (ResolvedDocument & {
+export type PageResolution = (ResolvedDocument & {
     status: "fallback";
-});
+}) | DocumentState | {
+    status: "denied";
+};
 ```
 
 ### ReaderRuntimeOptions

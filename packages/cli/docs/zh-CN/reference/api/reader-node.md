@@ -33,61 +33,10 @@
 export declare function createDocumentationResolver(fromDirectory: string, options?: DiscoveryOptions): {
     find: (name: string) => Promise<Location | undefined>;
     open(name: string): Promise<{
-        status: "version-conflict";
-        software: {
-            name: string;
-            version: string;
-        };
-        documented: {
-            name: string;
-            version: string;
-        };
-    } | {
-        status: "package-missing";
-        package: string;
-        software?: undefined;
-        base?: undefined;
-        inventoryRevision?: undefined;
-    } | {
-        status: "declaration-missing";
-        software: {
-            name: string;
-            version: string;
-        };
-        package?: undefined;
-        base?: undefined;
-        inventoryRevision?: undefined;
-    } | {
-        status: "remote-denied";
-        software: {
-            name: string;
-            version: string;
-        };
-        base: string;
-        package?: undefined;
-        inventoryRevision?: undefined;
-    } | {
-        status: "sidecar-missing";
-        software: {
-            name: string;
-            version: string;
-        };
-        package?: undefined;
-        base?: undefined;
-        inventoryRevision?: undefined;
-    } | {
-        status: "publication-missing";
-        software: {
-            name: string;
-            version: string;
-        };
-        inventoryRevision: string;
-        package?: undefined;
-        base?: undefined;
-    } | {
         directory: string;
         evidenceFor(name: string, dimensions?: Record<string, string>): Promise<({
-            status: "not-found";
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
         } & {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -103,7 +52,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -111,13 +60,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -178,7 +127,100 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
+        }) | ({
+            status: "not-found";
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                availability?: import("./semantic.js").Context;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
+                description?: string;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: false | string;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
+                origin?: {
+                    kind: "authored" | "generated" | "overlay";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "markdown" | "replacement" | "template";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -197,7 +239,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -205,13 +247,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -272,101 +314,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
-        }) | ({
-            status: "ambiguous";
-            candidates: import("./semantic.js").Context[];
-        } & {
-            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                availability?: import("./semantic.js").Context;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, import("./content-schema.js").JsonValue>;
-                showMetadata?: readonly string[];
-                presentation?: {
-                    layout?: string | false;
-                    actions?: readonly {
-                        text: string;
-                        href: string;
-                    }[];
-                    rendererProfile?: string;
-                };
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                markdown: string;
-                contextDefaults?: import("./semantic.js").Context;
-                contextVariants?: {
-                    context: import("./semantic.js").Context;
-                    markdown: string;
-                    sections: {
-                        id: string;
-                        title?: string;
-                        documentOffset?: number;
-                        markdown: string;
-                        provenance: import("./model.js").Provenance[];
-                        outline?: import("./outline.js").OutlineContribution[];
-                        headings?: {
-                            id: string;
-                            text: string;
-                            depth: number;
-                        }[];
-                        headingRanges?: readonly (readonly [
-                            number,
-                            number
-                        ])[];
-                        outlineRanges?: Record<string, readonly [
-                            number,
-                            number
-                        ]>;
-                        headingFiles?: Record<number, string>;
-                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                    }[];
-                }[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -385,7 +333,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -393,13 +341,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -460,13 +408,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "markdown" | "replacement" | "template";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -482,7 +430,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -490,13 +438,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -557,14 +505,14 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -574,8 +522,8 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 source: string;
                 revision?: string;
                 symbol?: string;
-                layer?: "template" | "collection" | "entry";
-                position?: "before" | "body" | "after";
+                layer?: "collection" | "entry" | "template";
+                position?: "after" | "before" | "body";
                 range?: {
                     start: number;
                     end: number;
@@ -596,25 +544,14 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
             expectedPin: import("./references.js").EntityRevisionPin | undefined;
         }[]>;
         readExport(name: string, dimensions?: Record<string, string>): Promise<{
-            status: "not-found";
-        } | {
-            status: "unsupported-context";
-            available: import("./semantic.js").Context[];
-        } | {
-            status: "ambiguous";
-            candidates: import("./semantic.js").Context[];
-        } | {
-            status: "not-found";
-            export: string;
-        } | {
-            adaptation?: {
+            adaptation?: undefined | {
                 provider: string;
                 source: {
                     path: string;
                     sha256: string;
-                    kind: "markdown" | "declaration";
+                    kind: "declaration" | "markdown";
                 };
-            } | undefined;
+            };
             status: "exact";
             kind: "entity";
             software: {
@@ -649,7 +586,7 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -657,13 +594,13 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -724,16 +661,16 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             entity: string;
-            adaptation?: {
+            adaptation?: undefined | {
                 provider: string;
                 source: {
                     path: string;
                     sha256: string;
-                    kind: "markdown" | "declaration";
+                    kind: "declaration" | "markdown";
                 };
-            } | undefined;
+            };
             status: "exact";
             kind: "markdown";
             software: {
@@ -742,15 +679,26 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
             };
             inventoryRevision: string;
             export: string;
+        } | {
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } | {
+            status: "not-found";
+            export: string;
+        } | {
+            status: "not-found";
+        } | {
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
         }>;
-        adaptation?: {
+        adaptation?: undefined | {
             provider: string;
             sources: Record<string, {
                 path: string;
                 sha256: string;
-                kind: "markdown" | "declaration";
+                kind: "declaration" | "markdown";
             }>;
-        } | undefined;
+        };
         status: "opened";
         software: {
             name: string;
@@ -762,6 +710,58 @@ export declare function createDocumentationResolver(fromDirectory: string, optio
         documented?: undefined;
         package?: undefined;
         base?: undefined;
+    } | {
+        status: "declaration-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        package?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "package-missing";
+        package: string;
+        software?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "publication-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        inventoryRevision: string;
+        package?: undefined;
+        base?: undefined;
+    } | {
+        status: "remote-denied";
+        software: {
+            name: string;
+            version: string;
+        };
+        base: string;
+        package?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "sidecar-missing";
+        software: {
+            name: string;
+            version: string;
+        };
+        package?: undefined;
+        base?: undefined;
+        inventoryRevision?: undefined;
+    } | {
+        status: "version-conflict";
+        software: {
+            name: string;
+            version: string;
+        };
+        documented: {
+            name: string;
+            version: string;
+        };
     }>;
 };
 ```
@@ -796,22 +796,6 @@ export declare function findInstalledPackage(fromDirectory: string, name: string
 export declare function openPackageDocs(name: string, { from, ...options }: DiscoveryOptions & {
     from: URL | string;
 }): Promise<{
-    status: "version-conflict";
-    software: {
-        name: string;
-        version: string;
-    };
-    documented: {
-        name: string;
-        version: string;
-    };
-} | {
-    status: "package-missing";
-    package: string;
-    software?: undefined;
-    base?: undefined;
-    inventoryRevision?: undefined;
-} | {
     status: "declaration-missing";
     software: {
         name: string;
@@ -821,38 +805,12 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
     base?: undefined;
     inventoryRevision?: undefined;
 } | {
-    status: "remote-denied";
-    software: {
-        name: string;
-        version: string;
-    };
-    base: string;
-    package?: undefined;
-    inventoryRevision?: undefined;
-} | {
-    status: "sidecar-missing";
-    software: {
-        name: string;
-        version: string;
-    };
-    package?: undefined;
-    base?: undefined;
-    inventoryRevision?: undefined;
-} | {
-    status: "publication-missing";
-    software: {
-        name: string;
-        version: string;
-    };
-    inventoryRevision: string;
-    package?: undefined;
-    base?: undefined;
-} | {
     status: "opened";
     docs: {
         directory: string;
         evidenceFor(name: string, dimensions?: Record<string, string>): Promise<({
-            status: "not-found";
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
         } & {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -868,7 +826,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -876,13 +834,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -943,7 +901,100 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
+        }) | ({
+            status: "not-found";
+        } & {
+            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
+                key: string;
+                identity: import("./model.js").Identity & {
+                    dimensions: Record<string, string>;
+                };
+                route: string;
+                title: string;
+                availability?: import("./semantic.js").Context;
+                navigationHidden?: boolean;
+                outlineView?: import("./outline.js").OutlineView | null;
+                description?: string;
+                meta?: Record<string, import("./content-schema.js").JsonValue>;
+                showMetadata?: readonly string[];
+                presentation?: {
+                    layout?: false | string;
+                    actions?: readonly {
+                        text: string;
+                        href: string;
+                    }[];
+                    rendererProfile?: string;
+                };
+                origin?: {
+                    kind: "authored" | "generated" | "overlay";
+                    collection: string;
+                    source: string;
+                    upstreamRevision: string;
+                    authored?: string;
+                };
+                mode: "markdown" | "replacement" | "template";
+                template?: {
+                    id: string;
+                    revision: string;
+                };
+                provenance: import("./model.js").Provenance[];
+                markdown: string;
+                contextDefaults?: import("./semantic.js").Context;
+                contextVariants?: {
+                    context: import("./semantic.js").Context;
+                    markdown: string;
+                    sections: {
+                        id: string;
+                        title?: string;
+                        documentOffset?: number;
+                        markdown: string;
+                        provenance: import("./model.js").Provenance[];
+                        outline?: import("./outline.js").OutlineContribution[];
+                        headings?: {
+                            id: string;
+                            text: string;
+                            depth: number;
+                        }[];
+                        headingRanges?: readonly (readonly [
+                            number,
+                            number
+                        ])[];
+                        outlineRanges?: Record<string, readonly [
+                            number,
+                            number
+                        ]>;
+                        headingFiles?: Record<number, string>;
+                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                    }[];
+                }[];
+                sections: {
+                    id: string;
+                    title?: string;
+                    documentOffset?: number;
+                    markdown: string;
+                    provenance: import("./model.js").Provenance[];
+                    outline?: import("./outline.js").OutlineContribution[];
+                    headings?: {
+                        id: string;
+                        text: string;
+                        depth: number;
+                    }[];
+                    headingRanges?: readonly (readonly [
+                        number,
+                        number
+                    ])[];
+                    outlineRanges?: Record<string, readonly [
+                        number,
+                        number
+                    ]>;
+                    headingFiles?: Record<number, string>;
+                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
+                }[];
+                losses?: (import("./model.js").ProjectionLoss & {
+                    section: string;
+                })[];
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
         }) | ({
             status: "unsupported-context";
             available: import("./semantic.js").Context[];
@@ -962,7 +1013,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -970,13 +1021,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1037,101 +1088,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
-        }) | ({
-            status: "ambiguous";
-            candidates: import("./semantic.js").Context[];
-        } & {
-            resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
-                key: string;
-                identity: import("./model.js").Identity & {
-                    dimensions: Record<string, string>;
-                };
-                route: string;
-                title: string;
-                availability?: import("./semantic.js").Context;
-                navigationHidden?: boolean;
-                outlineView?: import("./outline.js").OutlineView | null;
-                description?: string;
-                meta?: Record<string, import("./content-schema.js").JsonValue>;
-                showMetadata?: readonly string[];
-                presentation?: {
-                    layout?: string | false;
-                    actions?: readonly {
-                        text: string;
-                        href: string;
-                    }[];
-                    rendererProfile?: string;
-                };
-                origin?: {
-                    kind: "generated" | "overlay" | "authored";
-                    collection: string;
-                    source: string;
-                    upstreamRevision: string;
-                    authored?: string;
-                };
-                mode: "template" | "replacement" | "markdown";
-                template?: {
-                    id: string;
-                    revision: string;
-                };
-                provenance: import("./model.js").Provenance[];
-                markdown: string;
-                contextDefaults?: import("./semantic.js").Context;
-                contextVariants?: {
-                    context: import("./semantic.js").Context;
-                    markdown: string;
-                    sections: {
-                        id: string;
-                        title?: string;
-                        documentOffset?: number;
-                        markdown: string;
-                        provenance: import("./model.js").Provenance[];
-                        outline?: import("./outline.js").OutlineContribution[];
-                        headings?: {
-                            id: string;
-                            text: string;
-                            depth: number;
-                        }[];
-                        headingRanges?: readonly (readonly [
-                            number,
-                            number
-                        ])[];
-                        outlineRanges?: Record<string, readonly [
-                            number,
-                            number
-                        ]>;
-                        headingFiles?: Record<number, string>;
-                        headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                    }[];
-                }[];
-                sections: {
-                    id: string;
-                    title?: string;
-                    documentOffset?: number;
-                    markdown: string;
-                    provenance: import("./model.js").Provenance[];
-                    outline?: import("./outline.js").OutlineContribution[];
-                    headings?: {
-                        id: string;
-                        text: string;
-                        depth: number;
-                    }[];
-                    headingRanges?: readonly (readonly [
-                        number,
-                        number
-                    ])[];
-                    outlineRanges?: Record<string, readonly [
-                        number,
-                        number
-                    ]>;
-                    headingFiles?: Record<number, string>;
-                    headingIndexes?: import("./model.js").MarkdownHeadingIndexes;
-                }[];
-                losses?: (import("./model.js").ProjectionLoss & {
-                    section: string;
-                })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status">;
         }) | {
             inventoryRevision: string;
             contentSha256: string;
@@ -1150,7 +1107,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -1158,13 +1115,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1225,13 +1182,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             status: "published-content";
             entity: string;
             identity: import("./model.js").Identity & {
                 dimensions: Record<string, string>;
             };
-            mode: "template" | "markdown" | "replacement";
+            mode: "markdown" | "replacement" | "template";
         } | {
             resolution?: Pick<import("./dimension-runtime.js").DimensionInspection<{
                 key: string;
@@ -1247,7 +1204,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -1255,13 +1212,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1322,14 +1279,14 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             findings?: import("./evidence.js").FactFinding[] | undefined;
             status: "exact";
             entity: string;
             variant: string;
             revision: string;
             sources: {
-                origin: "declared" | "extracted" | "inferred" | "authored" | "unclassified";
+                origin: "authored" | "declared" | "extracted" | "inferred" | "unclassified";
                 git?: {
                     source: string;
                     commit: string;
@@ -1339,8 +1296,8 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 source: string;
                 revision?: string;
                 symbol?: string;
-                layer?: "template" | "collection" | "entry";
-                position?: "before" | "body" | "after";
+                layer?: "collection" | "entry" | "template";
+                position?: "after" | "before" | "body";
                 range?: {
                     start: number;
                     end: number;
@@ -1361,25 +1318,14 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
             expectedPin: import("./references.js").EntityRevisionPin | undefined;
         }[]>;
         readExport(name: string, dimensions?: Record<string, string>): Promise<{
-            status: "not-found";
-        } | {
-            status: "unsupported-context";
-            available: import("./semantic.js").Context[];
-        } | {
-            status: "ambiguous";
-            candidates: import("./semantic.js").Context[];
-        } | {
-            status: "not-found";
-            export: string;
-        } | {
-            adaptation?: {
+            adaptation?: undefined | {
                 provider: string;
                 source: {
                     path: string;
                     sha256: string;
-                    kind: "markdown" | "declaration";
+                    kind: "declaration" | "markdown";
                 };
-            } | undefined;
+            };
             status: "exact";
             kind: "entity";
             software: {
@@ -1414,7 +1360,7 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 meta?: Record<string, import("./content-schema.js").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
-                    layout?: string | false;
+                    layout?: false | string;
                     actions?: readonly {
                         text: string;
                         href: string;
@@ -1422,13 +1368,13 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                     rendererProfile?: string;
                 };
                 origin?: {
-                    kind: "generated" | "overlay" | "authored";
+                    kind: "authored" | "generated" | "overlay";
                     collection: string;
                     source: string;
                     upstreamRevision: string;
                     authored?: string;
                 };
-                mode: "template" | "replacement" | "markdown";
+                mode: "markdown" | "replacement" | "template";
                 template?: {
                     id: string;
                     revision: string;
@@ -1489,16 +1435,16 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
                 losses?: (import("./model.js").ProjectionLoss & {
                     section: string;
                 })[];
-            }>, "requested" | "effective" | "status" | "resolved" | "reasons"> | undefined;
+            }>, "effective" | "reasons" | "requested" | "resolved" | "status"> | undefined;
             entity: string;
-            adaptation?: {
+            adaptation?: undefined | {
                 provider: string;
                 source: {
                     path: string;
                     sha256: string;
-                    kind: "markdown" | "declaration";
+                    kind: "declaration" | "markdown";
                 };
-            } | undefined;
+            };
             status: "exact";
             kind: "markdown";
             software: {
@@ -1507,15 +1453,26 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
             };
             inventoryRevision: string;
             export: string;
+        } | {
+            status: "ambiguous";
+            candidates: import("./semantic.js").Context[];
+        } | {
+            status: "not-found";
+            export: string;
+        } | {
+            status: "not-found";
+        } | {
+            status: "unsupported-context";
+            available: import("./semantic.js").Context[];
         }>;
-        adaptation?: {
+        adaptation?: undefined | {
             provider: string;
             sources: Record<string, {
                 path: string;
                 sha256: string;
-                kind: "markdown" | "declaration";
+                kind: "declaration" | "markdown";
             }>;
-        } | undefined;
+        };
         status: "opened";
         software: {
             name: string;
@@ -1527,6 +1484,49 @@ export declare function openPackageDocs(name: string, { from, ...options }: Disc
         documented?: undefined;
         package?: undefined;
         base?: undefined;
+    };
+} | {
+    status: "package-missing";
+    package: string;
+    software?: undefined;
+    base?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "publication-missing";
+    software: {
+        name: string;
+        version: string;
+    };
+    inventoryRevision: string;
+    package?: undefined;
+    base?: undefined;
+} | {
+    status: "remote-denied";
+    software: {
+        name: string;
+        version: string;
+    };
+    base: string;
+    package?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "sidecar-missing";
+    software: {
+        name: string;
+        version: string;
+    };
+    package?: undefined;
+    base?: undefined;
+    inventoryRevision?: undefined;
+} | {
+    status: "version-conflict";
+    software: {
+        name: string;
+        version: string;
+    };
+    documented: {
+        name: string;
+        version: string;
     };
 }>;
 ```

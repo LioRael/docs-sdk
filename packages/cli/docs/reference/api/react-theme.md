@@ -15,7 +15,7 @@ Import from `@docs-sdk-dev/react/theme`. Inspect the installed entry’s TypeScr
 ```typescript
 export declare function DocsLayout({ theme, surface, regions, ...props }: Omit<DocsLayoutProps, "regions"> & {
     theme?: ReactDocsTheme;
-    surface?: "page" | "embedded";
+    surface?: "embedded" | "page";
     regions: Pick<DocsRegions, "article"> & Partial<DocsRegions>;
 }): ReactNode;
 ```

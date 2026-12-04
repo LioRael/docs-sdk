@@ -101,9 +101,9 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         outlines?: string[] | undefined;
         components: string[];
         contentTypes: {
-            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
-            } | undefined;
+            };
             schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
             };
@@ -114,9 +114,9 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             kind: "block" | "container" | "inline";
         }[];
         entityTypes: {
-            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
+            outputSchema?: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | undefined | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
-            } | undefined;
+            };
             schema: boolean | import("@docs-sdk-dev/reader/content-schema").JsonValue[] | {
                 [key: string]: import("@docs-sdk-dev/reader/content-schema").JsonValue;
             };
@@ -127,9 +127,9 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             name: `${string}/${string}`;
             from: string;
             to: string;
-            context: "explicit" | "compatible";
-            impact: "none" | "dependants";
-            cardinality: "one" | "many" | undefined;
+            context: "compatible" | "explicit";
+            impact: "dependants" | "none";
+            cardinality: "many" | "one" | undefined;
             ordered: boolean | undefined;
         }[];
         dimensions: Readonly<Record<string, Dimension & {
@@ -142,7 +142,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             summary: string;
             effect: import("./operations.js").OperationEffect;
             changes: readonly import("./operations.js").OperationState[];
-            reads?: readonly (import("./operations.js").OperationState | "upstream")[];
+            reads?: readonly ("upstream" | import("./operations.js").OperationState)[];
             projectCode?: "none" | "required";
             idempotent: boolean;
             input: import("./schema.js").JsonSchema;
@@ -184,7 +184,7 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
         entity: `${Extract<Extract<Declarations<Dependencies<E[number]>, "relations">, RelationDefinition>, {
             name: Name;
         }>["to"]}:${string}`;
-    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "provenance" | "order" | "sourceContext" | "targetContext">) => typeof options & {
+    }, options: Pick<import("@docs-sdk-dev/reader").RelationContribution, "order" | "provenance" | "sourceContext" | "targetContext">) => typeof options & {
         type: Name;
         source: typeof from.entity;
         target: typeof to.entity;
