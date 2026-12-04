@@ -50,6 +50,7 @@ export type {
 } from "@docs-sdk-dev/solid/theme"
 
 import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
+import { annotateDocuments } from "@docs-sdk-dev/node/internal/code-annotations"
 export type {
   SitePageRenderInput,
   SiteRenderTheme,
@@ -1065,8 +1066,15 @@ export async function buildSite(
       }
     }
   }
-  const { htmlPage, nativeThemeTokens }: { htmlPage: Render; nativeThemeTokens?: ThemeTokens } =
-    await import(pathToFileURL(join(server, "render.mjs")).href)
+  const {
+    htmlPage,
+    nativeThemeTokens,
+    nativeThemeAnnotator,
+  }: {
+    htmlPage: Render
+    nativeThemeTokens?: ThemeTokens
+    nativeThemeAnnotator?: import("@docs-sdk-dev/core").CodeAnnotator
+  } = await import(pathToFileURL(join(server, "render.mjs")).href)
   const manifest: Manifest = JSON.parse(await readFile(join(output, ".vite/manifest.json"), "utf8"))
   const clientEntry = Object.values(manifest).find((chunk) => chunk.isEntry)
   if (!clientEntry) throw new Error("Missing Solid client entry in the Vite manifest.")
@@ -1229,6 +1237,10 @@ export async function buildSite(
   return {
     render: htmlPage,
     assets,
+    prepareCode: nativeThemeAnnotator
+      ? (documents: import("@docs-sdk-dev/core").Document[]) =>
+          annotateDocuments(documents, nativeThemeAnnotator)
+      : undefined,
     prepareSsrBundle: (directory: string) =>
       prepareSiteSsrBundle(directory, join(server, "render.mjs")),
     prepareSsr: (directory: string, input: SiteSsrInput) =>

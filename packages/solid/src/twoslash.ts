@@ -1,4 +1,5 @@
-import { createTwoslashAnnotator, type TwoslashOptions } from "@docs-sdk-dev/typescript/twoslash"
+import { createRequire } from "node:module"
+import type { TwoslashOptions } from "@docs-sdk-dev/typescript/twoslash"
 import type { SolidDocsTheme } from "./theme.js"
 
 export type { TwoslashOptions } from "@docs-sdk-dev/typescript/twoslash"
@@ -10,5 +11,18 @@ export type { TwoslashOptions } from "@docs-sdk-dev/typescript/twoslash"
  * Needs `@docs-sdk-dev/typescript` installed next to this package.
  */
 export function twoslashTheme(options: TwoslashOptions = {}): SolidDocsTheme {
-  return { annotateCode: createTwoslashAnnotator(options) }
+  let annotate: SolidDocsTheme["annotateCode"]
+  return {
+    annotateCode(block) {
+      // Published pages already carry annotations. Keep the compiler out of the request renderer.
+      if (!annotate) {
+        const load = createRequire(import.meta.url)
+        const compiler: typeof import("@docs-sdk-dev/typescript/twoslash") = load(
+          "@docs-sdk-dev/typescript/twoslash",
+        )
+        annotate = compiler.createTwoslashAnnotator(options)
+      }
+      return annotate(block)
+    },
+  }
 }

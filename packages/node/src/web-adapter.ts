@@ -25,6 +25,7 @@ export type SiteAssets = {
   script: string
   styles: string[]
   diagramScript?: string
+  compileCode?: false
   nativeStyles?: Record<string, string[]>
   nativeScript?: string
 }
@@ -100,6 +101,7 @@ export interface WebBuild {
   render: SiteRender
   staticNativeHeadings?(html: string): NonNullable<SearchRecord["subheadings"]>
   assets: SiteAssets
+  prepareCode?(documents: Document[]): Document[]
   prepareSsrBundle(directory: string): Promise<string>
   prepareSsr(directory: string, input: SiteSsrInput): Promise<void>
   examples: ReadonlySet<string>

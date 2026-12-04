@@ -657,6 +657,7 @@ export async function writeOutputs(
     registry,
   }),
 ) {
+  if (ssr) documents = web?.prepareCode?.(documents) ?? documents
   const publicFiles = assetFiles(snapshot, providerAssets)
   const policy = editionPolicy(editions)
   const selected = publicationTargets(publication)
@@ -1321,6 +1322,7 @@ async function storeSiteAccess(
   revision: string,
   snapshot: Snapshot,
   delivery: AccessDelivery,
+  prepareCode?: WebBuild["prepareCode"],
 ) {
   const directory = serverStage(output)
   const { definition, plan } = delivery
@@ -1329,7 +1331,7 @@ async function storeSiteAccess(
     format: 1,
     revision,
     plan,
-    documents: delivery.documents,
+    documents: prepareCode?.(delivery.documents) ?? delivery.documents,
     auth: delivery.auth,
     environment: Object.keys(snapshot.environment?.values ?? {}),
     site: {
@@ -1495,7 +1497,8 @@ export async function preparePublication(
     builders,
     semantics,
   )
-  if (accessDelivery) await storeSiteAccess(output, revision, snapshot, accessDelivery)
+  if (accessDelivery)
+    await storeSiteAccess(output, revision, snapshot, accessDelivery, web?.prepareCode)
   const sealed = await sealArtifacts(output, revision)
   for (const [path, file] of publicSnapshot.files)
     if (

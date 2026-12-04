@@ -68,6 +68,7 @@ export { loadPersistenceModules } from "virtual:docs-persistence"
 import { nativePage, renderNativeView } from "virtual:docs-native-renderer"
 
 export const nativeThemeTokens = theme.tokens
+export const nativeThemeAnnotator = theme.annotateCode
 
 const builtInThemeLabels = createThemeLabelReader()
 const siteThemeLabels = new WeakMap<
@@ -1399,18 +1400,13 @@ function defaultHtmlPage(
           )
         : artifact.html
     if (body !== artifact.html) checkRenderedContent(artifact, body)
-    const html = highlightHtml(
-      body.replace(
-        /<details name="user-content-docs-disclosure-(\d+)"/g,
-        (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
-      ),
-      renderMath,
-      assets.theme?.code,
-      uiSdk,
-      theme.annotateCode && {
-        annotator: theme.annotateCode,
-        source: artifact.provenance[0]?.source,
-      },
+    const html = highlightHtml(body, renderMath, assets.theme?.code, uiSdk, {
+      annotator: assets.compileCode === false ? undefined : theme.annotateCode,
+      annotations: body === artifact.html ? artifact.codeAnnotations : undefined,
+      source: artifact.provenance[0]?.source,
+    }).replace(
+      /<details name="user-content-docs-disclosure-(\d+)"/g,
+      (_, group) => `<details name="docs-disclosure-${section.id}-${index}-${group}"`,
     )
     const statuses = new Map(
       theme.ExampleStatus

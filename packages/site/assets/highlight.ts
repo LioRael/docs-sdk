@@ -174,22 +174,33 @@ export function highlightHtml(
   renderMath?: (tex: string) => string | null,
   options = defaults,
   uiSdk = false,
-  annotate?: { annotator: CodeAnnotator; source?: string },
+  annotate?: {
+    annotator?: CodeAnnotator
+    annotations?: Readonly<Record<number, CodeAnnotations>>
+    source?: string
+  },
 ) {
   if (!html.includes("<pre><code") && !html.includes("<pre data-docs-twoslash")) return html
   return html.replace(
     /<pre( data-docs-twoslash="")?><code(?: class="language-([\w#+.-]+)")?>([^]*?)<\/code><\/pre>/g,
-    (block, twoslash: string | undefined, language: string | undefined, body: string) => {
+    (
+      block,
+      twoslash: string | undefined,
+      language: string | undefined,
+      body: string,
+      offset: number,
+    ) => {
       if ((!language && !options.lineNumbers) || body.includes("<")) return block
       const code = decode(body)
       const annotations =
         twoslash && language && annotate
-          ? annotate.annotator({
+          ? (annotate.annotations?.[offset] ??
+            annotate.annotator?.({
               code: code.replace(/\n$/, ""),
               language,
               meta: "twoslash",
               ...(annotate.source && { source: annotate.source }),
-            })
+            }))
           : undefined
       if (annotations) {
         const shown = annotations.code.replace(/\n$/, "")

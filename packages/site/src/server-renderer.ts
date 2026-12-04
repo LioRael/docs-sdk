@@ -80,7 +80,7 @@ function publication(input: SiteSsrInput, assets: Assets): ServerPublication {
   return {
     format: 1,
     buildRevision: input.revision,
-    assets,
+    assets: { ...assets, compileCode: false },
     documentCount: input.documents.length,
     documents,
     settings,

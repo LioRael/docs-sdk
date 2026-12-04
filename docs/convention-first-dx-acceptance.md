@@ -38,3 +38,24 @@ The English and Simplified Chinese getting-started pages now live under `content
 - The official artifact comparison found 566 routes in each build and no changed identities, dropped anchors or changed product preference values. The two locales each have 285 product links with the same order, destination and title path. The sitemap contains the same 566 URLs. Representative bilingual pages keep their canonical and alternate links.
 
 - Across three representative English and Chinese routes, the static entry grew from 11,755 to 11,756 gzip bytes. The initial static import graph stayed at 13 files and grew from 53,595 to 53,791 gzip bytes. None of the 111 emitted client JavaScript files contained the selected French or Simplified Chinese dictionary markers. The standalone pinned Reader entry is 8,172 gzip bytes against its existing 8,192-byte limit.
+
+## Verification
+
+| Check                                     | Result                                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frozen install, formatting and TypeScript | Passed                                                                                                                                                                                      |
+| Node unit and integration suite           | 853 passed before the final Site SSR correction                                                                                                                                             |
+| Chromium suite                            | 206 passed initially and 2 passed on retry. A serial rerun of the affected React and Next tests passed all 3 cases.                                                                         |
+| Site theme regression suite               | 7 passed, including the request-time Twoslash regression                                                                                                                                    |
+| Independent `npm pack` consumers          | Solid Site, Solid SSR, React and Next installed, built and rendered. The fixture covers a renamed language axis, local labels, Extension labels, discovered views and a derived preference. |
+| `bun run test:pack`                       | Passed for the independent CLI, package activation and upgrade, standalone Reader, static and request-time deployment, and installed starter authoring formats                              |
+| Official search evaluation                | Recall at 3 was 1.0. All 25 citation checks passed.                                                                                                                                         |
+| DX budget                                 | All 10 scripted workflows passed. Adding directory links and overriding labels added zero bytes to the fixture's client scripts.                                                            |
+
+With a live development server, creating, editing and removing the labels folder refreshed the served page on three Web cache hits. A file with an unknown key returned a located diagnostic and the server kept the last successful page. A separate live navigation test exercised the same three resource edits on a configless site.
+
+The official Site runs its sealed request-time output with the existing Twoslash theme. The baseline failed to start because the server eagerly bundled and evaluated the TypeScript compiler. Site now publishes annotations alongside code artifacts for request-time rendering. Its server render module went from 9,351,189 to 1,408,042 bytes on the official fixture. An actual Node server returned both language editions with localized search labels, canonical and alternate links, rendered code types and the 566-entry sitemap.
+
+Reproduce the official build with `bun run build` or `bun run docs build --ssr --root apps/web`. Serve the request-time revision with `bun run docs start --root apps/web`. For independent installs, use `bun run test:pack` and `DOCS_FRAMEWORK_BROWSER=1 bun run test:framework-pack`. Run `bun run eval:authoring dx` for the single-file authoring budgets and `bun run docs eval --root apps/web` for published search.
+
+The current derived-value selector reads declared Navigation View groups during the build. Software-package exports carry their selected documents and facts. Navigation-derived presentation choices are included in the corresponding Site or Web publication.
