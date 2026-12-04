@@ -190,8 +190,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
           .sort(),
       )
       .toEqual(["/dependency.js", "/entry.js", "/example.css"])
-    await page.locator("#activate").hover()
-    await page.locator("#second").hover()
+    await page.locator("#second").focus()
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -220,6 +219,104 @@ test("resource-only intent preloads the closure once without evaluation or activ
       ])
     expect(await page.evaluate(() => Reflect.get(window, "evaluated"))).toBe(1)
   } finally {
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("shared hints wait for initial rendering and promote surviving reader intent", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/island-priority-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  })
+  function latch() {
+    let resolve!: () => void
+    const promise = new Promise<void>((done) => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+  const critical = latch()
+  const blocking = latch()
+  const started = latch()
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Resource priority</title><h1>Readable content</h1><img src="/critical.svg" alt=""><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        const scope = new AbortController()
+        const canceled = new AbortController()
+        const intent = new AbortController()
+        const budget = { concurrency: 1 }
+        const first = createIslandPreloader(document, { signal: scope.signal, budget })
+        const second = createIslandPreloader(document, { signal: intent.signal, budget })
+        const resource = (href) => ({ revision: "r1", files: [{ href, kind: "module", bytes: 1 }] })
+        window.block = () => second.preload(resource("/blocking-intent.js"), "intent")
+        first.preload(resource("/speculative.js"), "idle")
+        first.preload(resource("/canceled.js"), "navigation", canceled.signal)
+        first.preload(resource("/intent.js"), "near-viewport")
+        window.promote = () => {
+          second.preload(resource("/intent.js"), "intent")
+          scope.abort()
+          canceled.abort()
+          second.preload(resource("/after-render.js"), "navigation")
+        }
+        document.documentElement.dataset.ready = ""
+        `,
+      ),
+    ])
+    await page.route("**/critical.svg", async (route) => {
+      started.resolve()
+      await critical.promise
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
+      })
+    })
+    const hints: string[] = []
+    await page.route(
+      /\/(speculative|canceled|intent|blocking-intent|after-render)\.js$/,
+      async (route) => {
+        const path = new URL(route.request().url()).pathname
+        hints.push(path)
+        if (path === "/blocking-intent.js") await blocking.promise
+        await route.fulfill({ contentType: "text/javascript", body: "export {}" })
+      },
+    )
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!, { waitUntil: "domcontentloaded" })
+    await started.promise
+    await expect(page.locator("[data-ready]")).toHaveCount(1)
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+
+    await page.evaluate(() => Reflect.get(window, "block")())
+    await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js"])
+    await page.evaluate(() => Reflect.get(window, "promote")())
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(1)
+    blocking.resolve()
+    await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js", "/intent.js"])
+    expect(await page.evaluate(() => document.readyState)).toBe("interactive")
+
+    critical.resolve()
+    await page.waitForLoadState("load")
+    await expect
+      .poll(() => hints.slice())
+      .toEqual(["/blocking-intent.js", "/intent.js", "/after-render.js"])
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(3)
+  } finally {
+    blocking.resolve()
+    critical.resolve()
     await server.close()
     await rm(root, { recursive: true, force: true })
   }

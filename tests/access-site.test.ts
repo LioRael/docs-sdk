@@ -311,6 +311,20 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
   const publicHtml = await anonymous.text()
   assert.match(publicHtml, /plan a visit/)
   assert.doesNotMatch(publicHtml, /revalidateProtectedHistory/)
+  const themeStyle = /href="(\/assets\/docs-[a-f0-9]{12}\.css)"/.exec(publicHtml)?.[1]
+  assert.ok(themeStyle)
+  const stylesheet = await get(themeStyle, undefined, { headers: { "accept-encoding": "br" } })
+  assert.equal(stylesheet.status, 200)
+  assert.equal(stylesheet.headers.get("content-encoding"), "br")
+  assert.equal(stylesheet.headers.get("cache-control"), "public, max-age=31536000, immutable")
+  const etag = stylesheet.headers.get("etag")
+  assert.ok(etag)
+  await stylesheet.arrayBuffer()
+  const unchanged = await get(themeStyle, undefined, {
+    headers: { "accept-encoding": "br", "if-none-match": etag },
+  })
+  assert.equal(unchanged.status, 304)
+  assert.match(unchanged.headers.get("vary") ?? "", /Accept-Encoding/i)
   const publicNative = await get("/guide/native-public/")
   assert.equal(publicNative.status, 200)
   const publicNativeHtml = await publicNative.text()
@@ -354,9 +368,13 @@ test("the native Site splits public artifacts and reevaluates host sessions at e
     ["/api/docs/agent?route=/guide/pro/", pro, member, "moonspanner"],
     ["/api/docs/markdown?route=/guide/pro/", pro, member, "moonspanner"],
   ] as const) {
-    const result = await get(path, allowed)
+    const result = await get(path, allowed, {
+      headers: { "accept-encoding": "br", "if-none-match": "*" },
+    })
     assert.equal(result.status, 200, path)
     noStore(result)
+    assert.equal(result.headers.get("content-encoding"), null)
+    assert.equal(result.headers.get("etag"), null)
     assert.match(await result.text(), new RegExp(marker))
     const miss = await get(path, denied)
     assert.equal(miss.status, 404, path)
