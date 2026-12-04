@@ -1,10 +1,10 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { createRequire } from "node:module"
+import { pathToFileURL } from "node:url"
 import { gzipSync } from "node:zlib"
 import { chromium } from "@playwright/test"
 
@@ -184,48 +184,38 @@ try {
       await readFile(join(project, "docs/.docs-sdk/vite-project.d.ts"), "utf8"),
       /"guide\/index"/,
     )
-    const { spawn } = await import("node:child_process")
-    const vite = spawn(
-      process.execPath,
-      [resolveInstalled.resolve("vite/package.json").replace("package.json", "bin/vite.js")],
-      {
-        cwd: project,
-        stdio: ["ignore", "pipe", "inherit"],
-      },
+    const { createServer }: typeof import("vite") = await import(
+      pathToFileURL(resolveInstalled.resolve("vite")).href
     )
-    const close = once(vite, "close")
-    const browser = await chromium.launch()
+    const vite = await createServer({
+      root: project,
+      configFile: join(project, "vite.config.mjs"),
+      logLevel: "error",
+    })
     try {
-      const origin = await new Promise<string>((done, fail) => {
-        const timer = setTimeout(() => fail(new Error("Vite failed to listen")), 15_000)
-        vite.stdout.on("data", (chunk: Buffer) => {
-          const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0]
-          if (url) {
-            clearTimeout(timer)
-            done(url)
-          }
-        })
-        vite.once("close", (code) => {
-          clearTimeout(timer)
-          fail(new Error("Vite exited with code " + code))
-        })
-      })
-      const page = await browser.newPage()
-      await page.goto(origin)
-      await page.getByRole("heading", { name: featureTitle }).waitFor()
-      await page.getByText("Imported public content.").waitFor()
-      await page.waitForFunction(() => Number(document.body.dataset.searchMatches) > 0)
-      await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
-      await writeFile(markdown, `# Edited ${featureTitle}\n`)
-      await page.getByRole("heading", { name: "Edited " + featureTitle }).waitFor()
-      await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
-      console.log(
-        `\u2713 Packed ${framework} Vite consumer rendered the publication, search, islands, and content HMR in Chromium (${buildMs} ms build, ${javascriptGzip} gzip JavaScript bytes)`,
-      )
+      await vite.listen(0)
+      const address = vite.httpServer?.address()
+      assert.ok(address && typeof address === "object")
+      const origin = `http://127.0.0.1:${address.port}/`
+      const browser = await chromium.launch()
+      try {
+        const page = await browser.newPage()
+        await page.goto(origin)
+        await page.getByRole("heading", { name: featureTitle }).waitFor()
+        await page.getByText("Imported public content.").waitFor()
+        await page.waitForFunction(() => Number(document.body.dataset.searchMatches) > 0)
+        await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
+        await writeFile(markdown, `# Edited ${featureTitle}\n`)
+        await page.getByRole("heading", { name: "Edited " + featureTitle }).waitFor()
+        await page.getByRole("button", { name: /Installed (Solid|React) island/ }).waitFor()
+        console.log(
+          `\u2713 Packed ${framework} Vite consumer rendered the publication, search, islands, and content HMR in Chromium (${buildMs} ms build, ${javascriptGzip} gzip JavaScript bytes)`,
+        )
+      } finally {
+        await browser.close()
+      }
     } finally {
-      await browser.close()
-      vite.kill()
-      await close
+      await vite.close()
     }
 
     if (framework === "solid") {
