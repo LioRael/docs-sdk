@@ -1,8 +1,8 @@
 import { createNavigationRenderer } from "./render-navigation.tsx"
 import { resolvePageState } from "./render-page-state.ts"
 import { createArtifactRenderer } from "./render-artifacts.tsx"
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
-import { availableForContext } from "@docs-sdk-dev/reader"
+import { dimensionValueIds, projectReadingChoices } from "@docs-sdk-dev/reader"
+import { selectContextProjection } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { escapeAttribute, nativeHeadAdditions } from "./render-html.ts"
 
@@ -84,6 +84,8 @@ function defaultHtmlPage(
     canonicalDocument,
     document,
     editionModel,
+    dimensionState,
+    dimensionRequest,
     reading,
     applicable,
     contextPage,
@@ -105,40 +107,28 @@ function defaultHtmlPage(
   const sidebarView = viewState("sidebar")
   const headerView = viewState("header")
   const productsView = navigation.views?.products
-  const sourceProducts = site.navigationViews?.find(
-    (view) =>
-      view.name === "products" &&
-      Object.keys(view.context).length === Object.keys(document.identity.dimensions).length &&
-      availableForContext(view.context, document.identity.dimensions),
-  )
   const products =
     assets.theme?.preset === "default" && productsView
       ? productNavigation(productsView, document.key)
       : undefined
-  const activeProduct = applicable
-    ? products?.product.id
-    : sourceProducts && productNavigation(sourceProducts, document.key)?.product.id
-  const editionState = editionModel.state(document)
+  const editionState = editionModel.state(document, reading)
   const editionLabels = editionText(labels)
   const editions = editionParts(editionState, editionLabels, site.dimensions)
   const manifest = site.dimensionManifest
   const runtime = manifest && editionModel.runtime
   const identity = document.identity
-  const contextOptions = {
-    edition: identity.dimensions,
-    requested: reading,
-  }
-  const state = runtime?.inspect(identity, contextOptions)
   const localeAxis = site.editions?.axes?.[localeKey]
   const headerLanguages =
     localeAxis?.kind !== "preference" && localeAxis?.presentation?.regions.includes("header")
-      ? (localeAxis.values ?? site.editions?.locales ?? [])
+      ? manifest
+        ? (dimensionState.available[localeKey] ?? [])
+        : dimensionValueIds(localeAxis.values ?? site.editions?.locales ?? [])
       : []
   const languageControl = (mobile = false) => {
     const entry = documents[0]
     const current = pageLocale ?? localeAxis?.default ?? lang
     const routeIn = (page: Document, value: string) => {
-      const choice = editionModel!.switch(page, localeKey, value)
+      const choice = editionModel.switch(page, localeKey, value, reading)
       return choice.via === "fallback" ? undefined : choice.route
     }
     const choices = headerLanguages.flatMap((value) => {
@@ -185,17 +175,15 @@ function defaultHtmlPage(
     )
   }
   const dimensionControls = (placement: string, mobile = false) =>
-    state?.definitions.map((axis) => {
+    manifest &&
+    dimensionState.definitions.map((axis) => {
       if (axis.name === localeKey && placement === "header" && headerLanguages.length) return null
       const regions =
         axis.presentation?.regions ?? (axis.kind === "edition" ? ["document-header"] : [])
-      if (
-        !regions.includes(placement) ||
-        (axis.presentation?.products &&
-          (!activeProduct || !axis.presentation.products.includes(activeProduct)))
-      )
-        return null
+      if (!regions.includes(placement)) return null
+      const active = !!dimensionState.available[axis.name]?.length
       if (axis.kind === "edition") {
+        if (!active) return null
         const index = editionState.dimensions.findIndex(
           (dimension) => dimension.dimension === axis.name,
         )
@@ -228,10 +216,11 @@ function defaultHtmlPage(
         )
       }
       const label = axis.label ?? editionLabels.dimension(axis.name)
-      const choices = runtime!.choices(identity, axis.name, contextOptions)
+      const choices = runtime!.choices(identity, axis.name, dimensionRequest)
       const valueLabel = (value: string) => axis.presentation?.valueLabels?.[value] ?? value
       return (
         <nav
+          hidden={!active}
           data-slot="edition-dimension"
           class={
             placement === "header"
@@ -741,14 +730,16 @@ function defaultHtmlPage(
   }
   const outlineLinks = () =>
     grouped(outline) ? renderOutline(outlineLayout(outline)) : outline.map(outlineLink)
+  const publishedPage = site.dimensionManifest?.documents.find(({ key }) => key === document.key)
   const markdownHref =
     auth?.status || auth?.search || !applicable
       ? undefined
       : "/" +
-        (site.dimensionManifest?.documents
-          .find(({ key }) => key === document.key)
-          ?.contextVariants?.find(({ context }) => availableForContext(context, reading))
-          ?.markdown ?? `content${document.route}index.md`)
+        (selectContextProjection(
+          publishedPage?.contextVariants ?? [],
+          reading,
+          publishedPage?.contextDefaults,
+        )?.markdown ?? `content${document.route}index.md`)
   const agentLinks = () => (
     <>
       <a href={agentIndexHref}>llms.txt</a>
@@ -793,7 +784,7 @@ function defaultHtmlPage(
     editionState.dimensions.every(({ dimension }) => dimension === localeKey)
       ? undefined
       : editions.list
-  const inlineEditionDimensions = state
+  const inlineEditionDimensions = manifest
     ? []
     : editions.dimensions.filter(
         ({ attrs }) => !(headerLanguages.length && attrs["data-dimension"] === localeKey),
@@ -1080,7 +1071,7 @@ function defaultHtmlPage(
       native,
       renderToString(() => <NoHydration>{semanticBody()}</NoHydration>, { noScripts: true }),
       site.context,
-      state?.resolved ?? document.identity.dimensions,
+      dimensionState.resolved,
       snapshot,
       (artifact) =>
         `<div class="prose">${formatArtifact(artifact, { id: "native-fragment" }, 0)}</div>`,
@@ -1101,9 +1092,8 @@ function defaultHtmlPage(
           {Object.entries(canonicalDocument.availability ?? {})
             .map(
               ([key, value]) =>
-                state?.definitions.find((axis) => axis.name === key)?.presentation?.valueLabels?.[
-                  value
-                ] ?? value,
+                dimensionState.definitions.find((axis) => axis.name === key)?.presentation
+                  ?.valueLabels?.[value] ?? value,
             )
             .join(", ")}
           {lang === "zh-CN"
@@ -1191,6 +1181,20 @@ function defaultHtmlPage(
         </PageNavigation.Root>
       </Pagination>
     )
+  const preferences = manifest && projectReadingChoices(manifest.dimensionDeclarations)
+  const selectionPolicy = site.context?.dimensionSelection?.policy
+  const inlinePreferences =
+    selectionPolicy &&
+    projectReadingChoices([
+      { owner: { kind: "project" }, source: "", definitions: selectionPolicy.dimensions },
+    ])
+  const hasInlinePreferences =
+    preferences &&
+    inlinePreferences &&
+    Object.keys(preferences).length === Object.keys(inlinePreferences).length &&
+    Object.entries(preferences).every(
+      ([name, choice]) => JSON.stringify(choice) === JSON.stringify(inlinePreferences[name]),
+    )
   const articleMetadata = {
     "data-docs-markdown": markdownHref,
     "data-docs-context-page": contextPage,
@@ -1199,9 +1203,8 @@ function defaultHtmlPage(
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,
-    "data-docs-preferences": manifest
-      ? JSON.stringify(projectReadingChoices(manifest.dimensionDeclarations))
-      : undefined,
+    "data-docs-preferences":
+      preferences && !hasInlinePreferences ? JSON.stringify(preferences) : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
       ? JSON.stringify(document.identity.dimensions)
       : undefined,

@@ -31,6 +31,8 @@ export default defineContext({
 
 在 [Package Install 页面](https://docs-sdk.dev/zh-CN/framework/components/code/package-install/)可以试用共享偏好。选择包管理器，再打开不带参数的页面 URL，浏览器会恢复该选择。带 `?pm=bun` 的 URL 只会为本次访问选择 Bun。只有显式选择才会保存偏好。在本站可通过 Docs 品牌链接恢复记住的产品和语言。直达链接仍按地址打开相应版本，只有在产品或语言菜单中选择才会改写这些偏好。
 
+维度失活时不进入有效 Context。已记住的选项暂时不可用时，解析器可选用可用的回退值，原持久化记录仍然保留。依赖条件再次允许时会重新校验并恢复已保存的选项。显式 URL 只影响当前请求。
+
 ## 选择稳定的作用域
 
 | 键作用域       | 存储所属对象                                  |

@@ -3,7 +3,9 @@ import type { Connection, ProjectViewDefinition } from "./project-resources.js"
 import type { PublishedContext } from "./context.js"
 import {
   defineDimensions,
-  readingContext,
+  createDimensionInspector,
+  type DimensionValue,
+  type DimensionValueId,
   type Dimension,
   type PersistenceAdapter,
   type PersistenceMigration,
@@ -73,7 +75,7 @@ export interface SiteThemeLayer {
 }
 
 type ExtensionDimensions = Readonly<
-  Record<string, Dimension & { kind: "preference"; values: readonly string[] }>
+  Record<string, Dimension & { kind: "preference"; values: readonly DimensionValue[] }>
 >
 
 export interface Extension {
@@ -164,7 +166,9 @@ type DimensionKeys<D> = D extends unknown ? keyof D : never
 type RegisteredDimensions<D> = {
   readonly [K in DimensionKeys<D>]: Extract<D, Record<K, unknown>>[K]
 }
-type ContextChoices<D extends ExtensionDimensions> = { [K in keyof D]?: D[K]["values"][number] }
+type ContextChoices<D extends ExtensionDimensions> = {
+  [K in keyof D]?: DimensionValueId<D[K]["values"][number]>
+}
 type EntityBuilder<D extends EntityDefinition> = {
   ref(path: string): { entity: `${D["name"]}:${string}` }
   fact(
@@ -499,6 +503,7 @@ export function createRegistry<const E extends readonly Extension[]>({
     ...(e.ogTemplates?.length && { ogTemplates: e.ogTemplates.map(({ id }) => id) }),
     ...(e.ogRenderers?.length && { ogRenderers: e.ogRenderers.map(({ id }) => id) }),
   }))
+  let dimensionInspector: ReturnType<typeof createDimensionInspector> | undefined
   return {
     descriptor,
     persistence: {
@@ -521,7 +526,22 @@ export function createRegistry<const E extends readonly Extension[]>({
       for (const key of Object.keys(request))
         if (!Object.hasOwn(dimensions, key))
           throw new DocsError("DOCS_CONTEXT_INVALID", `Unknown registered reading choice ${key}.`)
-      return readingContext(dimensions, request as Context) as ContextChoices<Choices>
+      dimensionInspector ??= createDimensionInspector({
+        documents: [],
+        dimensionPolicy: { axes: dimensions, order: [] },
+      })
+      const result = dimensionInspector.inspect(
+        { scope: "", id: "" },
+        { requested: request as Context },
+      )
+      const invalid = result.reasons.find(({ reason }) => reason === "value")
+      if (invalid)
+        throw new DocsError(
+          "DOCS_CONTEXT_UNAVAILABLE",
+          "Unsupported " + invalid.key + " choice: " + invalid.requested,
+          { field: invalid.key },
+        )
+      return result.effective as ContextChoices<Choices>
     },
     operations: operations as Extract<
       Registered<E[number], "operations">,

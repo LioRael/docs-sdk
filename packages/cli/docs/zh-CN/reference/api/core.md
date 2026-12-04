@@ -64,6 +64,10 @@
 
 页面属性只接受 JSON 值，页面本身不会执行代码。
 
+### Condition
+
+### ConditionMatch
+
 ### Content
 
 ### ContentCallbackHost
@@ -557,6 +561,8 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 
 仅在 Web 中呈现的页面交互部件，例如 API 请求面板。Web 投影会附加空的 `<div data-docs-widget="name" data-docs-props="…">`，供 Web 宿主挂载。Markdown 保留片段文字，并记录一条 `info` 投影损失。
 
+### all
+
 ### analyzeDerivations
 
 根据已捕获的文档和扩展事实解析规范的版本依赖。
@@ -564,6 +570,8 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### analyzeImpact
 
 说明一组文件修改波及哪些文档、章节和实体。从出处中列有改动文件的变体开始，沿 `derivedFrom` 反查哪些产物使用改动事实，沿 `contains` 反查包含改动部分的整体。按版本上下文匹配，使法语片段的变更不会误标英文页。报告为每篇文档列出原因。
+
+### any
 
 ### applyFolderDefaults
 
@@ -909,6 +917,10 @@ Find the edition dimension that carries locale semantics, including older public
 
 从语法树读取 Markdown 或 MDX 中的链接与定义，避免把代码内的文本误认成链接。包含语义卡片及媒体的目标，行号会补偿移除的 frontmatter。
 
+### match
+
+### matchesCondition
+
 ### matchesMetadataSelector
 
 ### materializeFumadocsConditions
@@ -932,6 +944,8 @@ Find the edition dimension that carries locale semantics, including older public
 Placement IDs that have the declared role and a usable entry route in any visible edition.
 
 ### nonPublicMetadata
+
+### not
 
 ### operationDiagnostic
 

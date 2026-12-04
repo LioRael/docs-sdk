@@ -1,4 +1,9 @@
-import { availableForContext, localeDimension, localizedTitles } from "@docs-sdk-dev/reader"
+import {
+  matchesCondition,
+  selectContextProjection,
+  localeDimension,
+  localizedTitles,
+} from "@docs-sdk-dev/reader"
 import { createEditions, type Document, type Editions } from "@docs-sdk-dev/core"
 import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { clientLabelKeys, createThemeLabelReader } from "@docs-sdk-dev/web/labels"
@@ -40,40 +45,41 @@ export function resolvePageState(
     editionModel = createEditions(documents, {
       dimensions: site.dimensions,
       declarations: site.dimensionManifest?.dimensionDeclarations,
+      dimensionPlacements: site.dimensionManifest?.dimensionPlacements,
       editions: site.editions,
     })
     editionModels.set(documents, editionModel)
   }
-  const reading = {
-    ...Object.fromEntries(
-      Object.entries({
-        ...site.editions?.axes,
-      }).flatMap(([name, preference]) =>
-        preference.default === undefined ? [] : [[name, preference.default]],
+  const nameOf = (id: string) => site.context?.dimensionSelection?.names[id] ?? id
+  const input = {
+    edition: document.identity.dimensions,
+    requested: {
+      ...Object.fromEntries(
+        Object.entries(snapshot?.requested ?? {}).flatMap(([id, value]) =>
+          typeof value === "string" ? [[nameOf(id), value]] : [],
+        ),
       ),
+      ...site.renderContext,
+    },
+    persisted: Object.fromEntries(
+      Object.entries(snapshot?.persisted ?? {}).map(([id, value]) => [nameOf(id), value]),
     ),
-    ...Object.fromEntries(
-      editionModel.runtime.registry.definitions(document.identity).flatMap((axis) => {
-        const fallback = axis.default ?? axis.values[0]
-        return axis.kind === "preference" && fallback !== undefined ? [[axis.name, fallback]] : []
-      }),
-    ),
-    ...Object.fromEntries(
-      Object.entries(snapshot?.values ?? {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    ),
-    ...site.renderContext,
-    ...document.identity.dimensions,
+    locked: document.contextScope?.values,
   }
-  const selected = document.contextVariants?.find(({ context }) =>
-    availableForContext(context, reading),
+  const dimensionState = editionModel.runtime.inspect(document.identity, input)
+  const reading = dimensionState.effective
+  const selected = selectContextProjection(
+    document.contextVariants ?? [],
+    reading,
+    document.contextDefaults,
   )
   if (selected) document = selected.document
-  const applicable = availableForContext(canonicalDocument.availability, reading)
+  const applicable =
+    dimensionState.status !== "unavailable" &&
+    matchesCondition(canonicalDocument.availability, reading)
   const contextPage =
     site.contextPage ??
-    site.contextPages?.find(({ context }) => availableForContext(context, reading))?.file
+    selectContextProjection(site.contextPages ?? [], reading, site.contextPageDefault)?.file
   const localeKey = localeDimension(site.editions)
   const pageLocale = document.identity.dimensions[localeKey]
   const lang = pageLocale ?? site.editions?.defaultLocale ?? "en"
@@ -103,6 +109,7 @@ export function resolvePageState(
           labels: localizedTitles(site.titles, pageLocale, site.editions?.defaultLocale),
           views: site.navigationViews,
           declarations: site.dimensionManifest?.dimensionDeclarations,
+          dimensionPlacements: site.dimensionManifest?.dimensionPlacements,
           dimensions: site.dimensions,
           editions: site.editions,
         },
@@ -114,6 +121,8 @@ export function resolvePageState(
     canonicalDocument,
     document,
     editionModel,
+    dimensionState,
+    dimensionRequest: input,
     reading,
     applicable,
     contextPage,

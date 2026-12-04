@@ -1,10 +1,15 @@
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
+import { canonicalJson, projectReadingChoices, selectContextProjection } from "@docs-sdk-dev/reader"
 import { createDimensionRuntime, type Identity } from "@docs-sdk-dev/reader"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 import { sitePersistence } from "./browser-persistence.ts"
 
-type Input = Parameters<typeof createDimensionRuntime>[0] & {
+type Input = Omit<Parameters<typeof createDimensionRuntime>[0], "documents"> & {
   redirects?: { from: string; to: string }[]
+  documents: readonly (Parameters<typeof createDimensionRuntime>[0]["documents"][number] & {
+    contextDefaults?: Values
+    contextVariants?: readonly { context: Values }[]
+  })[]
+  contextPageDefaults?: Record<string, Values>
   contextPages?: Record<string, { context: Values; file: string }[]>
 }
 type Values = Record<string, string>
@@ -37,7 +42,7 @@ export async function loadScopedContext(root: string, response: Response) {
   const localeKey = runtime.registry.localeKey
   runtime.subscribe(() => window.dispatchEvent(new Event("docs-package-manager-change")))
   let locks: Values | undefined
-  let transitionChoice: ((name: string, url: URL, commit: () => void) => boolean) | undefined
+  let transitionChoice: ((url: URL, commit: () => void) => boolean) | undefined
   function current(url = new URL(location.href)) {
     const identity = pages.get(url.pathname)
     if (!identity) return
@@ -57,9 +62,13 @@ export async function loadScopedContext(root: string, response: Response) {
     if (!available?.length) return
     const currentContext = current(url)?.state
     const values = { ...currentContext?.effective, ...currentContext?.resolved }
-    return available.find(({ context }) =>
-      Object.entries(context).every(([name, value]) => values[name] === value),
-    )?.file
+    const route = "/" + url.pathname.slice(root.length)
+    const baseline =
+      manifest.contextPageDefaults?.[route] ??
+      (url.pathname === root
+        ? manifest.contextPageDefaults?.[manifest.documents[0]?.route ?? ""]
+        : undefined)
+    return selectContextProjection(available, values, baseline)?.file
   }
   function validateChoice(
     name: string,
@@ -118,7 +127,7 @@ export async function loadScopedContext(root: string, response: Response) {
     const url = new URL(location.href)
     url.searchParams.set(contextParameter(name), value)
     if (
-      transitionChoice?.(name, url, () => {
+      transitionChoice?.(url, () => {
         remember()
         window.dispatchEvent(new Event("docs-package-manager-change"))
       })
@@ -224,6 +233,10 @@ export async function loadScopedContext(root: string, response: Response) {
       url.searchParams.set("pm", requested.packageManager)
     for (const [name, value] of Object.entries(requested)) {
       if (name === "packageManager") continue
+      if (!Object.hasOwn(result.available, name)) {
+        url.searchParams.delete(contextParameter(name))
+        continue
+      }
       const editionValue = result.document?.identity.dimensions[name]
       const routeValue =
         editionValue ?? (name === localeKey ? manifest.dimensionPolicy?.defaultLocale : undefined)
@@ -238,22 +251,37 @@ export async function loadScopedContext(root: string, response: Response) {
         .filter((axis) => axis.owner.kind !== "project")
         .map((axis) => [axis.name, axis.id]),
     )
-    const matches = new Map<string, boolean>()
-    return (route: string) => {
+    const matches = new Map<string, string | null>()
+    const projections = new Map(manifest.documents.map((page) => [page.route, page]))
+    return (route: string, selector?: Values) => {
       const path = new URL(route, location.href).pathname
-      if (matches.has(path)) return matches.get(path)!
-      const target = pages.get(path)
-      if (!target) return false
-      const definitions = runtime.registry.definitions(target)
-      const context = Object.fromEntries(
-        Object.entries(requested).filter(
-          ([name]) => !local.has(name) || definitions.some((axis) => axis.id === local.get(name)),
-        ),
-      )
-      const selected = runtime.inspect(target, { requested: context }).document
-      const same = selected?.identity === target
-      matches.set(path, same)
-      return same
+      if (!matches.has(path)) {
+        const target = pages.get(path)
+        if (!target) return false
+        const definitions = runtime.registry.definitions(target)
+        const context = Object.fromEntries(
+          Object.entries(requested).filter(
+            ([name]) => !local.has(name) || definitions.some((axis) => axis.id === local.get(name)),
+          ),
+        )
+        const selected = runtime.inspect(target, { requested: context })
+        const page = selected.document && projections.get(selected.document.route)
+        const projection =
+          page &&
+          (selectContextProjection(
+            page.contextVariants ?? [],
+            selected.effective,
+            page.contextDefaults,
+          )?.context ??
+            page.contextDefaults)
+        matches.set(
+          path,
+          selected.document?.identity === target
+            ? canonicalJson({ ...projection, ...page?.availability })
+            : null,
+        )
+      }
+      return matches.get(path) === canonicalJson(selector ?? {})
     }
   }
   return {

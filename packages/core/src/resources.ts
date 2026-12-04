@@ -18,7 +18,12 @@ import {
   type GenerationRevision,
   type GenerationPlan,
 } from "./generation.js"
-import { validateContext, type ContextPolicy } from "@docs-sdk-dev/reader"
+import {
+  matchesCondition,
+  validateContext,
+  type Condition,
+  type ContextPolicy,
+} from "@docs-sdk-dev/reader"
 import {
   canonicalJson,
   contextKey,
@@ -79,7 +84,7 @@ export interface ResourceProject {
   validation?: {
     id: string
     version: string
-    when?: Context
+    when?: Condition
     inputs?: readonly string[]
     validate(text: string, execution: ResourceExecution): void | Promise<void>
   }
@@ -122,11 +127,6 @@ export type ResourcePlan =
 
 function problem(source: string, message: string) {
   return new DocsError("DOCS_RESOURCE_INVALID", message, { source })
-}
-function matches(constraint: Context, context: Context) {
-  return Object.entries(constraint).every(
-    ([key, value]) => Object.hasOwn(context, key) && context[key] === value,
-  )
 }
 
 /** All planning reads declarative descriptors only. Executable steps run on the producer. */
@@ -211,7 +211,8 @@ export function createResourceResolver(project: ResourceProject) {
       const next: Path[] = []
       for (const path of frontier)
         for (const step of steps.values()) {
-          if (!request.id.startsWith(step.kind + ":") || !matches(step.from, path.context)) continue
+          if (!request.id.startsWith(step.kind + ":") || !matchesCondition(step.from, path.context))
+            continue
           const context = { ...path.context, ...step.to }
           if (project.policy && !validateContext(project.policy, context).valid) continue
           const key = contextKey(context)
@@ -368,7 +369,9 @@ export function createResourceRuntime(
     const chain = "source" in path ? path.steps.map((id) => steps.get(id)!) : []
     const explanation = resolver.explain(request)
     const validation =
-      "source" in path && project.validation && matches(project.validation.when ?? {}, path.context)
+      "source" in path &&
+      project.validation &&
+      matchesCondition(project.validation.when ?? {}, path.context)
         ? project.validation
         : undefined
     const dependencies = [

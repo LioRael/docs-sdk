@@ -1,13 +1,8 @@
+import { factContext } from "./document-reader.js"
 import type { PageReference } from "./references.js"
 import { documentEntityId, sectionEntityId, isEntityId, type Context } from "./semantic.js"
 import { createSemanticLoader } from "./reader.js"
-import {
-  readingContext,
-  projectReadingChoices,
-  openPinnedReader,
-  type PublicationHost,
-  type Manifest,
-} from "./document-reader.js"
+import { openPinnedReader, type PublicationHost, type Manifest } from "./document-reader.js"
 
 /** A stable public name maps to an identity across editions, optionally restricted to one section. */
 export type DocumentExport = { scope: string; id: string; section?: string } | { entity: string }
@@ -170,10 +165,6 @@ export async function openDocumentModule(
     imports: module.imports,
     ...(module.adaptation && { adaptation: module.adaptation }),
     async evidenceFor(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(
-        projectReadingChoices(pinned.manifest.dimensionDeclarations),
-        dimensions,
-      )
       if (!Object.hasOwn(module.exports, name)) return { status: "not-found" as const }
       const target = module.exports[name]!
       const entity =
@@ -223,13 +214,12 @@ export async function openDocumentModule(
       return contexts.map((context) => ({ ...context }))
     },
     async consumersOf(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(
-        projectReadingChoices(pinned.manifest.dimensionDeclarations),
-        dimensions,
-      )
       const target = Object.hasOwn(module.exports, name) && module.exports[name]
       if (!target || !("entity" in target) || !facts) return []
-      const edges = await facts.relations(target.entity, { context: dimensions, direction: "in" })
+      const edges = await facts.relations(target.entity, {
+        context: factContext(pinned.reader, target.entity, dimensions),
+        direction: "in",
+      })
       const consumers = []
       for (const edge of edges) {
         if (!["references", "derivedFrom", "demonstrates", "requires"].includes(edge.type)) continue
@@ -252,10 +242,6 @@ export async function openDocumentModule(
       return consumers
     },
     async readExport(name: string, dimensions: Record<string, string> = {}) {
-      dimensions = readingContext(
-        projectReadingChoices(pinned.manifest.dimensionDeclarations),
-        dimensions,
-      )
       if (!Object.hasOwn(module.exports, name))
         return { status: "not-found" as const, export: name }
       const target = module.exports[name]!
@@ -265,7 +251,10 @@ export async function openDocumentModule(
       }
       if ("entity" in target) {
         if (!facts) throw new Error("Public fact requires a semantic index.")
-        const result = await facts.resolve(target.entity, dimensions)
+        const result = await facts.resolve(
+          target.entity,
+          factContext(pinned.reader, target.entity, dimensions),
+        )
         if (result.status !== "exact") return result
         return {
           status: "exact" as const,

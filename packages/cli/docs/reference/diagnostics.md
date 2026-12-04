@@ -24,33 +24,34 @@ Start with the code’s row, then use the diagnostic message to identify the exa
 
 ## Access, Context and preferences
 
-| Code                             | Cause and recovery                                                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOCS_ACCESS_DELIVERY`           | The output would expose restricted content or cannot load its access definition. Use a request-authorized server publication, or export only the allowed public projection.  |
-| `DOCS_ACCESS_INVALID`            | The access rule, policy name or configured session/view is invalid. Check the reported location against the server's enabled access definition.                              |
-| `DOCS_ACCESS_UNSUPPORTED`        | A restriction applies to an unsupported nested block or target. Move it to the section, fragment or callback that owns the protected content.                                |
-| `DOCS_CONTEXT_BATCH_SIZE`        | A Context batch exceeds the accepted range of 1 to 64 requests. Split the batch and preserve association with the original queries.                                          |
-| `DOCS_CONTEXT_CONTENT_INVALID`   | A ContextContent block has invalid selectors, too many published combinations or an incompatible access mode. Narrow the selections and use public input for the projection. |
-| `DOCS_CONTEXT_DIRECTORY`         | The requested consumer lies outside the selected project. Run from the importing workspace or supply a consumer directory within that project.                               |
-| `DOCS_CONTEXT_INVALID`           | A Context key, value or default violates its declaration. Check the reported key, allowed choices and default from the compiled contract.                                    |
-| `DOCS_CONTEXT_PAGE`              | The requested page is neither a valid Site URL nor an absolute published route. Use a published route or the destination's actual URL.                                       |
-| `DOCS_CONTEXT_READ_ONLY`         | A Context value is locked where this write is attempted. Change the owning scope or host configuration if the value should be writable.                                      |
-| `DOCS_CONTEXT_REMOTE`            | The request asks for installed-package or integration lookup through a remote Site. Perform that lookup from the consuming local project.                                    |
-| `DOCS_CONTEXT_SCOPE`             | A quoted scope, key or local variant boundary is malformed. Correct the declared fields at the reported source span.                                                         |
-| `DOCS_CONTEXT_UNAUTHORIZED`      | A Context consumer lacks the required grant. Declare the key and grant read or write only to the component that needs it.                                                    |
-| `DOCS_CONTEXT_UNAVAILABLE`       | The requested edition, dimension or option cannot be selected. Inspect available editions and use a supported value or an explicit fallback policy.                          |
-| `DOCS_DIMENSION_CONFLICT`        | Dimension declarations collide or disagree for the same logical scope or locale role. Keep one effective definition and align inherited declarations.                        |
-| `DOCS_DIMENSION_VALUES_INVALID`  | A static or derived Dimension yields invalid values. Inspect the reported key in the declaration or navigation source and confirm it yields supported choices.               |
-| `DOCS_PAGE_AVAILABILITY_INVALID` | The page's availability map names an undeclared or incompatible preference value. Use values from the published Dimension declaration.                                       |
-| `DOCS_TABS_BUDGET`               | A bound content callback produced too many projections. Reduce the number of choices or separate independent variant groups.                                                 |
-| `DOCS_TABS_INVALID`              | Bound tab choices are missing, duplicated or absent from the declared Context key. Use distinct labeled values allowed by that key.                                          |
-| `DOCS_VALUE_BINDING`             | An expression tries to bind a missing, incompatible or non-writable Context key. Bind a declared writable key and supply the consumer's required grant.                      |
-| `DOCS_VALUE_BUDGET`              | A value computation exceeded its dependency depth or read limit. Reduce the number of dependent reads or simplify nested computations.                                       |
-| `DOCS_VALUE_COMPUTE`             | A registered value computation failed. Inspect its underlying error and confirm its declared inputs and capability grants.                                                   |
-| `DOCS_VALUE_CYCLE`               | Value computations form a dependency cycle. Break the reported chain before evaluating the value again.                                                                      |
-| `DOCS_VALUE_MISSING`             | A value, provider or selected fact is not available in the requested Context. Declare it or select a context where it resolves.                                              |
-| `DOCS_VALUE_REFERENCE`           | A native value expression or reference is malformed. Check its typed reference, key and selection syntax at the reported location.                                           |
-| `DOCS_VALUE_TYPE`                | The value resolved to an incompatible type, such as an object in a text position. Select a scalar field or use a renderer that supports the actual value.                    |
+| Code                               | Cause and recovery                                                                                                                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_ACCESS_DELIVERY`             | The output would expose restricted content or cannot load its access definition. Use a request-authorized server publication, or export only the allowed public projection.       |
+| `DOCS_ACCESS_INVALID`              | The access rule, policy name or configured session/view is invalid. Check the reported location against the server's enabled access definition.                                   |
+| `DOCS_ACCESS_UNSUPPORTED`          | A restriction applies to an unsupported nested block or target. Move it to the section, fragment or callback that owns the protected content.                                     |
+| `DOCS_CONTEXT_BATCH_SIZE`          | A Context batch exceeds the accepted range of 1 to 64 requests. Split the batch and preserve association with the original queries.                                               |
+| `DOCS_CONTEXT_CONTENT_INVALID`     | A ContextContent block has invalid selectors, too many published combinations or an incompatible access mode. Narrow the selections and use public input for the projection.      |
+| `DOCS_CONTEXT_DIRECTORY`           | The requested consumer lies outside the selected project. Run from the importing workspace or supply a consumer directory within that project.                                    |
+| `DOCS_CONTEXT_INVALID`             | A Context key, value or default violates its declaration. Check the reported key, allowed choices and default from the compiled contract.                                         |
+| `DOCS_CONTEXT_PAGE`                | The requested page is neither a valid Site URL nor an absolute published route. Use a published route or the destination's actual URL.                                            |
+| `DOCS_CONTEXT_READ_ONLY`           | A Context value is locked where this write is attempted. Change the owning scope or host configuration if the value should be writable.                                           |
+| `DOCS_CONTEXT_REMOTE`              | The request asks for installed-package or integration lookup through a remote Site. Perform that lookup from the consuming local project.                                         |
+| `DOCS_CONTEXT_SCOPE`               | A quoted scope, key or local variant boundary is malformed. Correct the declared fields at the reported source span.                                                              |
+| `DOCS_CONTEXT_UNAUTHORIZED`        | A Context consumer lacks the required grant. Declare the key and grant read or write only to the component that needs it.                                                         |
+| `DOCS_CONTEXT_UNAVAILABLE`         | The requested edition, dimension or option cannot be selected. Inspect available editions and use a supported value or an explicit fallback policy.                               |
+| `DOCS_DIMENSION_CONFLICT`          | Dimension declarations collide or disagree for the same logical scope or locale role. Keep one effective definition and align inherited declarations.                             |
+| `DOCS_DIMENSION_CONDITION_INVALID` | A condition references an undeclared Dimension, an unavailable declaration value, or an owner outside its scope. Check the referenced IDs, dependency direction, and rule syntax. |
+| `DOCS_DIMENSION_VALUES_INVALID`    | A static or derived Dimension yields invalid values. Inspect the reported key in the declaration or navigation source and confirm it yields supported choices.                    |
+| `DOCS_PAGE_AVAILABILITY_INVALID`   | The page's availability map names an undeclared or incompatible preference value. Use values from the published Dimension declaration.                                            |
+| `DOCS_TABS_BUDGET`                 | A bound content callback produced too many projections. Reduce the number of choices or separate independent variant groups.                                                      |
+| `DOCS_TABS_INVALID`                | Bound tab choices are missing, duplicated or absent from the declared Context key. Use distinct labeled values allowed by that key.                                               |
+| `DOCS_VALUE_BINDING`               | An expression tries to bind a missing, incompatible or non-writable Context key. Bind a declared writable key and supply the consumer's required grant.                           |
+| `DOCS_VALUE_BUDGET`                | A value computation exceeded its dependency depth or read limit. Reduce the number of dependent reads or simplify nested computations.                                            |
+| `DOCS_VALUE_COMPUTE`               | A registered value computation failed. Inspect its underlying error and confirm its declared inputs and capability grants.                                                        |
+| `DOCS_VALUE_CYCLE`                 | Value computations form a dependency cycle. Break the reported chain before evaluating the value again.                                                                           |
+| `DOCS_VALUE_MISSING`               | A value, provider or selected fact is not available in the requested Context. Declare it or select a context where it resolves.                                                   |
+| `DOCS_VALUE_REFERENCE`             | A native value expression or reference is malformed. Check its typed reference, key and selection syntax at the reported location.                                                |
+| `DOCS_VALUE_TYPE`                  | The value resolved to an incompatible type, such as an object in a text position. Select a scalar field or use a renderer that supports the actual value.                         |
 
 ## Pages, content and templates
 

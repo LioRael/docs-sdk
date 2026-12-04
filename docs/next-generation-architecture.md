@@ -60,6 +60,12 @@ Budget zero compiler/parser, UI, CLI and MCP runtime dependencies in the standal
 
 Baseline on main, single local runs with Bun's frozen lock: `bun run bench 1000` read 1,000 exact sections in 0.50 ms (in-memory benchmark), ran 100 queries in 85.47 ms. `bun run bench:site 100 1000` measured 1,074 documents at the larger size: 1,512 ms same-input full publish, 1,560 ms warm rebuild, 1,559 ms one-page rebuild, RSS 950.3 MiB. A one-page change reused 1,131 of 1,132 semantic shards. These measurements establish the starting point, not an improvement claim.
 
+## Conditional Dimensions
+
+Reader owns the dependency graph and portable condition evaluator. Project, folder and document declarations retain their semantic owner IDs. The graph is sealed after extension registration and value discovery. Build checks report self references, cycles, unknown choices and references outside the owner's lineage. Reading state resolves in dependency order. Requested and saved preferences are inputs, available choices are per request, and inactive axes do not enter the effective Context. A previous evaluation for a document can reuse an axis when its inputs and effective dependencies stay the same.
+
+The publisher seals the normalized graph in topological order. Pinned Readers load the graph directly and use the same evaluator as the compiler and Web hosts. Manifests carry conditions as match objects and logical tuples. Runtime resolution branches only on declared dependencies. Static content projections expand the ancestors of the choices that content actually reads, prune unavailable values, and deduplicate effective contexts. Navigation-derived dimensions retain route placements so independently hosted Readers and servers use the same product context. Access resolves authorization before applying reading conditions to its visible publication.
+
 ## Implementation and reproducible acceptance
 
 The private implementation is tracked in [PR #494](https://github.com/LioRael/docs-sdk/pull/494). The maintained decision log is the [Space RFC](https://chatgpt.com/space/page_6b0eacf7ad6881918c0f4c6be9e8df9f).

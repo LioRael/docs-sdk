@@ -12,6 +12,7 @@ Import from `@docs-sdk-dev/web/context-bridge`. Inspect the installed entry’s 
 export interface ContextSnapshot {
     values: NonNullable<StoreOptions["values"]>;
     requested: NonNullable<StoreOptions["requested"]>;
+    persisted?: Context;
     persistence?: PersistenceSnapshot;
 }
 ```

@@ -33,6 +33,7 @@ type Copy = {
   manualTitle: string
   setup: string
   useHostSelector: string
+  frameworkShortcut: ReturnType<typeof content.paragraph>
   newProject: string
   existingProject: string
   inspect: string
@@ -138,6 +139,11 @@ const english: Copy = {
   manualTitle: "Set up manually",
   setup: "Use the existing lockfile's package manager. Use the commands below as npm equivalents.",
   useHostSelector: "For Framework, choose SolidJS, React or Next.js in the page header.",
+  frameworkShortcut: content.paragraph([
+    "This task uses SolidJS. For React or Next.js, open ",
+    content.link("/framework/agent-quick-start/", "the Framework agent quick start"),
+    ".",
+  ]),
   newProject: "New project",
   existingProject: "Existing project",
   inspect:
@@ -186,9 +192,10 @@ export function agentTaskTemplate(copy: Copy) {
               context.options(binding).map((value) => ({
                 value,
                 label: copy.goals[value],
-                content: content.paragraph(
-                  value === "framework" ? copy.useHostSelector : (copy.tasks[value].summary ?? ""),
-                ),
+                content:
+                  value === "framework"
+                    ? copy.frameworkShortcut
+                    : content.paragraph(copy.tasks[value].summary ?? ""),
               })),
           })
         },
@@ -216,7 +223,9 @@ export function agentTaskTemplate(copy: Copy) {
                   content: content.code(
                     prompt(
                       task,
-                      task === "framework" ? context.get(framework) : framework.default,
+                      task === "framework" && product === "framework"
+                        ? context.get(framework)
+                        : framework.default,
                       existing,
                     ),
                     "text",

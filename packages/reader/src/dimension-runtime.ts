@@ -1,3 +1,4 @@
+import { conditionReferences, matchesCondition, type Condition } from "./condition.js"
 import { createContextStore } from "./context-store.js"
 import {
   createPersistenceRuntime,
@@ -6,7 +7,8 @@ import {
 } from "./persistence.js"
 import {
   defineDimensions,
-  validateContext,
+  dimensionValueIds,
+  contextRestrictions,
   validatePublishedDimensions,
   type Dimension,
   type DimensionDefinitions,
@@ -30,13 +32,9 @@ export interface RegisteredDimension extends Dimension {
   owner: DimensionOwner
   kind: "edition" | "preference"
   values: readonly string[]
+  valueConditions?: Readonly<Record<string, Condition>>
+  dependencies?: readonly string[]
   sources: readonly string[]
-}
-/** A document can require a reading preference without changing its edition identity or route. */
-export function availableForContext(requirements: Context | undefined, context: Context) {
-  return (
-    !requirements || Object.entries(requirements).every(([key, value]) => context[key] === value)
-  )
 }
 interface Edition {
   availability?: Context
@@ -59,14 +57,13 @@ export interface DimensionPublication<D extends Edition> {
   documents: readonly D[]
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
+  dimensionPlacements?: Readonly<Record<string, Context>>
+  dimensionGraph?: readonly RegisteredDimension[]
 }
 
 function ownerId(owner: DimensionOwner) {
   if (owner.kind === "project") return "project"
-  const scope = encodeURIComponent(owner.scope)
-  return owner.kind === "scope"
-    ? "scope:" + scope
-    : "document:" + scope + "/" + encodeURIComponent(owner.id)
+  return owner.kind === "scope" ? "scope:" + encodeURIComponent(owner.scope) : docKey(owner)
 }
 function docKey(identity: Identity) {
   return "document:" + encodeURIComponent(identity.scope) + "/" + encodeURIComponent(identity.id)
@@ -104,7 +101,6 @@ function buildDimensionRegistry<D extends Edition>(
   policy: PublishedDimensionPolicy | undefined,
   validate?: (definitions: DimensionDefinitions) => unknown,
 ) {
-  const groups = new Map<string, D[]>()
   const byOwner = new Map<string, Map<string, RegisteredDimension>>()
   const declared = new Map<string, string>()
   const discovered = new Map<string, Set<string>>()
@@ -134,14 +130,25 @@ function buildDimensionRegistry<D extends Edition>(
       owner,
       id,
       name,
-      values: axis.values ?? [],
+      values: dimensionValueIds(axis.values ?? []),
+      ...(axis.values?.some((value) => typeof value !== "string" && value.when !== undefined) && {
+        valueConditions: Object.fromEntries(
+          axis.values.flatMap((value) =>
+            typeof value !== "string" && value.when !== undefined ? [[value.id, value.when]] : [],
+          ),
+        ),
+      }),
       sources: [source],
     }
     declared.set(id, signature)
     if (!axis.values)
       discovered.set(
         id,
-        new Set([axis.default, axis.fallback].filter((v): v is string => v !== undefined)),
+        new Set(
+          [axis.default, axis.fallback, ...(axis.defaults ?? []).map((rule) => rule.value)].filter(
+            (v): v is string => v !== undefined,
+          ),
+        ),
       )
     map.set(name, definition)
     return definition
@@ -189,15 +196,7 @@ function buildDimensionRegistry<D extends Edition>(
       if (parent) invalid(axis.id, "Dimension shadows inherited " + parent.id)
     }
 
-  const visible = new Map<string, RegisteredDimension[]>()
-  const ranks = new Map(policy?.order.map((name, index) => [name, index]))
-  const rank = (name: string) => ranks.get(name) ?? ranks.size
-  for (const document of documents) {
-    const { identity } = document
-    const key = docKey(identity)
-    const group = groups.get(key)
-    if (group) group.push(document)
-    else groups.set(key, [document])
+  for (const { identity } of documents) {
     const lineage = owners(identity).map((owner) => byOwner.get(owner))
     for (const [name, value] of Object.entries(identity.dimensions)) {
       const axis =
@@ -225,41 +224,239 @@ function buildDimensionRegistry<D extends Edition>(
       const values = discovered.get(axis.id)
       if (values) axis.values = [...values].sort()
     }
-  function definitions(identity: Identity) {
+  const axes = [...byOwner.values()].flatMap((map) => [...map.values()])
+  const dependencies = new Map<RegisteredDimension, readonly RegisteredDimension[]>()
+  const byName = new Set(axes.map((axis) => axis.name))
+  for (const axis of axes) {
+    const conditions = [
+      axis.when,
+      ...Object.values(axis.valueConditions ?? {}),
+      ...(axis.defaults ?? []).map((rule) => rule.when),
+    ]
+    if (conditions.every((condition) => condition === undefined)) continue
+    const fail = (message: string): never => {
+      throw new DocsError("DOCS_DIMENSION_CONDITION_INVALID", message, {
+        field: axis.id,
+        source: axis.sources.join(", "),
+      })
+    }
+    const accessible =
+      axis.owner.kind === "project"
+        ? ["project"]
+        : axis.owner.kind === "scope"
+          ? ["project", ...scopeKeys(axis.owner.scope)]
+          : owners(axis.owner)
+    const refs = new Set<RegisteredDimension>()
+    for (const condition of conditions)
+      conditionReferences(condition, fail, (name, values) => {
+        const dependency = accessible.map((owner) => byOwner.get(owner)?.get(name)).find(Boolean)
+        if (!dependency)
+          return fail(
+            byName.has(name)
+              ? "Dimension " + name + " is outside this scope."
+              : "Unknown dimension " + name + ".",
+          )
+        if (dependency === axis) return fail("A dimension cannot depend on itself.")
+        for (const value of values)
+          if (!dependency.values.includes(value))
+            return fail("Unknown value " + value + " for dimension " + name + ".")
+        refs.add(dependency)
+      })
+    axis.dependencies = [...refs].map(({ id }) => id)
+    dependencies.set(axis, [...refs])
+  }
+  const ordered: RegisteredDimension[] = []
+  const complete = new Set<RegisteredDimension>()
+  const visiting = new Set<RegisteredDimension>()
+  function visit(axis: RegisteredDimension) {
+    if (complete.has(axis)) return
+    if (visiting.has(axis))
+      invalid(
+        axis.id,
+        "Dimension dependency cycle: " + [...visiting, axis].map(({ id }) => id).join(" → "),
+      )
+    visiting.add(axis)
+    for (const dependency of dependencies.get(axis) ?? []) visit(dependency)
+    visiting.delete(axis)
+    complete.add(axis)
+    ordered.push(axis)
+  }
+  for (const axis of axes) visit(axis)
+  const registry = dimensionView(documents, ordered, policy, memoizeAxisResolution(dependencies))
+  const policies = new WeakMap<RegisteredDimension[], ContextPolicy>()
+  function policyFor(identity: Identity): ContextPolicy {
+    const axes = registry.definitions(identity)
+    let visiblePolicy = policies.get(axes)
+    if (!visiblePolicy) {
+      visiblePolicy = {
+        profiles: policy?.profiles,
+        compatibility: policy?.compatibility,
+        dimensions: Object.fromEntries(axes.map((axis) => [axis.name, axis])),
+      }
+      policies.set(axes, visiblePolicy)
+    }
+    return visiblePolicy
+  }
+  const all = [...axes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return { ...registry, policyFor, dependencies, all, graph: ordered }
+}
+
+function evaluateAxis(
+  axis: RegisteredDimension,
+  effective: Context,
+  desired: string | undefined,
+  saved: string | undefined,
+): { choices: readonly string[]; selected?: string } | undefined {
+  if (!matchesCondition(axis.when, effective)) return
+  const conditions = axis.valueConditions
+  const choices = conditions
+    ? axis.values.filter(
+        (value) =>
+          !Object.hasOwn(conditions, value) || matchesCondition(conditions[value], effective),
+      )
+    : axis.values
+  const valid = (value: string | undefined): value is string =>
+    value !== undefined && (choices.includes(value) || (!axis.values.length && !conditions))
+  const preferred =
+    axis.defaults?.find(
+      ({ value, when }) => choices.includes(value) && matchesCondition(when, effective),
+    )?.value ?? axis.default
+  const selected = valid(desired)
+    ? desired
+    : valid(saved)
+      ? saved
+      : valid(preferred)
+        ? preferred
+        : axis.kind === "preference" || axis.dependencies
+          ? choices[0]
+          : undefined
+  return { choices, selected }
+}
+
+function memoizeAxisResolution(
+  graph: ReadonlyMap<RegisteredDimension, readonly RegisteredDimension[]>,
+) {
+  const evaluations = new WeakMap<
+    RegisteredDimension,
+    {
+      inputs: readonly (string | undefined)[]
+      result: ReturnType<typeof evaluateAxis>
+    }
+  >()
+  return (
+    axis: RegisteredDimension,
+    context: Context,
+    desired: string | undefined,
+    saved: string | undefined,
+  ) => {
+    const dependencies = graph.get(axis)
+    if (!dependencies) return evaluateAxis(axis, context, desired, saved)
+    const inputs = [
+      desired,
+      saved,
+      ...dependencies.map(({ name }) => (Object.hasOwn(context, name) ? context[name] : undefined)),
+    ]
+    const cached = evaluations.get(axis)
+    if (cached && inputs.every((value, index) => value === cached.inputs[index]))
+      return cached.result
+    const result = evaluateAxis(axis, context, desired, saved)
+    evaluations.set(axis, { inputs, result })
+    return result
+  }
+}
+
+function dimensionView<D extends Edition>(
+  documents: readonly D[],
+  axes: readonly RegisteredDimension[],
+  policy?: PublishedDimensionPolicy,
+  evaluate: ReturnType<typeof memoizeAxisResolution> = evaluateAxis,
+) {
+  const byOwner = new Map<string, Map<string, RegisteredDimension>>()
+  for (const axis of axes) {
+    const key = ownerId(axis.owner)
+    let map = byOwner.get(key)
+    if (!map) byOwner.set(key, (map = new Map()))
+    map.set(axis.name, axis)
+  }
+  const localeKey =
+    axes.find(({ owner, role }) => owner.kind === "project" && role === "locale")?.name ?? "locale"
+  const groups = new Map<string, D[]>()
+  for (const page of documents) {
+    const key = docKey(page.identity)
+    const group = groups.get(key)
+    if (group) group.push(page)
+    else groups.set(key, [page])
+  }
+  const visible = new Map<string, RegisteredDimension[]>()
+  const ranks = new Map(policy?.order.map((name, index) => [name, index]))
+  const rank = (name: string) => ranks.get(name) ?? ranks.size
+  function registryDefinitions(identity: Identity) {
     const key = docKey(identity)
     let axes = visible.get(key)
     if (!axes) {
       axes = owners(identity)
         .flatMap((owner) => [...(byOwner.get(owner)?.values() ?? [])])
         .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, "en"))
-      if (groups.has(key)) visible.set(key, axes)
+      if (groups.has(key) || byOwner.has(key) || key === "document:/") visible.set(key, axes)
     }
     return axes
   }
-  const policies = new WeakMap<RegisteredDimension[], ContextPolicy>()
-  function policyFor(identity: Identity): ContextPolicy {
-    const axes = definitions(identity)
-    let visiblePolicy = policies.get(axes)
-    if (!visiblePolicy) {
-      visiblePolicy = {
-        profiles: policy?.profiles,
-        compatibility: policy?.compatibility,
-        dimensions: Object.fromEntries(
-          axes.map(({ name, owner, id, sources, ...dimension }) => [name, dimension]),
-        ),
-      }
-      policies.set(axes, visiblePolicy)
+  const rankInGraph = new Map(axes.map((axis, index) => [axis, index]))
+  const sequences = new WeakMap<RegisteredDimension[], readonly RegisteredDimension[]>()
+  function resolve(
+    identity: Identity,
+    requested: Context,
+    persisted: Context = {},
+    fixed: Context = {},
+    omitted?: ReadonlySet<string>,
+  ): {
+    effective: Context
+    available: Record<string, readonly string[]>
+    reasons: DimensionReason[]
+  } {
+    const definitions = registryDefinitions(identity)
+    if (!definitions.length) return { effective: fixed, available: {}, reasons: [] }
+    let sequence = sequences.get(definitions)
+    if (!sequence) {
+      sequence = [...definitions].sort((a, b) => rankInGraph.get(a)! - rankInGraph.get(b)!)
+      sequences.set(definitions, sequence)
     }
-    return visiblePolicy
+    const effective: Record<string, string> = {}
+    const available: Record<string, readonly string[]> = {}
+    Object.setPrototypeOf(available, null)
+    const reasons: DimensionReason[] = []
+    for (const axis of sequence) {
+      const { name } = axis
+      if (omitted?.has(name)) continue
+      const desired = Object.hasOwn(fixed, name)
+        ? fixed[name]
+        : Object.hasOwn(requested, name)
+          ? requested[name]
+          : undefined
+      const saved = Object.hasOwn(persisted, name) ? persisted[name] : undefined
+      const result = evaluate(axis, effective, desired, saved)
+      if (!result) continue
+      available[name] = result.choices
+      if (result.selected !== undefined) effective[name] = result.selected
+      if (
+        desired !== undefined &&
+        !result.choices.includes(desired) &&
+        (axis.values.length || axis.valueConditions)
+      )
+        reasons.push({
+          key: name,
+          reason: axis.dependencies ? "conditional-value" : "value",
+          requested: desired,
+          resolved: result.selected,
+        })
+    }
+    return { effective, available, reasons }
   }
   return {
     localeKey,
-    definitions,
-    policyFor,
+    definitions: registryDefinitions,
+    resolve,
     editions: (identity: Identity): readonly D[] => groups.get(docKey(identity)) ?? [],
-    all: [...byOwner.values()]
-      .flatMap((map) => [...map.values()])
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   }
 }
 
@@ -307,18 +504,71 @@ export function createDimensionRegistry<D extends Edition>(
         )
     }
   }
-  return registry
+  function projections(identity: Identity, keys: ReadonlySet<string>, fixed: Context, limit = 64) {
+    const closure = new Set<RegisteredDimension>()
+    function include(axis: RegisteredDimension) {
+      if (closure.has(axis)) return
+      closure.add(axis)
+      for (const dependency of registry.dependencies.get(axis) ?? []) include(dependency)
+    }
+    for (const axis of registry.definitions(identity)) if (keys.has(axis.name)) include(axis)
+    const required = registry.graph.filter((axis) => closure.has(axis))
+    const contexts = new Map<string, Context>()
+    const pick = (effective: Context) =>
+      Object.fromEntries(Object.entries(effective).filter(([name]) => keys.has(name)))
+    const current = pick(registry.resolve(identity, {}, {}, fixed).effective)
+    function visit(index: number, requested: Context) {
+      const state = registry.resolve(identity, requested, {}, fixed)
+      const axis = required[index]
+      if (!axis) {
+        const context = pick(state.effective)
+        const key = canonicalJson(context)
+        if (!contexts.has(key)) {
+          if (contexts.size >= limit)
+            throw new DocsError(
+              "DOCS_CONTEXT_CONTENT_INVALID",
+              "A page can publish up to " + limit + " reading contexts.",
+              {
+                document: identity.scope + "/" + identity.id,
+              },
+            )
+          contexts.set(key, requested)
+        }
+        return
+      }
+      const values = !Object.hasOwn(fixed, axis.name) ? state.available[axis.name] : undefined
+      if (!values?.length) visit(index + 1, requested)
+      else for (const value of values) visit(index + 1, { ...requested, [axis.name]: value })
+    }
+    visit(0, {})
+    return {
+      current,
+      variants: [...contexts.values()].flatMap((requested) => {
+        const context = pick(registry.resolve(identity, requested, {}, fixed).effective)
+        return canonicalJson(context) === canonicalJson(current) ? [] : [{ context, requested }]
+      }),
+    }
+  }
+  return { ...registry, projections }
 }
 
 export interface DimensionRequest {
   requested?: Context
+  persisted?: Context
   edition?: Context
   /** Host constraints take precedence over both the requested URL and the reading preference. */
   locked?: Context
 }
 export type DimensionReason = {
   key: string
-  reason: "value" | "compatibility" | "profile" | "fallback" | "explicit-edition" | "availability"
+  reason:
+    | "value"
+    | "compatibility"
+    | "profile"
+    | "fallback"
+    | "explicit-edition"
+    | "availability"
+    | "conditional-value"
   requested?: string
   resolved?: string
 }
@@ -331,31 +581,26 @@ export interface DimensionInspection<D extends Edition> {
   effective: Context
   resolved: Context
   definitions: readonly RegisteredDimension[]
+  active: readonly RegisteredDimension[]
+  available: Readonly<Record<string, readonly string[]>>
   availability: { route: string; dimensions: Context; requires?: Context }[]
   document?: D
   reasons: DimensionReason[]
   candidates?: readonly Context[]
 }
-function buildDimensionInspector<D extends Edition>(
+function buildDimensionInspector<D extends Edition, R extends ReturnType<typeof dimensionView<D>>>(
   publication: DimensionPublication<D>,
-  validate?: (definitions: DimensionDefinitions) => unknown,
+  registry: R,
 ) {
   const policy = publication.dimensionPolicy
-  const registry = buildDimensionRegistry(
-    publication.documents,
-    publication.dimensionDeclarations ?? [],
-    policy,
-    validate,
-  )
+  const rules: Pick<ContextPolicy, "profiles" | "compatibility"> = policy ?? {}
   function inspect(identity: Identity, input: DimensionRequest = {}): DimensionInspection<D> {
     const definitions = registry.definitions(identity)
     const pages = registry.editions(identity)
-    const requested = input.requested ?? {}
-    const defaults = Object.fromEntries(
-      definitions
-        .filter((axis) => axis.default !== undefined)
-        .map((axis) => [axis.name, axis.default!]),
+    const conditional = definitions.some(
+      (axis) => axis.when || axis.valueConditions || axis.defaults,
     )
+    const requested = input.requested ?? {}
     const edition =
       input.edition &&
       Object.entries(input.locked ?? {}).every(
@@ -363,15 +608,52 @@ function buildDimensionInspector<D extends Edition>(
       )
         ? input.edition
         : undefined
-    const effective: Context = { ...defaults, ...requested, ...edition, ...input.locked }
-    const rules = registry.policyFor(identity)
-    const reasons: DimensionReason[] = validateContext(rules, effective).reasons.map(
-      ({ key, reason, value }) => ({ key, reason, requested: value }),
-    )
+    const pinned =
+      edition === undefined
+        ? undefined
+        : pages.find(
+            ({ identity }) =>
+              identity.dimensions === edition ||
+              (Object.keys(identity.dimensions).length === Object.keys(edition).length &&
+                matchesCondition(identity.dimensions, edition)),
+          )
+    const placement = (document: D | undefined) =>
+      document && Object.hasOwn(publication.dimensionPlacements ?? {}, document.route)
+        ? publication.dimensionPlacements?.[document.route]
+        : undefined
+    const evaluate = (page?: D, assumed = page?.identity.dimensions) =>
+      registry.resolve(identity, requested, input.persisted, {
+        ...placement(page),
+        ...assumed,
+        ...input.locked,
+      })
+    const fixed = { ...placement(pinned), ...edition, ...input.locked }
+    const resolvedRequest = evaluate(pinned, edition)
+    let { effective, available } = resolvedRequest
+    const { reasons } = resolvedRequest
+    const active = definitions.filter((axis) => Object.hasOwn(available, axis.name))
+    if (rules.compatibility?.length || rules.profiles) {
+      const compatibilityInput = {
+        ...effective,
+        ...Object.fromEntries(
+          reasons.flatMap(({ key, reason, requested }) =>
+            reason === "value" && requested !== undefined ? [[key, requested]] : [],
+          ),
+        ),
+      }
+      reasons.push(
+        ...contextRestrictions(rules, compatibilityInput).map(
+          ({ key, reason, value }): DimensionReason => ({ key, reason, requested: value }),
+        ),
+      )
+    }
     const base = {
       requested,
+      ...(input.persisted && { persisted: input.persisted }),
       effective,
       definitions,
+      active,
+      available,
       resolved: {},
       availability: pages.map((page) => ({
         route: page.route,
@@ -382,16 +664,25 @@ function buildDimensionInspector<D extends Edition>(
     }
     if (!pages.length) return { ...base, status: "not-found" }
     const assigned = (document: D, status: DimensionStatus): DimensionInspection<D> => {
-      const preferences = Object.fromEntries(
-        definitions
-          .filter((axis) => axis.kind === "preference" && Object.hasOwn(effective, axis.name))
-          .map((axis) => [axis.name, effective[axis.name]!]),
-      )
+      const selected = edition !== undefined ? { effective, available } : evaluate(document)
+      const resolved: Context = {}
+      const active = []
+      for (const axis of definitions) {
+        if (Object.hasOwn(selected.available, axis.name)) active.push(axis)
+        if (
+          (axis.kind === "preference" || Object.hasOwn(document.identity.dimensions, axis.name)) &&
+          Object.hasOwn(selected.effective, axis.name)
+        )
+          resolved[axis.name] = selected.effective[axis.name]!
+      }
       return {
         ...base,
+        effective: status === "fallback" && !conditional ? effective : selected.effective,
+        available: selected.available,
+        active,
         status,
         document,
-        resolved: { ...preferences, ...document.identity.dimensions },
+        resolved,
       }
     }
     function unavailable(choices: readonly D[]): DimensionInspection<D> {
@@ -402,26 +693,51 @@ function buildDimensionInspector<D extends Edition>(
       return { ...base, status: "unavailable" }
     }
     if (edition !== undefined) {
-      const editionKey = canonicalJson(edition)
-      const selected = pages.find((page) => canonicalJson(page.identity.dimensions) === editionKey)
-      if (!selected) return { ...base, status: "unavailable" }
+      const selected = pinned
+      if (!selected || Object.entries(edition).some(([name, value]) => effective[name] !== value))
+        return { ...base, status: "unavailable" }
       // The URL fixes the delivered edition. Keep a rejected preference in requested and
       // derive a safe binding value without overwriting the remembered selection.
-      const rejected = new Set(reasons.map((reason) => reason.key))
-      const preferences = definitions.filter(
-        (axis) => axis.kind === "preference" && rejected.has(axis.name),
+      const rejected = new Set(
+        reasons.flatMap(({ key, reason }) =>
+          (reason === "compatibility" || reason === "profile") &&
+          definitions.find((axis) => axis.name === key)?.kind === "preference"
+            ? [key]
+            : [],
+        ),
       )
-      for (const axis of preferences) delete effective[axis.name]
-      for (const axis of preferences) {
-        const value = axis.default
-        if (
-          value !== undefined &&
-          validateContext(rules, { ...effective, [axis.name]: value }).valid
+      if (rejected.size) {
+        const safe = registry.resolve(identity, requested, input.persisted, fixed, rejected)
+        const defaults: Context = {}
+        for (const axis of definitions) {
+          if (!rejected.has(axis.name)) continue
+          const candidate = axis.default
+          if (
+            candidate !== undefined &&
+            contextRestrictions(rules, { ...safe.effective, ...defaults, [axis.name]: candidate })
+              .length === 0
+          ) {
+            rejected.delete(axis.name)
+            defaults[axis.name] = candidate
+          }
+        }
+        const corrected = registry.resolve(
+          identity,
+          requested,
+          input.persisted,
+          { ...defaults, ...fixed },
+          rejected,
         )
-          effective[axis.name] = value
-        for (const reason of reasons)
-          if (reason.key === axis.name && Object.hasOwn(effective, axis.name))
-            reason.resolved = effective[axis.name]
+        effective = corrected.effective
+        available = corrected.available
+        for (const reason of reasons) {
+          if (Object.hasOwn(effective, reason.key)) reason.resolved = effective[reason.key]
+        }
+        Object.assign(base, {
+          effective,
+          available,
+          active: definitions.filter((axis) => Object.hasOwn(available, axis.name)),
+        })
       }
       for (const [key, value] of Object.entries(edition)) {
         if (Object.hasOwn(requested, key) && requested[key] !== value)
@@ -432,12 +748,28 @@ function buildDimensionInspector<D extends Edition>(
             reason: "explicit-edition",
           })
       }
-      return availableForContext(selected.availability, effective)
+      return matchesCondition(selected.availability, effective)
         ? assigned(selected, "exact")
         : unavailable([selected])
     }
-    if (reasons.length) return { ...base, status: "unavailable" }
-    const eligible = pages.filter((page) => availableForContext(page.availability, effective))
+    if (
+      reasons.some(
+        ({ key, reason }) =>
+          reason !== "conditional-value" &&
+          (reason !== "value" ||
+            definitions.find((axis) => axis.name === key)?.kind !== "preference"),
+      )
+    )
+      return { ...base, status: "unavailable" }
+    const eligible = pages.filter((page) => {
+      const placementContext = placement(page)
+      if (!placementContext && !conditional) return matchesCondition(page.availability, effective)
+      const candidate = evaluate(page).effective
+      return (
+        matchesCondition(page.identity.dimensions, candidate) &&
+        matchesCondition(page.availability, candidate)
+      )
+    })
     const strict = resolveDocumentContext(eligible, effective)
     if (strict.status === "ambiguous")
       return { ...base, status: "ambiguous", candidates: strict.candidates }
@@ -460,16 +792,19 @@ function buildDimensionInspector<D extends Edition>(
       for (const [name, value] of Object.entries(page.identity.dimensions)) {
         if (!Object.hasOwn(effective, name) || effective[name] === value) continue
         const fallback =
-          rules.dimensions[name]?.fallback ??
+          definitions.find((axis) => axis.name === name)?.fallback ??
           (name === registry.localeKey && policy?.fallbackToDefaultLocale
             ? policy.defaultLocale
             : undefined)
         if (value !== fallback) continue candidate
         cost++
       }
+      if (cost > best) continue
+      const candidate = evaluate(page).effective
       if (
-        cost > best ||
-        !validateContext(rules, { ...effective, ...page.identity.dimensions }).valid
+        Object.entries(page.identity.dimensions).some(([key, value]) => candidate[key] !== value) ||
+        !matchesCondition(page.availability, candidate) ||
+        contextRestrictions(rules, candidate).length > 0
       )
         continue
       if (cost < best) {
@@ -508,17 +843,44 @@ function buildDimensionInspector<D extends Edition>(
         reasons.push({ key, reason: "fallback", requested: effective[key], resolved: value })
     return assigned(document, best ? "fallback" : "compatible")
   }
-  return { registry, inspect }
+  return {
+    registry,
+    inspect,
+    includesEdition(page: D, requested: Context) {
+      const { identity } = page
+      const conditional = registry
+        .definitions(identity)
+        .some(
+          (axis) =>
+            Object.hasOwn(identity.dimensions, axis.name) && (axis.when || axis.valueConditions),
+        )
+      return (
+        !conditional || !!inspect(identity, { edition: identity.dimensions, requested }).document
+      )
+    },
+  }
 }
 
 /** Read-only context inspection also serves pinned hosts that do not own any mutable selection state. */
 export function createDimensionInspector<D extends Edition>(publication: DimensionPublication<D>) {
-  return buildDimensionInspector(publication, validatePublishedDimensions)
+  return buildDimensionInspector(
+    publication,
+    buildDimensionRegistry(
+      publication.documents,
+      publication.dimensionDeclarations ?? [],
+      publication.dimensionPolicy,
+      validatePublishedDimensions,
+    ),
+  )
 }
 
-/** A pinned manifest was compiled with the authoring validators and verified by its inventory hash. */
+/** A pinned manifest carries the definitions resolved by its verified producer. */
 export function inspectPinnedDimensions<D extends Edition>(publication: DimensionPublication<D>) {
-  return buildDimensionInspector(publication)
+  const { documents, dimensionGraph, dimensionPolicy } = publication
+  return buildDimensionInspector(
+    publication,
+    dimensionView(documents, dimensionGraph ?? [], dimensionPolicy),
+  )
 }
 
 /** Address a Context key explicitly bound to this Dimension's semantic selection. */
@@ -542,7 +904,15 @@ export function createDimensionRuntime<D extends Edition>(
   publication: DimensionPublication<D>,
   options: { persistence?: PersistenceRuntime } = {},
 ) {
-  const reader = buildDimensionInspector(publication, defineDimensions)
+  const reader = buildDimensionInspector(
+    publication,
+    buildDimensionRegistry(
+      publication.documents,
+      publication.dimensionDeclarations ?? [],
+      publication.dimensionPolicy,
+      defineDimensions,
+    ),
+  )
   const { registry } = reader
   validateDimensionOwnership(registry)
   const selectable = registry.all.filter((axis) => axis.values.length)
@@ -585,7 +955,7 @@ export function createDimensionRuntime<D extends Edition>(
         return typeof value === "string" ? [[axis.name, value]] : []
       }),
     )
-    return { ...reader.inspect(identity, { ...input, requested }), persisted }
+    return { ...reader.inspect(identity, { ...input, requested, persisted }), persisted }
   }
   function validateSelection(
     identity: Identity,
@@ -602,21 +972,30 @@ export function createDimensionRuntime<D extends Edition>(
         "Unknown dimension or value for this document.",
         { field: name },
       )
-    if (
-      value !== undefined &&
-      !inspect(identity, {
-        requested: { ...inspect(identity, input).effective, [name]: value },
-        locked: input.locked,
-      }).reasons.every((reason) => reason.reason === "fallback" || reason.reason === "availability")
-    )
-      throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
-        field: name,
+    if (value !== undefined) {
+      const next = inspect(identity, {
+        ...input,
+        ...(axis.kind === "edition" && { edition: undefined }),
+        requested: { ...input.requested, [name]: value },
       })
+      if (
+        !next.available[name]?.includes(value) ||
+        next.reasons.some(
+          ({ key, reason }) =>
+            key === name &&
+            (reason === "value" || reason === "compatibility" || reason === "profile"),
+        )
+      )
+        throw new DocsError("DOCS_CONTEXT_UNAVAILABLE", "Incompatible dimension selection.", {
+          field: name,
+        })
+    }
     return axis
   }
   return {
     registry,
     inspect,
+    includesEdition: reader.includesEdition,
     revision: () => revision,
     dispose() {
       selections.dispose()
@@ -644,17 +1023,18 @@ export function createDimensionRuntime<D extends Edition>(
     choices(identity: Identity, name: string, input: DimensionRequest = {}) {
       const state = inspect(identity, input)
       const axis = state.definitions.find((axis) => axis.name === name)
-      return (axis?.values ?? []).map((value) => {
+      return (state.available[name] ?? []).map((value) => {
         const next = inspect(identity, {
-          requested: { ...state.effective, [name]: value },
-          locked: input.locked,
+          ...input,
+          ...(axis?.kind === "edition" && { edition: undefined }),
+          requested: { ...input.requested, [name]: value },
         })
         const available =
           (!input.locked || !Object.hasOwn(input.locked, name) || input.locked[name] === value) &&
-          ((!!next.document && (axis!.kind === "preference" || next.resolved[name] === value)) ||
-            (axis!.kind === "preference" &&
-              next.reasons.length > 0 &&
-              next.reasons.every(({ reason }) => reason === "availability")))
+          (axis?.kind === "preference"
+            ? next.effective[name] === value &&
+              (!!next.document || next.reasons.some(({ reason }) => reason === "availability"))
+            : !!next.document && next.resolved[name] === value)
         return {
           value,
           current: (state.resolved[name] ?? state.effective[name]) === value,

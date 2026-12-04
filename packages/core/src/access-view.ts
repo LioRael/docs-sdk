@@ -1,3 +1,11 @@
+import {
+  all,
+  any,
+  not,
+  dimensionValueIds,
+  type Condition,
+  type ConditionMatch,
+} from "@docs-sdk-dev/reader"
 import { createLocaleResolver } from "./locale-editions.js"
 import { localeDimension } from "@docs-sdk-dev/reader"
 import {
@@ -784,6 +792,32 @@ function allowedView(
   const { dimensionDeclarations, editions } = viewDimensions(plan, selected, {
     navigationViews,
   })
+  const dimensionValues = new Map<string, ReadonlySet<string>>()
+  for (const declaration of dimensionDeclarations ?? []) {
+    if (declaration.owner.kind !== "project") continue
+    for (const [name, axis] of Object.entries(declaration.definitions))
+      if (axis.values) dimensionValues.set(name, new Set(dimensionValueIds(axis.values)))
+  }
+  for (const { identity } of selected) {
+    for (const name of Object.keys(identity.dimensions)) {
+      if (!dimensionValues.has(name))
+        dimensionValues.set(
+          name,
+          new Set(
+            selected.flatMap(({ identity }) =>
+              Object.hasOwn(identity.dimensions, name) ? [identity.dimensions[name]!] : [],
+            ),
+          ),
+        )
+    }
+  }
+  function safePlacement(node: NavigationPlacement): NavigationPlacement {
+    return {
+      ...node,
+      ...(node.when && { when: restrictCondition(node.when, (name) => dimensionValues.get(name)) }),
+      ...(node.children && { children: node.children.map(safePlacement) }),
+    }
+  }
   return {
     documents: selected,
     entities,
@@ -797,7 +831,10 @@ function allowedView(
         ),
     ),
     redirects: plan.redirects.flatMap((item) => (denied.has(item.node) ? [] : [item.value])),
-    navigationViews,
+    navigationViews: navigationViews?.map((view) => ({
+      ...view,
+      nodes: view.nodes.map(safePlacement),
+    })),
     navigationTitles,
     dimensionDeclarations,
     editions,
@@ -806,6 +843,34 @@ function allowedView(
     ...(account && { account }),
     allowsAsset: (path) => Object.hasOwn(plan.assets, path) && !denied.has(plan.assets[path]!),
   }
+}
+
+function restrictCondition(
+  condition: Condition,
+  values: (name: string) => ReadonlySet<string> | undefined,
+): Condition {
+  if (Array.isArray(condition)) {
+    const [operator, ...items] = condition as Exclude<Condition, ConditionMatch>
+    if (operator === "not") return not(restrictCondition(items[0]!, values))
+    const children = items.map((item) => restrictCondition(item, values))
+    return operator === "all" ? all(...children) : any(...children)
+  }
+  const visible: Record<string, string | readonly string[] | null> = {}
+  Object.setPrototypeOf(visible, null)
+  for (const [name, expected] of Object.entries(condition as ConditionMatch)) {
+    const offered = values(name)
+    if (expected === null) {
+      if (offered) visible[name] = null
+    } else if (typeof expected === "string") {
+      if (!offered?.has(expected)) return any()
+      visible[name] = expected
+    } else if (expected) {
+      const matches = expected.filter((value) => offered?.has(value))
+      if (!matches.length) return any()
+      visible[name] = matches
+    }
+  }
+  return visible
 }
 
 function viewDimensions(
@@ -852,8 +917,21 @@ function viewDimensions(
     return Object.fromEntries(
       Object.entries(axes).flatMap<[string, Dimension]>(([name, axis]) => {
         if (axis.kind === "preference") {
-          const filtered = preference(name, { ...axis, values: axis.values! })
-          return filtered ? [[name, filtered]] : []
+          const filtered = preference(name, { ...axis, values: dimensionValueIds(axis.values!) })
+          return filtered
+            ? [
+                [
+                  name,
+                  {
+                    ...filtered,
+                    values: axis.values!.filter((value) =>
+                      filtered.values.includes(typeof value === "string" ? value : value.id),
+                    ),
+                    defaults: axis.defaults?.filter(({ value }) => filtered.values.includes(value)),
+                  },
+                ],
+              ]
+            : []
         }
         const allowed = values(name, within)
         if (!allowed.size) return []
@@ -862,15 +940,19 @@ function viewDimensions(
           fallback,
           values: declared,
           derivation: _derivation,
+          defaults,
           ...presentation
         } = axis
-        const available = declared?.filter((value) => allowed.has(value))
+        const available = declared?.filter((value) =>
+          allowed.has(typeof value === "string" ? value : value.id),
+        )
         return [
           [
             name,
             {
               ...presentation,
               ...(available?.length && { values: available }),
+              ...(defaults && { defaults: defaults.filter(({ value }) => allowed.has(value)) }),
               ...(preferred && allowed.has(preferred) && { default: preferred }),
               ...(fallback && allowed.has(fallback) && { fallback }),
             },
@@ -879,7 +961,7 @@ function viewDimensions(
       }),
     )
   }
-  const dimensionDeclarations = plan.dimensionDeclarations?.flatMap((declaration) => {
+  const visibleDeclarations = plan.dimensionDeclarations?.flatMap((declaration) => {
     const { owner } = declaration
     const within =
       owner.kind === "project"
@@ -903,6 +985,58 @@ function viewDimensions(
         ]
       : []
   })
+  function project(
+    axes: DimensionDefinitions,
+    owner: DimensionDeclaration["owner"],
+  ): DimensionDefinitions {
+    const inherited = visibleDeclarations?.filter(
+      ({ owner: from }) =>
+        from.kind === "project" ||
+        (from.kind === "scope" &&
+          owner.kind !== "project" &&
+          (owner.scope === from.scope || owner.scope.startsWith(from.scope + "/"))) ||
+        (from.kind === "document" &&
+          owner.kind === "document" &&
+          owner.scope === from.scope &&
+          owner.id === from.id),
+    )
+    const offered = new Map<string, ReadonlySet<string>>()
+    for (const scope of [...(inherited ?? [])])
+      for (const [name, axis] of Object.entries(scope.definitions))
+        offered.set(
+          name,
+          axis.values ? new Set(dimensionValueIds(axis.values)) : values(name, documents),
+        )
+    for (const [name, axis] of Object.entries(axes))
+      offered.set(
+        name,
+        axis.values ? new Set(dimensionValueIds(axis.values)) : values(name, documents),
+      )
+    const project = (when: Condition) => restrictCondition(when, (name) => offered.get(name))
+    return Object.fromEntries(
+      Object.entries(axes).map(([name, axis]) => [
+        name,
+        {
+          ...axis,
+          ...(axis.when && { when: project(axis.when) }),
+          ...(axis.defaults && {
+            defaults: axis.defaults.map((rule) => ({ ...rule, when: project(rule.when) })),
+          }),
+          ...(axis.values && {
+            values: axis.values.map((value) =>
+              typeof value === "string" || !value.when
+                ? value
+                : { ...value, when: project(value.when) },
+            ),
+          }),
+        },
+      ]),
+    )
+  }
+  const dimensionDeclarations = visibleDeclarations?.map((declaration) => ({
+    ...declaration,
+    definitions: project(declaration.definitions, declaration.owner),
+  }))
   if (!plan.editions) return { dimensionDeclarations }
   const {
     axes,
@@ -916,7 +1050,7 @@ function viewDimensions(
   } = plan.editions
   const localeChoices = values(localeKey, documents)
   const versionChoices = values("version", documents)
-  const editionAxes = axes && choices(axes, documents)
+  const editionAxes = axes && project(choices(axes, documents), { kind: "project" })
   const allows = (name: string, value: string) =>
     editionAxes?.[name]?.kind === "preference" || values(name, documents).has(value)
   const known = (selection: Readonly<Context>) =>
@@ -937,17 +1071,15 @@ function viewDimensions(
         ),
       }),
       ...(compatibility && {
-        compatibility: compatibility
-          .filter((rule) => known(rule.when))
-          .flatMap((rule) => {
-            const allow = Object.fromEntries(
-              Object.entries(rule.allow).flatMap(([name, values]) => {
-                const compatible = values.filter((value) => allows(name, value))
-                return compatible.length ? [[name, compatible]] : []
-              }),
-            )
-            return Object.keys(allow).length ? [{ ...rule, allow }] : []
-          }),
+        compatibility: compatibility.flatMap((rule) => {
+          const allow = Object.fromEntries(
+            Object.entries(rule.allow).flatMap(([name, values]) => {
+              const compatible = values.filter((value) => allows(name, value))
+              return compatible.length ? [[name, compatible]] : []
+            }),
+          )
+          return Object.keys(allow).length ? [{ ...rule, allow }] : []
+        }),
       }),
     },
   }

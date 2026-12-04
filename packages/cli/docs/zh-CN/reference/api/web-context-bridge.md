@@ -12,6 +12,7 @@
 export interface ContextSnapshot {
     values: NonNullable<StoreOptions["values"]>;
     requested: NonNullable<StoreOptions["requested"]>;
+    persisted?: Context;
     persistence?: PersistenceSnapshot;
 }
 ```

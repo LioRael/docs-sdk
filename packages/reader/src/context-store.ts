@@ -108,6 +108,13 @@ export interface ContextStoreOptions extends ContextScopeOptions {
   requested?: Record<string, Json>
   persistence?: PersistenceRuntime
   bindings?: Readonly<Record<string, ContextPersistenceBinding>>
+  resolveSelection?: {
+    keys: ReadonlySet<string>
+    resolve(raw: (id: string) => Json | undefined): {
+      values: Readonly<Record<string, Json>>
+      choices: Readonly<Record<string, readonly Json[]>>
+    }
+  }
   validateSelection?(
     id: string,
     value: Json | undefined,
@@ -246,6 +253,7 @@ export function createContextStore(
     identity?: ContextScopeIdentity,
     parentIdentity?: ContextScopeIdentity,
     inheritWrites = false,
+    parentSelection?: (id: string) => Json | undefined,
   ): ContextScope {
     const scopeIndex = nextScopeIndex++
     const local = new Map<string, Json>()
@@ -311,24 +319,32 @@ export function createContextStore(
       requested = next
     }
     if (!parent && options.requested) replaceRequested(options.requested)
-    function get(keyOrId: string | ContextDefinition): any {
+    const selection = options.resolveSelection
+    function raw(id: string): Json | undefined {
+      if (requested.has(id)) return requested.get(id)
+      const chosen = pending.has(id) ? pending.get(id) : slots.get(id)?.value()
+      if (chosen !== undefined) return chosen
+      if (local.has(id)) return local.get(id)
+      if (parentSelection && !slots.has(id) && !detached.has(id)) return parentSelection(id)
+      if (locked.has(id)) return defaults.get(id)
+    }
+    const choices = (id: string) => {
+      const spec = definition(id)
+      return selection?.keys.has(id)
+        ? (selection.resolve(raw).choices[id] ?? [])
+        : "values" in spec
+          ? spec.values
+          : undefined
+    }
+    function get(keyOrId: string | ContextDefinition): Json {
       active()
       const id = name(keyOrId)
       const key = definition(id)
       if (!("compute" in key)) {
-        if (requested.has(id)) return requested.get(id)
-        if (pending.has(id)) {
-          const selected = pending.get(id)
-          if (selected !== undefined) return selected
-        } else {
-          const selected = slots.get(id)?.value()
-          if (selected !== undefined) return selected
-        }
-        return local.has(id)
-          ? local.get(id)
-          : parent && !slots.has(id) && !detached.has(id)
-            ? parent.get(id)
-            : defaults.get(id)
+        if (selection?.keys.has(id)) return selection.resolve(raw).values[id] ?? null
+        const selected = raw(id)
+        if (selected !== undefined) return selected
+        return parent && !slots.has(id) && !detached.has(id) ? parent.get(id) : defaults.get(id)!
       }
       const inputs = key.dependencies.map(get)
       const cache = derived.get(id)
@@ -337,9 +353,9 @@ export function createContextStore(
       try {
         const output = snapshot(
           key.compute({
-            get: (dep: any) => {
+            get: <T extends Json>(dep: Key<T> | string) => {
               const index = key.dependencies.indexOf(name(dep))
-              return index < 0 ? fail("UNDECLARED_DEPENDENCY", name(dep)) : inputs[index]
+              return index < 0 ? fail("UNDECLARED_DEPENDENCY", name(dep)) : (inputs[index] as T)
             },
           }),
         )
@@ -359,6 +375,12 @@ export function createContextStore(
         return
       }
       const next = value === undefined ? undefined : validate(key, value)
+      if (
+        next !== undefined &&
+        selection?.keys.has(id) &&
+        !selection.resolve((key) => (key === id ? next : raw(key))).choices[id]?.includes(next)
+      )
+        fail("UNAVAILABLE", id)
       options.validateSelection?.(id, next, get, identity)
       const previousRequest = requested.get(id)
       requested.delete(id)
@@ -404,12 +426,11 @@ export function createContextStore(
         return id
       }
       return {
-        get(key: any) {
+        get(key: any): any {
           return get(allowed(key, "read"))
         },
         options(key) {
-          const spec = definition(allowed(key, "read"))
-          return "values" in spec ? spec.values : undefined
+          return choices(allowed(key, "read"))
         },
         canSet(id) {
           if (
@@ -419,15 +440,20 @@ export function createContextStore(
           )
             return false
           const key = registry.get(id)
-          return !!key && !("compute" in key) && key.writable !== false
+          return (
+            !!key &&
+            !("compute" in key) &&
+            key.writable !== false &&
+            (!selection?.keys.has(id) || !!choices(id)?.length)
+          )
         },
         set(key: any, value: Json) {
           const id = allowed(key, "write")
           batch(() => write(id, value))
         },
-        update(key, update) {
+        update<T extends Json>(key: Key<T>, update: (previous: T) => T) {
           const id = allowed(key, "write")
-          batch(() => write(id, update(get(id))))
+          batch(() => write(id, update(get(id) as T)))
         },
         reset(key) {
           const id = allowed(key, "write")
@@ -437,7 +463,10 @@ export function createContextStore(
         observe(derive, publish) {
           active()
           let dependencies = new Map<string, Json>()
+          let optionDependencies = new Map<string, readonly Json[] | undefined>()
+          let optionReads = new Map<string, readonly Json[] | undefined>()
           function evaluate() {
+            optionReads = new Map()
             const reads = new Map<string, Json>()
             const read = (key: ContextDefinition | string) => {
               const id = allowed(key, "read")
@@ -453,16 +482,25 @@ export function createContextStore(
               computing--
             }
             dependencies = reads
+            optionDependencies = optionReads
             publish(output)
           }
           function thisControllerOptions(id: string) {
-            const spec = definition(allowed(id, "read"))
-            return "values" in spec ? spec.values : undefined
+            const values = choices(allowed(id, "read"))
+            optionReads.set(id, values)
+            return values
           }
           function notify() {
             if (
               observers.has(notify) &&
-              [...dependencies].some(([id, previous]) => !Object.is(get(id), previous))
+              ([...dependencies].some(([id, previous]) => !Object.is(get(id), previous)) ||
+                [...optionDependencies].some(([id, previous]) => {
+                  const next = choices(id)
+                  return (
+                    next?.length !== previous?.length ||
+                    next?.some((value, index) => !Object.is(value, previous?.[index]))
+                  )
+                }))
             )
               evaluate()
           }
@@ -581,6 +619,7 @@ export function createContextStore(
           inherited,
           identity,
           options?.inheritWrites,
+          raw,
         )
         cleanup.add(child.dispose)
         return {

@@ -235,9 +235,7 @@ test("the Site syntax comparison does not change the Framework product preferenc
     "true",
   )
   await expect(page.getByRole("button", { name: "Docs Site product" })).toBeVisible()
-  await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toHaveText(
-    "SolidJS",
-  )
+  await expect(page.getByRole("banner").getByRole("combobox", { name: "Framework" })).toHaveCount(0)
 
   await page.goto(origin + "/framework/hosts/")
   await expect(page.getByRole("combobox", { name: "Framework" })).toHaveText("SolidJS")
@@ -463,24 +461,28 @@ test("the default header keeps desktop controls and uses a compact mobile toolba
 
   await page.setViewportSize({ width: 1440, height: 900 })
   const framework = header.getByRole("combobox", { name: "Framework", exact: true })
-  for (const control of [language, framework, search, github]) {
-    await expect(control).toBeVisible()
-    await expect(control).toHaveCSS("height", "32px")
-    await expect(control).toHaveCSS("border-top-width", "1px")
+  async function checkDesktop(controls: (typeof framework)[]) {
+    for (const control of controls) {
+      await expect(control).toBeVisible()
+      await expect(control).toHaveCSS("height", "32px")
+      await expect(control).toHaveCSS("border-top-width", "1px")
+    }
+    const actions = await Promise.all(controls.map((control) => control.boundingBox()))
+    for (const [index, action] of actions.slice(1).entries()) {
+      const previous = actions[index]!
+      expect(action!.x - (previous.x + previous.width)).toBeCloseTo(8)
+    }
   }
-
-  const desktopActions = await Promise.all(
-    [language, framework, search, github].map((control) => control.boundingBox()),
-  )
-  for (const [index, action] of desktopActions.slice(1).entries()) {
-    const previous = desktopActions[index]!
-    expect(action!.x - (previous.x + previous.width)).toBeCloseTo(8)
-  }
+  await expect(framework).toHaveCount(0)
+  await checkDesktop([language, search, github])
+  await openSite(page, "/zh-CN/framework/hosts/")
+  await checkDesktop([language, framework, search, github])
+  await openSite(page, "/zh-CN/get-started/introduction/")
 
   await page.setViewportSize({ width: 320, height: 720 })
   await expect(header.getByRole("link", { name: "Docs SDK", exact: true })).toBeVisible()
   await expect(language).toBeHidden()
-  await expect(framework).toBeHidden()
+  await expect(framework).toHaveCount(0)
   await expect(header.getByRole("button", { name: "Docs Site 产品导航" })).toBeHidden()
   for (const control of [search, github]) {
     await expect(control).toHaveCSS("height", "32px")

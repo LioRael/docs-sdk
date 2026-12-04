@@ -1,3 +1,4 @@
+import { dimensionValueIds } from "@docs-sdk-dev/reader"
 import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
   buildSemanticIndex,
@@ -182,7 +183,12 @@ export function projectSymbols(
   for (const declaration of visible ? (visible.dimensionDeclarations ?? []) : dimensions) {
     if (privateSources.has(declaration.source ?? "")) continue
     for (const [id, axis] of Object.entries(declaration.definitions))
-      put({ kind: "dimension", id, file: declaration.source, values: axis.values })
+      put({
+        kind: "dimension",
+        id,
+        file: declaration.source,
+        values: axis.values && dimensionValueIds(axis.values),
+      })
   }
   for (const [id, axis] of Object.entries(
     projectReadingChoices(visible?.dimensionDeclarations ?? definition.dimensionDeclarations),

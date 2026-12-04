@@ -1,3 +1,4 @@
+import { selectContextProjection } from "./condition.js"
 import { localeDimension } from "./dimensions.js"
 import {
   DocsError,
@@ -10,7 +11,7 @@ import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
 import type { SourceRole, SourceReceipt } from "./publication.js"
-import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
+import { type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
 import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
 import { indexDirectory, selectDirectory } from "./directory-sections.js"
@@ -29,7 +30,11 @@ import {
   type OutlineView,
 } from "./outline.js"
 
-import type { PreferenceChoices } from "./dimensions.js"
+import {
+  dimensionValueIds,
+  type DimensionDefinitions,
+  type PreferenceChoices,
+} from "./dimensions.js"
 export { type PreferenceChoices } from "./dimensions.js"
 
 export function projectReadingChoices(
@@ -41,7 +46,7 @@ export function projectReadingChoices(
       .flatMap(({ definitions }) =>
         Object.entries(definitions).flatMap(([name, axis]) =>
           axis.kind === "preference" && axis.values
-            ? [[name, { values: axis.values, default: axis.default }]]
+            ? [[name, { values: dimensionValueIds(axis.values), default: axis.default }]]
             : [],
         ),
       ),
@@ -96,7 +101,6 @@ export function sharedPageContext(
 }
 
 import {
-  availableForContext,
   createDimensionInspector,
   inspectPinnedDimensions,
   resolveDocumentContext,
@@ -132,6 +136,8 @@ export interface Manifest {
   /** Confirms that this host owns the unqualified Context storage keys on its origin. */
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
+  dimensionPlacements?: Readonly<Record<string, Context>>
+  dimensionGraph?: readonly import("./dimension-runtime.js").RegisteredDimension[]
   navigationTitles?: Record<string, LocalizedText>
   navigationViews?: PublishedNavigation[]
   outlineView?: OutlineView
@@ -167,7 +173,7 @@ export interface Manifest {
       cardinality?: string
       ordered?: boolean
     }[]
-    dimensions?: PreferenceChoices
+    dimensions?: DimensionDefinitions
     operations?: readonly { id: string; version: number; effect: string }[]
     collections: readonly string[]
     templates: readonly string[]
@@ -274,17 +280,38 @@ export function createReader(manifest: Manifest, readText: (path: string) => Pro
   return buildReader(manifest, readText, createDimensionInspector)
 }
 
+/** Use the applicable Dimension Context for a semantic entity request. */
+export function factContext(
+  reader: Pick<ReturnType<typeof createReader>, "context">,
+  id: string,
+  requested: Context = {},
+): Context {
+  if (id.includes("@")) return requested
+  const subject = /^(?:document|section):([^#]+)/.exec(id)?.[1] ?? ""
+  const boundary = subject.lastIndexOf("/")
+  const identity = {
+    scope: subject.slice(0, Math.max(0, boundary)),
+    id: subject.slice(boundary + 1),
+  }
+  const { definitions, effective } = reader.context(identity, { requested })
+  if (!definitions.some((axis) => axis.when || axis.defaults || axis.valueConditions))
+    return requested
+  const selection = { ...requested, ...effective }
+  for (const { name } of definitions) if (!Object.hasOwn(effective, name)) delete selection[name]
+  return selection
+}
+
 function buildReader(
   manifest: Manifest,
   readText: (path: string) => Promise<string>,
-  inspectDimensions: typeof createDimensionInspector,
+  inspectDimensions: typeof inspectPinnedDimensions,
 ) {
   const documents = new Map(manifest.documents.map((document) => [document.key, document]))
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
   const localeKey = localeDimension(manifest.dimensionPolicy)
   let dimensions:
-    ReturnType<typeof createDimensionInspector<Manifest["documents"][number]>> | undefined
+    ReturnType<typeof inspectPinnedDimensions<Manifest["documents"][number]>> | undefined
   const runtime = () => (dimensions ??= inspectDimensions(manifest))
   let directory: ReturnType<typeof indexDirectory<Manifest["documents"][number]>> | undefined
   function automaticView(page: Manifest["documents"][number]): PublishedNavigation {
@@ -326,24 +353,28 @@ function buildReader(
   const lookup = (identity: Identity) => documents.get(documentKey(identity)) ?? null
   function projection(identity: Identity, requested?: Context) {
     if (requested === undefined) return lookup(identity)
-    const { document, effective } = runtime().inspect(identity, {
+    const { document, effective, reasons } = runtime().inspect(identity, {
       requested,
       edition: identity.dimensions,
     })
-    if (!document) return null
-    const selection = { ...document.contextDefaults, ...effective }
     if (
-      Object.keys(document.contextDefaults ?? {}).some(
-        (name) => Object.hasOwn(requested, name) && requested[name] !== selection[name],
+      !document ||
+      reasons.some(
+        ({ key, reason }) =>
+          reason === "value" &&
+          Object.hasOwn(requested, key) &&
+          (Object.hasOwn(document.contextDefaults ?? {}, key) ||
+            document.contextVariants?.some(({ context }) => Object.hasOwn(context, key))),
       )
     )
       return null
-    const alternate = resolveContext(document.contextVariants ?? [], selection)
-    if (alternate.status === "exact") return { ...document, ...alternate.value }
-    return alternate.status !== "ambiguous" &&
-      availableForContext(document.contextDefaults, selection)
-      ? document
-      : null
+    const alternate = selectContextProjection(
+      document.contextVariants ?? [],
+      effective,
+      document.contextDefaults,
+    )
+    if (alternate) return { ...document, ...alternate }
+    return document
   }
   const resolveCompatible = (identity: Identity) =>
     resolveDocumentContext(runtime().registry.editions(identity), identity.dimensions ?? {})
@@ -353,7 +384,8 @@ function buildReader(
     "status" | "requested" | "effective" | "resolved" | "reasons"
   >
   function resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
-    if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
+    if (!manifest.dimensionDeclarations?.length && !manifest.dimensionPolicy)
+      return resolveCompatible(identity)
     const state = runtime().inspect(identity, { requested: identity.dimensions })
     const { status, requested, effective, resolved, reasons } = state
     const resolution = { status, requested, effective, resolved, reasons }
@@ -397,6 +429,10 @@ function buildReader(
       const selected = filterNavigationView(
         model,
         runtime().inspect(identity, { edition: page.identity.dimensions, requested }).effective,
+        (node) => {
+          const target = node.route && routes.get(node.route.split("#")[0]!)
+          return !target || runtime().includesEdition(target, requested ?? page.identity.dimensions)
+        },
       )
       return { view: selected, ...navigationPath(selected, page.key, placement) }
     },

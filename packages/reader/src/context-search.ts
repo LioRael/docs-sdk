@@ -1,4 +1,4 @@
-import { availableForContext } from "./dimension-runtime.js"
+import { selectContextProjection } from "./condition.js"
 import { localeDimension } from "./dimensions.js"
 import type { createReader, Manifest } from "./document-reader.js"
 import { documentEntityId, variantId, type Context } from "./semantic.js"
@@ -32,10 +32,13 @@ export function contextualSearch(
         page.contextDefaults,
         ...(page.contextVariants ?? []).map(({ context }) => context),
       ]
+      const hasEmptyVariant = page.contextVariants?.some(
+        ({ context }) => !Object.keys(context).length,
+      )
       for (const [position, selector] of selectors.entries()) {
         const key = variantId(
           id,
-          position ? { ...edition, ...selector, ...page.availability } : edition,
+          position || hasEmptyVariant ? { ...edition, ...selector, ...page.availability } : edition,
         )
         documents.set(key, page)
         if (selector) projections.set(key, selector)
@@ -95,10 +98,12 @@ export function contextualSearch(
         const selected = resolution(page)
         return (
           selected.document?.key === page.key &&
-          availableForContext(projections.get(variant), {
-            ...page.contextDefaults,
-            ...selected.effective,
-          })
+          projections.get(variant) ===
+            (selectContextProjection(
+              page.contextVariants ?? [],
+              selected.effective,
+              page.contextDefaults,
+            )?.context ?? page.contextDefaults)
         )
       },
     },

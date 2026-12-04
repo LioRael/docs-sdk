@@ -1,4 +1,3 @@
-import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { readFile, realpath, stat } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
@@ -18,7 +17,6 @@ import {
   createSemanticReader,
   isPublicationPath,
   localeDimension,
-  readingContext,
   type Manifest,
 } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
@@ -175,6 +173,7 @@ export async function openSiteRequestAccess(
           load() {
             const projection = createWebPublicationView(view, stored.revision, {
               ...stored.presentation,
+              derivedDimensionSources: plan.derivedDimensionSources,
               basePath: base,
             })
             return {
@@ -366,10 +365,7 @@ export async function openSiteRequestAccess(
     if (operation === "search" || operation === "search-page") {
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
-      const requested = readingContext(
-        projectReadingChoices(manifest.dimensionDeclarations),
-        context,
-      )
+      const requested = context
       const { reader } = scope.runtime!
       const options = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
