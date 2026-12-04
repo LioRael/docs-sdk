@@ -13,7 +13,7 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, hmr: false },
     logLevel: "error",
   })
   try {
@@ -127,7 +127,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, hmr: false },
     logLevel: "error",
   })
   try {
@@ -232,7 +232,7 @@ test("shared hints wait for initial rendering and promote surviving reader inten
   const server = await createServer({
     root,
     configFile: false,
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: 0, hmr: false },
     logLevel: "error",
   })
   function latch() {
@@ -318,6 +318,100 @@ test("shared hints wait for initial rendering and promote surviving reader inten
   } finally {
     blocking.resolve()
     critical.resolve()
+    await server.close()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test("host operations share the document's hint budget and abort only when every reader leaves", async ({
+  page,
+}) => {
+  await mkdir(".docs-sdk", { recursive: true })
+  const root = await mkdtemp(resolve(".docs-sdk/resource-operations-"))
+  const server = await createServer({
+    root,
+    configFile: false,
+    server: { host: "127.0.0.1", port: 0, hmr: false },
+    logLevel: "error",
+  })
+  let release!: () => void
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  try {
+    await Promise.all([
+      writeFile(
+        resolve(root, "index.html"),
+        '<!doctype html><title>Shared scheduler</title><h1>Reader</h1><script type="module" src="/host.js"></script>',
+      ),
+      writeFile(
+        resolve(root, "host.js"),
+        `
+        import { scheduleResourceOperation } from "@docs-sdk-dev/web/internal/resource-scheduler"
+        import { createIslandPreloader } from "@docs-sdk-dev/web/islands"
+        const scopes = Array.from({ length: 5 }, () => new AbortController())
+        window.results = {}
+        window.aborted = []
+        window.cancel = (...indexes) => indexes.forEach(index => scopes[index].abort())
+        function load(index, path) {
+          void scheduleResourceOperation(document, { key: path, bytes: 1, reason: "intent", signal: scopes[index].signal }, async signal => {
+            signal.addEventListener("abort", () => window.aborted.push(path), { once: true })
+            const response = await fetch(path, { signal })
+            return response.text()
+          }).then(value => { window.results[index] = value })
+        }
+        load(0, "/shared")
+        load(1, "/shared")
+        load(2, "/second")
+        load(3, "/third")
+        load(4, "/fourth")
+        createIslandPreloader(document, { signal: new AbortController().signal }).preload({
+          revision: "test",
+          files: [{ kind: "module", href: "/hint.js", bytes: 1 }],
+        }, "intent")
+        `,
+      ),
+    ])
+    const requests: string[] = []
+    await page.route(/\/(shared|second|third|fourth|hint\.js)$/, async (route) => {
+      const path = new URL(route.request().url()).pathname
+      requests.push(path)
+      if (path !== "/hint.js") await held
+      await route.fulfill({
+        contentType: path === "/hint.js" ? "text/javascript" : "text/plain",
+        body: path === "/hint.js" ? "export {}" : path,
+      })
+    })
+    await server.listen()
+    await page.goto(server.resolvedUrls!.local[0]!)
+    await expect
+      .poll(() => requests.toSorted())
+      .toEqual(["/fourth", "/second", "/shared", "/third"])
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+
+    await page.evaluate(() => Reflect.get(window, "cancel")(0, 2))
+    await expect
+      .poll(() => page.evaluate(() => Reflect.get(window, "aborted")))
+      .toEqual(["/second"])
+    await expect.poll(() => requests.filter((path) => path === "/hint.js").length).toBe(1)
+    release()
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, "results")[1])).toBe("/shared")
+    expect(await page.evaluate(() => Reflect.get(window, "results")[0])).toBeUndefined()
+    expect(await page.evaluate(() => Reflect.get(window, "results")[2])).toBeUndefined()
+    expect(requests.filter((path) => path === "/shared")).toHaveLength(1)
+
+    requests.length = 0
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } })
+    })
+    await page.reload()
+    await expect
+      .poll(() => page.evaluate(() => Object.keys(Reflect.get(window, "results") ?? {}).length))
+      .toBe(5)
+    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(0)
+    expect(requests).toEqual([])
+  } finally {
+    release()
     await server.close()
     await rm(root, { recursive: true, force: true })
   }

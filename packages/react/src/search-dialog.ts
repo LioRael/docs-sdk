@@ -32,6 +32,13 @@ export type SearchDialogProps = Omit<SectionSearchProps, "search" | "navigate" |
     navigate?: SectionSearchOptions["navigate"]
   }
 
+let dialogModule: Promise<typeof import("./search-dialog-enhanced.js")> | undefined
+const loadDialog = () =>
+  (dialogModule ??= import("./search-dialog-enhanced.js").catch((error) => {
+    dialogModule = undefined
+    throw error
+  }))
+
 export function SearchDialog(props: SearchDialogProps): ReactNode {
   const theme = useThemeControls()
   const label = props.label ?? theme?.labels.searchDocumentation ?? sectionSearchLabel
@@ -39,16 +46,43 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
     useState<typeof import("./search-dialog-enhanced.js").ActiveSearchDialog>()
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle")
   const alive = useRef(true)
+  const preparation = useRef<AbortController>(null)
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
+      preparation.current?.abort()
+      preparation.current = null
     }
   }, [])
+  const prepare = (document: Document) => {
+    if (dialogModule || preparation.current) return
+    const controller = new AbortController()
+    preparation.current = controller
+    void import("@docs-sdk-dev/web/internal/resource-scheduler")
+      .then(({ scheduleResourceOperation }) =>
+        scheduleResourceOperation(
+          document,
+          {
+            key: "react:search-dialog",
+            bytes: 48 * 1024,
+            reason: "intent",
+            signal: controller.signal,
+          },
+          loadDialog,
+        ),
+      )
+      .catch(() => {})
+      .finally(() => {
+        if (preparation.current === controller) preparation.current = null
+      })
+  }
   const activate = () => {
     if (status === "loading") return
+    preparation.current?.abort()
+    preparation.current = null
     setStatus("loading")
-    void import("./search-dialog-enhanced.js").then(
+    void loadDialog().then(
       ({ ActiveSearchDialog }) => {
         if (alive.current) setActive(() => ActiveSearchDialog)
       },
@@ -71,6 +105,8 @@ export function SearchDialog(props: SearchDialogProps): ReactNode {
         "aria-keyshortcuts": hint.ariaKeyshortcuts,
         "aria-busy": status === "loading" || undefined,
         ...{ "data-slot": "dialog-trigger" },
+        onFocus: (event) => prepare(event.currentTarget.ownerDocument),
+        onPointerEnter: (event) => prepare(event.currentTarget.ownerDocument),
         onClick: activate,
       },
       createElement(SearchTriggerText, { label }),

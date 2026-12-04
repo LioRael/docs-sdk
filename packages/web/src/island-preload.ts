@@ -4,12 +4,13 @@ import type {
   IslandResource,
   IslandResourceFile,
 } from "@docs-sdk-dev/core"
+import { estimatedIslandFileBytes, islandFileKey, type IslandPreloadBudget } from "./island-plan.js"
 import {
-  defaultIslandPreloadBudget,
-  estimatedIslandFileBytes,
-  islandFileKey,
-  type IslandPreloadBudget,
-} from "./island-plan.js"
+  admitResources,
+  isNetworkPreloadAllowed,
+  resourceQueue,
+  type ResourceJob,
+} from "./resource-scheduler.js"
 
 export type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/core"
 export { selectIslandPreloads, type IslandPreloadBudget } from "./island-plan.js"
@@ -28,29 +29,7 @@ interface PreloadOptions {
   onEvent?(event: IslandPreloadEvent): void
 }
 
-interface Demand {
-  concurrency: number
-  signal: AbortSignal
-  reason: IslandPreloadReason
-}
-
-interface Job {
-  demands: Map<AbortSignal, Demand>
-  key: string
-  file: IslandResourceFile
-  complete(status: "reused" | "failed" | "loaded" | "canceled"): void
-}
-
-const priorities: Record<IslandPreloadReason, number> = {
-  intent: 0,
-  eager: 1,
-  "near-viewport": 2,
-  navigation: 3,
-  idle: 4,
-}
-const documents = new WeakMap<Document, ReturnType<typeof resourceQueue>>()
-const isSpeculative = (reason: IslandPreloadReason) =>
-  priorities[reason] >= priorities["near-viewport"]
+const retained = new WeakMap<Document, Set<HTMLLinkElement>>()
 
 function headResourceKeys(document: Document) {
   const links = document.head.querySelectorAll<HTMLLinkElement>(
@@ -72,170 +51,46 @@ function headResourceKeys(document: Document) {
   )
 }
 
-function resourceQueue(document: Document) {
+function hint(document: Document, file: IslandResourceFile, reason: IslandPreloadReason) {
+  // A host may add a hint or stylesheet after this work was queued.
+  if (headResourceKeys(document).has(islandFileKey(file))) return "reused"
+
+  const link = document.createElement("link")
+  link.dataset.docsIslandHint = ""
+  if (reason !== "intent") link.setAttribute("fetchpriority", "low")
+  link.rel = file.kind === "module" ? "modulepreload" : "preload"
+  if (!link.relList.supports(link.rel)) return "canceled"
+  if (file.kind === "style") link.as = "style"
+  if (file.credentials || file.kind === "module") link.crossOrigin = file.credentials ?? "anonymous"
+  link.href = file.href
   const win = document.defaultView!
-  const cache = new Set<string>()
-  const completed = new Map<string, HTMLLinkElement>()
-  const pending = new Map<string, Job>()
-  let active = 0
-  let paintGate: "waiting" | "open" | undefined
-  let route: string | undefined
-  let spent = { bytes: 0, requests: 0 }
-
-  function waitForInitialRendering() {
-    if (paintGate) return
-    paintGate = "waiting"
-    // Critical subresources discoverable from this document get a head start.
-    // Allow an initial paint with the loaded fonts before optional work competes.
-    const afterLoad = () => {
-      void document.fonts.ready.then(() =>
-        win.requestAnimationFrame(() =>
-          win.requestAnimationFrame(() => {
-            paintGate = "open"
-            drain()
-          }),
-        ),
-      )
-    }
-    if (document.readyState === "complete") afterLoad()
-    else win.addEventListener("load", afterLoad, { once: true })
-  }
-
-  function nextJob(network: ReturnType<typeof connectionState>) {
-    let next: { job: Job; reason: IslandPreloadReason } | undefined
-    let priority = Infinity
-    for (const job of pending.values()) {
-      for (const demand of job.demands.values()) {
-        if (demand.signal.aborted || priorities[demand.reason] >= priority) continue
-        let limit = demand.concurrency
-        if (isSpeculative(demand.reason)) {
-          if (paintGate !== "open") {
-            waitForInitialRendering()
-            continue
-          }
-          // Leave a slot for intent whenever the configured concurrency permits it.
-          limit = Math.max(1, Math.min(limit, network === "slow" ? 2 : limit) - 1)
+  return new Promise<"failed" | "loaded">((done) => {
+    function finish(status: "failed" | "loaded") {
+      win.clearTimeout(timeout)
+      link.onload = link.onerror = null
+      if (status === "failed") link.remove()
+      else {
+        let links = retained.get(document)
+        if (!links) retained.set(document, (links = new Set()))
+        links.add(link)
+        if (links.size > 128) {
+          const oldest = links.values().next().value!
+          oldest.remove()
+          links.delete(oldest)
         }
-        if (active >= limit) continue
-        next = { job, reason: demand.reason }
-        priority = priorities[demand.reason]
       }
+      done(status)
     }
-    return next
-  }
-
-  function drain() {
-    if (!pending.size) return
-    const network = connectionState(win.navigator)
-    if (network === "constrained") {
-      for (const job of pending.values()) job.complete("canceled")
-      pending.clear()
-      return
-    }
-    let hinted: Set<string> | undefined
-    let next: ReturnType<typeof nextJob>
-    while ((next = nextJob(network))) {
-      const { job, reason } = next
-      pending.delete(job.key)
-      const { file } = job
-      // A host may add a hint or stylesheet after this work was queued.
-      const fileKey = islandFileKey(file)
-      if ((hinted ??= headResourceKeys(document)).has(fileKey)) {
-        job.complete("reused")
-        continue
-      }
-      const link = document.createElement("link")
-      link.dataset.docsIslandHint = ""
-      if (reason !== "intent") link.setAttribute("fetchpriority", "low")
-      link.rel = file.kind === "module" ? "modulepreload" : "preload"
-      if (!link.relList.supports(link.rel)) {
-        job.complete("canceled")
-        continue
-      }
-      if (file.kind === "style") link.as = "style"
-      if (file.credentials || file.kind === "module")
-        link.crossOrigin = file.credentials ?? "anonymous"
-      link.href = file.href
-      const request = new Promise<"failed" | "loaded">((resolve) => {
-        function finish(result: "failed" | "loaded") {
-          win.clearTimeout(timeout)
-          link.onload = link.onerror = null
-          if (result === "failed") link.remove()
-          resolve(result)
-        }
-        const timeout = win.setTimeout(() => finish("failed"), 20_000)
-        link.onload = () => finish("loaded")
-        link.onerror = () => finish("failed")
-      })
-      cache.add(job.key)
-      active++
-      document.head.append(link)
-      hinted.add(fileKey)
-      void request.then((result) => {
-        active--
-        if (result === "failed") cache.delete(job.key)
-        else {
-          completed.set(job.key, link)
-          if (completed.size > 128) {
-            const [key, oldest] = completed.entries().next().value!
-            oldest.remove()
-            completed.delete(key)
-            cache.delete(key)
-          }
-        }
-        job.complete(result)
-        drain()
-      })
-    }
-  }
-  return {
-    has: (key: string) => cache.has(key) || pending.has(key),
-    promote(key: string, demand: Demand) {
-      const job = pending.get(key)
-      if (!job) return
-      const previous = job.demands.get(demand.signal)
-      if (!previous || priorities[demand.reason] < priorities[previous.reason])
-        job.demands.set(demand.signal, demand)
-    },
-    pageBudget(pathname: string) {
-      if (route !== pathname) {
-        route = pathname
-        spent = { bytes: 0, requests: 0 }
-      }
-      return spent
-    },
-    enqueue(jobs: Iterable<Job>) {
-      for (const job of jobs) pending.set(job.key, job)
-      drain()
-    },
-    cancel(signal: AbortSignal) {
-      for (const job of pending.values()) {
-        job.demands.delete(signal)
-        if (job.demands.size) continue
-        pending.delete(job.key)
-        job.complete("canceled")
-      }
-      drain()
-    },
-  }
-}
-
-function connectionState(navigator: Navigator) {
-  const connection = (
-    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-  ).connection
-  if (
-    navigator.onLine === false ||
-    connection?.saveData === true ||
-    /2g$/.test(connection?.effectiveType ?? "")
-  )
-    return "constrained"
-  return connection?.effectiveType === "3g" ? "slow" : "normal"
+    const timeout = win.setTimeout(() => finish("failed"), 20_000)
+    link.onload = () => finish("loaded")
+    link.onerror = () => finish("failed")
+    document.head.append(link)
+  })
 }
 
 /** Check the current browser connection before starting optional navigation work. */
 export function canPreloadIslandResources(navigator: Navigator) {
-  return connectionState(navigator) !== "constrained"
+  return isNetworkPreloadAllowed(navigator)
 }
 
 export function createIslandPreloader(
@@ -243,9 +98,7 @@ export function createIslandPreloader(
   { signal, budget, onEvent }: PreloadOptions,
 ) {
   const win = document.defaultView
-  const limits = { ...defaultIslandPreloadBudget, ...budget }
-  const queue = documents.get(document) ?? resourceQueue(document)
-  documents.set(document, queue)
+  const queue = resourceQueue(document)
   const near = new Map<Element, () => void>()
   let observer: IntersectionObserver | undefined
   signal.addEventListener(
@@ -274,29 +127,17 @@ export function createIslandPreloader(
     lifetime = signal,
   ) {
     const jobSignal = scope(lifetime)
-    if (!win || jobSignal.aborted || !resource.files.length || limits.concurrency < 1) return
-    const network = connectionState(win.navigator)
-    if (network === "constrained") {
+    if (!win || jobSignal.aborted || !resource.files.length || (budget?.concurrency ?? 1) < 1)
+      return
+    const admission = admitResources(document, reason, jobSignal, budget)
+    if (!admission) {
       onEvent?.({ reason, status: "network", files: 0, bytes: 0 })
       return
     }
-    const lowPriority = network === "slow" && reason !== "intent"
-    // A direct gesture can justify warming a larger framework already chosen by the reader.
-    const byteLimit =
-      reason === "intent"
-        ? (budget?.bytes ?? 320 * 1024)
-        : lowPriority
-          ? Math.min(64 * 1024, limits.bytes)
-          : limits.bytes
-    const concurrency = Math.min(
-      limits.concurrency,
-      lowPriority ? 2 : defaultIslandPreloadBudget.concurrency,
-    )
-    const spent = queue.pageBudget(win.location.pathname)
-    const jobs = new Map<string, Job>()
+    const { demand, reserve, release } = admission
+    const jobs = new Map<string, ResourceJob>()
     let hinted: Set<string> | undefined
     const shared = new Set<string>()
-    const demand = { reason, signal: jobSignal, concurrency }
     let cost = 0
     for (const entry of resource.files) {
       let url: URL
@@ -319,30 +160,24 @@ export function createIslandPreloader(
       cost += bytes
       jobs.set(key, {
         key,
-        file,
         demands: new Map([[jobSignal, demand]]),
+        run(priority) {
+          return hint(document, file, priority)
+        },
         complete(status) {
-          if (status === "canceled" || status === "reused") {
-            spent.bytes -= bytes
-            spent.requests--
-          }
+          if (status === "canceled" || status === "reused") release(bytes, 1)
           if (status !== "canceled" && !jobSignal.aborted)
             onEvent?.({ reason, status, files: 1, bytes })
         },
       })
     }
-    if (
-      jobs.size &&
-      (spent.bytes + cost > byteLimit || spent.requests + jobs.size > limits.requests)
-    ) {
+    if (!reserve(cost, jobs.size)) {
       onEvent?.({ reason, status: "budget", files: jobs.size, bytes: cost })
       return
     }
-    spent.bytes += cost
-    spent.requests += jobs.size
     if (jobs.size) onEvent?.({ reason, status: "queued", files: jobs.size, bytes: cost })
     else onEvent?.({ reason, status: "reused", files: resource.files.length, bytes: 0 })
-    for (const key of shared) queue.promote(key, demand)
+    for (const key of shared) queue.join(key, demand)
     queue.enqueue(jobs.values())
   }
 

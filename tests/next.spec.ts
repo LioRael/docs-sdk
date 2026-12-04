@@ -361,7 +361,21 @@ test("the shared Copy primitive and UI SDK command palette work from the keyboar
   )
 
   const trigger = page.getByRole("button", { name: "Search documentation" })
+  const prepared = page.waitForResponse(
+    async (response) => {
+      const path = new URL(response.url()).pathname
+      return (
+        path.startsWith("/_next/static/chunks/") &&
+        path.endsWith(".js") &&
+        response.ok() &&
+        (await response.text()).includes("ui-search-dialog")
+      )
+    },
+    { timeout: 8_000 },
+  )
   await trigger.focus()
+  await prepared
+  await expect(page.getByRole("dialog")).toHaveCount(0)
   await page.keyboard.press("ControlOrMeta+k")
   const dialog = page.getByRole("dialog", { name: "Search documentation" })
   await expect(dialog).toBeVisible()

@@ -1,6 +1,6 @@
 import { resourcePreviewPlan } from "@docs-sdk-dev/web/resource-preview"
 import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
-import { resolveContext } from "@docs-sdk-dev/reader"
+import { selectedPageExample } from "@docs-sdk-dev/web/internal/page-resource-plan"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import {
   type IslandResource,
@@ -88,29 +88,8 @@ export function planIslands(
         ...(artifact.embeddedExamples ?? []),
         ...(artifact.example ? [artifact.example] : []),
       ]) {
-        const locked = example.contextScope?.locked ?? []
-        const fixedContext = {
-          ...document.identity.dimensions,
-          ...Object.fromEntries(
-            locked.flatMap((key) => {
-              const value = example.contextScope?.values[key]
-              return value === undefined ? [] : [[key, value]]
-            }),
-          ),
-        }
         const variants = example.variants ?? [example]
-        const dimensions = new Set(
-          variants.flatMap((variant) => Object.keys(variant.context ?? {})),
-        )
-        const initial =
-          example.variants &&
-          [...dimensions].every((key) => Object.hasOwn(fixedContext, key)) &&
-          resolveContext(example.variants, fixedContext)
-        const active = example.variants
-          ? initial && initial.status === "exact" && initial.value
-          : Object.entries(example.context ?? {}).every(
-              ([key, value]) => fixedContext[key] === value,
-            ) && example
+        const active = selectedPageExample(example, document.identity.dimensions)
         for (const variant of variants) {
           const early =
             variant === active &&

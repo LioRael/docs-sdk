@@ -1,5 +1,5 @@
 import type { Document, ResourcePreview } from "@docs-sdk-dev/core"
-import { resolveContext } from "@docs-sdk-dev/reader"
+import { selectedPageExample } from "./page-resource-plan.js"
 import type { IslandResource } from "./island-preload.js"
 import type { IslandLoader, IslandMount, IslandMountFunction } from "./island-adapter.js"
 
@@ -25,33 +25,14 @@ export function* resourcePreviewCandidates(document: Document, base: string, int
   for (const section of document.sections)
     for (const artifact of section.artifacts) {
       for (const example of [artifact.example, ...(artifact.embeddedExamples ?? [])]) {
+        if (!example) continue
+        const selected = selectedPageExample(example, document.identity.dimensions)
         if (
-          !example?.variants?.some(
-            (variant) => variant.resource && (intent || variant.preload === "eager"),
-          )
+          !selected?.resource ||
+          (intent ? selected.preload === "none" : selected.preload !== "eager")
         )
           continue
-        const fixed = new Set([
-          ...Object.keys(document.identity.dimensions),
-          ...(example.contextScope?.locked ?? []),
-        ])
-        if (
-          example.variants.some(({ context }) =>
-            Object.keys(context).some((key) => !fixed.has(key)),
-          )
-        )
-          continue
-        const selected = resolveContext(example.variants, {
-          ...(example.projectionContext ?? document.identity.dimensions),
-          ...example.contextScope?.values,
-        })
-        if (
-          selected.status !== "exact" ||
-          (intent ? selected.value.preload === "none" : selected.value.preload !== "eager") ||
-          !selected.value.resource
-        )
-          continue
-        const plan = resourcePreviewPlan(selected.value.resource, assetUrl)
+        const plan = resourcePreviewPlan(selected.resource, assetUrl)
         if (plan) yield plan
       }
     }
