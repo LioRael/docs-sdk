@@ -1842,6 +1842,10 @@ function defaultHtmlPage(
               }
             />
           )}
+          <script innerHTML={appearanceScript}></script>
+          {pageResources.styles.map(({ href, feature }) => (
+            <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
+          ))}
           {markdownHref && (
             <link
               rel="alternate"
@@ -1878,10 +1882,6 @@ function defaultHtmlPage(
                     }).byDocument.get(document.key)!.metadata),
             ),
           )}
-          <script innerHTML={appearanceScript}></script>
-          {pageResources.styles.map(({ href, feature }) => (
-            <link rel="stylesheet" href={href} data-docs-style="" data-docs-page-style={feature} />
-          ))}
           {!site.saveData &&
             resourcePlan?.hints.map((file) => (
               <link
@@ -1912,7 +1912,12 @@ function defaultHtmlPage(
             <meta data-docs-mermaid="" content={pageResources.diagramScript} />
           )}
           {pageResources.script && (
-            <script type="module" data-docs-client src={pageResources.script}></script>
+            <script
+              type="module"
+              data-docs-client
+              src={pageResources.script}
+              fetchpriority={!nativeView && !resourcePlan?.hints.length ? "low" : undefined}
+            ></script>
           )}
         </head>
         <body data-docs-labels={clientLabels} {...(customLayout && articleMetadata)}>
