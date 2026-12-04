@@ -1,5 +1,5 @@
 import { content } from "@docs-sdk-dev/core/content"
-import { Content, type NativePageProps } from "@docs-sdk-dev/react"
+import { Content, type NativePageProps } from "@docs-sdk-dev/react/server"
 import { AuthorCounter } from "./_components/author-counter"
 import { status } from "./_components/author-server"
 

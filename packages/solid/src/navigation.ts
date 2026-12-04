@@ -1,5 +1,5 @@
 import { dynamic, type JSX } from "@solidjs/web"
-import type { NavigationPlacement } from "@docs-sdk-dev/core/reader"
+import type { NavigationPlacement } from "@docs-sdk-dev/reader"
 import { createNavigationBehavior, visibleNavigationSiblings } from "@docs-sdk-dev/web/navigation"
 export {
   createNavigationBehavior,

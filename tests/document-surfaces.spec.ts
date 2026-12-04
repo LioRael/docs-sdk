@@ -1,0 +1,186 @@
+import { expect, test } from "@playwright/test"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { resolve } from "node:path"
+import { build } from "vite"
+
+const source = `
+  import { documentKey } from "@docs-sdk-dev/reader"
+  import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
+  const makePage = (id, title, body) => {
+    const identity = { scope: "help", id, dimensions: {} }
+    return {
+      identity, key: documentKey(identity), route: "/help/" + id + "/", title,
+      mode: "markdown", markdown: id + ".md", provenance: [],
+      sections: [
+        {
+          id: "setup", title: "Setup", markdown: id + "-setup.md", provenance: [],
+          artifacts: [{ html: body }],
+          headings: [{ id: "instructions", text: "Instructions", depth: 3 }],
+        },
+        {
+          id: "details", title: "Details", markdown: id + "-details.md", provenance: [],
+          artifacts: [{ html: "<p>Additional material</p>" }],
+        },
+      ],
+    }
+  }
+  const start = makePage("start", "Start here", [
+    '<h3 id="instructions">Instructions</h3>',
+    '<p><a href="#instructions">Jump to instructions</a></p>',
+    '<p><a href="/help/other/">Open another topic</a></p>',
+    '<div data-docs-island data-docs-component="counter" data-docs-activation="eager" data-docs-props="{}"></div>',
+  ].join(""))
+  const other = makePage("other", "Another topic", '<h3 id="instructions">Instructions</h3>')
+  const documents = [start, other]
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: { schemaVersion: 1, buildRevision: "surface-test", documents },
+      readText: async () => { throw new Error("Expected compiled content") },
+      readDocument: async (page) => documents.find(({ key }) => key === page.key),
+      readContext: () => ({
+        keys: [{ id: "density", default: "compact", values: ["compact", "comfortable"], url: true }],
+        grants: { counter: { read: ["density"], write: ["density"] } },
+      }),
+      search: async (text, options) => text.startsWith("other") &&
+        (options?.acceptDocument?.(other.key) ?? true)
+        ? [{ document: other.key, section: "setup", route: "/help/other/#instructions",
+            title: other.title, context: {}, sources: [], snippet: "", score: 1 }]
+        : [],
+    },
+  })
+  window.islandMounts = 0
+  window.islandDisposals = 0
+  const registry = { counter: async () => ({ host, context }) => {
+    const text = document.createElement("button")
+    const update = () => { text.textContent = "Interactive instance: " + context?.get("density") }
+    update()
+    text.addEventListener("click", () => {
+      context?.set("density", "comfortable")
+      update()
+    })
+    host.append(text)
+    window.islandMounts++
+    return () => { window.islandDisposals++ }
+  } }
+`
+
+for (const framework of ["solid", "react"] as const) {
+  test(`${framework} surfaces keep their anchors, search, navigation and islands local`, async ({
+    page,
+  }) => {
+    await mkdir(".docs-sdk", { recursive: true })
+    const root = await mkdtemp(resolve(".docs-sdk/document-surfaces-"))
+    const entry = resolve(root, "app.ts")
+    try {
+      const adapter =
+        framework === "solid"
+          ? `
+        import { createComponent as h } from "solid-js"
+        import { render } from "@solidjs/web"
+        import { DocsProvider } from "@docs-sdk-dev/solid"
+        import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/solid/experience"
+        import { createAgent } from "@ui-sdk/solid/agent"
+        window.docsAgent = createAgent()
+        render(() => h(DocsProvider, { runtime, get children() {
+          return [
+            h(DocsPage, { identity: start.identity }),
+            h(DocsPanel, { identity: start.identity, content: { registry } }),
+            h(DocsEmbed, { identity: start.identity, section: "setup" }),
+            h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+          ]
+        } }), document.querySelector("main"))
+      `
+          : `
+        import { createElement as h } from "react"
+        import { createRoot } from "react-dom/client"
+        import { DocsProvider } from "@docs-sdk-dev/react/client"
+        import { DocsPage, DocsEmbed, DocsPanel, DocsDialog } from "@docs-sdk-dev/react/experience"
+        import { createAgent } from "@ui-sdk/react/agent"
+        window.docsAgent = createAgent()
+        createRoot(document.querySelector("main")).render(h(DocsProvider, { runtime },
+          h(DocsPage, { identity: start.identity }),
+          h(DocsPanel, { identity: start.identity, content: { registry } }),
+          h(DocsEmbed, { identity: start.identity, section: "setup" }),
+          h(DocsDialog, { identity: start.identity, title: "Product help", trigger: "Open help", content: { registry } }),
+        ))
+      `
+      await writeFile(entry, source + adapter)
+      await build({
+        root,
+        configFile: false,
+        logLevel: "error",
+        build: {
+          rollupOptions: {
+            input: entry,
+            output: { entryFileNames: "app.js", codeSplitting: false },
+          },
+        },
+      })
+      const origin = `https://${framework}-surfaces.test`
+      await page.route(origin + "/app.js", (route) =>
+        route.fulfill({ contentType: "text/javascript", path: resolve(root, "dist/app.js") }),
+      )
+      await page.route(origin + "/", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<!doctype html><main></main><script type="module" src="/app.js"></script>',
+        }),
+      )
+      await page.goto(origin)
+      const full = page.locator("[data-docs-experience=page]")
+      await expect(full.getByRole("heading", { name: "Start here", level: 1 })).toBeVisible()
+      await expect(full.getByRole("progressbar", { name: "Reading progress" })).toBeVisible()
+      const panel = page.locator("[data-docs-experience=panel]")
+      const inline = page.locator("[data-docs-experience=inline]")
+      const density = panel.getByRole("button", { name: "Interactive instance: compact" })
+      await density.click()
+      await expect(
+        panel.getByRole("button", { name: "Interactive instance: comfortable" }),
+      ).toBeVisible()
+      await expect(page).toHaveURL(origin + "/")
+      const panelAnchor = panel.getByRole("heading", { name: "Instructions" })
+      const inlineAnchor = inline.getByRole("heading", { name: "Instructions" })
+      await expect(panelAnchor).toBeVisible()
+      await expect(inlineAnchor).toBeVisible()
+      expect(await panelAnchor.getAttribute("id")).not.toBe(await inlineAnchor.getAttribute("id"))
+      await expect(inline.getByText("Additional material")).toHaveCount(0)
+      await panel.getByRole("link", { name: "Jump to instructions" }).click()
+      await expect(panelAnchor).toBeFocused()
+      await expect(page).toHaveURL(origin + "/")
+
+      const search = panel.getByRole("combobox", { name: "Search documentation" })
+      await search.fill("other")
+      await panel.getByRole("option", { name: "Another topic" }).click()
+      await expect(panel.getByRole("heading", { name: "Another topic" })).toBeVisible()
+      await expect(inline.getByRole("heading", { name: "Start here" })).toBeVisible()
+      await expect(page).toHaveURL(origin + "/")
+      await panel.getByRole("button", { name: "Previous" }).click()
+      await expect(panel.getByText("Interactive instance")).toBeVisible()
+      await expect
+        .poll(() =>
+          page.evaluate(() => (window as unknown as { islandDisposals: number }).islandDisposals),
+        )
+        .toBeGreaterThan(0)
+
+      const trigger = page.getByRole("button", { name: "Open help" })
+      const agentOpened = await page.evaluate(async () => {
+        const { docsAgent } = window as unknown as {
+          docsAgent: {
+            act(input: { steps: { ref: string; action: string }[] }): Promise<{ ok: boolean }>
+          }
+        }
+        return (await docsAgent.act({ steps: [{ ref: "Open help", action: "press" }] })).ok
+      })
+      expect(agentOpened).toBe(true)
+      const dialog = page.getByRole("dialog", { name: "Product help" })
+      await expect(
+        dialog.getByRole("button", { name: "Interactive instance: compact" }),
+      ).toBeVisible()
+      await page.keyboard.press("Escape")
+      await expect(dialog).not.toBeVisible()
+      await expect(trigger).toBeFocused()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+}

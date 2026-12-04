@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { posix } from "node:path"
 import {
   resolveMetadata,

@@ -19,7 +19,7 @@ import { createInterface } from "node:readline"
 import { tmpdir } from "node:os"
 import { extname, join, resolve } from "node:path"
 import { gzipSync } from "node:zlib"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
 
 import { testInstalledExtension } from "./test-installed-extension.ts"
 import { checkLensoDocs } from "./check-lenso-docs.ts"
@@ -95,6 +95,31 @@ try {
   const tarballs = new Map(
     packed.map((pkg) => {
       const paths = pkg.files.map((file) => file.path)
+      const retired =
+        pkg.name === "@docs-sdk-dev/core"
+          ? ["document-reader", "reader", "collection-view", "projection-catalog", "artifacts"]
+          : pkg.name === "@docs-sdk-dev/solid"
+            ? [
+                "legacy-site",
+                "workbench",
+                "agent",
+                "anchor-navigation",
+                "island-adapter",
+                "publication",
+                "reference",
+                "scroll-spy",
+              ]
+            : pkg.name === "@docs-sdk-dev/web"
+              ? ["index"]
+              : []
+      for (const name of retired) {
+        for (const extension of [".js", ".d.ts"]) {
+          assert.ok(
+            !paths.includes("dist/" + name + extension),
+            pkg.name + " packs retired implementation " + name + extension,
+          )
+        }
+      }
       if (pkg.name === "@docs-sdk-dev/cli") {
         assert.ok(paths.includes("lenso/extension.toml"))
         const manual = pkg.files.filter((file) => /^(docs|skills)\//.test(file.path))
@@ -121,8 +146,9 @@ try {
         "LICENSE",
         "README.md",
         "package.json",
-        "dist/index.js",
-        "dist/index.d.ts",
+        ...(pkg.name === "@docs-sdk-dev/web"
+          ? ["dist/runtime.js", "dist/runtime.d.ts"]
+          : ["dist/index.js", "dist/index.d.ts"]),
       ])
         assert.ok(paths.includes(path))
       assert.ok(paths.every((path) => !path.startsWith("src/") && !path.endsWith(".tsbuildinfo")))
@@ -202,11 +228,29 @@ try {
       "-e",
       `
     import assert from "node:assert/strict"
-    import { createDocsRuntime } from "@docs-sdk-dev/solid"
+    import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
+    for (const entry of [
+      "@docs-sdk-dev/web",
+      "@docs-sdk-dev/core/collection",
+      "@docs-sdk-dev/core/reader",
+      "@docs-sdk-dev/core/document-reader",
+      "@docs-sdk-dev/solid/legacy-site",
+      "@docs-sdk-dev/solid/workbench",
+      "@docs-sdk-dev/solid/theme-definition",
+    ]) {
+      await assert.rejects(import(entry), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" })
+    }
+    const solid = await import("@docs-sdk-dev/solid")
+    const core = await import("@docs-sdk-dev/core")
+    for (const name of ["buildSite", "searchFiles", "legacyWorkbench"])
+      assert.equal(name in solid, false, name)
+    for (const name of ["createReader", "openPinnedReader", "createSemanticLoader"])
+      assert.equal(name in core, false, name)
+
     import { useComposedView } from "@docs-sdk-dev/solid/composition"
-    import { createReferenceBehavior } from "@docs-sdk-dev/solid/content/reference"
+    import { createReferenceBehavior } from "@docs-sdk-dev/web/reference"
     assert.equal(typeof useComposedView, "function")
-    const runtime = createDocsRuntime({ documents: [] }, () => Promise.resolve(""))
+    const runtime = createDocsRuntime({ reader: { manifest: { documents: [] }, readText: async () => "" } })
     assert.deepEqual(await runtime.search("setup"), [])
     assert.deepEqual(await createReferenceBehavior(runtime).resolve({ scope: "help", id: "absent" }), { status: "not-found" })
     assert.equal(runtime.reader.route("/").status, "not-found")
@@ -307,7 +351,7 @@ try {
       `
     import assert from "node:assert/strict"
     import {createContextStore,dynamicContent} from "@docs-sdk-dev/core/context"
-    import {defineIslandAdapter,createIslandLoader} from "@docs-sdk-dev/solid/island-adapter"
+    import {defineIslandAdapter,createIslandLoader} from "@docs-sdk-dev/web/island-adapter"
     const store=createContextStore([{id:"framework",default:"solid"},{id:"radius",default:8}])
     const scope=store.scope({values:{framework:"vue"},locked:["framework"]})
     const bridge=scope.bridge({read:["framework","radius"],write:["radius"]})
@@ -681,6 +725,49 @@ try {
   const coreInstallStart = performance.now()
   install(headless, ["reader", "core"])
   const coreInstallMs = Math.round(performance.now() - coreInstallStart)
+  install(headless, ["reader", "core", "web"])
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import assert from "node:assert/strict"
+    import { createCompiler, createManifest } from "@docs-sdk-dev/core"
+    import { createDocs } from "@docs-sdk-dev/web/application"
+    import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+    const identity = { scope: "help", id: "installation" }
+    const compiler = createCompiler(async () => ({
+      text: "## Check the version\\n\\nRun the version command first.",
+      revision: "input",
+    }))
+    const document = await compiler.page({ ...identity, title: "Installation", file: "guide.md" })
+    const manifest = createManifest([document], "fixture")
+    const publication = createCompiledPublication({ manifest, documents: [document] })
+    const docs = createDocs({ publication, host: {
+      access: (request, view) =>
+        request.headers.get("x-fixture-member") === "member" ? { publication: view } : null,
+    } })
+    const anonymous = await docs.forRequest(new Request("https://docs.invalid/"))
+    assert.equal(anonymous.resolvePage({ identity }).status, "denied")
+    anonymous.dispose()
+    const member = await docs.forRequest(new Request("https://docs.invalid/", {
+      headers: { "x-fixture-member": "member" },
+    }))
+    try {
+      const page = member.resolvePage({ identity })
+      assert.equal(page.status, "exact")
+      assert.equal(page.toJSON().document.title, "Installation")
+      assert.match((await page.read("body", { heading: "check-the-version" })).markdown, /version command/)
+    } finally {
+      member.dispose()
+    }
+    for (const name of ["@docs-sdk-dev/site", "@docs-sdk-dev/solid", "react", "vite"])
+      assert.throws(() => import.meta.resolve(name), { code: "ERR_MODULE_NOT_FOUND" })
+  `,
+    ],
+    headless,
+  )
   const installedCore = join(headless, "node_modules/@docs-sdk-dev/core")
   const coreReadme = await readFile(join(installedCore, "README.md"), "utf8")
   const handoffSection = coreReadme.split("\n## Run a shift handoff board\n")[1]?.split("\n## ")[0]
@@ -799,7 +886,7 @@ try {
   )
   await writeFile(
     join(headless, "pinned.mjs"),
-    'export { openPinnedReader } from "@docs-sdk-dev/core/document-reader"',
+    'export { openPinnedReader } from "@docs-sdk-dev/reader"',
   )
   run(
     "bun",
@@ -864,8 +951,9 @@ try {
     assert.deepEqual(projectContent(parseContentJson(JSON.stringify(note.content)).content).losses, note.losses)
     assert.deepEqual(upgradeContentBlocks(note.content, new Map()), note.content)
     assert.match(projectContent(parseContentMarkdown("Hello **Docs**").content).html, new RegExp("<strong>Docs</strong>"))
-    import { auditReferenceCoverage, createSemanticLoader } from "@docs-sdk-dev/core/reader"
-    import { createReader } from "@docs-sdk-dev/core/document-reader"
+    import { auditReferenceCoverage } from "@docs-sdk-dev/core"
+import { createSemanticLoader } from "@docs-sdk-dev/reader"
+    import { createReader } from "@docs-sdk-dev/reader"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const root = new URL("./dist/site/", import.meta.url)
     const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"))

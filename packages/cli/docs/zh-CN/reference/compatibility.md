@@ -13,26 +13,14 @@
 
 安装对应框架依赖后，Site 可以挂载声明的 Solid、React、Vue 或 Svelte 岛组件。页面的其余区域仍由 Site 渲染。岛组件只为局部代码接入框架，完整宿主适配器还管理更大的渲染边界。
 
-## npm 已发布的 0.3.0 与源码发行版
+## 核对已安装的发行版
 
-本页涉及的 npm 版本支持静态 Site。通过 `@docs-sdk-dev/core/reader`（`createReader`、`openPinnedReader`）读取文档，通过 `@docs-sdk-dev/framework-solid` 使用 `createDocsRuntime` 和 `DocsProvider`。运行已安装 CLI 的 `docs guide` 查看那个版本实际提供的命令。本手册里的独立 Reader、Linker、Core 编写入口、来源预设和合并后的 Solid 运行时由源码发行版提供。即使工作区清单的版本号相同，也要确认相应的导出确已随 npm 发布。
-
-文档提供的导入失败时，将安装版本与参考手册所对应的版本比较，再查看包的导出表。开发中的工作区可能包含旧 npm 版本没有的入口。升级后的检查见[诊断指南](diagnostics.md)。
-
-### 对照 npm 验证导入
-
-[公开模块索引](api/module-index.md)描述构建本手册所用的源码发行版。2026 年 12 月 3 日，npm 提供的 CLI、Core、Site、TypeScript、OpenAPI、Solid、Framework Solid 和 `create-docs-sdk` 版本为 0.3.0。独立 Reader、Linker、Node、Web、React 和 Next 包可从源码工作区使用。曾发布的软件包中，也有不少新的子路径仅存在于源码。
-
-在实际使用方中执行以下命令，检查发布的包和已安装的声明入口，然后再复制导入路径。
+本手册介绍 Framework 2.0 的源码发行版。请将[公共模块索引](api/module-index.md)与项目中已安装的声明对照。CLI 随包提供的 `docs guide` 和 API 参考适用于该安装版本。
 
 ```sh
-npm view @docs-sdk-dev/core@0.3.0 exports --json
-node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core/reader"))'
+npm view @docs-sdk-dev/core exports --json
+node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/reader"))'
 ```
-
-包名、子路径和导出名称可以在 API 发生变化时保持不变。查看已安装包的声明，并运行其随附的 `docs guide` 了解匹配版本的流程。[选择 Site、Framework 或 SDK](../get-started/choosing-an-approach.md)说明各种用途需要的运行时。
-
-如果旧脚手架只安装了 `@docs-sdk-dev/site`，升级到独立 CLI 的发行版时，请同时安装匹配版本的 `@docs-sdk-dev/cli`。旧有的 `docs-site` 脚本会转发到这个 CLI，也可以把脚本更新为使用 `docs`。升级后构建，并核对原有页面路径。
 
 ## 样式表与资源
 

@@ -1,4 +1,4 @@
-import { languageName } from "@docs-sdk-dev/core/reader"
+import { languageName } from "@docs-sdk-dev/core"
 import { searchHighlightParts } from "@docs-sdk-dev/web/search-behavior"
 import {
   Select,

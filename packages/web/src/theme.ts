@@ -1,6 +1,6 @@
 import type { Labels } from "./labels-runtime.js"
 import type { Document } from "@docs-sdk-dev/core"
-import type { Navigation } from "@docs-sdk-dev/core/reader"
+import type { Navigation } from "@docs-sdk-dev/core"
 import { composeTheme, type ThemeContent } from "./renderers.js"
 import type { ThemeTokens } from "@docs-sdk-dev/core/theme"
 

@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
 import { readPortablePost } from "./portable-text.js"
 import { DocsError, readPage } from "@docs-sdk-dev/core"
-import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/core/collection"
+import { resolveQueryView, type CollectionRecord } from "@docs-sdk-dev/reader/collection"
 import {
   parseContentMarkdown,
   projectContent,

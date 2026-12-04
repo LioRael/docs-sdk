@@ -4,7 +4,7 @@ import { dynamic, mergeProps, type JSX } from "@solidjs/web"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { createOutlineBehavior } from "@docs-sdk-dev/web/scroll-spy"
 
-export { createAnchorNavigationBehavior } from "./anchor-navigation.js"
+export { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 
 const Link = dynamic(() => "a" as const)
 export function OutlineLink(props: {
@@ -68,7 +68,7 @@ export {
   type OutlineProjection,
   type OutlineView,
   outlineViews,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
 
 export function createOutlineBinding(
   marker: () => HTMLElement | undefined,

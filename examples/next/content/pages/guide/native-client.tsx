@@ -1,7 +1,7 @@
 "use client"
 
 import { content } from "@docs-sdk-dev/core/content"
-import type { NativePageProps } from "@docs-sdk-dev/react"
+import type { NativePageProps } from "@docs-sdk-dev/react/server"
 import { AuthorCounter } from "./_components/author-counter"
 
 export const meta = { title: "Client-authored view", layout: "full" }

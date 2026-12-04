@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Renders Docs SDK output with React through Core's public reader, to prove Core does not depend on Solid.",
   "dependencies": {
+    "@docs-sdk-dev/web": "workspace:*",
+    "@docs-sdk-dev/reader": "0.3.0",
     "@docs-sdk-dev/core": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",

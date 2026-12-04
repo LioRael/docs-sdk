@@ -1,4 +1,5 @@
-import { canonicalJson, editionPolicy, localeDimension } from "@docs-sdk-dev/core"
+import { canonicalJson, editionPolicy } from "@docs-sdk-dev/core"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import {
   createDimensionRegistry,
   dimensionDeclarationsFor,

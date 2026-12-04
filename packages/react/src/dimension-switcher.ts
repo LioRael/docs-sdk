@@ -1,5 +1,5 @@
 import { createElement } from "react"
-import type { EditionPart } from "@docs-sdk-dev/core/reader"
+import type { EditionPart } from "@docs-sdk-dev/core"
 import type { DocsLink } from "./navigation.js"
 
 function DimensionOption({ part, link: Link }: { part: EditionPart; link?: DocsLink }) {

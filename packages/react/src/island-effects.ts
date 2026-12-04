@@ -8,12 +8,12 @@ import { useIslandContext } from "./context.js"
 
 export function useIslands(
   root: { current: ParentNode | null },
-  registry: Readonly<Record<string, IslandLoader>>,
+  registry: Readonly<Record<string, IslandLoader>> | undefined,
   options: Omit<IslandOptions, "signal">,
 ) {
   useEffect(() => {
     const surface = root.current
-    if (!surface?.querySelector("[data-docs-island]")) return
+    if (!registry || !surface?.querySelector("[data-docs-island]")) return
     const lifetime = new AbortController()
     void import("@docs-sdk-dev/web/islands")
       .then(({ mountContentIslands }) => {

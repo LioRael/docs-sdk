@@ -1,9 +1,5 @@
-import {
-  createSearch,
-  createSemanticLoader,
-  type openPinnedReader,
-  type SearchIndex,
-} from "@docs-sdk-dev/core/reader"
+import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
+import { createSemanticLoader, type openPinnedReader } from "@docs-sdk-dev/reader"
 
 type Publication = Awaited<ReturnType<typeof openPinnedReader>>
 

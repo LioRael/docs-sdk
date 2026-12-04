@@ -33,8 +33,6 @@ Render an existing authored document with a trusted native module.
 
 ### PublicationConfig
 
-### SiteTheme
-
 ### SourceView
 
 Producer-side placement of captured records or a named source collection.
@@ -47,8 +45,6 @@ on the interface only, so a project brings the validation library it already use
 ### ThemeConfig
 
 ### ThemePreset
-
-### ThemeRegionProps
 
 ### ThemeTokens
 
@@ -71,8 +67,6 @@ Declare SEO defaults with optional publication context and document selectors.
 ### defineOgTemplate
 
 ### definePublication
-
-### defineTheme
 
 ### defineTokens
 

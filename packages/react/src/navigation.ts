@@ -4,10 +4,9 @@ import {
   editionParts,
   type EditionText,
   type Navigation as NavigationModel,
-  type NavigationNode,
-  type NavigationPlacement,
   type OutlineItem,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/core"
+import { type NavigationNode, type NavigationPlacement } from "@docs-sdk-dev/reader"
 import { Outline, OutlineLink } from "./outline.js"
 import {
   createNavigationBehavior,

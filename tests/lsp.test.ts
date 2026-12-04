@@ -418,7 +418,7 @@ test(
 )
 
 test("project declarations are optional type-only files and exclude protected content", async (t) => {
-  const { generateProjectDeclarations } = await import("../packages/cli/src/project-symbols.js")
+  const { generateProjectDeclarations } = await import("../packages/node/src/project-symbols.js")
   await mkdir(resolve(".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(".docs-sdk/project-declarations-"))
   t.after(() => rm(root, { recursive: true, force: true }))

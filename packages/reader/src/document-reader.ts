@@ -234,11 +234,6 @@ export type PublishedMarkdownRead =
   | PublishedSection
   | (PublishedSection & { heading: NonNullable<PublishedSection["headings"]>[number] })
 
-export type LegacyHeadingRanges = (
-  markdown: string,
-  section: Manifest["documents"][number]["sections"][number],
-) => Promise<readonly (readonly [number, number])[]>
-
 export function documentKey(identity: Identity) {
   return JSON.stringify([
     identity.scope,
@@ -249,11 +244,7 @@ export function documentKey(identity: Identity) {
   ])
 }
 
-export function createReader(
-  manifest: Manifest,
-  readText: (path: string) => Promise<string>,
-  legacyHeadings?: LegacyHeadingRanges,
-) {
+export function createReader(manifest: Manifest, readText: (path: string) => Promise<string>) {
   const documents = new Map(manifest.documents.map((document) => [document.key, document]))
   const routes = new Map(manifest.documents.map((document) => [document.route, document]))
   const redirects = new Map(manifest.redirects?.map((redirect) => [redirect.from, redirect.to]))
@@ -305,7 +296,7 @@ export function createReader(
   return {
     lookup,
     resolveCompatible,
-    /** Read a published document using its declared policy. Older manifests keep strict compatible reads. */
+    /** Read a published document using its declared policy. */
     resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
       if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
       const state = runtime().inspect(identity, { requested: identity.dimensions })
@@ -407,17 +398,14 @@ export function createReader(
           : target.headings![index]!
       const chunk = target.headingFiles?.[index]
       if (chunk) return { ...target, heading, markdown: await readText(chunk) }
-      const markdown = await readText(target.markdown)
-      const ranges = semanticRange
-        ? undefined
-        : (target.headingRanges ?? (await legacyHeadings?.(markdown, target)))
-      if (!semanticRange && !ranges)
+      if (!semanticRange && !target.headingRanges)
         throw new DocsError(
           "DOCS_HEADING_INDEX_MISSING",
-          "Rebuild to index headings, or use the Core compatibility reader.",
+          "Rebuild the publication to index headings.",
           { source: target.markdown },
         )
-      const range = semanticRange ?? ranges?.[index]
+      const markdown = await readText(target.markdown)
+      const range = semanticRange ?? target.headingRanges?.[index]
       if (
         !range ||
         !Number.isSafeInteger(range[0]) ||
@@ -491,11 +479,7 @@ function pinnedManifest(bytes: Uint8Array, buildRevision: string): Manifest {
 }
 
 /** Open a publication by its externally retained SHA-256, verifying only the files a caller reads. */
-export async function openPinnedReader(
-  inventoryRevision: string,
-  host: PublicationHost,
-  legacyHeadings?: LegacyHeadingRanges,
-) {
+export async function openPinnedReader(inventoryRevision: string, host: PublicationHost) {
   const { readBytes, buildRevision, artifact, files } = await pinnedArtifacts(
     inventoryRevision,
     host,
@@ -555,7 +539,7 @@ export async function openPinnedReader(
       for (const target of delivery.requires ?? []) if (!targets.has(target)) throw invalid()
     }
   }
-  const reader = createReader(manifest, readText, legacyHeadings)
+  const reader = createReader(manifest, readText)
   return {
     buildRevision,
     manifest,

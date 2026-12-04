@@ -16,9 +16,9 @@ export interface ContextSnapshot {
 }
 ```
 
-### IslandContext
+### DocsRequestPreferences
 
-### browserContextStorage
+### IslandContext
 
 ### contextChoice
 
@@ -36,13 +36,14 @@ export declare function createBrowserContextBridge(contract: PublishedContext, i
     signal: AbortSignal;
     window?: Window;
     snapshot?: ContextSnapshot;
+    urlSync?: boolean;
     defer?: boolean;
     onSelect?: (id: string, value: Parameters<NonNullable<StoreOptions["onSelect"]>>[1]) => void | false;
 }): {
     activate: () => void;
     sync: () => void;
     request: () => Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
-    root: import("@docs-sdk-dev/core").ContextScope;
+    root: import("@docs-sdk-dev/reader").ContextScope;
     bridge: IslandContext;
 };
 ```
@@ -52,6 +53,29 @@ export declare function createBrowserContextBridge(contract: PublishedContext, i
 ### createContextSnapshot
 
 Resolve a request once, and serialize only this publication's visible Context keys.
+
+### createPageContextPresenter
+
+```typescript
+export declare function createPageContextPresenter(manifest: Manifest, base?: string): (identity: Identity, contract: PublishedContext | undefined, { request, preferences, restricted, }?: {
+    request?: Request;
+    preferences?: DocsRequestPreferences;
+    restricted?: boolean;
+}) => Promise<{
+    context: PublishedContext;
+    contextSnapshot: ContextSnapshot | undefined;
+    contextBindings: Readonly<Record<string, import("@docs-sdk-dev/reader").ContextPersistenceBinding>>;
+    contextUrlKeys: string[];
+    personalized: boolean;
+    persistence: {
+        projectId: string;
+        namespace: string | undefined;
+        account: string | undefined;
+        legacyBasePath: string;
+        migrateLegacyContext: boolean;
+    } | undefined;
+} | undefined>;
+```
 
 ### createRequestContextSnapshot
 

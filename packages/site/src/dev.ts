@@ -5,7 +5,7 @@ import { fork } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { DocsError } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
 import { snapshotSelection } from "@docs-sdk-dev/node/internal/snapshot-inputs"
 import { siteAccessFile } from "@docs-sdk-dev/node/internal/web"
 import { watchInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
@@ -40,6 +40,7 @@ export interface DevEvent {
   documents: number
   ms: number
   webCache: string
+  webCacheReason?: string
   accessAware?: boolean
   compiledExamples?: number
   entities?: { reused: number; compiled: number }
@@ -298,6 +299,39 @@ export async function serveDev(
   const clients = new Set<ServerResponse>()
   let last: DevMessage | undefined
   let ogCache: DevOgCache | undefined
+  let proxy:
+    | {
+        routes: readonly string[]
+        identity: string
+        server: import("vite").ViteDevServer
+      }
+    | undefined
+
+  async function setProxy(settings?: Readonly<Record<string, string>>) {
+    const identity = settings && JSON.stringify(settings)
+    if (identity === proxy?.identity) return
+    const previous = proxy
+    proxy =
+      settings && identity && Object.keys(settings).length
+        ? {
+            routes: Object.keys(settings),
+            identity,
+            server: await (
+              await import("vite")
+            ).createServer({
+              root,
+              configFile: false,
+              envFile: false,
+              publicDir: false,
+              appType: "custom",
+              logLevel: "silent",
+              optimizeDeps: { noDiscovery: true, include: [] },
+              server: { middlewareMode: true, watch: null, ws: false, proxy: settings },
+            }),
+          }
+        : undefined
+    await previous?.server.close()
+  }
   let waiting: ((message: DevMessage) => void)[] = []
   const send = (message: DevMessage) => {
     last = message
@@ -344,6 +378,8 @@ export async function serveDev(
       const reply = await nextBuild()
       if ("refreshCommonJs" in reply) return reportFailure(reply.event)
       ogCache = reply.ogCache
+      await setProxy(reply.proxy)
+      if (reply.event.webCacheReason) log(reply.event.webCacheReason)
       const ms = Math.round(performance.now() - start)
       log(
         `Built ${reply.event.documents} pages in ${ms} ms${reply.event.webCache === "hit" ? " (cached Web build)" : ""}.`,
@@ -382,6 +418,7 @@ export async function serveDev(
     stopWatching()
     await running
     await worker?.close()
+    await proxy?.server.close()
     throw new DocsError(
       initial.code,
       `The first build failed, so there is nothing to serve: ${initial.message}`,
@@ -438,6 +475,13 @@ export async function serveDev(
     // Resolve the pointer once so routing and file reads use the same publication.
     const { directory: base, basePath, handler } = await activeMount()
     if (handler) return handler(request, response)
+    if (
+      proxy?.routes.some(
+        (path) =>
+          url.pathname === path || url.pathname.startsWith(path.endsWith("/") ? path : path + "/"),
+      )
+    )
+      return proxy.server.middlewares(request, response, () => response.writeHead(404).end())
     if (url.pathname === "/__docs/events") {
       // A page reconnecting over a kept-alive socket while the server closes would hold the close open.
       if (closed) return response.writeHead(503).end()
@@ -517,6 +561,7 @@ export async function serveDev(
     stopWatching()
     await running
     await worker?.close()
+    await proxy?.server.close()
     throw error
   }
   const address = server.address()
@@ -536,6 +581,7 @@ export async function serveDev(
     async close() {
       stopWatching()
       for (const response of clients) response.end()
+      await proxy?.server.close()
       await new Promise<void>((done) => server.close(() => done()))
       await running
       await worker?.close()

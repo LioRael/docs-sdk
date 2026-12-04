@@ -11,12 +11,8 @@ import {
   documentMarkdown,
   encodeSemanticShards,
 } from "@docs-sdk-dev/core"
-import {
-  checkContracts,
-  createSemanticLoader,
-  createSemanticReader,
-  semanticOutline,
-} from "@docs-sdk-dev/core/reader"
+import { checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticLoader, createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import {
   apiEntities,
   openApiEntities,
@@ -1308,7 +1304,7 @@ test("API pages are written in the collection's language, with checked overrides
 })
 
 test("one collection per tag gives each tag its own navigation group, sharing entities through entityScope", async () => {
-  const { createNavigation } = await import("@docs-sdk-dev/core/reader")
+  const { createNavigation } = await import("@docs-sdk-dev/core")
   const pet = { $ref: "#/components/schemas/Pet" }
   files.set(
     "tagged.json",

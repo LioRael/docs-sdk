@@ -13,7 +13,8 @@ import {
 } from "node:fs/promises"
 import { hostname } from "node:os"
 import { join } from "node:path"
-import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import { verifyArtifacts } from "./artifacts.js"
 
 export interface PublicationRecord {
@@ -72,26 +73,7 @@ export async function activePublicationRecord(root: string) {
   return revision ? publicationRecord(root, revision) : undefined
 }
 
-/** Earlier manifests pinned the ordered capture entries. JSON object keys lose the positions of numeric root filenames. */
-function legacyInputDigest(files: Record<string, string>) {
-  const entries = Object.entries(files)
-  const numeric = entries
-    .filter(([path]) => /^\d+$/.test(path))
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-  const ordered: [string, string][] = []
-  let next = 0
-  for (const entry of entries) {
-    if (/^\d+$/.test(entry[0])) continue
-    // Capture walks sorted directory entries first, then appends mounted pages under content/pages.
-    while (next < numeric.length && numeric[next]![0] < entry[0]) ordered.push(numeric[next++]!)
-    ordered.push(entry)
-  }
-  return createHash("sha256")
-    .update(JSON.stringify(ordered.concat(numeric.slice(next))))
-    .digest("hex")
-}
-
-/** Verify private source attribution against the digest recorded by that version of the publisher. */
+/** Verify private source attribution against the canonical source map digest. */
 export function verifyPublicationInputs(
   record: Pick<PublicationRecord, "revision" | "files">,
   snapshot: Manifest["snapshot"],
@@ -109,12 +91,11 @@ export function verifyPublicationInputs(
     Array.isArray(record.files)
   )
     throw invalid()
-  const valid =
-    snapshot.sourceMapRevision === undefined
-      ? legacyInputDigest(record.files) === snapshot.revision
-      : createHash("sha256").update(canonicalJson(record.files)).digest("hex") ===
-        snapshot.sourceMapRevision
-  if (!valid) throw invalid()
+  if (
+    createHash("sha256").update(canonicalJson(record.files)).digest("hex") !==
+    snapshot.sourceMapRevision
+  )
+    throw invalid()
 }
 
 const publicationLock = (root: string) => join(root, ".docs-sdk/publication.lock")

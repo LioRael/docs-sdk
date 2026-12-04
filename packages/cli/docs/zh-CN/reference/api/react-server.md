@@ -14,8 +14,6 @@
 
 ### Cards
 
-### CompiledPublication
-
 ### Content
 
 在 React 视图中渲染语义片段。原生页面的 children 已携带编译后的文档正文。
@@ -130,14 +128,6 @@ Render the active language labels supplied with an already presented page.
 
 ### createApiRequestBehavior
 
-### createCompiledPublication
-
-打开宿主已按当前请求限制范围的编译发布物。
-
-### createDocsRuntime
-
-### createDocumentPresenter
-
 ### createHeadingBehavior
 
 ### createNavigationBehavior
@@ -146,32 +136,7 @@ Render the active language labels supplied with an already presented page.
 
 ### createNavigationTreeModel
 
-### createPageContextPresenter
-
-```typescript
-export declare function createPageContextPresenter(manifest: Manifest, base?: string): (identity: Identity, contract: PublishedContext | undefined, { request, preferences, restricted, }?: {
-    request?: Request;
-    preferences?: ContextRequestPreferences;
-    restricted?: boolean;
-}) => Promise<{
-    context: PublishedContext;
-    contextSnapshot: import("@docs-sdk-dev/web/context-bridge").ContextSnapshot | undefined;
-    contextBindings: Readonly<Record<string, import("@docs-sdk-dev/core").ContextPersistenceBinding>>;
-    contextUrlKeys: string[];
-    personalized: boolean;
-    persistence: {
-        projectId: string;
-        namespace: string | undefined;
-        account: string | undefined;
-        legacyBasePath: string;
-        migrateLegacyContext: boolean;
-    } | undefined;
-} | undefined>;
-```
-
 ### createPlaygroundBehavior
-
-### createPublishedDocumentPresenter
 
 ### createReferenceBehavior
 

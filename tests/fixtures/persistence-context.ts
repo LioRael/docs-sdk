@@ -1,5 +1,5 @@
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
-import { documentKey, type Manifest } from "@docs-sdk-dev/core/reader"
+import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
 
 export const preferenceContract: PublishedContext = {
   dimensionKeys: ["accent", "locale"],

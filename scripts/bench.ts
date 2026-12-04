@@ -6,7 +6,6 @@ import {
   buildSemanticIndex,
   canonicalJson,
   createCompiler,
-  createSearch,
   encodeSemanticShards,
   createManifest,
   defineCollection,
@@ -14,12 +13,9 @@ import {
   documentMarkdown,
   markdown,
 } from "@docs-sdk-dev/core"
-import {
-  analyzeImpact,
-  buildSourceIndex,
-  createReader,
-  createSemanticReader,
-} from "@docs-sdk-dev/core/reader"
+import { createSearch } from "@docs-sdk-dev/reader/search"
+import { analyzeImpact, buildSourceIndex } from "@docs-sdk-dev/core"
+import { createReader, createSemanticReader } from "@docs-sdk-dev/reader"
 import { capture, loadProject, project } from "../packages/node/src/project.ts"
 
 const count = Number(process.argv[2] ?? 1000)

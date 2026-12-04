@@ -21,7 +21,7 @@ export {
   classifyLink,
   type ReferenceTarget,
   type ResolvedReference,
-} from "./reference.js"
+} from "@docs-sdk-dev/web/reference"
 export { createPlaygroundBehavior } from "./playground.js"
 export {
   createApiRequestBehavior,

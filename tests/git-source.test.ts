@@ -18,7 +18,7 @@ import { join } from "node:path"
 import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli/git-source"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 import { buildSemanticIndex, runProviders } from "@docs-sdk-dev/core"
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { digest } from "../packages/node/src/project.ts"
 import { gitHelpProvider } from "../examples/content/src/git-help.ts"
 
@@ -217,7 +217,7 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   assert.match(html, /href="\/kb\/handbook\/locale\/en\/hours\/"/)
   assert.match(html, /src="\/kb\/source-assets\/upstream\/figures\/Visitor%20Map.svg\?v=1#map"/)
   assert.match(html, /href="\/kb\/source-assets\/upstream\/figures\/Visitor%20Map.svg"/)
-  const { openPinnedReader } = await import("@docs-sdk-dev/core/document-reader")
+  const { openPinnedReader } = await import("@docs-sdk-dev/reader")
   const publication = await openPinnedReader(inventoryRevision, {
     sha256: digest,
     readBytes: (path) => readFile(join(out, path)),

@@ -6,7 +6,7 @@ import { build } from "vite"
 import solid from "@solidjs/vite-plugin"
 import { resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
+import { openPinnedReader } from "@docs-sdk-dev/reader"
 
 const resolveVendor = createRequire(import.meta.url).resolve
 const swaggerFiles = new Map([

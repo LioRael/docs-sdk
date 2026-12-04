@@ -17,7 +17,8 @@ import {
   reference,
 } from "@docs-sdk-dev/core/authoring"
 import { componentTemplate, components, typescriptDeclarations } from "@docs-sdk-dev/typescript"
-import { buildSemanticIndex, checkContracts, createSemanticReader } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { openDocs } from "@docs-sdk-dev/reader"
 import { capture, digest, loadProject, project } from "../packages/node/src/project.ts"
 import { loadConfig } from "../packages/node/src/load-config.ts"

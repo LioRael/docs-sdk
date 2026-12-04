@@ -13,26 +13,14 @@ The producer CLI and Site build run on Node.js 22.12 or later. The repository us
 
 The Site can mount declared Solid, React, Vue or Svelte component islands with the appropriate framework dependencies. The rest of the page continues to use the Site renderer. A framework island is a narrower integration than a complete host adapter.
 
-## Published 0.3.0 and the source distribution
+## Verify the installed distribution
 
-The npm release covered here supports static Site builds. Read documents through `@docs-sdk-dev/core/reader` (`createReader`, `openPinnedReader`); use `@docs-sdk-dev/framework-solid` for `createDocsRuntime` and `DocsProvider`. Consult the installed CLI's `docs guide` for its own commands. The newer standalone Reader, Linker, Core authoring entry, source presets and consolidated Solid runtime in this manual are available from the source distribution. The same version string on a workspace manifest does not establish that its exports have shipped to npm.
-
-When a documented import fails, compare the package version with the release of the reference, then inspect its export map. Versions under development in a workspace can expose entries absent from an earlier npm release. See [diagnostics](diagnostics.md) for the checks to run after upgrading.
-
-### Verify an import against npm
-
-The [public module index](api/module-index.md) describes the source distribution used to build this manual. On December 3, 2026, npm served version 0.3.0 of the CLI, Core, Site, TypeScript, OpenAPI, Solid, Framework Solid and `create-docs-sdk`. The standalone Reader, Linker, Node, Web, React and Next packages were available in the source workspace. Many new subpaths on previously published packages are also source-only.
-
-Use these commands in a consumer checkout to inspect the published package and the installed declaration entry before copying an import.
+This manual describes the Framework 2.0 source distribution. Compare the [public module index](api/module-index.md) with the declarations installed in your consumer. The bundled `docs guide` and API reference describe the installed CLI version.
 
 ```sh
-npm view @docs-sdk-dev/core@0.3.0 exports --json
-node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/core/reader"))'
+npm view @docs-sdk-dev/core exports --json
+node --input-type=module -e 'console.log(import.meta.resolve("@docs-sdk-dev/reader"))'
 ```
-
-A package name, subpath and export name can survive an API change. Read the declaration from your installation and run its bundled `docs guide` for version-matched workflows. The [Site, Framework and SDK overview](../get-started/choosing-an-approach.md) explains which runtime each use case needs.
-
-An older starter may declare only `@docs-sdk-dev/site`. When upgrading to a release with a separate CLI, add the matching `@docs-sdk-dev/cli` dependency. Existing `docs-site` scripts delegate to that CLI. You can also use `docs` in your project scripts. Build the upgraded project and verify its existing routes.
 
 ## Stylesheets and assets
 

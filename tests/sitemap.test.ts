@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { DocsError, type Document } from "@docs-sdk-dev/core"
 import { siteEditUrl, siteImage, siteTitle, sitemap } from "../packages/cli/src/web.ts"
-import { editSource } from "@docs-sdk-dev/core/reader"
+import { editSource } from "@docs-sdk-dev/core"
 
 const doc = (route: string, dimensions: Record<string, string> = {}, id = route) =>
   ({ route, key: route, identity: { scope: "s", id, dimensions } }) as Document

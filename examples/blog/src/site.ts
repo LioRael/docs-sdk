@@ -1,6 +1,6 @@
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { pathToFileURL } from "node:url"
-import { groupCollectionItems } from "@docs-sdk-dev/core/collection"
+import { groupCollectionItems } from "@docs-sdk-dev/reader/collection"
 import { projectContent } from "@docs-sdk-dev/core/content"
 import { helpContributions, helpReader, signInView } from "../../content/src/help.js"
 import { blogArchive } from "./archive.js"

@@ -43,7 +43,7 @@ test("a fresh process validates nested CSS imports and URL assets before reusing
         "--input-type=module",
         "-e",
         `
-      import { buildSite } from "@docs-sdk-dev/solid"
+      import { buildSite } from "@docs-sdk-dev/site/adapter"
       import { mkdtemp, readdir, readFile } from "node:fs/promises"
       import { join, resolve } from "node:path"
       const stage = await mkdtemp(resolve("stage-"))
@@ -319,7 +319,7 @@ test("dotenv changes are attributed to web output without exposing private file 
 })
 
 test("a build's identity covers what it ships, so a changed adapter style or script is a new revision", async () => {
-  const { buildSite } = await import("@docs-sdk-dev/solid")
+  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
   const source = process.cwd()
   await mkdir(resolve(source, ".docs-sdk"), { recursive: true })
   const root = await mkdtemp(resolve(source, ".docs-sdk/identity-"))
@@ -348,7 +348,7 @@ test("a build's identity covers what it ships, so a changed adapter style or scr
 })
 
 test("effective Vite environment and installed dependency bytes invalidate cached example chunks", async (t) => {
-  const { buildSite } = await import("@docs-sdk-dev/solid")
+  const { buildSite } = await import("@docs-sdk-dev/site/adapter")
   const base = resolve(".docs-sdk")
   await mkdir(base, { recursive: true })
   const root = await mkdtemp(join(base, "cache-inputs-"))

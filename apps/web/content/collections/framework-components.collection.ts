@@ -1,4 +1,5 @@
-import { discoverPages, DocsError, localizedText, scopeLabel } from "@docs-sdk-dev/core"
+import { discoverPages, DocsError } from "@docs-sdk-dev/core"
+import { localizedText, scopeLabel } from "@docs-sdk-dev/reader"
 import { defineCollection, defineSource } from "@docs-sdk-dev/core/authoring"
 
 const pagesDirectory = "content/pages"

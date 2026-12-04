@@ -3,17 +3,13 @@
  * a short body each), then times parsing it into a searcher and looking up the last page's unique term, as the Lenso
  * Docs search benchmark does. Sizes are positional: `bun run bench:search 1000 10000`.
  */
-import {
-  buildSearchIndex,
-  canonicalJson,
-  createCompiler,
-  searchRecords,
-  splitSearchIndex,
-} from "@docs-sdk-dev/core"
-import { searchFields, searchFiles } from "@docs-sdk-dev/solid"
+import { buildSearchIndex, canonicalJson, createCompiler, searchRecords } from "@docs-sdk-dev/core"
+import { splitSearchIndex } from "@docs-sdk-dev/reader/search"
+import { searchFields } from "@docs-sdk-dev/web/search-contract"
+import { searchFiles } from "@docs-sdk-dev/site/adapter"
 import { createStaticSearchClient } from "@zbsearch/static"
 import { gzipSync } from "node:zlib"
-import { createSearch } from "@docs-sdk-dev/core/reader"
+import { createSearch } from "@docs-sdk-dev/reader/search"
 const words = [
   "configure",
   "deploy",

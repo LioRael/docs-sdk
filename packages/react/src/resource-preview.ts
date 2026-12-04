@@ -12,7 +12,7 @@ import {
 import { englishLabels, type Labels } from "@docs-sdk-dev/web/internal/labels-runtime"
 import type { ContentScope, Context, IslandPreload, ResourcePreview } from "@docs-sdk-dev/core"
 import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
-import { resolveContext } from "@docs-sdk-dev/core/document-reader"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import { resourceIsland, resourcePreviewUrl } from "@docs-sdk-dev/web/resource-preview"
 import { useIslandContext, useVariantSelection } from "./context.js"
 import { useIslands } from "./island-effects.js"

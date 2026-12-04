@@ -3,28 +3,29 @@ import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import {
   compileNavigationViews,
-  localeDimension,
   canonicalJson,
   buildSemanticIndex,
   encodeSemanticShards,
   DocsError,
   removedRoutes,
   type Document,
-  type Manifest,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
+import { localeDimension, type Manifest } from "@docs-sdk-dev/reader"
 import {
   analyzeImpact,
   checkContracts,
-  createSemanticReader,
-  createSemanticLoader,
-  decodeArtifactInventory,
   diffSemanticIndexes,
-  openPinnedReader,
   type FileChange,
   type SemanticDiff,
   type SourceIndex,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/core"
+import {
+  createSemanticReader,
+  createSemanticLoader,
+  decodeArtifactInventory,
+  openPinnedReader,
+} from "@docs-sdk-dev/reader"
 import {
   publicationRecord,
   verifyPublicationInputs,

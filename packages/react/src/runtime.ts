@@ -1,14 +1,26 @@
 "use client"
 
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react"
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react"
 import type { Identity } from "@docs-sdk-dev/core"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import { resolveDocument, type DocsRuntime } from "@docs-sdk-dev/web/runtime"
 
-export const DocsProvider = createContext<DocsRuntime | null>(null)
+const RuntimeContext = createContext<DocsRuntime | null>(null)
+
+export function DocsProvider({ runtime, children }: { runtime: DocsRuntime; children: ReactNode }) {
+  return createElement(RuntimeContext, { value: runtime }, children)
+}
 
 export function useDocsRuntime() {
-  const runtime = useContext(DocsProvider)
+  const runtime = useContext(RuntimeContext)
   if (!runtime) throw new Error("Wrap this component in DocsProvider.")
   return runtime
 }

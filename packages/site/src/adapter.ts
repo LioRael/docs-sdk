@@ -1,3 +1,4 @@
+import type { WebComponentModules } from "@docs-sdk-dev/node/internal/web-modules"
 import { islandRuntimes } from "@docs-sdk-dev/node/internal/island-runtime"
 import { prepareSiteSsr, prepareSiteSsrBundle, type SiteSsrInput } from "./server-renderer.js"
 export { openSiteSsr, type SiteSsrInput } from "./server-renderer.js"
@@ -29,25 +30,20 @@ import {
   sep,
 } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import {
-  componentModules,
-  scopeLabel,
-  segmentSearchText,
-  DocsError,
-  type Document,
-  type SearchRecord,
-} from "@docs-sdk-dev/core"
+import { componentModules, DocsError, type Document, type SearchRecord } from "@docs-sdk-dev/core"
+import { scopeLabel } from "@docs-sdk-dev/reader"
+import { segmentSearchText } from "@docs-sdk-dev/reader/search"
 import { buildStaticIndex } from "@zbsearch/static"
 import { transform } from "lightningcss"
-import type { Manifest, Plugin } from "vite"
+import type { InlineConfig, Manifest, Plugin } from "vite"
+import {
+  cacheDiagnostic,
+  customizeSiteVite,
+  type SiteViteConfig,
+  type SiteVitePhase,
+} from "./vite-options.js"
 import type { IslandResource, IslandResourceFile } from "@docs-sdk-dev/web/islands"
 import { staticChunkClosure } from "./chunk-closure.js"
-
-export type {
-  SolidDocsTheme as SiteTheme,
-  ThemeRegionProps,
-  DocsLayoutProps,
-} from "@docs-sdk-dev/solid/theme"
 
 import type { SiteRender as Render, SiteRenderTheme } from "@docs-sdk-dev/node/internal/web-adapter"
 import { annotateDocuments } from "@docs-sdk-dev/node/internal/code-annotations"
@@ -282,19 +278,13 @@ export default {${[...new Set(examples)]
 const virtualComponents = "virtual:docs-components"
 /** Frameworks other than Solid that a component's web module can use; each brings its own mount runtime. */
 type IslandFramework = "react" | "vue" | "svelte"
-type ComponentModules = Readonly<
-  Record<
-    string,
-    { module: string; packageModule?: true; export?: string; framework?: IslandFramework }
-  >
->
 const islandRuntime = (framework: IslandFramework) => `virtual:docs-${framework}-islands`
 /**
  * Bundle the modules of the project components pages use, each as an on-demand chunk keyed by component name. The
  * client mounts one only where its wrapper is on the page. A React, Vue or Svelte component also loads that
  * framework's mount runtime.
  */
-function componentsPlugin(components: ComponentModules): Plugin {
+function componentsPlugin(components: WebComponentModules): Plugin {
   for (const [name, { module, packageModule, framework }] of Object.entries(components)) {
     const allowed = componentModules[framework ?? "solid"]
     if (
@@ -330,7 +320,7 @@ function componentsPlugin(components: ComponentModules): Plugin {
   }
 }
 
-function islandRuntimesPlugin(components: ComponentModules): Plugin {
+function islandRuntimesPlugin(components: WebComponentModules): Plugin {
   const used = new Map(
     Object.values(components).flatMap(({ framework }) =>
       framework ? [[islandRuntime(framework), framework] as const] : [],
@@ -381,7 +371,7 @@ async function packageManifest(file: string, name: string) {
  * Find the compiler plugins for the Vue and Svelte components a build uses, in the project, without loading them yet.
  * A missing package fails with the packages to install. The revision covers the installed manifests, for the cache key.
  */
-async function frameworkPlugins(root: string, components: ComponentModules) {
+async function frameworkPlugins(root: string, components: WebComponentModules) {
   const host = createRequire(join(root, "package.json"))
   const used = new Map<"vue" | "svelte", string[]>()
   for (const [name, { framework }] of Object.entries(components).sort(([a], [b]) =>
@@ -425,7 +415,7 @@ async function frameworkPlugins(root: string, components: ComponentModules) {
  * Compile React component modules, and the local modules they import, with React's JSX runtime instead of Solid's.
  * It runs before the Solid compiler, which then finds no JSX left in them. React and react-dom come from the project.
  */
-function reactIslandsPlugin(components: ComponentModules): Plugin {
+function reactIslandsPlugin(components: WebComponentModules): Plugin {
   const entries = new Set(
     Object.values(components)
       .filter((item) => item.framework === "react")
@@ -801,10 +791,13 @@ export async function buildSite(
   examples: readonly string[] = [],
   cache?: { directory: string; toolchain: string },
   options: {
+    vite?: SiteViteConfig
+    dev?: boolean
+    protected?: boolean
     exampleSources?: readonly string[]
     themeConfig?: ThemeConfig
     local?: { layout?: boolean; page?: boolean; renderers?: boolean; client?: boolean }
-    components?: ComponentModules
+    components?: WebComponentModules
     nativePages?: readonly NativeModule[]
     persistenceModules?: readonly string[]
     themePlugins?: readonly ThemePluginEntry[]
@@ -822,6 +815,8 @@ export async function buildSite(
   const renderer = fileURLToPath(new URL("../assets/render.tsx", import.meta.url))
   const client = fileURLToPath(new URL("../assets/client.tsx", import.meta.url))
   const projectRoot = await realpath(root)
+  if (options.vite) cache = undefined
+  let devProxy: Readonly<Record<string, string>> | undefined
   const mode = "production"
   let envDir = projectRoot
   if (options.moduleSource) {
@@ -918,8 +913,38 @@ export async function buildSite(
       staged,
       projectPath,
     )
-    const ssr = await build({
-      ...common,
+    async function buildPhase(target: SiteVitePhase["target"], config: InlineConfig) {
+      const tailored = await customizeSiteVite(
+        options.vite,
+        {
+          command: options.dev ? "serve" : "build",
+          mode,
+          target,
+        },
+        { ...common, ...config },
+      )
+      if (
+        target === "client" &&
+        tailored.server?.proxy &&
+        Object.keys(tailored.server.proxy).length
+      ) {
+        if (options.protected)
+          throw new DocsError(
+            "DOCS_SITE_INVALID",
+            "Site proxy prefixes cannot be combined with request-authorized Site delivery.",
+            {
+              field: "site.vite.server.proxy",
+            },
+          )
+        devProxy = Object.fromEntries(
+          Object.entries(tailored.server.proxy).filter(
+            (pair): pair is [string, string] => typeof pair[1] === "string",
+          ),
+        )
+      }
+      return build(tailored)
+    }
+    const ssr = await buildPhase("server", {
       // The static host mounts HTML URLs. CSS resources resolve relative to their emitted stylesheet.
       experimental: {
         renderBuiltUrl(file, { hostType }) {
@@ -970,8 +995,7 @@ export async function buildSite(
       },
     })
     const frameworks = await Promise.all(compilers.map((compiler) => compiler.load()))
-    await build({
-      ...common,
+    await buildPhase("client", {
       base: "./",
       plugins: [
         trackCss && cssDependencies(modules),
@@ -1003,8 +1027,7 @@ export async function buildSite(
       // Solid's hydration exports share a module with its DOM runtime. A separate entry build keeps their bytes out of ordinary routes.
       const outDir = join(stage, "native-public")
       const input = fileURLToPath(new URL("../assets/native-client.tsx", import.meta.url))
-      await build({
-        ...common,
+      await buildPhase("native", {
         base: "./",
         plugins: [
           trackCss && cssDependencies(modules),
@@ -1283,6 +1306,8 @@ export async function buildSite(
     examples: built,
     compiledExamples: compiledExamples.size,
     cache: status,
+    ...(options.vite && { cacheReason: cacheDiagnostic }),
+    ...(devProxy && { devProxy }),
     identity,
     capturedInputs: inputs,
     search: searchFiles,

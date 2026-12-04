@@ -23,6 +23,9 @@ export function Root(
   props: ComponentPropsWithoutRef<"article"> & {
     "data-docs-page"?: ""
     "data-docs-anchor-prefix"?: string
+    "data-docs-local"?: ""
+    "data-docs-surface"?: string
+    "data-docs-target-anchor"?: string
   },
 ): ReactElement<typeof props> {
   return createElement("article", props)

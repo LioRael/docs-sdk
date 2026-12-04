@@ -297,7 +297,8 @@ export function formatResult(
     return (
       `${style.green("✓")} Built ${plural(Number(value.documents), "document")} into ${value.directory}` +
       (value.webCache ? style.dim(` (web cache: ${value.webCache})`) : "") +
-      ".\n"
+      ".\n" +
+      (typeof value.webCacheReason === "string" ? style.dim(value.webCacheReason) + "\n" : "")
     )
   return formatWorkflow(command, value, style)
 }

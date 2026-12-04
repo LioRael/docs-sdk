@@ -1,5 +1,5 @@
 import { createElement, type ComponentProps, type ReactNode } from "react"
-import type { OutlineItem } from "@docs-sdk-dev/core/reader"
+import type { OutlineItem } from "@docs-sdk-dev/core"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 
 export {
@@ -11,7 +11,7 @@ export {
   type OutlineView,
   type OutlineProjection,
   outlineViews,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
 export { createAnchorNavigationBehavior } from "@docs-sdk-dev/web/anchor-navigation"
 export {
   createOutlineBehavior,

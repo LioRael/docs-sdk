@@ -23,7 +23,7 @@ import {
   type LiteralBlock,
 } from "@docs-sdk-dev/core/content"
 import { parseContentJson, upgradeContentJsonDocument } from "@docs-sdk-dev/core/content-json"
-import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader, decodeSemanticShard } from "@docs-sdk-dev/reader"
 import { helpExample } from "../examples/content/src/help.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -186,7 +186,7 @@ test("the Site and blog publish the shared sign-in content alongside generated o
   const { mkdir, mkdtemp, readFile, writeFile, cp, rm } = await import("node:fs/promises")
   const { resolve } = await import("node:path")
   const { buildSite, execute } = await import("../packages/cli/src/operations.ts")
-  const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+  const { createSemanticLoader } = await import("@docs-sdk-dev/reader")
   const dir = resolve(".docs-sdk")
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "content-host-"))
@@ -317,7 +317,7 @@ test("the Site and blog publish the shared sign-in content alongside generated o
 })
 
 test("verified shard reads reject mixed revisions, retry transient errors, and read earlier shard payloads", async () => {
-  const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+  const { createSemanticLoader } = await import("@docs-sdk-dev/reader")
   const { index } = buildSemanticIndex([], { digest, entities: [fragment("fragment:a", [])] })
   const { pointer, files } = encodeSemanticShards(index, { digest })
   let bytes = files[0]!.text + " "
@@ -339,7 +339,7 @@ test("verified shard reads reject mixed revisions, retry transient errors, and r
 })
 
 test("relation order and moved evidence appear in separate semantic diff fields", async () => {
-  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core/reader")
+  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core")
   const snapshot = (order: number, line: number) =>
     buildSemanticIndex([], {
       digest,
@@ -1039,7 +1039,7 @@ test("a pinned sign-in publication keeps four placements on their selected editi
   const { resolve } = await import("node:path")
   const { buildSite } = await import("../packages/cli/src/operations.ts")
   const { impact } = await import("../packages/cli/src/impact.ts")
-  const { createSemanticLoader, openPinnedReader } = await import("@docs-sdk-dev/core/reader")
+  const { createSemanticLoader, openPinnedReader } = await import("@docs-sdk-dev/reader")
   const { placements, signInView } = await import("../examples/content/src/sign-in.ts")
   const { blogSite } = await import("../examples/blog/src/site.ts")
   await mkdir(".docs-sdk", { recursive: true })

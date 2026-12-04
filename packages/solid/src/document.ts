@@ -2,6 +2,10 @@ import {
   createComponent,
   createContext,
   createMemo,
+  createUniqueId,
+  createSignal,
+  createEffect,
+  onCleanup,
   For,
   Loading,
   Show,
@@ -17,18 +21,30 @@ import {
   documentSection,
   documentSources,
   documentUpdated,
+  documentSurface,
+  readDocumentBody,
+  type DocumentSurface,
+  type SurfaceIslandRegistry,
   metadataLabel,
   outlineLayout,
   type OutlineLayout,
   sourceLabel,
 } from "@docs-sdk-dev/web/document"
+import { createBrowserContextBridge } from "@docs-sdk-dev/web/context-bridge"
+import {
+  createBrowserPersistence,
+  type BrowserPersistenceOptions,
+} from "@docs-sdk-dev/web/persistence"
 import { useDocument, type DocumentState } from "./runtime.js"
+import { DocumentSectionFrame } from "./document-section.js"
 import { Outline, ScrollSpy, type OutlineProjection } from "./outline.js"
 
 type Exact = Extract<DocumentState, { status: "exact" }>
 export type PublishedDocument = Exact["document"]
 type Section = PublishedDocument["sections"][number]
 const Current = createContext<Accessor<Exact>>()
+export type DocumentRootProps = Parameters<typeof Root>[0]
+
 const AnchorPrefix = createContext<Accessor<string | undefined>>(() => undefined)
 
 export function useCurrentDocument() {
@@ -40,8 +56,14 @@ function Root(props: {
   children: JSX.Element
   anchorPrefix?: string
   scrollRoot?: HTMLElement
+  surface?: DocumentSurface
+  activeAnchor?: string
+  onAnchor?(anchor: string): void
   fallback?(state: Exclude<DocumentState, Exact>): JSX.Element
 }) {
+  const id = createUniqueId()
+  const surface = () => documentSurface(props.surface)
+  const prefix = () => props.anchorPrefix ?? (surface().local ? "docs-" + id : undefined)
   const state = useDocument(() => props.identity)
   const exact = () => {
     const result = state()
@@ -61,17 +83,32 @@ function Root(props: {
         value: () => result,
         get children() {
           return createComponent(AnchorPrefix, {
-            value: () => props.anchorPrefix,
+            value: prefix,
             get children() {
               return dynamic(() => "article" as const)({
                 "data-docs-page": "",
                 get "data-docs-anchor-prefix"() {
-                  return props.anchorPrefix
+                  return prefix()
+                },
+                get "data-docs-local"() {
+                  return surface().local ? "" : undefined
+                },
+                get "data-docs-target-anchor"() {
+                  return props.activeAnchor
+                },
+                get "data-docs-surface"() {
+                  return surface().kind
+                },
+                get style() {
+                  return surface().kind === "panel"
+                    ? { "max-block-size": "min(70dvh, 40rem)", overflow: "auto" }
+                    : undefined
                 },
                 get children() {
                   return [
                     props.children,
                     ScrollSpy({
+                      navigated: (anchor) => props.onAnchor?.(anchor),
                       get scrollRoot() {
                         return props.scrollRoot
                       },
@@ -108,21 +145,124 @@ function Description() {
     },
   })
 }
+function CompiledBody(props: {
+  sections: Extract<
+    NonNullable<Awaited<ReturnType<typeof readDocumentBody>>>,
+    { kind: "compiled" }
+  >["sections"]
+  registry?: SurfaceIslandRegistry
+  page: Exact
+  persistence?: BrowserPersistenceOptions
+  urlSync?: boolean
+}) {
+  const [element, setElement] = createSignal<HTMLElement>()
+  createEffect(
+    () =>
+      [
+        element(),
+        props.registry,
+        props.sections,
+        props.page,
+        props.persistence,
+        props.urlSync,
+      ] as const,
+    ([root, registry, , page, persistenceOptions, urlSync]) => {
+      if (!root || !registry || !root.querySelector("[data-docs-island]")) return
+      const lifetime = new AbortController()
+      void import("./islands.js")
+        .then(({ mountContentIslands }) => {
+          if (lifetime.signal.aborted) return
+          const persistence =
+            persistenceOptions &&
+            createBrowserPersistence({
+              ...persistenceOptions,
+              defer: true,
+            })
+          if (persistence)
+            lifetime.signal.addEventListener("abort", () => persistence.dispose(), { once: true })
+          const contract = page.readContext()
+          const session =
+            contract &&
+            createBrowserContextBridge(contract, {
+              signal: lifetime.signal,
+              edition: page.document.identity.dimensions,
+              identity: { scope: page.document.identity.scope, document: page.document.identity },
+              urlSync: urlSync === true,
+              persistence,
+            })
+          mountContentIslands(root, registry, {
+            signal: lifetime.signal,
+            portalRoot: () => root.closest("[data-docs-page]") ?? root,
+            context: session
+              ? (name, wrapper, signal) =>
+                  session.bridge(name, undefined, signal, {
+                    section: wrapper.closest<HTMLElement>("[data-docs-context-section]")?.dataset
+                      .docsContextSection,
+                  })
+              : undefined,
+          })
+          if (persistence) void persistence.restore()
+        })
+        .catch((error: unknown) => {
+          if (!lifetime.signal.aborted)
+            console.error("Could not start documentation islands.", error)
+        })
+      return () => lifetime.abort()
+    },
+  )
+  return dynamic(() => "div" as const)({
+    ref: setElement,
+    class: "prose",
+    get children() {
+      return For({
+        get each() {
+          return props.sections
+        },
+        children: ({ id, section, title, html }) =>
+          DocumentSectionFrame({
+            id,
+            title,
+            contextSection: section,
+            get children() {
+              return dynamic(() => "div" as const)({ innerHTML: html })
+            },
+          }),
+      })
+    },
+  })
+}
+
+export type DocumentContentProps = NonNullable<Parameters<typeof Content>[0]>
+
 function Content(
   props: {
     section?: string
+    format?: "auto" | "markdown"
+    registry?: SurfaceIslandRegistry
+    persistence?: BrowserPersistenceOptions
+    urlSync?: boolean
     loading?: JSX.Element
     missing?: JSX.Element
-    onError?(error: unknown): JSX.Element
+    onError?(error: unknown, retry: () => void): JSX.Element
     render?(markdown: string, page: PublishedDocument): JSX.Element
   } = {},
 ) {
   const state = useCurrentDocument()
   const prefix = useContext(AnchorPrefix)
+  const [attempt, setAttempt] = createSignal(0)
+  const retry = () => setAttempt((value) => value + 1)
   const read = createMemo(() => {
+    attempt()
     const document = state()
-    return document.read(props.section).then(
-      (result) => ({ document: document.document, markdown: result?.markdown }),
+    const lifetime = new AbortController()
+    onCleanup(() => lifetime.abort())
+    return readDocumentBody(document, {
+      section: props.section,
+      prefix: prefix(),
+      format: props.render ? "markdown" : props.format,
+      signal: lifetime.signal,
+    }).then(
+      (result) => ({ document: document.document, result }),
       (error: unknown) => ({ error }),
     )
   })
@@ -133,16 +273,35 @@ function Content(
     get children() {
       const result = read()
       if ("error" in result) {
-        if (props.onError) return props.onError(result.error)
+        if (props.onError) return props.onError(result.error, retry)
         throw result.error
       }
-      if (result.markdown === undefined) return props.missing
+      if (!result.result) return props.missing
+      if (result.result.kind === "compiled") {
+        const { sections } = result.result
+        return createComponent(CompiledBody, {
+          sections,
+          get page() {
+            return state()
+          },
+          get registry() {
+            return props.registry
+          },
+          get persistence() {
+            return props.persistence
+          },
+          get urlSync() {
+            return props.urlSync
+          },
+        })
+      }
+      const { markdown } = result.result
       return props.render
-        ? props.render(result.markdown, result.document)
+        ? props.render(markdown, result.document)
         : dynamic(() => "pre" as const)({
             get children() {
               return For({
-                each: anchoredMarkdown(result.document, result.markdown!, props.section),
+                each: anchoredMarkdown(result.document, markdown, props.section),
                 children: ({ text, anchors }) => [
                   ...anchors.map((anchor) =>
                     dynamic(() => "span" as const)({

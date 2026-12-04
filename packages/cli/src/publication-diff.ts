@@ -1,12 +1,9 @@
 import { readFile, realpath } from "node:fs/promises"
 import { resolve } from "node:path"
-import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
-import {
-  createSemanticLoader,
-  diffArtifacts,
-  diffSemanticIndexes,
-  openPinnedReader,
-} from "@docs-sdk-dev/core/reader"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
+import { createSemanticLoader, diffArtifacts, openPinnedReader } from "@docs-sdk-dev/reader"
+import { diffSemanticIndexes } from "@docs-sdk-dev/core"
 import { documentOrderDiffers, verifyArtifacts } from "@docs-sdk-dev/node/internal/artifacts"
 import { digest } from "@docs-sdk-dev/node/internal/project"
 

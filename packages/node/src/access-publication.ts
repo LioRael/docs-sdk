@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { accessRules, type AccessDefinition, type AccessRules } from "@docs-sdk-dev/core/access"
 import {
   compileNavigationViews,

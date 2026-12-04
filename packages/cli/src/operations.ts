@@ -52,7 +52,6 @@ import {
   type Identity,
   type JsonSchema,
   type ReadSource,
-  type Manifest,
   type ProjectionCache,
   type RelationType,
   type ProviderCacheStore,
@@ -60,19 +59,21 @@ import {
   type OperationEffect,
   type OperationRequest,
 } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import {
   sharedPageContext,
   createReader,
   documentKey,
-  createSearch,
   createSemanticLoader,
+  openPinnedReader,
+} from "@docs-sdk-dev/reader"
+import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
+import {
   evaluateRetrieval,
   evaluateAnswers,
   type EvaluationAnswers,
-  openPinnedReader,
   type RetrievalDataset,
-  type SearchIndex,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/core"
 import { applyNavigation, previewNavigation } from "./navigation-edit.js"
 import {
   applyBlock,
@@ -1694,7 +1695,8 @@ export const operations = [
     input: none,
     output: workflowInput({ declarations: text }, ["declarations"]),
     async run(_input: object, { root }: Host) {
-      const { generateProjectDeclarations } = await import("./project-symbols.js")
+      const { generateProjectDeclarations } =
+        await import("@docs-sdk-dev/node/internal/project-symbols")
       return { declarations: await generateProjectDeclarations(root) }
     },
   }),

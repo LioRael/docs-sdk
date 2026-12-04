@@ -5,21 +5,14 @@ import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import {
-  defineDimensions,
-  localeDimension,
-  planAccessView,
-  publicAccessView,
-} from "@docs-sdk-dev/core"
-import {
-  createEditions,
-  createSearch,
-  localeAlternates,
-  splitSearchIndex,
-} from "@docs-sdk-dev/core/reader"
+import { defineDimensions, planAccessView, publicAccessView } from "@docs-sdk-dev/core"
+import { localeDimension } from "@docs-sdk-dev/reader"
+import { createEditions, localeAlternates } from "@docs-sdk-dev/core"
+import { createSearch, splitSearchIndex } from "@docs-sdk-dev/reader/search"
 import { openDocs } from "@docs-sdk-dev/reader"
 import { defineSearch } from "@docs-sdk-dev/reader/retrieval"
-import { DocsPage, createPublishedDocumentPresenter } from "@docs-sdk-dev/react/server"
+import { DocsPage } from "@docs-sdk-dev/react/server"
+import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import { translations } from "../packages/cli/src/check.ts"
 import { compileWebPublication } from "../packages/node/src/web-publication.ts"
 import { buildSite } from "../packages/site/src/build.ts"

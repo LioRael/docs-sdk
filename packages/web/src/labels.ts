@@ -1,4 +1,4 @@
-import { englishEditionText, type EditionText } from "@docs-sdk-dev/core/reader"
+import { englishEditionText, type EditionText } from "@docs-sdk-dev/core"
 import { fill, type Labels } from "./labels-runtime.js"
 
 export * from "./labels-runtime.js"

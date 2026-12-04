@@ -32,10 +32,6 @@
 
 ### defineRenderers
 
-### defineSolidTheme
-
-仅扩展实际变动的布局或区域组件。
-
 ### defineTheme
 
 仅扩展实际变动的布局或区域组件。

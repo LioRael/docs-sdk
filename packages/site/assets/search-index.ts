@@ -1,4 +1,5 @@
-import { closestSubheading, queryTerms, scopeLabel } from "@docs-sdk-dev/core/reader"
+import { closestSubheading, queryTerms } from "@docs-sdk-dev/reader/search"
+import { scopeLabel } from "@docs-sdk-dev/reader"
 import { createStaticSearchClient, type StaticSearchClient } from "@zbsearch/static"
 import { searchFields, type SearchFilterOptions } from "@docs-sdk-dev/web/search-contract"
 /** What a search record stores for a result; the index is built from these (see searchFiles). */

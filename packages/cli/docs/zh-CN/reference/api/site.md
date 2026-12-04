@@ -32,8 +32,6 @@
 
 ### PublicationConfig
 
-### SiteTheme
-
 ### SourceView
 
 在生产端编排捕获的记录或具名来源集合。
@@ -45,8 +43,6 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### ThemeConfig
 
 ### ThemePreset
-
-### ThemeRegionProps
 
 ### ThemeTokens
 
@@ -69,8 +65,6 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### defineOgTemplate
 
 ### definePublication
-
-### defineTheme
 
 ### defineTokens
 

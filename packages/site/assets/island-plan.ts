@@ -1,6 +1,6 @@
 import { resourcePreviewPlan } from "@docs-sdk-dev/web/resource-preview"
 import { exampleModuleKey, type Document } from "@docs-sdk-dev/core"
-import { resolveContext } from "@docs-sdk-dev/core/document-reader"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import { selectIslandPreloads } from "@docs-sdk-dev/web/island-plan"
 import {
   type IslandResource,

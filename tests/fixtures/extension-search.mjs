@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { openDocs } from "@docs-sdk-dev/reader"
-import { createDocsRuntime } from "@docs-sdk-dev/solid"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 const [directory, revision, indexPath] = process.argv.slice(2)
 const reader = await openDocs({

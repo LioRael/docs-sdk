@@ -20,8 +20,6 @@ Import from `@docs-sdk-dev/core/theme`. Inspect the installed entry’s TypeScri
 
 ### ThemeTokens
 
-### defineTheme
-
 ### defineTokens
 
 ### resolveTheme

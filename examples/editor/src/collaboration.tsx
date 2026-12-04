@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { render } from "@solidjs/web"
-import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { composeView, projectContent, type ContentTree } from "@docs-sdk-dev/core/content"
 import { createEditSession, createMemoryContentStore } from "@docs-sdk-dev/core/edit"
 import { collab, getVersion, receiveTransaction, sendableSteps } from "prosemirror-collab"

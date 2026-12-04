@@ -1,14 +1,14 @@
 import { SectionSearch } from "@docs-sdk-dev/solid/search-ui"
-import { createMemo, Loading, useContext } from "solid-js"
-import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
+import { createMemo, Loading } from "solid-js"
+import { DocsProvider, useDocsRuntime, type DocsRuntime } from "@docs-sdk-dev/solid"
 import { Document, useCurrentDocument } from "@docs-sdk-dev/solid/document"
 import type { Identity } from "@docs-sdk-dev/core"
 
 function HelpArticle(props: { href?: (route: string) => string | undefined }) {
   const current = useCurrentDocument()
-  const runtime = useContext(DocsProvider)
+  const runtime = useDocsRuntime()
   async function search(text: string, identity: Identity, limit: number, signal?: AbortSignal) {
-    const hits = await runtime.search(text, { context: identity.dimensions, limit, signal })
+    const hits = await runtime().search(text, { context: identity.dimensions, limit, signal })
     const href = props.href
     if (!href) return hits
     return hits.flatMap((hit) => {
@@ -48,7 +48,7 @@ export function ProductHelp(props: {
   href?: (route: string) => string | undefined
 }) {
   return (
-    <DocsProvider value={props.runtime}>
+    <DocsProvider runtime={props.runtime}>
       <aside aria-label="Product help">
         <Document.Root
           identity={props.identity}

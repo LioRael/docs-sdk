@@ -1,20 +1,10 @@
 import { ProductMenu } from "./product-menu.js"
 import { ThemeControlsProvider } from "./theme-controls.js"
 import { createElement, Fragment, type ComponentType, type ReactNode } from "react"
-import type { Document as CompiledDocument, Identity, ResolvedMetadata } from "@docs-sdk-dev/core"
+import type { Document as CompiledDocument, ResolvedMetadata } from "@docs-sdk-dev/core"
 import { Document } from "./document.js"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
-import {
-  createDimensionInspector,
-  type Manifest,
-  type Navigation,
-  type OutlineItem,
-} from "@docs-sdk-dev/core/reader"
-import {
-  contextDimensionBindings,
-  createContextSnapshot,
-  createRequestContextSnapshot,
-} from "@docs-sdk-dev/web/context-bridge"
+import { type Navigation, type OutlineItem } from "@docs-sdk-dev/core"
 import { ScrollSpy } from "./outline-binding.js"
 import {
   firstDirectoryRoute,
@@ -60,15 +50,6 @@ export * from "./navigation.js"
 export * from "./theme.js"
 export { DocsMetadata, renderMetadataHead } from "./metadata.js"
 export { DocsAccess, type DocsAccessProps } from "./access-status.js"
-export {
-  createDocsRuntime,
-  createDocumentPresenter,
-  createPublishedDocumentPresenter,
-} from "@docs-sdk-dev/web/runtime"
-export {
-  createCompiledPublication,
-  type CompiledPublication,
-} from "@docs-sdk-dev/web/compiled-publication"
 
 export interface PresentedPage {
   themeLabels?: Labels
@@ -89,79 +70,6 @@ export interface PresentedPage {
   metadata?: ResolvedMetadata
   private?: true
   native?: NativePageModule
-}
-
-type ContextRequestPreferences = Pick<
-  Parameters<typeof createRequestContextSnapshot>[1],
-  "namespace" | "account" | "adapters" | "migrations"
->
-
-export function createPageContextPresenter(manifest: Manifest, base = manifest.basePath ?? "") {
-  let registry: ReturnType<typeof createDimensionInspector>["registry"] | undefined
-  return async (
-    identity: Identity,
-    contract: PublishedContext | undefined,
-    {
-      request,
-      preferences,
-      restricted,
-    }: { request?: Request; preferences?: ContextRequestPreferences; restricted?: boolean } = {},
-  ) => {
-    if (!contract) return
-    registry ??= createDimensionInspector(manifest).registry
-    const axes = registry.definitions(identity)
-    const bindings = contextDimensionBindings(contract, axes)
-    const urlKeys = axes
-      .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
-      .map(({ name }) => name)
-    const projectId =
-      !restricted || preferences?.account !== undefined ? manifest.persistenceId : undefined
-    const adapterIds = new Set(["cookie", ...(preferences?.adapters?.map(({ id }) => id) ?? [])])
-    const personalized =
-      !!projectId &&
-      contract.keys.some((key) => {
-        const policy = bindings[key.id]?.policy ?? key.persistence
-        return (
-          policy !== undefined &&
-          !contract.locked?.includes(key.id) &&
-          adapterIds.has(typeof policy === "string" ? policy : policy.adapter)
-        )
-      })
-    const inputs = {
-      identity: { scope: identity.scope, document: identity },
-      edition: identity.dimensions,
-      bindings,
-      urlKeys,
-      url: request && new URL(request.url),
-    }
-    const snapshot =
-      request &&
-      (personalized && projectId
-        ? await createRequestContextSnapshot(contract, {
-            ...inputs,
-            ...preferences,
-            projectId,
-            signal: request.signal,
-            cookie: request.headers.get("cookie") ?? undefined,
-          })
-        : await createContextSnapshot(contract, inputs))
-    return {
-      context: contract,
-      contextSnapshot: snapshot,
-      contextBindings: bindings,
-      contextUrlKeys: urlKeys,
-      personalized: !!request && personalized,
-      persistence: projectId
-        ? {
-            projectId,
-            namespace: preferences?.namespace,
-            account: preferences?.account,
-            legacyBasePath: base.replace(/\/$/, "") + "/",
-            migrateLegacyContext: manifest.migrateLegacyContext === true,
-          }
-        : undefined,
-    }
-  }
 }
 
 export interface NativePageProps {

@@ -1,11 +1,7 @@
 import { createElement as h, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import {
-  createNavigation,
-  createSemanticReader,
-  pageOutline,
-  type Manifest,
-} from "@docs-sdk-dev/core/reader"
+import { createNavigation, pageOutline } from "@docs-sdk-dev/core"
+import { createSemanticReader, type Manifest } from "@docs-sdk-dev/reader"
 import { EditionNavigation } from "@docs-sdk-dev/react/navigation"
 import type { SemanticIndex } from "@docs-sdk-dev/core"
 

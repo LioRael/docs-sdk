@@ -5,7 +5,7 @@ import {
   queryCollection,
   resolveQueryView,
   type CollectionRecord,
-} from "@docs-sdk-dev/core/collection"
+} from "@docs-sdk-dev/reader/collection"
 import { blogArchive } from "../examples/blog/src/archive.ts"
 
 const record = (
@@ -64,7 +64,7 @@ test("Markdown posts produce article HTML and a chronological grouped archive fr
 })
 
 test("a newly qualifying row can displace a page member that still exists in the collection", async () => {
-  const { diffCollectionViews } = await import("@docs-sdk-dev/core/collection")
+  const { diffCollectionViews } = await import("@docs-sdk-dev/reader/collection")
   const rows = [record("a", 1), record("b", 2), record("c", 3)]
   const page = (items: typeof rows) =>
     queryCollection(items, { limit: 2, compare: (a, b) => a - b })

@@ -131,7 +131,7 @@ In React and Next.js, the view receives the compiled body as its `children`. Typ
 
 ```tsx
 /** @jsxImportSource react */
-import type { NativePageProps } from "@docs-sdk-dev/react"
+import type { NativePageProps } from "@docs-sdk-dev/react/server"
 
 export default function RetryGuide({ children }: NativePageProps) {
   return <div className="retry-guide">{children}</div>

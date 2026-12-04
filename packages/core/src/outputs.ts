@@ -1,11 +1,11 @@
 import { semanticOutline, type OutlineContribution } from "@docs-sdk-dev/reader"
 import { headingPositions, headingRanges, projectedHeadings } from "./markdown-parser.js"
 import { DocsError, type Document, type Section } from "./model.js"
-import type { Manifest } from "./reader.js"
-import { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./document-reader.js"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
 import { editionLabel, scopeLabel } from "./navigation.js"
 
-export { documentMarkdown, sectionMarkdown } from "./document-reader.js"
+export { documentMarkdown, documentMarkdownTitle, sectionMarkdown } from "./markdown-projection.js"
 /** Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown. */
 export function cloneCompiledDocument(document: Document): Document {
   const copy = structuredClone(document)

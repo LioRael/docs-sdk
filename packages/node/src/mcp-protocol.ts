@@ -4,12 +4,12 @@ import {
   editionLabel,
   variantId,
   type Identity,
-  type Manifest,
   type Operation,
   type OperationResponse,
 } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import type { DocumentationServerEvents } from "@docs-sdk-dev/core/events"
-import { createSemanticLoader } from "@docs-sdk-dev/core/reader"
+import { createSemanticLoader } from "@docs-sdk-dev/reader"
 import { digest } from "./digest.js"
 
 /** Newest first. A client requesting one of these gets it back; any other request gets the newest. */

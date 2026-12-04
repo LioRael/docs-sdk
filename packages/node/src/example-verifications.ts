@@ -1,5 +1,5 @@
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
-  createSemanticReader,
   type Artifact,
   type Document,
   type ExampleVerificationSummary,

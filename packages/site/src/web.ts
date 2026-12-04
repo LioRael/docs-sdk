@@ -1,4 +1,4 @@
-import { canonicalJson, DocsError, exampleModuleKey } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
 import {
   ignoredInput,
   inputConfig,
@@ -20,6 +20,8 @@ import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import { staticNativeHeadings } from "@docs-sdk-dev/web/content-anchors"
 import { buildSite } from "./adapter.js"
+import { webModules } from "@docs-sdk-dev/node/internal/web-modules"
+import { siteViteConfig } from "./vite-options.js"
 import { prepareSiteAccessBundle } from "./server-renderer.js"
 
 export const withWeb: WithWeb = async (
@@ -31,7 +33,10 @@ export const withWeb: WithWeb = async (
   stateRoot = root,
   access,
   persistenceModules,
+  site,
+  dev,
 ) => {
+  const vite = siteViteConfig(site)
   // Vite manifest keys are relative to this stage. Keep the same depth for regular and isolated builds.
   await mkdir(resolve(root, ".docs-sdk"), { recursive: true })
   const stage = await mkdtemp(resolve(root, ".docs-sdk/build-"))
@@ -75,57 +80,10 @@ export const withWeb: WithWeb = async (
     const webSnapshot = protectedInputs
       ? { ...snapshot, files: new Map([...snapshot.files].filter(([path]) => !blocked(path))) }
       : snapshot
-    const declaredExamples = documents.flatMap((document) =>
-      document.sections.flatMap((section) =>
-        // A playground also loads the component itself, to render it with the reader's props.
-        section.artifacts.flatMap((artifact) => [
-          ...(artifact.example ? [artifact.example] : []),
-          ...(artifact.embeddedExamples ?? []),
-        ]),
-      ),
-    )
-    const assets = declaredExamples.flatMap(
-      (asset): readonly import("@docs-sdk-dev/core").ExampleModule[] => asset.variants ?? [asset],
-    )
-    const examples = assets
-      .filter((asset) => !asset.framework && !asset.resource)
-      .flatMap((asset) => [asset.source, ...(asset.controls ? [asset.controls.source] : [])])
-    // Project components the pages mount on the web, by name; every page agrees on a name's module.
-    const components: Record<
-      string,
-      {
-        module: string
-        packageModule?: true
-        export?: string
-        framework?: "react" | "vue" | "svelte"
-      }
-    > = Object.create(null)
-    for (const document of documents)
-      for (const section of document.sections)
-        for (const artifact of section.artifacts)
-          for (const {
-            name,
-            module,
-            packageModule,
-            export: exported,
-            framework,
-          } of artifact.islands ?? [])
-            components[name] = {
-              module,
-              ...(packageModule && { packageModule }),
-              ...(exported && { export: exported }),
-              ...(framework && { framework }),
-            }
-    for (const asset of assets)
-      if (asset.framework)
-        components[exampleModuleKey(asset)] = {
-          module: asset.controls?.source ?? asset.source,
-          export: asset.controls?.export ?? asset.export,
-          framework: asset.framework,
-        }
+    const { components, examples, exampleSources } = webModules(documents)
     // DOCS_SDK_WEB_CACHE=off forces fresh Vite builds, for debugging the adapter itself.
     const cache =
-      process.env.DOCS_SDK_WEB_CACHE === "off"
+      vite || process.env.DOCS_SDK_WEB_CACHE === "off"
         ? undefined
         : {
             directory: resolve(stateRoot, ".docs-sdk/cache/web"),
@@ -204,20 +162,15 @@ export const withWeb: WithWeb = async (
           }
         : cache,
       {
+        vite,
+        dev,
+        protected: !!access,
         themeConfig: theme,
         themePlugins: siteThemePlugins(snapshot.files.keys()),
         components,
         persistenceModules,
         nativePages: [...nativePages].sort(([a], [b]) => a.localeCompare(b)),
-        exampleSources: declaredExamples.flatMap((asset) =>
-          asset.variants
-            ? asset.variants
-                .filter((variant) => !variant.resource)
-                .flatMap((variant) => variant.files ?? [variant.source])
-            : asset.resource
-              ? []
-              : (asset.files ?? []),
-        ),
+        exampleSources,
         local: {
           layout: snapshot.files.has("site/layout.tsx"),
           page: snapshot.files.has("site/render-page.ts"),

@@ -5,14 +5,13 @@ import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import {
-  createCompiledPublication,
-  createPageContextPresenter,
-  createPublishedDocumentPresenter,
-  DocsMetadata,
-} from "@docs-sdk-dev/react/server"
-import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
-import { hasPackageIslands, isProviderAssetPath, isPublicationPath } from "@docs-sdk-dev/core"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+import { createPageContextPresenter } from "@docs-sdk-dev/web/context-bridge"
+import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import { DocsMetadata } from "@docs-sdk-dev/react/server"
+import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
+import { hasPackageIslands, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import { appearanceScript } from "@docs-sdk-dev/react/theme"

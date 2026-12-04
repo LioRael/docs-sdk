@@ -1,7 +1,8 @@
 import { renderToStream } from "@solidjs/web"
 import type { Identity } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
-import { createDocsRuntime, type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/solid"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
+import { type DocsRuntime, type RuntimeReader } from "@docs-sdk-dev/solid"
 import { ProductHelp } from "./help.tsx"
 
 export async function renderHelp(
@@ -10,7 +11,7 @@ export async function renderHelp(
   identity: Identity,
   href?: (route: string) => string | undefined,
 ) {
-  return renderRuntimeHelp(createDocsRuntime(manifest, readText), identity, href)
+  return renderRuntimeHelp(createDocsRuntime({ reader: { manifest, readText } }), identity, href)
 }
 
 function renderRuntimeHelp(
@@ -41,15 +42,20 @@ export function createPrivateHelpHandler(host: {
       return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: "GET, HEAD" } })
     const publication = await host.authorize(request)
     if (!publication) return new Response(null, { status: 403, headers: privateHeaders })
-    if (publication.reader.resolve(identity).status !== "exact")
-      return new Response(null, { status: 404, headers: privateHeaders })
-    const headers = { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" }
-    if (request.method === "HEAD") return new Response(null, { headers })
-    const html = await renderRuntimeHelp(
-      createDocsRuntime({ reader: publication }),
-      identity,
-      host.href,
-    )
-    return new Response("<!doctype html>" + html, { headers })
+    const runtime = createDocsRuntime({
+      reader: publication,
+      visibility: "protected",
+      signal: request.signal,
+    })
+    try {
+      if (runtime.reader.resolve(identity).status !== "exact")
+        return new Response(null, { status: 404, headers: privateHeaders })
+      const headers = { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" }
+      if (request.method === "HEAD") return new Response(null, { headers })
+      const html = await renderRuntimeHelp(runtime, identity, host.href)
+      return new Response("<!doctype html>" + html, { headers })
+    } finally {
+      runtime.dispose()
+    }
   }
 }

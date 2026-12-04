@@ -131,7 +131,7 @@ export default function RetryGuide() {
 
 ```tsx
 /** @jsxImportSource react */
-import type { NativePageProps } from "@docs-sdk-dev/react"
+import type { NativePageProps } from "@docs-sdk-dev/react/server"
 
 export default function RetryGuide({ children }: NativePageProps) {
   return <div className="retry-guide">{children}</div>

@@ -1,4 +1,4 @@
-import type { DocsLayoutProps, NativePageProps } from "@docs-sdk-dev/react"
+import type { DocsLayoutProps, NativePageProps } from "@docs-sdk-dev/react/server"
 
 export const meta = { title: "Custom author layout" }
 export const projection = { markdown: "Custom native view with a portable reading alternative." }

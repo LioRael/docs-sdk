@@ -1,7 +1,7 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { extname, join, resolve } from "node:path"
-import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/core/reader"
+import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
 import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"

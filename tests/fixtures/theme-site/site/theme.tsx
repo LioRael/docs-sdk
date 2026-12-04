@@ -1,5 +1,5 @@
 import "./article.css"
-import type { SiteTheme } from "@docs-sdk-dev/solid"
+import type { SolidDocsTheme } from "@docs-sdk-dev/solid/theme"
 
 export default {
   renderers: {
@@ -22,4 +22,4 @@ export default {
     </nav>
   },
   ArticleHeader: props => <header data-locale={props.locale} aria-label={props.siteTitle}>{props.children}</header>,
-} satisfies SiteTheme
+} satisfies SolidDocsTheme

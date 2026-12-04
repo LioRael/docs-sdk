@@ -23,3 +23,5 @@ description: "应用已管理路由、布局、会话和数据加载时，用 Fr
 - 只需要文件字节、章节、引用或搜索结果时，用 [Reader](/zh-CN/sdk/reader/) 打开发布物。
 
 先核对[安装与兼容性](/zh-CN/reference/compatibility/)，确认当前版本提供的入口，然后[选择 Web 宿主](/zh-CN/framework/hosts/)。
+
+可直接使用[现成的页面、侧栏、对话框或嵌入组件](/zh-CN/framework/surfaces/)。需要按请求选择访问权限或持久化策略时，使用[应用作用域](/zh-CN/framework/application/)。已有 Vite 应用可接入 [Vite 构建插件](/zh-CN/framework/vite/)。

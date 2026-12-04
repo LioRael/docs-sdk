@@ -53,10 +53,11 @@ export function documentAnchorId(anchor: string, prefix?: string) {
 export function createAnchorNavigationBehavior(options: {
   surface: Document | HTMLElement
   scrollRoot?: HTMLElement
+  local?: boolean
   target?(anchor: string): HTMLElement | null
   navigated?(anchor: string): void
 }) {
-  const { surface, scrollRoot } = options
+  const { surface, scrollRoot, local } = options
   const document = surface.nodeType === 9 ? (surface as Document) : surface.ownerDocument!
   function target(anchor: string) {
     const element = options.target
@@ -83,7 +84,7 @@ export function createAnchorNavigationBehavior(options: {
         margin -
         padding
       scrollRoot.scrollTo({ top, behavior })
-    } else element.scrollIntoView({ block: "start", behavior })
+    } else if (!local) element.scrollIntoView({ block: "start", behavior })
     if (intent.focus) {
       const temporary = !element.hasAttribute("tabindex") && element.tabIndex < 0
       if (temporary) element.setAttribute("tabindex", "-1")
@@ -106,6 +107,11 @@ export function createAnchorNavigationBehavior(options: {
       if (!anchor) return false
       const element = target(anchor)
       if (!element) return false
+      if (local) {
+        if (element.getClientRects().length) scroll(element, { focus: true })
+        options.navigated?.(anchor)
+        return true
+      }
       const win = document.defaultView!
       const unique = document.querySelectorAll("#" + win.CSS.escape(anchor)).length === 1
       if (unique && !scrollRoot) return false
@@ -127,11 +133,14 @@ export function readingScrollRoot(surface: HTMLElement) {
   const owner = surface.closest("[data-docs-page]")
   const selector = "[data-docs-scroll-root]"
   if (surface.matches(selector)) return surface
-  return (
-    Array.from(surface.querySelectorAll<HTMLElement>(selector)).find(
-      (root) => root.closest("[data-docs-page]") === owner,
-    ) ??
-    surface.closest<HTMLElement>(selector) ??
-    undefined
+  const child = Array.from(surface.querySelectorAll<HTMLElement>(selector)).find(
+    (root) => root.closest("[data-docs-page]") === owner,
   )
+  if (child) return child
+  if (
+    owner instanceof surface.ownerDocument.defaultView!.HTMLElement &&
+    owner.hasAttribute("data-docs-local")
+  )
+    return owner
+  return surface.closest<HTMLElement>(selector) ?? undefined
 }

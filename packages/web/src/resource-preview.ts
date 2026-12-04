@@ -1,5 +1,5 @@
 import type { Document, ResourcePreview } from "@docs-sdk-dev/core"
-import { resolveContext } from "@docs-sdk-dev/core/document-reader"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import type { IslandResource } from "./island-preload.js"
 import type { IslandLoader, IslandMount, IslandMountFunction } from "./island-adapter.js"
 

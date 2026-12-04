@@ -62,6 +62,7 @@ export interface ContextSurfaceProps {
   snapshot?: ContextSnapshot
   bindings?: ContextBindings
   urlKeys?: readonly string[]
+  urlSync?: boolean
   persistence?: Partial<Omit<BrowserPersistence, "initial" | "defer">>
   children: ReactNode
 }
@@ -73,6 +74,7 @@ export function ContextSurface({
   snapshot,
   bindings,
   urlKeys,
+  urlSync,
   persistence,
   children,
 }: ContextSurfaceProps) {
@@ -118,6 +120,7 @@ export function ContextSurface({
       bindings,
       snapshot,
       urlKeys,
+      urlSync,
       persistence: runtime,
     })
     setActive({
@@ -133,7 +136,18 @@ export function ContextSurface({
       lifetime.abort()
       runtime.dispose()
     }
-  }, [contract, edition, placement, snapshot, bindings, urlKeys, persistence, initial, registry])
+  }, [
+    contract,
+    edition,
+    placement,
+    snapshot,
+    bindings,
+    urlKeys,
+    urlSync,
+    persistence,
+    initial,
+    registry,
+  ])
   const value =
     active?.contract === contract &&
     active.edition === edition &&

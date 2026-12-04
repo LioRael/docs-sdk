@@ -1,13 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {
-  buildNavigation,
-  editionLabel,
-  pageOutline,
-  scopeBreadcrumbs,
-  scopeLabel,
-  type NavigableDocument,
-} from "@docs-sdk-dev/core/reader"
+import { buildNavigation, editionLabel, pageOutline, scopeBreadcrumbs } from "@docs-sdk-dev/core"
+import { scopeLabel, type NavigableDocument } from "@docs-sdk-dev/reader"
 
 const doc = (
   scope: string,
@@ -326,7 +320,7 @@ test("the edition policy offers its locales, falls back to the original, and sen
 })
 
 test("a title per locale reads the page's locale, then its language, then the default locale, then the first given", async () => {
-  const { localizedText, localizedTitles } = await import("@docs-sdk-dev/core/reader")
+  const { localizedText, localizedTitles } = await import("@docs-sdk-dev/reader")
   const title = { en: "Guides", fr: "Guides pratiques", "fr-CA": "Guides (Canada)" }
   assert.deepEqual(
     [

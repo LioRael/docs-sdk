@@ -32,7 +32,7 @@ Reader and Author select different documentation instructions. The status shows 
 
 ## createContextBridge
 
-Import from `@docs-sdk-dev/web/context-bridge`. Pass a published context contract, a lifetime signal and the host values or storage adapter. It returns the root store and a `bridge(name, placement?, lifetime?)` function. A named grant limits readable and writable keys. Placement scoping and locks narrow the effective context, and an aborted scope stops observing. `contextChoice(controller, key)` binds a selection source; `observeBoundCase` reports when all specified values match. Use `browserContextStorage` for the local or session storage policy selected by your host.
+Import from `@docs-sdk-dev/web/context-bridge`. Pass a published context contract, a lifetime signal and the host values or storage adapter. It returns the root store and a `bridge(name, placement?, lifetime?)` function. A named grant limits readable and writable keys. Placement scoping and locks narrow the effective context, and an aborted scope stops observing. `contextChoice(controller, key)` binds a selection source; `observeBoundCase` reports when all specified values match. Pass a project-scoped runtime from `createBrowserPersistence` when the host persists context in the browser.
 
 ## createReferenceBehavior
 

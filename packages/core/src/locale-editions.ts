@@ -1,5 +1,5 @@
 import type { NavigableDocument } from "@docs-sdk-dev/reader"
-import { documentKey } from "./document-reader.js"
+import { documentKey } from "@docs-sdk-dev/reader"
 
 export function localeGroupKey(document: NavigableDocument, localeKey: string) {
   const { [localeKey]: _locale, ...dimensions } = document.identity.dimensions

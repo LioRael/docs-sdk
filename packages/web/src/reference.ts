@@ -1,7 +1,7 @@
 import type { Context, EntityVariant, Identity, Provenance } from "@docs-sdk-dev/core"
-import type { Manifest, Resolution } from "@docs-sdk-dev/core/reader"
+import type { Manifest, Resolution } from "@docs-sdk-dev/reader"
 import type { DocsRuntime } from "./runtime.js"
-export { classifyLink } from "@docs-sdk-dev/core/document-reader"
+export { classifyLink } from "@docs-sdk-dev/reader"
 
 type Page = Manifest["documents"][number]
 export type ReferenceTarget = (Identity & { section?: string }) | { entity: string }

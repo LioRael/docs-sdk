@@ -26,7 +26,7 @@ import {
   openDocs,
   openPinnedReader,
 } from "@docs-sdk-dev/reader"
-import { createDocsRuntime } from "@docs-sdk-dev/solid"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { composeContent } from "@docs-sdk-dev/reader/composition"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { buildSite } from "../packages/cli/src/operations.ts"

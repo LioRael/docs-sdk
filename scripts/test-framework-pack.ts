@@ -169,7 +169,8 @@ The authorization fixture contains a private inspection marker.
     import { readFile } from "node:fs/promises"
     import { doc } from "@docs-sdk-dev/reader"
     import { openWebPublicationView } from "@docs-sdk-dev/node/publication"
-    import { createCompiledPublication } from "${framework === "solid" ? "@docs-sdk-dev/solid/publication" : "@docs-sdk-dev/react/server"}"
+    import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+    import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
     import { access } from "./fixture-access.mjs"
 
     const { manifest } = JSON.parse(await readFile(".docs-sdk/web-publication.json", "utf8"))
@@ -197,25 +198,50 @@ The authorization fixture contains a private inspection marker.
         ? `
       const { createComponent } = await import("solid-js")
       const { renderToStream } = await import("@solidjs/web")
-      const { DocsProvider, createDocsRuntime } = await import("@docs-sdk-dev/solid")
+      const { DocsProvider } = await import("@docs-sdk-dev/solid")
       const { Document } = await import("@docs-sdk-dev/solid/document")
       const runtime = createDocsRuntime({ reader: member })
-      const html = await renderToStream(() => createComponent(DocsProvider, { value: runtime, get children() {
+      const html = await renderToStream(() => createComponent(DocsProvider, { runtime, get children() {
         return Document.Root({ identity, get children() { return [Document.Title(), Document.Content()] } })
       } }), { noScripts: true })
       assert.match(html, /Scoped inspection/)
       assert.match(html, /private inspection marker/)
+      const { DocsEmbed, DocsPanel } = await import("@docs-sdk-dev/solid/experience")
+      const renderSurface = runtime => renderToStream(
+        () => createComponent(DocsProvider, { runtime, get children() {
+          return [
+            createComponent(DocsPanel, { identity, anchorPrefix: "panel" }),
+            createComponent(DocsEmbed, { identity, anchorPrefix: "embed" }),
+          ]
+        } }), { noScripts: true })
+      const surfaces = await renderSurface(runtime)
+      assert.match(surfaces, /id="panel:private-inspection-marker"/)
+      assert.match(surfaces, /id="embed:private-inspection-marker"/)
+      assert.doesNotMatch(await renderSurface(createDocsRuntime({ reader: anonymous })), /private inspection marker/)
     `
         : `
       const { createElement } = await import("react")
       const { renderToStaticMarkup } = await import("react-dom/server")
-      const { createDocsRuntime, Document } = await import("@docs-sdk-dev/react/server")
+      const { Document } = await import("@docs-sdk-dev/react/server")
       const render = reader => renderToStaticMarkup(createElement(Document.Root, {
         identity, runtime: createDocsRuntime({ reader }),
         children: ({ document }) => createElement(Document.Title, { document }),
       }))
       assert.match(render(member), /Scoped inspection/)
       assert.equal(render(anonymous), "")
+      const { DocsProvider } = await import("@docs-sdk-dev/react/client")
+      const { DocsEmbed, DocsPanel } = await import("@docs-sdk-dev/react/experience")
+      const renderSurface = reader => renderToStaticMarkup(
+        createElement(DocsProvider, { runtime: createDocsRuntime({ reader }) },
+          createElement(DocsPanel, { identity, anchorPrefix: "panel" }),
+          createElement(DocsEmbed, { identity, anchorPrefix: "embed" }),
+        ),
+      )
+      const surfaces = renderSurface(member)
+      assert.match(surfaces, /data-docs-anchor-prefix="panel"/)
+      assert.match(surfaces, /data-docs-anchor-prefix="embed"/)
+      assert.match(surfaces, /Scoped inspection/)
+      assert.doesNotMatch(renderSurface(anonymous), /Scoped inspection/)
     `
     }
   `,
@@ -918,7 +944,7 @@ The second panel remains addressable.
     await writeFile(
       join(guide, "author.tsx"),
       `
-      import type { NativePageProps } from "${framework === "solid" ? "@docs-sdk-dev/solid/native-page" : "@docs-sdk-dev/react"}"
+      import type { NativePageProps } from "${framework === "solid" ? "@docs-sdk-dev/solid/native-page" : "@docs-sdk-dev/react/server"}"
       ${
         framework === "solid"
           ? 'import { createEffect, createSignal } from "solid-js"; export const interactive = true'

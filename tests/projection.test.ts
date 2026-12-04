@@ -13,7 +13,8 @@ import {
   type Entry,
   type Template,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
 const files: Record<string, string> = {

@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { nonPublicMetadata } from "@docs-sdk-dev/core/metadata"
 import { prepareMetadata, type MetadataPublication } from "./metadata-publication.js"
 import type { SiteSsrInput, WebBuild, WithWeb } from "./web-adapter.js"
@@ -9,13 +9,8 @@ import { publicationTargets, type PublicationConfig } from "./publication-target
 import { publishDimensions } from "./published-dimensions.js"
 import { isPublicationPath } from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "@docs-sdk-dev/web/navigation"
-import {
-  dimensionContext,
-  scopedContext,
-  documentKey,
-  compileNavigationViews,
-  defineOutline,
-} from "@docs-sdk-dev/core"
+import { dimensionContext, scopedContext, compileNavigationViews } from "@docs-sdk-dev/core"
+import { documentKey, defineOutline } from "@docs-sdk-dev/reader"
 import { type ThemeConfig } from "@docs-sdk-dev/core/theme"
 import { sitemapXml } from "@docs-sdk-dev/core/sitemap"
 import { webEnvironmentInput } from "./snapshot-inputs.js"
@@ -32,8 +27,6 @@ import {
   canonicalJson,
   checkContracts,
   createManifest,
-  createPublicationProjectionCatalog,
-  createSemanticReader,
   encodeSemanticShards,
   brokenLinks,
   duplicateAnchors,
@@ -55,12 +48,16 @@ import {
   type ExampleVerificationSummary,
   type Redirect,
   localized,
-  localizedTitles,
-  type LocalizedText,
   editionPolicy,
   type EditionPolicy,
   type UrlPolicy,
 } from "@docs-sdk-dev/core"
+import {
+  createPublicationProjectionCatalog,
+  createSemanticReader,
+  localizedTitles,
+  type LocalizedText,
+} from "@docs-sdk-dev/reader"
 import {
   activePublicationRecord,
   activatePublication,
@@ -334,6 +331,7 @@ interface AccessDelivery {
 }
 
 export interface OutputOptions {
+  dev?: boolean
   ssr?: boolean
   projectDefinition?: ProjectDefinition
   outlineViews?: import("@docs-sdk-dev/reader").Manifest["outlineViews"]
@@ -1210,7 +1208,10 @@ export async function withDelivery(
   root: string,
   snapshot: Snapshot,
   documents: Document[],
-  options: Pick<OutputOptions, "accessDelivery" | "projectDefinition" | "publication" | "site">,
+  options: Pick<
+    OutputOptions,
+    "accessDelivery" | "dev" | "projectDefinition" | "publication" | "site"
+  >,
   run: (output: string, web?: WebBuild) => Promise<void>,
   stateRoot = root,
   withWeb?: WithWeb,
@@ -1239,6 +1240,8 @@ export async function withDelivery(
       stateRoot,
       options.accessDelivery?.plan,
       options.projectDefinition?.persistenceModules,
+      options.site,
+      options.dev,
     )
   }
   const directory = resolve(stateRoot, ".docs-sdk")
@@ -1542,7 +1545,7 @@ export async function publish(
   const targets = publicationTargets(options.publication)
   const definition = options.projectDefinition
   const plan = definition && planPublicationAccess(definition, documents, snapshot)
-  if (accessSsr && plan) options = { ...options, ssr: true }
+  if (accessSsr) options = { ...options, dev: true, ...(plan && { ssr: true }) }
   if (options.ssr && !targets.targets.has("web"))
     throw new DocsError(
       "DOCS_PUBLICATION_INVALID",
@@ -1644,6 +1647,8 @@ export async function publish(
   let inventoryRevision = ""
   let compiledExamples = 0
   let webCache: "hit" | "miss" | "off" = "off"
+  let webCacheReason: string | undefined
+  let devProxy: WebBuild["devProxy"]
   let previousPublication: PublicationRecord | undefined
   let currentPublication: PublicationRecord | undefined
   await withDelivery(
@@ -1653,6 +1658,8 @@ export async function publish(
     options,
     async (output, web) => {
       webCache = web?.cache ?? "off"
+      webCacheReason = web?.cacheReason
+      devProxy = web?.devProxy
       compiledExamples = web?.compiledExamples ?? 0
       const sealed = await preparePublication(output, web, snapshot, documents, options, builders)
       revision = sealed.inventory.buildRevision
@@ -1724,5 +1731,7 @@ export async function publish(
     directory: "dist/site",
     compiledExamples,
     webCache: webCache as "hit" | "miss" | "off",
+    ...(webCacheReason && { webCacheReason }),
+    ...(devProxy && { devProxy }),
   }
 }

@@ -1,13 +1,13 @@
 import {
   buildSemanticIndex,
   checkContracts,
-  createSemanticReader,
   documentationDiagnostics,
   isDocsError,
   sortDocumentationDiagnostics,
   type DocumentationDiagnostic,
   type DocsError,
 } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { assetFiles, checkSite, siteSettings } from "./web.js"
 import { captureExpected, digest, loadProject, project } from "@docs-sdk-dev/node/internal/project"
 import {

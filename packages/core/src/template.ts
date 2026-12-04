@@ -47,7 +47,7 @@ import type { ScopedDefaultOrigin } from "./folder-defaults.js"
 import { parsePageFrontmatter } from "./pages.js"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader"
 import { isEntityId, type Context } from "./semantic.js"
-import { createSemanticReader, documentKey } from "./reader.js"
+import { createSemanticReader, documentKey } from "@docs-sdk-dev/reader"
 import { validateMetadataInput } from "./metadata-authoring.js"
 
 export interface PageInput {

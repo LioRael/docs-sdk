@@ -154,6 +154,7 @@ These fields apply to the source distribution. Arrays can register trusted resou
 | `site.image`                | Supplies a legacy site-wide social image. New projects can define metadata or place the asset at `content/og.png`. |
 | `site.context`              | Publishes the context policy for browser readers.                                                                  |
 | `site.migrateLegacyContext` | Imports legacy origin-wide preference keys when the entire origin belongs to this project.                         |
+| `site.vite`                 | Configures Site plugins, the dev proxy and phase-specific [Vite options](/framework/vite/).                        |
 | `site.persistenceId`        | Sets the stable project identity used for preferences. The project package name is the fallback.                   |
 | `site.theme`                | Selects the theme and its presentation settings.                                                                   |
 | `site.labels`               | Overrides built-in or discovered interface labels programmatically.                                                |

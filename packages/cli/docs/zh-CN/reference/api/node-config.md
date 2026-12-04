@@ -64,8 +64,6 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 
 ### definePublication
 
-### defineTheme
-
 ### defineTokens
 
 ### gitChangelog

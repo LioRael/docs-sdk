@@ -1,4 +1,3 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
 import { readFile, realpath, stat } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { extname, join } from "node:path"
@@ -9,12 +8,18 @@ import {
   documentMarkdown,
   llmsFullText,
   llmsText,
-  sectionMarkdown,
+  type AccessView,
   type Document,
 } from "@docs-sdk-dev/core"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
-import { createReader, createSemanticReader, type Manifest } from "@docs-sdk-dev/core/reader"
-import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import {
+  contextualSearch,
+  createSemanticReader,
+  isPublicationPath,
+  localeDimension,
+  readingContext,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
@@ -29,6 +34,9 @@ import {
   type StoredSiteAccess,
 } from "@docs-sdk-dev/node/internal/web"
 import type { SiteAuthPresentation } from "@docs-sdk-dev/node/internal/web-adapter"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+import { createDocs } from "@docs-sdk-dev/web/application"
+import type { RuntimeReader } from "@docs-sdk-dev/web/runtime"
 import { hideProtectedPage, revalidateProtectedHistory } from "@docs-sdk-dev/web/protected-history"
 import { openSiteAccess, type openSiteSsr } from "./server-renderer.js"
 import { publishedTypes, sendAsset } from "./published-file.js"
@@ -146,6 +154,40 @@ export async function openSiteRequestAccess(
   )
   const publishedPaths = new Set(published.documents.map((document) => document.route))
 
+  const mountedText = (text: string) => (base ? mountMarkdown(text, base) : text)
+  const docs = createDocs<
+    RuntimeReader & { projection?: ReturnType<typeof createWebPublicationView> },
+    undefined,
+    AccessView
+  >({
+    publication: {
+      manifest: published,
+      async readText(path) {
+        if (!isPublicationPath(path)) throw new Error("Invalid published artifact path.")
+        return readFile(join(directory, path), "utf8")
+      },
+    },
+    host: {
+      async access(request) {
+        const view = await requestPublicationAccess(plan, documents, access, request)
+        return {
+          revision: stored.revision,
+          state: view,
+          load() {
+            const projection = createWebPublicationView(view, stored.revision, {
+              ...stored.presentation,
+              basePath: base,
+            })
+            return {
+              projection,
+              ...createCompiledPublication(projection, { transformMarkdown: mountedText }),
+            }
+          },
+        }
+      },
+    },
+  })
+
   return async function dispatch(
     request: IncomingMessage,
     response: ServerResponse,
@@ -198,7 +240,10 @@ export async function openSiteRequestAccess(
       return true
     }
 
-    const view = await requestPublicationAccess(plan, documents, access, input)
+    const scope = await docs.forRequest(input)
+    response.once("finish", scope.dispose)
+    const view = scope.state!
+    const project = () => scope.publication!.projection!
     const query = url.searchParams
     const login = auth?.login
     const authState: SiteAuthPresentation = {
@@ -231,7 +276,7 @@ export async function openSiteRequestAccess(
           titles: publication?.manifest.navigationTitles,
           editions: publication?.manifest.dimensionPolicy,
         },
-        { url, signal: input.signal },
+        { url, signal: scope.signal },
       )
       const guarded = /<\/head>/i.test(body)
         ? body.replace(/<\/head>/i, (end) => historyGuard + end)
@@ -282,29 +327,12 @@ export async function openSiteRequestAccess(
       if (!page) return false
       if (!path.endsWith("/") && !path.endsWith("/index.html"))
         return send(null, 308, undefined, { location: base + route + url.search })
-      return renderPage(
-        page,
-        200,
-        createWebPublicationView(view, stored.revision, { ...stored.presentation, basePath: base }),
-      )
+      return renderPage(page, 200, project())
     }
-    const publication = createWebPublicationView(view, stored.revision, {
-      ...stored.presentation,
-      basePath: base,
-    })
+    const publication = project()
     const { manifest } = publication
     const byKey = new Map(view.documents.map((document) => [document.key, document]))
     const byRoute = new Map(view.documents.map((document) => [document.route, document]))
-    const readText = async (path: string) => {
-      for (const page of manifest.documents) {
-        const document = byKey.get(page.key)!
-        if (path === page.markdown) return mountedText(documentMarkdown(document))
-        const section = page.sections.findIndex((section) => section.markdown === path)
-        if (section >= 0) return mountedText(sectionMarkdown(document.sections[section]!))
-      }
-      throw new Error("The authorized Markdown artifact was not found.")
-    }
-    const mountedText = (text: string) => (base ? mountMarkdown(text, base) : text)
     if (operation === "mcp") {
       await sendResponse(request, response, await servePublicationMcp(input, publication))
       return true
@@ -341,7 +369,7 @@ export async function openSiteRequestAccess(
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
       const requested = readingContext(manifest.preferences, context)
-      const reader = createReader(manifest, readText)
+      const { reader } = scope.runtime!
       const options = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
         : { context: requested, locale: requested[localeKey] }
@@ -365,11 +393,10 @@ export async function openSiteRequestAccess(
     if (operation === "semantic") {
       const id = query.get("id")
       if (!id || id.length > 500) return json({ error: "An entity ID is required" }, 400)
-      const semantic = createSemanticReader(publication.semantic)
       const result =
         query.get("trace") === "1"
-          ? semantic.trace(id, context, { maxSteps: 64 })
-          : semantic.resolve(id, context)
+          ? createSemanticReader(publication.semantic).trace(id, context, { maxSteps: 64 })
+          : await scope.runtime!.facts.resolve(id, context)
       return json(result, result.status === "not-found" ? 404 : 200)
     }
     if (operation === "markdown" || operation === "agent" || originalMarkdown) {
@@ -379,14 +406,13 @@ export async function openSiteRequestAccess(
       const document = originalMarkdown
         ? byKey.get(originalMarkdown.document)
         : byRoute.get(local.endsWith("/") ? local : local + "/")
-      const reader = createReader(manifest, readText)
+      const page =
+        document && scope.runtime!.resolvePage({ identity: document.identity, match: "exact" })
       const excerpt =
-        document &&
-        (await reader.read(
-          document.identity,
-          originalMarkdown?.section ?? query.get("section") ?? undefined,
-          originalMarkdown ? undefined : (query.get("heading") ?? undefined),
-        ))
+        page?.status === "exact" &&
+        (await page.read(originalMarkdown?.section ?? query.get("section") ?? undefined, {
+          heading: originalMarkdown ? undefined : (query.get("heading") ?? undefined),
+        }))
       if (!excerpt) return json({ error: "Not found" }, 404)
       return operation === "agent"
         ? json({ ...excerpt, buildRevision: stored.revision })

@@ -10,7 +10,7 @@ import {
   inlineCode,
   markdown,
 } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { createReader } from "@docs-sdk-dev/reader"
 import { moveOrder, writeOrder } from "../packages/cli/src/move.ts"
 
 const template = defineTemplate<{ enabled: boolean }>({

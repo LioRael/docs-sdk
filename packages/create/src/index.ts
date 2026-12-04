@@ -57,6 +57,8 @@ export async function createProject(
       "@docs-sdk-dev/cli": "{{version}}",
       "@docs-sdk-dev/core": "{{version}}",
       "@docs-sdk-dev/react": "{{version}}",
+      "@docs-sdk-dev/reader": "{{version}}",
+      ...(framework === "react" && { "@docs-sdk-dev/web": "{{version}}" }),
       react: "19.3.1",
       "react-dom": "19.3.1",
       ...(framework === "next"

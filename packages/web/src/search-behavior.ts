@@ -2,7 +2,7 @@ import type {
   DocumentationClientEvents,
   DocumentationEventSubject,
 } from "@docs-sdk-dev/core/events"
-import { matchedRanges, type SearchResult } from "@docs-sdk-dev/core/reader"
+import { matchedRanges, type SearchResult } from "@docs-sdk-dev/reader/search"
 
 export type SectionSearchHit = Pick<
   SearchResult,

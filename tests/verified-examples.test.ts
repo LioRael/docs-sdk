@@ -16,11 +16,9 @@ import { defineAccess } from "@docs-sdk-dev/core/access"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { DocumentContent } from "@docs-sdk-dev/react/content"
-import {
-  createCompiledPublication,
-  createPublishedDocumentPresenter,
-  DocsPage,
-} from "@docs-sdk-dev/react/server"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
+import { createPublishedDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import { DocsPage } from "@docs-sdk-dev/react/server"
 import { verifiedExamplesTheme as reactVerifiedExamplesTheme } from "@docs-sdk-dev/react/verified-examples"
 
 test("an example's outcome needs every variant to pass, and any failure fails it", () => {

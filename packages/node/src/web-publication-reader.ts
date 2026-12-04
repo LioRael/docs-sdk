@@ -1,5 +1,5 @@
 import type { ThemeLabelOverrides } from "@docs-sdk-dev/web/internal/theme-labels"
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import type { OgImagesManifest } from "./og-images.js"
 import { readFile } from "node:fs/promises"
@@ -82,9 +82,9 @@ export interface WebPublication {
   manifest: Manifest
   themeLabels?: ThemeLabelOverrides
   accessRequired?: true
-  documents: Document[]
-  search: ReturnType<typeof indexSearchRecords>
-  semantic: SemanticIndex
+  readonly documents: Document[]
+  readonly search: ReturnType<typeof indexSearchRecords>
+  readonly semantic: SemanticIndex
   contexts?: Record<string, PublishedContext>
   metadata?: Record<string, ResolvedMetadata>
   og?: OgImagesManifest
@@ -202,25 +202,38 @@ export function createWebPublicationView(
   if (presentation.basePath) manifest.basePath = presentation.basePath
   if (presentation.persistenceId) manifest.persistenceId = presentation.persistenceId
   if (presentation.migrateLegacyContext) manifest.migrateLegacyContext = true
-  const search = indexSearchRecords(
-    searchRecords(documents, presentation.searchCode),
-    localeDimension(view.editions),
-  )
-  const registry = view.relationTypes && {
-    entities: new Map(),
-    relations: new Map(view.relationTypes.map((type) => [type.name, type])),
-  }
-  const { index } = buildSemanticIndex(documents, { digest, entities, relations, registry })
-  const ids = new Set(index.entities.map((item) => item.id))
-  const graph = {
-    ...index,
-    relations: index.relations.filter((edge) => ids.has(edge.source) && ids.has(edge.target)),
+  let search: WebPublication["search"] | undefined
+  let graph: SemanticIndex | undefined
+  let compiled: Document[] | undefined
+  function semantic() {
+    if (!graph) {
+      const registry = view.relationTypes && {
+        entities: new Map(),
+        relations: new Map(view.relationTypes.map((type) => [type.name, type])),
+      }
+      const { index } = buildSemanticIndex(documents, { digest, entities, relations, registry })
+      const ids = new Set(index.entities.map((item) => item.id))
+      graph = {
+        ...index,
+        relations: index.relations.filter((edge) => ids.has(edge.source) && ids.has(edge.target)),
+      }
+    }
+    return graph
   }
   return {
     manifest,
-    documents: attachExampleVerifications(documents, graph),
-    search,
-    semantic: graph,
+    get documents() {
+      return (compiled ??= attachExampleVerifications(documents, semantic()))
+    },
+    get search() {
+      return (search ??= indexSearchRecords(
+        searchRecords(documents, presentation.searchCode),
+        localeDimension(view.editions),
+      ))
+    },
+    get semantic() {
+      return semantic()
+    },
     ...(presentation.themeLabels && { themeLabels: presentation.themeLabels }),
     ...(Object.keys(contexts).length && { contexts }),
     ...(Object.keys(resources).length && { resources }),

@@ -3,13 +3,13 @@ import {
   DocsError,
   documentEntityId,
   editionRoute,
-  resolveContext,
   selectSourceView,
   type SourceNavigationView,
   type RouteStyle,
   type PageInput,
   type Provenance,
 } from "@docs-sdk-dev/core"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import type {
   ComposedViewDefinition,
   SourceCollection,

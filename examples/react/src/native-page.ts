@@ -1,8 +1,9 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createDocumentPresenter, DocsPage } from "@docs-sdk-dev/react/server"
+import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import { DocsPage } from "@docs-sdk-dev/react/server"
 import type { Document } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
 
 export function renderNativePage(document: Document, manifest: Manifest) {
   const present = createDocumentPresenter(

@@ -1,10 +1,10 @@
 import { render } from "@solidjs/web"
 import { createSignal } from "solid-js"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { projectContent } from "@docs-sdk-dev/core/content"
 import { useComposedView } from "@docs-sdk-dev/solid/composition"
-import { createDocsRuntime } from "@docs-sdk-dev/solid"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { signInPlacement, extensions } from "../../content/src/sign-in.ts"
 import accountIndex from "virtual:product-help"
 import { ProductHelp } from "./help.tsx"
@@ -16,7 +16,7 @@ const readText = async (path: string) => {
   return response.text()
 }
 const manifest: Manifest = JSON.parse(await readText("manifest.json"))
-const runtime = createDocsRuntime(manifest, readText)
+const runtime = createDocsRuntime({ reader: { manifest, readText } })
 const accountReader = createSemanticReader(accountIndex)
 function AccountHelp(props: { locale: string }) {
   const view = useComposedView(

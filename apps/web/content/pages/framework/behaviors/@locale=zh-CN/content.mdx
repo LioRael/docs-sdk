@@ -37,7 +37,7 @@ export function viewChoice(read: () => string | undefined, write: (value: string
 
 ## createContextBridge [#createcontextbridge]
 
-从 `@docs-sdk-dev/web/context-bridge` 导入。传入已发布的上下文契约、生命周期信号，以及宿主值或存储适配器，返回根 store 和 `bridge(name, placement?, lifetime?)` 函数。具名授权限制可读可写的键，导航位置作用域和锁定进一步收窄有效上下文，取消作用域会停止观察。`contextChoice(controller, key)` 绑定选择来源，`observeBoundCase` 会报告指定值何时全部匹配。若宿主选择本地存储或会话存储策略，使用 `browserContextStorage`。
+从 `@docs-sdk-dev/web/context-bridge` 导入。传入已发布的上下文契约、生命周期信号，以及宿主值或存储适配器，返回根 store 和 `bridge(name, placement?, lifetime?)` 函数。具名授权限制可读可写的键，导航位置作用域和锁定进一步收窄有效上下文，取消作用域会停止观察。`contextChoice(controller, key)` 绑定选择来源，`observeBoundCase` 会报告指定值何时全部匹配。宿主要在浏览器中保存上下文时，传入由 `createBrowserPersistence` 创建的项目级持久化运行时。
 
 ## createReferenceBehavior [#createreferencebehavior]
 

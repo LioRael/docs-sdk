@@ -6,7 +6,7 @@ import {
   documentMarkdown,
   sectionMarkdown,
 } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { createReader } from "@docs-sdk-dev/reader"
 
 const text = [
   "Intro.",
@@ -188,15 +188,15 @@ test("heading reads keep anchor positions and section boundaries around unanchor
   )
 })
 
-test("manifest headings from older builds still resolve by position", async () => {
+test("publications without heading offsets ask for a rebuild before loading Markdown", async () => {
   const old = structuredClone(manifest)
   delete old.documents[0]!.sections[0]!.headingRanges
-  assert.equal(old.documents[0]!.sections[0]!.headingIndexes, undefined)
-  const reader = createReader(old, async (path) => files.get(path)!)
-  assert.equal(
-    (await reader.read(identity, "body", "configure"))?.markdown,
-    "## Configure\n\nSet colors.\n",
-  )
+  const reader = createReader(old, async () => {
+    assert.fail("A missing heading index must be reported before loading content")
+  })
+  await assert.rejects(reader.read(identity, "body", "configure"), {
+    code: "DOCS_HEADING_INDEX_MISSING",
+  })
 })
 
 test("heading positions combine a titled template section's Markdown and MDX fragments", async () => {

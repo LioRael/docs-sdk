@@ -10,7 +10,6 @@ import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { AccessDefinition, AccessRule } from "@docs-sdk-dev/core/access"
 export {
   defineTokens,
-  defineTheme,
   type ThemePreset,
   type ThemeTokens,
   type ThemeConfig,
@@ -32,11 +31,11 @@ import type {
   EditionPolicy,
   EntityInput,
   UrlPolicy,
-  LocalizedText,
   ReadSource,
   Redirect,
   RelationContribution,
 } from "@docs-sdk-dev/core"
+import type { LocalizedText } from "@docs-sdk-dev/reader"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
 type Collections = readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]

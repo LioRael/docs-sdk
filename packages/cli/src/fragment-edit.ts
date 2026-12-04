@@ -1,6 +1,6 @@
 import { canonicalJson, DocsError, type Context } from "@docs-sdk-dev/core"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   capture,
   digest,

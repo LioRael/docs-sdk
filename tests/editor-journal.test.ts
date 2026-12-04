@@ -5,7 +5,8 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
-import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   composeView,
   parseContentMdx,

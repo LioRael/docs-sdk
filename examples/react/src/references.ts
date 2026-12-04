@@ -1,6 +1,6 @@
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createReferenceReader, type ExternalReference } from "@docs-sdk-dev/core/reader"
+import { createReferenceReader, type ExternalReference } from "@docs-sdk-dev/reader"
 
 /** A portal displays a pinned API operation from another team's independently published documentation. */
 export async function renderApiReference(

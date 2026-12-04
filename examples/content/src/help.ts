@@ -16,7 +16,7 @@ import {
   parseContentMarkdown,
   projectContent,
 } from "@docs-sdk-dev/core/content"
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { openApiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")

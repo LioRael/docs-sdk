@@ -16,7 +16,8 @@ import {
   type Document,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader, semanticOutline } from "@docs-sdk-dev/core/reader"
+import { checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticReader, semanticOutline } from "@docs-sdk-dev/reader"
 import { discoverConfig, type ProjectDefinition } from "@docs-sdk-dev/node/internal/load-config"
 import {
   capture,
@@ -31,7 +32,11 @@ import {
   authoringReferences,
   type AuthoringReference,
 } from "@docs-sdk-dev/node/internal/authoring-references"
-import { componentProps, projectSymbols, type ProjectSymbol } from "./project-symbols.js"
+import {
+  componentProps,
+  projectSymbols,
+  type ProjectSymbol,
+} from "@docs-sdk-dev/node/internal/project-symbols"
 import { previewRefactor, type RefactorInput } from "./refactor.js"
 
 /**

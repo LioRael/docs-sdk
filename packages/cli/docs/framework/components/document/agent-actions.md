@@ -8,11 +8,11 @@ The document action resolves Code Block and denies an unlisted route.
 
 | Host     | Import                       |
 | -------- | ---------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/agent`  |
+| Solid 2  | `@docs-sdk-dev/web/agent`    |
 | React 19 | `@docs-sdk-dev/react/client` |
 
 ```ts
-import { createDocumentNavigationActions } from "@docs-sdk-dev/solid/agent"
+import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 
 export const navigation = createDocumentNavigationActions(
   () => [{ href: "/framework/hosts/", label: "Choose a Web host", kind: "document" }],
