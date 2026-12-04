@@ -537,6 +537,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     assert.deepEqual(
       [evaluated.status, (evaluated.result as { status: string }).status],
       ["ok", "pass"],
+      JSON.stringify(evaluated.result),
     )
     const readOnly = await execute(
       fixture,

@@ -257,7 +257,7 @@
       "question": "What input does docs.read take?",
       "expect": {
         "section": "section:cli/docs-read#input",
-        "source": "packages/cli/src/operations.ts"
+        "source": "packages/cli/src/operations-reading.ts"
       }
     },
     {
