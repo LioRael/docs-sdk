@@ -27,20 +27,12 @@ import {
   type ProjectDefinition,
   type DiscoveredEntry,
 } from "./load-config.js"
-import {
-  lockfiles,
-  ignoredInput,
-  inputConfig,
-  registryActivationHeader,
-  reservedInputs,
-  snapshotSelection,
-} from "./snapshot-inputs.js"
+import { ignoredInput, inputConfig, reservedInputs } from "./snapshot-inputs.js"
 import { entryOverlays, generatedCompiler } from "./entry-overlays.js"
 import { packageIncludes } from "./package-includes.js"
-import { mountGitSources } from "./source-operations.js"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { randomUUID } from "node:crypto"
-import { mkdir, symlink, writeFile, readFile, readdir, realpath, lstat } from "node:fs/promises"
+import { readFile, realpath } from "node:fs/promises"
 import { MessageChannel, type MessagePort } from "node:worker_threads"
 import {
   setModuleInputs,
@@ -49,7 +41,7 @@ import {
   checkModuleResolution,
 } from "../config-inputs.mjs"
 import { createCommonJsScope } from "./project-commonjs.js"
-import { dirname, resolve, relative, isAbsolute, sep, posix } from "node:path"
+import { resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 import {
   type ResolveMdxFact,
@@ -64,7 +56,6 @@ import {
   validateFrontmatter,
   componentRegistry,
   semanticComponents,
-  cloneCompiledDocument,
   createGenerationExecutor,
   type GenerationExecutor,
   createExtractionSession,
@@ -110,199 +101,25 @@ import type {
 import { digest } from "./digest.js"
 export { digest } from "./digest.js"
 
-function snapshotDigest(inputs: readonly (readonly string[])[], environmentRevision?: string) {
-  return digest(JSON.stringify(environmentRevision ? [inputs, environmentRevision] : inputs))
-}
+import {
+  materializeSnapshot,
+  snapshotDigest,
+  toolchainState,
+  type Snapshot,
+} from "./project-snapshot.js"
+import type { createPageAssemblyCache } from "./page-assembly-cache.js"
 
-const snapshotBatchSize = 16
-
-export async function capture(root: string, authorized?: SourceAccess) {
-  const files = new Map<
-    string,
-    { text: string; revision: string; bytes?: () => Uint8Array; git?: Provenance["git"] }
-  >()
-  const publicAssets = new Map<string, Uint8Array>()
-  const registryBindings = new Map<string, string>()
-  const selection = await snapshotSelection(root)
-  const names = selection?.environment
-  const values: Record<string, string | null> = Object.create(null)
-  for (const name of names ?? []) values[name] = process.env[name] ?? null
-  const environment = names && {
-    values: Object.freeze(values),
-    revision: digest(canonicalJson(values)),
-  }
-  const pending: string[] = []
-  async function readBatch() {
-    const paths = pending.splice(0)
-    const batch = await Promise.all(
-      paths.map((path) =>
-        path === inputConfig && selection ? selection.bytes : readFile(resolve(root, path)),
-      ),
-    )
-    // Populate in traversal order regardless of when each read finishes. The order enters the revision hash.
-    for (const [index, path] of paths.entries()) {
-      const bytes = batch[index]!
-      const revision = digest(bytes)
-      if (path.startsWith("public/")) publicAssets.set(path, bytes)
-      if (
-        (path.startsWith("content/.docs-sdk-registry/") && path.endsWith(".package.json")) ||
-        (path.startsWith("content/") &&
-          projectResourceFile(path)?.kind === "extension" &&
-          bytes.toString("utf8", 0, registryActivationHeader.length) === registryActivationHeader)
-      )
-        registryBindings.set(path, bytes.toString("utf8"))
-      let text: string | undefined
-      files.set(path, {
-        get text() {
-          return (text ??= bytes.toString("utf8"))
-        },
-        revision,
-        bytes: () => new Uint8Array(bytes),
-      })
-    }
-  }
-  async function walk(directory: string) {
-    const entries = await readdir(resolve(root, directory), { withFileTypes: true })
-    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
-      if (ignoredInput(entry.name)) continue
-      const path = directory ? `${directory}/${entry.name}` : entry.name
-      if (selection && !selection.includes(path)) continue
-      if (entry.isDirectory()) await walk(path)
-      else if (entry.isFile()) {
-        pending.push(path)
-        if (pending.length === snapshotBatchSize) await readBatch()
-      } else
-        throw new DocsError("DOCS_PLAN_INCOMPLETE", "Unsupported project file type.", {
-          source: path,
-        })
-    }
-  }
-  await walk("")
-  if (pending.length) await readBatch()
-  if (registryBindings.size)
-    await (await import("./registry-source.js")).checkPackageBindings(root, registryBindings)
-  await mountGitSources(root, files, publicAssets, authorized)
-  const inputs = [...files].map(([path, file]) => [path, file.revision])
-  const revision = snapshotDigest(inputs, environment?.revision)
-  return { files, publicAssets, revision, ...(environment && { environment }) }
-}
-
-export function replaceSnapshotInput(snapshot: Snapshot, path: string, text: string): Snapshot {
-  const bytes = Buffer.from(text)
-  const files = new Map(snapshot.files)
-  files.set(path, { text, revision: digest(bytes), bytes: () => new Uint8Array(bytes) })
-  const publicAssets = new Map(snapshot.publicAssets)
-  if (publicAssets.has(path)) publicAssets.set(path, bytes)
-  return {
-    ...snapshot,
-    files,
-    publicAssets,
-    revision: snapshotDigest(
-      [...files].map(([path, file]) => [path, file.revision]),
-      snapshot.environment?.revision,
-    ),
-  }
-}
-
-/** Give filesystem-based module loaders the exact bytes from this snapshot. */
-export async function materializeSnapshot(
-  directory: string,
-  snapshot: Snapshot,
-  installedAt?: string,
-) {
-  const directories = new Map<string, Promise<unknown>>([[directory, Promise.resolve()]])
-  const pending: Promise<void>[] = []
-  async function writeBatch() {
-    // Before propagating a failure, wait for all staged writes so the caller can safely remove the stage.
-    const failed = (await Promise.allSettled(pending.splice(0))).find(
-      (result) => result.status === "rejected",
-    )
-    if (failed) throw failed.reason
-  }
-  async function writeInput(path: string, file: SnapshotFile) {
-    const target = resolve(directory, path)
-    if (!target.startsWith(directory + sep))
-      throw new DocsError("DOCS_SNAPSHOT_INPUT", "Expected a project-relative snapshot path.", {
-        source: path,
-      })
-    const folder = dirname(target)
-    let ready = directories.get(folder)
-    if (!ready) directories.set(folder, (ready = mkdir(folder, { recursive: true })))
-    await ready
-    await writeFile(target, file.bytes?.() ?? file.text)
-  }
-  for (const [path, file] of snapshot.files) {
-    pending.push(writeInput(path, file))
-    if (pending.length === snapshotBatchSize) await writeBatch()
-  }
-  if (pending.length) await writeBatch()
-  if (installedAt) {
-    // A nested project module can resolve a different installed dependency than the root config.
-    for (const folder of directories.keys()) {
-      if (folder === directory) continue
-      const parent = dirname(folder)
-      if (!directories.has(parent)) directories.set(parent, Promise.resolve())
-      const modules = resolve(installedAt, relative(directory, folder), "node_modules")
-      const installed = await realpath(modules).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error
-      })
-      if (installed) await symlink(installed, resolve(folder, "node_modules"), "junction")
-    }
-  }
-}
-
-export async function captureExpected(root: string, expectedSnapshot?: string) {
-  const snapshot = await capture(root)
-  if (expectedSnapshot !== undefined && snapshot.revision !== expectedSnapshot)
-    throw new DocsError(
-      "DOCS_PLAN_STALE",
-      "Project inputs differ from the reviewed snapshot. Validate the current inputs before continuing.",
-      { field: "input.expectedSnapshot" },
-    )
-  return snapshot
-}
-
-export function snapshotSourceMap(snapshot: Snapshot) {
-  return Object.fromEntries([...snapshot.files].map(([path, file]) => [path, file.revision]))
-}
-
-export async function projectPath(
-  root: string,
-  file: string,
-  extension: ".json" | ".md" | ".mdx" = ".json",
-) {
-  const path = resolve(root, file)
-  const local = relative(root, path)
-  if (
-    isAbsolute(file) ||
-    local !== file ||
-    file.startsWith(`..${sep}`) ||
-    !file.endsWith(extension) ||
-    (await realpath(path)) !== resolve(await realpath(root), local) ||
-    !(await lstat(path)).isFile()
-  ) {
-    throw new DocsError(
-      "DOCS_WRITE_CONFLICT",
-      `Expected a registered project ${extension === ".json" ? "JSON" : extension === ".mdx" ? "MDX" : "Markdown"} file.`,
-      { source: file },
-    )
-  }
-  return path
-}
-
-export function toolchainState(inputs: ReadonlyMap<string, { revision: string }>) {
-  const entries = lockfiles.flatMap((path) => {
-    const file = inputs.get(path)
-    return file ? [[path, file.revision] as const] : []
-  })
-  return {
-    lockfiles: Object.fromEntries(entries),
-    toolchain: entries.length > 1 ? digest(JSON.stringify(entries)) : entries[0]?.[1],
-  }
-}
-
-export type Snapshot = Awaited<ReturnType<typeof capture>>
-type SnapshotFile = NonNullable<ReturnType<Snapshot["files"]["get"]>>
+export {
+  capture,
+  captureExpected,
+  materializeSnapshot,
+  projectPath,
+  replaceSnapshotInput,
+  snapshotSourceMap,
+  toolchainState,
+  type Snapshot,
+} from "./project-snapshot.js"
+export { createPageAssemblyCache } from "./page-assembly-cache.js"
 
 /** The scoped content root. The flat content convention uses the same discovery and navigation pipeline. */
 export const pagesDirectory = "content/pages"
@@ -1207,85 +1024,6 @@ export function withProjectCode<T>(
 ): Promise<T> {
   const host = collectionHost.get(definition)
   return host ? host.verifyResult(run) : run()
-}
-
-/** One previous generation of standalone pages. Each compile still checks global routes and links. */
-export function createPageAssemblyCache({ cacheSources = true } = {}) {
-  type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
-  let previous = new Map<string, Document>()
-  const collections = new Map<
-    string,
-    { inputs: string; projection: string; documents: Document[] }
-  >()
-  let collectionsReused = 0,
-    collectionsCompiled = 0
-  let reused = 0,
-    compiled = 0
-  return {
-    stats: () => ({ reused, compiled }),
-    sources: cacheSources ? createSourceCache() : undefined,
-    generation: createGenerationExecutor() as GenerationExecutor,
-    collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
-    retainCollections(ids: string[]) {
-      for (const id of collections.keys()) if (!ids.includes(id)) collections.delete(id)
-    },
-    collectionMetadata(id: string, inputs: string | undefined) {
-      const previous = collections.get(id)
-      if (previous && previous.inputs === inputs)
-        return previous.documents.map(({ identity, route, dimensionDeclarations }) => ({
-          identity,
-          route,
-          dimensionDeclarations,
-        }))
-    },
-    async collection(
-      id: string,
-      inputs: () => string | undefined,
-      projection: string,
-      compile: () => Promise<Document[]>,
-    ) {
-      const previous = collections.get(id)
-      if (previous && previous.inputs === inputs() && previous.projection === projection) {
-        collectionsReused++
-        return previous.documents.map(cloneCompiledDocument)
-      }
-      const documents = await compile()
-      collectionsCompiled++
-      const compiledInputs = inputs()
-      if (compiledInputs)
-        collections.set(id, {
-          inputs: compiledInputs,
-          projection,
-          documents: documents.map(cloneCompiledDocument),
-        })
-      else collections.delete(id)
-      return documents
-    },
-    async assemble(
-      pages: readonly Page[],
-      compile: (page: Page) => Promise<Document>,
-      key: (page: Page) => string,
-    ) {
-      const next = new Map<string, Document>()
-      const documents = await Promise.all(
-        pages.map(async (page) => {
-          const identity = key(page)
-          const cached = previous.get(identity)
-          if (cached) {
-            reused++
-            next.set(identity, cached)
-            return cloneCompiledDocument(cached)
-          }
-          const document = await compile(page)
-          compiled++
-          next.set(identity, cloneCompiledDocument(document))
-          return document
-        }),
-      )
-      previous = next
-      return documents
-    },
-  }
 }
 
 export function project(

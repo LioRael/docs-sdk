@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync, statSync } from "node:fs"
 import { dirname, isAbsolute, join, posix, relative, sep } from "node:path"
 import { isSoftwarePackageName } from "@docs-sdk-dev/reader/node"
-import { digest } from "./project.js"
+import { digest } from "./digest.js"
 
 /** Resolve compiler probes against installed declarations and package metadata, including workspace links.
  * Keep the compiler's project-relative virtual path as the source identity in published provenance. */

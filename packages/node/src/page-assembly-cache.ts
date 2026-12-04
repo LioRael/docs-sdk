@@ -1,0 +1,87 @@
+import {
+  cloneCompiledDocument,
+  createGenerationExecutor,
+  type createCompiler,
+  type Document,
+  type GenerationExecutor,
+} from "@docs-sdk-dev/core"
+import { createSourceCache } from "./source-cache.js"
+
+/** One previous generation of standalone pages. Each compile still checks global routes and links. */
+export function createPageAssemblyCache({ cacheSources = true } = {}) {
+  type Page = Parameters<ReturnType<typeof createCompiler>["page"]>[0]
+  let previous = new Map<string, Document>()
+  const collections = new Map<
+    string,
+    { inputs: string; projection: string; documents: Document[] }
+  >()
+  let collectionsReused = 0,
+    collectionsCompiled = 0
+  let reused = 0,
+    compiled = 0
+  return {
+    stats: () => ({ reused, compiled }),
+    sources: cacheSources ? createSourceCache() : undefined,
+    generation: createGenerationExecutor() as GenerationExecutor,
+    collectionStats: () => ({ reused: collectionsReused, compiled: collectionsCompiled }),
+    retainCollections(ids: string[]) {
+      for (const id of collections.keys()) if (!ids.includes(id)) collections.delete(id)
+    },
+    collectionMetadata(id: string, inputs: string | undefined) {
+      const previous = collections.get(id)
+      if (previous && previous.inputs === inputs)
+        return previous.documents.map(({ identity, route, dimensionDeclarations }) => ({
+          identity,
+          route,
+          dimensionDeclarations,
+        }))
+    },
+    async collection(
+      id: string,
+      inputs: () => string | undefined,
+      projection: string,
+      compile: () => Promise<Document[]>,
+    ) {
+      const previous = collections.get(id)
+      if (previous && previous.inputs === inputs() && previous.projection === projection) {
+        collectionsReused++
+        return previous.documents.map(cloneCompiledDocument)
+      }
+      const documents = await compile()
+      collectionsCompiled++
+      const compiledInputs = inputs()
+      if (compiledInputs)
+        collections.set(id, {
+          inputs: compiledInputs,
+          projection,
+          documents: documents.map(cloneCompiledDocument),
+        })
+      else collections.delete(id)
+      return documents
+    },
+    async assemble(
+      pages: readonly Page[],
+      compile: (page: Page) => Promise<Document>,
+      key: (page: Page) => string,
+    ) {
+      const next = new Map<string, Document>()
+      const documents = await Promise.all(
+        pages.map(async (page) => {
+          const identity = key(page)
+          const cached = previous.get(identity)
+          if (cached) {
+            reused++
+            next.set(identity, cached)
+            return cloneCompiledDocument(cached)
+          }
+          const document = await compile(page)
+          compiled++
+          next.set(identity, cloneCompiledDocument(document))
+          return document
+        }),
+      )
+      previous = next
+      return documents
+    },
+  }
+}

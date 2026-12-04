@@ -2,7 +2,7 @@ import { link, writeFile, mkdir, open, readFile, rename, rm, stat } from "node:f
 import { dirname, resolve } from "node:path"
 import { randomUUID } from "node:crypto"
 import { DocsError } from "@docs-sdk-dev/core"
-import { digest } from "./project.js"
+import { digest } from "./digest.js"
 
 export async function withSourceLock<T>(root: string, run: () => Promise<T>) {
   const state = resolve(root, ".docs-sdk")
