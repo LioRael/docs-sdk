@@ -1,7 +1,16 @@
+import {
+  createGenerationExecutor,
+  isPreparedSection,
+  type GenerationExecutor,
+} from "./generation.js"
 import { validateContentDerivation } from "./content-derivation.js"
 import { projectCallbackContent } from "./bound-tabs.js"
 import { dimensionContext, documentDimensions, scopedContext } from "./dimension-context.js"
-import { createDimensionRegistry, type RegisteredDimension } from "@docs-sdk-dev/reader"
+import {
+  canonicalJson,
+  createDimensionRegistry,
+  type RegisteredDimension,
+} from "@docs-sdk-dev/reader"
 import { projectExample, type DefinedExample } from "./source-reference.js"
 import { projectBlockValues } from "./markdown.js"
 import {
@@ -328,8 +337,6 @@ export function extendTemplate<Data>(
     sections: order.map((id) => sections.get(id)!),
   }
 }
-
-export const defineCollection = <Data>(collection: Collection<Data>) => collection
 
 const identifier = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 const dimensionValue = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/
@@ -684,8 +691,9 @@ export function createCompiler(
     dimensionDefinitions?: (identity: Identity) => readonly RegisteredDimension[]
     contextBridge?: import("./context.js").PublishedContext
     sectionGeneration?: {
-      cache: ReturnType<typeof import("./generation.js").createGenerationCache<Contents | null>>
-      revision: string
+      executor: GenerationExecutor
+      authority?: string
+      revision?: string
     }
     values?: ValueEnvironment
     validateAccess?(rules: AccessRules, source: string): void
@@ -1357,12 +1365,6 @@ export function createCompiler(
       (typeof entry.description !== "string" || !entry.description.trim())
     )
       invalid("A description must be non-empty text.", source, "description")
-    if ("translation" in entry || "translatedFrom" in entry)
-      invalid(
-        "Migrate the retired translation field to derivedFrom and the derivation review records.",
-        source,
-        "translation",
-      )
     const showMetadata = validateMetadataDisplay(entry.showMetadata, source)
     const derivedFrom = validateContentDerivation(entry.derivedFrom, source)
     const identity = { scope, id: entry.id, dimensions: entry.dimensions ?? {} }
@@ -1635,7 +1637,7 @@ export function createCompiler(
     },
     async collection<Data>(
       collection: Collection<Data>,
-      suppliedEntries: Awaited<ReturnType<Collection<Data>["load"]>>,
+      suppliedEntries: readonly Entry<NoInfer<Data>>[],
       options: {
         config?: unknown
         definitionRevision: string
@@ -1783,8 +1785,6 @@ export function createCompiler(
             }
             data = result.value
           }
-          if (template.validateData && !template.validateData(data))
-            invalid("Entry data does not match the template contract.", source, "data")
           const own = validateConfig(ids, { order: entry.order, sections: entry.sections }, source)
           const entrySections = sectionAccess(entry.sectionAccess, ids, source)
           for (const rules of entrySections.values()) validateAccess(rules, source)
@@ -1830,42 +1830,49 @@ export function createCompiler(
               const sectionInput = { data, source, context, meta: base.meta }
               let body: Contents | null
               if (!defaultBody) body = replace.value === false ? null : replace.value!
-              else if (definition.prepare) {
-                const prepared = definition.prepare(sectionInput)
-                if (prepared.plan)
+              else {
+                const result = await definition.build(sectionInput)
+                if (isPreparedSection(result)) {
                   generation = {
-                    ...prepared.plan,
+                    ...result.plan,
                     generator: template.id + "/" + id,
                     inputs: [
-                      ...prepared.plan.inputs,
+                      ...result.plan.inputs,
                       ...(options.definitionRevision
                         ? [{ source: template.source, revision: options.definitionRevision }]
                         : []),
                     ],
                   }
-                try {
-                  body = sectionGeneration
-                    ? await sectionGeneration.cache.run(
-                        JSON.stringify([
-                          sectionGeneration.revision,
-                          template.source,
-                          template.id,
-                          options.definitionRevision,
-                          collection.id,
-                          id,
-                          prepared.key,
-                        ]),
-                        prepared.generate,
-                      )
-                    : prepared.generate()
-                } catch (error) {
-                  throw new DocsError(
-                    "DOCS_TEMPLATE_GENERATION",
-                    error instanceof Error ? error.message : String(error),
-                    { source: template.source, document: base.key, section: id },
-                  )
-                }
-              } else body = definition.build(sectionInput)
+                  try {
+                    const executor = sectionGeneration?.executor ?? createGenerationExecutor()
+                    body = await executor.run(
+                      "content",
+                      {
+                        ...generation,
+                        revision: {
+                          ...generation.revision,
+                          configuration: canonicalJson([
+                            generation.revision.configuration,
+                            sectionGeneration?.revision,
+                            template.source,
+                            collection.id,
+                          ]),
+                        },
+                        target: { context, inputs: generation.target },
+                      },
+                      sectionGeneration?.authority,
+                      result.generate,
+                      read.signal,
+                    )
+                  } catch (error) {
+                    throw new DocsError(
+                      "DOCS_TEMPLATE_GENERATION",
+                      error instanceof Error ? error.message : String(error),
+                      { source: template.source, document: base.key, section: id },
+                    )
+                  }
+                } else body = result
+              }
               for (const [contents, origin, position] of [
                 [before.value, before, "before"],
                 [

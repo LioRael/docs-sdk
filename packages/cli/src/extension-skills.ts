@@ -1,6 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path"
-import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
 import { findInstalledPackage, isSoftwarePackageName } from "@docs-sdk-dev/reader/node"
 import { captureExpected, digest, loadProject } from "@docs-sdk-dev/node/internal/project"
@@ -19,7 +19,7 @@ export async function extensionSkills(
   if (read && !extension)
     throw new DocsError("DOCS_EXTENSION_SKILL", "Choose one enabled extension to read.")
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const { registry } = await loadProject(root, snapshot, undefined, undefined, false, {
+  const { registry } = await loadProject(root, snapshot, undefined, false, {
     declarationsOnly: true,
   })
   const skills = []
@@ -28,12 +28,12 @@ export async function extensionSkills(
     const declared = entry.skill
     if ((extension && id !== extension) || !declared) continue
     const origin = registry?.origins.get(entry)
-    const source = origin && isProviderAssetPath(origin) ? origin : undefined
+    const source = origin && isSourceAssetPath(origin) ? origin : undefined
     const invalid = (message: string) =>
       new DocsError("DOCS_EXTENSION_SKILL", message, { source, field: id })
     if (
       !isSoftwarePackageName(declared.package) ||
-      !isProviderAssetPath(declared.path) ||
+      !isSourceAssetPath(declared.path) ||
       !declared.path.endsWith(".md")
     )
       throw invalid(

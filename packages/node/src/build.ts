@@ -6,7 +6,6 @@ import {
   DocsError,
   type ProjectionCache,
   type DocumentationEventSink,
-  type ProviderCacheStore,
 } from "@docs-sdk-dev/core"
 import {
   digest,
@@ -45,7 +44,6 @@ export function startBuildPhase(profile: BuildPhaseProfile | undefined, phase: B
 export interface BuildOptions {
   phasesMs?: BuildPhaseProfile
   projections?: ProjectionCache
-  providers?: ProviderCacheStore
   assemblies?: ReturnType<typeof createPageAssemblyCache>
   builders?: OutputBuilders
   stateRoot?: string
@@ -64,7 +62,6 @@ export async function buildSnapshot(
   {
     phasesMs,
     projections,
-    providers,
     assemblies,
     builders = {},
     stateRoot = root,
@@ -105,15 +102,10 @@ export async function buildSnapshot(
   }
   const entityStats = outputBuilders.entities?.stats()
   const sourceCache = assemblies?.sources?.begin()
-  const pending = new Map<string, import("@docs-sdk-dev/core").ProviderCacheEntry>()
-  const staged = providers && {
-    get: (id: string, key: string) => providers.get(id, key),
-    set: (id: string, entry: import("@docs-sdk-dev/core").ProviderCacheEntry) =>
-      pending.set(id, entry),
-  }
   const projectLoaded = startBuildPhase(phasesMs, "loadProject")
-  const definition = await loadProject(root, snapshot, undefined, staged, false, {
+  const definition = await loadProject(root, snapshot, undefined, false, {
     sourceCache,
+    generationExecutor: assemblies?.generation,
     ...sourceHost,
   })
   projectLoaded?.()
@@ -136,8 +128,7 @@ export async function buildSnapshot(
     )
   const finish = async () => {
     await Promise.all([disk?.save(), search?.save(), semantic?.save(), entityStore?.save()])
-    if (providers) for (const [id, entry] of pending) await providers.set(id, entry)
-    sourceCache?.commit()
+    await sourceCache?.commit()
   }
   const subscriptions = definition.registry?.ordered.filter((extension) => extension.events)
   const lifecycle =
@@ -217,11 +208,5 @@ export async function buildSnapshot(
     ...(search && { searchTextCache: search.stats }),
     ...(semantic && { semanticShardCache: semantic.stats }),
   }
-  if (!snapshot.files.has("docs.config.ts") && snapshot.files.has("content/project.ts"))
-    return {
-      ...receipt,
-      configMigration:
-        "Move named exports from content/project.ts into defineConfig() in docs.config.ts. Return collections directly in an array.",
-    }
   return receipt
 }

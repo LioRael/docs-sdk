@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
@@ -7,7 +8,7 @@ import { parseCommand } from "../packages/cli/src/commands.ts"
 import { execute } from "../packages/cli/src/operations.ts"
 import { explainProject, fixProject, newDocument } from "../packages/cli/src/workflow.ts"
 import { sourceSession } from "../packages/node/src/source-session.ts"
-import { env, type SourceContext, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+import { env, type SourceContext, type SourceInstance } from "@docs-sdk-dev/core/sources"
 import { DocsError } from "@docs-sdk-dev/core"
 
 async function fixture(t: { after(cleanup: () => Promise<void>): void }) {
@@ -55,7 +56,7 @@ test("new previews flat content and applies only a current, permitted review", a
   assert.equal(explained.navigation?.directory, "included")
   const text = execFileSync(
     process.execPath,
-    [resolve("packages/cli/dist/cli.js"), "inspect", "/guide/install", "--format", "text"],
+    [resolve("packages/cli/dist/cli.js"), "explain", "/guide/install", "--format", "text"],
     { cwd: root, encoding: "utf8" },
   )
   assert.match(text, /Discovered through content-directory/)
@@ -166,7 +167,10 @@ test("producer secret references redact credentialed failures and block raw cont
       assert.equal(ctx.readSecret?.(ref), secret)
       return [{ id: "redacted", title: "Redacted", data: "public" }]
     }
-    assert.equal((await load(get))[0]?.data, "public")
+    assert.equal(
+      (await load(defineSource({ load: (context) => ({ records: get(context) }) })))[0]?.data,
+      "public",
+    )
     for (const adapter of [
       (ctx: SourceContext) => [{ id: "bad", title: "Bad", data: ctx.readSecret?.(ref) }],
       (ctx: SourceContext) => {
@@ -174,7 +178,7 @@ test("producer secret references redact credentialed failures and block raw cont
       },
     ]) {
       await assert.rejects(
-        load(adapter),
+        load(defineSource({ load: (context) => ({ records: adapter(context) }) })),
         (error: unknown) =>
           error instanceof DocsError &&
           error.code === "DOCS_SOURCE_SECRET" &&
@@ -185,10 +189,14 @@ test("producer secret references redact credentialed failures and block raw cont
     delete process.env[name]
   }
   await assert.rejects(
-    load((ctx) => {
-      ctx.readSecret?.(ref)
-      return []
-    }),
+    load(
+      defineSource({
+        load(ctx) {
+          ctx.readSecret?.(ref)
+          return { records: [] }
+        },
+      }),
+    ),
     {
       code: "DOCS_SOURCE_SECRET_MISSING",
     },

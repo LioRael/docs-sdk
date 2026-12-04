@@ -70,35 +70,11 @@
 
 ### ContentDerivation
 
-### ContentProvider
-
 ### ContentScope
 
 ### Contents
 
 ### Context
-
-### ContextController
-
-### ContextDeclaration
-
-### ContextDefinition
-
-### ContextKey
-
-### ContextPersistenceBinding
-
-### ContextRead
-
-### ContextScope
-
-### ContextScopeIdentity
-
-### ContextScopeOptions
-
-### ContextStorage
-
-### ContextStoreOptions
 
 ### Contract
 
@@ -130,13 +106,13 @@
 
 ### DerivationOptions
 
+### DerivationPin
+
 ### DerivationRow
 
 ### DerivationSource
 
 ### DerivationStatus
-
-### DerivedContextKey
 
 ### DerivedDimensionValues
 
@@ -307,6 +283,10 @@ lines in diagnostics and provenance still point into the file.
 
 ### GeneratedImageInput
 
+### GenerationExecutor
+
+### GenerationOutputs
+
 ### GenerationPlan
 
 ### GenerationRevision
@@ -415,35 +395,7 @@ SDK、CLI 与 Agent 工具入口共用的稳定响应信封。领域结果位于
 
 ### PageReference
 
-页面所固定的实体，例如 `api:reference/getComponent`，以及编写该页面时所依据的实体修订版。
-
-### PersistenceAdapter
-
-### PersistenceAdapterContext
-
-### PersistenceAdapterId
-
-### PersistenceDiagnostic
-
-### PersistenceLegacyKey
-
-### PersistenceMigration
-
-### PersistenceOptions
-
-### PersistencePolicy
-
-### PersistenceRuntime
-
-### PersistenceRuntimeOptions
-
-### PersistenceSnapshot
-
-首次服务端和客户端渲染使用的已序列化且经过验证的偏好记录。
-
 ### PortableSchema
-
-### ProjectContext
 
 ### ProjectionCache
 
@@ -453,35 +405,9 @@ SDK、CLI 与 Agent 工具入口共用的稳定响应信封。领域结果位于
 
 ### Provenance
 
-### ProviderAsset
-
-### ProviderCache
-
-由宿主管理的内存缓存，每个提供方 ID 最多保存一个输出。
-
-### ProviderCacheEntry
-
-### ProviderCacheStore
-
-宿主可持久化声明的提供方输出。Core 在使用缓存命中前重新检查键。
-
-### ProviderDeclaration
-
-### ProviderDiagnostic
-
-### ProviderDiscovery
-
-### ProviderOutput
-
-### ProviderOutputKind
-
-### ProviderReceipt
-
 ### PublishedContext
 
 Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化契约。
-
-### PublishedPersistencePolicy
 
 ### ReadSource
 
@@ -701,10 +627,6 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 
 ### contentScope
 
-### contextBinding
-
-共用的 Svelte 可读和 React 外部 store 绑定。所有写入由原始控制器验证。
-
 ### contextKey
 
 ### contextualMarkdown
@@ -719,8 +641,6 @@ Compile finite authoring conditions through the regular Markdown and MDX pipelin
 
 ### createCompiler
 
-### createContextStore
-
 ### createDocumentationEvents
 
 Each host owns its subscriptions. Event data is limited to facts approved for that scope.
@@ -729,11 +649,15 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 ### createExtractionSession
 
-同一份已捕获项目及授权。记录适配器和旧版事实提供方共用同一个提取队列。
+One captured project and authority. Source adapters, composite reads and generated facts use this extraction queue.
 
 ### createGenerationCache
 
 合并工作，同时避免一个调用方的取消影响另一调用方的结果。
+
+### createGenerationExecutor
+
+Execute one captured plan and isolate cache entries by output type and host authority.
 
 ### createManifest
 
@@ -744,8 +668,6 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 ### createNavigation
 
 ### createOperationClient
-
-### createPersistenceRuntime
 
 ### createProjectionCache
 
@@ -779,23 +701,11 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 在语义事实的公开字段上检查区分类型的字面量预期。
 
-### defineCollection
-
 ### defineComponent
-
-### defineContext
-
-### defineContextKey
-
-### defineDerivedContext
-
-### defineDerivedSection
 
 ### defineDimensions
 
 声明项目维度。加载项目时解析并校验资源引用。
-
-### defineDocument
 
 ### defineExample
 
@@ -815,15 +725,7 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 原始 JSON Schema 使用处理器自身的类型。可移植 schema 会推断每次转换的两端。
 
-### definePersistenceAdapter
-
-### defineTemplate
-
-具名声明章节，可使用静态内容、回调或完整章节契约。
-
-### defineTypedOperation
-
-为通过 Standard Schema 声明两种 schema 的调用方提供的兼容入口。
+### derivationRevisionDomains
 
 ### describeOperations
 
@@ -915,10 +817,6 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 验证、授权、执行并记录一次操作。失败以信封中的结构化诊断返回，调用者均可按同一结构处理。修改状态的操作无论结果如何均报告给 `onAudit`。
 
-### extendTemplate
-
-原位替换指定名称的章节并追加新章节，使用与模板配置相同的排序规则。
-
 ### factPayload
 
 语义变体和提供方输出回执共享的规范生产端字节。
@@ -926,6 +824,10 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 ### filterDerivations
 
 Select edition dependencies and optionally include downstream consumers of the named source.
+
+### fromJsonSchema
+
+Use a JSON Schema as a Standard Schema validator with an identity transform.
 
 ### fromNavigation
 
@@ -965,7 +867,7 @@ Select edition dependencies and optionally include downstream consumers of the n
 
 ### isPackageModuleSpecifier
 
-### isProviderAssetPath
+### isSourceAssetPath
 
 ### islandPreloadPolicies
 
@@ -1063,8 +965,6 @@ Authored page fields have dedicated consumers and are excluded from custom metad
 
 为现有 Standard Schema 验证器附加可移植的线格式契约。
 
-### prepareProviders
-
 ### projectExample
 
 ### projectionDiagnostic
@@ -1126,10 +1026,6 @@ Authored page fields have dedicated consumers and are excluded from custom metad
 ### routeStyle
 
 编译器、重定向和检查共用的路由样式，源自 `dimensions`、`urls` 与 `editions` 设置。
-
-### runProviders
-
-以同一个宿主来源读取器运行与页面无关的提供方，本次运行中每份来源仅捕获一次。
 
 ### schema
 

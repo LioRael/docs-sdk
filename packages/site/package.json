@@ -134,33 +134,33 @@
       ]
     },
     "image-zoom": {
-      "kind": "theme",
+      "kind": "extension",
       "source": "assets/registry/image-zoom.ts",
-      "target": "site/plugins/image-zoom.ts",
+      "target": "content/extensions/image-zoom.extension.ts",
       "dependencies": [
         "@docs-sdk-dev/site"
       ]
     },
     "page-actions": {
-      "kind": "theme",
+      "kind": "extension",
       "source": "assets/registry/page-actions.ts",
-      "target": "site/plugins/page-actions.ts",
+      "target": "content/extensions/page-actions.extension.ts",
       "dependencies": [
         "@docs-sdk-dev/site"
       ]
     },
     "twoslash": {
-      "kind": "theme",
+      "kind": "extension",
       "source": "assets/registry/twoslash.ts",
-      "target": "site/plugins/twoslash.ts",
+      "target": "content/extensions/twoslash.extension.ts",
       "dependencies": [
         "@docs-sdk-dev/site"
       ]
     },
     "ask-ai": {
-      "kind": "theme",
+      "kind": "extension",
       "source": "assets/registry/ask-ai.ts",
-      "target": "site/plugins/ask-ai.ts",
+      "target": "content/extensions/ask-ai.extension.ts",
       "dependencies": [
         "@docs-sdk-dev/site"
       ]

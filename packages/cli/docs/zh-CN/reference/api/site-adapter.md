@@ -22,7 +22,7 @@
 
 ### SiteSsrInput
 
-### buildSite
+### buildSiteAssets
 
 将 Solid 渲染器和客户端包构建到 `stage`。启用 `cache` 时，工具链修订版、适配器、声明的示例以及所有打包模块均不变才会复用。任何打包文件的改动都会使缓存失效。样式表在复用之后生成，因此不影响缓存。
 

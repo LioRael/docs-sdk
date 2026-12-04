@@ -107,7 +107,7 @@ const ignored = (path: string) =>
 const isPage = (file: string) =>
   file.startsWith("content/") &&
   /\.mdx?$/.test(file) &&
-  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|outlines|providers|resources|sources|templates|views)\//.test(
+  !/^content\/(?:assets|collections|components|connections|contexts|extensions|fixtures|outlines|resources|sources|templates|views)\//.test(
     file,
   )
 const isAuthoring = (file: string) =>
@@ -558,7 +558,7 @@ export function createLanguageServer(options: LanguageServerOptions) {
       const issues = documentationDiagnostics({
         findings,
         semantic: diagnostics,
-        providers: definition.providerReceipts,
+        sources: definition.publishedSources,
         documents: page ? [page] : [],
       })
       for (const issue of issues) {

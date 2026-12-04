@@ -61,7 +61,7 @@ A published result contains the immutable directory and inventory revision for R
 A root site can discover workspace packages with embedded or installed sidecar documentation. Publish each package's module first, then commit its inventory pin in that package's `docsSdk` declaration. The host opens these publications without importing workspace application code or running their site configurations.
 
 ```ts
-import { defineConfig } from "@docs-sdk-dev/cli/config"
+import { defineConfig } from "@docs-sdk-dev/node/config"
 import { workspace } from "@docs-sdk-dev/core/authoring"
 
 export default defineConfig({

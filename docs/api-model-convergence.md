@@ -1,0 +1,58 @@
+# API and model convergence
+
+Implementation baseline: `198da800` (PR #569). See the [convergence design](https://chatgpt.com/space/page_86ad80e4c7608191946de6f0ceadb90b) for the target contracts. The table tracks migration ownership and acceptance.
+
+| Previous entry or model                                          | Canonical owner and entry                                             | Consumers                                                       | Acceptance                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Operation-local schema validation and `defineTypedOperation`     | Core schema primitives and `defineOperation`                          | Agent, CLI, MCP and operation authors                           | Operation schema transform and wire contracts                                        |
+| Function-shaped sources and ContentProvider                      | Configured Source descriptor and captured Source session              | TypeScript, OpenAPI, generated resources and project extensions | Output ownership, fact-only sources, receipts, dependency access and cache isolation |
+| Collection loaders and reverse wrapping                          | Source-backed authoring and prepared compiler input                   | Files, inline entries, generated and native documents           | Template-free body, catalog and full publication coverage                            |
+| Producer and Reader query implementations, PageView declarations | Reader query contract and Document native presentation                | Producer views and Reader catalogs                              | Edition before filtering, access before paging and stable ordering                   |
+| Template validators and separate generation execution            | Standard Schema and host GenerationExecutor                           | Templates and generated assets                                  | Async validation, typed caching, isolated cancellation                               |
+| ReadingPreferences and legacy storage keys                       | Dimensions, ContextStore and PersistenceRuntime                       | Pickers, Tabs, Context and Agent                                | Scope, binding authority, rollback and user migrations                               |
+| Translation-specific tracking and mismatched revision pins       | Derivations and revision-domain-aware references                      | Compiler, Reader and review commands                            | Expected coverage, historical evidence and reviewed pin isolation                    |
+| Optional Next publication methods as public query implementation | Shared scoped Web Runtime over Reader indexes                         | Next public and request APIs                                    | Base publication search and fact resolution                                          |
+| Site aliases and forwarding configuration modules                | Site build/serve commands, Site asset SPI and Node/Site configuration | Site, Next, CLI and packaged consumers                          | Independent install and native host builds                                           |
+| Preset and theme plugin activation paths                         | Extension activation and contribution precedence                      | Config and Site theme integration                               | Defaults overridden by explicit resources, ordinary conflicts diagnosed              |
+| Node wildcard and overloaded CLI inspect                         | Explicit package boundaries and dedicated commands                    | Scripts, tools, published starters and guides                   | Exports, generated reference and CLI command tests                                   |
+
+## Local implementation
+
+The branch is based on the checked-out `main` at `198da800` and keeps the existing performance work.
+
+- Configured record Sources carry a structural `kind` and a normalized `load` method. `@docs-sdk-dev/core/sources` owns authoring, source dependencies and receipts. The file, catalog, CMS, Notion, TypeScript and schema adapters use this contract. `readSource` tracks upstream receipts and access through the same capture. Explicit source scopes are isolated and ordinary placements reuse their captured result. Project Sources can publish facts, relations, assets and diagnostics without inventing records. Resource generation, Storybook and token catalogs, and captured example verification use this path. Preview assets have verified owners and inventory digests. The old Provider dependency method and receipt conversion were removed.
+- The producer query type uses Reader's `QueryDefinition`. Query and composed declarations are mutually exclusive. The `PageView` registration mechanism is removed. An authored document's `nativeView` owns native presentation. Native module validation and dependency provenance still run.
+- `defineOperation` handles both ordinary and transformed schemas. The JSON Schema validator lives in Core schema code. A Template's Standard Schema owns validation and any portable descriptors. Template inspection and Workbench read the schema's descriptor.
+- Persistence uses `PersistenceAdapter` and `PersistenceRuntime`. Legacy SDK key reads and removals, `ContextStorage`, and `DimensionStorage` were removed. The existing versioned user records still migrate through their configured validator and migration.
+- Reader selects the document edition, optional fallback and context projection for both `openDocs.read` and Web Runtime. Next public and request queries use their scoped Runtime to read the published indexes. Strict document primitives use exact selection.
+- Site exports `buildSite`, `serveDev`, `servePreview` and `serveSite`. Its asset adapter exports `buildSiteAssets`. Next and CLI configuration forwarding and CLI Git Source forwarding were removed. Headless configuration and Git input APIs use the Node package. The Node package lists its internal package-to-package imports explicitly.
+- Extension contributions use `extensions`. A `{ extension, mode: "defaults" }` activation keeps the explicit-resource override rule. `docs explain` and `docs template inspect` replaced overloaded `docs inspect` dispatch.
+
+## Removed execution and configuration paths
+
+- Provider descriptors, execution, receipts and the dedicated cache have been removed. Named project Sources and Collection Sources use the captured Source session. Node can persist a successful generation through its Source SPI. A join reuses a cached result when its registered upstream outputs can be revalidated.
+- A Collection declares Sources and an optional template. The Node host prepares records before passing them to the compiler. Root project configuration uses the default export of `docs.config.ts`. File conventions discover reusable resources. There is no named-export configuration or Collection callback entry.
+- Reader resolves an edition, projects it under host authority, applies predicates, sorts, pages and groups. Producers can acknowledge a scalar predicate on an eligible single placement. Receipt metadata records the executed stage. Views requiring full edition or access resolution keep their full candidate set at the host.
+- Dimensions own published finite choices. Context grants bind to registered identities. Native and Site bridges validate bound writes before committing state. Scope and member locks still apply at the existing ContextStore boundary.
+- Site theme layers activate through Extension descriptors. Local modules are captured build inputs and packaged layers resolve during Site bundling. Styles, browser module activation and dependency ordering use the existing theme composition path.
+
+Template sections and Resource steps use a shared host GenerationExecutor. They keep their own planners and publish plans without attaching execution callbacks. Exact page fact pins and typed derivation acknowledgements preserve their domains and fingerprint version. Historical acknowledgements are marked unverifiable unless the retained publication contains the exact authored revision. Existing reviewed revision strings were copied into the new lock shape. Building leaves that ledger intact. The hosted page adapter now returns Source-owned documents with portable content and an optional interactive frame. It preserves both input revisions, external link resolution and explicit projection loss.
+
+## Verification on the convergence worktree
+
+- `bun run check`, `bun run format:check` and `git diff --check` passed. `bun run test` reported 908 passes, one skip and zero failures across 909 cases.
+- Chromium exercised all 243 scenarios against the final publications. The parallel run passed 242. The Chinese navigation scenario reached its test deadline under parallel load and passed on a focused rerun against the same publication.
+- `bun run test:pack` passed with independent tarball installations, the zero-dependency Reader, a headless producer, a Registry-installed theme layer, a generated starter, and static and SSR delivery. The Reader browser entry measured 7,971 B gzip. `bun run test:framework-pack` passed the installed Solid, React and Next host builds and runtime checks.
+- The official Site published 572 documents and verified 7,633 inventory files. Coverage checked 286 Simplified Chinese editions and all 2,184 API declaration anchors. The official and playground retrieval evaluations reached recall 1 at rank 3 with all 25 citations correct in each.
+- The API declaration snapshot, CLI guide, packaged documentation Module and sample SDK declaration capture were regenerated. Five changed bilingual guides were reviewed and their derivation pins confirmed against the captured sources. The official contract report has zero errors and 186 derivation-review warnings.
+
+## Earlier verification
+
+- `bun run check`, `bun run format:check` and `git diff --check`.
+- 120 focused Node tests across authoring, Source/cache, view, operation, persistence, edition, package boundaries and Web Runtime. Four Chromium persistence tests.
+- Next App Router exercised public and request search and fact resolution against the Site's published search index and semantic shards. Both produced the same nonempty search results and exact fact resolution.
+- The local official Site built 570 documents and verified its inventory. Its API and Chinese configuration pages returned HTTP 200. The installed guide, package API snapshot and documentation Module were regenerated by the repository tools.
+- The 58 focused tests rerun after the Reader bundle adjustment passed, and the final API and package boundary suite passed all four checks.
+- `bun run test:pack` passed against packed tarballs, including the headless producer, independent zero-dependency Reader, static and SSR Site, installed extension and starter. The pinned Reader browser entry measured 8,122 B gzip against an 8 KiB budget.
+- `bun run test:framework-pack next` and `bun run test:framework-pack solid react` passed independent installations, type checks and host builds. The Next fixture exercised the base publication query contract on its HTTP server.
+- `bun run docs:coverage` verified all 285 Chinese editions and 2,215 declaration anchors. The official Site inventory verified 7,731 files.

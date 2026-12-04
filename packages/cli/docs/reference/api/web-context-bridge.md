@@ -71,8 +71,6 @@ export declare function createPageContextPresenter(manifest: Manifest, base?: st
         projectId: string;
         namespace: string | undefined;
         account: string | undefined;
-        legacyBasePath: string;
-        migrateLegacyContext: boolean;
     } | undefined;
 } | undefined>;
 ```

@@ -77,9 +77,9 @@ test("a Fumadocs catalogue reports missing pages, changed provider facts and rem
   assert.equal(report.filter((row) => row.status === "missing").length, 2)
   const pinned = original.replace(
     "  - api:catalog/listComponents",
-    "  - object: api:catalog/listComponents\n    revision: " +
+    "  - object: api:catalog/listComponents\n    pin: {variant: api:catalog/listComponents, domain: variant, version: 1, revision: " +
       listed.revision +
-      "\n  - api:catalog/removed",
+      "}\n  - api:catalog/removed",
   )
   await writeFile(page, pinned)
   const current = (await auditCatalog(spec, page))[0]!

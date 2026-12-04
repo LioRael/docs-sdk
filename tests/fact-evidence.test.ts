@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
-import { buildSemanticIndex, encodeSemanticShards, runProviders } from "@docs-sdk-dev/core"
+import { buildSemanticIndex, encodeSemanticShards } from "@docs-sdk-dev/core"
 import {
   createSemanticReader,
   openDocumentModule,
@@ -11,19 +11,18 @@ import {
   type Manifest,
 } from "@docs-sdk-dev/reader"
 import { assessFactCheck, createEvidenceReader } from "@docs-sdk-dev/reader/evidence"
-import { providers } from "../examples/runtime/content/project.ts"
+import { sources } from "../examples/runtime/docs.config.ts"
+import { sourceSession } from "../packages/node/src/source-session.ts"
+import type { ReadSource } from "@docs-sdk-dev/core"
+import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 
 const digest = (input: string | Uint8Array) => createHash("sha256").update(input).digest("hex")
 
 test("pinned Example Runtime evidence binds every individual check to the provider inputs, exact fact and observed environment", async () => {
-  const { entities, receipts } = await runProviders(
-    providers,
-    async (path) => {
-      const text = await readFile(join("examples/runtime", path), "utf8")
-      return { text, revision: digest(text) }
-    },
-    digest,
-  )
+  const { facts: entities, receipts } = await publish(sources, async (path) => {
+    const text = await readFile(join("examples/runtime", path), "utf8")
+    return { text, revision: digest(text) }
+  })
   const { index } = buildSemanticIndex([], { digest, entities })
   const shards = encodeSemanticShards(index, { digest })
   const manifest: Manifest = {
@@ -31,7 +30,7 @@ test("pinned Example Runtime evidence binds every individual check to the provid
     buildRevision: "r",
     documents: [],
     semantic: shards.pointer,
-    providers: receipts,
+    sources: receipts,
     contracts: { path: "contracts.json", status: "pass", warnings: 1, errors: 0, waived: 0 },
   }
   const id = "example:solid/counter"
@@ -111,9 +110,15 @@ test("pinned Example Runtime evidence binds every individual check to the provid
   assert.deepEqual(assessFactCheck({ ...check, outcome: "failed" }, current), { status: "failed" })
   const unbound = createEvidenceReader({
     readText: pinned.readText,
-    manifest: { ...manifest, providers: receipts.map((receipt) => ({ ...receipt, facts: [] })) },
+    manifest: { ...manifest, sources: receipts.map((receipt) => ({ ...receipt, facts: [] })) },
   })
   const noEvidence = await unbound(id)
   assert.equal(noEvidence.status, "exact")
   assert.deepEqual(noEvidence.checks, [])
 })
+
+function publish(sources: readonly SourceInstance<never>[], read: ReadSource) {
+  return sourceSession(read, [], undefined, [], true).publish(
+    sources.map((from) => ({ id: from.sourceId!, from })),
+  )
+}

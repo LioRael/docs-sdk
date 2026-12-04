@@ -226,16 +226,18 @@ test("section exports omit sibling text, enclosing metadata and unrelated facts,
     join(root, "package.json"),
     '{"name":"widgets","version":"1.0.0","type":"module"}',
   )
-  const config = `import { markdown } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core"))}
+  const config = `import { inlineSource } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))};
+import { defineSource } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core/sources"))}
+import { markdown } from ${JSON.stringify(import.meta.resolve("@docs-sdk-dev/core"))}
     export default {
-      providers: [{id: "rows", revision:"1", collect() { return {entities: [
+      sources: [defineSource({sourceId: "rows", implementationRevision:"1", load() { return {facts: [
         {id:"record:public",type:"record",data:{value:"allowed"},provenance:[]},
         {id:"field:unlisted",type:"field",data:{name:"private-fact-marker",description:""},provenance:[]}
-      ]} }}],
+      ]} }})],
       collections: [{ id:"parts",scope:"guide",template:{id:"guide", source:"docs.config.ts", sections:[
         {id:"visible", build:()=>markdown("Public text.")},
         {id:"hidden", build:()=>markdown("private-text-marker")}
-      ]},load:()=>[{ id:"intro",title:"private-title-marker",description:"private-description-marker",data:{} }]}]
+      ]},from: inlineSource(() => [{ id:"intro",title:"private-title-marker",description:"private-description-marker",data:{} }])}]
     }`
   await writeFile(join(root, "docs.config.ts"), config)
   const options = {
@@ -260,8 +262,8 @@ test("section exports omit sibling text, enclosing metadata and unrelated facts,
   await writeFile(
     join(root, "docs.config.ts"),
     config.replace(
-      "providers: [",
-      'contracts: {"field-has-description": {severity:"error"}}, providers: [',
+      "sources: [",
+      'contracts: {"field-has-description": {severity:"error"}}, sources: [',
     ),
   )
   await assert.rejects(publishDocumentation(options), { code: "DOCS_CONTRACT_FAILED" })

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { defineSource } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { createSourceCache } from "../packages/node/src/source-cache.ts"
 import { sourceSession } from "../packages/node/src/source-session.ts"
 
@@ -73,11 +73,9 @@ test("source reuse revalidates observed inputs, scope, permissions, versions and
   await run()
   await run(adapter(), "other")
   assert.equal(count, 10)
-  const legacy = Object.assign((ctx: Parameters<ReturnType<typeof adapter>>[0]) => adapter()(ctx), {
-    sourceId: "legacy",
-  })
-  await run(legacy)
-  await run(legacy)
+  const uncached = defineSource({ sourceId: "uncached", load: adapter().load })
+  await run(uncached)
+  await run(uncached)
   assert.equal(count, 12)
 })
 
@@ -163,7 +161,7 @@ export default { publication: { targets: ["markdown"] }, collections: [{ id: "wi
   from: components({ entry: source.package("widget-export", { version: "1.0.0", export: "Badge" }) }), template: componentTemplate() }] }`,
   )
   const cache = createPageAssemblyCache()
-  const run = () => buildSite(root, undefined, undefined, cache)
+  const run = () => buildSite(root, undefined, cache)
   const first = await run()
   assert.equal((await run()).inventoryRevision, first.inventoryRevision)
   assert.deepEqual(cache.sources!.stats(), { hits: 1, loads: 1 })
@@ -267,21 +265,19 @@ test("same file bytes under a different Git pin refresh source provenance", asyn
   assert.deepEqual(cache.stats(), { hits: 0, loads: 2 })
 })
 
-test("a legacy provider and two native placements share one capture, provider extraction and warm cache", async () => {
-  const { createExtractionSession, runProviders } = await import("@docs-sdk-dev/core")
-  const providerCache = new Map()
+test("a fact Source and two native placements share one capture, provider extraction and warm cache", async () => {
+  const cache = createSourceCache()
   let reads = 0,
     extractions = 0,
     projections = 0
-  const provider = {
-    id: "legacy",
-    revision: "1",
-    inputs: ["data.txt"],
-    async collect(read: import("@docs-sdk-dev/core").ReadSource) {
+  const upstream = defineSource({
+    sourceId: "upstream",
+    cache: { version: "1", inputs: "context" },
+    async load({ read }) {
       extractions++
       const file = await read("data.txt")
       return {
-        entities: [
+        facts: [
           {
             id: "symbol:sdk/test",
             type: "symbol",
@@ -291,14 +287,14 @@ test("a legacy provider and two native placements share one capture, provider ex
         ],
       }
     },
-  }
+  })
   const consumer = defineSource({
     id: "placement",
     async discover(ctx) {
       projections++
       const own = await ctx.read("data.txt")
-      const facts = ctx.readProvider!("legacy")
-      assert.equal(facts[0]?.data, own.text)
+      const { facts } = await ctx.readSource!(upstream)
+      assert.equal(facts?.[0]?.data, own.text)
       return [{ id: "article", source: "data.txt", text: own.text }]
     },
     extract: (item) => item.text,
@@ -309,29 +305,20 @@ test("a legacy provider and two native placements share one capture, provider ex
       reads++
       return { text: version, revision: version }
     }
-    const extraction = createExtractionSession(read)
-    const { receipts } = await runProviders(
-      [provider],
-      read,
-      undefined,
-      { cache: providerCache, hostRevision: "host" },
-      extraction,
-    )
-    const session = sourceSession(
-      read,
-      ["data.txt"],
-      undefined,
-      groups,
-      true,
-      undefined,
-      extraction,
-    )
+    const transaction = cache.begin()
+    const session = sourceSession(read, ["data.txt"], undefined, groups, true, {
+      cache: transaction,
+      hostRevision: "host",
+    })
+    const { receipts } = await session.publish([{ id: "upstream", from: upstream }])
     const [one, two] = await Promise.all(groups.map((group) => session.select(group)))
     assert.equal(one![0]!.data, version)
     assert.equal(two![0]!.data, version)
-    assert.deepEqual(receipts[0]!.inputs, [{ source: "data.txt", revision: version }])
-    assert.deepEqual(session.receipts[0]!.providers, ["legacy"])
-    assert.deepEqual(session.receipts[0]!.consumers, ["one", "two"])
+    assert.deepEqual(receipts[0]!.reads, [{ path: "data.txt", revision: version }])
+    const placement = session.receipts.find(({ adapter }) => adapter === "placement")!
+    assert.equal(placement.upstream?.[0]?.source, "upstream")
+    assert.deepEqual(placement.consumers, ["one", "two"])
+    transaction.commit()
   }
   assert.deepEqual(
     { reads, extractions, projections },

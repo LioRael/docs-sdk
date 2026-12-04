@@ -32,10 +32,10 @@ test("saved example verification requires the captured environment, inputs, decl
     "docs.config.ts",
     `
     import { defineExample } from "@docs-sdk-dev/core"
-    import { exampleVerificationProvider } from "@docs-sdk-dev/cli/example-verification"
+    import { exampleVerificationSource } from "@docs-sdk-dev/cli/example-verification"
     const examples = [defineExample({id:"demo",markdown:"Demo",verify:{types:true},variants:
       ["react","solid"].map(framework => ({when:{framework},execution:{framework},source:"sample.ts"}))})]
-    export default {examples, providers:[exampleVerificationProvider({examples,report:"report.json"})]}
+    export default {examples, sources:[exampleVerificationSource({examples,report:"report.json"})]}
   `,
   )
   const states = async () => {
@@ -133,9 +133,9 @@ test("an authored claim and development inspector consume checks from the saved 
     `
     import { defineExample } from "@docs-sdk-dev/core"
     import { defineClaim } from "@docs-sdk-dev/core/authoring"
-    import { exampleVerificationProvider } from "@docs-sdk-dev/cli/example-verification"
+    import { exampleVerificationSource } from "@docs-sdk-dev/cli/example-verification"
     const examples = [defineExample({id:"demo",markdown:"Demo",source:"sample.ts",verify:{types:true}})]
-    export default {examples, providers:[exampleVerificationProvider({examples,report:"report.json"})],
+    export default {examples, sources:[exampleVerificationSource({examples,report:"report.json"})],
       contractRules:[defineClaim({id:"example-passed",ref:"example:demo",assert:{status:"passed"},severity:"warning"})]}
   `,
   )

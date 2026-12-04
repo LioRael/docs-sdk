@@ -71,6 +71,10 @@ const removedSubpaths = [
   sdk + "core/document-reader",
   sdk + "core/collection",
   sdk + "core/reader",
+  sdk + "cli/config",
+  sdk + "cli/git-source",
+  sdk + "next/config",
+  sdk + "node/internal/source-session",
   sdk + "framework-solid",
   sdk + "site-solid",
   sdk + "solid/legacy-site",
@@ -234,7 +238,20 @@ test("retired subpaths and names are absent from package resolution and declarat
     })
 
   const symbols = new Map([
-    ["core/dist/index.d.ts", ["createReader", "openPinnedReader", "createSemanticLoader"]],
+    [
+      "core/dist/index.d.ts",
+      [
+        "createReader",
+        "openPinnedReader",
+        "createSemanticLoader",
+        "defineTemplate",
+        "defineDocument",
+        "defineContext",
+        "defineCollection",
+        "ContentProvider",
+        "ProviderReceipt",
+      ],
+    ],
     ["core/dist/theme.d.ts", ["defineTheme"]],
     ["web/dist/context-bridge.d.ts", ["browserContextStorage"]],
     ["reader/dist/index.d.ts", ["LegacyHeadingRanges"]],

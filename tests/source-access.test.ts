@@ -51,17 +51,18 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
     join(root, "docs.config.ts"),
     `
     import { appendFileSync } from "node:fs"
-    import { defineCollection, defineSource } from "@docs-sdk-dev/core/authoring"
+    import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
     const log = (event) => appendFileSync(${JSON.stringify(log)}, event + "\\n")
-    const provider = { id: "legacy", revision: "1", inputs: ["sources/articles/snapshot.json"], async collect(read) {
-      log("provider")
+    const upstream = defineSource({ sourceId: "feed", cache: { version: "1", inputs: "context" }, async load({read}) {
+      log("feed")
       const input = await read.external("articles")
-      return { entities: [{ id: "example-data:feed/input", type: "example-data", data: JSON.parse(input.text), provenance: [{ source: "sources/articles/snapshot.json", revision: input.revision }] }] }
-    } }
+      return { facts: [{ id: "example-data:feed/input", type: "example-data", data: JSON.parse(input.text), provenance: [{ source: "sources/articles/snapshot.json", revision: input.revision }] }] }
+    } })
     const summaries = defineSource({ id: "summaries", cache: { version: "1", inputs: "context" },
       async discover(ctx) {
         log("source")
-        const value = ctx.readProvider("legacy")[0].data
+        const value = (await ctx.readSource(upstream)).facts[0].data
         if (value === "slow") await new Promise((resolve, reject) => {
           const timer = setTimeout(resolve, 1500)
           ctx.signal?.addEventListener("abort", () => { clearTimeout(timer); log("cancelled"); reject(Error("stopped")) }, { once: true })
@@ -70,20 +71,18 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
         return [{ id: "summary", source: "sources/articles/snapshot.json", value }]
       }, extract: row => row.value,
     })
-    export default { sources: [provider], collections: ["summary", "copy"].map(id => defineCollection({ id, from: summaries })) }
+    export default { sources: [upstream], collections: ["summary", "copy"].map(id => defineCollection({ id, from: summaries })) }
   `,
   )
   const run = promisify(execFile)
   const cli = (...args: string[]) =>
     run(process.execPath, [resolve("packages/cli/dist/cli.js"), ...args], { cwd: root })
   await cli("sources", "sync", "articles")
-  const providers = new Map(),
-    assemblies = createPageAssemblyCache()
+  const assemblies = createPageAssemblyCache()
   const build = (authority = "tenant-a", signal?: AbortSignal) =>
     buildSite(
       root,
       undefined,
-      providers,
       assemblies,
       {},
       {
@@ -94,21 +93,20 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
   const counts = async () => (await readFile(log, "utf8")).trim().split("\n")
   const first = await build()
   await build()
-  assert.deepEqual(await counts(), ["provider", "source"])
+  assert.deepEqual(await counts(), ["feed", "source"])
   await build("tenant-b")
-  assert.deepEqual(await counts(), ["provider", "source", "provider", "source"])
+  assert.deepEqual(await counts(), ["feed", "source", "feed", "source"])
   payload = "second"
   await cli("sources", "sync", "articles")
   const second = await build("tenant-b")
   assert.notEqual(second.inventoryRevision, first.inventoryRevision)
-  assert.deepEqual((await counts()).slice(4), ["provider", "source"])
+  assert.deepEqual((await counts()).slice(4), ["feed", "source"])
   const current = () => readFile(join(root, second.directory, "artifacts.json"), "utf8")
   const previous = await current()
   await assert.rejects(
     buildSite(
       root,
       undefined,
-      providers,
       assemblies,
       {},
       {
@@ -122,7 +120,8 @@ test("an authorized pinned HTTP source shares extraction across generations, inv
   await cli("sources", "sync", "articles")
   await assert.rejects(build("tenant-b"), /source fixture failed/)
   await assert.rejects(build("tenant-b"), /source fixture failed/)
-  assert.deepEqual((await counts()).slice(6), ["provider", "source", "provider", "source"])
+  assert.equal((await counts()).filter((event) => event === "feed").length, 6)
+  assert.equal((await counts()).filter((event) => event === "source").length, 5)
   assert.equal(await current(), previous)
   payload = "slow"
   await cli("sources", "sync", "articles")

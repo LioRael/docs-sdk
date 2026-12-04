@@ -14,8 +14,6 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
-  dimensions: [runtime],
-  preferences: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -23,6 +21,8 @@ export default defineContext({
 将声明保存在 `content/contexts/runtime.context.ts`。带 `node` 和 `bun` 子选项的 `<Tabs context="runtime">` 就可以读取并更新选择。结构化内容可用 `content.tabs({ bind: runtime, items })`。Markdown 投影应保留两个选项各自的标签和说明。
 
 要在控件之间共享偏好并在下次访问恢复，查看[持久化上下文与维度选择](persistence.md)。
+
+对于有限的阅读选项，在项目、范围或文档的 Dimension 声明中定义值域。要绑定已有的 Context 能力，请设置 `kind: "preference"` 和 `contextKey: "runtime"`。绑定的 Dimension 提供可选值和默认值。
 
 ## 用阅读偏好选择内容
 

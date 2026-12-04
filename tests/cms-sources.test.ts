@@ -153,21 +153,25 @@ test("incomplete pages, nested Notion content and unsupported rich text carry sn
   const notion = JSON.parse(await fixture("notion-2"))
   notion.results[0].has_children = true
   await assert.rejects(
-    async () => notionBlocks({ file: "fixture", id: "notes", title: "Notes" })(context(notion)),
+    async () =>
+      notionBlocks({ file: "fixture", id: "notes", title: "Notes" }).load(context(notion)),
     { code: "DOCS_CMS_SOURCE", location: { source: "fixture", field: "results[0]" } },
   )
   const sanity = JSON.parse(await fixture("sanity"))
   sanity.result[0].body[0]._type = "image"
-  await assert.rejects(async () => sanityDocuments({ file: "fixture" })(context(sanity)), {
+  await assert.rejects(async () => sanityDocuments({ file: "fixture" }).load(context(sanity)), {
     code: "DOCS_CMS_SOURCE",
     location: { source: "fixture", field: "result[0].body[0]" },
   })
   const contentful = JSON.parse(await fixture("contentful"))
   contentful.total = 99
-  await assert.rejects(async () => contentfulEntries({ file: "fixture" })(context(contentful)), {
-    code: "DOCS_CMS_SOURCE",
-    location: { source: "fixture", field: "$" },
-  })
+  await assert.rejects(
+    async () => contentfulEntries({ file: "fixture" }).load(context(contentful)),
+    {
+      code: "DOCS_CMS_SOURCE",
+      location: { source: "fixture", field: "$" },
+    },
+  )
 })
 
 test("captured CMS bodies publish natively from sources, collections and Views, with fact-only records and cache invalidation", async (t) => {
@@ -207,7 +211,7 @@ export default {
   const { createPageAssemblyCache } = await import("../packages/node/src/project.ts")
   const cache = createPageAssemblyCache()
   async function publish(reuse = true) {
-    const result = await buildSite(root, undefined, undefined, reuse ? cache : undefined)
+    const result = await buildSite(root, undefined, reuse ? cache : undefined)
     const reader = await openPinnedReader(result.inventoryRevision, {
       sha256: digest,
       readBytes: (path) => readFile(join(root, result.directory, path)),

@@ -76,12 +76,12 @@ test("malformed schemas produce located diagnostics without executing operations
       stat: async () => undefined,
     }
   }
-  await assert.rejects(graphql("schema.graphql")(ctx("query Leak { users }")), {
+  await assert.rejects(graphql("schema.graphql").load(ctx("query Leak { users }")), {
     code: "DOCS_GRAPHQL_SCHEMA",
     location: { source: "schema.graphql", line: 1 },
   })
   await assert.rejects(
-    asyncapi("schema.yaml")(
+    asyncapi("schema.yaml").load(
       ctx(
         "asyncapi: 3.0.0\ninfo: {title: E, version: '1'}\noperations:\n  op:\n    action: send\n    channel: {$ref: 'https://example.invalid/channel'}",
       ),
@@ -101,12 +101,12 @@ test("source collections extract Lenso Storybook and design token facts with ups
     return { text, revision: digest(text) }
   }
   const ctx = { read, scope: "lenso", files: [], glob: () => [], stat: async () => undefined }
-  const stories = await storybook({
+  const { records: stories } = await storybook({
     index: "examples/storybook/content/sources/storybook-index.json",
-  })(ctx)
-  const tokens = await designTokens({ source: "examples/tokens/content/sources/site.tokens.json" })(
-    ctx,
-  )
+  }).load(ctx)
+  const { records: tokens } = await designTokens({
+    source: "examples/tokens/content/sources/site.tokens.json",
+  }).load(ctx)
   assert.equal(stories.length, 3)
   const story = stories.find((record) => record.data?.id.endsWith("--default"))!
   assert.equal(story.entities?.[0]!.id, "storybook:lenso/components-overlays-alertdialog--default")

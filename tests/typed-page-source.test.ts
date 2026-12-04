@@ -267,7 +267,7 @@ test("a TypeScript body participates in scoped editions, ValueRefs and existing 
   await put(
     "content/templates/guide.template.ts",
     `
-    import { defineTemplate } from "@docs-sdk-dev/core"
+    import { defineTemplate } from "@docs-sdk-dev/core/authoring"
     export default defineTemplate({
       id: "guide",
       source: "content/templates/guide.template.ts",
@@ -396,10 +396,10 @@ export default function View() { return <p>{message}</p> }`,
   )
   assert.equal((await compile())[0]?.nativeView?.module, "content/demo.tsx")
   await rm(resolve(root, "content/demo.tsx"))
-  await put("content/pages/guide/demo.md", "# Demo")
+  await put("content/guide-source.md", "Safe portable body.")
   await put(
     "docs.config.ts",
-    'export default { views: [{file:"content/pages/guide/demo.md",view:{module:"content/_parts/view.tsx"}}] }',
+    'export default { pages: [{id:"demo",scope:"guide",title:"Demo",file:"content/guide-source.md",nativeView:{module:"content/_parts/view.tsx"}}] }',
   )
   await put(
     "content/_parts/view.tsx",

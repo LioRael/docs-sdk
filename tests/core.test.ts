@@ -1,15 +1,16 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
   createCompiler,
   createManifest,
-  defineCollection,
-  defineTemplate,
   DocsError,
   documentMarkdown,
   inlineCode,
   markdown,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { createReader } from "@docs-sdk-dev/reader"
 import { moveOrder, writeOrder } from "../packages/cli/src/move.ts"
 
@@ -44,7 +45,7 @@ const collection = defineCollection({
   scope: "test",
   template,
   templateConfig: "config.json",
-  load: () => [],
+  from: inlineSource<never>([]),
 })
 const options = { definitionRevision: "revision" }
 const entry = { id: "example", title: "Example", data: { enabled: true } }

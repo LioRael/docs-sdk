@@ -24,10 +24,14 @@ test(
       fresh = resolve(parent, "fresh")
     const file = "content/pages/guide/start.md"
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-    await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+    )
     await writeFile(resolve(root, file), "# Start\n\nOriginal edition.")
     await mkdir(fresh)
     await cp(resolve(root, "content"), resolve(fresh, "content"), { recursive: true })
+    await cp(resolve(root, "docs.config.ts"), resolve(fresh, "docs.config.ts"))
     const prior = await buildSite(root)
     await writeFile(resolve(root, file), "# Start\n\nNew edition.")
     const writer = fork(
@@ -95,7 +99,10 @@ test(
     await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
     const page = "content/pages/guide/start.md"
     await writeFile(resolve(root, page), "# Original")
-    await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+    await writeFile(
+      resolve(root, "docs.config.ts"),
+      "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+    )
     const original = await buildSite(root)
     await writeFile(resolve(root, page), "# Current")
     const current = await buildSite(root)
@@ -174,8 +181,8 @@ test("two fresh CLI processes can publish different titles from one source snaps
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Welcome")
   await writeFile(
-    resolve(root, "content/project.ts"),
-    "export const collections = () => ({})\nexport const site = { title: process.env.SITE_TITLE }",
+    resolve(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport const site = { title: process.env.SITE_TITLE }\nexport default { collections: Object.values(collections()), site }\n",
   )
   const run = async (title: string) => {
     const { stdout } = await execFileAsync(
@@ -209,17 +216,20 @@ test("semantic impact re-evaluates provider facts, assets and site settings when
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
   await writeFile(
-    resolve(root, "content/project.ts"),
-    `
+    resolve(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     export const collections = () => ({})
     export const site = { title: process.env.SITE_TITLE }
-    export const providers = [{ id: "feed", revision: "1", collect() {
+    export const sources = [defineSource({ sourceId: "feed", implementationRevision: "1", load() {
       const value = process.env.FEED_STATE
       if (value === "unavailable") throw new Error("Feed unavailable")
-      return { entities: [{ id: "schema:feed", type: "schema", data: value, provenance: [] }],
+      return { facts: [{ id: "schema:feed", type: "schema", data: value, provenance: [] }],
         assets: [{ path: "feed.txt", bytes: new TextEncoder().encode(value) }] }
-    } }]
-  `,
+    } })]
+
+export default { collections: Object.values(collections()), site, sources }
+`,
   )
   async function run(command: string[], title: string, fact: string) {
     const { stdout } = await execFileAsync(
@@ -235,7 +245,7 @@ test("semantic impact re-evaluates provider facts, assets and site settings when
   assert.deepEqual(facts.changes, [])
   assert.equal(facts.recommendation, "rebuild-affected")
   assert.ok(facts.entities.schema.some((item: { change: string }) => item.change === "modified"))
-  assert.deepEqual(facts.providerAssets, ["feed.txt"])
+  assert.deepEqual(facts.sourceAssets, ["feed.txt"])
   const site = await run(["impact"], "New atlas", "old")
   assert.deepEqual(site.changes, [])
   assert.equal(site.presentationChanged, true)
@@ -264,13 +274,16 @@ test("semantic impact reports changes confined to published provider diagnostics
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
   await writeFile(
-    resolve(root, "content/project.ts"),
-    `
+    resolve(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
     export const collections = () => ({})
-    export const providers = [{ id: "catalog", revision: "1", collect() {
-      return { entities: [], diagnostics: process.env.CATALOG_STATUS === "pending"
+    export const sources = [defineSource({ sourceId: "catalog", implementationRevision: "1", load() {
+      return { facts: [], diagnostics: process.env.CATALOG_STATUS === "pending"
         ? [{ severity: "warning", code: "CATALOG_PENDING", message: "Awaiting upstream update." }] : [] }
-    } }]`,
+    } })]
+export default { collections: Object.values(collections()), sources }
+`,
   )
   async function run(command: string[], status: string) {
     const { stdout } = await execFileAsync(
@@ -284,12 +297,12 @@ test("semantic impact reports changes confined to published provider diagnostics
   const report = await run(["impact"], "pending")
   assert.deepEqual(report.changes, [])
   assert.deepEqual(report.entities, {})
-  assert.deepEqual(report.providerAssets, [])
-  assert.deepEqual(report.providerReceipts, ["catalog"])
+  assert.deepEqual(report.sourceAssets, [])
+  assert.deepEqual(report.sourceReceipts, ["catalog"])
   assert.equal(report.recommendation, "rebuild-affected")
   await run(["build"], "pending")
   const current = await run(["impact"], "pending")
-  assert.deepEqual(current.providerReceipts, [])
+  assert.deepEqual(current.sourceReceipts, [])
   assert.equal(current.recommendation, "none")
 })
 
@@ -300,12 +313,14 @@ test("semantic impact distinguishes changed contract findings with identical war
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
   await writeFile(
-    resolve(root, "content/project.ts"),
+    resolve(root, "docs.config.ts"),
     `
     export const collections = () => ({})
     export const contractRules = [{ id: "approval", description: "Require editorial approval", appliesTo: "document", severity: "warning",
       check() { return process.env.APPROVAL_MESSAGE } }]
-  `,
+
+export default { collections: Object.values(collections()), contractRules }
+`,
   )
   async function run(command: string[], message: string) {
     const { stdout } = await execFileAsync(

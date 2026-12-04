@@ -223,10 +223,10 @@ test("bound Context and Dimension share one selection, URL intent and storage re
   runtime.dispose()
 })
 
-test("legacy records migrate once; deferred request snapshots, validation and expiration fail safely", async (t) => {
+test("user-versioned records migrate once; deferred request snapshots, validation and expiration fail safely", async (t) => {
   const disk = files(t)
-  const legacy = ["context", "framework"].join(":")
-  disk.write(legacy, JSON.stringify("solidjs"))
+  const address = 'docs:v1:["docs",null,null,["project"],"framework"]'
+  disk.write(address, JSON.stringify({ version: 1, value: "solidjs", expiresAt: 600 }))
   const errors: PersistenceDiagnostic[] = []
   let time = 100
   let migrations = 0
@@ -238,8 +238,6 @@ test("legacy records migrate once; deferred request snapshots, validation and ex
       reads++
       return disk.read(key)
     },
-    readLegacy: ({ kind, id }) => disk.read([kind, id].join(":")),
-    removeLegacy: ({ kind, id }) => disk.remove([kind, id].join(":")),
   })
   const key = defineContextKey({
     id: "framework",
@@ -272,10 +270,8 @@ test("legacy records migrate once; deferred request snapshots, validation and ex
   const server = open()
   assert.equal(server.store.get(key), "solid")
   assert.equal(migrations, 1)
-  assert.equal(disk.read(legacy), undefined)
   const initial = server.runtime.snapshot()
-  const [address] = Object.keys(initial)
-  assert.ok(address)
+  assert.equal(JSON.parse(initial[address]!).version, 2)
   const previousReads = reads
   const client = open({ defer: true, initial })
   assert.equal(client.store.get(key), server.store.get(key))
@@ -373,32 +369,11 @@ test("async restoration cannot replace local intent, and writes and reset execut
   assert.equal(readSignal?.aborted, true)
 })
 
-test("scoped package names can identify publications and existing ContextStorage IDs stay unqualified", () => {
+test("scoped package names can identify publications", () => {
   assert.equal(validPersistenceId("@orchard/docs"), true)
   assert.equal(validPersistenceId("orchard/docs"), true)
   assert.equal(validPersistenceId("@orchard"), false)
   assert.equal(validPersistenceId("orchard docs"), false)
   const runtime = createPersistenceRuntime({ projectId: "@orchard/docs" })
   runtime.dispose()
-  const values = new Map([["framework", "solid"]])
-  const store = createContextStore(
-    [{ id: "framework", default: "react", values: ["solid", "react"], persistence: "memory" }],
-    {
-      storage: {
-        memory: {
-          read: (id) => values.get(id),
-          write(id, value) {
-            if (typeof value === "string") values.set(id, value)
-            else values.delete(id)
-          },
-        },
-      },
-    },
-  )
-  assert.equal(store.get("framework"), "solid")
-  store.set("framework", "react")
-  assert.deepEqual([...values], [["framework", "react"]])
-  store.reset("framework")
-  assert.equal(values.size, 0)
-  store.dispose()
 })

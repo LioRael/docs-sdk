@@ -1,11 +1,7 @@
 export { defineMeta, nav, type FolderDefaults, type FolderMetadata } from "@docs-sdk-dev/core"
 export { defineMetadata, defineOgTemplate, defineOgRenderer } from "@docs-sdk-dev/core"
-import type {
-  ModuleDefinition,
-  CollectionDefinition,
-  SourceCollectionDefinition,
-  SourceInstance,
-} from "@docs-sdk-dev/core/authoring"
+import type { ModuleDefinition, SourceCollectionDefinition } from "@docs-sdk-dev/core/authoring"
+import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 import type { ThemeConfig } from "@docs-sdk-dev/core/theme"
 import type { AccessDefinition, AccessRule } from "@docs-sdk-dev/core/access"
 export {
@@ -24,21 +20,19 @@ export {
 import type {
   ComponentDefinition,
   FrontmatterSchema,
-  ContentProvider,
   Contract,
   ContractConfig,
   PageInput,
   EditionPolicy,
   EntityInput,
   UrlPolicy,
-  ReadSource,
   Redirect,
   RelationContribution,
 } from "@docs-sdk-dev/core"
 import type { LocalizedText } from "@docs-sdk-dev/reader"
 
 // Entry types differ between collections. defineCollection checks each one before registration.
-type Collections = readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
+type Collections = readonly SourceCollectionDefinition<any>[]
 
 export {
   definePublication,
@@ -48,7 +42,7 @@ export {
 } from "./publication-targets.js"
 
 import type { Connection, ProjectViewDefinition } from "@docs-sdk-dev/core/authoring"
-export type { ComposedView, PageView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
+export type { ComposedView, SourceView, ViewModule } from "@docs-sdk-dev/core/authoring"
 
 export interface DocsConfig {
   access?: AccessDefinition
@@ -61,16 +55,17 @@ export interface DocsConfig {
   metadata?: readonly import("@docs-sdk-dev/core").MetadataDefinition[]
   ogTemplates?: readonly import("@docs-sdk-dev/core").OgTemplateDefinition[]
   ogRenderers?: readonly import("@docs-sdk-dev/core").OgRendererDefinition[]
-  context?: import("@docs-sdk-dev/core/context").ProjectContext
+  context?: import("@docs-sdk-dev/core/context").PublishedContext
   /** Trusted values and providers for static publication projections. */
   values?: import("@docs-sdk-dev/core").ValueEnvironment
   publication?: import("./publication-targets.js").PublicationConfig
   /** Upgradeable capability bundles. Individual contributions can be selected with selectExtension. */
-  presets?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
-  extensions?: readonly import("@docs-sdk-dev/core/extensions").Extension[]
+  extensions?: readonly (
+    | import("@docs-sdk-dev/core/extensions").Extension
+    | import("@docs-sdk-dev/core/extensions").ExtensionActivation
+  )[]
   outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & { id: string })[]
   examples?: readonly ReturnType<typeof import("@docs-sdk-dev/core").defineExample>[]
-  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   /** Installed documentation packages that MDX may embed, pinned by the consuming project. */
   packageIncludes?: Readonly<
     Record<
@@ -89,11 +84,10 @@ export interface DocsConfig {
   /** Substitute a discovered template wherever the exact source and template ID are used. */
   templateReplacements?: readonly { source: string; id: string; use: string }[]
   module?: ModuleDefinition
-  sources?: readonly (SourceInstance<any> | ContentProvider)[]
-  collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections)
+  sources?: readonly SourceInstance<any>[]
+  collections?: Collections
   entities?: readonly EntityInput[]
   relations?: readonly RelationContribution[]
-  providers?: readonly ContentProvider[]
   /**
    * Pages declared by hand. Markdown, MDX, structured JSON, and trusted TS/TSX authoring modules are discovered under `content/`.
    */
@@ -128,8 +122,6 @@ export interface DocsConfig {
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     /** Stable project identity used for reading preferences across base path changes. */
     persistenceId?: string
-    /** Import origin-wide legacy Context keys on a dedicated project origin. */
-    migrateLegacyContext?: boolean
     theme?: ThemeConfig
     url?: string
     title?: string

@@ -18,5 +18,5 @@ export default defineConfig({
     ...redirects,
     { from: "/components/", to: "/components/version/v1/locale/en/disclosure/" },
   ],
-  collections: (read) => Object.values(referenceCollections(read)),
+  collections: Object.values(referenceCollections()),
 })

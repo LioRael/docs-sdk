@@ -1,6 +1,8 @@
+import type { SourceContext } from "./source.js"
+import { defineSource } from "./source.js"
 import { canonicalJson } from "./semantic.js"
 import { DocsError, type Provenance } from "./model.js"
-import type { SourceInstance, SourceRecord } from "./authoring.js"
+import type { SourceInstance, SourceRecord } from "./source.js"
 
 type Enriched<Data, Extra, Field extends string, Many extends boolean> = Data & {
   [K in Field]?: Many extends true ? readonly Extra[] : Extra
@@ -24,10 +26,19 @@ export function enrichSource<
     unmatched?: "ignore" | "error"
   },
 ): SourceInstance<Enriched<Base, Extra, Field, Many>> {
-  return Object.assign(
-    async (ctx: Parameters<SourceInstance<Base>>[0]) => {
-      const load = ctx.resolveSource ?? (<T>(source: SourceInstance<T>) => source(ctx))
-      const [primary, extra] = await Promise.all([load(base), load(join.from)])
+  return defineSource({
+    sourceId: base.sourceId && base.sourceId + "-" + join.as,
+    load: async (ctx: SourceContext) => {
+      if (!ctx.readSource)
+        throw new DocsError(
+          "DOCS_SOURCE_MISSING",
+          "Source enrichment requires a captured source session.",
+        )
+      const readSource = ctx.readSource
+      const [primary, extra] = await Promise.all([
+        readSource(base).then((result) => result.records ?? []),
+        readSource(join.from).then((result) => result.records ?? []),
+      ])
       const matches = new Map<string, SourceRecord<Extra>[]>()
       const owned = new Set<string>()
       for (const record of extra) {
@@ -95,8 +106,7 @@ export function enrichSource<
               "Unmatched enrichment record " + key + ".",
               { field: join.as },
             )
-      return output
+      return { records: output }
     },
-    { sourceId: base.sourceId && base.sourceId + "-" + join.as },
-  )
+  })
 }

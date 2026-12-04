@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { parseContentMarkdown } from "@docs-sdk-dev/core/content"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import metadata from "../package.json" with { type: "json" }
@@ -20,9 +21,8 @@ export {
   type RequestPanelText,
 } from "./request-panel.js"
 export { codeSampleLanguages, type CodeSampleLanguage, type DeclaredCodeSample } from "./samples.js"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
-  defineCollection,
-  defineTemplate,
   DocsError,
   inlineCode,
   markdown,
@@ -31,6 +31,7 @@ import {
   type Provenance,
   type ReadSource,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 
 const { version } = metadata
 export const extractor = { name: metadata.name, version }
@@ -1780,38 +1781,49 @@ const template = defineTemplate<Page>({
  * One reference page per operation, in document order. Page IDs are the kebab-case operationId; titles are the
  * operation summary. Entries carry the api, schema and field entities, so pages, search and contracts share them.
  */
-export function apiReference(
-  options: {
-    id: string
-    scope: string
-    spec: string
-    source?: string
-    templateConfig?: string
-    context?: Context
-    /**
-     * Only the operations with any of these tags. Declaring one collection per tag, each with its own scope, gives each
-     * tag its own navigation group. Every tag listed must match an operation.
-     */
-    tags?: readonly string[]
-    /** With `tags`, also the operations that have no tags, so a group such as "Other" can hold them. */
-    untagged?: boolean
-    /** The scope of entity IDs (api:, schema:, field:), when collections of one spec share them; defaults to `scope`. */
-    entityScope?: string
-    /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
-    text?: Record<string, Partial<ApiText>>
-    /**
-     * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
-     * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
-     */
-    codeSamples?: readonly CodeSampleLanguage[] | false
-    /**
-     * A web-only "Try it" panel on pages whose operation has an absolute http(s) server: readers fill in parameters,
-     * credentials and the body, and send the request from their browser. `false` turns it off. Defaults to on.
-     */
-    tryIt?: boolean
-  },
-  read: ReadSource,
-) {
+export interface ApiReferenceOptions {
+  id: string
+  scope: string
+  spec: string
+  source?: string
+  templateConfig?: string
+  context?: Context
+  /**
+   * Only the operations with any of these tags. Declaring one collection per tag, each with its own scope, gives each
+   * tag its own navigation group. Every tag listed must match an operation.
+   */
+  tags?: readonly string[]
+  /** With `tags`, also the operations that have no tags, so a group such as "Other" can hold them. */
+  untagged?: boolean
+  /** The scope of entity IDs (api:, schema:, field:), when collections of one spec share them; defaults to `scope`. */
+  entityScope?: string
+  /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
+  text?: Record<string, Partial<ApiText>>
+  /**
+   * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
+   * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
+   */
+  codeSamples?: readonly CodeSampleLanguage[] | false
+  /**
+   * A web-only "Try it" panel on pages whose operation has an absolute http(s) server: readers fill in parameters,
+   * credentials and the body, and send the request from their browser. `false` turns it off. Defaults to on.
+   */
+  tryIt?: boolean
+}
+
+export function apiReference(options: ApiReferenceOptions) {
+  const from = apiRecords(options)
+  return defineCollection<Page, typeof from>({
+    id: options.id,
+    scope: options.scope,
+    template,
+    templateConfig: options.templateConfig,
+    source: options.source ?? options.spec,
+    from,
+  })
+}
+
+function apiRecords(options: ApiReferenceOptions) {
   const samples =
     options.codeSamples === false ? [] : [...(options.codeSamples ?? codeSampleLanguages)]
   for (const language of samples)
@@ -1823,13 +1835,10 @@ export function apiReference(
       )
   // Pages are written in the language of the collection's context; check overrides when the project loads.
   const text = apiTextFor(options.context?.locale, options.text)
-  return defineCollection({
-    id: options.id,
-    scope: options.scope,
-    template,
-    templateConfig: options.templateConfig,
-    source: options.source ?? options.spec,
-    async load() {
+  return defineSource<Page>({
+    sourceId: "api",
+    cache: { version: "1", inputs: "context", options },
+    async load({ read }) {
       const spec = await extractOpenApi(read, options.spec)
       const wanted = options.tags && new Set(options.tags)
       for (const tag of wanted ?? [])
@@ -1846,31 +1855,33 @@ export function apiReference(
               (options.untagged && !operation.tags),
           )
         : spec.operations
-      return operations.map((operation) => {
-        const extracted = apiEntities(spec, operation, {
-          scope: options.entityScope ?? options.scope,
-          context: options.context,
-        })
-        return {
-          id: kebab(operation.operationId),
-          title: operation.summary || operation.operationId,
-          source: options.spec,
-          ...(options.context && Object.keys(options.context).length
-            ? { dimensions: options.context }
-            : {}),
-          data: {
-            spec,
-            operation,
+      return {
+        records: operations.map((operation) => {
+          const extracted = apiEntities(spec, operation, {
             scope: options.entityScope ?? options.scope,
-            api: extracted.id,
-            schemas: extracted.schemas,
-            text,
-            samples,
-            tryIt: options.tryIt !== false,
-          },
-          entities: extracted.entities,
-        }
-      })
+            context: options.context,
+          })
+          return {
+            id: kebab(operation.operationId),
+            title: operation.summary || operation.operationId,
+            source: options.spec,
+            ...(options.context && Object.keys(options.context).length
+              ? { dimensions: options.context }
+              : {}),
+            data: {
+              spec,
+              operation,
+              scope: options.entityScope ?? options.scope,
+              api: extracted.id,
+              schemas: extracted.schemas,
+              text,
+              samples,
+              tryIt: options.tryIt !== false,
+            },
+            entities: extracted.entities,
+          }
+        }),
+      }
     },
   })
 }
@@ -1878,19 +1889,14 @@ export function apiReference(
 /** Discover API entries from a captured specification for any compatible template. */
 export function openapi(
   spec: string,
-  options: Omit<
-    Parameters<typeof apiReference>[0],
-    "id" | "scope" | "spec" | "source" | "templateConfig"
-  > = {},
+  options: Omit<ApiReferenceOptions, "id" | "scope" | "spec" | "source" | "templateConfig"> = {},
 ) {
-  return Object.assign(
-    ({ scope, read }: { scope: string; read: ReadSource }) =>
-      apiReference({ ...options, id: scope, scope, spec }, read).load(),
-    {
-      sourceId: "api",
-      cache: { version: "1", inputs: "context" as const, options: { spec, options } },
-    },
-  )
+  return defineSource<Page>({
+    sourceId: "api",
+    cache: { version: "1", inputs: "context", options: { spec, options } },
+    load: (context) =>
+      apiRecords({ ...options, id: context.scope, scope: context.scope, spec }).load(context),
+  })
 }
 
 /** Default OpenAPI sections, usable with a custom source or extendTemplate. */

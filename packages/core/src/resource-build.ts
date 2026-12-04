@@ -1,6 +1,7 @@
 import { islandPreloadPolicies, type IslandPreload } from "./source-reference.js"
 import { DocsError, type Provenance, type ReadSource } from "./model.js"
-import { isProviderAssetPath, type ProviderAsset } from "./providers.js"
+import { isSourceAssetPath } from "./source-path.js"
+import type { SourceAsset } from "./source.js"
 import { resolveContext, type Context } from "./semantic.js"
 
 export interface BuildInput {
@@ -34,7 +35,7 @@ export interface BuildProfile {
     group: readonly BuildInput[],
     inputs: ReadonlyMap<string, string>,
   ): Promise<{
-    files: readonly ProviderAsset[]
+    files: readonly SourceAsset[]
     entries: Readonly<Record<string, BuildEntry>>
   }>
 }
@@ -86,7 +87,7 @@ export async function buildResourceGroups(
   groups: Map<BuildProfile, BuildInput[]>,
   read: ReadSource,
 ) {
-  const assets: ProviderAsset[] = []
+  const assets: SourceAsset[] = []
   const bundles = new Map<string, ResourceBundle>()
   for (const [profile, group] of groups) {
     const paths = [...new Set(profile.inputs ?? [])].sort()
@@ -103,7 +104,7 @@ export async function buildResourceGroups(
     const files = new Set<string>()
     for (const file of output.files) {
       if (
-        !isProviderAssetPath(file.path) ||
+        !isSourceAssetPath(file.path) ||
         files.has(file.path) ||
         !(file.bytes instanceof Uint8Array)
       )

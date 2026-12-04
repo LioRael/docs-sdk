@@ -341,7 +341,9 @@ test("registered dimensions infer values through scoped runtime registries", () 
       {
         id: "reading",
         version: "1",
-        dimensions: { density: { values: ["compact", "wide"], default: "wide" } },
+        dimensions: {
+          density: { kind: "preference", values: ["compact", "wide"], default: "wide" },
+        },
       },
     ],
   })

@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { createComponent } from "solid-js"
 import { renderToString, ssrElement } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
@@ -236,7 +237,7 @@ export async function inspectPage(
     {},
     current.searchParams.get("pm"),
     current.searchParams,
-    manifest.preferences,
+    projectReadingChoices(manifest.dimensionDeclarations),
   )
   const inspection = published.reader.context(doc.identity, { requested, edition })
   const context = { ...requested, ...inspection.resolved }
@@ -293,7 +294,7 @@ export async function inspectPage(
     manifest.dependencies && JSON.parse(await published.readText(manifest.dependencies.path))
   const sources = [...new Set(provenance.map((p) => p.source))].sort()
   const diagnostics = sortDocumentationDiagnostics([
-    ...documentationDiagnostics({ findings, providers: manifest.providers }).filter(
+    ...documentationDiagnostics({ findings, sources: manifest.sources }).filter(
       (item) =>
         item.domain === "contract" ||
         (item.location?.source

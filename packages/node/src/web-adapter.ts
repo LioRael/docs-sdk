@@ -58,7 +58,6 @@ export type SiteRender = (
     auth?: SiteAuthPresentation
     saveData?: boolean
     persistenceId?: string
-    migrateLegacyContext?: boolean
     /** Materialized reading context for this delivery, independent of the document edition. */
     renderContext?: Record<string, string>
     contextPage?: string
@@ -67,7 +66,6 @@ export type SiteRender = (
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]
     outlineView?: import("@docs-sdk-dev/reader").OutlineView
-    preferences?: import("@docs-sdk-dev/reader").Manifest["preferences"]
     root?: string
     title: string
     labels?: Record<string, Record<string, unknown>>
@@ -136,4 +134,5 @@ export type WithWeb = (
   persistenceModules?: readonly string[],
   site?: import("./config.js").DocsConfig["site"],
   dev?: boolean,
+  themeLayers?: readonly import("@docs-sdk-dev/core/extensions").SiteThemeLayer[],
 ) => Promise<void>

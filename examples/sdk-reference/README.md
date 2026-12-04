@@ -1,6 +1,6 @@
 # Publish the Site configuration API
 
-The capture script resolves `@docs-sdk-dev/site/config` using the consumer's TypeScript options. It extracts the public declarations with `extractSdkExports` and gives them stable source paths and SHA-256 digests. The example retains both signatures of `defineConfig`, the JSDoc of `DocsConfig` and the declaration of `ThemePreset`.
+The capture script resolves `@docs-sdk-dev/site/config` using the consumer's TypeScript options. It extracts the public declarations with `extractSdkExports` and gives them stable source paths and SHA-256 digests. The example retains both signatures of `defineConfig`, the Site-specific `DocsConfig` layer over Node project configuration and the declaration of `ThemePreset`.
 
 Run this from the repository root to refresh the capture and build the reference.
 

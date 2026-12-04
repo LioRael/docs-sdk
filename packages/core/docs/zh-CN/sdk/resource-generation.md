@@ -10,7 +10,7 @@
 
 用 `@docs-sdk-dev/core/resources` 的 `defineDerivation` 指定编写输入、目标上下文和有序转换步骤。每一步声明资源类型、输入输出选择器、实现版本与额外读取的文件。发布前，可通过有版本的校验步骤检查目标结果。
 
-`createResourceResolver(project).explain(request)` 报告计划使用的来源、选中变体、步骤版本和依赖。`createResourceRuntime` 可将复核过的计划生成产物。输入修订版改变时重新制定计划，在执行前处理不兼容、不可用和歧义请求。用 `resourceProvider(project)` 将选中的目标和出处交给发布物。
+`createResourceResolver(project).explain(request)` 报告计划使用的来源、选中变体、步骤版本和依赖。`createResourceRuntime` 可将复核过的计划生成产物。输入修订版改变时重新制定计划，在执行前处理不兼容、不可用和歧义请求。用 `resourceSource(project)` 将选中的目标和出处交给发布物。
 
 ## 独立构建各变体
 
@@ -28,7 +28,7 @@
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
-import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+import type { SourceContext } from "@docs-sdk-dev/core/sources"
 
 export async function resolveCover(context: SourceContext) {
 

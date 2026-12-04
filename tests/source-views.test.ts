@@ -139,7 +139,7 @@ test("configured and discovered views share qualified colocated resources and te
   await put(
     "content/releases/notes.source.ts",
     `
-    import { defineSource } from "@docs-sdk-dev/core/authoring"
+    import { defineSource } from "@docs-sdk-dev/core/sources"
     import repository from "./repository.connection.js"
     export default defineSource({
       discover: () => [{ id: "v1", title: "Version 1", source: repository.file }],
@@ -274,7 +274,8 @@ test("a routed query publishes grouped edition-specific links and preserves both
   const configure = (route: string, extra = "") =>
     writeFile(
       config,
-      `
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+
 import {defineView} from "@docs-sdk-dev/core/authoring"
 const rows = [
   ["button","en","Button",["Controls","Widgets"],"https://example.org/button","yes"],
@@ -283,10 +284,10 @@ const rows = [
   ["legacy","","Legacy",["Legacy"],"https://example.org/legacy","yes"],
   ["legacy","fr","Retiré",["Historique"],"https://example.org/old","no"],
 ]
-const from = Object.assign(() => rows.map(([id,locale,title,tags,href,active]) => {
+const from = defineSource({ sourceId:"reference", load: () => ({ records: rows.map(([id,locale,title,tags,href,active]) => {
   const dimensions=locale?{locale}:{}
   return {id,title,dimensions,data:{title,tags,href,active},document:{scope:"reference",id,title,dimensions,file:"docs.config.ts",parts:[{markdown:title}]}}
-}), {sourceId:"reference"})
+}) }) })
 const browser=defineView({id:"browser",title:"Component browser",route:${JSON.stringify(route)},from,where:{active:"yes"},sortBy:"title",groupBy:"tags",
   link:({value}) => ({href:value.href,title:value.title+" link"})})
 export default {editions:{defaultLocale:"en",locales:["en","fr"]},urls:{editions:"values"},views:[browser,

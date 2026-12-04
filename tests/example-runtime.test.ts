@@ -2,20 +2,23 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import { runProviders } from "@docs-sdk-dev/core"
+
 import {
   captureExampleRuntimeEvidence,
-  exampleRuntimeProvider,
+  exampleRuntimeSource,
 } from "@docs-sdk-dev/cli/example-runtime"
 import { digest } from "../packages/node/src/project.ts"
-import { providers } from "../examples/runtime/content/project.ts"
+import { sources } from "../examples/runtime/docs.config.ts"
+import { sourceSession } from "../packages/node/src/source-session.ts"
+import type { ReadSource } from "@docs-sdk-dev/core"
+import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 
 test("two upstream verification reports contribute independent multi-file examples with captured evidence", async () => {
   const read = async (path: string) => {
     const text = await readFile(join("examples/runtime", path), "utf8")
     return { text, revision: digest(text) }
   }
-  const { entities, receipts } = await runProviders(providers, read)
+  const { facts: entities, receipts } = await publish(sources, read)
   assert.deepEqual(
     entities.map((entity) => entity.id),
     ["example:react/counter", "example:solid/counter"],
@@ -33,13 +36,8 @@ test("two upstream verification reports contribute independent multi-file exampl
     assert.ok(data.checks.every((check) => check.status === "passed"))
     assert.equal(entity.provenance.length, 3)
   }
-  assert.ok(receipts.every((receipt) => receipt.inputs.length === 3))
-  assert.deepEqual(receipts[0]?.declaration, {
-    outputs: ["entities"],
-    entityTypes: ["example"],
-    runtime: "node",
-    refresh: "per-run",
-  })
+  assert.ok(receipts.every((receipt) => receipt.reads.length === 3))
+  assert.equal(receipts[0]?.facts?.[0]?.variant, "example:react/counter")
   const base = "content/snapshots/react/",
     manifestPath = base + "manifest.json",
     reportPath = base + "evidence/report.json"
@@ -50,7 +48,7 @@ test("two upstream verification reports contribute independent multi-file exampl
     [base + "example.json", " "],
   ]) {
     await assert.rejects(
-      runProviders([providers[0]!], async (key) => {
+      publish([sources[0]!], async (key) => {
         const file = await read(key)
         return key === path
           ? { text: file.text + suffix, revision: digest(file.text + suffix) }
@@ -74,12 +72,12 @@ test("two upstream verification reports contribute independent multi-file exampl
       [manifestPath, bytes],
       [reportPath, text],
     ])
-    return runProviders([exampleRuntimeProvider(manifestPath, digest(bytes))], async (path) => {
+    return publish([exampleRuntimeSource(manifestPath, digest(bytes))], async (path) => {
       const value = changes.get(path)
       return value === undefined ? read(path) : { text: value, revision: digest(value) }
     })
   }
-  assert.equal(((await withReport()).entities[0]!.data as { status: string }).status, "failed")
+  assert.equal(((await withReport()).facts[0]!.data as { status: string }).status, "failed")
   report.observation.revision = "another"
   await assert.rejects(withReport(), { code: "DOCS_EXAMPLE_EVIDENCE" })
 })
@@ -112,3 +110,9 @@ test("refresh captures only verified documentation inputs and refuses mismatched
   files.push(files[0]!)
   await assert.rejects(captureExampleRuntimeEvidence(session), { code: "DOCS_EXAMPLE_EVIDENCE" })
 })
+
+function publish(sources: readonly SourceInstance<never>[], read: ReadSource) {
+  return sourceSession(read, [], undefined, [], true).publish(
+    sources.map((from) => ({ id: from.sourceId!, from })),
+  )
+}

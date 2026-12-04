@@ -1,10 +1,12 @@
-import { defineCollection, type SourceContext } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import { apiTemplate, openapi } from "@docs-sdk-dev/openapi"
 
 const scope = "reference/backup-api"
 const spec = "content/specifications/backup.openapi.json"
 const original = openapi(spec)
+type ApiData = NonNullable<Awaited<ReturnType<typeof original.load>>["records"][number]["data"]>
 const chinese = openapi("content/specifications/backup.zh-CN.openapi.json", {
   context: { locale: "zh-CN" },
   text: {
@@ -62,25 +64,35 @@ export default defineExtension({
       source: spec,
       template: apiTemplate(),
       from: [
-        async (context: SourceContext) =>
-          (await original(context)).map((entry) => ({
-            ...entry,
-            dimensions: { locale: "en" },
-          })),
-        async (context: SourceContext) =>
-          (await chinese(context)).map((entry) =>
-            entry.data === undefined
-              ? entry
-              : {
-                  ...entry,
-                  sections: {
-                    parameters: { title: "参数" },
-                    request: { title: "请求正文" },
-                    samples: { title: "代码示例" },
-                    responses: { title: "响应" },
-                  },
-                },
-          ),
+        defineSource<ApiData>({
+          async load({ readSource, scope }) {
+            return {
+              records: (await readSource!(original, { scope })).records.map((entry) => ({
+                ...entry,
+                dimensions: { locale: "en" },
+              })),
+            }
+          },
+        }),
+        defineSource<ApiData>({
+          async load({ readSource, scope }) {
+            return {
+              records: (await readSource!(chinese, { scope })).records.map((entry) =>
+                entry.data === undefined
+                  ? entry
+                  : {
+                      ...entry,
+                      sections: {
+                        parameters: { title: "参数" },
+                        request: { title: "请求正文" },
+                        samples: { title: "代码示例" },
+                        responses: { title: "响应" },
+                      },
+                    },
+              ),
+            }
+          },
+        }),
       ],
     }),
   ],

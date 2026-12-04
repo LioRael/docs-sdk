@@ -1,3 +1,4 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { createMcpServer, operations, toolName } from "@docs-sdk-dev/cli"
 import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
@@ -19,7 +20,7 @@ export default defineExtension({
       id: "official-api-index",
       scope: "reference/api",
       template,
-      load: () =>
+      from: inlineSource(() =>
         (["en", "zh-CN"] as const).map((locale) => {
           const chinese = locale === "zh-CN"
           const prefix = chinese ? "/zh-CN" : ""
@@ -44,12 +45,13 @@ export default defineExtension({
             },
           }
         }),
+      ),
     }),
     defineCollection({
       id: "official-operation-index",
       scope: "reference/cli",
       template,
-      load: () => {
+      from: inlineSource(() => {
         const defaultTools = createMcpServer({ root: ".", allow: ["read"] }).tools()
         const defaults = new Set(defaultTools.map((tool) => tool.name))
         const readTools = createMcpServer({ root: ".", advanced: true, allow: ["read"] }).tools()
@@ -97,7 +99,7 @@ export default defineExtension({
             },
           }
         })
-      },
+      }),
     }),
   ],
 })

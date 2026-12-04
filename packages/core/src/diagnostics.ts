@@ -1,12 +1,11 @@
 import type { MetadataDiagnostic } from "./metadata.js"
-import type { DiagnosticFix } from "@docs-sdk-dev/reader"
+import type { DiagnosticFix, SourceReceipt, SourceDiagnostic } from "@docs-sdk-dev/reader"
 import { DocsError, type Document, type ProjectionLoss, type Provenance } from "./model.js"
 import { canonicalJson, type SemanticDiagnostic } from "./semantic.js"
-import type { ProviderDiagnostic, ProviderReceipt } from "./providers.js"
 import type { ContractFinding } from "./contracts.js"
 import type { Diagnostic as OperationDiagnostic } from "./operations.js"
 
-type Domain = "contract" | "projection" | "provider" | "semantic" | "operation" | "metadata"
+type Domain = "contract" | "projection" | "source" | "semantic" | "operation" | "metadata"
 export interface DocumentationDiagnostic {
   domain: Domain
   code: string
@@ -29,7 +28,7 @@ export interface DocumentationDiagnostic {
   detail:
     | ContractFinding
     | ProjectionLoss
-    | ProviderDiagnostic
+    | SourceDiagnostic
     | SemanticDiagnostic
     | OperationDiagnostic
     | MetadataDiagnostic
@@ -110,13 +109,13 @@ export function operationDiagnostic(
 export function documentationDiagnostics({
   findings = [],
   documents = [],
-  providers = [],
+  sources = [],
   semantic = [],
   errors = [],
 }: {
   findings?: readonly ContractFinding[]
   documents?: readonly Document[]
-  providers?: readonly ProviderReceipt[]
+  sources?: readonly SourceReceipt[]
   semantic?: readonly SemanticDiagnostic[]
   errors?: readonly (DocsError | OperationDiagnostic)[]
 }): DocumentationDiagnostic[] {
@@ -134,15 +133,15 @@ export function documentationDiagnostics({
               artifact.provenance,
             ),
           )
-  for (const provider of providers)
-    for (const item of provider.diagnostics)
+  for (const source of sources)
+    for (const item of source.diagnostics ?? [])
       values.push({
-        domain: "provider",
+        domain: "source",
         code: item.code,
         severity: item.severity,
         message: item.message,
         location: { source: item.source, line: item.line },
-        related: provider.inputs,
+        related: source.reads.map(({ path, ...input }) => ({ source: path, ...input })),
         detail: item,
       })
   for (const item of semantic)

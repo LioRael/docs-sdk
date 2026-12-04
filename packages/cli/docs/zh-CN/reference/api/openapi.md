@@ -6,6 +6,10 @@
 
 ### ApiOperation
 
+### ApiReferenceOptions
+
+按文档顺序为各操作生成参考页。页面 ID 为 kebab-case 的 operationId，标题取操作摘要。条目携带 API、schema 和字段实体，供页面、搜索与契约共用。
+
 ### ApiSpec
 
 ### ApiText
@@ -68,42 +72,12 @@ API 参考页的请求示例，根据操作的服务端、路径、必填查询�
 
 ### apiReference
 
-按文档顺序为各操作生成参考页。页面 ID 为 kebab-case 的 operationId，标题取操作摘要。条目携带 API、schema 和字段实体，供页面、搜索与契约共用。
-
 ```typescript
-/**
- * One reference page per operation, in document order. Page IDs are the kebab-case operationId; titles are the
- * operation summary. Entries carry the api, schema and field entities, so pages, search and contracts share them.
- */
-export declare function apiReference(options: {
-    id: string;
+export declare function apiReference(options: ApiReferenceOptions): Omit<import("@docs-sdk-dev/core/authoring").SourceCollection<Page>, "from"> & {
+    from: import("@docs-sdk-dev/core/sources").SourceInstance<Page>;
     scope: string;
-    spec: string;
-    source?: string;
-    templateConfig?: string;
-    context?: Context;
-    /**
-     * Only the operations with any of these tags. Declaring one collection per tag, each with its own scope, gives each
-     * tag its own navigation group. Every tag listed must match an operation.
-     */
-    tags?: readonly string[];
-    /** With `tags`, also the operations that have no tags, so a group such as "Other" can hold them. */
-    untagged?: boolean;
-    /** The scope of entity IDs (api:, schema:, field:), when collections of one spec share them; defaults to `scope`. */
-    entityScope?: string;
-    /** Replacements for the text API pages write, by locale or language, such as `{ fr: { required: "Obligatoire" } }`. */
-    text?: Record<string, Partial<ApiText>>;
-    /**
-     * The languages of generated request samples, when an operation has an absolute server URL; `false` writes none.
-     * Samples a spec declares with `x-codeSamples` are always shown. Defaults to cURL, JavaScript and Python.
-     */
-    codeSamples?: readonly CodeSampleLanguage[] | false;
-    /**
-     * A web-only "Try it" panel on pages whose operation has an absolute http(s) server: readers fill in parameters,
-     * credentials and the body, and send the request from their browser. `false` turns it off. Defaults to on.
-     */
-    tryIt?: boolean;
-}, read: ReadSource): import("@docs-sdk-dev/core").Collection<Page>;
+    template: import("@docs-sdk-dev/core").Template<Page>;
+};
 ```
 
 ### apiReferencePreset

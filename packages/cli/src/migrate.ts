@@ -1246,15 +1246,16 @@ async function prepareMigration(
     outputs.set(
       "redirects.ts",
       outputs.get("redirects.ts")! +
-        "\nexport const migratedAssets = {id:" +
+        '\nimport { defineSource } from "@docs-sdk-dev/core/sources"\n' +
+        "export const migratedAssets = defineSource({sourceId:" +
         JSON.stringify("gitbook-assets/" + base) +
-        ',revision:"1",inputs:[' +
+        ',implementationRevision:"1",inputs:[' +
         JSON.stringify(bundle) +
-        '],async collect(read: import("@docs-sdk-dev/core").ReadSource) {\n' +
+        "],async load({read}) {\n" +
         "  const files: {path:string;data:string}[] = JSON.parse((await read(" +
         JSON.stringify(bundle) +
         ")).text)\n" +
-        '  return {entities:[],assets:files.map(file=>({path:file.path,bytes:Buffer.from(file.data,"base64")}))}\n}}\n',
+        '  return {assets:files.map(file=>({path:file.path,bytes:Buffer.from(file.data,"base64")}))}\n}})\n',
     )
   }
   const files = [...outputs].map(([path, text]) => ({
@@ -1289,13 +1290,13 @@ async function prepareMigration(
     next:
       `Import migratedRedirects from "./${target}/redirects.ts" in docs.config.ts and spread it into redirects. ` +
       (attachments.length
-        ? "Register migratedAssets in providers to serve the captured GitBook attachments. "
+        ? "Register migratedAssets in sources to serve the captured GitBook attachments. "
         : "") +
       (navigation ? "Use migratedNavigation in site.navigation.views.sidebar. " : "") +
       (plan.config
         ? "Set dimensions, editions and urls to migratedDimensions, migratedEditions and migratedUrls from the same file. "
         : "") +
-      `For legacy content/project.ts use "./pages/${base}/redirects.ts". Run docs build to publish the pages and redirects.`,
+      `Run docs build to publish the pages and redirects.`,
     redirects,
   }
   return { plan, outputs, files, result }

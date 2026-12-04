@@ -198,7 +198,9 @@ export async function inspect(root: string, id: string, expectedSnapshot?: strin
         title,
         required: required ?? false,
       })),
-      ...(collection.template.jsonSchema && { dataSchema: collection.template.jsonSchema }),
+      ...(collection.template.schema?.jsonSchema && {
+        dataSchema: collection.template.schema?.jsonSchema,
+      }),
       defaultOrder: ids,
       targets: templateTargets(definition.publication),
       ...(collection.template.contract !== undefined && { contract: collection.template.contract }),
@@ -341,14 +343,9 @@ export async function plan(root: string, request: Request) {
     await mkdir(state, { recursive: true })
     moduleDirectory = await mkdtemp(resolve(state, "candidate-"))
     await materializeSnapshot(moduleDirectory, candidateSnapshot, root)
-    const updatedDefinition = await loadProject(
-      root,
-      candidateSnapshot,
-      undefined,
-      undefined,
-      false,
-      { moduleDirectory },
-    )
+    const updatedDefinition = await loadProject(root, candidateSnapshot, undefined, false, {
+      moduleDirectory,
+    })
     const updated = project(candidateSnapshot, updatedDefinition, undefined, fragments)
     const after = await updated.compile()
     const shared = new Set([...input.bindingsForFile(file), ...updated.bindingsForFile(file)])

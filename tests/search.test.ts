@@ -1,6 +1,9 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { createCompiler, markdown } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { buildSearchIndex, indexSearchRecords, evaluateRetrieval } from "@docs-sdk-dev/core"
 import { splitSearchIndex, createSearch, queryTerms, tokenize } from "@docs-sdk-dev/reader/search"
 
@@ -17,7 +20,12 @@ const template = defineTemplate<{ body: string; props: string }>({
     },
   ],
 })
-const collection = defineCollection({ id: "c", scope: "components", template, load: () => [] })
+const collection = defineCollection({
+  id: "c",
+  scope: "components",
+  template,
+  from: inlineSource<never>([]),
+})
 const documents = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
   collection,
   [

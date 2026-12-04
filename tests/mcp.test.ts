@@ -258,7 +258,7 @@ test("a host can allow published reads while excluding execution of project modu
   try {
     const { execute } = await import("../packages/cli/src/operations.ts")
     await mkdir(join(root, "content"))
-    await writeFile(join(root, "content/project.ts"), 'throw new Error("project module ran")')
+    await writeFile(join(root, "docs.config.ts"), 'throw new Error("project module ran")')
     const restricted = createMcpServer({
       advanced: true,
       root,

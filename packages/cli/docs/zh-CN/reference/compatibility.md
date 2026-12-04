@@ -48,7 +48,7 @@ Workbench 是源码发行版中需要显式启用的本地编辑器。对受信�
 
 ## 浏览器 WebMCP
 
-源码发行版的 `@docs-sdk-dev/node/config` 或 `@docs-sdk-dev/cli/config` 提供 `publish.webMcp()`，可启用独立的浏览器工具页面。公开 CLI 0.3.0 的配置入口没有 `publish` 导出。这个发布目标需要 Markdown，普通文档页面不会加载它的脚本。
+源码发行版的 `@docs-sdk-dev/node/config` 提供 `publish.webMcp()`，可启用独立的浏览器工具页面。公开 CLI 0.3.0 的配置入口没有 `publish` 导出。这个发布目标需要 Markdown，普通文档页面不会加载它的脚本。
 
 ```ts
 import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"

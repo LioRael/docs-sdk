@@ -11,7 +11,7 @@ test("review the shared Markdown authority and commit only the edition and bytes
   await mkdir(dir, { recursive: true })
   const root = await mkdtemp(resolve(dir, "fragment-author-"))
   t.after(() => rm(root, { recursive: true, force: true }))
-  for (const name of ["src", "content"])
+  for (const name of ["src", "content", "docs.config.ts"])
     await cp("examples/content/" + name, resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   const file = "content/sources/auth/en.md"
@@ -81,7 +81,7 @@ test("review the shared Markdown authority and commit only the edition and bytes
   assert.equal((await applyFragment(root, request)).status, "already_current")
   assert.equal(await readFile(resolve(root, file), "utf8"), input.markdown)
   await writeFile(
-    resolve(root, "content/project.ts"),
+    resolve(root, "docs.config.ts"),
     'throw new Error("The project can no longer load")',
   )
   const retry = await execute(root, { operation: "fragment.apply", input: request }, ["write"])

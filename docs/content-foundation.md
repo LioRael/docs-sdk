@@ -15,7 +15,7 @@ The local gate uses the frozen lockfile, type checks, Node tests, the production
 
 ## Template contracts
 
-If a template declares a contract, `docs inspect <binding>` exposes it as `template.contract`. `entityType` names the entity type each entry using the template supplies. `requiredProjections` lists the targets that must preserve the assembled sections. A loss on a required target reports `DOCS_PROJECTION_MISSING` with its source and section. Deliberate reductions, such as showing an interactive example as text in Markdown, remain available as informational losses.
+If a template declares a contract, `docs template inspect <binding>` exposes it as `template.contract`. `entityType` names the entity type each entry using the template supplies. `requiredProjections` lists the targets that must preserve the assembled sections. A loss on a required target reports `DOCS_PROJECTION_MISSING` with its source and section. Deliberate reductions, such as showing an interactive example as text in Markdown, remain available as informational losses.
 
 For example, the sample API binding declares `contract: { entityType: "api" }` on its template. A template that needs HTML and Markdown can add `requiredProjections: ["web", "markdown"]`.
 

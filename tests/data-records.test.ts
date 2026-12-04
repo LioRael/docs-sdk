@@ -28,7 +28,7 @@ test("public authoring entries publish CSV, YAML, JSON, and JSDoc-backed JavaScr
 import {defineCollection} from "@docs-sdk-dev/core/authoring"
 import {dataRecords} from "@docs-sdk-dev/core/sources"
 import {sdkReference} from "@docs-sdk-dev/typescript"
-export default {presets:[sdkReference({entry:"src/main.js"})], collections:["csv","yaml","json"].map(format=>
+export default {extensions:[{extension:sdkReference({entry:"src/main.js"}), mode:"defaults"}], collections:["csv","yaml","json"].map(format=>
   defineCollection({id:format,from:dataRecords({source:"cities."+format},schema.object({id:schema.string(),title:schema.string(),notes:schema.string()}))}))}`,
     }).map(([file, text]) => writeFile(join(root, file), text)),
   )
@@ -55,7 +55,7 @@ test("tabular adapters locate duplicate identities, malformed rows and record sc
     return dataRecords(
       { source, id: "slug" },
       schema.object({ slug: schema.string(), count: schema.number() }),
-    )({
+    ).load({
       scope: "rows",
       files: [source],
       glob: () => [source],

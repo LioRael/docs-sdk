@@ -1,4 +1,5 @@
-import { createDimensionRuntime } from "@docs-sdk-dev/reader"
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
+import { createDimensionRuntime, type Identity } from "@docs-sdk-dev/reader"
 import { contextParameter } from "@docs-sdk-dev/web/context-bridge"
 import { sitePersistence } from "./browser-persistence.ts"
 
@@ -60,6 +61,21 @@ export async function loadScopedContext(root: string, response: Response) {
       Object.entries(context).every(([name, value]) => values[name] === value),
     )?.file
   }
+  function validateChoice(
+    name: string,
+    value: string | undefined,
+    requested?: Values,
+    identity: Identity | undefined = current()?.identity,
+  ) {
+    const page = current()
+    if (!page || !identity) return
+    return runtime.validateSelection(identity, name, value, {
+      ...page.options,
+      edition: identity.dimensions,
+      requested: { ...page.options.requested, ...requested },
+    })
+  }
+
   function applyChoice(name: string, value: string | undefined) {
     const page = current()
     const axis = page?.state.definitions.find((axis) => axis.name === name)
@@ -93,6 +109,11 @@ export async function loadScopedContext(root: string, response: Response) {
       (!choice.available && !choice.reasons.some(({ reason }) => reason === "fallback"))
     )
       return
+    try {
+      validateChoice(name, value)
+    } catch {
+      return
+    }
     const remember = () => runtime.select(page.identity, name, value, page.options)
     const url = new URL(location.href)
     url.searchParams.set(contextParameter(name), value)
@@ -168,7 +189,7 @@ export async function loadScopedContext(root: string, response: Response) {
         defaultLocale ??
         (axis.contextKey &&
         !axis.persistence &&
-        Object.hasOwn(manifest.preferences ?? {}, axis.name)
+        Object.hasOwn(projectReadingChoices(manifest.dimensionDeclarations) ?? {}, axis.name)
           ? here.state.resolved[axis.name]
           : undefined)
       if (value && names.has(axis.id)) requested[axis.name] = value
@@ -243,6 +264,7 @@ export async function loadScopedContext(root: string, response: Response) {
     remember,
     localize,
     applyChoice,
+    validateChoice,
     setChoiceTransition(handler: NonNullable<typeof transitionChoice>) {
       transitionChoice = handler
     },

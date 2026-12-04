@@ -1,5 +1,6 @@
+import { defineSource, type SourceContext } from "@docs-sdk-dev/core/sources"
 import { DocsError, type EntityInput, type Template } from "@docs-sdk-dev/core"
-import { defineCollection, defineTemplate, type SourceContext } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import ts from "typescript"
 import { capturedProgram } from "./components.js"
@@ -151,10 +152,15 @@ export function moduleReference({
       "List one or more distinct public package entries.",
       { source: provider },
     )
-  const from = Object.assign(
-    async (context: SourceContext) => {
+  const from = defineSource({
+    cache: {
+      version: "4",
+      inputs: "context",
+      options: { declarations, symbolScope, locale, localizations, includeMembers },
+    },
+    async load(context: SourceContext) {
       const captured = await capturedProgram({ modules: specifiers }, context)
-      return declarations.flatMap(([specifier, configuration]) => {
+      const records = declarations.flatMap(([specifier, configuration]) => {
         const id =
           configuration.id ??
           specifier
@@ -221,15 +227,9 @@ export function moduleReference({
           })),
         ]
       })
+      return { records }
     },
-    {
-      cache: {
-        version: "4",
-        inputs: "context" as const,
-        options: { declarations, symbolScope, locale, localizations, includeMembers },
-      },
-    },
-  )
+  })
   return defineExtension({
     id: "presets/sdk-reference/" + scope,
     version: "1",

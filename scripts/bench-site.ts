@@ -3,7 +3,6 @@ import {
   createSemanticShardEncoder,
   createSearchRecordBuilder,
   createProjectionCache,
-  type ProviderCache,
 } from "@docs-sdk-dev/core"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { createInterface } from "node:readline"
@@ -173,7 +172,6 @@ for (const size of sizes) {
       sidebarBytes += bytes
       largestSidebarBytes = Math.max(largestSidebarBytes, bytes)
     }
-    const providers: ProviderCache = new Map()
     async function rebuild(label: string) {
       const beforeShards = semantic.stats()
       const previousSearch = search.stats()
@@ -181,7 +179,7 @@ for (const size of sizes) {
       const previousCollections = assemblies.collectionStats()
       const before = projections.stats()
       const result = await time(label, () =>
-        buildSite(root, projections, providers, assemblies, {
+        buildSite(root, projections, assemblies, {
           manifest,
           search: search.records,
           semantic: semantic.encode,

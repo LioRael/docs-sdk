@@ -1,3 +1,4 @@
+import { packageManager } from "./content/contexts/package-manager.context.js"
 import { defineDimensions, fromNavigation } from "@docs-sdk-dev/core"
 import { defineConfig } from "@docs-sdk-dev/site/config"
 import {
@@ -20,6 +21,13 @@ export default defineConfig({
       values: fromNavigation("products", { role: "product" }),
       default: "products/site",
       url: false,
+      persistence: "local",
+    },
+    packageManager: {
+      kind: "preference",
+      values: packageManager.values,
+      default: packageManager.default,
+      contextKey: packageManager.id,
       persistence: "local",
     },
     framework: {

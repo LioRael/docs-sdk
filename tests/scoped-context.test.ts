@@ -111,7 +111,7 @@ test("conditional content recomputes once per effective transaction and cannot i
   )
 })
 
-test("one context declaration publishes only selected resource dimensions and reading preferences", () => {
+test("context declarations validate portable values and grants", () => {
   const framework = defineContextKey({
     id: "framework",
     default: "react",
@@ -121,14 +121,9 @@ test("one context declaration publishes only selected resource dimensions and re
   const radius = defineContextKey({ id: "radius", default: 8 })
   const policy = defineContext({
     keys: [framework, radius],
-    dimensions: [framework],
-    preferences: ["framework"],
     grants: { dial: { read: ["radius"] } },
   })
-  assert.deepEqual(Object.keys(policy.dimensions), ["framework"])
-  assert.deepEqual(policy.preferences.framework?.values, ["react", "solid"])
   assert.deepEqual(policy.keys[0]?.values, ["react", "solid"])
-  assert.throws(() => defineContext({ keys: [radius], dimensions: ["radius"] }), /string choices/)
   assert.throws(
     () => defineContext({ keys: [], grants: { dial: { read: ["radius"] } } }),
     /Unknown granted/,

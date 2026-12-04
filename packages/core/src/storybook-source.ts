@@ -1,12 +1,9 @@
-import {
-  defineCollection,
-  defineTemplate,
-  DocsError,
-  inlineCode,
-  type ContentProvider,
-  type EntityInput,
-} from "./index.js"
-import type { SourceInstance } from "./authoring.js"
+import type { SourceContext } from "./source.js"
+import { defineSource } from "./source.js"
+import { defineCollection, defineTemplate } from "./authoring.js"
+import { DocsError } from "./model.js"
+import { inlineCode } from "./template.js"
+import type { SourceInstance } from "./source.js"
 
 export interface StorybookEntry {
   id: string
@@ -86,14 +83,13 @@ export function storybookCatalog({
     )
   if (!base.pathname.endsWith("/")) base.pathname += "/"
   const prefix = `storybook:${scope}/`
-  const provider: ContentProvider = {
-    id: scope,
-    revision: JSON.stringify([1, scope, index]),
-    inputs: [index],
-    async collect(read) {
+  const publisher = defineSource<never>({
+    sourceId: scope,
+    implementationRevision: JSON.stringify([1, scope, index]),
+    async load({ read }) {
       const file = await read(index)
       return {
-        entities: entries(file.text, index).map((data) => ({
+        facts: entries(file.text, index).map((data) => ({
           id: prefix + data.id,
           type: "storybook",
           data,
@@ -101,7 +97,7 @@ export function storybookCatalog({
         })),
       }
     },
-  }
+  })
 
   const template = defineTemplate<StorybookEntry>({
     id: scope,
@@ -126,55 +122,60 @@ export function storybookCatalog({
     ],
   })
 
-  function reference(entities: readonly EntityInput[], include: readonly string[]) {
-    const byId = new Map(entities.map((entity) => [entity.id, entity.data]))
-    return defineCollection({
-      id: scope,
-      scope,
-      template,
-      load: () =>
-        include.map((id) => {
-          const data = byId.get(prefix + id)
-          if (!storybookEntry(data))
-            throw new DocsError(
-              "DOCS_STORYBOOK_ENTRY",
-              `No entry with ID "${id}" in the Storybook index.`,
-              { source: index },
-            )
-          return {
-            id: id.replace(/-+/g, "-"),
-            title: `${data.title} · ${data.name}`,
-            source: index,
-            data,
-          }
-        }),
+  function reference(include: readonly string[]) {
+    const from = defineSource<StorybookEntry>({
+      async load({ readSource }) {
+        if (!readSource) throw Error("Storybook reference requires a project capture.")
+        const { facts = [] } = await readSource(publisher)
+        const byId = new Map(facts.map((fact) => [fact.id, fact.data]))
+        return {
+          records: include.map((id) => {
+            const data = byId.get(prefix + id)
+            if (!storybookEntry(data))
+              throw new DocsError(
+                "DOCS_STORYBOOK_ENTRY",
+                `No entry with ID "${id}" in the Storybook index.`,
+                { source: index },
+              )
+            return {
+              id: id.replace(/-+/g, "-"),
+              title: `${data.title} · ${data.name}`,
+              source: index,
+              data,
+            }
+          }),
+        }
+      },
     })
+    return defineCollection<StorybookEntry>({ id: scope, scope, template, from })
   }
 
-  return { provider, reference }
+  return { source: publisher, reference }
 }
 
 /** Capture Storybook index metadata without loading the stories or running a preview. */
 export function storybook(options: { index: string }): SourceInstance<StorybookEntry> {
-  return Object.assign(
-    async ({ scope, read }: Parameters<SourceInstance<StorybookEntry>>[0]) => {
+  return defineSource({
+    sourceId: "storybook",
+    load: async ({ scope, read }: SourceContext) => {
       const file = await read(options.index)
-      return entries(file.text, options.index).map((data) => {
-        const provenance = [
-          { source: options.index, revision: file.revision, symbol: data.id, git: file.git },
-        ]
-        return {
-          id: data.id.replace(/-+/g, "-"),
-          title: data.title + " · " + data.name,
-          data,
-          source: options.index,
-          provenance,
-          entities: [
-            { id: "storybook:" + scope + "/" + data.id, type: "storybook", data, provenance },
-          ],
-        }
-      })
+      return {
+        records: entries(file.text, options.index).map((data) => {
+          const provenance = [
+            { source: options.index, revision: file.revision, symbol: data.id, git: file.git },
+          ]
+          return {
+            id: data.id.replace(/-+/g, "-"),
+            title: data.title + " · " + data.name,
+            data,
+            source: options.index,
+            provenance,
+            entities: [
+              { id: "storybook:" + scope + "/" + data.id, type: "storybook", data, provenance },
+            ],
+          }
+        }),
+      }
     },
-    { sourceId: "storybook" },
-  )
+  })
 }

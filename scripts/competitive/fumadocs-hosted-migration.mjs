@@ -122,11 +122,11 @@ await writeFile(join(root, "docs.inputs.json"), JSON.stringify(selection))
 await writeFile(
   join(root, "docs.config.ts"),
   `import native from "./native.config.ts"
-import { legacyPages } from "@docs-sdk-dev/core/authoring"
+import { hostedPages } from "@docs-sdk-dev/core/sources"
 import groups from "./content/hosted-pages.json" with { type: "json" }
 import originalRedirects from "./content/original-redirects.json" with { type: "json" }
 const redirects = [...new Map([...(native.redirects ?? []), ...originalRedirects].map(r => [r.from, r])).values()]
-const collections = Object.entries(groups).map(([scope, pages], index) => ({ ...legacyPages({id:"upstream-" + index,pages}), scope }))
+const collections = Object.entries(groups).map(([scope, pages], index) => ({ id:"upstream-" + index, scope, from:hostedPages({id:"upstream-" + index,pages}) }))
 export default {...native, redirects, collections: [...(native.collections ?? []), ...collections]}
 `,
 )

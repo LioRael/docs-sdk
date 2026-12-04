@@ -74,7 +74,7 @@ export async function prepareAuthoringEval(task = "sign-in") {
   if (!tasks.includes(task)) throw new Error("Expected one of " + tasks.join(", ") + ".")
   await mkdir(directory, { recursive: true })
   const root = await mkdtemp(resolve(directory, task + "-"))
-  for (const name of ["content", "src"])
+  for (const name of ["content", "src", "docs.config.ts"])
     await cp(resolve("examples/content", name), resolve(root, name), { recursive: true })
   await writeFile(resolve(root, "package.json"), '{"type":"module"}')
   if (task === "mdx-property") {
@@ -223,7 +223,7 @@ export async function prepareAuthoringEval(task = "sign-in") {
       "---",
       "references:",
       "  - object: " + entity,
-      "    revision: " + fact.revision,
+      `    pin: {variant: "${fact.variantId}", domain: fact, version: 1, revision: "${fact.factRevision}"}`,
       "---",
       "",
       "# Client sign-in",
@@ -292,7 +292,7 @@ export async function gradeAuthoringEval(run: string) {
   // Grade a copy so an unsuccessful attempt preserves the agent's published baseline for impact queries.
   const scratch = await mkdtemp(resolve(directory, "grade-"))
   try {
-    for (const name of ["content", "src", "package.json"])
+    for (const name of ["content", "src", "package.json", "docs.config.ts"])
       await cp(resolve(root, name), resolve(scratch, name), { recursive: true })
     if (mdx) return await gradeMdx(scratch, record.expectedSource)
     if (navigation) return await gradeNavigation(scratch, record.metadata)
@@ -471,7 +471,7 @@ async function gradeProject(root: string) {
       "Published client instructions must explain the current endpoint, token and success response.",
     )
   const document = readPage("tasks/sign-in.md", await readFile(resolve(root, file), "utf8"), file)
-  if (!document.references?.some((ref) => ref.object === entity && ref.revision))
+  if (!document.references?.some((ref) => ref.object === entity && ref.pin))
     issues.push("The page must retain its API pin.")
   return { pass: !issues.length, failures: issues }
 }

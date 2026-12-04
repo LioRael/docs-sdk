@@ -26,8 +26,6 @@
 
 ### ContextScopeOptions
 
-### ContextStorage
-
 ### ContextStoreOptions
 
 ### DerivedContextKey
@@ -41,8 +39,6 @@ export interface PersistenceAdapter<Id extends string = string> {
     write(key: string, record: string, context: PersistenceAdapterContext): Awaitable<void>;
     remove(key: string, context: PersistenceAdapterContext): Awaitable<void>;
     subscribe?(key: string, invalidate: () => void): () => void;
-    readLegacy?(key: PersistenceLegacyKey, context: PersistenceAdapterContext): Awaitable<string | undefined>;
-    removeLegacy?(key: PersistenceLegacyKey, context: PersistenceAdapterContext): Awaitable<void>;
 }
 ```
 
@@ -51,8 +47,6 @@ export interface PersistenceAdapter<Id extends string = string> {
 ### PersistenceAdapterId
 
 ### PersistenceDiagnostic
-
-### PersistenceLegacyKey
 
 ### PersistenceMigration
 
@@ -78,8 +72,6 @@ export interface PersistenceOptions<Migration = string> {
 ### PersistenceSnapshot
 
 首次服务端和客户端渲染使用的已序列化且经过验证的偏好记录。
-
-### ProjectContext
 
 ### PublishedContext
 
@@ -118,8 +110,7 @@ export declare function createPersistenceRuntime(options: PersistenceRuntimeOpti
 ### defineContext
 
 ```typescript
-export declare function defineContext(declaration: ContextDeclaration): ProjectContext;
-export declare function defineContext<const Policy extends ReadingPreferences>(policy: Policy): Policy;
+export declare function defineContext(input: ContextDeclaration): PublishedContext;
 ```
 
 ### defineContextKey

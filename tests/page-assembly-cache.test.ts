@@ -47,15 +47,24 @@ test("declared collection inputs reuse documents and invalidate against current 
   await mkdir(join(root, "content/pages/help"), { recursive: true })
   await writeFile(join(root, "package.json"), '{"type":"module"}')
   const source = "content/message.txt"
-  const code = (title: string, inputs: string[]) => `
-    import { registerCollection } from "@docs-sdk-dev/cli"
-    export const collections = read => ({ notices: registerCollection({
-      id: "notices", scope: "notices", template: { id: "notice", source: "content/project.ts",
+  const code = (
+    title: string,
+    inputs: string[],
+  ) => `import { defineSource } from "@docs-sdk-dev/core/sources"
+
+    export default { collections: [{
+      id: "notices", scope: "notices", template: { id: "notice", source: "docs.config.ts",
         sections: [{ id: "body", build: ({ data }) => ({ markdown: data }) }] },
-      load: async () => [{ id: "welcome", title: ${JSON.stringify(title)}, data: (await read("${source}")).text }]
-    }, { revision: "1", inputs: ${JSON.stringify(inputs)} }) })`
+      from: defineSource({
+        sourceId: "notice", inputs: ${JSON.stringify(inputs)}, cache: { version: "1", inputs: "context" },
+        async load({ read }) {
+          return { records: [{ id: "welcome", title: ${JSON.stringify(title)}, data: (await read("${source}")).text }] }
+        },
+      }),
+    }] }
+`
   await writeFile(join(root, source), "First")
-  const module = join(root, "content/project.ts")
+  const module = join(root, "docs.config.ts")
   await writeFile(module, code("Notice", [source]))
   await writeFile(join(root, "content/pages/help/page.md"), "# Intro")
   const cache = createPageAssemblyCache()
@@ -77,7 +86,7 @@ test("declared collection inputs reuse documents and invalidate against current 
   await compare()
   assert.deepEqual(cache.collectionStats(), { reused: 1, compiled: 3 })
   await writeFile(module, code("Broken declaration", []))
-  await assert.rejects(compare, { code: "DOCS_SOURCE_MISSING", location: { source } })
+  await assert.rejects(compare, { code: "DOCS_SOURCE_INPUT", location: { source } })
 })
 
 test(
@@ -93,20 +102,21 @@ test(
     const selection = join(root, "docs.inputs.json")
     await writeFile(selection, '{"schemaVersion":1,"include":[]}')
     await writeFile(
-      join(root, "content/project.ts"),
-      `
-    import { registerCollection } from "@docs-sdk-dev/cli"
-    let beforeImport = () => {}
-    export function holdImports(callback) { beforeImport = callback }
-    export const collections = () => ({ notices: registerCollection({
-      id: "notices", scope: "notices", template: { id: "notice", source: "content/project.ts",
+      join(root, "docs.config.ts"),
+      `import { defineSource } from "@docs-sdk-dev/core/sources"
+    export default { collections: [{
+      id: "notices", scope: "notices", template: { id: "notice", source: "docs.config.ts",
         sections: [{ id: "body", build: () => ({ markdown: "Welcome." }) }] },
-      load: async () => {
-        await beforeImport()
-        const { default: record } = await import("../shared/notice.json", { with: { type: "json" } })
-        return [{ id: "welcome", title: record.title, data: {} }]
-      }
-    }, { revision: "1", inputs: [] }) })`,
+      from: defineSource({
+        sourceId: "notice", inputs: [], cache: { version: "1", inputs: "context" },
+        async load() {
+          await globalThis.docsBeforeNoticeImport?.()
+          const { default: record } = await import("./shared/notice.json", { with: { type: "json" } })
+          return { records: [{ id: "welcome", title: record.title, data: {} }] }
+        },
+      }),
+    }] }
+`,
     )
     const cache = createPageAssemblyCache()
     const file = join(root, "shared/notice.json")
@@ -139,9 +149,7 @@ test(
     })
     assert.deepEqual(cache.collectionStats(), { reused: 0, compiled: 0 })
     await writeFile(file, '{"title":"Captured title"}')
-    const active = (await loadProject(root, snapshot)) as typeof earlier & {
-      holdImports(callback: () => Promise<void>): void
-    }
+    const hooks = globalThis as typeof globalThis & { docsBeforeNoticeImport?: () => Promise<void> }
     let enter!: () => void, release!: () => void
     const started = new Promise<void>((resolve) => {
       enter = resolve
@@ -149,11 +157,12 @@ test(
     const resume = new Promise<void>((resolve) => {
       release = resolve
     })
-    active.holdImports(() => {
+    hooks.docsBeforeNoticeImport = () => {
+      delete hooks.docsBeforeNoticeImport
       enter()
       return resume
-    })
-    const pending = assert.rejects(project(snapshot, active).compile(), {
+    }
+    const pending = assert.rejects(compile(snapshot), {
       code: "DOCS_PLAN_STALE",
       location: { source: "shared/notice.json" },
     })
@@ -162,6 +171,7 @@ test(
       await loadNewRevisions("active")
       await writeFile(file, '{"title":"Changed during compilation"}')
     } finally {
+      delete hooks.docsBeforeNoticeImport
       release()
       await pending
     }
@@ -252,21 +262,21 @@ test("cached collections discover sibling edition declarations once per unchange
   await mkdir(join(root, "content"), { recursive: true })
   await writeFile(join(root, "content/default.txt"), "dense")
   await writeFile(
-    join(root, "content/project.ts"),
-    `
-    import { registerCollection } from "@docs-sdk-dev/cli"
-    let reads = 0
-    export const loadCount = () => reads
-    export const collections = read => Object.fromEntries(["en", "fr"].map(locale => [locale, registerCollection({
-      id:locale, scope:"components", template:{id:"card",source:"content/project.ts",sections:[
+    join(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+    export default { collections: ["en", "fr"].map(locale => ({
+      id:locale, scope:"components", template:{id:"card",source:"docs.config.ts",sections:[
         {id:"body",build:({context})=>({markdown:context.style})}]},
-      load:async () => {
-        reads++
-        return [{id:"card",title:"Card",data:{},dimensions:{locale}, ...(locale === "en" && {
-          dimensionDefinitions:{style:{kind:"preference",values:["dense","roomy"],default:(await read("content/default.txt")).text}}})}]
-      }
-    }, {revision:"1",inputs:locale === "en" ? ["content/default.txt"] : []})]))
-  `,
+      from: defineSource({
+        sourceId: "card-" + locale, cache: { version: "1", inputs: "context" },
+        inputs: locale === "en" ? ["content/default.txt"] : [],
+        async load({read}) {
+          return { records: [{id:"card",title:"Card",data:{},dimensions:{locale}, ...(locale === "en" && {
+            dimensionDefinitions:{style:{kind:"preference",values:["dense","roomy"],default:(await read("content/default.txt")).text}}})}] }
+        },
+      }),
+    })) }
+`,
   )
   const assemblies = createPageAssemblyCache()
   async function prepare() {
@@ -274,7 +284,6 @@ test("cached collections discover sibling edition declarations once per unchange
     const definition = await loadProject(root, snapshot)
     return {
       run: () => project(snapshot, definition, undefined, undefined, assemblies).compile(),
-      count: (definition as typeof definition & { loadCount(): number }).loadCount,
     }
   }
   const first = await prepare()
@@ -284,7 +293,6 @@ test("cached collections discover sibling edition declarations once per unchange
       docs.map((doc) => doc.sections[0]!.artifacts[0]!.markdown.trim()),
       ["dense", "dense"],
     )
-    assert.equal(first.count(), 2)
   }
   assert.deepEqual(assemblies.collectionStats(), { reused: 2, compiled: 2 })
   await writeFile(join(root, "content/default.txt"), "roomy")

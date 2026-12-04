@@ -71,35 +71,11 @@ A JSON value, the only kind of prop a page can pass: pages never run code.
 
 ### ContentDerivation
 
-### ContentProvider
-
 ### ContentScope
 
 ### Contents
 
 ### Context
-
-### ContextController
-
-### ContextDeclaration
-
-### ContextDefinition
-
-### ContextKey
-
-### ContextPersistenceBinding
-
-### ContextRead
-
-### ContextScope
-
-### ContextScopeIdentity
-
-### ContextScopeOptions
-
-### ContextStorage
-
-### ContextStoreOptions
 
 ### Contract
 
@@ -132,13 +108,13 @@ What a contract check may read: the in-memory semantic reader satisfies it.
 
 ### DerivationOptions
 
+### DerivationPin
+
 ### DerivationRow
 
 ### DerivationSource
 
 ### DerivationStatus
-
-### DerivedContextKey
 
 ### DerivedDimensionValues
 
@@ -315,6 +291,10 @@ The page a schema is chosen for, so a project can give each section its own fiel
 
 ### GeneratedImageInput
 
+### GenerationExecutor
+
+### GenerationOutputs
+
 ### GenerationPlan
 
 ### GenerationRevision
@@ -426,35 +406,7 @@ What a page's "On this page" list shows: each titled section, then the shallowes
 
 ### PageReference
 
-A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against.
-
-### PersistenceAdapter
-
-### PersistenceAdapterContext
-
-### PersistenceAdapterId
-
-### PersistenceDiagnostic
-
-### PersistenceLegacyKey
-
-### PersistenceMigration
-
-### PersistenceOptions
-
-### PersistencePolicy
-
-### PersistenceRuntime
-
-### PersistenceRuntimeOptions
-
-### PersistenceSnapshot
-
-Serialized, validated preference records for the initial server and client render.
-
 ### PortableSchema
-
-### ProjectContext
 
 ### ProjectionCache
 
@@ -465,35 +417,9 @@ deliberate reduction, such as an interactive example shown as text in Markdown.
 
 ### Provenance
 
-### ProviderAsset
-
-### ProviderCache
-
-Host-owned, in-memory cache. Holds at most one output per provider ID.
-
-### ProviderCacheEntry
-
-### ProviderCacheStore
-
-A host may persist declared provider outputs. Core checks the key again before using a hit.
-
-### ProviderDeclaration
-
-### ProviderDiagnostic
-
-### ProviderDiscovery
-
-### ProviderOutput
-
-### ProviderOutputKind
-
-### ProviderReceipt
-
 ### PublishedContext
 
 Serializable contract explicitly published by a Site host for trusted, direct-DOM content.
-
-### PublishedPersistencePolicy
 
 ### ReadSource
 
@@ -744,10 +670,6 @@ Check declarations once, when the project loads: names, props and modules.
 
 ### contentScope
 
-### contextBinding
-
-Shared Svelte-readable and React external-store binding. The originating controller enforces all writes.
-
 ### contextKey
 
 ### contextualMarkdown
@@ -762,8 +684,6 @@ A request owns its session and must create a fresh one after authorization chang
 
 ### createCompiler
 
-### createContextStore
-
 ### createDocumentationEvents
 
 Each host owns its subscriptions. Event data is limited to facts approved for that scope.
@@ -772,11 +692,15 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 ### createExtractionSession
 
-One captured project and authority. Record adapters and legacy fact providers use this same extraction queue.
+One captured project and authority. Source adapters, composite reads and generated facts use this extraction queue.
 
 ### createGenerationCache
 
 Coalesce work without making one caller's cancellation abort another caller's result.
+
+### createGenerationExecutor
+
+Execute one captured plan and isolate cache entries by output type and host authority.
 
 ### createManifest
 
@@ -787,8 +711,6 @@ Retain parses for only the last successful manifest. Anchors and section titles 
 ### createNavigation
 
 ### createOperationClient
-
-### createPersistenceRuntime
 
 ### createProjectionCache
 
@@ -826,23 +748,11 @@ Define server policies alongside the host's session resolver. Context is inferre
 
 Check literal, type-sensitive expectations against the public fields of a semantic fact.
 
-### defineCollection
-
 ### defineComponent
-
-### defineContext
-
-### defineContextKey
-
-### defineDerivedContext
-
-### defineDerivedSection
 
 ### defineDimensions
 
 Declare project dimensions. Resource references are resolved and validated during project loading.
-
-### defineDocument
 
 ### defineExample
 
@@ -862,15 +772,7 @@ Declare SEO defaults with optional publication context and document selectors.
 
 Raw JSON Schema uses the handler's types. Portable schemas infer both sides of each transform.
 
-### definePersistenceAdapter
-
-### defineTemplate
-
-Declare sections by name, with static content, a callback, or the full section contract.
-
-### defineTypedOperation
-
-Compatibility entry for callers that declare both schemas with Standard Schema.
+### derivationRevisionDomains
 
 ### describeOperations
 
@@ -977,10 +879,6 @@ Validate, authorize, run and record one operation. Failures become structured di
 thrown errors, so every caller handles one shape. Operations that change state are reported to `onAudit` however
 the request ends.
 
-### extendTemplate
-
-Replace named sections in place and append new sections, with the same ordering rules as template configuration.
-
 ### factPayload
 
 Canonical producer bytes shared by semantic variants and a provider’s output receipt.
@@ -988,6 +886,10 @@ Canonical producer bytes shared by semantic variants and a provider’s output r
 ### filterDerivations
 
 Select edition dependencies and optionally include downstream consumers of the named source.
+
+### fromJsonSchema
+
+Use a JSON Schema as a Standard Schema validator with an identity transform.
 
 ### fromNavigation
 
@@ -1031,7 +933,7 @@ Project modules loaded in a separate module namespace can use another copy of th
 
 ### isPackageModuleSpecifier
 
-### isProviderAssetPath
+### isSourceAssetPath
 
 ### islandPreloadPolicies
 
@@ -1136,8 +1038,6 @@ Prepare the dependency boundary of an existing compiled publication. The plan be
 
 Attach a portable wire contract to an existing Standard Schema validator.
 
-### prepareProviders
-
 ### projectExample
 
 ### projectionDiagnostic
@@ -1201,10 +1101,6 @@ Supply the identity and provenance of a convention-discovered definition.
 ### routeStyle
 
 The route style the compiler, redirects and checks share, from the `dimensions`, `urls` and `editions` settings.
-
-### runProviders
-
-Run page-independent providers against one host source reader. Each source is captured once in this run.
 
 ### schema
 

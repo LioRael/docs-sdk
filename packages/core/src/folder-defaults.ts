@@ -1,3 +1,4 @@
+import { pageReference } from "@docs-sdk-dev/reader"
 import {
   defineDimensions,
   validateOutlineSetting,
@@ -72,17 +73,6 @@ const names = (value: unknown) =>
 const choices = (value: unknown) =>
   object(value) &&
   Object.entries(value).every(([key, item]) => validName(key) && (item === null || text(item)))
-const reference = (value: unknown) => {
-  if (text(value)) return /^[a-z]+:\S+$/.test(value)
-  return (
-    object(value) &&
-    text(value.object) &&
-    /^[a-z]+:\S+$/.test(value.object) &&
-    (value.revision === undefined || text(value.revision)) &&
-    Object.keys(value).every((key) => key === "object" || key === "revision")
-  )
-}
-
 function invalid(source: string, field: string, message: string): never {
   throw new DocsError("DOCS_PAGE_INVALID", message, { source, field: "defaults." + field })
 }
@@ -127,7 +117,7 @@ export function validateFolderDefaults(value: unknown, source: string): FolderDe
         case "components":
           return names(setting)
         case "references":
-          return Array.isArray(setting) && setting.every(reference)
+          return Array.isArray(setting) && setting.every(pageReference)
         default:
           return false
       }
@@ -263,9 +253,7 @@ export function applyFolderDefaults<
       record.navigationHidden === undefined && { navigationHidden: values.navigation.hidden }),
     ...(values.references &&
       record.references === undefined && {
-        references: values.references.map((item) =>
-          typeof item === "string" ? { object: item } : item,
-        ),
+        references: values.references.map((item) => pageReference(item)!),
       }),
     ...(context && {
       contextScope: {

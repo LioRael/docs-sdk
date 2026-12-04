@@ -1,8 +1,8 @@
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
 
-const publishedResources = resourceProvider({
+const publishedResources = resourceSource({
   id: "framework-preview",
   sources: [
     {
@@ -30,5 +30,5 @@ const publishedResources = resourceProvider({
 export default defineExtension({
   id: "docs-sdk-official/framework-preview",
   version: "1.0.0",
-  providers: [publishedResources],
+  sources: [publishedResources],
 })

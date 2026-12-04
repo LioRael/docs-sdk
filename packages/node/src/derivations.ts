@@ -61,7 +61,12 @@ async function inspect(root: string, expectedSnapshot?: string) {
         (variant) =>
           [
             variant.variantId,
-            { document: entity.id, variantId: variant.variantId, context: variant.context },
+            {
+              document: entity.id,
+              variantId: variant.variantId,
+              context: variant.context,
+              domain: "content",
+            },
           ] as const,
       ),
     ),
@@ -73,7 +78,12 @@ function sourceReview(rows: readonly Row[]) {
   return Buffer.from(
     digest(
       canonicalJson(
-        rows.map(({ target, source }) => [target.variantId, source.variantId, source.revision]),
+        rows.map(({ target, source }) => [
+          target.variantId,
+          source.variantId,
+          source.domain,
+          source.revision,
+        ]),
       ),
     ),
     "hex",
@@ -115,7 +125,11 @@ export async function reportDerivations(
     diagnostics,
     ...(requireCurrent && {
       status:
-        diagnostics.length || summary.missing || summary.untracked || summary.stale
+        diagnostics.length ||
+        summary.missing ||
+        summary.untracked ||
+        summary.stale ||
+        summary.unverifiable
           ? ("fail" as const)
           : ("pass" as const),
     }),
@@ -139,7 +153,12 @@ function candidateLock(snapshot: Snapshot, rows: readonly Row[]) {
   for (const { target, source } of rows)
     next.set(target.variantId, {
       ...next.get(target.variantId),
-      [source.variantId]: source.revision!,
+      [source.variantId]: {
+        variant: source.variantId,
+        domain: source.domain,
+        version: 1,
+        revision: source.revision!,
+      },
     })
   return formatDerivationLock(Object.fromEntries(next))
 }

@@ -9,9 +9,9 @@ const catalog = storybookCatalog({
 
 export default defineConfig({
   site: { title: "Lenso UI Storybook reference" },
-  providers: [catalog.provider],
-  collections: (_read, entities) => [
-    catalog.reference(entities, [
+  sources: [catalog.source],
+  collections: [
+    catalog.reference([
       "components-overlays-alertdialog--docs",
       "components-overlays-alertdialog--default",
     ]),

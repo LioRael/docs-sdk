@@ -118,14 +118,14 @@ test("a real project publishes only declared and validated resource variants for
   const root = await mkdtemp(join(folder, "derived-resource-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, "content"), { recursive: true })
-  await writeFile(join(root, "content/greeting.md"), "hello")
+  await writeFile(join(root, "content/greeting.txt"), "hello")
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
-import { publish } from "@docs-sdk-dev/cli/config"
-export default { publication: { targets: [publish.semantic()] }, providers: [resourceProvider({
-  id: "greetings", sources: [{id:"snippet:hello", context:{format:"plain"}, source:"content/greeting.md"}],
+import { resourceSource } from "@docs-sdk-dev/core/resources"
+import { publish } from "@docs-sdk-dev/node/config"
+export default { publication: { targets: [publish.semantic()] }, sources: [resourceSource({
+  id: "greetings", sources: [{id:"snippet:hello", context:{format:"plain"}, source:"content/greeting.txt"}],
   steps: [{id:"upper", kind:"snippet", version:"1", from:{format:"plain"}, to:{format:"upper"}, transform: text => text.toUpperCase(),validate: text => { if(text.includes("INVALID")) throw Error("Invalid greeting") }}],
   targets: [{id:"snippet:hello",context:{format:"upper"}}]
 })] }`,
@@ -142,7 +142,7 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
   assert.equal(explained.matchedVariant, "snippet:hello@format=plain")
   assert.deepEqual(explained.transformations, [{ id: "upper", version: "1" }])
   assert.deepEqual(explained.provenance, [
-    { source: "content/greeting.md", revision: digest("hello") },
+    { source: "content/greeting.txt", revision: digest("hello") },
   ])
   assert.equal(((await run("resources.materialize")) as { text: string }).text, "HELLO")
   const build = await buildSite(root)
@@ -173,6 +173,12 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
     ],
   )
   assert.ok(pinned.manifest.semantic)
+  assert.equal(pinned.manifest.sources?.[0]?.adapter, "greetings")
+  assert.deepEqual(pinned.manifest.sources?.[0]?.reads, [
+    { path: "content/greeting.txt", revision: digest("hello") },
+  ])
+  assert.deepEqual(pinned.manifest.sources?.[0]?.records, [])
+  assert.equal(pinned.manifest.documents.length, 0)
   const facts = createSemanticLoader(pinned.manifest.semantic, pinned.readText)
   const result = await facts.resolve("snippet:hello", { format: "upper" })
   assert.equal(result.status, "exact")
@@ -184,7 +190,7 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
     (await facts.resolve("snippet:hello", { format: "html" })).status,
     "unsupported-context",
   )
-  await writeFile(join(root, "content/greeting.md"), "invalid")
+  await writeFile(join(root, "content/greeting.txt"), "invalid")
   const failed = (await operations
     .find((op) => op.id === "resources.coverage")!
     .run(
@@ -209,8 +215,8 @@ export default { publication: { targets: [publish.semantic()] }, providers: [res
 })
 
 test("snapshot discovery supports sparse layouts, metadata receipts and deterministic collisions", async () => {
-  const { discover, resourceProvider } = await import("@docs-sdk-dev/core/resources")
-  const { prepareProviders, runProviders } = await import("@docs-sdk-dev/core")
+  const { discover, resourceSource } = await import("@docs-sdk-dev/core/resources")
+  const { sourceSession } = await import("../packages/node/src/source-session.ts")
   const inputs: Record<string, string> = {
     "examples/react/css/buttons/basic.tsx": "react CSS",
     "examples/solid/css/buttons/basic.tsx": "solid CSS",
@@ -237,7 +243,7 @@ test("snapshot discovery supports sparse layouts, metadata receipts and determin
       }
     },
   })
-  const provider = resourceProvider({
+  const source = resourceSource({
     id: "widgets",
     sources: [],
     discover: [fileSource, discover.metadata(["items.json"])],
@@ -245,10 +251,13 @@ test("snapshot discovery supports sparse layouts, metadata receipts and determin
     targets: [],
   })
   const snapshot = { files: Object.keys(inputs), read }
-  const run = async () => runProviders(await prepareProviders([provider], snapshot), read)
+  const run = () =>
+    sourceSession(read, [...snapshot.files].sort(), undefined, [], true).publish([
+      { id: "widgets", from: source },
+    ])
   const before = await run()
-  assert.equal(before.entities.length, 3)
-  assert.ok(before.receipts[0]?.inputs.some((input) => input.source === "items.json"))
+  assert.equal(before.facts.length, 3)
+  assert.ok(before.receipts[0]?.reads.some((input) => input.path === "items.json"))
   snapshot.files.reverse()
   assert.deepEqual(await run(), before)
   inputs["items.json"] = JSON.stringify([
@@ -305,10 +314,10 @@ test("the Site profile publishes executable Vite entries, styles and pinned buil
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { viteBuildProfile } from "@docs-sdk-dev/site/build-profile"
-import { publish } from "@docs-sdk-dev/cli/config"
-export default { publication: { targets: [publish.semantic()] }, providers: [resourceProvider({
+import { publish } from "@docs-sdk-dev/node/config"
+export default { publication: { targets: [publish.semantic()] }, sources: [resourceSource({
   id:"demo", steps:[], targets:[],
   sources:[{id:"example:message",context:{framework:"web"},source:"content/message.ts"}],
   buildProfiles:[viteBuildProfile({id:"web",version:"1",kind:"example",match:{framework:"web"},inputs:["content/accent.css"]}),
@@ -350,25 +359,27 @@ test("incremental template generation recomputes only sections with changed sele
   await mkdir(join(root, "content"), { recursive: true })
   await writeFile(
     join(root, "docs.config.ts"),
-    `
-import { defineCollection, defineTemplate, defineDerivedSection } from "@docs-sdk-dev/core"
-import { publish } from "@docs-sdk-dev/cli/config"
-export default { publication: {targets:[publish.markdown()]}, collections: read => [defineCollection({
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineTemplate, defineDerivedSection } from "@docs-sdk-dev/core/authoring"
+import { publish } from "@docs-sdk-dev/node/config"
+export default { publication: {targets:[publish.markdown()]}, collections: [defineCollection({
   id:"snippets", scope:"snippets", source:"content/input.md",
   template: defineTemplate({ id:"snippet", source:"docs.config.ts", sections:["heading","example"].map(id => defineDerivedSection({
     id, inputs: ({data})=>data[id], generate: value=>({ markdown:value })
-  })) }), load:async()=>[{id:"a",title:"A",data:JSON.parse((await read("content/input.md")).text)}]
+  })) }), from: inlineSource(async ({read}) => [{id:"a",title:"A",data:JSON.parse((await read("content/input.md")).text)}])
 })] }`,
   )
   const write = (example: string) =>
     writeFile(join(root, "content/input.md"), JSON.stringify({ heading: "Same", example }))
   const cache = createPageAssemblyCache()
   await write("First")
-  await buildSite(root, undefined, undefined, cache)
-  const before = cache.sections.stats()
+  await buildSite(root, undefined, cache)
+  const before = cache.generation.stats()
   await write("Changed")
-  const incremental = await buildSite(root, undefined, undefined, cache)
-  const after = cache.sections.stats()
+  const incremental = await buildSite(root, undefined, cache)
+  const after = cache.generation.stats()
   assert.equal(after.misses - before.misses, 1)
   assert.ok(after.hits > before.hits)
   const clean = await buildSite(root)
@@ -437,19 +448,18 @@ test("incremental discovery observes authored override addition and removal and 
   await writeFile(join(root, "content/resources/plain.md"), "hello")
   await writeFile(
     join(root, "docs.config.ts"),
-    `import { discover, resourceProvider } from "@docs-sdk-dev/core/resources"
-import { publish } from "@docs-sdk-dev/cli/config"
-export default { publication:{ targets:[publish.semantic()] }, providers:[resourceProvider({
+    `import { discover, resourceSource } from "@docs-sdk-dev/core/resources"
+import { publish } from "@docs-sdk-dev/node/config"
+export default { publication:{ targets:[publish.semantic()] }, sources:[resourceSource({
  id:"messages", sources:[], discover:[discover.files({root:".",pattern:"content/resources/{format}.md",
  map:({file,captures}) => ({ id:"snippet:greeting",source:file,context:{format:captures.format} })})],
  targets:[{id:"snippet:greeting",context:{format:"upper"}}], steps:[{id:"upper",version:"1",kind:"snippet",
  from:{format:"plain"},to:{format:"upper"}, transform:text => text.toUpperCase()}]
 })] }`,
   )
-  const cache = new Map()
   const assemblies = createPageAssemblyCache()
   async function read() {
-    const warm = await buildSite(root, undefined, cache, assemblies)
+    const warm = await buildSite(root, undefined, assemblies)
     const cold = await buildSite(root)
     assert.equal(warm.inventoryRevision, cold.inventoryRevision)
     const reader = await openPinnedReader(warm.inventoryRevision, {

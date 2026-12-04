@@ -1,8 +1,9 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
 import { boundedBytes, readHttpResponse } from "@docs-sdk-dev/node/internal/source-http-response"
 import { createHash } from "node:crypto"
 import { canonicalJson, DocsError, type ProjectionLoss } from "@docs-sdk-dev/core"
-import type { SourceInstance, SourceRecord } from "@docs-sdk-dev/core/authoring"
+import type { SourceInstance, SourceRecord } from "@docs-sdk-dev/core/sources"
 import type { Inline, LiteralBlock } from "@docs-sdk-dev/core/content"
 
 /** The connection stays in the producer. Its transport can record or replay the pinned API. */
@@ -548,18 +549,16 @@ function sourceIdentity(options: Settings) {
   )
 }
 function live(options: NotionOptions): SourceInstance<Data> {
-  return Object.assign(
-    async ({ scope, signal }: { scope: string; signal?: AbortSignal }) => {
+  return defineSource({
+    sourceId: sourceIdentity(options),
+    load: async ({ scope, signal }: { scope: string; signal?: AbortSignal }) => {
       const effective =
         signal && options.signal
           ? AbortSignal.any([signal, options.signal])
           : (signal ?? options.signal)
-      return records(await scan({ ...options, signal: effective }), scope)
+      return { records: records(await scan({ ...options, signal: effective }), scope) }
     },
-    {
-      sourceId: sourceIdentity(options),
-    },
-  )
+  })
 }
 /** Offline input is explicitly pinned to the audience and exact captured bytes. */
 function pinned(
@@ -576,8 +575,11 @@ function pinned(
     pin.policyRevision !== copy.policyRevision
   )
     fail("Snapshot revision or publication grant mismatch.", "notion.pin")
-  return Object.assign(({ scope }: { scope: string }) => records(structuredClone(copy), scope), {
+  return defineSource({
     sourceId: copy.sourceId,
+    load: async ({ scope }: { scope: string }) => ({
+      records: await records(structuredClone(copy), scope),
+    }),
   })
 }
 export const notion = Object.assign(live, { connect, scan, pinned })

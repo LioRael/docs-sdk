@@ -23,8 +23,6 @@ file and line, until a rebuild succeeds.
 
 ### Host
 
-### ProjectFactory
-
 ### PublicationSource
 
 A published site that read operations consult instead of the project's `dist/site`, such as a deployed static site.
@@ -78,10 +76,6 @@ verified against the site's artifact inventory. With `pin`, any other active pub
 ### protocolVersions
 
 Newest first. A client requesting one of these gets it back; any other request gets the newest.
-
-### registerCollection
-
-Opt into dev reuse when the collection depends only on project code, the listed source reads and this revision.
 
 ### remoteSiteUrl
 

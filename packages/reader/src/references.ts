@@ -1,6 +1,6 @@
 import { isSoftwarePackageName } from "./module.js"
 import { DocsError } from "./model.js"
-import { isEntityId } from "./semantic.js"
+import { isEntityId, isExactVariantId, type EntityVariant } from "./semantic.js"
 
 export function doc(path: string, options: { section?: string } = {}) {
   const parts = path.split("/")
@@ -50,4 +50,75 @@ export function classifyLink(href: string) {
     : /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)
       ? "external"
       : "internal"
+}
+
+export const entityRevisionDomains = ["fact", "provenance", "variant"] as const
+export type EntityRevisionDomain = (typeof entityRevisionDomains)[number]
+
+export interface RevisionPin<Domain extends string> {
+  variant: string
+  domain: Domain
+  version: 1
+  revision: string
+}
+
+export type EntityRevisionPin = RevisionPin<EntityRevisionDomain>
+
+export interface PageReference {
+  object: string
+  pin?: EntityRevisionPin
+}
+
+export function entityRevision(variant: EntityVariant, domain: EntityRevisionDomain) {
+  switch (domain) {
+    case "fact":
+      return variant.factRevision
+    case "provenance":
+      return variant.provenanceRevision
+    case "variant":
+      return variant.revision
+  }
+}
+
+export function matchesEntityPin(pin: EntityRevisionPin, variant: EntityVariant) {
+  return (
+    pin.version === 1 &&
+    pin.variant === variant.variantId &&
+    pin.revision === entityRevision(variant, pin.domain)
+  )
+}
+
+/** Normalize the portable citation used by page frontmatter and inherited folder defaults. */
+export function pageReference(value: unknown): PageReference | undefined {
+  const item = typeof value === "string" ? { object: value } : value
+  if (
+    !item ||
+    typeof item !== "object" ||
+    !("object" in item) ||
+    typeof item.object !== "string" ||
+    !isEntityId(item.object.trim()) ||
+    Object.keys(item).some((key) => key !== "object" && key !== "pin")
+  )
+    return undefined
+  const object = item.object.trim()
+  if (!("pin" in item) || item.pin === undefined) return { object }
+  const pin = item.pin as NonNullable<PageReference["pin"]>
+  if (
+    !pin ||
+    typeof pin !== "object" ||
+    !Object.hasOwn(pin, "variant") ||
+    !Object.hasOwn(pin, "domain") ||
+    !Object.hasOwn(pin, "version") ||
+    !Object.hasOwn(pin, "revision") ||
+    Object.keys(pin).length !== 4 ||
+    typeof pin.variant !== "string" ||
+    pin.variant.split("@", 1)[0] !== object ||
+    !isExactVariantId(pin.variant) ||
+    !entityRevisionDomains.includes(pin.domain) ||
+    pin.version !== 1 ||
+    typeof pin.revision !== "string" ||
+    !pin.revision.trim()
+  )
+    return undefined
+  return { object, pin }
 }

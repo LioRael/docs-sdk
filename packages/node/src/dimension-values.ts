@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
   DocsError,
   publishedDimensionValueIds,
@@ -132,12 +133,13 @@ export function resolveDimensionValues(
 export function validatePublishedDimensionValues(
   definition: Pick<
     import("./load-config.js").ProjectDefinition,
-    "derivedDimensionSources" | "editions" | "preferences"
+    "derivedDimensionSources" | "editions" | "dimensionDeclarations"
   >,
   resources: DimensionValueResources,
   source?: string,
 ) {
-  const { derivedDimensionSources, editions, preferences } = definition
+  const { derivedDimensionSources, editions, dimensionDeclarations } = definition
+  const preferences = projectReadingChoices(dimensionDeclarations)
   for (const [name, reference] of Object.entries(derivedDimensionSources ?? {})) {
     const ids = publishedDimensionValueIds(reference, resources)
     const values = preferences?.[name]?.values ?? editions?.axes?.[name]?.values

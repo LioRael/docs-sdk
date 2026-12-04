@@ -147,9 +147,12 @@ export default function RetryGuide({ children }: NativePageProps) {
 import { defineConfig } from "@docs-sdk-dev/site/config"
 
 export default defineConfig({
-  views: [{
-    file: "content/guide/recovery.md",
-    view: { module: "site/recovery-view.tsx", layout: "full" },
+  pages: [{
+    id: "recovery",
+    scope: "guide",
+    title: "Recovery",
+    file: "content/recovery-body.md",
+    nativeView: { module: "site/recovery-view.tsx", layout: "full" },
   }],
 })
 ```

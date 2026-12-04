@@ -1,3 +1,5 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -7,12 +9,12 @@ import {
   buildSemanticIndex,
   createCompiler,
   defineAccess,
-  defineDocument,
   planAccessView,
   publicAccessView,
   readPage,
   requestAccessView,
 } from "@docs-sdk-dev/core"
+import { defineDocument } from "@docs-sdk-dev/core/authoring"
 import { defineCollection, defineTemplate, extendTemplate } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { loadConfig } from "../packages/node/src/load-config.ts"
@@ -142,7 +144,7 @@ test("collections and nested template overrides keep every enclosing access rule
     scope: "guide",
     access: "member",
     template,
-    load: () => [],
+    from: inlineSource<never>([]),
   })
   const compiler = createCompiler(async () => ({ text: "", revision: "1" }))
   const [document] = await compiler.collection(
@@ -240,43 +242,49 @@ test("missing, unknown, unclosed and nested access rules fail compilation", asyn
 })
 
 test("a collection's source retains its policy when placed in a second scope or used by another producer", async () => {
-  const source = Object.assign(
-    ({ scope }: { scope: string }) => [
-      {
-        id: "runbook",
-        title: "Runbook",
-        data: { body: "Private" },
-        document: defineDocument({
+  const source = defineSource({
+    sourceId: "shared",
+    load: ({ scope }: { scope: string }) => ({
+      records: [
+        {
           id: "runbook",
           title: "Runbook",
-          scope,
-          file: "untracked.md",
-          text: "Private",
-        }),
-        assets: [{ path: "runbook.txt", bytes: new Uint8Array([1]) }],
-      },
-    ],
-    { sourceId: "shared" },
-  )
-  const copy = async ({ resolveSource }: import("@docs-sdk-dev/core/authoring").SourceContext) => {
-    const [record] = await resolveSource!(source)
-    const data = record?.data
-    if (!data) throw new Error("Missing source input")
-    return [
-      {
-        id: "copy",
-        title: "Copy",
-        data,
-        document: defineDocument({
-          id: "copy",
-          title: "Copy",
-          scope: "derived",
-          file: "generated.md",
-          text: data.body,
-        }),
-      },
-    ]
-  }
+          data: { body: "Private" },
+          document: defineDocument({
+            id: "runbook",
+            title: "Runbook",
+            scope,
+            file: "untracked.md",
+            text: "Private",
+          }),
+          assets: [{ path: "runbook.txt", bytes: new Uint8Array([1]) }],
+        },
+      ],
+    }),
+  })
+  const copy = defineSource({
+    async load({ readSource }: import("@docs-sdk-dev/core/sources").SourceContext) {
+      const [record] = (await readSource!(source)).records ?? []
+      const data = record?.data
+      if (!data) throw new Error("Missing source input")
+      return {
+        records: [
+          {
+            id: "copy",
+            title: "Copy",
+            data,
+            document: defineDocument({
+              id: "copy",
+              title: "Copy",
+              scope: "derived",
+              file: "generated.md",
+              text: data.body,
+            }),
+          },
+        ],
+      }
+    },
+  })
   const config = await loadConfig(
     {
       access,
@@ -293,7 +301,7 @@ test("a collection's source retains its policy when placed in a second scope or 
     },
     {},
   )
-  const dispose = await config.prepareSources!(async () => ({ text: "", revision: "1" }), [], [])
+  const dispose = await config.prepareSources!(async () => ({ text: "", revision: "1" }), [])
   assert.deepEqual(
     dispose.pages.map((page) => page.accessOrigins?.map(({ resource }) => resource)),
     [
@@ -371,17 +379,20 @@ test("native access follows protected body, aliased modules, facts and captured 
   await put(
     "docs.config.ts",
     `
-    import { defineAccess } from "@docs-sdk-dev/core"
+    import { defineAccess, readPage } from "@docs-sdk-dev/core"
     export default {
       access: defineAccess({
         context: request => ({ member: request.headers.has("member") }),
         policies: { member: context => context.member },
       }),
-      views: [
-        { file: "${guide}alias.md", view: { module: "${restricted}" } },
-        { file: "${guide}asset.md", view: { module: "${assetModule}" } },
-        { file: "${guide}fact.md", view: { module: "${factModule}" } },
-      ],
+      pages: [
+        ["alias", "# Alias\\n\\nPortable alias.", "${restricted}"],
+        ["asset", "# Asset\\n\\nPortable asset fallback.", "${assetModule}"],
+        ["fact", "# Fact\\n\\nPortable fact fallback.", "${factModule}"],
+      ].map(([name, body, module]) => ({
+        ...readPage("guide/" + name + ".md", body, "${guide}" + name + ".md"),
+        nativeView: { module, semantic: true },
+      })),
     }
   `,
   )

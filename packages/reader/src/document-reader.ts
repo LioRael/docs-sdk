@@ -9,7 +9,7 @@ import {
 import type { JsonValue } from "./content-schema.js"
 import type { PublicationProjectionCatalog } from "./projection-catalog.js"
 import { decodeArtifactInventory } from "./artifacts.js"
-import type { SourceRole, ProviderReceipt } from "./publication.js"
+import type { SourceRole, SourceReceipt } from "./publication.js"
 import { resolveContext, type Context, type Resolution, type SemanticPointer } from "./semantic.js"
 
 import { localizedTitles, type LocalizedText, type NavigationNode } from "./directory-navigation.js"
@@ -29,11 +29,27 @@ import {
   type OutlineView,
 } from "./outline.js"
 
-import type { ReadingPreferences } from "./dimensions.js"
-export { defineContext, type ReadingPreferences } from "./dimensions.js"
+import type { PreferenceChoices } from "./dimensions.js"
+export { type PreferenceChoices } from "./dimensions.js"
+
+export function projectReadingChoices(
+  declarations: Manifest["dimensionDeclarations"],
+): PreferenceChoices {
+  return Object.fromEntries(
+    (declarations ?? [])
+      .filter(({ owner }) => owner.kind === "project")
+      .flatMap(({ definitions }) =>
+        Object.entries(definitions).flatMap(([name, axis]) =>
+          axis.kind === "preference" && axis.values
+            ? [[name, { values: axis.values, default: axis.default }]]
+            : [],
+        ),
+      ),
+  )
+}
 
 export function readingContext(
-  policy: ReadingPreferences = {},
+  policy: PreferenceChoices = {},
   requested: Context = {},
   edition: Context = {},
 ): Context {
@@ -62,7 +78,7 @@ export function sharedPageContext(
   dimensions: Context,
   manager: string | null,
   parameters?: Iterable<readonly [string, string]>,
-  policy?: ReadingPreferences,
+  policy?: PreferenceChoices,
 ): Context {
   const inherited: [string, string][] = []
   for (const [key, value] of parameters ?? []) {
@@ -114,7 +130,6 @@ export interface Manifest {
   /** Stable project namespace for preference records, independent of publication URLs. */
   persistenceId?: string
   /** Confirms that this host owns the unqualified Context storage keys on its origin. */
-  migrateLegacyContext?: boolean
   dimensionDeclarations?: readonly DimensionDeclaration[]
   dimensionPolicy?: PublishedDimensionPolicy
   navigationTitles?: Record<string, LocalizedText>
@@ -152,15 +167,13 @@ export interface Manifest {
       cardinality?: string
       ordered?: boolean
     }[]
-    dimensions?: ReadingPreferences
+    dimensions?: PreferenceChoices
     operations?: readonly { id: string; version: number; effect: string }[]
-    providers: readonly string[]
     collections: readonly string[]
     templates: readonly string[]
     outlines?: readonly string[]
     contracts: readonly string[]
   }[]
-  preferences?: ReadingPreferences
   /** Deployment URL prefix. Artifact paths and document routes remain local to this publication. */
   basePath?: string
   schemaVersion: 1
@@ -204,8 +217,7 @@ export interface Manifest {
     /** Added in M5. What each target could not express, per section. Absent when every target is complete. */
     losses?: (ProjectionLoss & { section: string })[]
   }[]
-  /** Inputs and diagnostics of explicitly registered, page-independent providers. */
-  providers?: readonly ProviderReceipt[]
+  sources?: readonly SourceReceipt[]
   /** Added in M2. Absent in older builds; readers that ignore it keep working. */
   semantic?: SemanticPointer
   /**
@@ -340,26 +352,38 @@ function buildReader(
     DimensionInspection<Page>,
     "status" | "requested" | "effective" | "resolved" | "reasons"
   >
+  function resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
+    if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
+    const state = runtime().inspect(identity, { requested: identity.dimensions })
+    const { status, requested, effective, resolved, reasons } = state
+    const resolution = { status, requested, effective, resolved, reasons }
+    if (state.document) return { status: "exact", value: state.document, resolution }
+    if (status === "ambiguous") return { status, candidates: [...state.candidates!], resolution }
+    if (status === "not-found") return { status, resolution }
+    return {
+      status: "unsupported-context",
+      available: state.availability.map((page) => page.dimensions),
+      resolution,
+    }
+  }
+  function resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
+    const exact = lookup(identity)
+    if (exact) return { status: "exact", value: exact }
+    const available = runtime().registry.editions(identity)
+    return available.length
+      ? {
+          status: "unsupported-context",
+          available: available.map((item) => item.identity.dimensions),
+        }
+      : { status: "not-found" }
+  }
   return {
     lookup,
     /** Select a portable projection for an explicit reading Context, or open an exact edition. */
     projection,
     resolveCompatible,
-    /** Read a published document using its declared policy. */
-    resolveEdition(identity: Identity): Resolution<Page> & { resolution?: Explanation } {
-      if (!manifest.dimensionDeclarations?.length) return resolveCompatible(identity)
-      const state = runtime().inspect(identity, { requested: identity.dimensions })
-      const { status, requested, effective, resolved, reasons } = state
-      const resolution = { status, requested, effective, resolved, reasons }
-      if (state.document) return { status: "exact", value: state.document, resolution }
-      if (status === "ambiguous") return { status, candidates: [...state.candidates!], resolution }
-      if (status === "not-found") return { status, resolution }
-      return {
-        status: "unsupported-context",
-        available: state.availability.map((page) => page.dimensions),
-        resolution,
-      }
-    },
+    resolveEdition,
+    resolve,
     context(identity: Identity, request: DimensionRequest = {}) {
       return runtime().inspect(identity, request)
     },
@@ -411,18 +435,6 @@ function buildReader(
       const to = redirects.get(path)
       if (to === undefined) return { status: "not-found" as const }
       return { status: "redirect" as const, to: to.startsWith("/") ? prefix + to : to }
-    },
-    /** Like lookup, but explains a miss: the document does not exist, or exists only in other editions. */
-    resolve(identity: Identity): Resolution<Manifest["documents"][number]> {
-      const exact = lookup(identity)
-      if (exact) return { status: "exact", value: exact }
-      const available = runtime().registry.editions(identity)
-      return available.length
-        ? {
-            status: "unsupported-context",
-            available: available.map((item) => item.identity.dimensions),
-          }
-        : { status: "not-found" }
     },
     /**
      * Read a document edition, section or rendered anchor. A heading reads its subsection and an independent

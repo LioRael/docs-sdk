@@ -1,5 +1,11 @@
+import { createDocumentSelector } from "./document-selection.js"
 import { contextualSearch } from "./context-search.js"
-import { readingContext, openPinnedReader, type PublicationHost } from "./document-reader.js"
+import {
+  projectReadingChoices,
+  readingContext,
+  openPinnedReader,
+  type PublicationHost,
+} from "./document-reader.js"
 import { DocsError } from "./model.js"
 import type { OpenDocumentModule } from "./module.js"
 import { doc, type ContentView, type packageDoc } from "./references.js"
@@ -33,6 +39,7 @@ export async function openDocs({
       "Select one publication per imported software package.",
     )
   const pinned = await openPinnedReader(revision, host)
+  const selectDocument = createDocumentSelector(pinned.reader, pinned.manifest)
   let retrieval: Promise<ReturnType<typeof createRetrieval>> | undefined
   function searchEngine() {
     retrieval ??= Promise.all([import("./retrieval.js"), import("./search-view.js")])
@@ -68,29 +75,23 @@ export async function openDocs({
     ) {
       const target = typeof ref === "string" ? doc(ref) : ref
       const section = options?.section ?? target.section
-      let result = pinned.reader.resolveEdition({ ...target, dimensions: context })
-      const explicitFallback =
-        result.status === "unsupported-context" && options?.fallback !== undefined
-      if (explicitFallback)
-        result = pinned.reader.resolveEdition({
-          ...target,
-          dimensions: { ...context, ...options.fallback },
-        })
+      const result = selectDocument(
+        { ...target, dimensions: context },
+        { fallback: options?.fallback },
+      )
       if (result.status === "ambiguous") return result
       if (result.status === "unsupported-context")
         return { status: "unavailable" as const, available: result.available }
       if (result.status === "not-found") return { status: "missing" as const }
-      const request =
-        result.value.contextVariants || result.value.availability
-          ? (result.resolution?.effective ?? context)
-          : undefined
-      const value = await pinned.reader.read(result.value.identity, section, undefined, request)
+      const value = await pinned.reader.read(
+        result.value.identity,
+        section,
+        undefined,
+        result.effective,
+      )
       if (!value) return { status: "missing" as const }
       return {
-        status:
-          explicitFallback || result.resolution?.status === "fallback"
-            ? ("fallback" as const)
-            : ("exact" as const),
+        status: result.status,
         value,
         identity: result.value.identity,
         revision,
@@ -221,7 +222,10 @@ export async function openDocs({
     }
   }
   function bindContext(requested: Context): ContextBound<ReturnType<typeof scoped>> {
-    const context = readingContext(pinned.manifest.preferences, requested)
+    const context = readingContext(
+      projectReadingChoices(pinned.manifest.dimensionDeclarations),
+      requested,
+    )
     return {
       ...scoped(context),
       withContext(dimensions) {

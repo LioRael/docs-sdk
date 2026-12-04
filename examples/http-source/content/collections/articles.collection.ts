@@ -1,4 +1,5 @@
-import { defineCollection, defineSource, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 
 type Article = { id: string; title: string; body: string; published: boolean }
 

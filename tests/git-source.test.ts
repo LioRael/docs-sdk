@@ -15,12 +15,12 @@ import {
 } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/cli/git-source"
+import { openGitSource, pinGitSource, restoreGitSource } from "@docs-sdk-dev/node/git-source"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
-import { buildSemanticIndex, runProviders } from "@docs-sdk-dev/core"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { digest } from "../packages/node/src/project.ts"
-import { gitHelpProvider } from "../examples/content/src/git-help.ts"
+import { gitHelpSource } from "../examples/content/src/git-help.ts"
 
 test("clones restore pinned upstream help and bytes offline after HEAD moves, and cache damage is detectable and repairable", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-sdk-git-"))
@@ -111,13 +111,17 @@ test("clones restore pinned upstream help and bytes offline after HEAD moves, an
   await restoreGitSource(other, cache, lock)
   await rm(other, { recursive: true })
   const text = JSON.stringify(lock)
-  const result = await runProviders(
-    [gitHelpProvider(cache, "content/museum.lock.json", "help.md")],
+  const { createSourceSession } = await import("@docs-sdk-dev/node/sources")
+  const result = await createSourceSession(
     async () => ({ text, revision: digest(text) }),
-  )
-  assert.equal(result.receipts[0]?.inputs[0]?.source, "content/museum.lock.json")
-  assert.equal(result.entities[0]?.provenance[0]?.git?.commit, lock.commit)
-  const { index } = buildSemanticIndex([], { digest, entities: result.entities })
+    ["content/museum.lock.json"],
+    undefined,
+    [],
+    true,
+  ).publish([{ id: "help", from: gitHelpSource(cache, "content/museum.lock.json", "help.md") }])
+  assert.equal(result.receipts[0]?.reads[0]?.path, "content/museum.lock.json")
+  assert.equal(result.facts[0]?.provenance[0]?.git?.commit, lock.commit)
+  const { index } = buildSemanticIndex([], { digest, entities: result.facts })
   const view = composeView(
     { id: "help", document: "fragment:upstream-help", context: {} },
     createSemanticReader(index),
@@ -141,8 +145,8 @@ test("the Site builds mounted Markdown offline with edition routes, relative lin
   await mkdir(join(repo, "manual/figures"), { recursive: true })
   await writeFile(join(project, "package.json"), '{"type":"module"}')
   await writeFile(
-    join(project, "content/project.ts"),
-    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb", editUrl: "https://example.test/edit/{path}" }',
+    join(project, "docs.config.ts"),
+    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb", editUrl: "https://example.test/edit/{path}" }\nexport default { collections: Object.values(collections()), site }\n',
   )
   const asset = "figures/Visitor Map.svg"
   const config = {
@@ -515,19 +519,20 @@ test("fresh CLI builds compose selective Git inputs into reference pages, indepe
   await cp("examples/content/src/git-api.ts", join(project, "content/git-api.ts"))
   await writeFile(
     join(project, "docs.config.ts"),
-    `import { defineConfig } from "@docs-sdk-dev/cli/config"
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineConfig } from "@docs-sdk-dev/node/config"
     import { pinnedGitApi } from "./content/git-api.ts"
     const sessions = pinnedGitApi({ source: "sessions", scope: "sessions", entry: "api.json", dependencies: ["models.json"] })
     const archive = pinnedGitApi({ source: "archive", scope: "archive", entry: "catalog.json", dependencies: ["models.json"] })
     const spec = "content/sources/sessions/api.json", logo = "content/sources/sessions/logo.bin"
-    const assets = { id: "assets", revision: "1", inputs: [spec, logo], async collect(read) {
-      return { entities: [],
+    const assets = defineSource({ sourceId: "assets", implementationRevision: "1", inputs: [spec, logo], cache: { version: "1", inputs: "context" }, async load({ read }) {
+      return { facts: [],
         relations: [{ source: "section:guide/intro#body", target: "api:sessions/signIn", type: "derivedFrom",
           provenance: [{ source: spec, revision: (await read(spec)).revision, git: (await read(spec)).git }] }],
         assets: [{ path: "logo.bin", bytes: (await read(logo)).bytes() }] }
-    } }
-    export default defineConfig({ providers: [sessions.provider, archive.provider, assets],
-      collections: read => [sessions.reference(read)] })`,
+    } })
+    export default defineConfig({ sources: [sessions.source, archive.source, assets],
+      collections: [sessions.reference()] })`,
   )
   const request = { input: { name: "sessions" }, operation: "sources.sync" }
   assert.equal((await execute(project, request)).status, "ok")
@@ -574,19 +579,20 @@ test("fresh CLI builds compose selective Git inputs into reference pages, indepe
     const report = JSON.parse(stdout)
     const site = join(dir, "dist/site")
     const manifest = JSON.parse(await readFile(join(site, "manifest.json"), "utf8"))
-    const receipt = manifest.providers.find((item: { id: string }) => item.id === "sessions")
+    const receipt = manifest.sources.find(
+      (item: { adapter: string }) => item.adapter === "sessions",
+    )
     assert.deepEqual(receipt.declaration, {
-      outputs: ["entities", "relations"],
+      outputs: ["facts", "relations"],
       entityTypes: ["api", "schema", "field"],
-      refresh: "captured-inputs",
     })
-    assert.deepEqual(receipt.inputs[0], {
-      source: "content/sources/sessions/api.json",
+    assert.deepEqual(receipt.reads[0], {
+      path: "content/sources/sessions/api.json",
       revision: digest(spec),
       git: { source: "sessions", commit, path: "api.json", ownership: "upstream" },
     })
-    assert.deepEqual(receipt.inputs[1], {
-      source: "content/sources/sessions/models.json",
+    assert.deepEqual(receipt.reads[1], {
+      path: "content/sources/sessions/models.json",
       revision: digest(model),
       git: { source: "sessions", commit, path: "models.json", ownership: "upstream" },
     })

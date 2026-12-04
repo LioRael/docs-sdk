@@ -8,7 +8,8 @@ description: "Use Source-backed and explicit Collections, reusable Templates, an
 Choose the output before choosing a resource. A directory of completed pages can publish directly. A data catalog can contribute records with no article for each one. An API catalog can pair those records with one shared layout and a View for browsing.
 
 ```ts title="content/catalog/catalog.collection.ts"
-import { defineCollection, defineSource, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 
 const source = defineSource({
   discover: ({ glob }) => glob("content/catalog/notes/*.txt").map((path) => ({

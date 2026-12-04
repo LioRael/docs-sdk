@@ -11,29 +11,20 @@
     "provenance": [
       {
         "source": "packages/site/dist/config.d.ts",
-        "revision": "68f18f19b35a36ef4d67ead52d1beffc5ae2fc8f79f4bb3dbc91b39348fc2778",
+        "revision": "3c83aab5cbf3dc0f02b19296320235286e866711c325d5a8ce9345a9f612616c",
         "symbol": "defineConfig",
         "range": {
-          "start": 1,
-          "end": 1
+          "start": 10,
+          "end": 10
         }
       },
       {
-        "source": "packages/cli/dist/config.d.ts",
-        "revision": "5f76fbfd002c25f5a3b3a165d81c70004fe4f3ff8e6bf1fa8a553f24318c4477",
+        "source": "packages/site/dist/config.d.ts",
+        "revision": "3c83aab5cbf3dc0f02b19296320235286e866711c325d5a8ce9345a9f612616c",
         "symbol": "defineConfig",
         "range": {
-          "start": 56,
-          "end": 56
-        }
-      },
-      {
-        "source": "packages/cli/dist/config.d.ts",
-        "revision": "5f76fbfd002c25f5a3b3a165d81c70004fe4f3ff8e6bf1fa8a553f24318c4477",
-        "symbol": "defineConfig",
-        "range": {
-          "start": 57,
-          "end": 57
+          "start": 11,
+          "end": 11
         }
       }
     ]
@@ -44,26 +35,17 @@
     "data": {
       "name": "DocsConfig",
       "declarationName": "DocsConfig",
-      "declaration": "export interface DocsConfig {\n    collections?: Collections | ((read: ReadSource, entities: readonly EntityInput[]) => Collections);\n    entities?: readonly EntityInput[];\n    relations?: readonly RelationContribution[];\n    providers?: readonly ContentProvider[];\n    /**\n     * Pages declared by hand, for files outside `content/pages`. Markdown and MDX files under `content/pages` are pages\n     * without being listed here (see `discoverPages`).\n     */\n    pages?: readonly PageInput[];\n    /** Severity overrides and reasoned exceptions for documentation contracts. */\n    contracts?: ContractConfig;\n    /** Additional deterministic checks over the compiled graph. */\n    contractRules?: readonly Contract[];\n    /**\n     * The deployed site. `title` names it in page titles, the header and llms.txt (default \"Documentation\"); with a\n     * `url`, builds write sitemap.xml and canonical links with absolute page URLs.\n     */\n    site?: {\n        theme?: ThemeConfig;\n        url?: string;\n        title?: string;\n        searchCode?: \"include\" | \"exclude\";\n        labels?: Record<string, Record<string, string>>;\n        /** Where people edit a page's source, with {path} for its project path, such as https://github.com/o/r/edit/main/{path}. */\n        editUrl?: string;\n        /** The image link previews show: a site path to a file in public/ (absolute with `url`) or an absolute http(s) URL. */\n        image?: string;\n        /**\n         * `sidebar: \"section\"` lists only the current section in the sidebar, with other sections and folders off the\n         * current path as one link each. `\"window\"` also limits siblings in large folders; `\"all\"` (the default) lists every section. `\"auto\"` switches from all to window above 100 navigation items. `titles` names\n         * sections and folders by scope, such as `{ reference: \"API\" }`, in the navigation and llms.txt.\n         */\n        navigation?: {\n            sidebar?: \"all\" | \"section\" | \"window\" | \"auto\";\n            titles?: Record<string, LocalizedText>;\n        };\n    };\n    /** URLs that moved. Builds publish a static redirect page at each `from`; impact reports old URLs left without one. */\n    redirects?: readonly Redirect[];\n    /**\n     * The order edition URLs name dimensions in, such as `[\"version\", \"locale\"]` (the default) for\n     * `/cli/version/v2/locale/fr/install/`. Dimensions not listed follow alphabetically.\n     */\n    dimensions?: readonly string[];\n    /** Default editions (with shorter URLs), offered locales, fallback to the default locale, and version entry pages. */\n    editions?: EditionPolicy;\n}",
+      "declaration": "export type DocsConfig = ProjectConfig & {\n    site?: {\n        vite?: SiteViteConfig;\n    };\n};",
       "description": ""
     },
     "provenance": [
       {
         "source": "packages/site/dist/config.d.ts",
-        "revision": "68f18f19b35a36ef4d67ead52d1beffc5ae2fc8f79f4bb3dbc91b39348fc2778",
+        "revision": "3c83aab5cbf3dc0f02b19296320235286e866711c325d5a8ce9345a9f612616c",
         "symbol": "DocsConfig",
         "range": {
-          "start": 1,
-          "end": 1
-        }
-      },
-      {
-        "source": "packages/cli/dist/config.d.ts",
-        "revision": "5f76fbfd002c25f5a3b3a165d81c70004fe4f3ff8e6bf1fa8a553f24318c4477",
-        "symbol": "DocsConfig",
-        "range": {
-          "start": 5,
-          "end": 52
+          "start": 4,
+          "end": 8
         }
       }
     ]
@@ -80,16 +62,16 @@
     "provenance": [
       {
         "source": "packages/site/dist/config.d.ts",
-        "revision": "68f18f19b35a36ef4d67ead52d1beffc5ae2fc8f79f4bb3dbc91b39348fc2778",
+        "revision": "3c83aab5cbf3dc0f02b19296320235286e866711c325d5a8ce9345a9f612616c",
         "symbol": "ThemePreset",
         "range": {
-          "start": 1,
-          "end": 1
+          "start": 12,
+          "end": 12
         }
       },
       {
         "source": "packages/core/dist/theme.d.ts",
-        "revision": "a6b3bdb10b7b727ac81b01d82bd373594aa92241dfba0408717d9b6d6cd29ad8",
+        "revision": "272eca02ece7912d85e12d006f9ca2a83c32bfc625676f867d9849d33c920d84",
         "symbol": "ThemePreset",
         "range": {
           "start": 104,

@@ -1,16 +1,12 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { createHash } from "node:crypto"
-import {
-  buildSemanticIndex,
-  createCompiler,
-  defineTemplate,
-  readPage,
-  resolveMetadata,
-} from "@docs-sdk-dev/core"
+import { buildSemanticIndex, createCompiler, readPage, resolveMetadata } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { discoverProjectResources } from "@docs-sdk-dev/core/resources"
 import {
@@ -264,7 +260,7 @@ test("templates and semantic queries consume JSON custom fields without publishi
     data: {},
     meta: { author: "Docs team", audience: "Maintainers", fingerprint: "internal", layout: "full" },
   }
-  const collection = { id: "guide", scope: "guide", template, load: () => [entry] }
+  const collection = { id: "guide", scope: "guide", template, from: inlineSource(() => [entry]) }
   const options = { definitionRevision: digest(template.source) }
   const documents = await compiler.collection(collection, [entry], options)
   const [page] = documents

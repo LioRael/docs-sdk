@@ -44,6 +44,7 @@ export declare function useCurrentDocument(): Accessor<{
         signal?: AbortSignal;
     }): Promise<boolean>;
     readContext(): import("@docs-sdk-dev/core").PublishedContext | undefined;
+    readContextBindings(): ReturnType<typeof import("@docs-sdk-dev/web/context-bridge").contextDimensionBindings> | undefined;
     resources: {
         read(path: string, options?: {
             signal?: AbortSignal;

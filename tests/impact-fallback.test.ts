@@ -65,7 +65,10 @@ test("public asset additions, binary edits and removals reach local and cross-pu
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await mkdir(resolve(root, "public"))
-  await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+  )
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
   await writeFile(resolve(root, "public/edited.bin"), Buffer.from([255, 1]))
   await writeFile(resolve(root, "public/removed.txt"), "retired")

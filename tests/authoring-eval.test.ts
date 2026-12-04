@@ -20,18 +20,18 @@ test("authoring task grades the published explanation, reference and source scop
   const finding = (await check(root)).findings.find(
     (item) => item.contract === "reference-current",
   )!
-  const pin = /pin revision ([0-9a-f]{64})/.exec(finding.message)![1]!
+  const pin = /pin its fact revision ([0-9a-f]{64})/.exec(finding.message)![1]!
   const page = resolve(root, "content/pages/tasks/sign-in.md")
   const reviewed = (await readFile(page, "utf8")).replace(
-    /revision: [0-9a-f]{64}/,
-    "revision: " + pin,
+    /revision: "[0-9a-f]{64}"/,
+    'revision: "' + pin + '"',
   )
   await writeFile(page, reviewed)
   assert.equal((await gradeAuthoringEval(run)).failures.length, 1)
   await writeFile(page, reviewed.replace("POST /session", "POST /v2/sessions"))
   assert.deepEqual(await gradeAuthoringEval(run), { pass: true, failures: [] })
   await writeFile(
-    resolve(root, "content/project.ts"),
+    resolve(root, "docs.config.ts"),
     'throw new Error("Changed project code executed")',
   )
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned page/)
@@ -125,10 +125,7 @@ test("native authoring eval grades a reviewed fallback edit while preserving the
   await rm(path)
   assert.match((await gradeAuthoringEval(run)).failures.join(" "), /Missing assigned source/)
   await writeFile(path, updated)
-  await writeFile(
-    resolve(root, "content/project.ts"),
-    'throw new Error("Modified project executed")',
-  )
+  await writeFile(resolve(root, "docs.config.ts"), 'throw new Error("Modified project executed")')
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned native document/)
   assert.equal(await readlink(resolve(root, "dist/site")), baseline)
 })
@@ -262,10 +259,7 @@ test("native v2 authoring eval grades a CLI migration and an edit by the new blo
   await writeFile(path, valid.replace("1e2", "100"))
   assert.match((await gradeAuthoringEval(run)).failures.join(" "), /original bytes/)
   await writeFile(path, valid)
-  await writeFile(
-    resolve(root, "content/project.ts"),
-    'throw new Error("Modified project executed")',
-  )
+  await writeFile(resolve(root, "docs.config.ts"), 'throw new Error("Modified project executed")')
   assert.match((await gradeAuthoringEval(run)).failures[0]!, /outside the assigned native document/)
   assert.equal(await readlink(resolve(root, "dist/site")), baseline)
 })

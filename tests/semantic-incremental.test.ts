@@ -56,16 +56,21 @@ test("one shared reorder reuses the other template and compiled example module, 
     "export default function Demo() { return <button>Demo</button> }",
   )
   await writeFile(
-    join(root, "content/project.ts"),
-    `
-import {registerCollection} from "@docs-sdk-dev/cli"
-const shared = {id:"shared",source:"content/project.ts",sections:[
+    join(root, "docs.config.ts"),
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+
+const shared = {id:"shared",source:"docs.config.ts",sections:[
   {id:"props",build:()=>({markdown:"Properties"})},
   {id:"demo",build:()=>({markdown:"Example", example:{id:"demo",source:"site/example.tsx"}})}]}
-const other = {id:"other",source:"content/project.ts",sections:[{id:"body",build:()=>({markdown:"Unrelated"})}]}
-export const collections=()=>Object.fromEntries(["one","two","other"].map(id=>[id,registerCollection({
+const other = {id:"other",source:"docs.config.ts",sections:[{id:"body",build:()=>({markdown:"Unrelated"})}]}
+export const collections=()=>Object.fromEntries(["one","two","other"].map(id=>[id,({...{
   id,scope:id,template:id==="other"?other:shared,...(id!=="other" && {templateConfig:"content/order.json"}),
-  load:()=>[{id:"button",title:"Button",data:{}}]}, {revision:"1",inputs:[]})]))
+  from: defineSource({
+    sourceId: id, inputs: [], cache: { version: "1", inputs: "context" },
+    load: () => ({ records: [{id:"button",title:"Button",data:{}}] }),
+  })}})]))
+
+export default { collections: Object.values(collections()) }
 `,
   )
   const order = join(root, "content/order.json")

@@ -1,3 +1,4 @@
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import { defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import { commands, utilityCommands } from "./commands.js"
@@ -44,7 +45,7 @@ export function cliReference({
         id: scope,
         scope,
         template,
-        load() {
+        from: inlineSource(() => {
           const summaries = new Map(
             operations.map((operation) => [operation.id, operation.summary]),
           )
@@ -80,7 +81,7 @@ export function cliReference({
               }
             },
           )
-        },
+        }),
       }),
     ],
   })

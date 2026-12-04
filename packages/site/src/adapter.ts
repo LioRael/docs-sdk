@@ -503,7 +503,7 @@ function mathPlugin(enabled: boolean): Plugin {
   }
 }
 
-type ThemePluginEntry = { id: string; server: string; client?: string }
+type ThemePluginEntry = import("@docs-sdk-dev/core/extensions").SiteThemeLayer
 
 function themePlugin(
   file?: string,
@@ -527,17 +527,17 @@ function themePlugin(
     name: "docs-sdk-theme",
     async resolveId(key, importer) {
       if (key === id) return virtual
-      if (installed && importer === virtual && key === installed) {
+      if (
+        importer === virtual &&
+        (key === installed || plugins.some((layer) => layer.package && key === layer.server))
+      ) {
         const entry = await this.resolve(
           key,
           join(this.environment.getTopLevelConfig().root, "package.json"),
           { skipSelf: true },
         )
         if (!entry || entry.external)
-          throw new DocsError(
-            "DOCS_SITE_INVALID",
-            `Cannot bundle installed theme entry ${installed}.`,
-          )
+          throw new DocsError("DOCS_SITE_INVALID", `Cannot bundle installed theme entry ${key}.`)
         return entry
       }
     },
@@ -555,16 +555,22 @@ export const themePluginClients = [${clients.join(",")}];`
       }
       const source = installed ?? (file && "/" + file)
       const base = source ? `import base from ${JSON.stringify(source)}` : "const base = {}"
-      const entries = plugins.map(
-        ({ server }, index) => `import plugin${index} from ${JSON.stringify("/" + server)}`,
-      )
+      const entries = plugins.map(({ server, export: name, package: installed }, index) => {
+        const entry = JSON.stringify(installed ? server : "/" + server)
+        return name
+          ? `import { ${name} as plugin${index} } from ${entry}`
+          : `import plugin${index} from ${entry}`
+      })
       const composed = entries.length
         ? `import { composeSiteTheme } from "@docs-sdk-dev/site/theme-plugins"
 const activeTheme = composeSiteTheme(base, [${plugins
-            .map(
-              ({ id, server }, index) =>
-                `[${JSON.stringify(id)}, ${JSON.stringify(server)}, plugin${index}]`,
-            )
+            .map(({ id, server, factory }, index) => {
+              const imported = `plugin${index}`
+              const layer = factory
+                ? `${imported}(${JSON.stringify(factory.options) ?? ""})`
+                : imported
+              return `[${JSON.stringify(id)}, ${JSON.stringify(server)}, ${layer}]`
+            })
             .join(",")}])`
         : "const activeTheme = base"
       const theme = local?.renderers
@@ -828,7 +834,7 @@ async function lookup(directory: string, source?: ModuleSource) {
  * revision, this adapter, the declared examples and every bundled source module are unchanged; any edit to a bundled
  * file is a miss. The stylesheet is written after reuse, so it never affects the cache.
  */
-export async function buildSite(
+export async function buildSiteAssets(
   root: string,
   stage: string,
   css?: string,

@@ -3,7 +3,7 @@ import { render } from "@solidjs/web"
 import { Button } from "@ui-sdk/solid/button"
 
 export function mount(signal: AbortSignal) {
-  for (const host of document.querySelectorAll<HTMLElement>('[data-docs-widget="legacy-page"]')) {
+  for (const host of document.querySelectorAll<HTMLElement>('[data-docs-widget="external-page"]')) {
     const props = JSON.parse(host.dataset.docsProps!) as {
       title: string
       url: string

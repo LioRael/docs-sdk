@@ -1,3 +1,4 @@
+import { isSource } from "@docs-sdk-dev/core/sources"
 import {
   canonicalJson,
   DocsError,
@@ -13,12 +14,12 @@ import { resolveContext } from "@docs-sdk-dev/reader"
 import type {
   ComposedViewDefinition,
   SourceCollection,
-  SourceInstance,
   SourceViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
+import type { SourceInstance } from "@docs-sdk-dev/core/sources"
 import { localizedText, variantId } from "@docs-sdk-dev/reader"
 import { matchesFields } from "@docs-sdk-dev/reader/collection"
-import type { ComposedView, PageView, SourceView } from "./config.js"
+import type { ComposedView, SourceView } from "./config.js"
 import type { sourceSession } from "./source-session.js"
 
 export function isSourceView(value: unknown): value is SourceViewDefinition {
@@ -27,13 +28,13 @@ export function isSourceView(value: unknown): value is SourceViewDefinition {
     value !== null &&
     (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
     "from" in value &&
-    (typeof value.from === "function" ||
+    !("content" in value) &&
+    (isSource(value.from) ||
       (typeof value.from === "object" &&
         value.from !== null &&
         "from" in value.from &&
-        (typeof value.from.from === "function" ||
-          (Array.isArray(value.from.from) &&
-            value.from.from.every((source) => typeof source === "function")))))
+        (isSource(value.from.from) ||
+          (Array.isArray(value.from.from) && value.from.from.every((source) => isSource(source))))))
   )
 }
 
@@ -42,46 +43,19 @@ export function isComposedView(value: unknown): value is ComposedViewDefinition 
     typeof value === "object" &&
     value !== null &&
     (!("id" in value) || value.id === undefined || typeof value.id === "string") &&
+    !("from" in value) &&
     "content" in value &&
     Array.isArray(value.content)
   )
 }
 
-export function isPageView(value: unknown): value is PageView {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "file" in value &&
-    typeof value.file === "string" &&
-    "view" in value
-  )
-}
-
-export function bindPageViews(
+export function validateNativePresentation(
   pages: readonly PageInput[],
-  views: readonly PageView[],
   files: ReadonlyMap<string, { git?: unknown }>,
   receipts?: ReadonlyMap<string, readonly Provenance[]>,
 ) {
-  const bindings = new Map<string, PageView["view"]>()
-  for (const { file, view } of views) {
-    if (bindings.has(file))
-      throw new DocsError("DOCS_VIEW_INVALID", "Each source file can have one native view.", {
-        source: file,
-      })
-    if (!pages.some((page) => page.file === file))
-      throw new DocsError("DOCS_VIEW_INVALID", "The native view has no matching authored page.", {
-        source: file,
-      })
-    bindings.set(file, view)
-  }
   return pages.map((page) => {
-    const binding = bindings.get(page.file)
-    if (binding && page.nativeView)
-      throw new DocsError("DOCS_VIEW_INVALID", "The page already defines a native view.", {
-        source: page.file,
-      })
-    const view = page.nativeView ?? (binding && { ...binding, semantic: true })
+    const view = page.nativeView
     if (!view) return page
     if (
       typeof view.module !== "string" ||
@@ -144,14 +118,12 @@ export function viewCollections(
 ) {
   const scopes = new Map<SourceInstance<any>, string>()
   for (const collection of configured) {
-    for (const source of typeof collection.from === "function"
-      ? [collection.from]
-      : collection.from)
+    for (const source of isSource(collection.from) ? [collection.from] : collection.from)
       if (!scopes.has(source)) scopes.set(source, collection.scope ?? collection.id)
   }
   return views.map((view) => {
-    const parent = typeof view.from === "function" ? undefined : view.from
-    const source = typeof view.from === "function" ? view.from : undefined
+    const parent = isSource(view.from) ? undefined : view.from
+    const source = isSource(view.from) ? view.from : undefined
     const scope = parent
       ? (parent.scope ?? parent.id)
       : (scopes.get(source!) ?? source!.documentScope ?? source!.sourceId ?? "docs")
@@ -216,15 +188,15 @@ export async function placeSourceViews(
   merge(standalone)
   for (const [i, placement] of placements.entries()) {
     const view = views[i]!
-    merge(await session.collect([placement]))
+    merge(await session.collect([{ ...placement, where: undefined }]))
     const records: SourceNavigationView["records"] = []
     const sourcesByRecord = new Map<
       string,
       { context: Record<string, string>; dependencies: string[] }[]
     >()
     const contexts = new Map<string, Record<string, string>>()
-    const parent = typeof view.from === "function" ? undefined : view.from
-    const all = await session.select({ ...placement, where: parent?.where })
+    const parent = isSource(view.from) ? undefined : view.from
+    const all = await session.select({ ...placement, where: undefined })
     for (const record of all) {
       const page = placement.template ? undefined : record.document
       const context = page?.dimensions ?? record.dimensions ?? {}
@@ -235,7 +207,10 @@ export async function placeSourceViews(
         dimensions: context,
       }
       const ref = identity.scope + "/" + identity.id
-      const selected = !view.where || matchesFields(record.data, view.where)
+      const base = parent?.where
+      const inCollection =
+        !base || (typeof base === "function" ? base(record.data) : matchesFields(record.data, base))
+      const selected = inCollection && (!view.where || matchesFields(record.data, view.where))
       const groups = selected && view.groupBy ? record.data?.[view.groupBy] : []
       if (
         !(typeof groups === "string"

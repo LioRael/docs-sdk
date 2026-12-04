@@ -12,7 +12,10 @@ test("publish and diff all supported root lockfiles with a compatible single-fil
   const root = await mkdtemp(resolve(dir, "locks-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
-  await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+  )
   await writeFile(resolve(root, "content/pages/guide/start.md"), "# Start")
   await writeFile(resolve(root, "yarn.lock"), "yarn-one")
   assert.equal(toolchainState((await capture(root)).files).toolchain, digest("yarn-one"))

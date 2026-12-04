@@ -17,7 +17,8 @@ test("Markdown, source views and generated editions publish their inherited cont
   await file("package.json", '{"name":"scoped-publication","version":"1.0.0"}')
   await file(
     "docs.config.ts",
-    `
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
     import {defineView, files} from "@docs-sdk-dev/core/authoring"
     const options = {kind:"preference", values:["native","custom"], default:"custom"}
     const source = files("source/*.md")
@@ -26,8 +27,8 @@ test("Markdown, source views and generated editions publish their inherited cont
       scopes: {sample:{dimensions:{framework:{kind:"preference",values:["solid","vue"],default:"solid"}}}},
       views:[defineView({id:"library",from:source,route:"/library/"}),
         defineView({id:"notes",scope:"sample",dimensionDefinitions:{style:options},content:[{markdown:"View {{context.style}}"}]})],
-      collections:[{id:"generated",scope:"sample",load:()=>["en","fr"].map(locale=>({
-        id:"card",title:"Card",dimensions:{locale},...(locale==="en"&&{dimensionDefinitions:{style:options}}),data:{}})),
+      collections:[{id:"generated",scope:"sample",from: inlineSource(() => ["en","fr"].map(locale=>({
+        id:"card",title:"Card",dimensions:{locale},...(locale==="en"&&{dimensionDefinitions:{style:options}}),data:{}}))),
         template:{id:"card",source:"docs.config.ts",sections:[{id:"usage",build:({context})=>({markdown:context.style+" "+context.framework+" "+context.locale})}]}}],
     }
   `,

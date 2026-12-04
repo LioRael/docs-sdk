@@ -6,6 +6,8 @@
 
 ### CollectionQuery
 
+### CollectionQueryHost
+
 ### CollectionRecord
 
 由来源管理的记录版本。修订版涵盖视图读取的元数据和内容。

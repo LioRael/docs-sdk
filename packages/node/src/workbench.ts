@@ -36,7 +36,7 @@ export async function workbenchSource(root: string, file: string) {
   const templates = Array.from(definition?.templates?.values() ?? [], (template) => ({
     id: template.id,
     sections: template.sections.map((section) => section.id),
-    schema: template.jsonSchema,
+    schema: template.schema?.jsonSchema,
   }))
   return { file, source: input.text, revision: input.revision, templates }
 }
@@ -63,12 +63,7 @@ export async function previewWorkbench(root: string, edit: WorkbenchEdit) {
     ).compile()
   const before = await compile()
   const after = await compile(edit.candidate)
-  checkSite(
-    after,
-    definition.redirects,
-    assetFiles(snapshot, definition.providerAssets),
-    definition,
-  )
+  checkSite(after, definition.redirects, assetFiles(snapshot, definition.sourceAssets), definition)
   validateSemantics(after, { ...definition, snapshot })
   const documents = new Map(before.map((page) => [page.key, canonicalJson(page)]))
   const pages = after

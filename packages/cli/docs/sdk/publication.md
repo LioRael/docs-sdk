@@ -17,7 +17,7 @@ Run `docs module publish` from the producer project and retain the reported revi
 For a portable build, choose Markdown and semantic output in `docs.config.ts`.
 
 ```ts
-import { defineConfig, definePublication, publish } from "@docs-sdk-dev/cli/config"
+import { defineConfig, definePublication, publish } from "@docs-sdk-dev/node/config"
 
 export default defineConfig({
   publication: definePublication({
@@ -58,7 +58,7 @@ The Skill examples require a distribution with `publish.skills()` and the standa
 Use `publish.skills()` when a build must deliver versioned agent instructions alongside selected documentation. Put a package name and version in the project manifest, and add a delivery target to `docs.config.ts`.
 
 ```ts title="docs.config.ts"
-import { defineConfig, publish } from "@docs-sdk-dev/cli/config"
+import { defineConfig, publish } from "@docs-sdk-dev/node/config"
 
 export default defineConfig({
   publication: {

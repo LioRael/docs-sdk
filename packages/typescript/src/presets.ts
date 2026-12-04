@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { defineExtension } from "@docs-sdk-dev/core/extensions"
 import {
@@ -64,27 +65,35 @@ export function sdkReference(options: SdkEntryReferenceOptions | SdkModuleRefere
         id: scope,
         scope,
         template,
-        async from(context) {
-          const { program, sources, paths } = await capturedProgram(options, context, true)
-          return paths.flatMap((source) =>
-            extractSdkExports(program, { source, scope, exports: options.exports }, (file) => {
-              const input = sources.get(file.fileName)!
-              return { source: file.fileName.slice(1), revision: input.revision, git: input.git }
-            }).map((entity) => ({
-              id:
-                options.id?.(entity.data.name) ??
-                entity.data.name
-                  .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-                  .replace(/[^a-zA-Z0-9]+/g, "-")
-                  .replace(/^-|-$/g, "")
-                  .toLowerCase(),
-              title: entity.data.name,
-              source: source.slice(1),
-              data: { symbol: entity.id, value: entity.data },
-              entities: [entity],
-            })),
-          )
-        },
+        from: defineSource({
+          async load(context) {
+            const { program, sources, paths } = await capturedProgram(options, context, true)
+            return {
+              records: await paths.flatMap((source) =>
+                extractSdkExports(program, { source, scope, exports: options.exports }, (file) => {
+                  const input = sources.get(file.fileName)!
+                  return {
+                    source: file.fileName.slice(1),
+                    revision: input.revision,
+                    git: input.git,
+                  }
+                }).map((entity) => ({
+                  id:
+                    options.id?.(entity.data.name) ??
+                    entity.data.name
+                      .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+                      .replace(/[^a-zA-Z0-9]+/g, "-")
+                      .replace(/^-|-$/g, "")
+                      .toLowerCase(),
+                  title: entity.data.name,
+                  source: source.slice(1),
+                  data: { symbol: entity.id, value: entity.data },
+                  entities: [entity],
+                })),
+              ),
+            }
+          },
+        }),
       }),
     ],
   })

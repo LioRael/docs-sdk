@@ -18,7 +18,7 @@ test("Vercel build output keeps independent static and Node reader releases", as
   const external = "https://legacy.example/manual?edition=1#start"
   const destination = "/guide/start/?view=compact#details"
   await writeFile(
-    resolve(root, "content/project.ts"),
+    resolve(root, "docs.config.ts"),
     `
     export const collections = () => ({})
     export const site = { url: "https://example.test/docs" }
@@ -26,7 +26,9 @@ test("Vercel build output keeps independent static and Node reader releases", as
       { from: "/old/", to: destination },
       { from: "/external/", to: external },
     ])}
-  `,
+
+export default { collections: Object.values(collections()), site, redirects }
+`,
   )
   const site = resolve(root, "dist/site")
   const buildScript = "examples/react/vercel/build.mjs"

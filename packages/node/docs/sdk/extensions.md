@@ -29,7 +29,7 @@ Use [the extension publishing guide](https://docs-sdk.dev/framework/extensions/)
 
 For a custom content type, supply its schema and projections where the content needs to survive. Use `defineProjectionTarget` for an extra output that the consumer can actually load. Keep a browser module separate from its producer declaration. A Markdown projection and a stable anchor give readers and agents a useful view before interactive code loads.
 
-Custom source adapters should read from captured inputs. Providers can declare emitted kinds and entity types so the compiler can validate new and cached output alike. For computed assets, declare a derivation with `defineDerivation` and include it through `resourceProvider`. See [resource generation](https://docs-sdk.dev/sdk/resource-generation/) for build profiles and example evidence.
+Custom source adapters should read from captured inputs. Providers can declare emitted kinds and entity types so the compiler can validate new and cached output alike. For computed assets, declare a derivation with `defineDerivation` and include it through `resourceSource`. See [resource generation](https://docs-sdk.dev/sdk/resource-generation/) for build profiles and example evidence.
 
 ## Track a dependency on an extension source
 

@@ -14,8 +14,6 @@ const lifetime = new AbortController()
 const persistence = createBrowserPersistence({
   projectId: document.body.dataset.project!,
   account: document.body.dataset.account || undefined,
-  migrateLegacyContext: document.body.dataset.project === "a",
-  legacyBasePath: document.body.dataset.project === "a" ? "/persistence/" : undefined,
   initial: snapshot.persistence,
   defer: true,
 })

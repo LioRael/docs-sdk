@@ -162,10 +162,10 @@ test("verify-examples reports a type error on the selected source and omits unde
     resolve(root, "docs.config.ts"),
     `
     import { defineExample } from "@docs-sdk-dev/core"
-    import { exampleVerificationProvider } from "@docs-sdk-dev/cli/example-verification"
+    import { exampleVerificationSource } from "@docs-sdk-dev/cli/example-verification"
     const examples = ["broken", "healthy"].map(id => defineExample({id, markdown:id, source:"site/"+id+".ts",
       execution:{framework:"react"}, verify:{types:true,build:false,render:false}}))
-    export default {examples, providers:[exampleVerificationProvider({report:"example-report.json",examples})]}
+    export default {examples, sources:[exampleVerificationSource({report:"example-report.json",examples})]}
   `,
   )
   await writeFile(

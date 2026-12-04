@@ -222,10 +222,10 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability? /** A runtime over the same filtered Reader and resource indexes as the page. */: import("@docs-sdk-dev/core").Context;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
-                description?: string;
+                description? /** A runtime over the same filtered Reader and resource indexes as the page. */: string;
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
@@ -305,7 +305,7 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            resolveEdition(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<{
+            resolveEdition: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -484,8 +484,9 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
             };
+            resolve: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
@@ -686,7 +687,6 @@ export declare function createDocs(settings: {
                 };
                 to?: undefined;
             };
-            resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
@@ -898,10 +898,10 @@ export declare function createDocs(settings: {
                 };
                 route: string;
                 title: string;
-                availability? /** A runtime over the same filtered Reader and resource indexes as the page. */: import("@docs-sdk-dev/core").Context;
+                availability?: import("@docs-sdk-dev/core").Context;
                 navigationHidden?: boolean;
                 outlineView?: import("@docs-sdk-dev/reader").OutlineView | null;
-                description?: string;
+                description? /** A runtime over the same filtered Reader and resource indexes as the page. */: string;
                 meta?: Record<string, import("@docs-sdk-dev/reader/content-schema").JsonValue>;
                 showMetadata?: readonly string[];
                 presentation?: {
@@ -981,7 +981,7 @@ export declare function createDocs(settings: {
                     section: string;
                 })[];
             }>;
-            resolveEdition(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<{
+            resolveEdition: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
                     dimensions: Record<string, string>;
@@ -1160,8 +1160,9 @@ export declare function createDocs(settings: {
                     losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
                         section: string;
                     })[];
-                }>, "requested" | "status" | "effective" | "resolved" | "reasons">;
+                }>, "requested" | "effective" | "status" | "resolved" | "reasons">;
             };
+            resolve: (identity: import("@docs-sdk-dev/core").Identity) => import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             context(identity: import("@docs-sdk-dev/core").Identity, request?: import("@docs-sdk-dev/reader").DimensionRequest): import("@docs-sdk-dev/reader").DimensionInspection<{
                 key: string;
                 identity: import("@docs-sdk-dev/core").Identity & {
@@ -1362,7 +1363,6 @@ export declare function createDocs(settings: {
                 };
                 to?: undefined;
             };
-            resolve(identity: import("@docs-sdk-dev/core").Identity): import("@docs-sdk-dev/core").Resolution<Manifest["documents"][number]>;
             read(identity: import("@docs-sdk-dev/core").Identity, sectionId?: string, headingId?: string, requested?: import("@docs-sdk-dev/core").Context): Promise<PublishedMarkdownRead | null>;
         };
         getPage(slug: readonly string[]): Promise<PresentedPage | null>;
@@ -1399,7 +1399,7 @@ export declare function createDocs(settings: {
         buildRevision: string;
     }) | null>;
     resolveFact(id: string, context?: import("@docs-sdk-dev/core").Context | undefined): Promise<import("@docs-sdk-dev/core").Resolution<import("@docs-sdk-dev/core").EntityVariant<unknown>>>;
-    search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<readonly import("@docs-sdk-dev/reader/search").SearchResult[]>;
+    search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]): Promise<import("@docs-sdk-dev/reader/search").SearchResult[]>;
     getMarkdown(slug: readonly string[]): Promise<string | undefined>;
 };
 ```

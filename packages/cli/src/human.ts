@@ -153,7 +153,7 @@ function formatCheck(report: CheckReport, root: string, style: Style) {
 
 function formatWorkflow(command: string | undefined, value: Record<string, unknown>, style: Style) {
   const lines: string[] = []
-  if ((command === "explain" || command === "inspect") && value.target) {
+  if (command === "explain" && value.target) {
     lines.push(style.bold(String(value.route ?? value.target)))
     if (value.status !== "exact") lines.push(String(value.reason ?? value.status))
     if (value.source) lines.push("Source " + value.source)

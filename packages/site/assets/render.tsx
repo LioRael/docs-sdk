@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { defaultExamplePreview } from "./example-preview.tsx"
 import { availableForContext, localeDimension, resolveContext } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
@@ -254,8 +255,6 @@ function defaultHtmlPage(
     ...Object.fromEntries(
       Object.entries({
         ...site.editions?.axes,
-        ...site.dimensionManifest?.preferences,
-        ...site.preferences,
       }).flatMap(([name, preference]) =>
         preference.default === undefined ? [] : [[name, preference.default]],
       ),
@@ -1853,8 +1852,9 @@ function defaultHtmlPage(
     "data-docs-context-identity": site.context ? JSON.stringify(document.identity) : undefined,
     "data-docs-context-snapshot": snapshot ? JSON.stringify(snapshot) : undefined,
     "data-docs-persistence-id": site.persistenceId,
-    "data-docs-migrate-legacy-context": site.migrateLegacyContext ? "" : undefined,
-    "data-docs-preferences": site.preferences ? JSON.stringify(site.preferences) : undefined,
+    "data-docs-preferences": manifest
+      ? JSON.stringify(projectReadingChoices(manifest.dimensionDeclarations))
+      : undefined,
     "data-docs-edition": Object.keys(document.identity.dimensions).length
       ? JSON.stringify(document.identity.dimensions)
       : undefined,

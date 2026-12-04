@@ -299,21 +299,6 @@ try {
         response = await execute(root, request, undefined, allowProjectCode)
       }
     }
-    if (
-      response.status !== "ok" &&
-      command === "inspect" &&
-      args[0] !== "template" &&
-      request.operation === "template.inspect" &&
-      response.diagnostics.some(({ code }) => code === "DOCS_TEMPLATE_UNKNOWN")
-    ) {
-      const { binding, ...query } = request.input as { binding: string; expectedSnapshot?: string }
-      response = await execute(
-        root,
-        { operation: "docs.explain", input: { ...query, target: binding } },
-        undefined,
-        allowProjectCode,
-      )
-    }
     const reviewable =
       response.status === "ok" &&
       request.operation.endsWith(".preview") &&

@@ -60,10 +60,6 @@ export interface ContextScopeIdentity {
   section?: string
   example?: string
 }
-export interface PersistenceLegacyKey {
-  kind: "context" | "dimension"
-  id: string
-}
 export interface PersistenceAdapterContext {
   signal: AbortSignal
 }
@@ -73,11 +69,6 @@ export interface PersistenceAdapter<Id extends string = string> {
   write(key: string, record: string, context: PersistenceAdapterContext): Awaitable<void>
   remove(key: string, context: PersistenceAdapterContext): Awaitable<void>
   subscribe?(key: string, invalidate: () => void): () => void
-  readLegacy?(
-    key: PersistenceLegacyKey,
-    context: PersistenceAdapterContext,
-  ): Awaitable<string | undefined>
-  removeLegacy?(key: PersistenceLegacyKey, context: PersistenceAdapterContext): Awaitable<void>
 }
 export function definePersistenceAdapter<const Id extends string>(
   adapter: PersistenceAdapter<Id>,
@@ -108,7 +99,6 @@ export interface ContextPersistenceBinding {
   id: string
   scope?: ContextScopeKind
   identity?: ContextScopeIdentity
-  legacy?: readonly PersistenceLegacyKey[]
   policy?: PublishedPersistencePolicy
 }
 type Binding = Omit<ContextPersistenceBinding, "policy"> & {
@@ -221,8 +211,6 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
     const context = { signal: controller.signal }
     const listeners = new Set<() => void>()
     const validate = binding.validate
-    const legacy =
-      options.account === undefined && options.namespace === undefined ? (binding.legacy ?? []) : []
     let selected: PreferenceRecord | undefined
     let remembered: PreferenceRecord | undefined
     let loaded = false
@@ -287,11 +275,7 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
       }
     }
 
-    function persist(
-      record: PreferenceRecord | undefined,
-      epoch: number,
-      source?: PersistenceLegacyKey,
-    ) {
+    function persist(record: PreferenceRecord | undefined, epoch: number) {
       if (!adapter) return
       const run = () => {
         if (!current(epoch)) return
@@ -303,12 +287,6 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
           () => {
             if (!current(epoch)) return
             remembered = record
-            if (!adapter.removeLegacy) return
-            if (source) return adapter.removeLegacy(source, context)
-            if (!record && legacy.length)
-              return Promise.all(legacy.map((key) => adapter.removeLegacy!(key, context))).then(
-                () => {},
-              )
           },
         )
       }
@@ -338,7 +316,7 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
         remembered = record
         publish(previous)
       }
-      function restoreRecord(record: PreferenceRecord, source?: PersistenceLegacyKey) {
+      function restoreRecord(record: PreferenceRecord) {
         if (!current(epoch)) return
         if (!fresh(record)) {
           accept()
@@ -350,7 +328,7 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
           try {
             const valid = { ...record, version, value: validate(next) }
             accept(valid)
-            if (source || record.version !== version) persist(valid, epoch, source)
+            if (record.version !== version) persist(valid, epoch)
           } catch (cause) {
             diagnose("invalid-record", cause)
             accept()
@@ -377,31 +355,13 @@ export function createPersistenceRuntime(options: PersistenceRuntimeOptions) {
           },
         )
       }
-      function readLegacy(index: number): void | Promise<void> {
-        const source = legacy[index]
-        if (!current(epoch) || !source || !adapter?.readLegacy) return accept()
-        return attempt(
-          () => adapter.readLegacy!(source, context),
-          (raw) => {
-            if (raw === undefined) return readLegacy(index + 1)
-            try {
-              const value: unknown = source.kind === "dimension" ? raw : JSON.parse(raw)
-              if (!isJsonValue(value)) throw new TypeError("Invalid legacy persistence value.")
-              return restoreRecord({ version: 1, value, ...expiry() }, source)
-            } catch (cause) {
-              diagnose("invalid-record", cause)
-              return readLegacy(index + 1)
-            }
-          },
-        )
-      }
       function run() {
         if (!adapter || !current(epoch)) return
         return attempt(
           () => adapter.read(key, context),
           (raw) => {
             if (!current(epoch)) return
-            if (raw === undefined) return force ? accept() : readLegacy(0)
+            if (raw === undefined) return accept()
             try {
               return restoreRecord(decode(raw))
             } catch (cause) {

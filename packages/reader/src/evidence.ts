@@ -1,6 +1,6 @@
 import type { openPinnedReader } from "./document-reader.js"
 import { createSemanticLoader } from "./reader.js"
-import type { ProviderReceipt } from "./publication.js"
+import type { SourceReceipt } from "./publication.js"
 import { canonicalJson, type Context, type EntityVariant } from "./semantic.js"
 import type { Provenance } from "./model.js"
 
@@ -26,8 +26,8 @@ export interface FactCheckReceipt extends CheckEnvironment {
   revision: string
   check: string
   outcome: "passed" | "failed" | "skipped"
-  provider: string
-  providerRevision: string
+  source: string
+  implementationRevision: string
   report: { source: string; revision: string }
 }
 
@@ -66,7 +66,7 @@ export function assessFactCheck(
 function exampleChecks(
   entity: string,
   variant: EntityVariant,
-  providers: readonly ProviderReceipt[],
+  receipts: readonly SourceReceipt[],
 ): FactCheckReceipt[] {
   const data = variant.data
   if (
@@ -96,21 +96,20 @@ function exampleChecks(
     (data.adapter.id !== "docs-sdk/verify-examples" || source?.revision !== reportDigest)
   )
     return []
-  const provider = providers.find((item) =>
+  const receipt = receipts.find((item) =>
     local
-      ? item.id === "example-verification:" + manifest && item.revision === "1"
-      : item.id === "example-runtime:" + manifest && item.revision === "v1:" + source?.revision,
+      ? item.adapter === "example-verification:" + manifest && item.implementationRevision === "1"
+      : item.adapter === "example-runtime:" + manifest &&
+        item.implementationRevision === "v1:" + source?.revision,
   )
   if (
     !source ||
     !digest(source.revision) ||
-    !provider?.facts?.some(
+    !receipt?.facts?.some(
       (fact) => fact.variant === variant.variantId && fact.revision === variant.factRevision,
     ) ||
     !variant.provenance.every((item) =>
-      provider.inputs.some(
-        (input) => input.source === item.source && input.revision === item.revision,
-      ),
+      receipt.reads.some((input) => input.path === item.source && input.revision === item.revision),
     )
   )
     return []
@@ -134,8 +133,8 @@ function exampleChecks(
         environmentDigest,
         validator,
         software,
-        provider: provider.id,
-        providerRevision: provider.revision,
+        source: receipt.adapter,
+        implementationRevision: receipt.implementationRevision!,
         report: { source: report.source, revision: reportDigest },
       },
     ]
@@ -168,7 +167,7 @@ export function createEvidenceReader(
     const result = await facts.resolve(entity, context)
     if (result.status !== "exact") return result
     const variant = result.value
-    const checks = exampleChecks(entity, variant, manifest.providers ?? [])
+    const checks = exampleChecks(entity, variant, manifest.sources ?? [])
     const sources = variant.provenance.map((source) => ({
       ...source,
       origin:

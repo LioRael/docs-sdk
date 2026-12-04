@@ -1,4 +1,4 @@
-import { defineSource, type SourceInstance } from "./authoring.js"
+import { defineSource, type SourceInstance } from "./source.js"
 import { type JsonValue, isJsonValue } from "./content-schema.js"
 import type { StandardSchemaV1 } from "./frontmatter.js"
 import { DocsError } from "./model.js"

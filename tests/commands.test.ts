@@ -1,3 +1,4 @@
+import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
@@ -85,7 +86,7 @@ const samples: Record<string, string[]> = {
   "docs.rollback": ["old", "current"],
   "docs.diagnostics": [],
   "docs.validate": [],
-  "template.inspect": ["components"],
+  "template.inspect": ["inspect", "components"],
   "template.inspect.page": ['{"binding":"components"}'],
   "template.plan": ["{}"],
   "template.read": ['{"target":"configuration","side":"after"}'],
@@ -155,10 +156,12 @@ test("the site's CLI reference is generated from the table and the registry", as
     return { text, revision: "r" }
   }
   const compiler = createCompiler(read)
-  const cli = cliReference(read)
+  const cli = cliReference()
   const documents = [
-    ...(await compiler.collection(cli, await cli.load(), { definitionRevision: "d" })),
-    ...(await compiler.collection(cliCommands, await cliCommands.load(), {
+    ...(await compiler.collection(cli, await readCollection(cli, read), {
+      definitionRevision: "d",
+    })),
+    ...(await compiler.collection(cliCommands, await readCollection(cliCommands, read), {
       definitionRevision: "d",
     })),
   ]

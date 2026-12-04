@@ -9,14 +9,13 @@ import {
   createProjectionCache,
   createSearchRecordBuilder,
   createSemanticIndexBuilder,
-  isProviderAssetPath,
+  isSourceAssetPath,
   hasPackageIslands,
   searchRecords,
   indexSearchRecords,
   DocsError,
   type CodeAnnotator,
   type Document,
-  type ProviderCache,
   type SemanticIndex,
 } from "@docs-sdk-dev/core"
 import type { Manifest } from "@docs-sdk-dev/reader"
@@ -70,7 +69,6 @@ export interface NativeWebPublication extends WebPublication {
 }
 
 interface WebPublicationCache {
-  providers: ProviderCache
   projections: ReturnType<typeof createProjectionCache>
   assemblies: ReturnType<typeof createPageAssemblyCache>
   entities: ReturnType<typeof createSemanticIndexBuilder>
@@ -80,7 +78,6 @@ interface WebPublicationCache {
 
 export function createWebPublicationCache(): WebPublicationCache {
   return {
-    providers: new Map(),
     projections: createProjectionCache(),
     assemblies: createPageAssemblyCache(),
     entities: createSemanticIndexBuilder(),
@@ -124,7 +121,11 @@ async function compilePublication(
   }) => void,
 ) {
   const snapshot = await captureExpected(root, expectedSnapshot)
-  const definition = await loadProject(root, snapshot, undefined, cache?.providers)
+  const sourceCache = cache?.assemblies.sources?.begin()
+  const definition = await loadProject(root, snapshot, undefined, false, {
+    sourceCache,
+    generationExecutor: cache?.assemblies.generation,
+  })
   const compiled = await project(
     snapshot,
     definition,
@@ -152,14 +153,14 @@ async function compilePublication(
   const allAssets = plan && publicationAssetBytes(definition, snapshot)
   const files = allAssets
     ? [...allAssets.keys()].map((path) => "public" + path)
-    : [...(definition.providerAssets?.keys() ?? [])].some((path) =>
+    : [...(definition.sourceAssets?.keys() ?? [])].some((path) =>
           path.startsWith("resource-assets/"),
         )
-      ? assetFiles(snapshot, definition.providerAssets)
+      ? assetFiles(snapshot, definition.sourceAssets)
       : undefined
   const redirects = checkSite(documents, definition.redirects, files, definition)
   const nativeInputs = nativeInputRevisions(snapshot, documents)
-  const settings = siteSettings(definition.site, assetFiles(snapshot, definition.providerAssets))
+  const settings = siteSettings(definition.site, assetFiles(snapshot, definition.sourceAssets))
   const basePath = siteBasePath(settings.root)
   async function withMetadata(
     publication: NativeWebPublication,
@@ -197,20 +198,21 @@ async function compilePublication(
       documents: publication.documents.map(({ metadata, metadataSource, ...document }) => document),
     }
   }
-  if (!plan)
-    return {
-      publication: await withMetadata(
-        ordinaryWebPublication(
-          documents,
-          definition,
-          snapshot,
-          index,
-          redirects,
-          nativeInputs,
-          cache,
-        ),
+  if (!plan) {
+    const publication = await withMetadata(
+      ordinaryWebPublication(
+        documents,
+        definition,
+        snapshot,
+        index,
+        redirects,
+        nativeInputs,
+        cache,
       ),
-    }
+    )
+    await sourceCache?.commit()
+    return { publication }
+  }
 
   populateAccessPresentation(plan, definition, documents, index, snapshot)
 
@@ -223,12 +225,10 @@ async function compilePublication(
   const presentation: AccessPresentation = {
     themeLabels: definition.site?.labels,
     persistenceId: definition.site?.persistenceId,
-    migrateLegacyContext: definition.site?.migrateLegacyContext,
     searchCode: definition.site?.searchCode,
     outline: definition.site?.outline,
     outlineViews: definition.outlineViews,
     context: definition.site?.context,
-    preferences: definition.preferences,
     dimensions: definition.dimensions,
     ...(basePath && { basePath }),
   }
@@ -266,6 +266,7 @@ async function compilePublication(
   }
   const published = await withMetadata(publication, view)
   server.buildRevision = published.manifest.buildRevision
+  await sourceCache?.commit()
   return { publication: published, server }
 }
 
@@ -291,7 +292,7 @@ function ordinaryWebPublication(
   cache?: WebPublicationCache,
 ): NativeWebPublication {
   const resources = Object.fromEntries(
-    [...(definition.providerAssets ?? [])]
+    [...(definition.sourceAssets ?? [])]
       .filter(([path]) => path.startsWith("resource-assets/"))
       .map(([path, bytes]) => [
         path,
@@ -318,7 +319,6 @@ function ordinaryWebPublication(
   )
   const manifest = (cache?.manifest ?? createManifest)(documents, buildRevision)
   if (definition.site?.persistenceId) manifest.persistenceId = definition.site.persistenceId
-  if (definition.site?.migrateLegacyContext) manifest.migrateLegacyContext = true
   const contexts = publicationContexts(documents, manifest, definition, definition.site?.context)
   if (redirects.length) manifest.redirects = redirects
   if (definition.site?.outline) manifest.outlineView = definition.site.outline
@@ -327,7 +327,7 @@ function ordinaryWebPublication(
   if (Object.keys(titles).length) manifest.navigationTitles = titles
   const views = compileProjectNavigation(definition, documents, index, snapshot, titles)
   if (views) manifest.navigationViews = views
-  if (definition.providerReceipts?.length) manifest.providers = definition.providerReceipts
+  if (definition.publishedSources?.length) manifest.sources = definition.publishedSources
   if (definition.registry) manifest.extensions = definition.registry.descriptor
   return {
     manifest,
@@ -407,7 +407,7 @@ export async function verifyNativeWebInputs(root: string, publication: NativeWeb
     if (!Object.hasOwn(publication.nativeInputs ?? {}, path)) throw stale(path)
   for (const path of modules)
     if (
-      !isProviderAssetPath(path) ||
+      !isSourceAssetPath(path) ||
       !/\.(?:ts|tsx)$/.test(path) ||
       !Object.hasOwn(publication.nativeInputs ?? {}, path) ||
       (await realpath(resolve(rootPath, path)).catch(() => undefined)) !== resolve(rootPath, path)

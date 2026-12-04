@@ -20,7 +20,7 @@ import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises
 import { dirname, join, posix, resolve } from "node:path"
 import { writeDocumentMarkdown } from "./section-markdown.js"
 import {
-  isProviderAssetPath,
+  isSourceAssetPath,
   indexSearchRecords,
   buildSemanticIndex,
   searchRecords,
@@ -36,7 +36,6 @@ import {
   type SemanticIndex,
   type EntityInput,
   type RelationContribution,
-  type ProviderReceipt,
   type Contract,
   type ContractConfig,
   DocsError,
@@ -105,7 +104,6 @@ export const sourceRoles = {
   "pnpm-lock.yaml": "toolchain",
   "yarn.lock": "toolchain",
   "docs.config.ts": "project",
-  "content/project.ts": "project",
   "docs.inputs.json": "project",
   "site/style.css": "projection",
   "site/theme.tsx": "projection",
@@ -302,8 +300,8 @@ export function assetFiles(snapshot?: Snapshot, providers?: ReadonlyMap<string, 
   if (!snapshot && !providers?.size) return undefined
   const files = [...(snapshot?.publicAssets.keys() ?? [])]
   for (const path of providers?.keys() ?? []) {
-    if (!isProviderAssetPath(path))
-      throw new DocsError("DOCS_PROVIDER_ASSET", "Expected a relative provider asset path.", {
+    if (!isSourceAssetPath(path))
+      throw new DocsError("DOCS_SOURCE_ASSET", "Expected a relative Source asset path.", {
         source: path,
       })
     files.push("public/" + path)
@@ -344,10 +342,9 @@ export interface OutputOptions {
   dimensionDeclarations?: readonly import("@docs-sdk-dev/reader").DimensionDeclaration[]
   publication?: PublicationConfig
   registry?: ProjectDefinition["registry"]
-  preferences?: import("@docs-sdk-dev/reader").ReadingPreferences
   relations?: readonly RelationContribution[]
-  providerAssets?: ReadonlyMap<string, Uint8Array>
-  providerReceipts?: readonly ProviderReceipt[]
+  sourceAssets?: ReadonlyMap<string, Uint8Array>
+  publishedSources?: ProjectDefinition["publishedSources"]
   entities?: readonly EntityInput[]
   snapshot?: Snapshot
   contracts?: ContractConfig
@@ -672,13 +669,12 @@ export async function writeOutputs(
     publication,
     registry,
     dimensionDeclarations,
-    preferences,
     contracts,
     contractRules,
     entities,
     relations,
-    providerReceipts,
-    providerAssets,
+    publishedSources,
+    sourceAssets,
     accessDelivery,
     outlineViews,
     metadata,
@@ -703,7 +699,7 @@ export async function writeOutputs(
   }),
 ) {
   if (ssr) documents = web?.prepareCode?.(documents) ?? documents
-  const publicFiles = assetFiles(snapshot, providerAssets)
+  const publicFiles = assetFiles(snapshot, sourceAssets)
   const policy = editionPolicy(editions)
   const selected = publicationTargets(publication)
   const assets = web
@@ -736,12 +732,10 @@ export async function writeOutputs(
   const markdown = (text: string) => (mount ? mount.mountMarkdown(text, prefix) : text)
   const manifest = (builders.manifest ?? createManifest)(documents, revision, markdown)
   if (site?.persistenceId) manifest.persistenceId = site.persistenceId
-  if (site?.migrateLegacyContext) manifest.migrateLegacyContext = true
   const scoped = publishDimensions(manifest, {
     dimensionDeclarations,
     dimensions,
     editions,
-    preferences,
   })
   if (site?.outline) manifest.outlineView = defineOutline(site.outline)
   if (outlineViews) manifest.outlineViews = outlineViews
@@ -752,7 +746,7 @@ export async function writeOutputs(
   manifest.projections.targets = manifest.projections.targets.filter((item) =>
     selected.targets.has(item.target),
   )
-  if (providerReceipts?.length) manifest.providers = providerReceipts
+  if (publishedSources?.length) manifest.sources = publishedSources
   // Folder titles from _meta.json name discovered scopes; site.navigation.titles overrides them.
   const folders = snapshot ? pageTitles(snapshot) : {}
   const folderTitles = accessDelivery
@@ -896,9 +890,7 @@ export async function writeOutputs(
         contextPages: contextualPages.get(document.route),
         title,
         labels,
-        preferences,
         persistenceId: site?.persistenceId,
-        migrateLegacyContext: site?.migrateLegacyContext,
         editUrl,
         githubUrl,
         exampleVerifications: exampleVerifications(document),
@@ -909,7 +901,14 @@ export async function writeOutputs(
           logout: accessDelivery.auth.logout,
         },
         context: scopedContext(
-          dimensionContext(scoped?.definitions(document.identity) ?? [], site?.context),
+          dimensionContext(
+            scoped?.definitions(document.identity) ?? [],
+            site?.context,
+            scoped && {
+              policy: scoped.policyFor(document.identity),
+              identity: document.identity,
+            },
+          ),
           document.contextScope,
           document.provenance[0]?.source,
         ),
@@ -948,10 +947,10 @@ export async function writeOutputs(
     ...(snapshot?.publicAssets.size && {
       publicAssets: assetReaders(documents, new Set(snapshot.publicAssets.keys()), "public"),
     }),
-    ...(providerAssets?.size && {
-      providerAssets: assetReaders(
+    ...(sourceAssets?.size && {
+      sourceAssets: assetReaders(
         documents,
-        new Set([...providerAssets.keys()].map((path) => "/" + path)),
+        new Set([...sourceAssets.keys()].map((path) => "/" + path)),
         "",
       ),
     }),
@@ -1096,7 +1095,6 @@ export async function writeOutputs(
           dimensionDeclarations: manifest.dimensionDeclarations,
           dimensionPolicy: manifest.dimensionPolicy,
           persistenceId: manifest.persistenceId,
-          preferences,
           redirects: manifest.redirects,
           ...(contextualPages.size && { contextPages: Object.fromEntries(contextualPages) }),
           documents: manifest.documents.map(({ identity, route, availability }) => ({
@@ -1276,7 +1274,7 @@ export async function writeOutputs(
           await write(`search/${key}/${path}`, bytes)
     if (web && metadata) {
       for (const [path, bytes] of metadata.files) {
-        if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+        if (publicFiles?.includes("public/" + path) || sourceAssets?.has(path))
           throw new DocsError(
             "DOCS_PUBLIC_CONFLICT",
             "A project asset collides with a generated metadata artifact.",
@@ -1299,7 +1297,7 @@ export async function writeOutputs(
         "_redirects",
         hostRedirects(deliveryRedirects.map(({ from, to }) => ({ from: prefix + from, to }))),
       )
-    for (const [path, bytes] of providerAssets ?? []) await write(path, bytes)
+    for (const [path, bytes] of sourceAssets ?? []) await write(path, bytes)
     for (const [path, bytes] of snapshot?.publicAssets ?? [])
       await write(path.slice("public/".length), bytes)
     if (selected.custom.size) {
@@ -1327,7 +1325,7 @@ export async function writeOutputs(
               source: name,
             })
           const path = `delivery/${adapter.id}/${name}`
-          if (publicFiles?.includes("public/" + path) || providerAssets?.has(path))
+          if (publicFiles?.includes("public/" + path) || sourceAssets?.has(path))
             throw new DocsError(
               "DOCS_PUBLICATION_INVALID",
               "Delivery path conflicts with an asset.",
@@ -1401,6 +1399,7 @@ export async function withDelivery(
       options.projectDefinition?.persistenceModules,
       options.projectDefinition?.site ?? options.site,
       options.dev,
+      options.projectDefinition?.siteThemes,
     )
   }
   const directory = resolve(stateRoot, ".docs-sdk")
@@ -1419,15 +1418,14 @@ export function publicationOptions(
   const {
     relations,
     entities,
-    providerReceipts,
-    providerAssets,
+    publishedSources,
+    sourceAssets,
     contracts,
     contractRules,
     site,
     registry,
     publication,
     dimensionDeclarations,
-    preferences,
     redirects,
     dimensions,
     editions,
@@ -1436,15 +1434,14 @@ export function publicationOptions(
   return {
     relations,
     entities,
-    providerReceipts,
-    providerAssets,
+    publishedSources,
+    sourceAssets,
     contracts,
     contractRules,
     site,
     registry,
     publication,
     dimensionDeclarations,
-    preferences,
     redirects,
     dimensions,
     editions,
@@ -1505,11 +1502,9 @@ async function storeSiteAccess(
     presentation: {
       context: definition.site?.context,
       persistenceId: definition.site?.persistenceId,
-      migrateLegacyContext: definition.site?.migrateLegacyContext,
       outline: definition.site?.outline,
       outlineViews: definition.outlineViews,
       searchCode: definition.site?.searchCode,
-      preferences: definition.preferences,
       dimensions: definition.dimensions,
     },
     ...(root && { origin: new URL(root).origin }),
@@ -1555,7 +1550,7 @@ export async function preparePublication(
   // content: otherwise a changed web adapter with unchanged content would find its revision already published and
   // keep serving the old pages.
   const {
-    providerAssets,
+    sourceAssets,
     publication,
     registry,
     accessDelivery: _delivery,
@@ -1568,7 +1563,7 @@ export async function preparePublication(
     ...settings
   } = options
   const assetDigests = Object.fromEntries(
-    [...(providerAssets ?? [])].map(([path, bytes]) => [path, digest(bytes)]),
+    [...(sourceAssets ?? [])].map(([path, bytes]) => [path, digest(bytes)]),
   )
   const semantics = validateSemantics(
     documents,
@@ -1627,7 +1622,7 @@ export async function preparePublication(
             accessDelivery.plan,
             accessDelivery.documents,
             web!.accessBundleRevision,
-            [...(accessDelivery.definition.providerAssets ?? [])].map(([path, bytes]) => [
+            [...(accessDelivery.definition.sourceAssets ?? [])].map(([path, bytes]) => [
               path,
               digest(bytes),
             ]),
@@ -1641,7 +1636,7 @@ export async function preparePublication(
         ),
       }),
       ...(defaultSidebar && { defaultSidebar }),
-      ...(providerAssets?.size && { assetDigests }),
+      ...(sourceAssets?.size && { assetDigests }),
     },
   ])
   const publicFiles =
@@ -1682,8 +1677,11 @@ export async function preparePublication(
         "Copied public asset differs from the captured input.",
         { source: path },
       )
-  for (const provider of options.providerReceipts ?? []) {
-    for (const asset of provider.assets ?? []) {
+  const assetReceipts = [
+    ...(options.publishedSources ?? []).map(({ adapter, assets }) => ({ id: adapter, assets })),
+  ]
+  for (const source of assetReceipts) {
+    for (const asset of source.assets ?? []) {
       const file = sealed.inventory.files[asset.path]
       if (
         !file ||
@@ -1692,7 +1690,7 @@ export async function preparePublication(
       )
         throw new DocsError(
           "DOCS_ARTIFACT_INTEGRITY",
-          `Asset differs from provider ${provider.id}'s receipt.`,
+          `Asset differs from Source ${source.id}'s receipt.`,
           { source: asset.path },
         )
     }
@@ -1735,7 +1733,7 @@ export async function publish(
     )
     populateAccessPresentation(plan, definition, documents, index, snapshot)
     const files = [
-      ...(assetFiles(snapshot, definition.providerAssets) ?? []),
+      ...(assetFiles(snapshot, definition.sourceAssets) ?? []),
       ...plan.privateAssets
         .filter((path) => path.startsWith("/protected-assets/"))
         .map((path) => "public" + path),
@@ -1754,7 +1752,7 @@ export async function publish(
     const view = publicPublicationAccess(plan, documents)
     const accessDelivery = { plan, view, definition, documents, auth, files }
     const publicAssets = new Map(
-      [...(definition.providerAssets ?? [])].filter(([path]) => view.allowsAsset("/" + path)),
+      [...(definition.sourceAssets ?? [])].filter(([path]) => view.allowsAsset("/" + path)),
     )
     const publicScopes = new Set(
       view.documents.flatMap(({ identity }) =>
@@ -1768,19 +1766,17 @@ export async function publish(
       accessDelivery,
       entities: view.entities,
       relations: view.relations,
-      providerAssets: publicAssets,
-      providerReceipts: undefined,
+      sourceAssets: publicAssets,
+      publishedSources: undefined,
       contracts: undefined,
       contractRules: undefined,
       registry: undefined,
       dimensionDeclarations: view.dimensionDeclarations,
-      preferences: view.preferences ?? options.preferences,
       editions: view.editions,
       site: site && {
         url: site.url,
         theme: site.theme,
         persistenceId: site.persistenceId,
-        migrateLegacyContext: site.migrateLegacyContext,
         ...(!plan.siteRestricted && {
           title: site.title,
           searchCode: site.searchCode,
@@ -1807,7 +1803,7 @@ export async function publish(
       definition.site,
       documents,
       definition.redirects ?? [],
-      assetFiles(snapshot, definition.providerAssets),
+      assetFiles(snapshot, definition.sourceAssets),
     )
     throw new DocsError(
       "DOCS_ACCESS_INVALID",

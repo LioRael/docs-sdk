@@ -15,7 +15,6 @@ export const runtime = defineContextKey({
 
 export default defineContext({
   keys: [runtime],
-  dimensions: [runtime],
   grants: { Tabs: { read: [runtime.id], write: [runtime.id] } },
 })
 ```
@@ -78,8 +77,6 @@ export function accountAdapter(preferences: AccountPreferences) {
 ## 演进已保存的值
 
 变更偏好的含义或可接受的表示时，提高 `version`。发布契约中将 `migrate` 设为已注册函数的名称。独立 Context store 可接受回调。回调可以返回替换值，也可以返回 `undefined` 丢弃旧偏好。运行时会检查替换值后再保存。用毫秒设置 `expiration` 可以限制有效期。记录缺失、过期、无效或不可读取时，会回退到合适的值。
-
-组装自定义浏览器运行时时，可用 `legacyBasePath` 指定现有 Site 维度记录的旧挂载路径。早期的 Context 记录使用同源全局的键，没有项目标识。只有能确认这些记录属于当前项目时，才为 Site 设置 `site.migrateLegacyContext: true`，或在自定义浏览器运行时设置 `migrateLegacyContext: true`。运行时会复用有效的旧值，并在写入成功后移除旧记录。已有的无头 `ContextStorage` 适配器仍可使用。
 
 ## 渲染与水合
 

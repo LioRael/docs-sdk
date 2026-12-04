@@ -49,12 +49,12 @@ test("verifiedExamplesTheme shows recorded example checks, and the default theme
   await put(
     "docs.config.ts",
     `import { defineExample } from "@docs-sdk-dev/core"
-import { exampleVerificationProvider } from "@docs-sdk-dev/cli/example-verification"
+import { exampleVerificationSource } from "@docs-sdk-dev/cli/example-verification"
 const examples = [defineExample({ id: "demo", markdown: "Demo", verify: { types: true }, variants:
   ["react", "solid"].map(framework => ({ when: { framework }, execution: { framework }, source: "sample.ts" })) })]
 export default {
   examples,
-  providers: [exampleVerificationProvider({ examples, report: "report.json" })],
+  sources: [exampleVerificationSource({ examples, report: "report.json" })],
   dimensions: { locale: { values: ["en", "fr"], default: "en" } },
   urls: { editions: "values", omitDefaults: true },
 }`,

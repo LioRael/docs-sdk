@@ -11,7 +11,6 @@ export const relationTypes = [
   "requires",
   "supersedes",
   "derivedFrom",
-  "localizedFrom",
   "derivesFrom",
   "variantOf",
 ] as const
@@ -228,6 +227,26 @@ export const variantId = (entity: string, context?: Context) => {
   const key = contextKey(context)
   return key ? `${entity}@${key}` : entity
 }
+export function isExactVariantId(value: string): boolean {
+  const boundary = value.indexOf("@")
+  if (boundary < 0) return isEntityId(value)
+  const entity = value.slice(0, boundary)
+  if (!isEntityId(entity)) return false
+  const decode = (part: string) =>
+    part.replace(/%(25|3d|2c)/g, (_, code: string) =>
+      String.fromCharCode(Number.parseInt(code, 16)),
+    )
+  const context: Context = Object.create(null)
+  for (const part of value.slice(boundary + 1).split(",")) {
+    const fields = part.split("=")
+    if (fields.length !== 2 || !fields[0] || !fields[1]) return false
+    const key = decode(fields[0])
+    if (Object.hasOwn(context, key)) return false
+    context[key] = decode(fields[1])
+  }
+  return variantId(entity, context) === value
+}
+
 /** Escape delimiters within endpoint IDs while retaining the common human-readable form. */
 export function relationId(
   type: RelationType,

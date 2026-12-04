@@ -1,10 +1,10 @@
 import satisfies from "semver/functions/satisfies.js"
 import type { Connection, ProjectViewDefinition } from "./project-resources.js"
-import type { ProjectContext } from "./context.js"
+import type { PublishedContext } from "./context.js"
 import {
-  defineContext,
+  defineDimensions,
   readingContext,
-  type ReadingPreferences,
+  type Dimension,
   type PersistenceAdapter,
   type PersistenceMigration,
   type Context,
@@ -33,14 +33,10 @@ import {
 export { defineEntityType } from "./extension-schema.js"
 import type { ComponentDefinition } from "./components.js"
 import { DocsError } from "./model.js"
-import { isProviderAssetPath } from "./providers.js"
+import { isSourceAssetPath } from "./source-path.js"
 import type { TemplateDefinition } from "./template.js"
-import type {
-  CollectionDefinition,
-  SourceCollectionDefinition,
-  SourceInstance,
-} from "./authoring.js"
-import type { ContentProvider } from "./providers.js"
+import type { SourceCollectionDefinition } from "./authoring.js"
+import type { SourceInstance } from "./source.js"
 import { describeOperations, type Operation } from "./operations.js"
 import type { Contract } from "./contracts.js"
 import { isDocumentationEventName, type DocumentationEventHandlers } from "./events.js"
@@ -67,6 +63,19 @@ export interface ExtensionSkill {
   tasks: readonly string[]
 }
 
+export interface SiteThemeLayer {
+  id: string
+  server: string
+  client?: string
+  export?: string
+  package?: true
+  factory?: { options?: import("./content-schema.js").JsonValue }
+}
+
+type ExtensionDimensions = Readonly<
+  Record<string, Dimension & { kind: "preference"; values: readonly string[] }>
+>
+
 export interface Extension {
   id: string
   version: string
@@ -80,13 +89,14 @@ export interface Extension {
   optionalRequires?: Readonly<Record<string, string>>
   views?: readonly ProjectViewDefinition[]
   outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & { id: string })[]
-  contexts?: readonly ProjectContext[]
+  contexts?: readonly PublishedContext[]
   /** Runtime adapters for hosts using this registry directly. */
   persistenceAdapters?: readonly PersistenceAdapter[]
   persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>
   /** Root-relative or package entry modules loaded by the standalone Site host. */
   persistenceModules?: readonly string[]
   /** Language packs for the default Web theme, keyed by a BCP 47 locale. */
+  siteThemes?: readonly SiteThemeLayer[]
   themeLabels?: readonly { locale: string; labels: Readonly<Record<string, string>> }[]
   metadata?: readonly import("./metadata-authoring.js").MetadataDefinition[]
   ogTemplates?: readonly import("./og.js").OgTemplateDefinition[]
@@ -95,7 +105,7 @@ export interface Extension {
   examples?: readonly import("./source-reference.js").DefinedExample[]
   pages?: readonly import("./template.js").PageInput[]
   redirects?: readonly import("./outputs.js").Redirect[]
-  dimensions?: ReadingPreferences
+  dimensions?: ExtensionDimensions
   operations?: readonly Operation<any, any, any>[]
   /** Event subscriptions installed explicitly by the applicable host. */
   events?: DocumentationEventHandlers
@@ -109,12 +119,17 @@ export interface Extension {
     >
     transform?: import("./navigation-builder.js").NavigationTransform
   }
-  sources?: readonly (SourceInstance<any> | ContentProvider)[]
-  providers?: readonly ContentProvider[]
-  collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[]
+  sources?: readonly SourceInstance<any>[]
+  collections?: readonly SourceCollectionDefinition<any>[]
   templates?: readonly TemplateDefinition<any>[]
   contracts?: readonly Contract[]
 }
+/** Configure how this activation contributes resources to the project. */
+export interface ExtensionActivation {
+  extension: Extension
+  mode: "normal" | "defaults"
+}
+
 export function defineExtension<const E extends Extension>(extension: E): E {
   return extension
 }
@@ -144,12 +159,12 @@ export function configureExtension<S extends DataSchema, E extends Extension>(
 type Dependencies<E> = E extends { extends: readonly (infer D)[] } ? E | Dependencies<D> : E
 type Declarations<E, K extends string> = E extends Record<K, readonly (infer D)[]> ? D : never
 type Registered<E, K extends string> = Declarations<Dependencies<E>, K>
-type Dimensions<E> = E extends { dimensions: infer D extends ReadingPreferences } ? D : never
+type Dimensions<E> = E extends { dimensions: infer D extends ExtensionDimensions } ? D : never
 type DimensionKeys<D> = D extends unknown ? keyof D : never
 type RegisteredDimensions<D> = {
   readonly [K in DimensionKeys<D>]: Extract<D, Record<K, unknown>>[K]
 }
-type ContextChoices<D extends ReadingPreferences> = { [K in keyof D]?: D[K]["values"][number] }
+type ContextChoices<D extends ExtensionDimensions> = { [K in keyof D]?: D[K]["values"][number] }
 type EntityBuilder<D extends EntityDefinition> = {
   ref(path: string): { entity: `${D["name"]}:${string}` }
   fact(
@@ -212,7 +227,7 @@ export function createRegistry<const E extends readonly Extension[]>({
         typeof skill.package !== "string" ||
         !isSoftwarePackageName(skill.package) ||
         typeof skill.path !== "string" ||
-        !isProviderAssetPath(skill.path) ||
+        !isSourceAssetPath(skill.path) ||
         !skill.path.endsWith(".md") ||
         !Array.isArray(skill.tasks) ||
         !skill.tasks.length ||
@@ -286,7 +301,7 @@ export function createRegistry<const E extends readonly Extension[]>({
   }
   extensions.forEach(visit)
   const ordered = [...installed.values()]
-  const dimensions = Object.create(null) as Record<string, ReadingPreferences[string]>
+  const dimensions = Object.create(null) as Record<string, ExtensionDimensions[string]>
   const persistenceAdapters = new Map<string, PersistenceAdapter>()
   const persistenceMigrations: Record<string, PersistenceMigration> = Object.create(null)
   for (const extension of ordered) {
@@ -312,7 +327,7 @@ export function createRegistry<const E extends readonly Extension[]>({
       if (Object.hasOwn(dimensions, name)) fail(`Conflicting extension dimension ${name}.`)
       dimensions[name] = choice
     }
-  defineContext(dimensions)
+  defineDimensions(dimensions)
   const types = ordered.flatMap((e) => e.contentTypes ?? [])
   type Content = Extract<Registered<E[number], "contentTypes">, ContentType>
   type Entity = Extract<Registered<E[number], "entityTypes">, EntityDefinition>
@@ -461,7 +476,6 @@ export function createRegistry<const E extends readonly Extension[]>({
     ),
     dimensions: e.dimensions,
     operations: describeOperations(e.operations ?? []),
-    providers: (e.providers ?? []).map((p) => p.id),
     collections: (e.collections ?? []).flatMap(({ id }) => (id ? [id] : [])),
     templates: (e.templates ?? []).flatMap(({ id }) => (id ? [id] : [])),
     contracts: (e.contracts ?? []).map((c) => c.id),

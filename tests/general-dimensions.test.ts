@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { dirname, resolve } from "node:path"
@@ -36,7 +37,10 @@ test("the same declared dimension policy drives Site, host and validation, keepi
   const site = resolve(root, "dist/site")
   const manifest: Manifest = JSON.parse(await readFile(resolve(site, "manifest.json"), "utf8"))
   assert.equal(manifest.documents.length, 3)
-  assert.deepEqual(manifest.preferences?.packageManager, { values: ["npm", "bun"], default: "bun" })
+  assert.deepEqual(projectReadingChoices(manifest.dimensionDeclarations)?.packageManager, {
+    values: ["npm", "bun"],
+    default: "bun",
+  })
   assert.ok(
     manifest.documents.every((page) => !Object.hasOwn(page.identity.dimensions, "packageManager")),
   )

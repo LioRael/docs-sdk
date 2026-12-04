@@ -2,17 +2,19 @@
   "site-config": ["defineConfig", "DocsConfig", "defineMeta", "defineComponent", "defineTokens"],
   "core-authoring": [
     "files",
-    "defineSource",
     "SourceCollection",
     "defineCollection",
     "defineView",
+    "defineDocument",
     "defineTemplate",
+    "defineDerivedSection",
     "extendTemplate",
     "defineModule",
     "defineMetadata",
     "defineOgTemplate",
     "defineOgRenderer"
   ],
+  "core-sources": ["defineSource", "inlineSource", "SourceInstance", "SourceReceipt"],
   "metadata": ["MetadataInput", "ResolvedMetadata", "resolveMetadata"],
   "core-context": [
     "defineContext",

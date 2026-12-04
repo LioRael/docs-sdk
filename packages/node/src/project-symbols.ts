@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import {
   buildSemanticIndex,
   type AccessView,
@@ -183,7 +184,9 @@ export function projectSymbols(
     for (const [id, axis] of Object.entries(declaration.definitions))
       put({ kind: "dimension", id, file: declaration.source, values: axis.values })
   }
-  for (const [id, axis] of Object.entries(visible?.preferences ?? definition.preferences ?? {}))
+  for (const [id, axis] of Object.entries(
+    projectReadingChoices(visible?.dimensionDeclarations ?? definition.dimensionDeclarations),
+  ))
     put({ kind: "dimension", id, values: axis.values })
   const facts =
     ((visibility || !visible) && index) ||

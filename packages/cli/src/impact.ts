@@ -325,39 +325,42 @@ export async function impact(
   let contractPolicyChanged: boolean | undefined
   let changedAssets: string[]
   let assetDependants: ReturnType<typeof changedAssetReaders>
-  let providerAssetLinksUnchecked: boolean
+  let sourceAssetLinksUnchecked: boolean
   let changedReceipts: string[]
   let removed: string[]
   try {
     const definition = compiled?.definition ?? (await loadProject(root, current))
-    const assets = (providers: Manifest["providers"]) =>
+    const assets = (
+      sources: readonly { assets?: readonly { path: string; revision?: string }[] }[],
+    ) =>
       new Map(
-        (providers ?? []).flatMap((provider) =>
-          (provider.assets ?? []).map((asset) => [asset.path, asset.revision] as const),
+        sources.flatMap(({ assets }) =>
+          (assets ?? []).map(({ path, revision }) => [path, revision] as const),
         ),
       )
-    const receipts = (providers: Manifest["providers"]) =>
-      new Map((providers ?? []).map((item) => [item.id, canonicalJson(item)]))
-    const beforeAssets = assets(manifest.providers)
-    const afterAssets = assets(definition.providerReceipts)
+    const beforeSources = manifest.sources ?? []
+    const afterSources = definition.publishedSources ?? []
+    const receipts = (sources: typeof beforeSources) =>
+      new Map(sources.map((item) => [item.scope, canonicalJson(item)]))
+    const beforeAssets = assets(beforeSources)
+    const afterAssets = assets(afterSources)
     changedAssets = changedKeys(beforeAssets, afterAssets)
-    const providerChanges = changedAssets.map((path): FileChange => ({
+    const sourceAssetChanges = changedAssets.map((path): FileChange => ({
       path: "/" + path,
       change: !beforeAssets.has(path) ? "added" : !afterAssets.has(path) ? "removed" : "modified",
     }))
-    providerAssetLinksUnchecked =
-      !sources.providerAssets && providerChanges.some((change) => change.change !== "added")
-    changedReceipts = changedKeys(
-      receipts(manifest.providers),
-      receipts(definition.providerReceipts),
-    )
+    sourceAssetLinksUnchecked =
+      !sources.sourceAssets && sourceAssetChanges.some((change) => change.change !== "added")
+    changedReceipts = changedKeys(receipts(beforeSources), receipts(afterSources))
     const documents = compiled?.documents ?? (await project(current, definition).compile())
     navigationOrderChanged = documentOrderDiffers(manifest.documents, documents)
     const changedPublicFiles = new Set(
       publicChanges.filter((change) => change.change !== "removed").map((change) => change.path),
     )
-    const changedProviderFiles = new Set(
-      providerChanges.filter((change) => change.change !== "removed").map((change) => change.path),
+    const changedSourceAssets = new Set(
+      sourceAssetChanges
+        .filter((change) => change.change !== "removed")
+        .map((change) => change.path),
     )
     assetDependants = [
       ...changedAssetReaders(
@@ -366,9 +369,9 @@ export async function impact(
         assetReaders(documents, changedPublicFiles, "public"),
       ),
       ...changedAssetReaders(
-        providerChanges,
-        sources.providerAssets,
-        assetReaders(documents, changedProviderFiles, ""),
+        sourceAssetChanges,
+        sources.sourceAssets,
+        assetReaders(documents, changedSourceAssets, ""),
       ),
     ]
     if (compiled) after = compiled.index
@@ -481,8 +484,8 @@ export async function impact(
       entities: {},
       relations: [],
       evidence: [],
-      providerAssets: [],
-      providerReceipts: [],
+      sourceAssets: [],
+      sourceReceipts: [],
       contractsChanged,
       contractPolicyChanged,
       navigation: false,
@@ -525,12 +528,12 @@ export async function impact(
       pinned === undefined || webEnvironmentUnchecked
         ? ("conservative" as const)
         : ("complete" as const),
-    ...(pinned === undefined || providerAssetLinksUnchecked
+    ...(pinned === undefined || sourceAssetLinksUnchecked
       ? {
           unchecked: [
             ...(base.unchecked ?? []),
             ...(pinned === undefined ? ["site configuration in the older baseline"] : []),
-            ...(providerAssetLinksUnchecked ? ["provider asset links in the older baseline"] : []),
+            ...(sourceAssetLinksUnchecked ? ["Source asset links in the older baseline"] : []),
           ],
         }
       : {}),
@@ -558,8 +561,8 @@ export async function impact(
     ...(assetDependants.length > 0 && { assetDependants }),
     contractsChanged,
     contractPolicyChanged,
-    providerAssets: changedAssets,
-    providerReceipts: changedReceipts,
+    sourceAssets: changedAssets,
+    sourceReceipts: changedReceipts,
     removedRoutes: removed,
     shardsRead: semantic.loaded().length,
   }
@@ -575,8 +578,8 @@ export const impactSections = [
   "dependants",
   "externalReferences",
   "assetDependants",
-  "providerAssets",
-  "providerReceipts",
+  "sourceAssets",
+  "sourceReceipts",
   "removedRoutes",
   "unchecked",
 ] as const
@@ -625,8 +628,8 @@ export async function impactPage(
     dependants: semantic?.dependants ?? [],
     externalReferences: semantic?.externalReferences ?? [],
     assetDependants: report.assetDependants ?? [],
-    providerAssets: semantic?.providerAssets ?? [],
-    providerReceipts: semantic?.providerReceipts ?? [],
+    sourceAssets: semantic?.sourceAssets ?? [],
+    sourceReceipts: semantic?.sourceReceipts ?? [],
     removedRoutes: semantic?.removedRoutes ?? [],
     unchecked: report.unchecked ?? [],
   }[section]
@@ -728,18 +731,18 @@ export function impactMarkdown(report: Report) {
     lines.push("Documentation contract configuration changed.", "")
   if (report.mode === "semantic" && report.contractsChanged)
     lines.push("The published documentation contract report would change.", "")
-  if (report.mode === "semantic" && report.providerReceipts?.length)
+  if (report.mode === "semantic" && report.sourceReceipts?.length)
     lines.push(
-      "Changed provider receipts:",
+      "Changed source receipts:",
       "",
-      ...report.providerReceipts.map((id) => `- \`${id}\``),
+      ...report.sourceReceipts.map((id) => `- \`${id}\``),
       "",
     )
-  if (report.mode === "semantic" && report.providerAssets?.length)
+  if (report.mode === "semantic" && report.sourceAssets?.length)
     lines.push(
-      "Changed provider assets:",
+      "Changed source assets:",
       "",
-      ...report.providerAssets.map((path) => `- \`${path}\``),
+      ...report.sourceAssets.map((path) => `- \`${path}\``),
       "",
     )
   if ("assetDependants" in report && report.assetDependants?.length) {

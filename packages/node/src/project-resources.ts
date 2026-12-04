@@ -1,18 +1,13 @@
+import { isSource } from "@docs-sdk-dev/core/sources"
 import { type OutlineDefinition } from "@docs-sdk-dev/reader"
-import {
-  DocsError,
-  type ContentProvider,
-  type NavigationDefinition,
-  type TemplateDefinition,
-} from "@docs-sdk-dev/core"
+import { DocsError, type NavigationDefinition, type TemplateDefinition } from "@docs-sdk-dev/core"
 import type {
   Connection,
-  CollectionDefinition,
   SourceCollectionDefinition,
-  SourceInstance,
   ProjectViewDefinition,
 } from "@docs-sdk-dev/core/authoring"
-import type { ProjectContext } from "@docs-sdk-dev/core/context"
+import type { SourceInstance } from "@docs-sdk-dev/core/sources"
+import type { PublishedContext } from "@docs-sdk-dev/core/context"
 import type { Extension } from "@docs-sdk-dev/core/extensions"
 import type { ComponentDefinition } from "@docs-sdk-dev/core"
 import {
@@ -22,27 +17,26 @@ import {
   type OgTemplateDefinition,
 } from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
-import { isComposedView, isPageView, isSourceView } from "./source-views.js"
+import { isComposedView, isSourceView } from "./source-views.js"
 
 export type ResourceCandidate = NonNullable<ReturnType<typeof projectResourceFile>>
-export type Located<T> = { value: T; file: string; id?: string; legacy?: boolean }
+export type Located<T> = { value: T; file: string; id?: string }
 
 export async function loadProjectResources(
   candidates: readonly (ResourceCandidate | string)[],
   importFile: (path: string) => Promise<{ default: unknown }>,
 ) {
   const resources = {
-    collections: [] as Located<CollectionDefinition<any> | SourceCollectionDefinition<any>>[],
+    collections: [] as Located<SourceCollectionDefinition<any>>[],
     components: [] as Located<ComponentDefinition<any>>[],
     connections: [] as Located<Connection>[],
-    contexts: [] as Located<ProjectContext>[],
+    contexts: [] as Located<PublishedContext>[],
     outlines: [] as Located<OutlineDefinition>[],
     extensions: [] as Located<Extension>[],
     navigation: [] as Located<readonly NavigationDefinition[]>[],
     metadata: [] as (Located<MetadataDefinition> & { directory: boolean })[],
     ogRenderers: [] as Located<OgRendererDefinition>[],
     ogTemplates: [] as Located<OgTemplateDefinition>[],
-    providers: [] as Located<ContentProvider>[],
     sources: [] as Located<SourceInstance<any>>[],
     templates: [] as Located<TemplateDefinition<any>>[],
     views: [] as Located<ProjectViewDefinition>[],
@@ -87,34 +81,24 @@ export async function loadProjectResources(
           throw invalid("a template from defineTemplate()")
         resources.templates.push({ value: object as unknown as TemplateDefinition<any>, file, id })
         break
-      case "provider":
       case "source":
-        if (object && typeof object.collect === "function" && typeof object.id === "string") {
-          resources.providers.push({
-            value: object as unknown as ContentProvider,
-            file,
-            legacy: kind === "provider",
-          })
-        } else if (kind === "source" && typeof value === "function") {
-          resources.sources.push({ value: value as SourceInstance<any>, file, id })
-        } else throw invalid(kind === "source" ? "a configured Source" : "a content provider")
+        if (!isSource(value)) throw invalid("a configured Source")
+        resources.sources.push({ value, file, id })
         break
       case "collection":
         if (
           !object ||
-          (typeof object.load !== "function" &&
-            typeof object.from !== "function" &&
-            !Array.isArray(object.from))
+          (!isSource(object.from) && !(Array.isArray(object.from) && object.from.every(isSource)))
         )
           throw invalid("a collection from defineCollection()")
         resources.collections.push({
-          value: object as unknown as CollectionDefinition<any> | SourceCollectionDefinition<any>,
+          value: object as unknown as SourceCollectionDefinition<any>,
           file,
           id,
         })
         break
       case "view": {
-        if (!isSourceView(value) && !isComposedView(value) && !isPageView(value))
+        if (!isSourceView(value) && !isComposedView(value))
           throw invalid("a source, composed or native page view")
         resources.views.push({ value, file, id })
         break
@@ -129,15 +113,9 @@ export async function loadProjectResources(
         resources.components.push({ value: object as unknown as ComponentDefinition<any>, file })
         break
       case "context":
-        if (
-          !object ||
-          !Array.isArray(object.keys) ||
-          !object.grants ||
-          !object.preferences ||
-          !object.dimensions
-        )
+        if (!object || !Array.isArray(object.keys) || !object.grants)
           throw invalid("a project context from defineContext({ keys, grants })")
-        resources.contexts.push({ value: object as unknown as ProjectContext, file })
+        resources.contexts.push({ value: object as unknown as PublishedContext, file })
         break
       case "connection":
         if (

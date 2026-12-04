@@ -1,3 +1,4 @@
+import { readCollection } from "./fixtures/read-collection.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
@@ -478,10 +479,14 @@ test("OpenAPI 3.1 boolean schemas reach the reader and reference page, including
       required: false,
       description: "",
     })
-  const collection = apiReference({ id: "values", scope: "policy", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })
+  const collection = apiReference({ id: "values", scope: "policy", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const markdown = documentMarkdown(docs[0]!)
   assert.match(markdown, /any\[\]/)
   assert.match(markdown, /forbidden[^\n]*never/)
@@ -563,10 +568,14 @@ test("nullable array models retain their item types, nested fields and evidence 
   assert.equal(fields.get("legacy"), "string")
   assert.equal(fields.get("routes.distance"), "number")
   assert.equal(fields.get("routes[].name"), "string")
-  const collection = apiReference({ id: "delivery", scope: "delivery", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })
+  const collection = apiReference({ id: "delivery", scope: "delivery", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const response = docs[0]!.sections.find((section) => section.id === "responses")!.artifacts[0]!
   assert.ok(response.markdown.includes("stops[].name"))
   assert.ok(response.derivedFrom?.includes("schema:delivery/Delivery"))
@@ -775,10 +784,14 @@ test("inline objects list their fields after the parent, and referenced schemas 
   assert.match(lines[person.fields[1]!.range.start - 1]!, /^\s*"street": \{/)
   const { entities } = apiEntities(api, api.operations[0]!, { scope: "people" })
   assert.ok(entities.some((entity) => entity.id === "field:people/Person#links[].href"))
-  const collection = apiReference({ id: "api", scope: "people", spec: "people.json" }, read)
-  const documents = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })
+  const collection = apiReference({ id: "api", scope: "people", spec: "people.json" })
+  const documents = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   assert.match(
     documentMarkdown(documents[0]!),
     /\| `address.street` \| `string` \| Yes \| Street line. \|/,
@@ -855,10 +868,10 @@ test("deprecated operations, parameters and fields are marked in their data and 
       ["name", false],
     ],
   )
-  const collection = apiReference({ id: "api", scope: "old", spec: "old.json" }, read)
+  const collection = apiReference({ id: "api", scope: "old", spec: "old.json" })
   const markdown = documentMarkdown(
     (
-      await createCompiler(read).collection(collection, await collection.load(), {
+      await createCompiler(read).collection(collection, await readCollection(collection, read), {
         definitionRevision: "d",
       })
     )[0]!,
@@ -997,10 +1010,10 @@ test("OpenAPI preserves inline examples and external example addresses without o
         source.source === "ex/shared.json" && source.symbol === "#/components/examples/History",
     ),
   )
-  const collection = apiReference({ id: "api", scope: "ex", spec: "ex/api.json" }, read)
+  const collection = apiReference({ id: "api", scope: "ex", spec: "ex/api.json" })
   const markdown = documentMarkdown(
     (
-      await createCompiler(read).collection(collection, await collection.load(), {
+      await createCompiler(read).collection(collection, await readCollection(collection, read), {
         definitionRevision: "d",
       })
     )[0]!,
@@ -1065,9 +1078,9 @@ test("security requirements resolve their schemes, defaulting to the document's"
       ["optional", [[], ["bearer:HTTP bearer:"]]],
     ],
   )
-  const collection = apiReference({ id: "api", scope: "auth", spec: "auth.json" }, read)
+  const collection = apiReference({ id: "api", scope: "auth", spec: "auth.json" })
   const pages = (
-    await createCompiler(read).collection(collection, await collection.load(), {
+    await createCompiler(read).collection(collection, await readCollection(collection, read), {
       definitionRevision: "d",
     })
   ).map(documentMarkdown)
@@ -1123,10 +1136,14 @@ test("entities link operations to the schemas they require or return, and schema
 })
 
 test("reference pages omit empty sections and pass the API contracts", async () => {
-  const collection = apiReference({ id: "api", scope: "reference", spec }, read)
-  const documents = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })
+  const collection = apiReference({ id: "api", scope: "reference", spec })
+  const documents = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   assert.deepEqual(
     documents.map((document) => [
       document.identity.id,
@@ -1172,9 +1189,9 @@ test("reference pages omit empty sections and pass the API contracts", async () 
     },
   }
   files.set("twice.json", JSON.stringify(twice, null, 2))
-  const repeated = apiReference({ id: "api", scope: "reference", spec: "twice.json" }, read)
+  const repeated = apiReference({ id: "api", scope: "reference", spec: "twice.json" })
   const get = (
-    await createCompiler(read).collection(repeated, await repeated.load(), {
+    await createCompiler(read).collection(repeated, await readCollection(repeated, read), {
       definitionRevision: "d",
     })
   )[1]!
@@ -1264,10 +1281,14 @@ test("a field without a description is a contract warning pointing at its line",
   const base = JSON.parse(await readFile("apps/playground/" + spec, "utf8"))
   delete base.components.schemas.ComponentInput.properties.deprecated.description
   files.set("bare.json", JSON.stringify(base, null, 2))
-  const collection = apiReference({ id: "api", scope: "reference", spec: "bare.json" }, read)
-  const documents = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })
+  const collection = apiReference({ id: "api", scope: "reference", spec: "bare.json" })
+  const documents = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const { index } = buildSemanticIndex(documents, { digest })
   const report = checkContracts(index, createSemanticReader(index))
   assert.deepEqual(
@@ -1278,12 +1299,11 @@ test("a field without a description is a contract warning pointing at its line",
 })
 
 test("API pages are written in the collection's language, with checked overrides", async () => {
-  const french = apiReference(
-    { id: "api-fr", scope: "reference", spec, context: { locale: "fr" } },
-    read,
-  )
+  const french = apiReference({ id: "api-fr", scope: "reference", spec, context: { locale: "fr" } })
   const [list, , update] = (
-    await createCompiler(read).collection(french, await french.load(), { definitionRevision: "d" })
+    await createCompiler(read).collection(french, await readCollection(french, read), {
+      definitionRevision: "d",
+    })
   ).map(documentMarkdown)
   assert.match(list!, /\| Nom \| Emplacement \| Type \| Requis \| Description \|/)
   assert.match(list!, /\| `framework` \| query \| `string` \| Non \|/)
@@ -1295,10 +1315,7 @@ test("API pages are written in the collection's language, with checked overrides
   assert.equal(apiTextFor("fr", { fr: { required: "Obligatoire" } }).required, "Obligatoire")
   assert.throws(
     () =>
-      apiReference(
-        { id: "x", scope: "reference", spec, text: { fr: { requird: "x" } as never } },
-        read,
-      ),
+      apiReference({ id: "x", scope: "reference", spec, text: { fr: { requird: "x" } as never } }),
     { code: "DOCS_TEMPLATE_INVALID_CONFIG", message: /text\.fr\.requird/ },
   )
 })
@@ -1342,21 +1359,20 @@ test("one collection per tag gives each tag its own navigation group, sharing en
     }),
   )
   const collection = (tag: string) =>
-    apiReference(
-      {
-        id: tag,
-        scope: `reference/${tag}`,
-        spec: "tagged.json",
-        tags: [tag],
-        entityScope: "reference",
-      },
-      read,
-    )
+    apiReference({
+      id: tag,
+      scope: `reference/${tag}`,
+      spec: "tagged.json",
+      tags: [tag],
+      entityScope: "reference",
+    })
   const documents = (
     await Promise.all(
       ["pets", "store"].map(async (tag) => {
         const c = collection(tag)
-        return createCompiler(read).collection(c, await c.load(), { definitionRevision: "d" })
+        return createCompiler(read).collection(c, await readCollection(c, read), {
+          definitionRevision: "d",
+        })
       }),
     )
   ).flat()
@@ -1393,23 +1409,20 @@ test("one collection per tag gives each tag its own navigation group, sharing en
     ),
     [["pets"], ["store", "pets"], null],
   )
-  await assert.rejects(async () => collection("stroe").load(), {
+  await assert.rejects(async () => await readCollection(collection("stroe"), read), {
     code: "DOCS_OPENAPI_INVALID",
     message: /has the tag stroe/,
   })
-  const other = apiReference(
-    {
-      id: "other",
-      scope: "reference/other",
-      spec: "tagged.json",
-      tags: [],
-      untagged: true,
-      entityScope: "reference",
-    },
-    read,
-  )
+  const other = apiReference({
+    id: "other",
+    scope: "reference/other",
+    spec: "tagged.json",
+    tags: [],
+    untagged: true,
+    entityScope: "reference",
+  })
   assert.deepEqual(
-    (await other.load()).map((entry) => entry.id),
+    (await readCollection(other, read)).map((entry) => entry.id),
     ["health"],
     "untagged operations can have a group of their own",
   )
@@ -1450,10 +1463,14 @@ test("path parameters are overridden by name and location after resolving refere
       ["header", "Header region"],
     ],
   )
-  const collection = apiReference({ id: "regions", scope: "regions", spec: name }, read)
-  const [doc] = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "regions", scope: "regions", spec: name })
+  const [doc] = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const markdown = documentMarkdown(doc!)
   assert.match(markdown, /Current region/)
   assert.match(markdown, /Header region/)
@@ -1538,10 +1555,14 @@ test("negotiated representations keep their schemas, examples and semantic depen
     "schema:reports/Summary",
   ])
   assert.ok(facts.entities[0]!.relations?.every((edge) => edge.type === "references"))
-  const collection = apiReference({ id: "api", scope: "reports", spec: source }, read)
-  const [page] = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "v",
-  })
+  const collection = apiReference({ id: "api", scope: "reports", spec: source })
+  const [page] = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "v",
+    },
+  )
   const request = page!.sections.find((section) => section.id === "request")!.artifacts[0]!
   assert.deepEqual(request.derivedFrom, [
     "api:reports/createReport",
@@ -1597,10 +1618,14 @@ test("content parameters retain the negotiated encoding, examples and referenced
     examples: [{ name: "example", value: { state: "ready" } }],
   })
   assert.deepEqual(apiEntities(spec, operation, { scope: "jobs" }).schemas, ["schema:jobs/Filter"])
-  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source }, read)
-  const [page] = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "v",
-  })
+  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source })
+  const [page] = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "v",
+    },
+  )
   assert.match(documentMarkdown(page!), /application\/json[\s\S]*query filter[\s\S]*"ready"/)
   assert.deepEqual(
     page!.sections.find((item) => item.id === "parameters")!.artifacts[0]!.derivedFrom,
@@ -1693,10 +1718,14 @@ test("allOf inherits fields through cross-file aliases and cites the original co
       },
     }),
   )
-  const collection = apiReference({ id: "orders", scope: "orders", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "orders", scope: "orders", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const markdown = documentMarkdown(docs[0]!)
   assert.match(markdown, /\| `items\[\]\.sku` \| `string` \| Yes \|/)
   assert.match(markdown, /\| `sku` \| `string` \| No \|/)
@@ -1802,10 +1831,14 @@ test("composed and inline media keep their actual model references in the reader
       components: { schemas: { string: { properties: { wrongField: { type: "string" } } } } },
     }),
   )
-  const collection = apiReference({ id: "media", scope: "media", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "media", scope: "media", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const request = docs[0]!.sections.find((section) => section.id === "request")!.artifacts[0]!
   const responses = docs[0]!.sections.find((section) => section.id === "responses")!.artifacts[0]!
   assert.deepEqual(request.derivedFrom, [
@@ -1893,10 +1926,14 @@ test("OpenAPI 3.1 array positions and patterned properties retain referenced mod
     }),
   )
 
-  const collection = apiReference({ id: "telemetry", scope: "telemetry", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "telemetry", scope: "telemetry", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const markdown = documentMarkdown(docs[0]!)
   assert.match(markdown, /`\[Header\?\]`/)
   assert.match(markdown, /`\[Header, \.\.\.Metric\[\]\]`/)
@@ -1987,10 +2024,14 @@ test("published operation graphs reach nested external and recursive models thro
   assert.ok(all.some((entity) => entity.id === "schema:graph/Unused"))
   assert.equal(all.filter((entity) => entity.type === "api").length, 2)
   assert.equal(new Set(all.map((entity) => entity.id)).size, all.length)
-  const collection = apiReference({ id: "trees", scope: "graph", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "trees", scope: "graph", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const { index, diagnostics } = buildSemanticIndex(docs, { digest })
   assert.deepEqual(diagnostics, [])
   const shards = encodeSemanticShards(index, { digest })
@@ -2091,11 +2132,12 @@ test("a model-only OpenAPI provider publishes a readable inventory with no docum
   await writeFile(resolve(root, model), "type: string\nenum: [available, held]\n")
   await writeFile(
     resolve(root, "docs.config.ts"),
-    `import { defineConfig } from "@docs-sdk-dev/site/config"
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineConfig } from "@docs-sdk-dev/site/config"
     import { extractOpenApi, openApiEntities } from "@docs-sdk-dev/openapi"
-    export default defineConfig({ site: { url: "https://catalog.example/inventory/" }, providers: [{ id: "inventory", revision: "1", async collect(read) {
-      return { entities: openApiEntities(await extractOpenApi(read, "${spec}"), { scope: "inventory", context: { version: "v1" } }) }
-    } }] })`,
+    export default defineConfig({ site: { url: "https://catalog.example/inventory/" }, sources: [defineSource({ sourceId: "inventory", implementationRevision: "1", async load({ read }) {
+      return { facts: openApiEntities(await extractOpenApi(read, "${spec}"), { scope: "inventory", context: { version: "v1" } }) }
+    } })] })`,
   )
   await buildSite(root)
   const file = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
@@ -2103,7 +2145,7 @@ test("a model-only OpenAPI provider publishes a readable inventory with no docum
   assert.ok((await file("index.html")).includes('href="/inventory/manifest.json"'))
   assert.deepEqual(manifest.documents, [])
   assert.deepEqual(
-    manifest.providers[0].inputs.map((input: { source: string }) => input.source),
+    manifest.sources[0].reads.map((input: { path: string }) => input.path),
     [model, spec],
   )
   const reader = createSemanticLoader(manifest.semantic, file, { digest })
@@ -2134,10 +2176,14 @@ test("a model-only OpenAPI provider publishes a readable inventory with no docum
 
 test("GitHub's repository languages endpoint retains byte-count types, examples and evidence", async () => {
   const source = "tests/fixtures/github-openapi/languages.json"
-  const collection = apiReference({ id: "github", scope: "github", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "github", scope: "github", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const response = docs[0]!.sections.find((section) => section.id === "responses")!.artifacts[0]!
   assert.ok(response.markdown.includes("`language` = `Record<string, integer>`"))
   assert.match(response.markdown, /"Python": 7769/)
@@ -2162,10 +2208,14 @@ test("GitHub's repository languages endpoint retains byte-count types, examples 
 
 test("GitHub's automation pagination header is published as a response fact with an example", async () => {
   const source = "tests/fixtures/github-openapi/automation-pagination.json"
-  const collection = apiReference({ id: "github", scope: "github", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "github", scope: "github", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const { index, diagnostics } = buildSemanticIndex(docs, { digest })
   assert.deepEqual(diagnostics, [])
   const api = createSemanticReader(index).entity("api:github/agent-automations/list-automations")!
@@ -2231,10 +2281,14 @@ test("response headers resolve split components and bind their model and evidenc
     }),
   )
 
-  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source }, read)
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "1",
-  })
+  const collection = apiReference({ id: "jobs", scope: "jobs", spec: source })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "1",
+    },
+  )
   const { index, diagnostics } = buildSemanticIndex(docs, { digest })
   assert.deepEqual(diagnostics, [])
   const reader = createSemanticReader(index)
@@ -2383,7 +2437,7 @@ test("a split Path Item publishes the mounted URL and resolves encoded component
     resolve(root, "docs.config.ts"),
     `import { defineConfig } from "@docs-sdk-dev/site/config"
     import { apiReference } from "@docs-sdk-dev/openapi"
-    export default defineConfig({ collections: read => [apiReference({ id: "inventory", scope: "inventory", spec: "${spec}" }, read)] })`,
+    export default defineConfig({ collections: [apiReference({ id: "inventory", scope: "inventory", spec: "${spec}" })] })`,
   )
   await buildSite(root)
   const artifact = (path: string) => readFile(resolve(root, "dist/site", path), "utf8")
@@ -2500,11 +2554,8 @@ test("code samples call the server with required parameters, credentials and the
   }
   files.set("shop.json", JSON.stringify(spec, null, 2))
   const compile = async (options: { codeSamples?: false | ("curl" | "python")[] } = {}) => {
-    const collection = apiReference(
-      { id: "shop", scope: "shop", spec: "shop.json", ...options },
-      read,
-    )
-    return createCompiler(read).collection(collection, await collection.load(), {
+    const collection = apiReference({ id: "shop", scope: "shop", spec: "shop.json", ...options })
+    return createCompiler(read).collection(collection, await readCollection(collection, read), {
       definitionRevision: "d",
     })
   }

@@ -22,13 +22,14 @@ export interface Extension {
     outlines?: readonly (import("@docs-sdk-dev/reader").OutlineDefinition & {
         id: string;
     })[];
-    contexts?: readonly ProjectContext[];
+    contexts?: readonly PublishedContext[];
     /** Runtime adapters for hosts using this registry directly. */
     persistenceAdapters?: readonly PersistenceAdapter[];
     persistenceMigrations?: Readonly<Record<string, PersistenceMigration>>;
     /** Root-relative or package entry modules loaded by the standalone Site host. */
     persistenceModules?: readonly string[];
     /** Language packs for the default Web theme, keyed by a BCP 47 locale. */
+    siteThemes?: readonly SiteThemeLayer[];
     themeLabels?: readonly {
         locale: string;
         labels: Readonly<Record<string, string>>;
@@ -40,7 +41,7 @@ export interface Extension {
     examples?: readonly import("./source-reference.js").DefinedExample[];
     pages?: readonly import("./template.js").PageInput[];
     redirects?: readonly import("./outputs.js").Redirect[];
-    dimensions?: ReadingPreferences;
+    dimensions?: ExtensionDimensions;
     operations?: readonly Operation<any, any, any>[];
     /** Event subscriptions installed explicitly by the applicable host. */
     events?: DocumentationEventHandlers;
@@ -52,19 +53,24 @@ export interface Extension {
         views?: Readonly<Record<string, readonly import("./navigation-builder.js").NavigationDefinition[]>>;
         transform?: import("./navigation-builder.js").NavigationTransform;
     };
-    sources?: readonly (SourceInstance<any> | ContentProvider)[];
-    providers?: readonly ContentProvider[];
-    collections?: readonly (CollectionDefinition<any> | SourceCollectionDefinition<any>)[];
+    sources?: readonly SourceInstance<any>[];
+    collections?: readonly SourceCollectionDefinition<any>[];
     templates?: readonly TemplateDefinition<any>[];
     contracts?: readonly Contract[];
 }
 ```
+
+### ExtensionActivation
+
+Configure how this activation contributes resources to the project.
 
 ### ExtensionSkill
 
 Optional, version-matched authoring guidance from an installed package.
 
 ### RelationDefinition
+
+### SiteThemeLayer
 
 ### configureExtension
 
@@ -126,9 +132,9 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             cardinality: "one" | "many" | undefined;
             ordered: boolean | undefined;
         }[];
-        dimensions: Readonly<Record<string, {
+        dimensions: Readonly<Record<string, Dimension & {
+            kind: "preference";
             values: readonly string[];
-            default?: string;
         }>> | undefined;
         operations: {
             id: string;
@@ -139,10 +145,9 @@ export declare function createRegistry<const E extends readonly Extension[]>({ e
             reads?: readonly (import("./operations.js").OperationState | "upstream")[];
             projectCode?: "none" | "required";
             idempotent: boolean;
-            input: import("./operations.js").JsonSchema;
-            output: import("./operations.js").JsonSchema;
+            input: import("./schema.js").JsonSchema;
+            output: import("./schema.js").JsonSchema;
         }[];
-        providers: string[];
         collections: string[];
         templates: string[];
         contracts: string[];

@@ -145,13 +145,22 @@ test("captured Extension facts participate in revision checks alongside generate
   const initial = analyzeDerivations(documents, before)
   const acknowledgements = {
     "document:guide/consumer": Object.fromEntries(
-      initial.rows.map((row) => [row.source.variantId, row.source.revision!]),
+      initial.rows.map(({ source }) => [
+        source.variantId,
+        {
+          variant: source.variantId,
+          domain: source.domain,
+          version: 1 as const,
+          revision: source.revision!,
+        },
+      ]),
     ),
   }
   assert.deepEqual(analyzeDerivations(documents, before, { acknowledgements }).summary, {
     current: 2,
     stale: 0,
     untracked: 0,
+    unverifiable: 0,
     missing: 0,
   })
   const after = buildSemanticIndex(documents, {

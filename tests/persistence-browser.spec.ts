@@ -152,27 +152,14 @@ test("cookie preferences reach request HTML, survive hydration and preserve acco
   expect((await context.cookies()).filter(({ name }) => name.startsWith("docs-sdk-"))).toEqual([])
 })
 
-test("session storage stays tab-local and known legacy records migrate to stable project keys", async ({
+test("session storage stays tab-local while project preferences retain their stable keys", async ({
   context,
   page,
 }) => {
   const url = new URL("/persistence/a/", origin).href
-  await context.addInitScript(() => {
-    if (!localStorage.getItem("seeded")) {
-      localStorage.setItem("docs-context:accent", JSON.stringify("green"))
-      localStorage.setItem("seeded", "true")
-    }
-  })
-  const otherProject = await context.newPage()
-  await otherProject.goto(new URL("/persistence/b/", origin).href)
-  await expect(otherProject.locator("body")).toHaveAttribute("data-ready", "true")
-  await expect(otherProject.locator("#accent")).toHaveText("blue")
-  expect(
-    await otherProject.evaluate(() => localStorage.getItem("docs-context:accent")),
-  ).not.toBeNull()
   await page.goto(url)
+  await page.getByRole("button", { name: "Green" }).click()
   await expect(page.locator("#accent")).toHaveText("green")
-  expect(await page.evaluate(() => localStorage.getItem("docs-context:accent"))).toBeNull()
   await page.getByRole("button", { name: "Expanded" }).click()
   await page.reload()
   await expect(page.locator("#view")).toHaveText("expanded")
@@ -189,14 +176,9 @@ test("the Dimension header shares Context state and remembered locale leaves exp
 }) => {
   const english = new URL("/persistence/a/guest/en", origin).href
   const french = new URL("/persistence/a/guest/fr", origin).href
-  await page.addInitScript(() => {
-    if (localStorage.getItem("dimension-legacy-seeded")) return
-    localStorage.setItem("docs:/persistence/:project:accent", "green")
-    localStorage.setItem("dimension-legacy-seeded", "true")
-  })
   await page.goto(english)
-  await expect(page.locator("#dimension-accent")).toHaveText("green")
-  await expect(page.locator("#accent")).toHaveText("green")
+  await expect(page.locator("#dimension-accent")).toHaveText("blue")
+  await expect(page.locator("#accent")).toHaveText("blue")
   const readingFrench = await context.newPage()
   await readingFrench.goto(french)
   await expect(readingFrench.locator("#dimension-locale")).toHaveText("fr")
@@ -209,9 +191,6 @@ test("the Dimension header shares Context state and remembered locale leaves exp
   await expect(readingFrench).toHaveURL(french)
   await expect(readingFrench.locator("#dimension-locale")).toHaveText("fr")
   await expect(readingFrench.locator("#locale")).toHaveText("fr")
-  expect(
-    await page.evaluate(() => localStorage.getItem("docs:/persistence/:project:accent")),
-  ).toBeNull()
   const records = await page.evaluate(() =>
     Object.keys(localStorage).filter((key) => key.startsWith("docs:v1:")),
   )

@@ -59,7 +59,7 @@ await writeFile(
 // Reuse the exact profile declarations of the Next fixture, including its Context values.
 const config = await readFile(join(next, "docs.config.ts"), "utf8")
 const style = config.slice(config.indexOf("const style ="), config.indexOf("const example ="))
-const providers = config.slice(config.indexOf("  providers:"), config.indexOf("  collections:"))
+const providers = config.slice(config.indexOf("  sources:"), config.indexOf("  collections:"))
 if (!style.includes("esbuildBuildProfile") || !providers.includes("profile-fixture"))
   throw new Error(
     "Next fixture changed. Review the profile declarations shared with this consumer.",
@@ -67,7 +67,7 @@ if (!style.includes("esbuildBuildProfile") || !providers.includes("profile-fixtu
 await writeFile(
   join(root, "docs.config.ts"),
   `import { defineContext } from "@docs-sdk-dev/core/context"
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { defineBuildProfile, esbuildBuildProfile } from "@docs-sdk-dev/next/build-profile"
 ${style}
 export default {

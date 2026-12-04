@@ -5,7 +5,7 @@ import { connection } from "next/server.js"
 import type { Metadata } from "next"
 import { cache, createElement, type ReactNode } from "react"
 import {
-  isProviderAssetPath,
+  isSourceAssetPath,
   localeAlternates,
   type Document,
   type ResolvedMetadata,
@@ -295,7 +295,7 @@ export function createDocs(settings: {
 
   function resourcePath(path: readonly string[]) {
     const name = ["resource-assets", ...path].join("/")
-    return path.length && path.every((part) => !part.includes("/")) && isProviderAssetPath(name)
+    return path.length && path.every((part) => !part.includes("/")) && isSourceAssetPath(name)
       ? name
       : undefined
   }
@@ -494,13 +494,10 @@ export function createDocs(settings: {
       return contextFor(lookup.runtime, entry, section)
     },
     async resolveFact(...args: Parameters<NonNullable<DocsPublication["resolve"]>>) {
-      return (
-        (await settings.publicPublication()).resolve?.(...args) ?? { status: "not-found" as const }
-      )
+      return publicIndex(await settings.publicPublication()).runtime.facts.resolve(...args)
     },
     async search(text: string, options?: Parameters<NonNullable<DocsPublication["search"]>>[1]) {
-      const publication = await settings.publicPublication()
-      return (await publication.search?.(text, options)) ?? []
+      return publicIndex(await settings.publicPublication()).runtime.search(text, options)
     },
     async getMarkdown(slug: readonly string[]) {
       const { lookup, entry } = await publicPage(slug)

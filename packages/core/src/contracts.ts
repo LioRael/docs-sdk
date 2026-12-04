@@ -1,3 +1,4 @@
+import { entityRevision, matchesEntityPin, type PageReference } from "@docs-sdk-dev/reader"
 import { readFactScalar } from "@docs-sdk-dev/reader/composition"
 import { pageFields } from "./metadata-authoring.js"
 import { DocsError, isDocsError, type Provenance } from "./model.js"
@@ -247,7 +248,7 @@ export const builtInContracts: readonly Contract[] = [
       "Every entity a page references exists, and a pinned revision is the entity's current one.",
     check: ({ variant }, view) => {
       const { references } = variant.data as {
-        references?: { object: string; revision?: string }[]
+        references?: PageReference[]
       }
       const problems = (references ?? []).flatMap((reference) => {
         const target = view.entity(reference.object)
@@ -256,9 +257,13 @@ export const builtInContracts: readonly Contract[] = [
         if (resolution.status !== "exact")
           return [`${reference.object} cannot resolve for this page (${resolution.status}).`]
         const edition = resolution.value
-        if (!reference.revision || edition.revision === reference.revision) return []
+        if (!reference.pin || matchesEntityPin(reference.pin, edition)) return []
+        const { domain } = reference.pin
+        const revision = entityRevision(edition, domain)
         return [
-          `${reference.object} changed since this page was written against it. Review the page, then pin revision ${edition.revision}.`,
+          revision
+            ? `${reference.object} changed since review. Review ${edition.variantId}, then pin its ${domain} revision ${revision}.`
+            : `${edition.variantId} has no ${domain} revision to verify against the pin.`,
         ]
       })
       return problems.length ? problems.join(" ") : null
@@ -317,7 +322,7 @@ export function checkContracts(
     config?: ContractConfig
     only?: ReadonlySet<string>
     derivations?: readonly {
-      status: "missing" | "untracked" | "stale" | "current"
+      status: "missing" | "untracked" | "stale" | "current" | "unverifiable"
       missing?: "source" | "target"
       target: { variantId: string }
       source: { variantId: string }
@@ -338,7 +343,9 @@ export function checkContracts(
         ? `Missing source edition ${source.variantId}.`
         : status === "stale"
           ? `${source.variantId} changed after this edition was last reviewed.`
-          : `This edition has no review for ${source.variantId}.`
+          : status === "unverifiable"
+            ? `Historical review of ${source.variantId} could not be verified in the current revision domain.`
+            : `This edition has no review for ${source.variantId}.`
     issues.push(issue)
     derivationIssues.set(target.variantId, issues)
   }

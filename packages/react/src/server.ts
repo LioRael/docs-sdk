@@ -62,7 +62,7 @@ export interface PresentedPage {
   contextUrlKeys?: ContextSurfaceProps["urlKeys"]
   persistence?: Pick<
     NonNullable<ContextSurfaceProps["persistence"]>,
-    "projectId" | "namespace" | "account" | "legacyBasePath" | "migrateLegacyContext"
+    "projectId" | "namespace" | "account"
   >
   resourceBase?: string
   basePath?: string

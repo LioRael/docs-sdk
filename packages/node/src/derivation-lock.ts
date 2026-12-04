@@ -1,16 +1,21 @@
-import { DocsError, isEntityId } from "@docs-sdk-dev/core"
+import { isExactVariantId } from "@docs-sdk-dev/reader"
+import {
+  DocsError,
+  derivationRevisionDomains,
+  type DerivationAcknowledgements,
+} from "@docs-sdk-dev/core"
 
 export const derivationLockFile = "docs.derivations.json"
 
 export interface DerivationLock {
   readonly schemaVersion: 1
-  readonly acknowledgements: Readonly<Record<string, Readonly<Record<string, string>>>>
+  readonly acknowledgements: DerivationAcknowledgements
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
-const isVariant = (value: string) => isEntityId(value.split("@", 1)[0]!) && !/[\r\n\0]/.test(value)
+const isVariant = (value: string) => !/[\r\n\0]/.test(value) && isExactVariantId(value)
 
 export function readDerivationLock(snapshot: {
   files: ReadonlyMap<string, { text: string }>
@@ -42,7 +47,18 @@ export function readDerivationLock(snapshot: {
         !isVariant(target) ||
         !isObject(sources) ||
         Object.entries(sources).some(
-          ([source, revision]) => !isVariant(source) || typeof revision !== "string" || !revision,
+          ([source, pin]) =>
+            !isVariant(source) ||
+            !isObject(pin) ||
+            pin.variant !== source ||
+            pin.version !== 1 ||
+            !derivationRevisionDomains.some((domain) => domain === pin.domain) ||
+            typeof pin.revision !== "string" ||
+            !pin.revision ||
+            (pin.verification !== undefined && pin.verification !== "unverifiable") ||
+            Object.keys(pin).some(
+              (key) => !["variant", "domain", "version", "revision", "verification"].includes(key),
+            ),
         ),
     )
   )

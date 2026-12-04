@@ -6,6 +6,8 @@ Import from `@docs-sdk-dev/reader/collection`. Inspect the installed entry’s T
 
 ### CollectionQuery
 
+### CollectionQueryHost
+
 ### CollectionRecord
 
 One source-owned edition of a record. Revisions cover metadata and content read by the view.

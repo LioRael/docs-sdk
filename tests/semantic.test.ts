@@ -1,8 +1,11 @@
+import { readCollection } from "./fixtures/read-collection.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { setImmediate } from "node:timers/promises"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
 import {
   buildSemanticIndex,
   canonicalJson,
@@ -10,12 +13,11 @@ import {
   encodeSemanticShards,
   shardKey,
   createManifest,
-  defineCollection,
-  defineTemplate,
   markdown,
   type Document,
   type EntityInput,
 } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { buildSourceIndex } from "@docs-sdk-dev/core"
 import { createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/reader"
 import { componentReference, propsTable } from "../packages/solid/src/component-reference.ts"
@@ -58,7 +60,7 @@ const collection = defineCollection({
   scope: "ui",
   template,
   source: "entries.ts",
-  load: () => [],
+  from: inlineSource<never>([]),
 })
 async function editions(entities: (locale: string) => EntityInput[]) {
   return compiler.collection(
@@ -237,31 +239,32 @@ test("component reference extracts typed props from real source and traces them 
     const text = await readFile("apps/playground/" + path, "utf8")
     return { text, revision: digest(text) }
   }
-  const collection = componentReference(
-    {
-      id: "components",
-      scope: "components",
-      source: "content/project.ts",
-      entries: [
-        {
-          id: "disclosure",
-          title: "Disclosure",
-          dimensions: { version: "v1", locale: "en" },
-          data: {
-            source: "site/disclosure.tsx",
-            export: "Disclosure",
-            example: "site/disclosure-example.tsx",
-            summary: "Reveal content.",
-            accessibility: "Keyboard operable.",
-          },
+  const collection = componentReference({
+    id: "components",
+    scope: "components",
+    source: "content/project.ts",
+    entries: [
+      {
+        id: "disclosure",
+        title: "Disclosure",
+        dimensions: { version: "v1", locale: "en" },
+        data: {
+          source: "site/disclosure.tsx",
+          export: "Disclosure",
+          example: "site/disclosure-example.tsx",
+          summary: "Reveal content.",
+          accessibility: "Keyboard operable.",
         },
-      ],
+      },
+    ],
+  })
+  const [doc] = (await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
     },
-    read,
-  )
-  const [doc] = (await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
-  })) as [Document]
+  )) as [Document]
   const { index, diagnostics } = buildSemanticIndex([doc], { digest })
   assert.deepEqual(diagnostics, [])
   const reader = createSemanticReader(index)
@@ -333,43 +336,44 @@ test("shards round-trip the index and load only the subjects a query touches", a
     const text = await readFile("apps/playground/" + path, "utf8")
     return { text, revision: digest(text) }
   }
-  const collection = componentReference(
-    {
-      id: "components",
-      scope: "components",
-      source: "content/project.ts",
-      entries: [
-        {
-          id: "disclosure",
-          title: "Disclosure",
-          dimensions: { version: "v1" },
-          data: {
-            source: "site/disclosure.tsx",
-            export: "Disclosure",
-            example: "site/disclosure-example.tsx",
-            summary: "Reveal content.",
-            accessibility: "Keyboard operable.",
-          },
+  const collection = componentReference({
+    id: "components",
+    scope: "components",
+    source: "content/project.ts",
+    entries: [
+      {
+        id: "disclosure",
+        title: "Disclosure",
+        dimensions: { version: "v1" },
+        data: {
+          source: "site/disclosure.tsx",
+          export: "Disclosure",
+          example: "site/disclosure-example.tsx",
+          summary: "Reveal content.",
+          accessibility: "Keyboard operable.",
         },
-        {
-          id: "callout",
-          title: "Callout",
-          dimensions: { version: "v1" },
-          data: {
-            source: "site/card.tsx",
-            export: "Callout",
-            example: "site/examples/callout.tsx",
-            summary: "Note.",
-            accessibility: "Readable.",
-          },
+      },
+      {
+        id: "callout",
+        title: "Callout",
+        dimensions: { version: "v1" },
+        data: {
+          source: "site/card.tsx",
+          export: "Callout",
+          example: "site/examples/callout.tsx",
+          summary: "Note.",
+          accessibility: "Readable.",
         },
-      ],
-    },
-    read,
-  )
-  const docs = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
+      },
+    ],
   })
+  const docs = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const { index } = buildSemanticIndex(docs, { digest })
   const { pointer, files } = encodeSemanticShards(index, { digest })
   assert.throws(
@@ -484,8 +488,8 @@ test("pinned relation targets distinguish editions in both directions and surviv
   const source: EntityInput = {
     ...component({ locale: "fr" }),
     relations: [
-      { type: "localizedFrom", target, targetContext: { locale: "en" } },
-      { type: "localizedFrom", target, targetContext: { locale: "de" } },
+      { type: "derivesFrom", target, targetContext: { locale: "en" } },
+      { type: "derivesFrom", target, targetContext: { locale: "de" } },
     ],
   }
   const entities = [
@@ -761,7 +765,7 @@ test("edition traces follow pinned variants, carry their context to dependencies
       relations:
         locale === "fr"
           ? ["en", "de"].map((language) => ({
-              type: "localizedFrom",
+              type: "derivesFrom",
               target: guide,
               targetContext: { locale: language },
             }))

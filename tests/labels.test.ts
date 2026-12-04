@@ -202,8 +202,8 @@ test("legacy project module exports remain usable with discovered labels", async
   await mkdir(join(root, "site/labels"), { recursive: true })
   await writeFile(join(root, "package.json"), '{"type":"module"}')
   await writeFile(
-    join(root, "content/project.ts"),
-    'export const site = { labels: { fr: { searchDocs: "Chercher dans la documentation" } } }; export const collections = () => ({})',
+    join(root, "docs.config.ts"),
+    'export const site = { labels: { fr: { searchDocs: "Chercher dans la documentation" } } }; export const collections = () => ({})\nexport default { site, collections: Object.values(collections()) }\n',
   )
   await writeFile(join(root, "site/labels/fr.json"), '{"closeSearch":"Fermer le panneau"}')
   const definition = await loadProject(root, await capture(root))

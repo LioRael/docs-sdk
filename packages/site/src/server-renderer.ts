@@ -166,8 +166,8 @@ export async function openSiteAccess(
   url.searchParams.set("revision", revision)
   const { default: config } = (await import(url.href)) as {
     default:
-      | import("@docs-sdk-dev/node/internal/config").DocsConfig
-      | import("@docs-sdk-dev/node/internal/config").DocsConfigFactory
+      | import("@docs-sdk-dev/node/config").DocsConfig
+      | import("@docs-sdk-dev/node/config").DocsConfigFactory
   }
   const environment = Object.fromEntries(
     environmentNames.map((name) => [name, process.env[name] ?? null]),

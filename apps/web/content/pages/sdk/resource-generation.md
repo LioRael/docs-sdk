@@ -15,7 +15,7 @@ Use `source.file` for captured text and `source.module` for a project-owned modu
 
 Use `defineDerivation` from `@docs-sdk-dev/core/resources` to name the authored inputs, target contexts and ordered transformation steps. A step declares the resource kind, input and output selectors, implementation version and any extra files it reads. A versioned validation step can confirm the target result before publication.
 
-`createResourceResolver(project).explain(request)` reports the planned source, selected variant, step versions and dependencies. `createResourceRuntime` can materialize a reviewed plan. If an input revision changed, plan again. Handle incompatible, unavailable and ambiguous requests before execution. Use `resourceProvider(project)` to make selected targets and their provenance available to a publication.
+`createResourceResolver(project).explain(request)` reports the planned source, selected variant, step versions and dependencies. `createResourceRuntime` can materialize a reviewed plan. If an input revision changed, plan again. Handle incompatible, unavailable and ambiguous requests before execution. Use `resourceSource(project)` to make selected targets and their provenance available to a publication.
 
 ## Build variants independently
 
@@ -33,7 +33,7 @@ Use `createAssetResolver` from `@docs-sdk-dev/node/assets` in a producer. Discov
 
 ```ts
 import { createAssetResolver } from "@docs-sdk-dev/node/assets"
-import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+import type { SourceContext } from "@docs-sdk-dev/core/sources"
 
 export async function resolveCover(context: SourceContext) {
 
@@ -50,7 +50,7 @@ export async function resolveCover(context: SourceContext) {
 }
 ```
 
-Each asset uses a content-addressed path. Its metadata records source, input and output digests, byte size, media type and any transform version. Return the asset in the existing Source or provider output so publication records its dependency and applies your access policy. Set `access` on an asset to restrict delivery, and use the server only path for protected bytes. Keep authored private files outside `public/`.
+Each asset uses a content-addressed path. Its metadata records source, input and output digests, byte size, media type and any transform version. Return the asset in the Source output so publication records its dependency and applies your access policy. Set `access` on an asset to restrict delivery, and use the server only path for protected bytes. Keep authored private files outside `public/`.
 
 Remote retrieval is off by default. Set `remoteOrigins` to exact HTTPS origins to opt in. The Node transport checks DNS addresses, pins the connection to a public address, refuses redirects and sends each request without credentials. The resolver enforces byte and time limits and checks declared media types against signatures. Pin `sha256` when upstream supplies an expected digest. The optional bounded `cacheBytes` cache reuses verified remote inputs with pins and versioned transform output. A trusted producer can supply an optional transform for resizing or conversion.
 

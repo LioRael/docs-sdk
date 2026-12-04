@@ -118,7 +118,7 @@ test("docs dev serves the site, rebuilds on save, reports a failed build with it
     await writeFile(file, original)
     assert.equal((await next).type, "built")
 
-    // An edited helper of content/project.ts takes effect without restarting.
+    // An edited helper of docs.config.ts takes effect without restarting.
     const helper = (await readFile(resolve(root, "content/cli-reference.ts"), "utf8")).replace(
       "Every command runs one operation",
       "Each command runs one operation",
@@ -338,8 +338,8 @@ test("a Markdown-only Site serves and builds with no configuration", async (t) =
     resolve(root, "content/pages/guide/start.md"),
     "# Markdown only\n\nHello from a file.",
   )
-  const { serveSite, buildSite } = await import("@docs-sdk-dev/site")
-  const dev = await serveSite(root, { port: 0 })
+  const { serveDev, buildSite } = await import("@docs-sdk-dev/site")
+  const dev = await serveDev(root, { port: 0 })
   try {
     const page = await fetch(new URL("/guide/start/", dev.url))
     assert.equal(page.status, 200)

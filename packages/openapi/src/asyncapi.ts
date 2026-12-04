@@ -1,6 +1,7 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import { LineCounter, parseDocument, stringify } from "yaml"
 import { DocsError, type EntityInput } from "@docs-sdk-dev/core"
-import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+import type { SourceContext } from "@docs-sdk-dev/core/sources"
 import { pageId, referenceRecord } from "./schema-reference.js"
 export { schemaReferenceTemplate } from "./schema-reference.js"
 
@@ -10,15 +11,16 @@ const object = (value: unknown): value is ObjectValue =>
 
 /** Extract AsyncAPI 3 document sections, channels and operations. References resolve against the captured file only. */
 export function asyncapi(file: string) {
-  return Object.assign(
-    async ({ read, scope }: SourceContext) => {
+  return defineSource({
+    sourceId: "asyncapi",
+    load: async ({ read, scope }: SourceContext) => {
       const input = await read(file)
       const lines = new LineCounter()
       const parsed = parseDocument(input.text, { lineCounter: lines, uniqueKeys: true })
       const fail = (message: string, field?: string): never => {
         throw new DocsError("DOCS_ASYNCAPI_SCHEMA", message, { source: file, field })
       }
-      if (parsed.errors.length) return fail(parsed.errors[0]!.message)
+      if (parsed.errors.length) return { records: fail(parsed.errors[0]!.message) }
       const root: unknown = parsed.toJS()
       if (
         !object(root) ||
@@ -28,7 +30,9 @@ export function asyncapi(file: string) {
         typeof root.info.version !== "string" ||
         typeof root.info.title !== "string"
       )
-        return fail("Expected an AsyncAPI 3 document with info.title and info.version.")
+        return {
+          records: fail("Expected an AsyncAPI 3 document with info.title and info.version."),
+        }
       function decodePointer(ref: string, path: string) {
         try {
           return decodeURIComponent(ref)
@@ -127,19 +131,26 @@ export function asyncapi(file: string) {
       for (const [id, value] of Object.entries(resolveRef(root.operations ?? {}, "operations"))) {
         const op = resolveRef(value, "operations." + id)
         if (op.action !== "send" && op.action !== "receive")
-          return fail("Expected send or receive.", "operations." + id + ".action")
+          return { records: fail("Expected send or receive.", "operations." + id + ".action") }
         const channel =
           object(op.channel) &&
           typeof op.channel.$ref === "string" &&
           channels.get(decodePointer(op.channel.$ref, "operations." + id + ".channel"))
         if (!channel)
-          return fail(
-            "Operation must reference a declared channel.",
-            "operations." + id + ".channel",
-          )
+          return {
+            records: fail(
+              "Operation must reference a declared channel.",
+              "operations." + id + ".channel",
+            ),
+          }
         if (op.messages !== undefined) {
           if (!Array.isArray(op.messages))
-            return fail("Expected a list of message references.", "operations." + id + ".messages")
+            return {
+              records: fail(
+                "Expected a list of message references.",
+                "operations." + id + ".messages",
+              ),
+            }
           for (const message of op.messages) resolveRef(message, "operations." + id + ".messages")
         }
         result.push(
@@ -152,8 +163,7 @@ export function asyncapi(file: string) {
           ),
         )
       }
-      return result
+      return { records: result }
     },
-    { sourceId: "asyncapi" },
-  )
+  })
 }

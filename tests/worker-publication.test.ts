@@ -11,7 +11,10 @@ test("the Worker reuses verified metadata only for the same bucket, prefix and p
   const root = await mkdtemp(resolve(".docs-sdk/worker-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/help"), { recursive: true })
-  await writeFile(resolve(root, "content/project.ts"), "export const collections = () => ({})")
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    "export const collections = () => ({})\nexport default { collections: Object.values(collections()) }\n",
+  )
   async function publish(body: string) {
     await writeFile(resolve(root, "content/pages/help/guide.md"), "# Visitor guide\n\n" + body)
     await buildSite(root)

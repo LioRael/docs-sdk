@@ -28,7 +28,7 @@
 
 ### ResourceProject
 
-### ResourceProvider
+### ResourcePublisher
 
 ### ResourceSource
 
@@ -60,4 +60,4 @@
 
 ### projectResourceFile
 
-### resourceProvider
+### resourceSource

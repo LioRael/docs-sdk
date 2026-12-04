@@ -27,10 +27,6 @@ Trusted adapters run inside the configured build host. The publisher writes thei
 
 ### FrontmatterSchema
 
-### PageView
-
-Render an existing authored document with a trusted native module.
-
 ### PublicationConfig
 
 ### SourceView

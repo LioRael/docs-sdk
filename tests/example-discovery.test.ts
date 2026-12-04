@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { examples, discover, type ExampleDiscovery } from "@docs-sdk-dev/core/sources"
-import type { SourceContext } from "@docs-sdk-dev/core/authoring"
+import type { SourceContext } from "@docs-sdk-dev/core/sources"
 
 const paths = ["demo/react/widget.tsx", "demo/meta/example.meta.json", "demo/meta/example.meta.ts"]
 const host: SourceContext = {
@@ -26,20 +26,23 @@ test("relative discovery diagnoses both conflicting modules regardless of traver
     [two, one],
   ])
     await assert.rejects(
-      async () => examples({ root: "demo", discover: list })(host),
+      async () => examples({ root: "demo", discover: list }).load(host),
       /other\.tsx, react\/widget\.tsx/,
     )
-  assert.equal((await examples({ root: "demo", discover: [one, one] })(host)).length, 1)
+  assert.equal(
+    (await examples({ root: "demo", discover: [one, one] }).load(host)).records?.length,
+    1,
+  )
 })
 test("metadata modules require a trusted host and nested file paths stay within their example directory", async () => {
   await assert.rejects(
     async () =>
-      examples({ root: "demo", discover: [discover.modules({ pattern: "**/*.json" })] })(host),
+      examples({ root: "demo", discover: [discover.modules({ pattern: "**/*.json" })] }).load(host),
     /inside the example directory/,
   )
   await assert.rejects(
     async () =>
-      examples({ root: "demo", discover: [discover.modules({ pattern: "**/*.ts" })] })(host),
+      examples({ root: "demo", discover: [discover.modules({ pattern: "**/*.ts" })] }).load(host),
     /cannot load trusted metadata modules/,
   )
 })

@@ -11,6 +11,7 @@ import {
   type DimensionDeclaration,
   type EntityVariant,
   type RegisteredDimension,
+  type RevisionPin,
   type RelationContribution,
   type SemanticDiagnostic,
   type SemanticIndex,
@@ -27,12 +28,20 @@ export type DerivationSource =
   | (Pick<ReturnType<typeof doc>, "scope" | "id"> & SourceOptions)
 export type ContentDerivation = false | DerivationSource | readonly DerivationSource[]
 
-export type DerivationAcknowledgements = Readonly<Record<string, Readonly<Record<string, string>>>>
-export type DerivationStatus = "missing" | "untracked" | "stale" | "current"
+export const derivationRevisionDomains = ["authored", "content", "fact"] as const
+export type DerivationRevisionDomain = (typeof derivationRevisionDomains)[number]
+export type DerivationPin = RevisionPin<DerivationRevisionDomain> & {
+  verification?: "unverifiable"
+}
+export type DerivationAcknowledgements = Readonly<
+  Record<string, Readonly<Record<string, DerivationPin>>>
+>
+export type DerivationStatus = "missing" | "untracked" | "stale" | "current" | "unverifiable"
 export interface DerivationEndpoint {
   document: string
   variantId: string
   context: Context
+  domain: DerivationRevisionDomain
   revision?: string
   route?: string
   file?: string
@@ -43,7 +52,7 @@ export interface DerivationRow {
   dimension?: string
   status: DerivationStatus
   missing?: "source" | "target"
-  acknowledgedRevision?: string
+  acknowledged?: DerivationPin
 }
 export interface DerivationFilter {
   document?: string | readonly string[]
@@ -160,6 +169,7 @@ export function analyzeDerivations(
   const summary: Record<DerivationStatus, number> = {
     missing: 0,
     untracked: 0,
+    unverifiable: 0,
     stale: 0,
     current: 0,
   }
@@ -206,16 +216,23 @@ export function analyzeDerivations(
     const variant = matched ?? documentVariants.get(key)
     const data = variant?.data as
       { authored?: string; contentRevision?: string; route?: string } | undefined
-    const revision = document.startsWith("document:")
+    const domain = document.startsWith("document:")
       ? kind === "authored"
+        ? "authored"
+        : "content"
+      : "fact"
+    const revision =
+      domain === "authored"
         ? data?.authored
-        : data?.contentRevision
-      : (variant?.factRevision ?? variant?.revision)
+        : domain === "content"
+          ? data?.contentRevision
+          : variant?.factRevision
     const file = byId.get(key)?.provenance[0]?.source ?? variant?.provenance[0]?.source
     return {
       document,
       variantId: key,
       context,
+      domain,
       ...(revision && { revision }),
       ...(data?.route && { route: data.route }),
       ...(file && { file }),
@@ -268,22 +285,27 @@ export function analyzeDerivations(
       acknowledgements && Object.hasOwn(acknowledgements, target.variantId)
         ? acknowledgements[target.variantId]
         : undefined
-    const acknowledgedRevision =
+    const acknowledged =
       recorded && Object.hasOwn(recorded, source.variantId) ? recorded[source.variantId] : undefined
     const status = !owner
       ? "missing"
-      : !acknowledgedRevision
+      : !acknowledged
         ? "untracked"
-        : acknowledgedRevision === source.revision
-          ? "current"
-          : "stale"
+        : acknowledged.verification === "unverifiable" ||
+            acknowledged.version !== 1 ||
+            acknowledged.domain !== source.domain ||
+            acknowledged.variant !== source.variantId
+          ? "unverifiable"
+          : acknowledged.revision === source.revision
+            ? "current"
+            : "stale"
     rows.push({
       target,
       source,
       status,
       ...(!owner && { missing: "target" as const }),
       ...(dimension && { dimension }),
-      ...(acknowledgedRevision && { acknowledgedRevision }),
+      ...(acknowledged && { acknowledged }),
     })
     if (!owner) return
     let inputs = graph.get(target.variantId)
@@ -500,6 +522,7 @@ export function filterDerivations(
   const summary: Record<DerivationStatus, number> = {
     missing: 0,
     untracked: 0,
+    unverifiable: 0,
     stale: 0,
     current: 0,
   }

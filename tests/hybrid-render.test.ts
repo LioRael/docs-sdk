@@ -109,7 +109,6 @@ test("semantic MDX, native content and generated fragments use the same server r
     {
       id: "api",
       scope: "api",
-      load: () => [],
       template: {
         id: "reference",
         source: "template.ts",

@@ -7,6 +7,6 @@ const directory = codeModuleCatalog({
 })
 export default defineConfig({
   site: { title: "Lenso Code modules" },
-  providers: [directory.provider],
-  collections: (_read, entities) => [directory.reference(entities)],
+  sources: [directory.source],
+  collections: [directory.reference()],
 })

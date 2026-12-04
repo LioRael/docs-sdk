@@ -97,8 +97,8 @@ test("confirm derivations from a reviewed snapshot and preserve state across sou
   const stale = await reportDerivations(root, { ...selection, requireCurrent: true })
   assert.equal(stale.status, "fail")
   assert.equal(stale.rows[0]?.status, "stale")
-  assert.equal(stale.rows[0]?.acknowledgedRevision, current.rows[0]?.source.revision)
-  assert.notEqual(stale.rows[0]?.source.revision, stale.rows[0]?.acknowledgedRevision)
+  assert.equal(stale.rows[0]?.acknowledged?.revision, current.rows[0]?.source.revision)
+  assert.notEqual(stale.rows[0]?.source.revision, stale.rows[0]?.acknowledged?.revision)
   assert.ok((await check(root)).findings.some(({ contract }) => contract === "derivation-current"))
   const changed = await check(root, { changed: true })
   assert.equal(changed.scope.mode, "changed")
@@ -146,7 +146,7 @@ test("a confirmation refuses target changes and conflicting batches", async (t) 
   ])
 })
 
-test("legacy migration preserves stale and current confirmations while leaving untracked editions alone", async (t) => {
+test("historical migration distinguishes unverifiable and confirmed revisions while leaving untracked editions alone", async (t) => {
   const { root, write, lock } = await fixture(t)
   await write("docs.config.ts", config.replace('from:"web"', 'from:"web",track:"authored"'))
   await write(
@@ -199,15 +199,21 @@ test("legacy migration preserves stale and current confirmations while leaving u
   })
   await rename(resolve(root, source), resolve(root, "content/pages/tool/@platform=web/install.md"))
   const migrated = migrateTranslationAcknowledgements(legacy)
-  assert.equal(
-    migrateTranslationAcknowledgements(legacy).acknowledgements[
-      "document:tool/install@platform=ios"
-    ]?.["document:tool/install@platform=web"],
-    priorRevision,
+  assert.deepEqual(
+    migrated.acknowledgements["document:tool/install@platform=ios"]?.[
+      "document:tool/install@platform=web"
+    ],
+    {
+      variant: "document:tool/install@platform=web",
+      domain: "authored",
+      version: 1,
+      revision: priorRevision,
+      verification: "unverifiable",
+    },
   )
   await write("docs.derivations.json", JSON.stringify(migrated, null, 2) + "\n")
   const { summary } = await reportDerivations(root)
-  assert.equal(summary.stale, 1)
+  assert.equal(summary.unverifiable, 1)
   assert.equal(summary.current, 1)
   assert.ok(await readFile(lock, "utf8"))
 })
@@ -216,20 +222,21 @@ test("provider revision changes invalidate review without changing the captured 
   const { root, write, lock } = await fixture(t)
   await write(
     "docs.config.ts",
-    `export default {
-    providers: [{
-      id: "external",
-      revision: "1",
-      async collect() {
+    `import { defineSource } from "@docs-sdk-dev/core/sources"
+export default {
+    sources: [defineSource({
+      sourceId: "external",
+      implementationRevision: "1",
+      async load() {
         const { readFile } = await import("node:fs/promises")
-        return { entities: [{
+        return { facts: [{
           id: "schema:origin",
           type: "schema",
           data: { title: await readFile(${JSON.stringify(resolve(root, ".docs-sdk/provider"))}, "utf8") },
           provenance: [],
         }] }
       },
-    }],
+    })],
   }`,
   )
   await write(".docs-sdk/provider", "Initial source.")

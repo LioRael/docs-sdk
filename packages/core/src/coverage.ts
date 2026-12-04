@@ -1,3 +1,4 @@
+import { matchesEntityPin, type EntityRevisionPin } from "@docs-sdk-dev/reader"
 import type { Document } from "./model.js"
 import type { Context, EntityVariant, Resolution } from "./semantic.js"
 
@@ -20,13 +21,13 @@ export async function auditReferenceCoverage(
   context: Context = {},
 ) {
   const expected = new Set(subjects)
-  const citations = new Map<string, { route: string; revision?: string }[]>()
+  const citations = new Map<string, { route: string; pin?: EntityRevisionPin }[]>()
   for (const page of pages)
     for (const reference of page.references ?? []) {
       const rows = citations.get(reference.object) ?? []
       rows.push({
         route: page.route,
-        ...(reference.revision !== undefined && { revision: reference.revision }),
+        ...(reference.pin && { pin: reference.pin }),
       })
       citations.set(reference.object, rows)
     }
@@ -49,9 +50,9 @@ export async function auditReferenceCoverage(
       citations: pages.map((page) => ({
         ...page,
         status:
-          page.revision === undefined
+          page.pin === undefined
             ? ("unpinned" as const)
-            : page.revision === revision
+            : matchesEntityPin(page.pin, resolution.value)
               ? ("current" as const)
               : ("stale" as const),
       })),

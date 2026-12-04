@@ -7,6 +7,6 @@ const catalogs = [
 ]
 export default defineConfig({
   site: { title: "External command reference" },
-  providers: catalogs.map((catalog) => catalog.provider),
-  collections: (_read, entities) => catalogs.map((catalog) => catalog.reference(entities)),
+  sources: catalogs.map((catalog) => catalog.source),
+  collections: catalogs.map((catalog) => catalog.reference()),
 })

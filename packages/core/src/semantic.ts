@@ -61,12 +61,7 @@ export interface EntityInput<Data = unknown> extends ReaderEntityInput<Data> {
   access?: AccessRules
 }
 const builtInRelations = new Set<string>(relationTypes)
-const crossEdition = new Set<RelationType>([
-  "localizedFrom",
-  "derivesFrom",
-  "variantOf",
-  "supersedes",
-])
+const crossEdition = new Set<RelationType>(["derivesFrom", "variantOf", "supersedes"])
 const sort = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
 
 /** Canonical producer bytes shared by semantic variants and a provider’s output receipt. */

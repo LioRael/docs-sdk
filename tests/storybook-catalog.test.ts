@@ -26,8 +26,8 @@ test("a Storybook publication traces selected pages and retains entries without 
     readBytes: (path) => readFile(resolve(site, path)),
   })
   const sourceRevision = digest(await readFile(resolve(root, index)))
-  assert.deepEqual(publication.manifest.providers?.[0]?.inputs, [
-    { source: index, revision: sourceRevision },
+  assert.deepEqual(publication.manifest.sources?.[0]?.reads, [
+    { path: index, revision: sourceRevision },
   ])
   assert.deepEqual(publication.manifest.documents.map((document) => document.identity.id).sort(), [
     "components-overlays-alertdialog-default",
@@ -77,7 +77,13 @@ test("the Storybook recipe reports invalid index entries at the captured source"
   sample.entries[id].id = "different-id"
   await assert.rejects(
     async () =>
-      catalog.provider.collect(async () => ({ text: JSON.stringify(sample), revision: "fixture" })),
+      catalog.source.load({
+        scope: "ui",
+        files: [index],
+        glob: () => [],
+        stat: async () => undefined,
+        read: async () => ({ text: JSON.stringify(sample), revision: "fixture" }),
+      }),
     {
       code: "DOCS_STORYBOOK_ENTRY",
       location: { source: index },

@@ -3,7 +3,8 @@
 先确定需要的输出，再选择资源形式。已有完整页面的目录可以直接发布。数据目录可以只提供记录，无需每条记录都对应文章。API 目录可以给同类记录使用共享结构，再用视图供读者浏览。
 
 ```ts title="content/catalog/catalog.collection.ts"
-import { defineCollection, defineSource, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
 
 const source = defineSource({
   discover: ({ glob }) => glob("content/catalog/notes/*.txt").map((path) => ({

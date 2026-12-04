@@ -49,6 +49,39 @@ test("a query resolves before filtering, sorts ties by identity and groups the r
   assert.throws(() => queryCollection(rows, { offset: -1 }), /non-negative/)
 })
 
+test("host access projects the selected edition before filtering and pagination", () => {
+  const rows = [
+    record("protected", 1),
+    record("protected", 2, { locale: "zh" }),
+    record("projected", 3),
+    record("visible", 4),
+  ]
+  const visited: number[] = []
+  const selection = queryCollection(
+    rows,
+    {
+      context: { locale: "zh" },
+      filter(value) {
+        visited.push(value)
+        return value > 1
+      },
+      limit: 1,
+    },
+    {
+      project(row) {
+        if (row.value === 2) return undefined
+        return { value: row.value === 3 ? 0 : row.value }
+      },
+    },
+  )
+  assert.deepEqual(visited, [0, 4])
+  assert.equal(selection.total, 1)
+  assert.deepEqual(
+    selection.items.map(({ id }) => id),
+    ["visible"],
+  )
+})
+
 test("Markdown posts produce article HTML and a chronological grouped archive from the same records", async () => {
   const { articles, archive } = await blogArchive()
   assert.deepEqual(archive, [

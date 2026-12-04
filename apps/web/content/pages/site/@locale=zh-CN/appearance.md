@@ -44,18 +44,24 @@ export default defineConfig({
 
 也可以自行编写启用文件。下面的示例启用页面操作及其样式和浏览器交互。
 
-```ts title="site/plugins/page-actions.ts"
-import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
-
-export default pageActions({
-  url: "https://docs.example.com",
-  targets: ["copy", "chatgpt", "claude"],
+```ts title="content/extensions/page-actions.extension.ts"
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+export default defineExtension({
+  id: "project/page-actions",
+  version: "1.0.0",
+  siteThemes: [{
+    id: "page-actions",
+    server: "@docs-sdk-dev/site/plugins/page-actions",
+    package: true,
+    export: "pageActions",
+    factory: {
+      options: { url: "https://docs.example.com", targets: ["copy", "chatgpt", "claude"] },
+    },
+  }],
 })
 ```
 
-Site 加载 `site/plugins/` 中直接存放的启用模块。删除启用文件即可禁用插件。已安装的包由本地文件显式导入后启用。现有的 `site/theme.tsx` 或主题包仍可提供基础主题。插件按文件名顺序组合，有依赖关系时先应用被依赖的插件。
-
-复用主题层时，可以用 [`defineThemePlugin`](/zh-CN/reference/api/site-theme-plugins/) 导出 `theme` 和可选的 `requires`，其中填入必需插件的启用文件名，省略扩展名。样式和资源用普通 import 引入。同目录的 `<name>.client.ts` 可导出 `mountTheme(root, signal)`。页面包含 `data-docs-plugin="<name>"` 时，Site 才加载它。读者导航离开时，可用该信号清理监听器。Framework 宿主可以通过各自的入口组合相同的主题区域。
+Site 通过项目资源声明读取 Extension 贡献。删除启用文件即可停用主题层。基础主题由 `site/theme.tsx` 或主题包提供。按 `defineThemePlugin` 声明的依赖顺序组合主题层。可用 `client` 指定导出 `mountTheme(root, signal)` 的项目相对模块，样式通过普通 import 引入。页面渲染出 `data-docs-plugin="<id>"` 时，Site 才加载客户端模块。读者导航离开时，用传入的信号清理监听器。Framework 宿主可以通过各自的主题入口组合相同的区域。
 
 ## 添加页面操作
 

@@ -27,14 +27,16 @@ test("typed component references resolve verified installed declarations and ref
     },
   }
   const ref = source.package("demo", { version: "1.0.0", export: "Button" })
-  const [entry] = await components({ entry: ref })(context)
+  const {
+    records: [entry],
+  } = await components({ entry: ref }).load(context)
   assert.equal(entry?.id, "button")
   assert.equal(entry?.source, "node_modules/demo/index.d.ts")
   assert.ok(entry?.entities?.some((entity) => entity.type === "prop"))
-  await assert.rejects(components({ entry: { ...ref, version: "2.0.0" } })(context), {
+  await assert.rejects(components({ entry: { ...ref, version: "2.0.0" } }).load(context), {
     code: "DOCS_SOURCE_REFERENCE",
   })
-  await assert.rejects(components({ entry: { ...ref, export: "Absent" } })(context), {
+  await assert.rejects(components({ entry: { ...ref, export: "Absent" } }).load(context), {
     code: "DOCS_TYPESCRIPT_ENTRY",
   })
 })
@@ -186,14 +188,16 @@ test("an explicitly filtered component extracts real named properties from open 
     read: async () => ({ text: declaration, revision: "pin" }),
   }
   const options = { entry: "ui.d.ts", select: ["Button"] }
-  await assert.rejects(components(options)(ctx), /Expected concrete object props/)
-  const [record] = await components({ ...options, props: { Button: ["action"] } })(ctx)
+  await assert.rejects(components(options).load(ctx), /Expected concrete object props/)
+  const {
+    records: [record],
+  } = await components({ ...options, props: { Button: ["action"] } }).load(ctx)
   assert.deepEqual(
     record?.entities?.filter((e) => e.type === "prop").map((e) => e.id),
     ["prop:ui/button#action"],
   )
   await assert.rejects(
-    components({ ...options, props: { Button: ["sketch"] } })(ctx),
+    components({ ...options, props: { Button: ["sketch"] } }).load(ctx),
     /Missing selected prop sketch/,
   )
 })
@@ -294,14 +298,16 @@ test("malformed verification is rejected on an example, a group and a discovered
           { id: "button", module: "button.tsx", markdown: "Static.", verify: verify as never },
         ],
       ],
-    })({
+    }).load({
       scope: "guide",
       files: ["site/button.tsx"],
       glob: () => ["site/button.tsx"],
       stat: async () => undefined,
       read: async () => ({ text: "export default () => null", revision: "r1" }),
     })
-  assert.deepEqual((await scan({ types: true }))[0]?.example?.example.verify, { types: true })
+  assert.deepEqual((await scan({ types: true })).records[0]?.example?.example.verify, {
+    types: true,
+  })
   await assert.rejects(async () => scan({ render: 1 }), invalid)
 })
 

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { DocsError } from "@docs-sdk-dev/core"
+import { DocsError, type DerivationPin } from "@docs-sdk-dev/core"
 import {
   createSemanticLoader,
   openPinnedReader,
@@ -15,7 +15,7 @@ import { digest } from "@docs-sdk-dev/node/internal/project"
 
 /** Convert the previously reviewed source revisions in a legacy semantic publication. */
 export function migrateTranslationAcknowledgements(index: SemanticIndex): DerivationLock {
-  const acknowledgements: Record<string, Record<string, string>> = Object.create(null)
+  const acknowledgements: Record<string, Record<string, DerivationPin>> = Object.create(null)
   for (const entity of index.entities) {
     if (entity.type !== "document") continue
     for (const variant of entity.variants) {
@@ -41,7 +41,17 @@ export function migrateTranslationAcknowledgements(index: SemanticIndex): Deriva
       )
         throw invalid()
       const source = variantId(entity.id, { ...variant.context, ...translation.from })
-      acknowledgements[variant.variantId] = { [source]: translation.revision }
+      const edition = entity.variants.find((candidate) => candidate.variantId === source)
+      const data = edition?.data as { authored?: unknown } | undefined
+      acknowledgements[variant.variantId] = {
+        [source]: {
+          variant: source,
+          domain: "authored",
+          version: 1,
+          revision: translation.revision,
+          ...(data?.authored !== translation.revision && { verification: "unverifiable" }),
+        },
+      }
     }
   }
   return JSON.parse(formatDerivationLock(acknowledgements)) as DerivationLock

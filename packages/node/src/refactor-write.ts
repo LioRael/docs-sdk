@@ -1,6 +1,6 @@
 import { lstat, mkdir, readFile, realpath, unlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { DocsError, isProviderAssetPath } from "@docs-sdk-dev/core"
+import { DocsError, isSourceAssetPath } from "@docs-sdk-dev/core"
 import { createSource, replaceSource } from "./source-write.js"
 import { digest } from "./digest.js"
 
@@ -20,7 +20,7 @@ const missing = (error: NodeJS.ErrnoException) => {
 /** Validate ancestors separately so a missing destination can never be created through a symlink. */
 async function pathIn(root: string, file: string, makeParents = false) {
   if (
-    !isProviderAssetPath(file) ||
+    !isSourceAssetPath(file) ||
     file.split("/").some((part) => excluded.has(part)) ||
     (!/^(?:content\/|docs\.config\.)/.test(file) && !/\.[cm]?[jt]sx?$/.test(file))
   )

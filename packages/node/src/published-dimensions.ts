@@ -1,20 +1,16 @@
 import { canonicalJson, editionPolicy } from "@docs-sdk-dev/core"
 import { localeDimension } from "@docs-sdk-dev/reader"
-import {
-  createDimensionRegistry,
-  dimensionDeclarationsFor,
-  type Manifest,
-} from "@docs-sdk-dev/reader"
+import { createDimensionRegistry, type Manifest } from "@docs-sdk-dev/reader"
 import type { ProjectDefinition } from "./load-config.js"
 
 /** Both the Web and package publishers emit the same context contract. */
 export function publishDimensions(
   manifest: Manifest,
-  settings: Pick<ProjectDefinition, "dimensions" | "editions" | "preferences"> & {
+  settings: Pick<ProjectDefinition, "dimensions" | "editions"> & {
     dimensionDeclarations?: Manifest["dimensionDeclarations"]
   },
 ) {
-  const { dimensions, preferences } = settings
+  const { dimensions } = settings
   const policy = editionPolicy(settings.editions)
   if (dimensions || Object.keys(policy).length)
     manifest.dimensionPolicy = {
@@ -22,7 +18,6 @@ export function publishDimensions(
       order: dimensions ?? ["version", localeDimension(policy)],
       axes: policy.axes ?? {},
     }
-  if (preferences) manifest.preferences = preferences
   const declarations = [
     ...(settings.dimensionDeclarations ?? []),
     ...(manifest.dimensionDeclarations ?? []),
@@ -32,7 +27,7 @@ export function publishDimensions(
   manifest.dimensionDeclarations = [...ordered.keys()].sort().map((key) => ordered.get(key)!)
   return createDimensionRegistry(
     manifest.documents,
-    dimensionDeclarationsFor(manifest),
+    manifest.dimensionDeclarations,
     manifest.dimensionPolicy,
   )
 }

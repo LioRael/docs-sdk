@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { check } from "../packages/cli/src/check.js"
 import { diagnose } from "../packages/cli/src/diagnostics.js"
 import assert from "node:assert/strict"
@@ -12,7 +13,11 @@ import {
   type Document,
 } from "@docs-sdk-dev/core"
 import { defineAccess } from "@docs-sdk-dev/core/access"
-import { createDimensionRuntime, type Manifest } from "@docs-sdk-dev/reader"
+import {
+  createDimensionRuntime,
+  createPersistenceRuntime,
+  type Manifest,
+} from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/site/src/build.ts"
 import { capture, loadProject } from "../packages/node/src/project.ts"
 
@@ -57,17 +62,35 @@ test("a discovered navigation view supplies stable published choices and removed
   const manifest = async (): Promise<Manifest> =>
     JSON.parse(await readFile(join(root, "dist/site/manifest.json"), "utf8"))
   const before = await manifest()
-  assert.deepEqual(before.preferences?.product?.values, ["products/guide", "products/other"])
+  assert.deepEqual(projectReadingChoices(before.dimensionDeclarations)?.product?.values, [
+    "products/guide",
+    "products/other",
+  ])
   assert.ok(before.navigationViews?.[0]?.nodes.some(({ id }) => id === "products/other"))
-  assert.doesNotMatch(JSON.stringify(before.preferences), /from|role/)
+  assert.doesNotMatch(
+    JSON.stringify(projectReadingChoices(before.dimensionDeclarations)),
+    /from|role/,
+  )
   assert.equal(Object.hasOwn(before, "derivedDimensionSources"), false)
 
   await navigation("")
   await buildSite(root)
   const after = await manifest()
-  assert.deepEqual(after.preferences?.product?.values, ["products/guide"])
+  assert.deepEqual(projectReadingChoices(after.dimensionDeclarations)?.product?.values, [
+    "products/guide",
+  ])
   const runtime = createDimensionRuntime(after, {
-    storage: { local: { read: () => "products/other", write: () => undefined } },
+    persistence: createPersistenceRuntime({
+      projectId: "docs",
+      adapters: [
+        {
+          id: "local",
+          read: () => JSON.stringify({ version: 1, value: "products/other" }),
+          write: () => undefined,
+          remove: () => undefined,
+        },
+      ],
+    }),
   })
   const result = runtime.inspect({ scope: "guide", id: "start" })
   assert.equal(result.effective.product, "products/guide")
@@ -126,10 +149,20 @@ test("serialized resource dependencies filter by the authorized projection, incl
   })
   const documents = [document("public"), document("private", ["member"])]
   const plan = planAccessView(documents, { access })!
-  plan.preferences = {
-    product: { values: ["products/private", "products/public"], default: "products/private" },
-    theme: { values: ["light", "dark"], default: "light" },
-  }
+  plan.dimensionDeclarations = [
+    {
+      owner: { kind: "project" },
+      source: "docs.config.ts",
+      definitions: {
+        product: {
+          kind: "preference",
+          values: ["products/private", "products/public"],
+          default: "products/private",
+        },
+        theme: { kind: "preference", values: ["light", "dark"], default: "light" },
+      },
+    },
+  ]
   plan.navigationViews = [
     {
       name: "products",
@@ -154,16 +187,24 @@ test("serialized resource dependencies filter by the authorized projection, incl
 
   plan.derivedDimensionSources = { product: fromNavigation("products", { role: "product" }) }
   const serialized = JSON.parse(JSON.stringify(plan)) as typeof plan
-  const publicChoices = publicAccessView(serialized, documents).preferences
+  const publicChoices = projectReadingChoices(
+    publicAccessView(serialized, documents).dimensionDeclarations,
+  )
   assert.deepEqual(publicChoices, {
     product: { values: ["products/public"], default: "products/public" },
     theme: { values: ["light", "dark"], default: "light" },
   })
   const request = new Request("https://docs.example.test", { headers: { authorization: "member" } })
   const privateView = await requestAccessView(serialized, documents, access, request)
-  assert.deepEqual(privateView.preferences, plan.preferences)
+  assert.deepEqual(
+    projectReadingChoices(privateView.dimensionDeclarations),
+    projectReadingChoices(plan.dimensionDeclarations),
+  )
 
   delete serialized.derivedDimensionSources
   serialized.derivedDimensionViews = { product: { view: "products", role: "product" } }
-  assert.deepEqual(publicAccessView(serialized, documents).preferences, publicChoices)
+  assert.deepEqual(
+    projectReadingChoices(publicAccessView(serialized, documents).dimensionDeclarations),
+    publicChoices,
+  )
 })

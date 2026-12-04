@@ -38,7 +38,23 @@ export {
   type EvaluationAnswers,
 } from "./search.js"
 export { auditReferenceCoverage, type CoveragePage } from "./coverage.js"
-export * from "./template.js"
+export {
+  markdown,
+  inlineCode,
+  resolveTemplateDefinition,
+  resolveOrder,
+  validateConfig,
+  defaultDimensions,
+  editionEntries,
+  editionPrefix,
+  editionRoute,
+  createProjectionCache,
+  createCompiler,
+  type PageInput,
+  type TemplateDefinition,
+  type RouteStyle,
+  type ProjectionCache,
+} from "./template.js"
 export * from "./outputs.js"
 export * from "./semantic.js"
 export * from "./operations.js"
@@ -64,6 +80,8 @@ export {
   type DerivationRow,
   type DerivationSource,
   type DerivationStatus,
+  type DerivationPin,
+  derivationRevisionDomains,
   type RevisionKind,
 } from "./content-derivation.js"
 export {
@@ -79,7 +97,7 @@ export {
   type ResolvePackageInclude,
   type MdxConstruct,
 } from "./markdown.js"
-export * from "./providers.js"
+export * from "./source-path.js"
 export * from "./extraction.js"
 export * from "./components.js"
 export * from "./frontmatter.js"
@@ -106,12 +124,19 @@ export {
   type DimensionValueResources,
   type DimensionSelection,
 } from "./dimension-values.js"
-export * from "./context.js"
+export {
+  dynamicContent,
+  type CallbackRead,
+  type ContentCallbackHost,
+  type PublishedContext,
+} from "./context.js"
 export * from "./values.js"
 
 export {
   createGenerationCache,
-  defineDerivedSection,
+  createGenerationExecutor,
+  type GenerationExecutor,
+  type GenerationOutputs,
   type GenerationPlan,
   type GenerationRevision,
 } from "./generation.js"

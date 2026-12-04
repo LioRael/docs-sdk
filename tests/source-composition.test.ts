@@ -1,3 +1,4 @@
+import { defineSource } from "@docs-sdk-dev/core/sources"
 import assert from "node:assert/strict"
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -25,7 +26,8 @@ test("Lenso AlertDialog TypeScript, Storybook and editorial Markdown share sourc
   await writeFile(
     join(root, "docs.config.ts"),
     `
-import { defineCollection, defineTemplate, enrichSource, files } from "@docs-sdk-dev/core/authoring"
+import { defineCollection, defineTemplate, files } from "@docs-sdk-dev/core/authoring"
+import { enrichSource } from "@docs-sdk-dev/core/sources"
 import { storybook } from "@docs-sdk-dev/core/sources"
 import { components } from "@docs-sdk-dev/typescript"
 const component = components({entry:"alert-dialog.tsx",select:["Default"],id:()=> "alert-dialog"})
@@ -168,7 +170,7 @@ export default {collections:[
 `,
   )
   const snapshot = await capture(root),
-    projectDefinition = await loadProject(root, snapshot, undefined, undefined, false, {
+    projectDefinition = await loadProject(root, snapshot, undefined, false, {
       inspectSources: true,
     })
   const docs = await project(snapshot, projectDefinition).compile()
@@ -208,7 +210,7 @@ test("source field pushdown skips unrelated file partitions and matches local Re
     text: JSON.stringify(files[file]),
     revision: digest(JSON.stringify(files[file])),
   })
-  const load = async (ctx: import("@docs-sdk-dev/core/authoring").SourceContext) => {
+  const load = async (ctx: import("@docs-sdk-dev/core/sources").SourceContext) => {
     const paths = ctx.selection?.category ? [ctx.selection.category + ".json"] : ctx.glob("*.json")
     return (
       await Promise.all(
@@ -227,7 +229,11 @@ test("source field pushdown skips unrelated file partitions and matches local Re
   const collection = {
     id: "notes",
     where,
-    from: Object.assign(load, { sourceId: "partitioned", acceptsSelection: true }),
+    from: defineSource({
+      sourceId: "partitioned",
+      acceptsSelection: true,
+      load: async (ctx) => ({ records: await load(ctx), appliedWhere: ctx.selection }),
+    }),
   }
   const runtime = sourceSession(read, Object.keys(files), undefined, [collection], true)
   const selected = await runtime.select(collection)
@@ -245,11 +251,59 @@ test("source field pushdown skips unrelated file partitions and matches local Re
   const all = await runtime.select({ ...collection, where: undefined })
   assert.equal(all.length, 2)
   assert.equal(runtime.receipts.length, 2)
+  assert.deepEqual(runtime.receipts[0]?.appliedSelection, ["where"])
   assert.equal(runtime.receipts[1]?.selectionRevision, undefined)
 })
 
-test("installed project sources inspect legacy provider evidence and compose the same extraction through native collections", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "docs-native-provider-"))
+test("a cached Source revalidates the output of its registered upstream Source", async () => {
+  const { createSourceCache, createSourceSession } = await import("@docs-sdk-dev/node/sources")
+  let text = "original"
+  const read = async () => ({ text, revision: digest(text) })
+  const cache = createSourceCache()
+  let joined = 0
+  const input = defineSource({
+    sourceId: "input",
+    inputs: ["record.txt"],
+    cache: { version: "1", inputs: "context" },
+    async load({ read }) {
+      const file = await read("record.txt")
+      return { facts: [{ id: "record:upstream", type: "record", data: file.text, provenance: [] }] }
+    },
+  })
+  const derived = defineSource({
+    sourceId: "derived",
+    cache: { version: "1", inputs: "context" },
+    async load({ readSource }) {
+      joined++
+      const { facts } = await readSource!(input)
+      return { records: [{ id: "entry", title: "Entry", data: facts![0]!.data }] }
+    },
+  })
+  const collection = { id: "derived", from: derived }
+  async function build() {
+    const transaction = cache.begin()
+    const sources = createSourceSession(
+      read,
+      ["record.txt"],
+      undefined,
+      [{ id: "input", from: input }, collection],
+      true,
+      { cache: transaction, hostRevision: "fixture" },
+    )
+    const [record] = await sources.select(collection)
+    await transaction.commit()
+    return record!.data
+  }
+  assert.equal(await build(), "original")
+  assert.equal(await build(), "original")
+  assert.equal(joined, 1)
+  text = "changed"
+  assert.equal(await build(), "changed")
+  assert.equal(joined, 2)
+})
+
+test("installed project sources inspect fact Source receipts and compose the same extraction through native collections", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "docs-native-source-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   await symlink(resolve("node_modules"), join(root, "node_modules"), "dir")
   await mkdir(join(root, "content"))
@@ -257,28 +311,32 @@ test("installed project sources inspect legacy provider evidence and compose the
   await writeFile(
     join(root, "docs.config.ts"),
     `
-    import { defineSource, defineCollection } from "@docs-sdk-dev/core/authoring"
-    const provider = { id: "symbols", revision: "1", inputs: ["content/data.json"], async collect(read) {
+    import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { defineSource } from "@docs-sdk-dev/core/sources"
+    const symbols = defineSource({ sourceId: "symbols", async load({read}) {
       const file = await read("content/data.json")
-      return { entities: [{ id: "symbol:api/hello", type: "symbol", data: JSON.parse(file.text), provenance: [{ source: "content/data.json", revision: file.revision }] }] }
-    } }
-    const records = defineSource({ id: "summaries", discover(ctx) {
-      return ctx.readProvider("symbols").map(fact => ({ id: "hello", source: "content/data.json", data: fact.data }))
+      return { facts: [{ id: "symbol:api/hello", type: "symbol", data: JSON.parse(file.text), provenance: [{ source: "content/data.json", revision: file.revision }] }] }
+    } })
+    const records = defineSource({ id: "summaries", async discover(ctx) {
+      return (await ctx.readSource(symbols)).facts.map(fact => ({ id: "hello", source: "content/data.json", data: fact.data }))
     }, extract: row => row.data })
-    export default { providers: [provider], sources: [provider], collections: [defineCollection({ id: "docs", from: records })] }
+    export default { sources: [symbols], collections: [defineCollection({ id: "docs", from: records })] }
   `,
   )
   const snapshot = await capture(root)
-  const definition = await loadProject(root, snapshot, undefined, undefined, false, {
+  const definition = await loadProject(root, snapshot, undefined, false, {
     inspectSources: true,
   })
   assert.deepEqual(
-    definition.providerReceipts?.map((item) => item.id),
+    definition.publishedSources?.map((item) => item.adapter),
     ["symbols"],
   )
   const receipts = definition.sourceReceipts!()
   assert.deepEqual(receipts.map((item) => item.adapter).sort(), ["summaries", "symbols"])
-  assert.deepEqual(receipts.find((item) => item.adapter === "summaries")!.providers, ["symbols"])
+  assert.equal(
+    receipts.find((item) => item.adapter === "summaries")!.upstream?.[0]?.source,
+    "symbols",
+  )
   assert.equal(
     definition.entities!.find((fact) => fact.id === "record:docs/hello")!.data,
     "portable",

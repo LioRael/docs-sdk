@@ -5,11 +5,9 @@ These declarations describe the source distribution used to build this manual. C
 | --- |
 | [`@docs-sdk-dev/cli`](cli.md) |
 | [`@docs-sdk-dev/cli/audit`](cli-audit.md) |
-| [`@docs-sdk-dev/cli/config`](cli-config.md) |
 | [`@docs-sdk-dev/cli/dependency`](cli-dependency.md) |
 | [`@docs-sdk-dev/cli/example-runtime`](cli-example-runtime.md) |
 | [`@docs-sdk-dev/cli/example-verification`](cli-example-verification.md) |
-| [`@docs-sdk-dev/cli/git-source`](cli-git-source.md) |
 | [`@docs-sdk-dev/cli/notion`](cli-notion.md) |
 | [`@docs-sdk-dev/cli/store`](cli-store.md) |
 | [`@docs-sdk-dev/core`](core.md) |
@@ -37,11 +35,12 @@ These declarations describe the source distribution used to build this manual. C
 | [`@docs-sdk-dev/next/build`](next-build.md) |
 | [`@docs-sdk-dev/next/build-profile`](next-build-profile.md) |
 | [`@docs-sdk-dev/next/client`](next-client.md) |
-| [`@docs-sdk-dev/next/config`](next-config.md) |
 | [`@docs-sdk-dev/next/server`](next-server.md) |
 | [`@docs-sdk-dev/node`](node.md) |
 | [`@docs-sdk-dev/node/assets`](node-assets.md) |
 | [`@docs-sdk-dev/node/config`](node-config.md) |
+| [`@docs-sdk-dev/node/sources`](node-sources.md) |
+| [`@docs-sdk-dev/node/git-source`](node-git-source.md) |
 | [`@docs-sdk-dev/node/meilisearch`](node-meilisearch.md) |
 | [`@docs-sdk-dev/node/publication`](node-publication.md) |
 | [`@docs-sdk-dev/openapi`](openapi.md) |

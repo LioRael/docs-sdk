@@ -256,10 +256,10 @@ test("Fumadocs builds a desktop rail and a keyboard-accessible mobile outline", 
       `import { componentReference } from "@docs-sdk-dev/solid/component-reference"
 export default {
   site: { title: "Field manual", theme: { preset: "fumadocs", appearance: "dark" } },
-  collections: read => [componentReference({ id: "components", scope: "components", entries: [{
+  collections: [componentReference({ id: "components", scope: "components", entries: [{
     id: "callout", title: "Callout", data: { source: "site/card.tsx", export: "Callout", example: "site/examples/callout.tsx",
       summary: "Highlight a prerequisite.", accessibility: "Read the title and description in order." },
-  }] }, read)],
+  }] })],
 }`,
     )
     server = await serveDev(root, { port: 0, log() {} })

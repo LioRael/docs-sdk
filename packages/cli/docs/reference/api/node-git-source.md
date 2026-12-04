@@ -1,8 +1,8 @@
-# @docs-sdk-dev/cli/git-source
+# @docs-sdk-dev/node/git-source
 
 ## Exports
 
-Import from `@docs-sdk-dev/cli/git-source`. Inspect the installed entry’s TypeScript declarations for full signatures.
+Import from `@docs-sdk-dev/node/git-source`. Inspect the installed entry’s TypeScript declarations for full signatures.
 
 ### GitSourceLock
 

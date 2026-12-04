@@ -26,7 +26,6 @@ export {
 } from "./outline.js"
 export {
   availableContextValues,
-  defineContext,
   defineDimensions,
   validateContext,
   type ContextPolicy,
@@ -35,7 +34,7 @@ export {
   localeDimension,
   type DimensionDefinitions,
   type DimensionSelection,
-  type ReadingPreferences,
+  type PreferenceChoices,
 } from "./dimensions.js"
 export * from "./directory-navigation.js"
 export * from "./context-store.js"
@@ -51,7 +50,6 @@ export {
   type PersistenceAdapterContext,
   type PersistenceAdapterId,
   type PersistenceDiagnostic,
-  type PersistenceLegacyKey,
   type PersistenceMigration,
   type PersistenceOptions,
   type PersistencePolicy,
@@ -67,7 +65,6 @@ export {
   createDimensionInspector,
   createDimensionRegistry,
   createDimensionRuntime,
-  dimensionDeclarationsFor,
   dimensionPersistenceBinding,
   resolveDocumentContext,
   type DimensionDeclaration,
@@ -81,3 +78,5 @@ export {
   type RegisteredDimension,
 } from "./dimension-runtime.js"
 export * from "./context-search.js"
+
+export { createDocumentSelector } from "./document-selection.js"

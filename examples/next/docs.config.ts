@@ -1,8 +1,11 @@
-import { defineComponent, defineConfig } from "@docs-sdk-dev/next/config"
-import { defineCollection, defineTemplate, value } from "@docs-sdk-dev/core"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+import { defineComponent, defineConfig } from "@docs-sdk-dev/node/config"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { value } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { content } from "@docs-sdk-dev/core/content"
 import { defineContext } from "@docs-sdk-dev/core/context"
-import { resourceProvider } from "@docs-sdk-dev/core/resources"
+import { resourceSource } from "@docs-sdk-dev/core/resources"
 import { defineBuildProfile, esbuildBuildProfile } from "@docs-sdk-dev/next/build-profile"
 import { access } from "./lib/access"
 
@@ -52,16 +55,29 @@ export default defineConfig({
   access,
   assetAccess: { "/protected-assets/release-window.txt": access.rule("pro") },
   site: { title: "Docs SDK integration" },
+  dimensions: {
+    runtime: {
+      kind: "preference",
+      values: runtime.values,
+      default: runtime.default,
+      contextKey: runtime.id,
+    },
+    exampleStyle: {
+      kind: "preference",
+      values: style.values,
+      default: style.default,
+      contextKey: style.id,
+    },
+  },
   context: defineContext({
     keys: [runtime, style],
-    preferences: [runtime, style],
     grants: {
       Tabs: { read: ["runtime", style.id], write: ["runtime", style.id] },
       Dynamic: { read: ["runtime"] },
     },
   }),
-  providers: [
-    resourceProvider({
+  sources: [
+    resourceSource({
       id: "profile-fixture",
       steps: [],
       targets: [],
@@ -95,7 +111,7 @@ export default defineConfig({
       scope: "guide",
       source: "docs.config.ts",
       template: example,
-      load: () => [{ id: "runtime", title: "Runtime guide", data: {} }],
+      from: inlineSource(() => [{ id: "runtime", title: "Runtime guide", data: {} }]),
     }),
   ],
   redirects: [{ from: "/old-start/", to: "/guide/start/" }],

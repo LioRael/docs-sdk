@@ -122,10 +122,13 @@ test("the token recipe rejects missing, circular, mismatched and unsupported ref
   ] as const) {
     await assert.rejects(
       async () =>
-        catalog.provider.collect(async () => ({
-          text: JSON.stringify(input),
-          revision: "fixture",
-        })),
+        catalog.source.load({
+          scope: "tokens",
+          files: [source],
+          glob: () => [],
+          stat: async () => undefined,
+          read: async () => ({ text: JSON.stringify(input), revision: "fixture" }),
+        }),
       { code: "DOCS_TOKEN_SOURCE", location: { source }, message },
     )
   }

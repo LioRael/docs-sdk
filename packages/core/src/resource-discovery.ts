@@ -1,9 +1,10 @@
 import { DocsError } from "./model.js"
-import { isProviderAssetPath, type ProviderDiscovery } from "./providers.js"
+import { isSourceAssetPath } from "./source-path.js"
+import type { SourceContext } from "./source.js"
 import type { ResourceSource } from "./resources.js"
 
 export type ResourceDiscovery = (
-  snapshot: ProviderDiscovery,
+  snapshot: Pick<SourceContext, "files" | "read">,
 ) => readonly ResourceSource[] | Promise<readonly ResourceSource[]>
 
 export function filePattern(pattern: string) {
@@ -44,7 +45,7 @@ export interface ResourceFilePattern {
 }
 function files(options: ResourceFilePattern): ResourceDiscovery {
   const root = options.root.replace(/^\.\//, "").replace(/\/$/, "")
-  if (root !== "." && !isProviderAssetPath(root))
+  if (root !== "." && !isSourceAssetPath(root))
     throw new DocsError("DOCS_DISCOVERY_ROOT", "Expected a relative project directory.", {
       source: options.root,
     })
@@ -90,7 +91,7 @@ export const discover = {
               !item ||
               typeof item.id !== "string" ||
               typeof item.source !== "string" ||
-              !isProviderAssetPath(item.source) ||
+              !isSourceAssetPath(item.source) ||
               !item.context ||
               typeof item.context !== "object" ||
               Array.isArray(item.context) ||
@@ -110,12 +111,11 @@ export const discover = {
 }
 
 const projectResourcePattern =
-  /^(.*)\.(template|source|provider|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
+  /^(.*)\.(template|source|connection|view|collection|component|navigation|context|extension|outline|metadata|og-template|og-renderer)\.(ts|mts|js|mjs|json)$/
 const scopedMetadataPattern = /^(?:(.*)\/)?metadata\.(?:ts|mts|js|mjs)$/
 type ProjectResourceKind =
   | "template"
   | "source"
-  | "provider"
   | "connection"
   | "view"
   | "collection"
@@ -172,7 +172,7 @@ export function discoverProjectResources(
   const roots = [...new Set(options.roots ?? ["content"])].sort((a, b) => b.length - a.length)
   for (const root of roots) {
     if (
-      !isProviderAssetPath(root) ||
+      !isSourceAssetPath(root) ||
       root.split("/").some((part) => /^[._]/.test(part) || privateDirectories.has(part))
     )
       throw new DocsError(
@@ -187,7 +187,7 @@ export function discoverProjectResources(
     const root = roots.find((root) => file.startsWith(root + "/"))
     if (
       !root ||
-      !isProviderAssetPath(file) ||
+      !isSourceAssetPath(file) ||
       file.split("/").some((part) => /^[._]/.test(part) || privateDirectories.has(part))
     )
       return []

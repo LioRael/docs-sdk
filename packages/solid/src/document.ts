@@ -189,6 +189,7 @@ function CompiledBody(props: {
               edition: page.document.identity.dimensions,
               identity: { scope: page.document.identity.scope, document: page.document.identity },
               urlSync: urlSync === true,
+              bindings: page.readContextBindings(),
               persistence,
             })
           mountContentIslands(root, registry, {

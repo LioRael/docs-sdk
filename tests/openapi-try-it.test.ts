@@ -1,14 +1,11 @@
+import { readCollection } from "./fixtures/read-collection.ts"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import {
-  createCompiler,
-  defineCollection,
-  defineTemplate,
-  DocsError,
-  documentMarkdown,
-  type Document,
-} from "@docs-sdk-dev/core"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { createCompiler, DocsError, documentMarkdown, type Document } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { apiReference, canTryOperation } from "../packages/openapi/src/index.ts"
 import {
   buildRequest,
@@ -107,11 +104,8 @@ files.set(
 )
 
 const compile = async (options: { tryIt?: boolean } = {}) => {
-  const collection = apiReference(
-    { id: "shop", scope: "shop", spec: "shop.json", ...options },
-    read,
-  )
-  return createCompiler(read).collection(collection, await collection.load(), {
+  const collection = apiReference({ id: "shop", scope: "shop", spec: "shop.json", ...options })
+  return createCompiler(read).collection(collection, await readCollection(collection, read), {
     definitionRevision: "d",
   })
 }
@@ -204,19 +198,20 @@ test("the panel adds nothing to Markdown or entities, and tryIt: false turns it 
 })
 
 test("French pages write the panel's text in French, and projects can override it", async () => {
-  const collection = apiReference(
-    {
-      id: "shop",
-      scope: "shop",
-      spec: "shop.json",
-      context: { locale: "fr" },
-      text: { fr: { send: "Lancer" } },
-    },
-    read,
-  )
-  const [update] = await createCompiler(read).collection(collection, await collection.load(), {
-    definitionRevision: "d",
+  const collection = apiReference({
+    id: "shop",
+    scope: "shop",
+    spec: "shop.json",
+    context: { locale: "fr" },
+    text: { fr: { send: "Lancer" } },
   })
+  const [update] = await createCompiler(read).collection(
+    collection,
+    await readCollection(collection, read),
+    {
+      definitionRevision: "d",
+    },
+  )
   const panel = panelOf(update!)!
   assert.equal(panel.text.tryIt, "Essayer")
   assert.equal(panel.text.send, "Lancer")
@@ -244,9 +239,9 @@ test("a widget needs a valid name and text around it, and its props are escaped 
       id: "w",
       scope: "w",
       template,
-      load: () => [{ id: "page", title: "Page", data: null }],
+      from: inlineSource(() => [{ id: "page", title: "Page", data: null }]),
     })
-    return createCompiler(read).collection(collection, await collection.load(), {
+    return createCompiler(read).collection(collection, await readCollection(collection, read), {
       definitionRevision: "d",
     })
   }

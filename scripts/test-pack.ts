@@ -209,6 +209,7 @@ try {
         "--no-fund",
         ...[...closure].map((name) => tarballs.get(name)!),
         ...(names.includes("cli") ? [join(scratch, creator!.filename)] : []),
+        ...(names.includes("site") ? ["@types/node@22.20.5"] : []),
       ],
       root,
     )
@@ -312,7 +313,8 @@ try {
   )
   await writeFile(
     join(previewHost, "docs.config.ts"),
-    `
+    `import { inlineSource } from "@docs-sdk-dev/core/sources";
+
     import {defineExample, source} from "@docs-sdk-dev/core"
     import {defineConfig} from "@docs-sdk-dev/site/config"
     import {content} from "@docs-sdk-dev/core/content"
@@ -320,7 +322,7 @@ try {
       source:source.module("site/counter.tsx",{export:"default"}), markdown:"Native Solid counter."}]})
     export default defineConfig({examples:[preview],values:{data:{project:{version:"installed-7"}}},
       site:{context:{keys:[{id:"framework",default:"solid"}],grants:{counter:{read:["framework"]}}}},
-      collections:[{id:"demo",scope:"reference",load:()=>[{id:"preview",title:"Preview",data:{}}],
+      collections:[{id:"demo",scope:"reference",from: inlineSource(() => [{id:"preview",title:"Preview",data:{}}]),
         template:{id:"demo",source:"docs.config.ts",sections:[{id:"example",build:()=>content.example("counter")}]}}]})
   `,
   )
@@ -467,6 +469,8 @@ try {
       "NodeNext",
       "--target",
       "ES2023",
+      "--lib",
+      "ES2023,DOM,ESNext.Disposable",
       "docs.config.ts",
     ],
     app,
@@ -476,7 +480,7 @@ try {
   assert.equal(before.documents, 4)
   const output = join(app, "dist/site")
   const current = await realpath(output)
-  const initial = docs(app, "inspect", "components")
+  const initial = docs(app, "template", "inspect", "components")
   assert.equal(initial.template.source, "@docs-sdk-dev/solid/component-reference")
   assert.ok(initial.effectiveOrder.indexOf("examples") < initial.effectiveOrder.indexOf("props"))
 
@@ -1008,7 +1012,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
     import { componentEntities, extractComponent } from "@docs-sdk-dev/typescript"
     assert.throws(() => import.meta.resolve("solid-js"), { code: "ERR_MODULE_NOT_FOUND" })
     const read = async path => ({ text: await readFile(path, "utf8"), revision: "r" })
-    const { defineSource } = await import("@docs-sdk-dev/core/authoring")
+    const { defineSource } = await import("@docs-sdk-dev/core/sources")
     const string = { "~standard": { version: 1, vendor: "installed-fixture", validate: value =>
       typeof value === "string" ? { value } : { issues: [{ message: "Expected text" }] } } }
     const makeSource = defineSource({
@@ -1018,9 +1022,9 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
       },
     })
     const host = { read, scope: "consumer" }
-    const [record] = await makeSource("disclosure.tsx")(host)
+    const { records: [record] } = await makeSource("disclosure.tsx").load(host)
     assert.equal(record.data, await readFile("disclosure.tsx", "utf8"))
-    await assert.rejects(makeSource(17)(host), { code: "DOCS_SOURCE_INVALID" })
+    await assert.rejects(makeSource(17).load(host), { code: "DOCS_SOURCE_INVALID" })
     const component = await extractComponent(read, { source: "disclosure.tsx", export: "Disclosure" })
     assert.deepEqual(component.props.map(prop => prop.name), ["title", "children", "defaultOpen"])
     const { entities } = componentEntities(component, { id: "component:components/disclosure" })
@@ -1159,9 +1163,8 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   // Without the Web adapter, building says what to install instead of failing on a missing module.
   await mkdir(join(headless, "content"), { recursive: true })
   await writeFile(
-    join(headless, "content/project.ts"),
-    "export const collections = () => ({})\n" +
-      'export const pages = [{ scope: "guide", id: "start", title: "Start", file: "content/start.md" }]\n',
+    join(headless, "docs.config.ts"),
+    'export default { pages: [{ scope: "guide", id: "start", title: "Start", file: "content/start.md" }] }\n',
   )
   await writeFile(join(headless, "content/start.md"), "Start here.\n")
   const unbuildable = spawnSync(join(headless, "node_modules/.bin/docs"), ["build"], {
@@ -1566,7 +1569,7 @@ import { createSemanticLoader } from "@docs-sdk-dev/reader"
   )
 
   const plugin = docs(created, "add", "page-actions")
-  assert.equal(plugin.file, "site/plugins/page-actions.ts")
+  assert.equal(plugin.file, "content/extensions/page-actions.extension.ts")
   docs(created, "add", "page-actions", "--apply", plugin.review)
   docs(created, "build")
   const pluginHtml = await readFile(join(created, "dist/site/guide/writing/index.html"), "utf8")

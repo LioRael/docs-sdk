@@ -1,6 +1,8 @@
 import {
   DocsError,
   type RegisteredDimension,
+  type ContextPolicy,
+  type Identity,
   type DimensionDeclaration,
   type DimensionDefinitions,
 } from "@docs-sdk-dev/reader"
@@ -11,12 +13,30 @@ import type { PublishedContext } from "./context.js"
 export function dimensionContext(
   dimensions: readonly RegisteredDimension[],
   host?: PublishedContext,
+  selection?: { policy: ContextPolicy; identity: Identity },
 ): PublishedContext | undefined {
   const existing = new Set(host?.keys.map((key) => key.id))
-  const implicit = dimensions.filter((axis) => !existing.has(axis.name) && axis.values.length)
-  if (!implicit.length) return host
+  const bound = new Map<string, RegisteredDimension>()
+  for (const axis of dimensions) {
+    const key = axis.contextKey ?? axis.name
+    if (
+      !axis.values.length ||
+      (existing.has(key) && !axis.contextKey && host?.dimensionBindings?.[key] !== axis.id)
+    )
+      continue
+    if (bound.has(key))
+      throw new DocsError(
+        "DOCS_DIMENSION_CONFLICT",
+        `Multiple dimensions bind Context key ${key}.`,
+        { field: key },
+      )
+    bound.set(key, axis)
+  }
+  const bindings = Object.fromEntries([...bound].map(([key, axis]) => [key, axis.id]))
+  const implicit = [...bound].filter(([key]) => !existing.has(key)).map(([, axis]) => axis)
+  if (!implicit.length && !host) return
   const keys = implicit.map((axis) => ({
-    id: axis.name,
+    id: axis.contextKey ?? axis.name,
     values: axis.values,
     default: axis.default ?? axis.values[0]!,
     url: axis.kind === "preference" ? axis.url !== false : false,
@@ -24,8 +44,31 @@ export function dimensionContext(
   const tabs = host?.grants.Tabs
   return {
     ...host,
-    keys: [...(host?.keys ?? []), ...keys],
-    dimensionKeys: [...(host?.dimensionKeys ?? []), ...keys.map((key) => key.id)],
+    keys: [
+      ...(host?.keys ?? []).map((key) => {
+        const axis = bound.get(key.id)
+        return axis
+          ? {
+              ...key,
+              values: axis.values,
+              default: axis.default ?? axis.values[0]!,
+              url: axis.url !== false,
+            }
+          : key
+      }),
+      ...keys,
+    ],
+    dimensionBindings: bindings,
+    ...(bound.size && {
+      dimensionSelection: {
+        ...(selection &&
+          (selection.policy.profiles || selection.policy.compatibility) && {
+            policy: selection.policy,
+          }),
+        names: Object.fromEntries([...bound].map(([key, axis]) => [key, axis.name])),
+        edition: selection?.identity.dimensions ?? {},
+      },
+    }),
     grants: {
       ...host?.grants,
       Tabs: {
@@ -67,8 +110,12 @@ export function scopedContext(
   if (!contract) return contract
   return {
     ...contract,
-    ...(contract.dimensionKeys && {
-      dimensionKeys: contract.dimensionKeys.filter((id) => !Object.hasOwn(scope.values, id)),
+    ...(contract.dimensionBindings && {
+      dimensionBindings: Object.fromEntries(
+        Object.entries(contract.dimensionBindings).filter(
+          ([id]) => !Object.hasOwn(scope.values, id),
+        ),
+      ),
     }),
     ...(locked.size && { locked: [...locked] }),
     keys: contract.keys.map((key) =>

@@ -59,8 +59,8 @@ async function fixture(t: test.TestContext) {
   t.after(() => rm(root, { recursive: true, force: true }))
   await mkdir(resolve(root, "content/pages/guide"), { recursive: true })
   await writeFile(
-    resolve(root, "content/project.ts"),
-    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb/" }',
+    resolve(root, "docs.config.ts"),
+    'export const collections = () => ({})\nexport const site = { url: "https://example.test/kb/" }\nexport default { collections: Object.values(collections()), site }\n',
   )
   await writeFile(
     resolve(root, "content/pages/guide/orchard.md"),

@@ -1,3 +1,4 @@
+import { projectReadingChoices } from "@docs-sdk-dev/reader"
 import { readFileSync } from "node:fs"
 import {
   checkContracts,
@@ -112,7 +113,10 @@ const operations = [
           ),
         ),
       )
-      const requested = readingContext(manifest.preferences, input.context)
+      const requested = readingContext(
+        projectReadingChoices(manifest.dimensionDeclarations),
+        input.context,
+      )
       const filters = manifest.dimensionDeclarations?.length
         ? contextualSearch(manifest, reader, requested).options
         : { context: requested }

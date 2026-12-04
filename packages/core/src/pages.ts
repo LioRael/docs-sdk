@@ -1,5 +1,10 @@
 import { validateContentDerivation, type ContentDerivation } from "./content-derivation.js"
-import { defineDimensions, type DimensionDefinitions } from "@docs-sdk-dev/reader"
+import {
+  defineDimensions,
+  pageReference,
+  type DimensionDefinitions,
+  type PageReference,
+} from "@docs-sdk-dev/reader"
 import { LineCounter, parseDocument } from "yaml"
 import { decodePageEnvelope, parseContentJson } from "./content-json.js"
 import type { Content, NativePageView, Provenance } from "./model.js"
@@ -98,11 +103,7 @@ export interface PageDiscoveryInput {
   /** Place documents by file path while using a stable semantic scope for top-level documents. */
   flat?: boolean
 }
-/** A page's pin on an entity, such as `api:reference/getComponent`, and the entity revision it was written against. */
-export interface PageReference {
-  object: string
-  revision?: string
-}
+export type { PageReference } from "@docs-sdk-dev/reader"
 export interface PageDiscovery {
   pages: DiscoveredPage[]
   /** Folder titles from `_meta.json`, by scope, for the navigation: plain text, or text per locale. */
@@ -391,12 +392,6 @@ export function readPage(
       invalid("dimensionDefinitions", (error as Error).message)
     }
   }
-  for (const legacy of ["translatedFrom", "translation"])
-    if (Object.hasOwn(values, legacy))
-      invalid(
-        legacy,
-        "This revision field has been retired. Run docs derivations migrate before compiling the page.",
-      )
   let derivedFrom: ContentDerivation | undefined
   try {
     derivedFrom = validateContentDerivation(values.derivedFrom, source)
@@ -410,26 +405,14 @@ export function readPage(
         "references",
         "references lists entities, such as - object: api:reference/getComponent.",
       )
-    references = (values.references as unknown[]).map((item, index) => {
-      const reference =
-        typeof item === "string" ? { object: item } : (item as Record<string, unknown>)
-      if (
-        typeof reference !== "object" ||
-        reference === null ||
-        !text(reference.object) ||
-        !/^[a-z]+:\S+$/.test(reference.object as string) ||
-        (reference.revision !== undefined && !text(reference.revision)) ||
-        Object.keys(reference).some((key) => key !== "object" && key !== "revision")
-      )
+    references = (values.references as unknown[]).map(
+      (item, index) =>
+        pageReference(item) ??
         invalid(
           "references",
-          `references[${index}] names an entity ID as object, such as api:reference/getComponent, and optionally the revision it was written against.`,
-        )
-      return {
-        object: (reference.object as string).trim(),
-        ...(reference.revision ? { revision: (reference.revision as string).trim() } : {}),
-      }
-    })
+          `references[${index}] requires an entity ID and may include a pin with variant, domain, version and revision.`,
+        ),
+    )
   }
   const meta = remainingPageFields(values)
   const showMetadata = validateMetadataDisplay(values.showMetadata, source, line("showMetadata"))

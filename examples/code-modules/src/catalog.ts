@@ -1,11 +1,8 @@
-import {
-  defineCollection,
-  defineTemplate,
-  DocsError,
-  inlineCode,
-  type ContentProvider,
-  type EntityInput,
-} from "@docs-sdk-dev/core"
+import { inlineSource } from "@docs-sdk-dev/core/sources"
+import { defineSource } from "@docs-sdk-dev/core/sources"
+import { defineCollection } from "@docs-sdk-dev/core/authoring"
+import { DocsError, inlineCode, type EntityInput } from "@docs-sdk-dev/core"
+import { defineTemplate } from "@docs-sdk-dev/core/authoring"
 import { parse } from "smol-toml"
 
 type Convention = string | boolean | number
@@ -130,11 +127,12 @@ function plain(text: string) {
 }
 
 export function codeModuleCatalog({ scope, source }: { scope: string; source: string }) {
-  const provider: ContentProvider = {
-    id: scope,
-    revision: JSON.stringify([1, scope, source]),
+  const provider = defineSource({
+    sourceId: scope,
+    implementationRevision: JSON.stringify([1, scope, source]),
     inputs: [source],
-    async collect(read) {
+    cache: { version: "1", inputs: "context" },
+    async load({ read }) {
       const file = await read(source)
       const entities: EntityInput[] = []
       for (const { module, releases } of readDirectory(file.text, source)) {
@@ -162,9 +160,9 @@ export function codeModuleCatalog({ scope, source }: { scope: string; source: st
           })
         }
       }
-      return { entities }
+      return { facts: entities }
     },
-  }
+  })
 
   const template = defineTemplate<{
     module: Module
@@ -233,20 +231,18 @@ export function codeModuleCatalog({ scope, source }: { scope: string; source: st
     ],
   })
 
-  function reference(entities: readonly EntityInput[]) {
-    const owned = entities.filter((entity) =>
-      entity.provenance.some((evidence) => evidence.source === source),
-    )
-    const byId = new Map(owned.map((entity) => [entity.id, entity]))
+  function reference() {
     return defineCollection({
       id: scope,
       scope,
       template,
-      load: () =>
-        owned
+      from: inlineSource(async ({ readSource }) => {
+        const { facts = [] } = await readSource!(provider)
+        const byId = new Map(facts.map((entity) => [entity.id, entity]))
+        return facts
           .filter((entity) => entity.type === "code-module")
           .map((entity) => {
-            // These types come from this recipe's Provider, after validating the directory.
+            // These types come from this recipe's Source, after validating the directory.
             const module = entity.data as Module
             const releases = (entity.relations ?? [])
               .filter((edge) => edge.type === "contains")
@@ -261,9 +257,10 @@ export function codeModuleCatalog({ scope, source }: { scope: string; source: st
               source,
               data: { module, releases, entity: entity.id },
             }
-          }),
+          })
+      }),
     })
   }
 
-  return { provider, reference }
+  return { source: provider, reference }
 }

@@ -42,10 +42,6 @@
       "types": "./dist/build-profile.d.ts",
       "default": "./dist/build-profile.js"
     },
-    "./config": {
-      "types": "./dist/config.d.ts",
-      "default": "./dist/config.js"
-    },
     "./styles.css": "./styles/site.css"
   },
   "dependencies": {

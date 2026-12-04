@@ -40,18 +40,24 @@ Run `docs add image-zoom` to review the activation file. Apply the returned revi
 
 You can write the activation file yourself. This example enables Page Actions with its stylesheet and browser behavior.
 
-```ts title="site/plugins/page-actions.ts"
-import { pageActions } from "@docs-sdk-dev/site/plugins/page-actions"
-
-export default pageActions({
-  url: "https://docs.example.com",
-  targets: ["copy", "chatgpt", "claude"],
+```ts title="content/extensions/page-actions.extension.ts"
+import { defineExtension } from "@docs-sdk-dev/core/extensions"
+export default defineExtension({
+  id: "project/page-actions",
+  version: "1.0.0",
+  siteThemes: [{
+    id: "page-actions",
+    server: "@docs-sdk-dev/site/plugins/page-actions",
+    package: true,
+    export: "pageActions",
+    factory: {
+      options: { url: "https://docs.example.com", targets: ["copy", "chatgpt", "claude"] },
+    },
+  }],
 })
 ```
 
-The Site loads letter- and number-named modules directly in `site/plugins/`. To disable a plugin, remove its activation file. Installed packages are activated when a local file imports them. Existing `site/theme.tsx` and package themes supply the base. Plugins wrap that base in filename order, with required plugins applied before their dependents.
-
-For a reusable layer, export [`defineThemePlugin`](../reference/api/site-theme-plugins.md) with a `theme` and optional `requires` containing the required activation filenames without extensions. Use ordinary imports for styles and assets. A sibling `<name>.client.ts` can export `mountTheme(root, signal)`. The Site loads it when the document contains `data-docs-plugin="<name>"`. Use the signal to release listeners when the reader navigates. Framework hosts can compose the same theme regions using their own framework entry points.
+Site reads active Extension contributions from the project resource declaration. Remove the activation file to disable the layer. The base comes from `site/theme.tsx` or a theme package. Dependencies declared by `defineThemePlugin` are applied before their dependents. Use `client` to name an optional project-relative module that exports `mountTheme(root, signal)` and use ordinary imports for styles. The client module loads when the rendered page contains `data-docs-plugin="<id>"`. Use the signal to release listeners when the reader navigates. Framework hosts can compose the same regions through their own theme entry points.
 
 ## Add page actions
 

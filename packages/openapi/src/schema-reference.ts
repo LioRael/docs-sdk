@@ -1,5 +1,5 @@
 import { DocsError, type EntityInput, type Provenance, type Template } from "@docs-sdk-dev/core"
-import type { SourceRecord } from "@docs-sdk-dev/core/authoring"
+import type { SourceRecord } from "@docs-sdk-dev/core/sources"
 
 export type SchemaRecord = {
   name: string
