@@ -40,7 +40,10 @@ test("mixed theme styles keep their order while unused code annotation CSS stays
     ])
     const html = (route: string) =>
       readFile(resolve(root, "dist/site/guide", route, "index.html"), "utf8")
-    expect(await html("start")).not.toContain('data-docs-page-style="twoslash"')
+    const ordinary = await html("start")
+    expect(ordinary).not.toContain('data-docs-page-style="twoslash"')
+    expect(ordinary.indexOf('rel="stylesheet"')).toBeLessThan(ordinary.indexOf("<title>"))
+    expect(ordinary).toMatch(/<script[^>]*data-docs-client[^>]*fetchpriority="low"/)
     expect(await html("types")).toContain('data-docs-page-style="twoslash"')
     const server = await serveSite(root, { host: "127.0.0.1", port: 0 })
     try {
