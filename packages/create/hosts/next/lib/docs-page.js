@@ -5,8 +5,8 @@ import { hasPackageIslands } from "@docs-sdk-dev/core"
 import { PackageIslands } from "../.docs-sdk/package-islands.mjs"
 import { DocsPage } from "@docs-sdk-dev/react/server"
 import { DocsMetadata } from "@docs-sdk-dev/next/server"
-import { SearchDialog } from "@docs-sdk-dev/react/search-dialog"
-import { ThemeSwitcher } from "@docs-sdk-dev/react/appearance"
+import { SearchDialog } from "@docs-sdk-dev/react/internal/search-dialog"
+import { ThemeSwitcher } from "@docs-sdk-dev/react/internal/appearance"
 export { docs } from "./docs.js"
 
 export function renderDocsPage(page) {

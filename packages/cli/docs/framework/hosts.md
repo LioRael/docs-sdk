@@ -14,7 +14,7 @@ Keep your semantic content, templates, source declarations and dimension policy 
 
   Custom renderers receive each canonical heading ID in `node.anchor`. Pass that ID to the rendered element, or call `renderDefault()` to keep it. The React starter checks the final server HTML. In a custom server, call `checkRenderedDocumentAnchors(html)` from `@docs-sdk-dev/react/validation` before sending the response.
 
-  The browser entry can import `SearchDialog` from `@docs-sdk-dev/react/search-dialog`, `ThemeSwitcher` from `@docs-sdk-dev/react/appearance`, and `ContextSurface` from `@docs-sdk-dev/react/context`. The React starter uses these entries to defer the search dialog until it opens.
+  The React starter loads the search dialog when a reader first opens it.
 
 * **Next.js**
 

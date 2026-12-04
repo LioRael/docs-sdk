@@ -1,5 +1,5 @@
 ---
-translatedFrom: "b020db0114ae74692c5d95b268c5490ee3b02b0119fd61ea80ca65bfe5579366"
+translatedFrom: "3e86edba09fb44d189b9af107e94e253bd2998de461cf1bab309a36c20fe0c1a"
 description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。"
 ---
 
@@ -21,7 +21,7 @@ description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。
 
 自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/react/validation` 的 `checkRenderedDocumentAnchors(html)` 检查。
 
-浏览器入口可从 `@docs-sdk-dev/react/search-dialog` 导入 `SearchDialog`，从 `@docs-sdk-dev/react/appearance` 导入 `ThemeSwitcher`，从 `@docs-sdk-dev/react/context` 导入 `ContextSurface`。React 入门项目使用这些入口，首次打开搜索时才加载对话框。
+React 入门项目在读者首次打开搜索时加载对话框。
 
 </Tab>
 <Tab value="next" title="Next.js">

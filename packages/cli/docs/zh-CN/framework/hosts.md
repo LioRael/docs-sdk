@@ -14,7 +14,7 @@
 
   自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/react/validation` 的 `checkRenderedDocumentAnchors(html)` 检查。
 
-  浏览器入口可从 `@docs-sdk-dev/react/search-dialog` 导入 `SearchDialog`，从 `@docs-sdk-dev/react/appearance` 导入 `ThemeSwitcher`，从 `@docs-sdk-dev/react/context` 导入 `ContextSurface`。React 入门项目使用这些入口，首次打开搜索时才加载对话框。
+  React 入门项目在读者首次打开搜索时加载对话框。
 
 * **Next.js**
 
