@@ -65,3 +65,9 @@ The server also answers agents that ask for Markdown. A request whose `Accept` h
 For a container, run `docs build --ssr` and `docs deploy node` during image creation. Include the returned `directory` together with the matching CLI, Site package and project runtime dependencies. Start with `docs start --root <directory> --host 0.0.0.0` on Node.js 22.12 or newer. Set the port through `PORT` or `--port`. Keep the server directory private. If you serve public HTML through a CDN separately, route requests for protected content to the Site server.
 
 To render documentation inside an existing application, use its [Framework SSR route](../framework/rendering.md#render-a-guide-on-the-server). The application can reuse the same access definition and session store.
+
+## Verify page load performance
+
+Test the deployed revision and the matching local production build with the same browser and throttling settings. Repeat cold and warm navigations and compare the median and range. In the Network panel, compare blocking stylesheets, fonts, entry modules and the largest resource dependency chain. Check a plain Markdown route and a route that uses a native view or island.
+
+The Site keeps the article and basic links readable with JavaScript disabled. Page styles follow the compiled document and its native view. Open the development Inspector for the public route to see its stylesheet ownership, Site bootstrap, and island dependency closure. Check a protected route separately with and without a session. Verify that private markup and asset responses remain private and bypass shared caches.

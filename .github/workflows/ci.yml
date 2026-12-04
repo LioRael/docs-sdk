@@ -55,6 +55,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
       - run: bun run build
+      - name: Verify official Site startup resource budgets
+        run: node scripts/check-site-startup.mjs
       - run: bun run docs check --root apps/web
       - name: Verify official capability coverage
         run: bun run docs:coverage

@@ -1,5 +1,5 @@
 ---
-translatedFrom: "b5b50df0eecb912f29be12d273d95ee3c290a702d1481c104db1090ada72bee2"
+translatedFrom: "bc7aca8a7b6697c16fcd16870150318b0d9421cc84d6c83329a71b780a0fe00c"
 description: "发布当前修订版，包括 Markdown、重定向页面、静态资源及搜索索引。"
 ---
 
@@ -72,3 +72,9 @@ docs start --host 127.0.0.1 --port 4173
 需要在已有应用中渲染文档时，使用它的 [Framework SSR 路由](/zh-CN/framework/rendering/#render-a-guide-on-the-server)。应用可以共用同一份访问定义和会话存储。
 
 如果还在决定采用哪种部署方式，可以先看[发布方式指南](/zh-CN/site/deployment-guides/)。
+
+## 验证页面加载性能 [#verify-page-load-performance]
+
+使用相同的浏览器和限速设置，测试已部署的版本和对应的本地生产构建。多次执行冷缓存和热缓存导航，比较中位数和波动范围。在 Network 面板中对比阻塞样式表、字体、入口模块和最长的资源依赖链。分别测试普通 Markdown 页面，以及使用原生 View 或 Island 的页面。
+
+禁用 JavaScript 后，仍可阅读 Site 的文章正文并使用基本链接。页面样式取决于编译后的文档及其原生 View。打开对应公开路由的开发 Inspector，可以查看样式归属、Site 客户端入口和 Island 的依赖闭包。对受保护路由，分别验证有会话和无会话的响应，确保私有页面和资源绕过共享缓存。
