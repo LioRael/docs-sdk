@@ -2,13 +2,14 @@ import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
 import { lstat, open, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { canonicalJson, DocsError, type Manifest } from "@docs-sdk-dev/core"
+import { canonicalJson, DocsError } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import {
   decodeArtifactInventory,
   diffArtifacts,
   isPublicationPath,
   type ArtifactInventory,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
 
 export const inventoryPath = "artifacts.json"
 const sha256 = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex")

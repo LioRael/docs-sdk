@@ -19,7 +19,7 @@ export interface DevOgCache {
 }
 
 export type DevBuildReply =
-  | { event: Omit<DevEvent, "ms">; ogCache: DevOgCache }
+  | { event: Omit<DevEvent, "ms">; ogCache: DevOgCache; proxy?: Readonly<Record<string, string>> }
   | { event: Extract<DevMessage, { type: "failed" }>; refreshCommonJs: boolean }
 
 export function createDevBuilder(root: string) {
@@ -51,10 +51,12 @@ export function createDevBuilder(root: string) {
         sourceAfter = assemblies.sources!.stats()
       return {
         ogCache: { revision: result.buildRevision, documents: ogCache },
+        proxy: result.devProxy,
         event: {
           type: "built",
           documents: result.documents,
           webCache: result.webCache,
+          ...(result.webCacheReason && { webCacheReason: result.webCacheReason }),
           entities: result.entityIndex,
           compiledExamples: result.compiledExamples,
           ...(result.serverDirectory && { accessAware: true }),

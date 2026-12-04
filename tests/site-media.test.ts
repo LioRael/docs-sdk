@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { execFileSync } from "node:child_process"
-import { openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { inspectMdx, markdownLinks } from "@docs-sdk-dev/core"

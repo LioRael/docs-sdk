@@ -5,16 +5,20 @@ For React or Next.js, start with [Choose a Web host](hosts.md).
 Use the Framework when your application owns routing or a help panel needs to share its host's navigation. The example uses `@docs-sdk-dev/solid`. For earlier runtime entry points, see [package compatibility](../reference/compatibility.md). Build the documentation once. Give the Solid runtime the manifest and a function that reads publication text, or pass a pinned Reader adapter. Keep source discovery and compilation out of the browser bundle.
 
 ```ts
-import type { Manifest } from "@docs-sdk-dev/core/reader"
-import { createDocsRuntime } from "@docs-sdk-dev/solid"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 export function embeddedHelp(manifest: Manifest,
   readText: (path: string) => Promise<string>) {
-  return createDocsRuntime(manifest, readText)
+  return createDocsRuntime({ reader: { manifest, readText } })
 }
 ```
 
-Provide the resulting runtime to `DocsProvider`. Its document presenter supplies sections, navigation and the outline. The host chooses which regions to render. Use the runtime's search function to return ranked sections inside a command palette or help panel. The [Solid declarations](../reference/api/solid.md) list both ways to create a runtime.
+Pass the runtime to `DocsProvider` and use `DocsPage` for the full reading experience. You can also compose the title, content, and outline, or use runtime search directly.
+
+When the integration needs host routing, access control, or verified preferences, use `createDocs({ publication, host })` from `@docs-sdk-dev/web/application`. On the server, `docs.forRequest(request)` gives you an authorized view pinned to one revision. Call `scope.dispose()` after serving the request.
+
+With `runtime.resolvePage({ identity, context })`, you can display a title, inspect a page's capabilities, or resolve its edition from the manifest. Call `page.read()` when you need the content, or `page.read(section)` for a single section. A page missing from the authorized view resolves to `not-found`.
 
 ## Render a guide on the server
 

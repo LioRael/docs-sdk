@@ -1,10 +1,10 @@
+import { createDimensionInspector, type Identity, type Manifest } from "@docs-sdk-dev/reader"
 import type { ContentScope } from "@docs-sdk-dev/core"
-import { dimensionPersistenceBinding, type RegisteredDimension } from "@docs-sdk-dev/core/reader"
+import { dimensionPersistenceBinding, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import {
   createContextStore,
   createPersistenceRuntime,
   type ContextController,
-  type ContextStorage,
   type PublishedContext,
   type PersistenceSnapshot,
 } from "@docs-sdk-dev/core/context"
@@ -39,33 +39,6 @@ export function contextDimensionBindings(
       .filter(({ name }) => aliases.has(name))
       .map((axis) => [axis.name, dimensionPersistenceBinding(axis)]),
   )
-}
-
-function contextStorage(provider: () => Storage): ContextStorage {
-  return {
-    read(id) {
-      try {
-        const item = provider().getItem("docs-context:" + id)
-        return item === null ? undefined : JSON.parse(item)
-      } catch {
-        return undefined
-      }
-    },
-    write(id, value) {
-      try {
-        if (value === undefined) provider().removeItem("docs-context:" + id)
-        else provider().setItem("docs-context:" + id, JSON.stringify(value))
-      } catch {
-        /* Host may prohibit storage. */
-      }
-    },
-  }
-}
-
-/** @deprecated Use createBrowserPersistence for a project-scoped runtime. */
-export const browserContextStorage = {
-  local: contextStorage(() => localStorage),
-  session: contextStorage(() => sessionStorage),
 }
 
 export function createContextBridge(
@@ -244,6 +217,7 @@ export function createBrowserContextBridge(
     signal: AbortSignal
     window?: Window
     snapshot?: ContextSnapshot
+    urlSync?: boolean
     defer?: boolean
     onSelect?: (
       id: string,
@@ -251,7 +225,7 @@ export function createBrowserContextBridge(
     ) => void | false
   },
 ) {
-  const browser = input.window ?? globalThis.window
+  const browser = input.urlSync === false ? undefined : (input.window ?? globalThis.window)
   const enabled = new Set(urlKeys(contract, input).map(({ id }) => id))
   const browserUrl = () => (browser ? new URL(browser.location.href) : input.url)
   let active = false
@@ -342,4 +316,77 @@ export function observeBoundCase(
 
 export function variantContextKeys(variants: readonly { context: Record<string, string> }[]) {
   return [...new Set(variants.flatMap((variant) => Object.keys(variant.context)))]
+}
+
+export type DocsRequestPreferences = Pick<
+  Parameters<typeof createRequestContextSnapshot>[1],
+  "namespace" | "account" | "adapters" | "migrations"
+>
+
+export function createPageContextPresenter(manifest: Manifest, base = manifest.basePath ?? "") {
+  let registry: ReturnType<typeof createDimensionInspector>["registry"] | undefined
+  return async (
+    identity: Identity,
+    contract: PublishedContext | undefined,
+    {
+      request,
+      preferences,
+      restricted,
+    }: { request?: Request; preferences?: DocsRequestPreferences; restricted?: boolean } = {},
+  ) => {
+    if (!contract) return
+    registry ??= createDimensionInspector(manifest).registry
+    const axes = registry.definitions(identity)
+    const bindings = contextDimensionBindings(contract, axes)
+    const urlKeys = axes
+      .filter((axis) => axis.url !== false && Object.hasOwn(bindings, axis.name))
+      .map(({ name }) => name)
+    const projectId =
+      !restricted || preferences?.account !== undefined ? manifest.persistenceId : undefined
+    const adapterIds = new Set(["cookie", ...(preferences?.adapters?.map(({ id }) => id) ?? [])])
+    const personalized =
+      !!projectId &&
+      contract.keys.some((key) => {
+        const policy = bindings[key.id]?.policy ?? key.persistence
+        return (
+          policy !== undefined &&
+          !contract.locked?.includes(key.id) &&
+          adapterIds.has(typeof policy === "string" ? policy : policy.adapter)
+        )
+      })
+    const inputs = {
+      identity: { scope: identity.scope, document: identity },
+      edition: identity.dimensions,
+      bindings,
+      urlKeys,
+      url: request && new URL(request.url),
+    }
+    const snapshot =
+      request &&
+      (personalized && projectId
+        ? await createRequestContextSnapshot(contract, {
+            ...inputs,
+            ...preferences,
+            projectId,
+            signal: request.signal,
+            cookie: request.headers.get("cookie") ?? undefined,
+          })
+        : await createContextSnapshot(contract, inputs))
+    return {
+      context: contract,
+      contextSnapshot: snapshot,
+      contextBindings: bindings,
+      contextUrlKeys: urlKeys,
+      personalized: !!request && personalized,
+      persistence: projectId
+        ? {
+            projectId,
+            namespace: preferences?.namespace,
+            account: preferences?.account,
+            legacyBasePath: base.replace(/\/$/, "") + "/",
+            migrateLegacyContext: manifest.migrateLegacyContext === true,
+          }
+        : undefined,
+    }
+  }
 }

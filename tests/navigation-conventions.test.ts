@@ -5,10 +5,10 @@ import test from "node:test"
 import {
   compileNavigationViews,
   defineNavigation,
-  documentKey,
   nav,
   type NavigationDefinition,
 } from "@docs-sdk-dev/core"
+import { documentKey } from "@docs-sdk-dev/reader"
 import { compileWebPublication } from "@docs-sdk-dev/node/internal/web-publication"
 import { capture, loadProject } from "../packages/node/src/project.ts"
 import { diagnose } from "../packages/cli/src/diagnostics.ts"

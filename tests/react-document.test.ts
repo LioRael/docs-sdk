@@ -3,7 +3,7 @@ import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Document } from "@docs-sdk-dev/react/document"
-import { createDocsRuntime } from "@docs-sdk-dev/react/server"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
 
 const identity = { scope: "guide", id: "install", dimensions: {} }
@@ -30,10 +30,12 @@ const page = {
 } satisfies Manifest["documents"][number]
 
 test("headless React document parts render the data supplied by the Reader runtime on the server", () => {
-  const runtime = createDocsRuntime(
-    { schemaVersion: 1, buildRevision: "fixture", documents: [page] },
-    async () => "",
-  )
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: { schemaVersion: 1, buildRevision: "fixture", documents: [page] },
+      readText: async () => "",
+    },
+  })
   const html = renderToStaticMarkup(
     createElement(Document.Root, {
       runtime,
@@ -75,12 +77,14 @@ test("headless React document parts render the data supplied by the Reader runti
 })
 
 test("Reader-bound server markup calls the fallback for an unpublished document", () => {
-  const runtime = createDocsRuntime(
-    { schemaVersion: 1, buildRevision: "fixture", documents: [] },
-    async () => {
-      assert.fail("A missing document must not read an artifact")
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: { schemaVersion: 1, buildRevision: "fixture", documents: [] },
+      readText: async () => {
+        assert.fail("A missing document must not read an artifact")
+      },
     },
-  )
+  })
   const html = renderToStaticMarkup(
     createElement(Document.Root, {
       runtime,
@@ -97,26 +101,28 @@ test("server Reader parts emit grouped links and exact targets in the no-JavaScr
   const body = "## Commands\n\n### Install package\n\nnpm install example\n"
   const markdown = "# Install\n\n" + body
   const headingStart = body.indexOf("### ")
-  const runtime = createDocsRuntime(
-    {
-      schemaVersion: 1,
-      buildRevision: "fixture",
-      documents: [
-        {
-          ...page,
-          sections: [
-            {
-              ...page.sections[0]!,
-              documentOffset: markdown.indexOf("## "),
-              headings: [{ id: "package", text: "Install package", depth: 3 }],
-              headingRanges: [[headingStart, body.length]],
-            },
-          ],
-        },
-      ],
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: {
+        schemaVersion: 1,
+        buildRevision: "fixture",
+        documents: [
+          {
+            ...page,
+            sections: [
+              {
+                ...page.sections[0]!,
+                documentOffset: markdown.indexOf("## "),
+                headings: [{ id: "package", text: "Install package", depth: 3 }],
+                headingRanges: [[headingStart, body.length]],
+              },
+            ],
+          },
+        ],
+      },
+      readText: async () => markdown,
     },
-    async () => markdown,
-  )
+  })
   const view = (prefix: string) =>
     createElement(Document.Root, {
       key: prefix,

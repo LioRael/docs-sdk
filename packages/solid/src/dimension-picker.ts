@@ -15,12 +15,8 @@ import {
   navigateToEdition,
   type DimensionSelectChoice,
 } from "@docs-sdk-dev/web/dimension"
-import {
-  englishEditionText,
-  type EditionSwitcher,
-  type EditionText,
-  type Manifest,
-} from "@docs-sdk-dev/core/reader"
+import { englishEditionText, type EditionSwitcher, type EditionText } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import { DimensionSwitcher } from "./context.js"
 

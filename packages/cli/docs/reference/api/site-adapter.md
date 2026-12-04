@@ -6,8 +6,6 @@ Import from `@docs-sdk-dev/site/adapter`. Inspect the installed entry’s TypeSc
 
 ### CodePresentation
 
-### DocsLayoutProps
-
 ### SearchFilterOptions
 
 What the search box can narrow results by, stored in the static index's manifest: the site's top-level sections in
@@ -25,10 +23,6 @@ Inputs available to a project-owned complete Site HTML renderer.
 A search record as the site indexes it: the page's `tags` frontmatter, when it declares any, narrows results.
 
 ### SiteSsrInput
-
-### SiteTheme
-
-### ThemeRegionProps
 
 ### buildSite
 

@@ -2,11 +2,12 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createComponent } from "solid-js"
 import { renderToStream, renderToString } from "@solidjs/web"
-import { DocsProvider, createDocsRuntime } from "@docs-sdk-dev/solid"
+import { DocsProvider } from "@docs-sdk-dev/solid"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 import { Document } from "@docs-sdk-dev/solid/document"
 import { Reading, createReadingPreferences } from "@docs-sdk-dev/solid/reading"
 import { Feedback, createFeedbackBehavior } from "@docs-sdk-dev/solid/feedback"
-import { documentKey, type Manifest } from "@docs-sdk-dev/core/reader"
+import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
 
 const page = {
   key: documentKey({ scope: "help", id: "start" }),
@@ -34,13 +35,15 @@ const page = {
 }
 test("an independent Solid SSR host composes a Reader document, source links and optional reading controls", async () => {
   const reads: string[] = []
-  const runtime = createDocsRuntime(
-    { schemaVersion: 1, buildRevision: "host", documents: [page] } as Manifest,
-    async (path) => {
-      reads.push(path)
-      return "### Setup note\n\nSet up <host>."
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: { schemaVersion: 1, buildRevision: "host", documents: [page] } as Manifest,
+      readText: async (path) => {
+        reads.push(path)
+        return "### Setup note\n\nSet up <host>."
+      },
     },
-  )
+  })
   const mode = createReadingPreferences(
     { mode: { values: ["full", "compact", "private"], default: "full" } },
     {
@@ -53,7 +56,7 @@ test("an independent Solid SSR host composes a Reader document, source links and
   const markup = await renderToStream(
     () =>
       createComponent(DocsProvider, {
-        value: runtime,
+        runtime,
         get children() {
           return Document.Root({
             identity: page.identity,
@@ -111,7 +114,7 @@ test("an independent Solid SSR host composes a Reader document, source links and
   assert.match(html, /<button[^>]*disabled[^>]*>No<\/button>/)
   const missing = renderToString(() =>
     createComponent(DocsProvider, {
-      value: runtime,
+      runtime,
       get children() {
         return Document.Root({
           identity: { scope: "help", id: "absent" },
@@ -205,18 +208,19 @@ test("reading progress follows the host viewport and stops scheduling after disp
 })
 
 test("semantic reference previews resolve the requested edition, read one section on demand and honor host access", async () => {
-  const { createReferenceBehavior, classifyLink } =
-    await import("@docs-sdk-dev/solid/content/reference")
+  const { createReferenceBehavior, classifyLink } = await import("@docs-sdk-dev/web/reference")
   const identity = { ...page.identity, dimensions: { locale: "en" } }
   const published = { ...page, identity, key: documentKey(identity) }
   const reads: string[] = []
-  const runtime = createDocsRuntime(
-    { schemaVersion: 1, buildRevision: "host", documents: [published] } as Manifest,
-    async (path) => {
-      reads.push(path)
-      return "A section"
+  const runtime = createDocsRuntime({
+    reader: {
+      manifest: { schemaVersion: 1, buildRevision: "host", documents: [published] } as Manifest,
+      readText: async (path) => {
+        reads.push(path)
+        return "A section"
+      },
     },
-  )
+  })
   let allowed = true
   const facts = {
     resolve: async (id: string) => ({

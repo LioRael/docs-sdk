@@ -1,16 +1,19 @@
 import { createThemeLabelReader, type ThemeLabelOverrides } from "./theme-labels.js"
-import type { Context, Document, EntityVariant, SemanticIndex } from "@docs-sdk-dev/core"
-import { createReader, documentMarkdown, sectionMarkdown } from "@docs-sdk-dev/core/document-reader"
+import { documentMarkdown, sectionMarkdown, type Document } from "@docs-sdk-dev/core"
 import type { PublishedContext } from "@docs-sdk-dev/core/context"
+import { createSearch, type SearchIndex } from "@docs-sdk-dev/reader/search"
 import {
-  createSearch,
+  createReader,
   createSemanticReader,
+  type Context,
+  type EntityVariant,
   type Manifest,
   type Resolution,
-  type SearchIndex,
-} from "@docs-sdk-dev/core/reader"
+  type SemanticIndex,
+} from "@docs-sdk-dev/reader"
 import { productSearchOptions } from "./product-search.js"
-import type { RuntimeSearchOptions } from "./runtime.js"
+import type { RuntimeResource, RuntimeSearchOptions } from "./runtime.js"
+import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 
 export interface CompiledPublication {
   manifest: Manifest
@@ -19,22 +22,22 @@ export interface CompiledPublication {
   search?: SearchIndex
   semantic?: SemanticIndex
   contexts?: Readonly<Record<string, PublishedContext>>
-  resources?: Readonly<Record<string, { sha256: string; base64: string }>>
+  resources?: Readonly<Record<string, RuntimeResource>>
+  metadata?: Readonly<Record<string, ResolvedMetadata>>
 }
 
 /** Open a compiled publication already scoped by the host for this request. */
-export function createCompiledPublication({
-  manifest,
-  documents,
-  themeLabels,
-  search,
-  semantic,
-  contexts,
-  resources,
-}: CompiledPublication) {
-  const pages = new Map(documents.map((page) => [page.key, page]))
+export function createCompiledPublication(
+  source: CompiledPublication,
+  {
+    transformMarkdown = (text: string) => text,
+  }: { transformMarkdown?: (text: string) => string } = {},
+) {
+  const { manifest, themeLabels, contexts, resources, metadata } = source
+  let pages: Map<string, Document> | undefined
+  const documents = () => (pages ??= new Map(source.documents.map((page) => [page.key, page])))
   function readDocument(entry: { key: string }): Document {
-    const page = pages.get(entry.key)
+    const page = documents().get(entry.key)
     if (!page) throw new Error("Missing compiled document: " + entry.key)
     return page
   }
@@ -51,7 +54,7 @@ export function createCompiledPublication({
   async function readText(path: string) {
     const read = markdown.get(path)
     if (!read) throw new Error("Missing publication Markdown: " + path)
-    return read()
+    return transformMarkdown(read())
   }
   const reader = createReader(manifest, readText)
   let labels: ReturnType<typeof createThemeLabelReader> | undefined
@@ -60,25 +63,26 @@ export function createCompiledPublication({
   return {
     manifest,
     readDocument,
+    ...(metadata && { metadata }),
     readLabels: (locale: string) => (labels ??= createThemeLabelReader(themeLabels))(locale),
     readText,
     reader,
-    hasNativeView: (entry: { key: string }) => pages.get(entry.key)?.nativeView !== undefined,
+    hasNativeView: (entry: { key: string }) => documents().get(entry.key)?.nativeView !== undefined,
     readContext: (page: { key: string }) =>
       contexts && Object.hasOwn(contexts, page.key) ? contexts[page.key] : undefined,
     ...(resources && {
       readResource: (path: string) =>
         Object.hasOwn(resources, path) ? resources[path] : undefined,
     }),
-    readMarkdown: (page: { key: string }) => documentMarkdown(readDocument(page)),
-    search: (text: string, options?: RuntimeSearchOptions) =>
-      search
-        ? (searcher ??= createSearch(search)).query(text, productSearchOptions(manifest, options))
-            .results
-        : [],
-    resolve: (id: string, context?: Context): Resolution<EntityVariant> =>
-      semantic
-        ? (facts ??= createSemanticReader(semantic)).resolve(id, context)
-        : { status: "not-found" },
+    search: (text: string, options?: RuntimeSearchOptions) => {
+      const { search } = source
+      if (!searcher && search) searcher = createSearch(search)
+      return searcher?.query(text, productSearchOptions(manifest, options)).results ?? []
+    },
+    resolve: (id: string, context?: Context): Resolution<EntityVariant> => {
+      const { semantic } = source
+      if (!facts && semantic) facts = createSemanticReader(semantic)
+      return facts?.resolve(id, context) ?? { status: "not-found" }
+    },
   }
 }

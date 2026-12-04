@@ -289,7 +289,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
     const output = resolve(fixture, "dist/site")
     const manifest = JSON.parse(
       await readFile(resolve(output, "manifest.json"), "utf8"),
-    ) as import("@docs-sdk-dev/core").Manifest
+    ) as import("@docs-sdk-dev/reader").Manifest
     const artifact = resolve(
       output,
       manifest.documents.find((doc) => doc.key === document.key)!.markdown,
@@ -312,7 +312,7 @@ test("shared edit validates all outputs, rejects stale plans, writes once and re
         )
       if (doc.mode === "replacement") assert.doesNotMatch(html, /data-docs-example/)
     }
-    const { createSemanticLoader } = await import("@docs-sdk-dev/core/reader")
+    const { createSemanticLoader } = await import("@docs-sdk-dev/reader")
     const semantic = createSemanticLoader(manifest.semantic!, (file) =>
       readFile(resolve(output, file), "utf8"),
     )

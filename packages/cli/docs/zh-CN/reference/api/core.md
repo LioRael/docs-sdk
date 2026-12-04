@@ -18,10 +18,6 @@
 
 ### Artifact
 
-### ArtifactInventory
-
-各已发布文件确切字节的 SHA-256，清单自身除外。
-
 ### AuditRecord
 
 ### AuthorDimensionDefinitions
@@ -47,8 +43,6 @@
 ### CodeAnnotator
 
 在构建时注解代码块；返回 undefined 时保持原样。
-
-### CodeSearchPolicy
 
 ### Collection
 
@@ -317,12 +311,6 @@
 
 操作契约使用的 JSON Schema 子集。校验只处理这些关键字，其他字段仅供说明。
 
-### LocalizedText
-
-所有语言共用的文本，或各语言使用自己的文本，例如 `{ "en": "Guides", "fr": "Guides pratiques" }`。
-
-### Manifest
-
 ### MarkdownHeadingIndexes
 
 手写 Markdown 的标题数，以及本序列中已渲染锚点的零基位置。
@@ -345,27 +333,13 @@
 
 受信任的生产端模块。原生宿主按自己的 JSX 及服务端和客户端规则编译。
 
-### NavigableDocument
-
-导航所需的文档字段，编译文档和清单条目均符合该结构。
-
 ### Navigation
 
 ### NavigationDefinition
 
-### NavigationGroup
-
-### NavigationItem
-
-### NavigationNode
-
-导航树中的作用域，依次包含自己的页面和嵌套作用域，例如 `reference/pets` 归 `reference`。`active` 标记当前页面路径上的作用域。自身没有页面但有下级作用域时，仍会显示。
-
 ### NavigationOptions
 
 只对文档分组一次，然后从分组计算各页的导航。站点会在每页渲染导航，逐页重新分组会使构建时间随文档数呈平方增长。
-
-### NavigationPlacement
 
 ### NavigationTransform
 
@@ -401,33 +375,9 @@ SDK、CLI 与 Agent 工具入口共用的稳定响应信封。领域结果位于
 
 操作所改变的状态。宿主状态是保存方案等私有记录。
 
-### OutlineBranch
-
-### OutlineContribution
-
-用生产方所属领域的术语描述渲染锚点。
-
-### OutlineDefinition
-
-编写定义。省略名称时由发现流程提供。
-
-### OutlineEntry
-
 ### OutlineItem
 
 页面「本页目录」列出具名章节及各节最浅的标题。具名章节下的标题缩进一层，更深的标题不显示，以保持目录简短。
-
-### OutlineProjection
-
-用于进一步组织内存视图。回调接收规范条目。
-
-### OutlineSetting
-
-`null` 清除继承策略并恢复宿主的默认视图。
-
-### OutlineView
-
-选定视图的可序列化策略。
 
 ### PackageModuleSource
 
@@ -503,29 +453,17 @@ SDK、CLI 与 Agent 工具入口共用的稳定响应信封。领域结果位于
 
 ### ProviderReceipt
 
-### PublicationHost
-
-### PublicationProjection
-
-### PublicationProjectionCatalog
-
 ### PublishedContext
 
 Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化契约。
-
-### PublishedNavigation
 
 ### PublishedPersistencePolicy
 
 ### ReadSource
 
-### ReadingPreferences
-
 ### Redirect
 
 指定站点旧 URL 及其新位置，可以是带可选片段的页面路由，也可以是绝对 URL。
-
-### RegisteredDimension
 
 ### Relation
 
@@ -534,8 +472,6 @@ Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化�
 来源单独提供的关联边，不依附于任一端点；来源版本为确切版本。
 
 ### RelationInput
-
-### RelationQuery
 
 ### RelationType
 
@@ -585,19 +521,9 @@ Site 宿主为受信任、直接操作 DOM 的内容显式发布的可序列化�
 
 ### ScopedDefaultOrigin
 
-### SearchEntry
-
-搜索索引中的一个章节版本。词项用加权次数表示，标题的权重高于正文。
-
-### SearchIndex
-
-### SearchQueryOptions
-
 ### SearchRecord
 
 供自行分词和评分的搜索引擎使用的章节版本文本，例如静态搜索索引。与 `buildSearchIndex` 计入的内容一致，包括页面标题、章节标题、子标题、第一节中的页面描述及去掉代码块的章节正文。
-
-### SearchResult
 
 ### Section
 
@@ -648,10 +574,6 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 ### TemplateContract
 
 ### TemplateDefinition
-
-### TraceOptions
-
-### TraceStep
 
 ### Translation
 
@@ -731,17 +653,9 @@ Zod、Valibot、ArkType 等实现的 Standard Schema 接口（standardschema.dev
 
 values 样式的版本 URL 以维度值开头。值不能与顶层作用域、保留目录（通过 `reserved` 指定）或其他维度的值产生歧义。首篇使用冲突值的页面会触发 `DOCS_PROJECT_INVALID`。
 
-### classifyLink
-
-将解析后的链接分类以便渲染。URL 是否接受及如何清理由投影负责。
-
 ### cloneCompiledDocument
 
 为独立调用方复制组合结果，保留解析确切 Markdown 所获的证据。
-
-### closestSubheading
-
-搜索结果指向与查询共有词最多的子标题。完整词计全分，至少四个字母的查询词匹配索引词前缀时计半分。没有共有词时无结果。
 
 ### compileNavigationViews
 
@@ -781,10 +695,6 @@ values 样式的版本 URL 以维度值开头。值不能与顶层作用域、�
 
 ### createContextStore
 
-### createDimensionInspector
-
-只读上下文检查也可供没有可变选择状态的固定宿主使用。
-
 ### createDocumentationEvents
 
 Each host owns its subscriptions. Event data is limited to facts approved for that scope.
@@ -815,18 +725,6 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 在同一宿主的多次编译之间复用 Markdown 投影，保留最近使用的条目。
 
-### createPublicationProjectionCatalog
-
-标准静态发布器的交付契约。
-
-### createReader
-
-### createReferenceReader
-
-### createSearch
-
-对与上下文兼容的章节版本应用 BM25 排序（k1 1.2，b 0.75）。查询按 `queryTerms` 排序，因此语言中的功能词不计入。前缀匹配代替词干提取，同分按章节 ID 排序。
-
 ### createSearchRecordBuilder
 
 复用上一次构建的 Markdown 文本提取结果。记录元数据始终从当前文档读取。
@@ -835,25 +733,9 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 缓存已编译实体及其出边。当前图决定成员和目标有效性，移除生产方时不会残留它的实体或关联。
 
-### createSemanticLoader
-
-基于分片构建产物的读取运行时。仅加载请求实体所在的分片，追踪时也读取沿途实体分片。各分片包含某个主题的实体及相关联的全部关系。
-
-### createSemanticReader
-
-在完整的内存语义索引上运行读取层，无需构建工具链、文件系统或 DOM。
-
 ### createSemanticShardEncoder
 
 保留一代编码分片，比较完整输入，包括传入关联和证据顺序。
-
-### decodeArtifactInventory
-
-解码供整目录验证和按需读取共用的 v1 产物清单。
-
-### decodeSemanticShard
-
-将序列化分片展开成实体和关联，恢复其中压缩保存的 ID 与出处。
 
 ### defaultDimensions
 
@@ -907,8 +789,6 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 原始 JSON Schema 使用处理器自身的类型。可移植 schema 会推断每次转换的两端。
 
-### defineOutline
-
 ### definePersistenceAdapter
 
 ### defineTemplate
@@ -923,10 +803,6 @@ Each host owns its subscriptions. Event data is limited to facts approved for th
 
 Agent 或 CLI 选择并调用操作所需的信息，仅包含契约。
 
-### diffArtifacts
-
-稳定路径，包括只有一个发布物包含的资源。
-
 ### diffSemanticIndexes
 
 逐变体比较两个语义索引中的数据。修订号包含整份源文件的修订，文件一改就会影响它定义的全部实体，因此数据相等才准确反映事实或章节是否变化。`changedFiles` 列出变体变更前后出处中指出的改动文件。原因列表为空时，改动来自索引无法归因的代码，例如项目定义导入的辅助模块。
@@ -935,23 +811,15 @@ Agent 或 CLI 选择并调用操作所需的信息，仅包含契约。
 
 页面只公开其语义标识可见的有限键，沿用已有宿主授权。
 
-### dimensionPersistenceBinding
-
-寻址显式绑定到本维度语义选择的上下文键。
-
 ### discoverPages
 
 从项目文件中按导航顺序发现 `directory`（如 `content/pages`）下的页面。先按各目录 `_meta.json` 排序，再按 `order` 和标题排列，其余目录在列出的位置之后。
-
-### doc
 
 ### documentDimensions
 
 条目、覆盖层或来源记录的声明共同贡献一份文档时，保留其编写来源。
 
 ### documentEntityId
-
-### documentKey
 
 ### documentMarkdown
 
@@ -1069,10 +937,6 @@ values 样式的版本路径前缀，例如 `/fr/v2`。pairs 样式或所有值�
 
 ### isProviderAssetPath
 
-### isPublicationPath
-
-发布物中的原始文件名都相对于宿主管理的同一个目录。URL 宿主会分别编码各路径段。
-
 ### islandPreloadPolicies
 
 ### languageName
@@ -1099,14 +963,6 @@ Find the edition dimension that carries locale semantics, including older public
 
 判断值是普通文本，还是以语言标签为键、为各语言提供的文本。
 
-### localizedText
-
-按语言解析文本，依次匹配地区标签、语言（如 `fr-CA` 使用 `fr`）、`fallback`（项目默认语言）及第一个给定值。普通字符串在所有语言中相同。
-
-### localizedTitles
-
-为某种语言解析出的章节及目录标题。
-
 ### markdown
 
 ### markdownAsMdx
@@ -1120,10 +976,6 @@ Find the edition dimension that carries locale semantics, including older public
 ### markdownLinks
 
 从语法树读取 Markdown 或 MDX 中的链接与定义，避免把代码内的文本误认成链接。包含语义卡片及媒体的目标，行号会补偿移除的 frontmatter。
-
-### matchedRanges
-
-查询词在显示文本中的位置，用排序后互不重叠的 `[start, end)` 偏移表示，以便高亮结果。匹配遵循排序方式：忽略功能词，camelCase 部分可以单独匹配，至少四个字母的查询词可标记较长匹配词的前缀，例如 “valid” 匹配 “validation” 的开头。
 
 ### matchesMetadataSelector
 
@@ -1147,21 +999,9 @@ Find the edition dimension that carries locale semantics, including older public
 
 Placement IDs that have the declared role and a usable entry route in any visible edition.
 
-### navigationPath
-
-文档的首次编排位置为默认位置。保留了位置的宿主也可选择其他路径。
-
 ### nonPublicMetadata
 
-### openPinnedReader
-
 ### operationDiagnostic
-
-### outlineTree
-
-按可见父项分组所选目录，无需文档本身或检查 DOM。
-
-### outlineViews
 
 ### pageAnchors
 
@@ -1207,21 +1047,11 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 
 获取发布视图中存在的稳定资源选项。
 
-### queryTerms
-
-查询中承载意义的分词，省略该语言的功能词。语言取自地区标签（`fr-CA` 用 `fr`）；没有语言时使用默认界面语言英语，语言没有内置列表时保留全部。查询全是功能词时仍保留它们，以便找到结果。
-
 ### readFolderMetadata
 
 ### readPage
 
 读取一个页面文件。`path` 相对于页面目录，`source` 是文件的项目路径。
-
-### readPublicationArtifacts
-
-依次产生发布清单、其余已验证文件和确切的产物清单字节，最后一项作为完整复制的回执。
-
-### readingContext
 
 ### redirectHtml
 
@@ -1277,8 +1107,6 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 
 使用与导航相同的标签和路由，从外到内读取当前作用域路径。
 
-### scopeLabel
-
 ### scopeRootRedirects
 
 作用域 URL（例如 `/components/` 或 `/reference/api/`）打开导航中的首篇页面，与顶栏和面包屑的入口一致。有默认版本时选择该版本。在 values 样式下，每个语言前缀同理，例如 `/fr/components/` 打开法语版；`/fr/` 打开该版本的首个栏目。已由页面或其他重定向占用的 URL 保持归属，可通过 `taken` 传入重定向的 `from` 路由。
@@ -1293,41 +1121,19 @@ Docs SDK 读取的 frontmatter 字段。其他字段保留在页面的 `meta` �
 
 ### sectionMarkdown
 
-### segmentSearchText
-
-在搜索引擎构建或查询索引前，为中日韩正文插入词边界。
-
-### selectNavigationView
-
 ### selectSourceView
 
 ### semanticComponents
 
 内容可直接使用的内置语义组件，无需导入。
 
-### semanticOutline
-
-验证并选择规范目录中的条目。父项隐藏时将子项提升。
-
 ### shardKey
 
 实体所属主题是去掉类型前缀和 `#` 片段后的 ID。文档与其章节、组件与其属性分别共用主题，这样大部分问题只需读取一个分片。
 
-### sharedPageContext
-
-规范路由维度决定文档版本。公开的 `pm` 偏好决定其他页面上的安装示例。
-
 ### sortDocumentationDiagnostics
 
 ### source
-
-### splitSearchIndex
-
-站点有至少两种语言时，每种语言分别建索引，保留它自己的条目和无语言的条目。这就是以该语言搜索可能返回的范围。语言数不足时返回空。
-
-### tokenize
-
-将任何文字系统中字母和数字组成的词转为小写。camelCase 标识也会拆词，例如 `defaultOpen` 能匹配 “defaultopen” 和 “open”。中日韩单字仍可搜索。
 
 ### translationReport
 

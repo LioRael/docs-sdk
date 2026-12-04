@@ -33,6 +33,10 @@
       "types": "./dist/search-dialog.d.ts",
       "default": "./dist/search-dialog.js"
     },
+    "./experience": {
+      "types": "./dist/experience.d.ts",
+      "default": "./dist/experience.js"
+    },
     "./document": {
       "types": "./dist/document.d.ts",
       "default": "./dist/document.js"
@@ -68,14 +72,6 @@
     "./navigation-tree": {
       "types": "./dist/navigation-tree.d.ts",
       "default": "./dist/navigation-tree.js"
-    },
-    "./validation": {
-      "types": "./dist/validation.d.ts",
-      "default": "./dist/validation.js"
-    },
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",
@@ -153,6 +149,7 @@
     }
   },
   "dependencies": {
+    "@docs-sdk-dev/reader": "0.3.0",
     "@docs-sdk-dev/web": "0.3.0",
     "@docs-sdk-dev/core": "0.3.0",
     "@ui-sdk/react": "0.1.0-beta.16",

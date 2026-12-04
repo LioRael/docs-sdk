@@ -1,5 +1,5 @@
 import { dynamic } from "@solidjs/web"
-import type { EditionPart } from "@docs-sdk-dev/core/reader"
+import type { EditionPart } from "@docs-sdk-dev/core"
 
 export { createDimensionBehavior } from "@docs-sdk-dev/web/dimension"
 export {

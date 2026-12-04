@@ -8,7 +8,7 @@ import {
 } from "@docs-sdk-dev/web/islands"
 
 export { activateContentIsland } from "@docs-sdk-dev/web/islands"
-export * from "./island-adapter.js"
+export * from "@docs-sdk-dev/web/island-adapter"
 
 export function mountContentIslands(
   root: ParentNode,

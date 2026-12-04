@@ -95,7 +95,7 @@ test("a disconnected portal replays two independent pins and never exposes an in
 })
 
 test("an inventory cannot announce itself as a second, intermediate receipt", async () => {
-  const { readPublicationArtifacts } = await import("@docs-sdk-dev/core/reader")
+  const { readPublicationArtifacts } = await import("@docs-sdk-dev/reader")
   const bytes = Buffer.from(
     JSON.stringify({
       schemaVersion: 1,

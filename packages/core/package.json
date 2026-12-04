@@ -26,14 +26,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./document-reader": {
-      "types": "./dist/document-reader.d.ts",
-      "default": "./dist/document-reader.js"
-    },
-    "./reader": {
-      "types": "./dist/reader.d.ts",
-      "default": "./dist/reader.js"
-    },
     "./content-json": {
       "types": "./dist/content-json.d.ts",
       "default": "./dist/content-json.js"
@@ -53,10 +45,6 @@
     "./extensions": {
       "types": "./dist/extensions.d.ts",
       "default": "./dist/extensions.js"
-    },
-    "./collection": {
-      "types": "./dist/collection-view.d.ts",
-      "default": "./dist/collection-view.js"
     },
     "./sitemap": {
       "types": "./dist/sitemap.d.ts",

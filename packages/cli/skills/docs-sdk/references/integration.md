@@ -2,7 +2,7 @@
 
 Decide which side owns the publication. A producer builds and exports it. A host reads it and owns its routes or application shell. Use the Framework rendering guide for Solid composition and the Reader guide for read-only access. A program reading Markdown or semantic data has no need for the Site renderer.
 
-Read the installed package's exports before choosing an import. In particular, an older consumer may expose Reader through `@docs-sdk-dev/core/reader`. Use the Reader constructor and artifact-access contract provided by that release. Keep credentials and filesystem transport in the host.
+Read the installed package's exports before choosing an import. Use the Reader constructor and artifact-access contract provided by that release. Keep credentials and filesystem transport in the host.
 
 For documentation shipped by a software dependency, identify the consuming workspace and its installed dependency version. Where supported, `docs context --package <name> --export <name> --from <consumer-dir>` selects a public documentation export. A successful lookup should identify the selected revision, route or section. Preserve missing, unsupported and ambiguous outcomes when an exact edition cannot be resolved.
 
@@ -17,3 +17,7 @@ When overriding a React heading, retain `node.anchor` and check the emitted HTML
 Theme changes start with shared tokens and CSS. Use the native `/theme` entry's `defineTheme` for layout, region or renderer overrides. Compose named regions in the host. Next.js uses the React adapter, so keep effects and preview loaders behind its client boundary. Reuse the Web model and the adapter's UI SDK controls when making a change that spans hosts. Check the shared rule once and exercise it through each affected adapter. For headless search or appearance, follow the host and appearance guides for the installed release.
 
 For a custom document shell, use `@docs-sdk-dev/solid/document` with a Solid runtime, or `@docs-sdk-dev/react/document` with explicit server document data. Use `@docs-sdk-dev/react/document/client` with a React `DocsProvider` for Reader-bound UI. Next.js Server Components can use the React server parts and the runtime returned by `docs.forPage` or `docs.forRequest`. Keep the runtime inside the authorized server boundary. Use the installed content, outline, reading, feedback, navigation, search and theme public entries for the feature you need. Keep anchors and links usable before hydration.
+
+## Framework 2.0 lifecycle
+
+Use `createDocs` from `@docs-sdk-dev/web/application` when a host opens a publication for each request or authorizes a private view. Pass an already-filtered view to the access hook and dispose the scope with the request. Use `createDocsRuntime({ reader, ...options })` from `@docs-sdk-dev/web/runtime` for a precompiled publication. Provide it to Solid or React as `<DocsProvider runtime={runtime}>`. Resolve metadata before loading document content, and reuse the installed framework’s document and experience entry points.

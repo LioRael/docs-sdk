@@ -24,7 +24,7 @@ test("a React consumer composes static content and controls interactive content 
       join(directory, "content/guide/custom-content.tsx"),
       `
       import { Callout, FileList, Heading, Table } from "@docs-sdk-dev/react/content"
-      import type { NativePageProps } from "@docs-sdk-dev/react"
+      import type { NativePageProps } from "@docs-sdk-dev/react/server"
       import { content } from "@docs-sdk-dev/core/content"
       export const meta = { title: "Custom content" }
       export const body = content.paragraph("Portable document body.")

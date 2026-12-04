@@ -32,10 +32,6 @@ Compose theme plugins in order: renderers merge and later plugins wrap earlier o
 
 ### defineRenderers
 
-### defineSolidTheme
-
-Extend only the layouts or region components that change.
-
 ### defineTheme
 
 Extend only the layouts or region components that change.

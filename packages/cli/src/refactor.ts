@@ -12,7 +12,7 @@ import {
   pageBodyOffset,
   type Document,
 } from "@docs-sdk-dev/core"
-import { diffSemanticIndexes } from "@docs-sdk-dev/core/reader"
+import { diffSemanticIndexes } from "@docs-sdk-dev/core"
 import { projectResourceFile } from "@docs-sdk-dev/core/resources"
 import {
   capture,

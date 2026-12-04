@@ -30,7 +30,7 @@ import type {
   IslandResource,
 } from "@docs-sdk-dev/core"
 import type { ContextScopeIdentity } from "@docs-sdk-dev/core/context"
-import { resolveContext } from "@docs-sdk-dev/core/document-reader"
+import { resolveContext } from "@docs-sdk-dev/reader"
 import { createPlaygroundStore, type PlaygroundValue } from "@docs-sdk-dev/web/playground"
 import { useVariantSelection } from "./context.js"
 

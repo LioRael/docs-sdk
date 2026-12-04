@@ -652,6 +652,11 @@
       }
     },
     {
+      "name": "@docs-sdk-dev/vite",
+      "version": null,
+      "entries": {}
+    },
+    {
       "name": "@docs-sdk-dev/web",
       "version": null,
       "entries": {}

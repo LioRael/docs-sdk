@@ -7,7 +7,6 @@ import {
   pageOutline,
   createManifest,
   buildSearchIndex,
-  createSearch,
   defineNavigation,
   nav,
   sectionMarkdown,
@@ -15,6 +14,7 @@ import {
   type Document,
   type NavigationDefinition,
 } from "@docs-sdk-dev/core"
+import { createSearch } from "@docs-sdk-dev/reader/search"
 import { content, projectContent } from "@docs-sdk-dev/core/content"
 import {
   createReader,
@@ -269,7 +269,8 @@ test("a project publishes the selected sidebar and full outline to no-script HTM
   await writeFile(
     resolve(root, "docs.config.ts"),
     `
-    import { defineNavigation, nav, defineOutline } from "@docs-sdk-dev/core"
+    import { defineNavigation, nav } from "@docs-sdk-dev/core"
+import { defineOutline } from "@docs-sdk-dev/reader"
     export default { extensions: [{ id: "site-nav", version: "1", navigation: { transform(tree) { return [...tree, nav.link("Support", "https://example.test/support")] } } }], site: { outline: defineOutline({ groupBy: "kind" }), navigation: {
       views: { sidebar: defineNavigation([nav.group("Handbook", [nav.document("guide/start")])]) }
     } } }

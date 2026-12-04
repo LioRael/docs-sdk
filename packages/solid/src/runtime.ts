@@ -1,12 +1,8 @@
-import { createContext, createMemo, useContext, type Accessor } from "solid-js"
+import { createComponent, createContext, createMemo, useContext, type Accessor } from "solid-js"
+import type { JSX } from "@solidjs/web"
 import type { Identity } from "@docs-sdk-dev/core"
 import { resolveDocument, type DocsRuntime, type DocumentState } from "@docs-sdk-dev/web/runtime"
 
-export {
-  createDocsRuntime,
-  createDocumentPresenter,
-  createPublishedDocumentPresenter,
-} from "@docs-sdk-dev/web/runtime"
 export type {
   DocsRuntime,
   DocumentState,
@@ -15,13 +11,30 @@ export type {
   RuntimeSearchOptions,
 } from "@docs-sdk-dev/web/runtime"
 
-export const DocsProvider = createContext<DocsRuntime>()
+const RuntimeContext = createContext<Accessor<DocsRuntime>>()
+
+export function DocsProvider(props: { runtime: DocsRuntime; children: JSX.Element }) {
+  return createComponent(RuntimeContext, {
+    value: () => props.runtime,
+    get children() {
+      return props.children
+    },
+  })
+}
+
+export function useDocsRuntime() {
+  const runtime = useContext(RuntimeContext)
+  if (!runtime) throw new Error("Wrap this component in DocsProvider.")
+  return runtime
+}
 
 export function useDocument(identity: Accessor<Identity | string>): Accessor<DocumentState> {
-  const runtime = useContext(DocsProvider)
-  return createMemo(() => resolveDocument(runtime, identity()))
+  const runtime = useDocsRuntime()
+  return createMemo(() => resolveDocument(runtime(), identity()))
 }
 
 export function useDocsSearch() {
-  return useContext(DocsProvider).search
+  const runtime = useDocsRuntime()
+  const search: DocsRuntime["search"] = (text, options) => runtime().search(text, options)
+  return search
 }

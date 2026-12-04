@@ -27,7 +27,7 @@ Paste a formatted link or linked image from HTML into the article. The editor pr
 After publishing, select **Download published guide** to save the release record, visitor guide placement and semantic index as JSON. A reader can load that file without the editor or its note renderer. The note supplies its current text as a fallback. The composed dependencies identify the article and shared fragment sources with the revisions pinned in `file.release.documents`. Saving a draft leaves the download on the last published release.
 
 ```ts
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { composeView, projectContent } from "@docs-sdk-dev/core/content"
 
 const guide = composeView(file.view, createSemanticReader(file.index))

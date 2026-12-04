@@ -18,10 +18,6 @@ Import from `@docs-sdk-dev/core`. Inspect the installed entry’s TypeScript dec
 
 ### Artifact
 
-### ArtifactInventory
-
-The SHA-256 of the exact published bytes of every file except the inventory itself.
-
 ### AuditRecord
 
 ### AuthorDimensionDefinitions
@@ -47,8 +43,6 @@ Type information for one code block. Offsets index into `code`, the code readers
 ### CodeAnnotator
 
 Annotate a code block at build time, or return undefined to leave it as it is.
-
-### CodeSearchPolicy
 
 ### Collection
 
@@ -332,12 +326,6 @@ Cache for derived build text. Use a separate namespace for each builder and comp
 The JSON Schema subset operation contracts use. Validation covers exactly these keywords; anything else in a
 schema is documentation only.
 
-### LocalizedText
-
-Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`.
-
-### Manifest
-
 ### MarkdownHeadingIndexes
 
 The authored Markdown heading count and the zero-based positions of rendered anchors in that sequence.
@@ -360,30 +348,14 @@ The authored Markdown heading count and the zero-based positions of rendered anc
 
 A trusted producer-side module. Native hosts compile it with their own JSX and server/client rules.
 
-### NavigableDocument
-
-The document fields navigation needs. Both compiled documents and manifest entries satisfy it.
-
 ### Navigation
 
 ### NavigationDefinition
-
-### NavigationGroup
-
-### NavigationItem
-
-### NavigationNode
-
-A scope in the navigation tree: its own pages, then the scopes nested in it (`reference/pets` sits under
-`reference`). `active` marks the scopes on the current page's path. A scope with no pages of its own still appears
-when scopes nest under it.
 
 ### NavigationOptions
 
 Group the documents once, then compute each page's navigation from the groups. A site renders navigation for every
 page, so regrouping per page made a build quadratic in the number of documents.
-
-### NavigationPlacement
 
 ### NavigationTransform
 
@@ -419,34 +391,10 @@ The stable envelope every entry point (SDK, CLI, Agent tool) returns. Domain out
 
 What state an operation changes. Host state is private bookkeeping such as saved plans.
 
-### OutlineBranch
-
-### OutlineContribution
-
-Describe a rendered anchor using the domain vocabulary of its producer.
-
-### OutlineDefinition
-
-An authoring definition. Discovery supplies the name when omitted.
-
-### OutlineEntry
-
 ### OutlineItem
 
 What a page's "On this page" list shows: each titled section, then the shallowest headings inside each section
 (nested one level under a titled section). Deeper headings stay out so the list stays short.
-
-### OutlineProjection
-
-Additional organization for an in-memory view. Callbacks receive canonical entries.
-
-### OutlineSetting
-
-null clears inherited policies and restores the host's default view.
-
-### OutlineView
-
-Serializable policy for a selected view.
 
 ### PackageModuleSource
 
@@ -523,29 +471,17 @@ A host may persist declared provider outputs. Core checks the key again before u
 
 ### ProviderReceipt
 
-### PublicationHost
-
-### PublicationProjection
-
-### PublicationProjectionCatalog
-
 ### PublishedContext
 
 Serializable contract explicitly published by a Site host for trusted, direct-DOM content.
-
-### PublishedNavigation
 
 ### PublishedPersistencePolicy
 
 ### ReadSource
 
-### ReadingPreferences
-
 ### Redirect
 
 A URL the site used to serve, and where it now lives: a page route (optionally with a fragment) or an absolute URL.
-
-### RegisteredDimension
 
 ### Relation
 
@@ -554,8 +490,6 @@ A URL the site used to serve, and where it now lives: a page route (optionally w
 A source-owned edge contributed separately from either endpoint. The source edition is exact.
 
 ### RelationInput
-
-### RelationQuery
 
 ### RelationType
 
@@ -607,21 +541,11 @@ How edition URLs spell an edition, resolved from the project's `dimensions`, `ur
 
 ### ScopedDefaultOrigin
 
-### SearchEntry
-
-One section edition in the search index. Terms are weighted counts; headings and titles count more than body text.
-
-### SearchIndex
-
-### SearchQueryOptions
-
 ### SearchRecord
 
 A section edition's searchable text, for engines that tokenize and score text themselves, such as the site's static
 search index. It is the same text `buildSearchIndex` counts: the page title, section heading, subheadings, the page
 description on its first section, and the section's text without code blocks.
-
-### SearchResult
 
 ### Section
 
@@ -674,10 +598,6 @@ on the interface only, so a project brings the validation library it already use
 ### TemplateContract
 
 ### TemplateDefinition
-
-### TraceOptions
-
-### TraceStep
 
 ### Translation
 
@@ -784,18 +704,9 @@ In the values style an edition URL starts with dimension values, so they must no
 may not be a top-level scope, a reserved site directory (pass them as `reserved`), or a value of another dimension.
 Fails with `DOCS_PROJECT_INVALID` at the first page that uses a conflicting value.
 
-### classifyLink
-
-Classify a resolved link for rendering. URL acceptance and sanitization belong to the projection.
-
 ### cloneCompiledDocument
 
 Clone an assembly for an independent caller while retaining evidence from parsing its exact Markdown.
-
-### closestSubheading
-
-The subheading of a result that shares the most words with a query, as search results point at it: whole words
-count fully, and indexed words starting with a query word of four or more letters count half. None if nothing is shared.
 
 ### compileNavigationViews
 
@@ -836,10 +747,6 @@ A request owns its session and must create a fresh one after authorization chang
 
 ### createContextStore
 
-### createDimensionInspector
-
-Read-only context inspection also serves pinned hosts that do not own any mutable selection state.
-
 ### createDocumentationEvents
 
 Each host owns its subscriptions. Event data is limited to facts approved for that scope.
@@ -870,20 +777,6 @@ Retain parses for only the last successful manifest. Anchors and section titles 
 
 Reuse Markdown projections across compilations in one host, retaining the most recently used entries.
 
-### createPublicationProjectionCatalog
-
-Delivery contracts for the standard static publisher.
-
-### createReader
-
-### createReferenceReader
-
-### createSearch
-
-BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. A query
-ranks with its `queryTerms`, so function words of its locale's language do not count. Prefix matches stand in for
-stemming. Ties break by section ID so results are stable.
-
 ### createSearchRecordBuilder
 
 Reuse Markdown text extraction for one previous build. Record metadata always comes from the current documents.
@@ -893,26 +786,9 @@ Reuse Markdown text extraction for one previous build. Record metadata always co
 Cache compiled entities together with their outgoing edges. The current graph owns membership
 and target validation, so dropping a producer cannot retain entities or relations.
 
-### createSemanticLoader
-
-Read Runtime over a sharded build. It loads only the shards that hold the requested entities and, for trace, the
-shards of the entities it reaches. Each shard holds a subject's entities and every relation touching them.
-
-### createSemanticReader
-
-Read Runtime over a complete in-memory semantic index. It needs no build toolchain, file system or DOM.
-
 ### createSemanticShardEncoder
 
 Keep one generation of encoded shards. Compare complete inputs, including incoming relations and evidence order.
-
-### decodeArtifactInventory
-
-Decode the v1 inventory used by both complete-directory verification and on-demand reads.
-
-### decodeSemanticShard
-
-Expand a serialized shard into entities and relations, restoring the IDs and provenance it stores compactly.
 
 ### defaultDimensions
 
@@ -969,8 +845,6 @@ Declare SEO defaults with optional publication context and document selectors.
 
 Raw JSON Schema uses the handler's types. Portable schemas infer both sides of each transform.
 
-### defineOutline
-
 ### definePersistenceAdapter
 
 ### defineTemplate
@@ -985,10 +859,6 @@ Compatibility entry for callers that declare both schemas with Standard Schema.
 
 What an Agent or CLI needs to choose and call an operation, without its implementation.
 
-### diffArtifacts
-
-Stable paths, including assets only one publication contains.
-
 ### diffSemanticIndexes
 
 Compare two semantic indexes variant by variant on their data, not their revisions: revisions include whole-file
@@ -1001,24 +871,16 @@ such as a helper the project definition imports.
 
 A page exposes only the finite keys visible at its semantic identity. Existing host grants retain their authority.
 
-### dimensionPersistenceBinding
-
-Address a Context key explicitly bound to this Dimension's semantic selection.
-
 ### discoverPages
 
 Discover the pages under `directory` (a project path such as `content/pages`) from the project's files, in navigation
 order: each folder's `_meta.json` order first, then by `order` and title, folders after their listed position.
-
-### doc
 
 ### documentDimensions
 
 Retain author provenance when declarations from an entry, overlay or source record contribute to one document.
 
 ### documentEntityId
-
-### documentKey
 
 ### documentMarkdown
 
@@ -1150,10 +1012,6 @@ Project modules loaded in a separate module namespace can use another copy of th
 
 ### isProviderAssetPath
 
-### isPublicationPath
-
-Raw publication filenames are relative to one host-owned directory. URL hosts encode the individual segments.
-
 ### islandPreloadPolicies
 
 ### languageName
@@ -1185,15 +1043,6 @@ Find the edition dimension that carries locale semantics, including older public
 
 Whether a value is text, or text per locale with locale tags as keys.
 
-### localizedText
-
-The text for a locale: its exact locale, then its language (`fr-CA` reads `fr`), then `fallback` (the project's
-default locale), then the first one given. Plain text reads the same in every locale.
-
-### localizedTitles
-
-Section and folder titles resolved for one locale.
-
 ### markdown
 
 ### markdownAsMdx
@@ -1208,12 +1057,6 @@ Discover graph reads using the same syntax tree as projection. Code is literal u
 
 Links and link definitions in Markdown or MDX, from the syntax tree, so text inside code is never mistaken for a
 link. Includes the destinations of semantic cards and media. Lines account for removed frontmatter.
-
-### matchedRanges
-
-Where a query's words appear in a displayed text, as sorted, non-overlapping `[start, end)` offsets, for highlighting
-a result. Words match as ranking matches them: function words do not count, camelCase parts match on their own, and
-a query word of four or more letters marks the start of a longer word it prefixes ("valid" in "validation").
 
 ### matchesMetadataSelector
 
@@ -1237,21 +1080,9 @@ Authored image references use the same access dependencies as other publication 
 
 Placement IDs that have the declared role and a usable entry route in any visible edition.
 
-### navigationPath
-
-The first placement of a document is its default. A host retaining a placement may select its other path.
-
 ### nonPublicMetadata
 
-### openPinnedReader
-
 ### operationDiagnostic
-
-### outlineTree
-
-Group a selected outline by visible parent without needing the document or inspecting the DOM.
-
-### outlineViews
 
 ### pageAnchors
 
@@ -1298,23 +1129,11 @@ Derive the build-safe view without invoking a context resolver or a policy.
 
 Stable resource choices represented in a published view.
 
-### queryTerms
-
-The words of a query that carry its meaning: its tokens without the function words of its language. The language
-is the locale's (`fr-CA` uses `fr`); without a locale it is English, the interface's default, and a language
-without a built-in list keeps every word. A query of only function words keeps them all, so it still finds something.
-
 ### readFolderMetadata
 
 ### readPage
 
 Read one page file. `path` is relative to the pages directory; `source` is its project path.
-
-### readPublicationArtifacts
-
-Yield the manifest, the remaining verified files, then the exact inventory bytes as a receipt for the complete copy.
-
-### readingContext
 
 ### redirectHtml
 
@@ -1372,8 +1191,6 @@ Run page-independent providers against one host source reader. Each source is ca
 
 Read the active scope path from outermost to innermost using the same labels and routes as navigation.
 
-### scopeLabel
-
 ### scopeRootRedirects
 
 A scope's own URL, such as `/components/` or `/reference/api/`, opens its first page in navigation order, the page
@@ -1391,44 +1208,20 @@ Apply a placement's preferences without granting any component a new read or wri
 
 ### sectionMarkdown
 
-### segmentSearchText
-
-Insert word boundaries for CJK prose before either search engine builds or queries its index.
-
-### selectNavigationView
-
 ### selectSourceView
 
 ### semanticComponents
 
 Built-in semantic components. Content may use them without imports.
 
-### semanticOutline
-
-Validate and select entries from the canonical outline. A hidden parent promotes its children.
-
 ### shardKey
 
 The subject an entity belongs to: its ID without the type prefix and `#` fragment. A document, its sections, a
 component and its props share a subject, so one shard answers most questions about one page or component.
 
-### sharedPageContext
-
-Canonical route dimensions own the edition. The public pm preference selects installation examples on other pages.
-
 ### sortDocumentationDiagnostics
 
 ### source
-
-### splitSearchIndex
-
-One index per locale for sites with two or more: a locale's index keeps its own entries and those without a locale,
-which are exactly the entries a search in that locale can return. Empty for sites with fewer locales.
-
-### tokenize
-
-Lowercase words of letters and digits in any script. camelCase identifiers also yield their parts, so
-`defaultOpen` matches both "defaultopen" and "open". Single CJK characters remain searchable.
 
 ### translationReport
 

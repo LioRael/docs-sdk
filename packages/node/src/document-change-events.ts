@@ -1,10 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
-import {
-  createSemanticLoader,
-  diffSemanticIndexes,
-  openPinnedReader,
-} from "@docs-sdk-dev/core/reader"
+import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
+import { diffSemanticIndexes } from "@docs-sdk-dev/core"
 import type { DocumentationEventData } from "@docs-sdk-dev/core/events"
 import { digest } from "./digest.js"
 import type { PublicationRecord } from "./publications.js"

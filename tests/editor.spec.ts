@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test"
 import { createServer, type ViteDevServer } from "vite"
 import { readFile } from "node:fs/promises"
-import { createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   composeView,
   projectContent,

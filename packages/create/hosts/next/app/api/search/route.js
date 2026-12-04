@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { docs } from "../../../lib/docs.js"
 
 export async function GET(request) {

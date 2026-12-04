@@ -45,13 +45,13 @@
       "types": "./dist/feedback.d.ts",
       "default": "./dist/feedback.js"
     },
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
     "./compiled-publication": {
       "types": "./dist/compiled-publication.d.ts",
       "default": "./dist/compiled-publication.js"
+    },
+    "./application": {
+      "types": "./dist/application.d.ts",
+      "default": "./dist/application.js"
     },
     "./runtime": {
       "types": "./dist/runtime.d.ts",
@@ -198,6 +198,7 @@
     }
   },
   "dependencies": {
+    "@docs-sdk-dev/reader": "0.3.0",
     "@docs-sdk-dev/core": "0.3.0",
     "@ui-sdk/core": "0.1.0-beta.16",
     "parse5": "8.1.1"

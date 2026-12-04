@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { SearchTriggerContent } from "./search-trigger.tsx"
 import { parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 import { metadataHtml } from "@docs-sdk-dev/web/metadata"
@@ -19,8 +19,8 @@ import {
 import { outlineLayout, type OutlineLayout } from "@docs-sdk-dev/web/document"
 import { anchorHref } from "@docs-sdk-dev/web/anchor-navigation"
 import { firstDirectoryRoute as firstRoute } from "@docs-sdk-dev/web/navigation"
-import { renderArtifact } from "@docs-sdk-dev/solid/render"
-import { createDocumentPresenter } from "@docs-sdk-dev/solid"
+import { DocumentSectionFrame, renderArtifact } from "@docs-sdk-dev/solid/render"
+import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
 import {
   Breadcrumb,
   Pagination as PageNavigation,
@@ -30,7 +30,7 @@ import {
 } from "@docs-sdk-dev/solid/navigation"
 import { DimensionOption as EditionPart } from "@docs-sdk-dev/solid/context"
 import { OutlineLink } from "@docs-sdk-dev/solid/outline"
-import { semanticOutline } from "@docs-sdk-dev/core/reader"
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { NoHydration, renderToString, ssr, type JSX } from "@solidjs/web"
 import {
   DocsError,
@@ -43,12 +43,10 @@ import {
   createEditions,
   editionParts,
   editSource,
-  localizedTitles,
   scopeBreadcrumbs,
   type Editions,
-  type NavigationItem,
-  type NavigationNode,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/core"
+import { localizedTitles, type NavigationItem, type NavigationNode } from "@docs-sdk-dev/reader"
 import theme, { localLayout, localPage } from "virtual:docs-theme"
 import DefaultPageLayout from "./registry/layout.tsx"
 import { uiSdkTheme, themeRenderers, type ThemeRegionProps } from "@docs-sdk-dev/solid/theme"
@@ -1473,17 +1471,16 @@ function defaultHtmlPage(
   const semanticBody = () => (
     <>
       {document.sections.map((section) => (
-        <section
+        <DocumentSectionFrame
           id={section.id}
-          data-docs-context-section={site.context && section.id}
-          aria-labelledby={section.title ? `${section.id}-heading` : undefined}
+          title={section.title}
+          contextSection={site.context && section.id}
           class={
             fumadocs && section.artifacts.some((artifact) => artifact.example)
               ? "doc-preview"
               : undefined
           }
         >
-          {section.title && <h2 id={`${section.id}-heading`}>{section.title}</h2>}
           {section.artifacts.map((artifact, index) => (
             <>
               <div
@@ -1503,7 +1500,7 @@ function defaultHtmlPage(
                 })}
             </>
           ))}
-        </section>
+        </DocumentSectionFrame>
       ))}
     </>
   )

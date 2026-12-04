@@ -4,7 +4,7 @@ import { basename, resolve } from "node:path"
 import test from "node:test"
 import ts from "typescript"
 import { extractSdkExports } from "@docs-sdk-dev/typescript"
-import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticLoader, openPinnedReader } from "@docs-sdk-dev/reader"
 import { buildSite } from "../packages/cli/src/operations.ts"
 import { digest } from "../packages/node/src/project.ts"
 

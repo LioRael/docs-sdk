@@ -76,6 +76,8 @@ test("the React example uses the native React SDK without Solid or Site", async 
   assert.deepEqual(Object.keys(dependencies).sort(), [
     "@docs-sdk-dev/core",
     "@docs-sdk-dev/react",
+    "@docs-sdk-dev/reader",
+    "@docs-sdk-dev/web",
     "react",
     "react-dom",
   ])

@@ -1,7 +1,7 @@
 import { readFile, realpath } from "node:fs/promises"
 import { join } from "node:path"
 import { createHash } from "node:crypto"
-import { decodeArtifactInventory, openPinnedReader } from "@docs-sdk-dev/core/reader"
+import { decodeArtifactInventory, openPinnedReader } from "@docs-sdk-dev/reader"
 import { decodeDocumentModule, validateDocumentExports } from "@docs-sdk-dev/reader/node"
 
 const union = (items: Iterable<string>) =>

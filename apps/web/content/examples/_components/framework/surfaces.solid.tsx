@@ -2,8 +2,9 @@ import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-j
 import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
-import { createDocsRuntime, DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
-import { createDocumentNavigationActions } from "@docs-sdk-dev/solid/agent"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
+import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
+import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 import { createAppearance } from "@docs-sdk-dev/web/appearance"
 import { ThemeSwitcher } from "@docs-sdk-dev/solid/appearance"
 import {
@@ -194,7 +195,7 @@ function readText(path: string) {
 
 function openRuntime() {
   return readText("manifest.json").then((text) =>
-    createDocsRuntime(JSON.parse(text) as Manifest, readText),
+    createDocsRuntime({ reader: { manifest: JSON.parse(text) as Manifest, readText } }),
   )
 }
 
@@ -640,7 +641,7 @@ export function DocumentExample() {
         }
       >
         {(value) => (
-          <DocsProvider value={value()}>
+          <DocsProvider runtime={value()}>
             <Document.Root
               identity={{
                 scope: "framework",

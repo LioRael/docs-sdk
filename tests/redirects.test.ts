@@ -11,8 +11,8 @@ import {
   resolveRedirects,
   scopeRootRedirects,
   type Document,
-  type Manifest,
 } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import { compileMarkdown, headingSlug } from "../packages/core/src/markdown.ts"
 
 const routes = ["/guide/getting-started/", "/components/disclosure/"]

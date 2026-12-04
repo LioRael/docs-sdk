@@ -109,7 +109,7 @@ test("verification parses the manifest bytes it hashed even if the file changes 
 test("a portable reader pins on open and verifies individual reads across a deployment switch", async (t) => {
   const { readFile } = await import("node:fs/promises")
   const { createHash } = await import("node:crypto")
-  const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/core/reader")
+  const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/reader")
   const root = await mkdtemp(join(tmpdir(), "docs-pinned-reader-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const identity = { scope: "guide", id: "intro", dimensions: {} }
@@ -477,7 +477,7 @@ test("publication reports compare the public routes of differently mounted build
 test("a portal resolves colliding external IDs only from the selected project, receipt and context", async (t) => {
   const { readFile } = await import("node:fs/promises")
   const { buildSemanticIndex, encodeSemanticShards } = await import("@docs-sdk-dev/core")
-  const { createReferenceReader } = await import("@docs-sdk-dev/core/reader")
+  const { createReferenceReader } = await import("@docs-sdk-dev/reader")
   const { digest } = await import("../packages/node/src/project.ts")
   const { renderApiReference, renderReferenceSources } =
     await import("../examples/react/src/references.ts")
@@ -487,7 +487,7 @@ test("a portal resolves colliding external IDs only from the selected project, r
   async function publish(
     project: string,
     endpoint: string,
-    externalReferences: import("@docs-sdk-dev/core/reader").ExternalReference[] = [],
+    externalReferences: import("@docs-sdk-dev/reader").ExternalReference[] = [],
     variant: Partial<Pick<EntityInput, "data" | "context" | "provenance">> = {},
   ) {
     const dir = join(root, endpoint)
@@ -698,7 +698,7 @@ test("a portal resolves colliding external IDs only from the selected project, r
 
 test("mixed delivery resolves aliases, renders verified Markdown on demand and delegates unowned paths", async (t) => {
   const { readFile } = await import("node:fs/promises")
-  const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/core/reader")
+  const { openPinnedReader, documentKey } = await import("@docs-sdk-dev/reader")
   const { digest } = await import("../packages/node/src/project.ts")
   const { createPortalHandler } = await import("../examples/react/src/delivery.ts")
   const root = await mkdtemp(join(tmpdir(), "docs-mixed-delivery-"))

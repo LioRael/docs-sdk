@@ -3,7 +3,7 @@ import test from "node:test"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { buildSite } from "../packages/cli/src/operations.ts"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
 
 test("changing a renderer dependency changes HTML while Reader, search, semantic shards and LLM text retain their published bytes", async (t) => {
   await mkdir(".docs-sdk", { recursive: true })

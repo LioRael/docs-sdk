@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { readFile, readdir } from "node:fs/promises"
 import { test } from "node:test"
+import { dirname, isAbsolute, join, relative, resolve } from "node:path"
+import ts from "typescript"
 
 interface Package {
   name: string
@@ -55,12 +57,227 @@ test("package dependency edges preserve the standalone and framework boundaries"
   )
 })
 
-test("Web entry points contain no framework runtime imports", async () => {
-  const directory = "packages/web/dist"
-  const frameworkImport =
-    /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)["'](?:solid-js|@solidjs\/web|react(?:-dom)?|next|@ui-sdk\/(?:solid|react))(?=\/|["'])/
-  const entries = await readdir(directory)
-  for (const entry of entries.filter((name) => name.endsWith(".js"))) {
-    assert.doesNotMatch(await readFile(directory + "/" + entry, "utf8"), frameworkImport, entry)
+const sdk = "@docs-sdk-dev/"
+const removedSubpaths = [
+  sdk + "web",
+  sdk + "react",
+  sdk + "react/validation",
+  sdk + "solid/agent",
+  sdk + "solid/anchor-navigation",
+  sdk + "solid/content/reference",
+  sdk + "solid/island-adapter",
+  sdk + "solid/publication",
+  sdk + "solid/scroll-spy",
+  sdk + "core/document-reader",
+  sdk + "core/collection",
+  sdk + "core/reader",
+  sdk + "framework-solid",
+  sdk + "site-solid",
+  sdk + "solid/legacy-site",
+  sdk + "solid/theme-definition",
+  sdk + "solid/workbench",
+]
+
+function packageName(specifier: string) {
+  return specifier
+    .split("/")
+    .slice(0, specifier.startsWith("@") ? 2 : 1)
+    .join("/")
+}
+
+async function importGraph(directory: string, allowAssetImport: boolean) {
+  const graph = new Map<string, string[]>()
+  for (const entry of await readdir(directory, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.[jt]sx?$/.test(entry.name)) continue
+    const file = join(entry.parentPath, entry.name)
+    const source = ts.createSourceFile(
+      file,
+      await readFile(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    )
+    const imports: string[] = []
+    function visit(node: ts.Node) {
+      let specifier: ts.Expression | undefined
+      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        specifier = node.moduleSpecifier
+      } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+        specifier = node.argument.literal as ts.Expression
+      } else if (
+        ts.isCallExpression(node) &&
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+          (ts.isIdentifier(node.expression) && node.expression.text === "require"))
+      ) {
+        specifier = node.arguments[0]
+      }
+      if (specifier) {
+        if (ts.isStringLiteralLike(specifier)) imports.push(specifier.text)
+        else
+          assert.ok(
+            allowAssetImport &&
+              /^resource-preview\.[jt]s$/.test(entry.name) &&
+              specifier.getText(source) === "entry",
+            "Computed module specifier in " + file + ": " + specifier.getText(source),
+          )
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
+    graph.set(resolve(file), imports)
   }
+  return graph
+}
+
+test("source and emitted imports respect framework and host boundaries", async () => {
+  const builds = {
+    reader: [sdk, "vite", "react", "react-dom", "solid-js", "next", "@ui-sdk/"],
+    web: [
+      sdk + "node",
+      sdk + "site",
+      sdk + "solid",
+      sdk + "react",
+      "vite",
+      "solid-js",
+      "@solidjs/web",
+      "react",
+      "react-dom",
+      "next",
+      "@ui-sdk/solid",
+      "@ui-sdk/react",
+    ],
+    solid: [
+      sdk + "site",
+      sdk + "node",
+      sdk + "cli",
+      sdk + "vite",
+      "vite",
+      "next",
+      "react",
+      "react-dom",
+    ],
+    react: [
+      sdk + "site",
+      sdk + "node",
+      sdk + "cli",
+      sdk + "vite",
+      "vite",
+      "next",
+      "solid-js",
+      "@solidjs/web",
+    ],
+    next: [
+      sdk + "site",
+      sdk + "solid",
+      sdk + "cli",
+      sdk + "vite",
+      "vite",
+      "solid-js",
+      "@solidjs/web",
+    ],
+  }
+  for (const [name, forbidden] of Object.entries(builds)) {
+    for (const stage of ["src", "dist"]) {
+      const directory = resolve("packages", name, stage)
+      const graph = await importGraph(directory, name === "web")
+      for (const [source, imports] of graph) {
+        for (const specifier of imports) {
+          assert.ok(
+            !removedSubpaths.includes(specifier),
+            source + " imports retired API " + specifier,
+          )
+          if (specifier.startsWith(".")) {
+            const target = relative(directory, resolve(dirname(source), specifier))
+            assert.ok(
+              !target.startsWith("..") && !isAbsolute(target),
+              source + " imports " + specifier,
+            )
+          }
+          assert.ok(
+            !forbidden.some((prefix) =>
+              prefix.endsWith("/")
+                ? specifier.startsWith(prefix)
+                : packageName(specifier) === prefix,
+            ),
+            source + " imports " + specifier,
+          )
+          if (name === "reader" && !/^node\.(?:d\.)?[jt]s$/.test(source.split("/").at(-1)!))
+            assert.ok(specifier.startsWith("."), source + " imports " + specifier)
+        }
+      }
+      if (stage === "dist" && (name === "react" || name === "next")) {
+        const visited = new Set<string>()
+        function visitClient(file: string) {
+          if (visited.has(file)) return
+          visited.add(file)
+          assert.doesNotMatch(file, /\/(?:server|build|publication)\.js$/)
+          for (const specifier of graph.get(file) ?? []) {
+            assert.doesNotMatch(
+              specifier,
+              /^(?:node:|@docs-sdk-dev\/(?:node|reader\/node)(?:\/|$))/,
+            )
+            if (specifier.startsWith(".")) visitClient(resolve(dirname(file), specifier))
+          }
+        }
+        visitClient(join(directory, "client.js"))
+      }
+    }
+  }
+})
+
+test("retired subpaths and names are absent from package resolution and declarations", async () => {
+  for (const specifier of removedSubpaths)
+    await assert.rejects(import(specifier), {
+      code:
+        specifier === sdk + "framework-solid" || specifier === sdk + "site-solid"
+          ? "ERR_MODULE_NOT_FOUND"
+          : "ERR_PACKAGE_PATH_NOT_EXPORTED",
+    })
+
+  const symbols = new Map([
+    ["core/dist/index.d.ts", ["createReader", "openPinnedReader", "createSemanticLoader"]],
+    ["core/dist/theme.d.ts", ["defineTheme"]],
+    ["web/dist/context-bridge.d.ts", ["browserContextStorage"]],
+    ["reader/dist/index.d.ts", ["LegacyHeadingRanges"]],
+    ["site/dist/index.d.ts", ["SiteTheme"]],
+    ["site/dist/config.d.ts", ["defineTheme"]],
+    [
+      "solid/dist/index.d.ts",
+      ["buildSite", "searchFiles", "legacyWorkbench", "SiteTheme", "createDocsRuntime"],
+    ],
+    [
+      "react/dist/server.d.ts",
+      [
+        "createDocsRuntime",
+        "createDocumentPresenter",
+        "createPublishedDocumentPresenter",
+        "createCompiledPublication",
+      ],
+    ],
+    ["solid/dist/theme.d.ts", ["defineSolidTheme"]],
+  ])
+  const program = ts.createProgram(
+    [...symbols.keys()].map((file) => "packages/" + file),
+    {
+      skipLibCheck: true,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      module: ts.ModuleKind.ESNext,
+    },
+  )
+  const checker = program.getTypeChecker()
+  for (const [file, names] of symbols) {
+    const source = program.getSourceFile("packages/" + file)!
+    const exported = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!)
+    for (const name of names)
+      assert.ok(!exported.some((symbol) => symbol.name === name), file + " exports " + name)
+  }
+})
+
+test("the public entry points and declaration signatures match the reviewed snapshot", async () => {
+  const { frameworkApiSnapshot, committedFrameworkApiSnapshot } =
+    await import("../scripts/framework-api-snapshot.ts")
+  assert.deepEqual(
+    JSON.parse(await frameworkApiSnapshot()),
+    JSON.parse(await committedFrameworkApiSnapshot()),
+    "Review the public API change and regenerate with node --import tsx scripts/framework-api-snapshot.ts --write",
+  )
 })

@@ -1218,7 +1218,7 @@ test("the local Agent edits only declared controls in the active inline playgrou
   page,
 }) => {
   type Actions = ReturnType<
-    typeof import("@docs-sdk-dev/solid/agent").createPlaygroundActions
+    typeof import("@docs-sdk-dev/web/agent").createPlaygroundActions
   >["actions"]
   await openSite(page, "?agent=1")
   const actions = () =>

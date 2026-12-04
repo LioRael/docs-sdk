@@ -3,11 +3,12 @@ import test from "node:test"
 import { mkdtemp, mkdir, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { canonicalJson } from "@docs-sdk-dev/core"
 import { digest } from "../packages/node/src/project.ts"
 import { sealArtifacts } from "../packages/node/src/artifacts.ts"
 import { rollbackPublication } from "../packages/node/src/publications.ts"
 
-test("legacy rollback verifies source attribution with numeric filenames and appended Git pages", async (t) => {
+test("rollback requires a canonical source map receipt including numeric filenames and Git pages", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "docs-legacy-publication-"))
   t.after(() => rm(root, { recursive: true, force: true }))
   const buildRevision = digest("legacy build")
@@ -27,7 +28,7 @@ test("legacy rollback verifies source attribution with numeric filenames and app
     join(directory, "manifest.json"),
     JSON.stringify({ buildRevision, snapshot: { schemaVersion: 1, revision, roles: {} } }),
   )
-  const inventory = await sealArtifacts(directory, buildRevision)
+  let inventory = await sealArtifacts(directory, buildRevision)
   const records = join(root, ".docs-sdk/publications")
   await mkdir(records, { recursive: true })
   const record = {
@@ -43,6 +44,24 @@ test("legacy rollback verifies source attribution with numeric filenames and app
   await writeFile(join(root, "dist/revisions", current, "index.html"), "Current edition")
   await symlink("revisions/" + current, join(root, "dist/site"), "dir")
   const request = { revision: buildRevision, expectedCurrent: current }
+  await writeFile(path, JSON.stringify(record))
+  await assert.rejects(rollbackPublication(root, request), { code: "DOCS_PUBLICATION_INVALID" })
+  assert.equal(await readlink(join(root, "dist/site")), "revisions/" + current)
+  await writeFile(
+    join(directory, "manifest.json"),
+    JSON.stringify({
+      buildRevision,
+      snapshot: {
+        schemaVersion: 1,
+        revision,
+        sourceMapRevision: digest(canonicalJson(record.files)),
+        roles: {},
+      },
+    }),
+  )
+  await rm(join(directory, "artifacts.json"))
+  inventory = await sealArtifacts(directory, buildRevision)
+  record.inventoryRevision = inventory.revision
   await writeFile(
     path,
     JSON.stringify({

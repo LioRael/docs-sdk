@@ -126,7 +126,7 @@ export default content.group([
   ```tsx
   import { useState } from "react"
   import { content } from "@docs-sdk-dev/core/content"
-  import type { NativePageProps } from "@docs-sdk-dev/react"
+  import type { NativePageProps } from "@docs-sdk-dev/react/server"
 
   export const meta = { title: "Retry a request" }
   export const body = content.group([
@@ -154,7 +154,7 @@ export default content.group([
 
   ```tsx
   import { content } from "@docs-sdk-dev/core/content"
-  import type { NativePageProps } from "@docs-sdk-dev/react"
+  import type { NativePageProps } from "@docs-sdk-dev/react/server"
 
   export const meta = { title: "Retry a request" }
   export const body = content.group([

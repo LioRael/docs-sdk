@@ -5,16 +5,20 @@
 当应用已经管理路由，或帮助面板要与宿主共用导航时，可使用 Framework。这里以 `@docs-sdk-dev/solid` 为例。早期版本的运行时入口见[软件包兼容性](../reference/compatibility.md)。先构建文档，再将清单和一个读取发布文本的函数传给 Solid 运行时，或传入固定版本的 Reader 适配器。源内容发现和编译应在浏览器包之外完成。
 
 ```ts
-import type { Manifest } from "@docs-sdk-dev/core/reader"
-import { createDocsRuntime } from "@docs-sdk-dev/solid"
+import type { Manifest } from "@docs-sdk-dev/reader"
+import { createDocsRuntime } from "@docs-sdk-dev/web/runtime"
 
 export function embeddedHelp(manifest: Manifest,
   readText: (path: string) => Promise<string>) {
-  return createDocsRuntime(manifest, readText)
+  return createDocsRuntime({ reader: { manifest, readText } })
 }
 ```
 
-将生成的运行时传给 `DocsProvider`。它的文档呈现层会提供章节、导航和页内目录，由宿主决定渲染哪些区域。应用内的命令面板或帮助面板可以通过运行时搜索返回相关章节，并按相关性排序。[Solid API 声明](../reference/api/solid.md)列出了两种创建运行时的方式。
+将运行时传给 `DocsProvider`，再用 `DocsPage` 提供完整的阅读体验。也可以组合文档标题、正文和页内目录，或直接调用运行时的搜索功能。
+
+应用需要连接宿主路由、访问控制或已验证的偏好存储时，使用 `@docs-sdk-dev/web/application` 的 `createDocs({ publication, host })`。服务端通过 `docs.forRequest(request)` 获取本次请求的授权视图。每次请求固定一个修订版本，处理完成后调用 `scope.dispose()` 释放资源。
+
+`runtime.resolvePage({ identity, context })` 可以直接从清单获得标题、上下文和能力信息。需要正文时再调用 `page.read()`，也可以用 `page.read(section)` 仅读取一节。对不在授权视图中的文档，解析返回 `not-found`。
 
 ## 在服务端渲染指南
 

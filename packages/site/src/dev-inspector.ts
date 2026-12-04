@@ -14,7 +14,7 @@ import {
 import { readFile } from "node:fs/promises"
 import { parse, type DefaultTreeAdapterTypes as Html } from "parse5"
 import { basename, join } from "node:path"
-import { analyzeImpact, type ContractReport, type SourceIndex } from "@docs-sdk-dev/core/reader"
+import { analyzeImpact, type ContractReport, type SourceIndex } from "@docs-sdk-dev/core"
 import {
   createSemanticLoader,
   documentEntityId,

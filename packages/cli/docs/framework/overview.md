@@ -12,9 +12,11 @@ Documentation remains a publication. Resolve the route and its edition against t
 
 ## Choose the integration level
 
-- Use the framework's full document renderer to display a compiled article with its theme.
+- Use [ready-made surfaces](surfaces.md) for a full page, panel, dialog or inline article.
 - Use [document and content parts](content-primitives.md) to compose an article in your own layout.
 - Build custom controls from public [behavior contracts](behaviors.md) where your app owns the markup and state integration.
 - Open the publication with the [Reader](../sdk/reader.md) when you only need bytes, sections, references or search results.
+
+For request-specific access or persistence, open an [application scope](application.md). For an existing Vite app, see the [Vite build integration](vite.md).
 
 Start with [installation and compatibility](../reference/compatibility.md) to select the entry points your installed version provides.

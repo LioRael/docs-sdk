@@ -60,7 +60,7 @@ export type SiteRender = (
     context?: import("@docs-sdk-dev/core/context").PublishedContext
     navigationViews?: import("@docs-sdk-dev/reader").PublishedNavigation[]
     outlineView?: import("@docs-sdk-dev/reader").OutlineView
-    preferences?: import("@docs-sdk-dev/core/document-reader").Manifest["preferences"]
+    preferences?: import("@docs-sdk-dev/reader").Manifest["preferences"]
     root?: string
     title: string
     labels?: Record<string, Record<string, unknown>>
@@ -74,7 +74,7 @@ export type SiteRender = (
     image?: string
     metadata?: ResolvedMetadata
     sidebar?: "all" | "section" | "window" | "auto"
-    titles?: Record<string, import("@docs-sdk-dev/core").LocalizedText>
+    titles?: Record<string, import("@docs-sdk-dev/reader").LocalizedText>
     dimensions?: readonly string[]
     editions?: import("@docs-sdk-dev/core").EditionPolicy
   },
@@ -108,6 +108,8 @@ export interface WebBuild {
   compiledExamples: number
   cache: "hit" | "miss" | "off"
   identity: string
+  cacheReason?: string
+  devProxy?: Readonly<Record<string, string>>
   accessBundleRevision?: string
   projectionInputs: Record<string, string | null>
   search(
@@ -125,4 +127,6 @@ export type WithWeb = (
   stateRoot?: string,
   access?: import("./access-publication.js").PublicationAccessPlan,
   persistenceModules?: readonly string[],
+  site?: import("./config.js").DocsConfig["site"],
+  dev?: boolean,
 ) => Promise<void>

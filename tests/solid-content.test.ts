@@ -10,7 +10,7 @@ import {
   createHeadingBehavior,
   createChoiceBehavior,
 } from "@docs-sdk-dev/solid/content"
-import { createDocumentNavigationActions } from "@docs-sdk-dev/solid/agent"
+import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 import { compileMarkdown } from "../packages/core/src/markdown.ts"
 import { componentRegistry, defineComponent } from "@docs-sdk-dev/core"
 
@@ -141,7 +141,7 @@ test("a custom renderer preserves the registered activation boundary and supplie
 })
 
 test("playground actions recheck host authorization and release stale references", async () => {
-  const { createPlaygroundActions } = await import("@docs-sdk-dev/solid/agent")
+  const { createPlaygroundActions } = await import("@docs-sdk-dev/web/agent")
   const { createPlaygroundBehavior } = await import("@docs-sdk-dev/solid/content/playground")
   const controls = {
     export: "Demo",

@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { basename, dirname, isAbsolute, relative, resolve, sep } from "node:path"
 import { randomUUID } from "node:crypto"
@@ -116,6 +116,12 @@ async function compilePublication(
   cache?: WebPublicationCache,
   runtimeMetadata = false,
   annotateCode?: CodeAnnotator,
+  onCompiled?: (input: {
+    snapshot: Snapshot
+    definition: ProjectDefinition
+    documents: readonly Document[]
+    index: SemanticIndex
+  }) => void,
 ) {
   const snapshot = await captureExpected(root, expectedSnapshot)
   const definition = await loadProject(root, snapshot, undefined, cache?.providers)
@@ -135,6 +141,7 @@ async function compilePublication(
     publicationOptions(definition),
     cache?.entities.build,
   )
+  onCompiled?.({ snapshot, definition, documents: annotated, index })
   // Recorded example verification travels with the artifact that shows each example, for a theme's ExampleStatus.
   const documents = plan ? annotated : attachExampleVerifications(annotated, index)
   if (plan?.privateAssets.some((path) => snapshot.publicAssets.has("public" + path)))
@@ -185,10 +192,10 @@ async function compilePublication(
       ]),
     )
     // Metadata author fields describe resource origins and are consumed during compilation.
-    publication.documents = publication.documents.map(
-      ({ metadata, metadataSource, ...document }) => document,
-    )
-    return publication
+    return {
+      ...publication,
+      documents: publication.documents.map(({ metadata, metadataSource, ...document }) => document),
+    }
   }
   if (!plan)
     return {
@@ -267,8 +274,11 @@ export async function compileWebPublication(
   root: string,
   expectedSnapshot?: string,
   cache?: WebPublicationCache,
+  onCompiled?: Parameters<typeof compilePublication>[6],
 ): Promise<NativeWebPublication> {
-  return (await compilePublication(root, expectedSnapshot, false, cache)).publication
+  return (
+    await compilePublication(root, expectedSnapshot, false, cache, false, undefined, onCompiled)
+  ).publication
 }
 
 function ordinaryWebPublication(

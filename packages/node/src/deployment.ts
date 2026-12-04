@@ -12,8 +12,9 @@ import {
   writeFile,
 } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { DocsError, type Manifest } from "@docs-sdk-dev/core"
-import { readPublicationArtifacts } from "@docs-sdk-dev/core/document-reader"
+import { DocsError } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
+import { readPublicationArtifacts } from "@docs-sdk-dev/reader"
 import { publicationHistory, publicationRecord } from "./publications.js"
 import type { DeploymentPage } from "./markdown-delivery.js"
 

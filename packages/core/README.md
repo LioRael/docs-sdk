@@ -5,17 +5,17 @@
 To consume an existing build, import the standalone reader and supply the manifest and an artifact loader:
 
 ```ts
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { createReader } from "@docs-sdk-dev/reader"
 
 const reader = createReader(manifest, readText)
 const section = await reader.read({ scope: "components", id: "button", dimensions: {} }, "props")
 ```
 
-Document-only consumers can import `createReader`, `openPinnedReader` and `readPublicationArtifacts` from `@docs-sdk-dev/core/document-reader`. In a split browser build the Markdown parser loads on the first heading excerpt. Ordinary document, section and artifact reads use the initial chunks.
+Reader uses heading offsets and precomputed excerpts from the publication. Rebuild any publication created before heading offsets were generated if you need heading-level reads.
 
 A read loads the selected artifact. A missing edition or section returns `null`. `reader.resolve(identity)` explains a miss as `not-found` or `unsupported-context` with the editions that exist.
 
-The same entry provides `createSemanticLoader(manifest.semantic, readText)` for the build's sharded semantic index (entities, context variants, relations and trace, loading only the shards a query reaches), `createSemanticReader(index)` for a complete in-memory index, and `buildNavigation(documents, current)`, which groups documents by scope, lists each document once in the reader's closest edition, and returns the current document's editions. `analyzeImpact({ changes, sources, roles, semantic })` explains which documents, sections and entities a set of file changes affects, using the build's `dependencies.json`. `checkContracts(index, reader, options)` evaluates documentation contracts (built-ins or your own) and returns findings with source evidence.
+The same entry provides `createSemanticLoader(manifest.semantic, readText)` for the build's sharded semantic index (entities, context variants, relations and trace, loading only the shards a query reaches), `createSemanticReader(index)` for a complete in-memory index and `createDirectoryNavigation(documents)` to group published documents by scope. For producer-side analysis, import `buildNavigation`, `analyzeImpact` and `checkContracts` from Core. `analyzeImpact({ changes, sources, roles, semantic })` explains which documents, sections and entities a set of file changes affects, using the build's `dependencies.json`. `checkContracts(index, reader, options)` evaluates documentation contracts (built-ins or your own) and returns findings with source evidence.
 
 ## Compose content without a site
 
@@ -38,7 +38,7 @@ Use `detachFragment(include, context, reader, extensions)` to capture an indepen
 
 ## Build an archive from typed records
 
-`@docs-sdk-dev/core/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination. Return a label or an array of labels from `groupBy`. An empty array leaves the record ungrouped. Use `groupCollectionItems(items, item => item.tags)` to group an already selected page without resolving or sorting its records again.
+`@docs-sdk-dev/reader/collection` accepts records with a stable ID, typed value, optional context, source revision and provenance. Run `queryCollection(records, { context, filter, compare, offset, limit, groupBy })`. Each identity contributes its most specific matching edition. Ambiguity produces a diagnostic. ID breaks sort ties. Groups contain members of the selected page, in result order; total counts every matching record before pagination. Return a label or an array of labels from `groupBy`. An empty array leaves the record ungrouped. Use `groupCollectionItems(items, item => item.tags)` to group an already selected page without resolving or sorting its records again.
 
 The host revision must cover the fields and evidence its view displays. Re-run against updated records, then call `diffCollectionViews(before, after)` for added, removed, updated and moved page members and the total count change. The [Markdown blog example](../../examples/blog/src/archive.ts) renders article HTML and a grouped public archive, excluding drafts, without a semantic index or Site build.
 
@@ -47,7 +47,7 @@ The host revision must cover the fields and evidence its view displays. Re-run a
 With this version of `@docs-sdk-dev/core` installed in a Node project, save this example as `handoff.mjs` and run `node handoff.mjs`. The same equipment record has two authored editions. The board selects the French edition and emits HTML for a display and Markdown for a handoff message. The host supplies stable IDs and revisions for its records.
 
 ```js
-import { queryCollection } from "@docs-sdk-dev/core/collection"
+import { queryCollection } from "@docs-sdk-dev/reader/collection"
 import { parseContentMarkdown, projectContent } from "@docs-sdk-dev/core/content"
 
 const records = [
@@ -71,7 +71,7 @@ The [editorial preview example](../../examples/content/src/editorial-preview.ts)
 
 Use `upgradeContentJson(source, schemas, filename)` from `@docs-sdk-dev/core/content-json` to review registered migrations throughout a native document. Pass a block schema map or an object with separate `blocks` and `annotations` maps. Both this function and `upgradeContentBlocks(tree, schemas)` visit locally owned blocks and marks, including table cells, nested lists, slot defaults and include overrides. Custom attributes and host metadata are opaque. The returned `source` contains the exact candidate bytes as text and `ranges` addresses its top-level blocks. A current document keeps its original formatting. A failed migration reports its source line. Compare the source revision before saving a reviewed candidate. Referenced fragments are independently owned documents.
 
-Use `readPublicationArtifacts(inventoryRevision, host)` from `@docs-sdk-dev/core/reader` to replicate an already built edition. The async iterator yields the verified manifest first, then each other verified artifact, and finally the original `artifacts.json` bytes. Treat all output as provisional until iteration succeeds. Stage entries using their publication keys and expose a revision only after the full copy. The offline React portal demonstrates this using SQLite.
+Use `readPublicationArtifacts(inventoryRevision, host)` from `@docs-sdk-dev/reader` to replicate an already built edition. The async iterator yields the verified manifest first, then each other verified artifact, and finally the original `artifacts.json` bytes. Treat all output as provisional until iteration succeeds. Stage entries using their publication keys and expose a revision only after the full copy. The offline React portal demonstrates this using SQLite.
 
 ## Sitemaps
 
@@ -113,7 +113,8 @@ A `media` block supplies `kind: "audio" | "video"`, a title and an absolute HTTP
 Use `site.navigation.views` for explicit placements. The Site reads `sidebar` and `header` independently. An absent view keeps the automatic directory navigation, including folder metadata. Additional names are available to embedded hosts. Placement order follows the definition, collection entries follow document order, and queries use the published semantic index and the current edition.
 
 ```ts
-import { defineNavigation, defineOutline, nav } from "@docs-sdk-dev/core"
+import { defineNavigation, nav } from "@docs-sdk-dev/core"
+import { defineOutline } from "@docs-sdk-dev/reader"
 
 export default {
   site: {

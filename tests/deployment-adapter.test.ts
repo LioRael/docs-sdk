@@ -8,7 +8,7 @@ import { promisify } from "node:util"
 import { pathToFileURL } from "node:url"
 import test from "node:test"
 import { serveSite } from "@docs-sdk-dev/site/server"
-import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
+import { openPinnedReader } from "@docs-sdk-dev/reader"
 import { createPortalHandler } from "../examples/react/src/delivery.js"
 
 const run = promisify(execFile)

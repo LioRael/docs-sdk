@@ -1,14 +1,12 @@
 import {
   createEditions,
-  documentKey,
   editionChoiceText,
   editionParts,
   englishEditionText,
   type EditionSwitcher,
   type EditionText,
-  type Manifest,
-  type RegisteredDimension,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/core"
+import { documentKey, type Manifest, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import type { ContextController } from "@docs-sdk-dev/core/context"
 import type { Identity } from "@docs-sdk-dev/core"
 

@@ -1,5 +1,8 @@
-import type { Provenance } from "@docs-sdk-dev/core"
-import { editSource, type Manifest } from "@docs-sdk-dev/core/reader"
+import type { Identity, Provenance } from "@docs-sdk-dev/core"
+import { editSource } from "@docs-sdk-dev/core"
+import { documentKey, type Manifest } from "@docs-sdk-dev/reader"
+import { fragmentAnchor, isPrimaryNavigation } from "./anchor-navigation.js"
+import type { DocsRuntime } from "./runtime.js"
 
 export interface DocumentDetails {
   title: string
@@ -91,8 +94,8 @@ export function anchoredMarkdown(page: PortablePage, markdown: string, sectionId
   return parts
 }
 
-type OutlineEntry = import("@docs-sdk-dev/core/reader").OutlineEntry
-type OutlineItem = import("@docs-sdk-dev/core/reader").OutlineItem
+type OutlineEntry = import("@docs-sdk-dev/reader").OutlineEntry
+type OutlineItem = import("@docs-sdk-dev/core").OutlineItem
 
 export type OutlineLayout =
   { entry: OutlineItem; children: OutlineLayout[] } | { group: string; children: OutlineLayout[] }
@@ -130,4 +133,143 @@ export function outlineLayout(entries: readonly (OutlineItem | OutlineEntry)[]):
     if (!("kind" in entry)) compact.push({ level: entry.level, children })
   }
   return tree
+}
+
+export type DocumentSurface = "page" | "embedded" | "panel" | "dialog" | "inline"
+
+export function documentSurface(surface: DocumentSurface = "embedded") {
+  return {
+    kind: surface,
+    layout: surface === "page" ? ("page" as const) : ("embedded" as const),
+    local: surface !== "page",
+    navigation: surface !== "inline",
+    search: surface !== "inline",
+    outline: surface !== "inline",
+  }
+}
+
+export type DocumentLocation = { identity: Identity | string; anchor?: string }
+
+export function createDocumentInstance(initial: DocumentLocation) {
+  const history = [initial]
+  let position = 0
+  return {
+    current: () => history[position]!,
+    canBack: () => position > 0,
+    back() {
+      if (position > 0) position--
+      return history[position]!
+    },
+    navigate(location: DocumentLocation) {
+      history.splice(++position, history.length, location)
+      return location
+    },
+  }
+}
+
+export function documentLocation(
+  runtime: DocsRuntime,
+  route: string,
+): DocumentLocation | undefined {
+  if (!route.startsWith("/") || route.startsWith("//") || route.includes("\\")) return
+  const url = new URL(route, "https://docs.invalid")
+  const result = runtime.reader.route(url.pathname)
+  if (result.status === "redirect" && result.to.startsWith("/") && !result.to.startsWith("//")) {
+    const next = runtime.reader.route(result.to)
+    if (next.status === "document")
+      return { identity: next.document.identity, anchor: fragmentAnchor(url.hash) }
+  }
+  if (result.status === "document")
+    return { identity: result.document.identity, anchor: fragmentAnchor(url.hash) }
+}
+
+export function documentLocationKey(identity: Identity | string) {
+  return typeof identity === "string" ? identity : documentKey(identity)
+}
+
+export async function readDocumentBody(
+  page: Extract<import("./runtime.js").DocumentState, { status: "exact" }>,
+  {
+    section,
+    prefix,
+    format,
+    signal,
+  }: {
+    section?: string
+    prefix?: string
+    format?: "auto" | "markdown"
+    signal?: AbortSignal
+  },
+) {
+  if (format === "auto" && page.capabilities.compiled) {
+    const document = await page.loadCompiledDocument({ signal })
+    if (document && (document.sections.length || !document.nativeView)) {
+      signal?.throwIfAborted()
+      const { surfaceContent } = await import("./surface-content.js")
+      signal?.throwIfAborted()
+      const sections = surfaceContent(document, section, prefix)
+      return sections.length ? { kind: "compiled" as const, sections } : undefined
+    }
+  }
+  const result = await page.read(section, { signal })
+  return result ? { kind: "markdown" as const, markdown: result.markdown } : undefined
+}
+
+export type SurfaceIslandRegistry = Readonly<
+  Record<string, import("./island-adapter.js").IslandLoader>
+>
+
+export function publicationRoute(runtime: DocsRuntime, route: string) {
+  const base = runtime.manifest.basePath
+  if (!base || !route.startsWith("/") || route.startsWith("//") || route.startsWith(base + "/"))
+    return route
+  return base + route
+}
+
+export function navigateDocumentRoute(
+  runtime: DocsRuntime,
+  route: string,
+  options: {
+    host?(href: string): boolean
+    local?(location: DocumentLocation): void
+  },
+) {
+  const href = publicationRoute(runtime, route)
+  if (options.host?.(href)) return true
+  const next = documentLocation(runtime, href)
+  if (!next) return false
+  const router = runtime.router
+  if (router?.navigate) {
+    const mapped = router.href ? router.href(href) : href
+    if (mapped !== undefined) {
+      router.navigate(mapped)
+      return true
+    }
+  }
+  if (!options.local) return false
+  options.local(next)
+  return true
+}
+
+export function handleDocumentSurfaceLink(
+  event: MouseEvent,
+  root: HTMLElement,
+  navigate: (route: string) => boolean,
+) {
+  if (event.defaultPrevented || !isPrimaryNavigation(event)) return
+  const win = root.ownerDocument.defaultView!
+  const link =
+    event.target instanceof win.Element
+      ? event.target.closest<HTMLAnchorElement>("a[href^='/']")
+      : null
+  if (
+    !link ||
+    !root.contains(link) ||
+    link.closest("[data-docs-experience]") !== root ||
+    link.closest("[data-docs-page]")?.parentElement?.closest("[data-docs-page]") ||
+    link.hasAttribute("download") ||
+    (link.target && link.target !== "_self")
+  )
+    return
+  if (navigate(link.getAttribute("href")!)) event.preventDefault()
 }

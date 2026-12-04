@@ -14,8 +14,6 @@ Import from `@docs-sdk-dev/react/server`. Inspect the installed entry’s TypeSc
 
 ### Cards
 
-### CompiledPublication
-
 ### Content
 
 Render a semantic fragment in a React view. Native page children already carry the compiled document body.
@@ -131,14 +129,6 @@ Compose theme plugins in order: renderers merge and later plugins wrap earlier o
 
 ### createApiRequestBehavior
 
-### createCompiledPublication
-
-Open a compiled publication already scoped by the host for this request.
-
-### createDocsRuntime
-
-### createDocumentPresenter
-
 ### createHeadingBehavior
 
 ### createNavigationBehavior
@@ -147,32 +137,7 @@ A host supplies the current document and, optionally, a placement retained by it
 
 ### createNavigationTreeModel
 
-### createPageContextPresenter
-
-```typescript
-export declare function createPageContextPresenter(manifest: Manifest, base?: string): (identity: Identity, contract: PublishedContext | undefined, { request, preferences, restricted, }?: {
-    request?: Request;
-    preferences?: ContextRequestPreferences;
-    restricted?: boolean;
-}) => Promise<{
-    context: PublishedContext;
-    contextSnapshot: import("@docs-sdk-dev/web/context-bridge").ContextSnapshot | undefined;
-    contextBindings: Readonly<Record<string, import("@docs-sdk-dev/core").ContextPersistenceBinding>>;
-    contextUrlKeys: string[];
-    personalized: boolean;
-    persistence: {
-        projectId: string;
-        namespace: string | undefined;
-        account: string | undefined;
-        legacyBasePath: string;
-        migrateLegacyContext: boolean;
-    } | undefined;
-} | undefined>;
-```
-
 ### createPlaygroundBehavior
-
-### createPublishedDocumentPresenter
 
 ### createReferenceBehavior
 

@@ -2,7 +2,6 @@ import {
   documentDimensions,
   canonicalJson,
   DocsError,
-  documentKey,
   validateConfig,
   type createCompiler,
   type Document,
@@ -10,6 +9,7 @@ import {
   type PageInput,
   type TemplateConfig,
 } from "@docs-sdk-dev/core"
+import { documentKey } from "@docs-sdk-dev/reader"
 import { doc } from "@docs-sdk-dev/reader"
 import { accessRules } from "@docs-sdk-dev/core/access"
 

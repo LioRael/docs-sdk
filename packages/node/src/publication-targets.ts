@@ -1,5 +1,6 @@
 import { skillPublication } from "./skill-publication.js"
-import { DocsError, type Identity, type Manifest } from "@docs-sdk-dev/core"
+import { DocsError, type Identity } from "@docs-sdk-dev/core"
+import { type Manifest } from "@docs-sdk-dev/reader"
 import { webMcp } from "./webmcp-publication.js"
 
 type StandardTarget = "web" | "markdown" | "semantic" | "search"

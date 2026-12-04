@@ -1,12 +1,8 @@
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import {
-  buildSemanticIndex,
-  createSemanticReader,
-  readPage,
-  type EntityInput,
-} from "@docs-sdk-dev/core"
+import { buildSemanticIndex, readPage, type EntityInput } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   composeView,
   detachFragment,

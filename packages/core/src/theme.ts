@@ -417,7 +417,3 @@ export function resolveTheme(config: ThemeConfig = {}, themeTokens?: ThemeTokens
     dark: resolve("dark"),
   }
 }
-
-/** Declare a portable token preset for use across Web themes. */
-/** @deprecated Use defineTokens for token presets. */
-export const defineTheme = defineTokens

@@ -45,6 +45,7 @@ export declare function ScrollSpy(options: OutlineBindingOptions): ReactNode;
 export declare function createAnchorNavigationBehavior(options: {
     surface: Document | HTMLElement;
     scrollRoot?: HTMLElement;
+    local?: boolean;
     target?(anchor: string): HTMLElement | null;
     navigated?(anchor: string): void;
 }): {

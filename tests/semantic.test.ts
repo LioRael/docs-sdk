@@ -16,12 +16,8 @@ import {
   type Document,
   type EntityInput,
 } from "@docs-sdk-dev/core"
-import {
-  buildSourceIndex,
-  createReader,
-  createSemanticLoader,
-  createSemanticReader,
-} from "@docs-sdk-dev/core/reader"
+import { buildSourceIndex } from "@docs-sdk-dev/core"
+import { createReader, createSemanticLoader, createSemanticReader } from "@docs-sdk-dev/reader"
 import { componentReference, propsTable } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")
@@ -567,7 +563,7 @@ test("translation declarations connect the two exact published editions of the s
 })
 
 test("external reference changes retain local facts and report distinct owner and publication pins", async () => {
-  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core/reader")
+  const { diffSemanticIndexes } = await import("@docs-sdk-dev/core")
   const ref = {
     project: "catalog",
     inventoryRevision: "a".repeat(64),

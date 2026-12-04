@@ -10,7 +10,8 @@ import {
   type ContractConfig,
   type EntityInput,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { componentReference } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")

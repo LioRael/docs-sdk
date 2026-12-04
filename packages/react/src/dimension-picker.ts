@@ -18,13 +18,8 @@ import {
 } from "@ui-sdk/react/select"
 import type { ContentScope } from "@docs-sdk-dev/core"
 import type { ContextController } from "@docs-sdk-dev/core/context"
-import {
-  englishEditionText,
-  type EditionSwitcher,
-  type EditionText,
-  type Manifest,
-  type RegisteredDimension,
-} from "@docs-sdk-dev/core/reader"
+import { englishEditionText, type EditionSwitcher, type EditionText } from "@docs-sdk-dev/core"
+import { type Manifest, type RegisteredDimension } from "@docs-sdk-dev/reader"
 import {
   contextDimensionChoices,
   createDimensionBehavior,

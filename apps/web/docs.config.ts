@@ -24,6 +24,28 @@ export default defineConfig({
     },
   }),
   urls: { editions: "values", omitDefaults: true },
+  redirects: ["", "/zh-CN"].flatMap((locale) =>
+    [
+      ["core-reader", "reader"],
+      ["web", "web-runtime"],
+      ["react", "react-server"],
+      ["react-validation", "web-content-anchors"],
+      ["solid-agent", "web-agent"],
+      ["solid-anchor-navigation", "web-anchor-navigation"],
+      ["solid-content-reference", "web-reference"],
+      ["solid-island-adapter", "web-island-adapter"],
+      ["solid-publication", "web-compiled-publication"],
+      ["solid-scroll-spy", "web-scroll-spy"],
+      ["core-collection", "reader-collection"],
+      ["core-document-reader", "reader"],
+      ["solid-legacy-site", "site-adapter"],
+      ["solid-workbench", "site-workbench-bundle"],
+      ["solid-theme-definition", "solid-theme"],
+    ].map(([from, to]) => ({
+      from: `${locale}/reference/api/${from}/`,
+      to: `${locale}/reference/api/${to}/`,
+    })),
+  ),
   site: {
     title: "Docs SDK",
     persistenceId: "dev.docs-sdk",

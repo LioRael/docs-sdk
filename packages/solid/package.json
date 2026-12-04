@@ -29,10 +29,6 @@
       "types": "./dist/component-reference.d.ts",
       "default": "./dist/component-reference.js"
     },
-    "./workbench": {
-      "types": "./dist/workbench.d.ts",
-      "default": "./dist/workbench.js"
-    },
     "./ui-sdk-layout.css": "./styles/ui-sdk-layout.css",
     "./appearance": {
       "types": "./dist/appearance.d.ts",
@@ -50,14 +46,6 @@
       "types": "./dist/search-ui.d.ts",
       "default": "./dist/search-ui.js"
     },
-    "./legacy-site": {
-      "types": "./dist/legacy-site.d.ts",
-      "default": "./dist/legacy-site.js"
-    },
-    "./publication": {
-      "types": "./dist/publication.d.ts",
-      "default": "./dist/publication.js"
-    },
     "./render": {
       "types": "./dist/render.d.ts",
       "default": "./dist/render.js"
@@ -70,17 +58,9 @@
       "types": "./dist/navigation-tree.d.ts",
       "default": "./dist/navigation-tree.js"
     },
-    "./anchor-navigation": {
-      "types": "./dist/anchor-navigation.d.ts",
-      "default": "./dist/anchor-navigation.js"
-    },
     "./outline": {
       "types": "./dist/outline.d.ts",
       "default": "./dist/outline.js"
-    },
-    "./scroll-spy": {
-      "types": "./dist/scroll-spy.d.ts",
-      "default": "./dist/scroll-spy.js"
     },
     "./context": {
       "types": "./dist/context.d.ts",
@@ -102,9 +82,9 @@
       "types": "./dist/islands.d.ts",
       "default": "./dist/islands.js"
     },
-    "./agent": {
-      "types": "./dist/agent.d.ts",
-      "default": "./dist/agent.js"
+    "./experience": {
+      "types": "./dist/experience.d.ts",
+      "default": "./dist/experience.js"
     },
     "./document": {
       "types": "./dist/document.d.ts",
@@ -174,10 +154,6 @@
       "types": "./dist/native-page.d.ts",
       "default": "./dist/native-page.js"
     },
-    "./content/reference": {
-      "types": "./dist/reference.d.ts",
-      "default": "./dist/reference.js"
-    },
     "./content/code-block": {
       "types": "./dist/code-block.d.ts",
       "default": "./dist/code-block.js"
@@ -198,17 +174,9 @@
       "types": "./dist/content-interactive.d.ts",
       "default": "./dist/content-interactive.js"
     },
-    "./island-adapter": {
-      "types": "./dist/island-adapter.d.ts",
-      "default": "./dist/island-adapter.js"
-    },
     "./sandbox-preview": {
       "types": "./dist/sandbox-preview.d.ts",
       "default": "./dist/sandbox-preview.js"
-    },
-    "./theme-definition": {
-      "types": "./dist/theme-definition.d.ts",
-      "default": "./dist/theme-definition.js"
     },
     "./content/copy": {
       "types": "./dist/copy.d.ts",
@@ -216,6 +184,7 @@
     }
   },
   "dependencies": {
+    "@docs-sdk-dev/reader": "0.3.0",
     "@docs-sdk-dev/core": "0.3.0",
     "@docs-sdk-dev/web": "0.3.0"
   },

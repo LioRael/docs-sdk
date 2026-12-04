@@ -66,8 +66,6 @@ Declare SEO defaults with optional publication context and document selectors.
 
 ### definePublication
 
-### defineTheme
-
 ### defineTokens
 
 ### gitChangelog

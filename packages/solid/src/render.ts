@@ -4,6 +4,8 @@ import { renderToString, ssr, type JSX } from "@solidjs/web"
 import type { Artifact, RenderSegment } from "@docs-sdk-dev/core"
 import { rendererFor, type ContentRenderContext, type ContentRenderers } from "./renderers.js"
 
+export { DocumentSectionFrame } from "./document-section.js"
+
 const raw = (html: string) => ssr(html) as unknown as JSX.Element
 
 /** Build-time Solid rendering over the compiler's sanitized HTML and resolved element ranges. */

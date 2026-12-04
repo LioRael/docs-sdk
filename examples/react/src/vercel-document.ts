@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { openPinnedReader } from "@docs-sdk-dev/core/document-reader"
+import { openPinnedReader } from "@docs-sdk-dev/reader"
 
 const directory = fileURLToPath(new URL("./publication/", import.meta.url))
 const pin = process.env.INVENTORY_SHA256!

@@ -1,12 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {
-  createEditions,
-  editionParts,
-  englishEditionText,
-  languageName,
-  type NavigableDocument,
-} from "@docs-sdk-dev/core/reader"
+import { createEditions, editionParts, englishEditionText, languageName } from "@docs-sdk-dev/core"
+import { type NavigableDocument } from "@docs-sdk-dev/reader"
 
 const doc = (scope: string, id: string, dimensions: Record<string, string>): NavigableDocument => ({
   key: `${scope}/${id}@${JSON.stringify(dimensions)}`,
@@ -188,7 +183,7 @@ test("edition parts are elements, attributes and text that any framework renders
 })
 
 test("strict resolution and navigation explain specificity, ambiguous preferences and explicit fallback", async () => {
-  const { createReader } = await import("@docs-sdk-dev/core/reader")
+  const { createReader } = await import("@docs-sdk-dev/reader")
   const generic = doc("cli", "install", {})
   const french = doc("cli", "install", { locale: "fr" })
   const versioned = doc("cli", "install", { version: "v1" })

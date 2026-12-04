@@ -209,7 +209,8 @@ test("a host Program resolves a public alias and inherited props into independen
   const ts = (await import("typescript")).default
   const { createHash } = await import("node:crypto")
   const { extractProgramComponent, componentEntities } = await import("@docs-sdk-dev/typescript")
-  const { buildSemanticIndex, createSemanticReader } = await import("@docs-sdk-dev/core")
+  const { buildSemanticIndex } = await import("@docs-sdk-dev/core")
+  const { createSemanticReader } = await import("@docs-sdk-dev/reader")
   const files = new Map([
     ["/types.ts", "export interface Base {\n  /** User-facing label. */\n  label: string\n}"],
     [

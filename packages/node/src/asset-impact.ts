@@ -1,5 +1,5 @@
 import type { Document } from "@docs-sdk-dev/core"
-import type { FileChange, SourceIndex } from "@docs-sdk-dev/core/reader"
+import type { FileChange, SourceIndex } from "@docs-sdk-dev/core"
 
 type AssetReaders = NonNullable<SourceIndex["publicAssets"]>
 const origin = "https://docs.invalid"

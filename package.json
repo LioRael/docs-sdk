@@ -37,9 +37,12 @@
     "build:playground": "node scripts/playground-inputs.mjs && bun --silent run docs build --root apps/playground",
     "dev:playground": "node scripts/playground-inputs.mjs && bun run docs dev --root apps/playground",
     "test:playground": "node --import tsx scripts/build-playground-fixture.ts",
-    "test:framework-pack": "bun run build:packages && node --import tsx scripts/test-framework-pack.ts"
+    "test:framework-pack": "bun run build:packages && node --import tsx scripts/test-framework-pack.ts",
+    "test:vite-pack": "bun run build:packages && node --import tsx scripts/test-vite-pack.ts"
   },
   "dependencies": {
+    "@docs-sdk-dev/web": "workspace:*",
+    "@docs-sdk-dev/reader": "workspace:*",
     "@docs-sdk-dev/cli": "workspace:*",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/openapi": "workspace:*",

@@ -1,15 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createCompiler, defineCollection, defineTemplate, markdown } from "@docs-sdk-dev/core"
-import {
-  buildSearchIndex,
-  indexSearchRecords,
-  splitSearchIndex,
-  createSearch,
-  evaluateRetrieval,
-  queryTerms,
-  tokenize,
-} from "@docs-sdk-dev/core/reader"
+import { buildSearchIndex, indexSearchRecords, evaluateRetrieval } from "@docs-sdk-dev/core"
+import { splitSearchIndex, createSearch, queryTerms, tokenize } from "@docs-sdk-dev/reader/search"
 
 const template = defineTemplate<{ body: string; props: string }>({
   id: "t",
@@ -323,7 +316,7 @@ test("a result points at the subheading that shares the query's words, keeping t
 })
 
 test("a locale's index answers that locale's searches exactly as the full index does", async () => {
-  const { splitSearchIndex } = await import("@docs-sdk-dev/core")
+  const { splitSearchIndex } = await import("@docs-sdk-dev/reader/search")
   const full = buildSearchIndex(documents)
   const split = splitSearchIndex(full)
   assert.deepEqual([...split.keys()], ["en", "fr"])
@@ -347,8 +340,10 @@ test("a locale's index answers that locale's searches exactly as the full index 
 
 test("CJK queries find the same localized heading through Agent ranking and deployed Site shards", async () => {
   const { createStaticSearchClient } = await import("@zbsearch/static")
-  const { searchFields, searchFiles } = await import("../packages/solid/src/index.ts")
-  const { searchRecords, closestSubheading } = await import("@docs-sdk-dev/core/reader")
+  const { searchFields } = await import("@docs-sdk-dev/web/search-contract")
+  const { searchFiles } = await import("@docs-sdk-dev/site/adapter")
+  const { searchRecords } = await import("@docs-sdk-dev/core")
+  const { closestSubheading } = await import("@docs-sdk-dev/reader/search")
   for (const [locale, title, question] of [
     ["zh-TW", "管理用戶權限", "權限"],
     ["ja", "利用者の権限を設定する", "権限"],
@@ -402,7 +397,7 @@ test("the reader can still match a whole CJK term in an older published index", 
 })
 
 test("site records and agent ranking share one block-code policy while inline names remain searchable", async () => {
-  const { searchRecords } = await import("@docs-sdk-dev/core/reader")
+  const { searchRecords } = await import("@docs-sdk-dev/core")
   const docs = await createCompiler(async () => ({ text: "", revision: "r" })).collection(
     collection,
     [
@@ -446,7 +441,7 @@ test("site records and agent ranking share one block-code policy while inline na
 })
 
 test("warm search extraction reuses exact bodies while metadata, policy and membership stay current", async () => {
-  const { createSearchRecordBuilder, searchRecords } = await import("@docs-sdk-dev/core/reader")
+  const { createSearchRecordBuilder, searchRecords } = await import("@docs-sdk-dev/core")
   const builder = createSearchRecordBuilder()
   const edited = structuredClone(documents)
   const record = edited[0]!
@@ -526,7 +521,7 @@ test("cached assemblies reuse the parser's search text only for the exact unmodi
 })
 
 test("result highlighting marks query words as ranking matches them", async () => {
-  const { matchedRanges } = await import("@docs-sdk-dev/core/reader")
+  const { matchedRanges } = await import("@docs-sdk-dev/reader/search")
   const marked = (text: string, query: string, locale?: string) =>
     matchedRanges(text, query, locale).map(([start, end]) => text.slice(start, end))
   // Function words do not count, unless the query has nothing else.
@@ -545,7 +540,7 @@ test("result highlighting marks query words as ranking matches them", async () =
 })
 
 test("offline answer assertions distinguish grounded citations and missing answer text", async () => {
-  const { evaluateAnswers } = await import("@docs-sdk-dev/core/reader")
+  const { evaluateAnswers } = await import("@docs-sdk-dev/core")
   const dataset = {
     schemaVersion: 1 as const,
     questions: [

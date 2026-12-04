@@ -4,7 +4,7 @@ import {
   createPlaygroundActions,
   readingAction,
   type DocumentTarget,
-} from "@docs-sdk-dev/solid/agent"
+} from "@docs-sdk-dev/web/agent"
 import { pageContext, scoped } from "./package-manager.ts"
 import { readClientLabels } from "@docs-sdk-dev/web/internal/labels-runtime"
 

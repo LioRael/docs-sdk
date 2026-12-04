@@ -13,7 +13,7 @@ import {
 } from "@docs-sdk-dev/cli"
 import { semanticComponents } from "@docs-sdk-dev/core"
 import { content } from "@docs-sdk-dev/core/content"
-import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
+import { auditReferenceCoverage } from "@docs-sdk-dev/core"
 import { createSemanticLoader, documentKey, type Manifest } from "@docs-sdk-dev/reader"
 import {
   packageExportCoverage,
@@ -145,7 +145,34 @@ const program = ts.createProgram(
   entries.map(({ source }) => source),
   compiler,
 )
-const { exported } = packageExportCoverage(program, entries, [])
+const namedEntries: PackageEntry[] = []
+for (const entry of entries) {
+  const { specifier, source } = entry
+  const file = program.getSourceFile(source)
+  const ambient = file?.statements.filter(ts.isModuleDeclaration)
+  if (
+    !file?.isDeclarationFile ||
+    ts.isExternalModule(file) ||
+    !ambient?.length ||
+    ambient.length !== file.statements.length
+  ) {
+    namedEntries.push(entry)
+    continue
+  }
+
+  // The Vite client reference installs ambient declarations for virtual imports.
+  // An ambient entry has documentation, but consumers cannot import names from it.
+  const guide = documentAt("/framework/vite/")
+  if (specifier !== "@docs-sdk-dev/vite/client" || !guide) {
+    faults.push(`Public ambient entry needs a guide: ${specifier}`)
+    continue
+  }
+  const text = await markdownFor(guide)
+  for (const name of [specifier, ...ambient.map((statement) => statement.name.text)]) {
+    if (!text.includes(name)) faults.push(`Public ambient declaration is undocumented: ${name}`)
+  }
+}
+const { exported } = packageExportCoverage(program, namedEntries, [])
 const check = program.getTypeChecker()
 const sourceOf = new Map(entries.map(({ specifier, source }) => [specifier, source]))
 const modules = new Map<string, Map<string, string>>()
@@ -427,19 +454,19 @@ const configFact = await semantic.resolve(`symbol:reference/${configModule}/Docs
 const declaration =
   configFact.status === "exact" && (configFact.value.data as { declaration: string }).declaration
 if (!declaration) throw Error("DocsConfig has no source declaration.")
-const configSource = ts.createSourceFile("config.d.ts", declaration, ts.ScriptTarget.Latest, true)
-const configInterface = configSource.statements.find(ts.isInterfaceDeclaration)
-if (!configInterface) throw Error("Expected the DocsConfig interface.")
-function optionPaths(members: ts.NodeArray<ts.TypeElement>, parent = ""): string[] {
-  return members
-    .filter((member) => ts.isPropertySignature(member) || ts.isMethodSignature(member))
-    .flatMap((member) => {
-      const path = parent + member.name.getText(configSource)
-      const type = member.type
-      return type && ts.isTypeLiteralNode(type)
-        ? [path, ...optionPaths(type.members, path + ".")]
-        : [path]
-    })
+const configSource = program.getSourceFile(sourceOf.get("@docs-sdk-dev/site/config")!)!
+const configSymbol = check
+  .getExportsOfModule(check.getSymbolAtLocation(configSource)!)
+  .find(({ name }) => name === "DocsConfig")
+if (!configSymbol) throw Error("Expected the public DocsConfig type.")
+function optionPaths(type: ts.Type, parent = ""): string[] {
+  return check.getPropertiesOfType(check.getNonNullableType(type)).flatMap((property) => {
+    const path = parent + property.name
+    const structural = property.declarations?.some(
+      (node) => ts.isPropertySignature(node) && node.type && ts.isTypeLiteralNode(node.type),
+    )
+    return structural ? [path, ...optionPaths(check.getTypeOfSymbol(property), path + ".")] : [path]
+  })
 }
 const documentedOptions = new Map(matrix.config.map((option) => [option.name, option]))
 const configReference = "/reference/configuration/#project-settings"
@@ -448,7 +475,7 @@ const configMarkdown = configPage ? await markdownFor(configPage) : ""
 const optionLabels = new Set(
   [...configMarkdown.matchAll(/^\|\s*`([A-Za-z.]+)`\s*\|/gm)].map((match) => match[1]),
 )
-const publicOptions = optionPaths(configInterface.members)
+const publicOptions = optionPaths(check.getDeclaredTypeOfSymbol(configSymbol))
 for (const name of publicOptions)
   if (!documentedOptions.has(name))
     faults.push(`DocsConfig option has no reviewed coverage row: ${name}`)

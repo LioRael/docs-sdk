@@ -1,5 +1,5 @@
 import { explainProject } from "../packages/cli/src/workflow.js"
-import { generateProjectDeclarations } from "../packages/cli/src/project-symbols.js"
+import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
 import assert from "node:assert/strict"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -8,10 +8,10 @@ import {
   planAccessView,
   publicAccessView,
   requestAccessView,
-  semanticOutline,
   type Document,
   type EntityInput,
 } from "@docs-sdk-dev/core"
+import { semanticOutline } from "@docs-sdk-dev/reader"
 import { content, projectContent } from "@docs-sdk-dev/core/content"
 import { createAccessSession, defineAccess } from "@docs-sdk-dev/core/access"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"

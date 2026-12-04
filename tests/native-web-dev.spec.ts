@@ -77,7 +77,7 @@ for (const framework of ["react", "next"] as const) {
       `
       ${framework === "react" ? "export const interactive = true" : ""}
       import { content } from "@docs-sdk-dev/core/content"
-      import type { NativePageProps } from "@docs-sdk-dev/react"
+      import type { NativePageProps } from "@docs-sdk-dev/react/server"
       import { Counter } from "./_components/counter"
       import { title } from "./_components/title"
       export const meta = { title }

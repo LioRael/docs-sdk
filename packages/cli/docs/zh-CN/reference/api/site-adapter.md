@@ -6,8 +6,6 @@
 
 ### CodePresentation
 
-### DocsLayoutProps
-
 ### SearchFilterOptions
 
 静态索引清单记录搜索框可用的筛选条件。包括导航顺序中的顶级栏目（有至少两个时）、非默认栏目标签，以及各页声明的全部标签。没有可用条件时省略。
@@ -23,10 +21,6 @@
 站点索引的搜索记录。页面 frontmatter 声明 `tags` 时，可借此缩小结果范围。
 
 ### SiteSsrInput
-
-### SiteTheme
-
-### ThemeRegionProps
 
 ### buildSite
 

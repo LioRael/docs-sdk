@@ -1,5 +1,5 @@
 import { documentEntityId, variantId } from "@docs-sdk-dev/core"
-import type { Manifest } from "@docs-sdk-dev/core/reader"
+import type { Manifest } from "@docs-sdk-dev/reader"
 import { visitProductDocuments } from "./navigation.js"
 import type { RuntimeSearchOptions } from "./runtime.js"
 

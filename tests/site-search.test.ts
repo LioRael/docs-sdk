@@ -2,7 +2,7 @@ import { createServer } from "node:http"
 import { once } from "node:events"
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { searchFields } from "@docs-sdk-dev/solid"
+import { searchFields } from "@docs-sdk-dev/web/search-contract"
 import { buildStaticIndex } from "@zbsearch/static"
 import { search } from "../packages/site/assets/search-index.ts"
 
@@ -48,7 +48,7 @@ test("site search backfills filtered locale results and keeps each index separat
 })
 
 test("site search narrows results by section and tags read from the index manifest", async (t) => {
-  const { searchFiles } = await import("../packages/solid/src/index.ts")
+  const { searchFiles } = await import("@docs-sdk-dev/site/adapter")
   const { searchFilters } = await import("../packages/site/assets/search-index.ts")
   const record = (scope: string, id: string, tags?: string[]) => ({
     section: `section:${scope}/${id}#body`,

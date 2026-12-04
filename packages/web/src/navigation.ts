@@ -1,11 +1,11 @@
 import type { TreeItemData } from "@ui-sdk/core/tree"
 import {
   navigationPath,
-  type Navigation,
   type NavigationNode,
   type PublishedNavigation,
   type NavigationPlacement,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
+import { type Navigation } from "@docs-sdk-dev/core"
 import { isPrimaryNavigation } from "./anchor-navigation.js"
 
 export function firstDirectoryRoute(node: NavigationNode): string | undefined {

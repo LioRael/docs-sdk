@@ -4,7 +4,7 @@ import type {
 } from "@docs-sdk-dev/core/events"
 import { readingScrollRoot } from "./anchor-navigation.js"
 export { readingScrollRoot } from "./anchor-navigation.js"
-import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/core/reader"
+import { readingContext, type ReadingPreferences } from "@docs-sdk-dev/reader"
 import type { Context } from "@docs-sdk-dev/core"
 
 export interface ReadingPreferenceHost {
@@ -57,12 +57,14 @@ function readingArticle(marker: HTMLElement) {
   const surface = marker.closest<HTMLElement>("[data-docs-page]")
   if (!surface) return marker.closest("article")
   const nearest = marker.closest("article")
-  if (nearest && surface.contains(nearest)) return nearest
   const local = (selector: string) =>
     Array.from(surface.querySelectorAll<HTMLElement>(selector)).find(
       (element) => element.closest("[data-docs-page]") === surface,
     )
-  return local("[data-docs-reading-content]") ?? local("article") ?? surface
+  return (
+    local("[data-docs-reading-content]") ??
+    (nearest && surface.contains(nearest) ? nearest : (local("article") ?? surface))
+  )
 }
 
 /** Measure a document relative to the host's scroll surface. The subscription belongs to the supplied lifetime. */

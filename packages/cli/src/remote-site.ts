@@ -5,7 +5,7 @@ import {
   isPublicationPath,
   openPinnedReader,
   type ArtifactInventory,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
 import type { PublicationSource } from "./operations.js"
 
 /**

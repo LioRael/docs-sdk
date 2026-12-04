@@ -1,5 +1,5 @@
 ---
-translatedFrom: "648cc523d03a7e1c9f88974489b62d0d4a8157dc537fac26b12a1209b63f35b9"
+translatedFrom: "5398ff6861974761e970bfe03d84e161785e719440993595ba23ea5870a2e0a4"
 description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。"
 ---
 
@@ -19,7 +19,7 @@ description: "在 Solid、React 或 Next.js 中使用同一份文档发布物。
 
 将页面编译后的 Context 契约传给 `DocsPage`，以便使用绑定选项卡、阅读选项和内容变体。用 `ReferencePreview` 按需加载已发布的章节。使用 `Playground` 或 `VariantPlayground` 时，由应用提供受信任的示例加载器。
 
-自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/react/validation` 的 `checkRenderedDocumentAnchors(html)` 检查。
+自定义渲染器会通过 `node.anchor` 收到每个标题的规范 ID。请把该 ID 传给渲染出的元素，或调用 `renderDefault()` 保留它。React 入门项目会检查最终的服务端 HTML。自定义服务端发送响应前，可用 `@docs-sdk-dev/web/content-anchors` 的 `checkRenderedDocumentAnchors(html)` 检查。
 
 React 入门项目在读者首次打开搜索时加载对话框。
 

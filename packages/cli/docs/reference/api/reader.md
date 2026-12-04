@@ -94,8 +94,6 @@ A reference to one independently verified publication, with an explicit target e
 
 ### Identity
 
-### LegacyHeadingRanges
-
 ### LocalizedText
 
 Text for every language, or one text per locale such as `{ "en": "Guides", "fr": "Guides pratiques" }`.
@@ -324,7 +322,7 @@ Delivery contracts for the standard static publisher.
 ### createReader
 
 ```typescript
-export declare function createReader(manifest: Manifest, readText: (path: string) => Promise<string>, legacyHeadings?: LegacyHeadingRanges): {
+export declare function createReader(manifest: Manifest, readText: (path: string) => Promise<string>): {
     lookup: (identity: Identity) => {
         key: string;
         identity: Identity & {
@@ -445,7 +443,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             section: string;
         })[];
     }>;
-    /** Read a published document using its declared policy. Older manifests keep strict compatible reads. */
+    /** Read a published document using its declared policy. */
     resolveEdition(identity: Identity): Resolution<{
         key: string;
         identity: Identity & {

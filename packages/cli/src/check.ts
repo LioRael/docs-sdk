@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { createDimensionRegistry } from "@docs-sdk-dev/reader"
 import {
   buildSemanticIndex,
@@ -10,7 +10,8 @@ import {
   translationReport,
   variantId,
 } from "@docs-sdk-dev/core"
-import { checkContracts, createSemanticReader } from "@docs-sdk-dev/core/reader"
+import { checkContracts } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { assetFiles, checkSite } from "./web.js"
 import { gitBaseline } from "./git-baseline.js"
 import { impact } from "./impact.js"

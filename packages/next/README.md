@@ -48,8 +48,6 @@ Use `getPage`, `getMetadata`, and `generateStaticParams` for publicly cacheable 
 
 Use normal links for protected pages so a navigation always reaches the server. The framework marks these pages for reload when browser history restores them. Keep the routes dynamic, including metadata, and omit them from any CDN or application-level response cache. Return a generic 404 when the view lacks the requested page. Supply `DocsAccess` or the optional `DocsPage` access prop for sign-in, account and upgrade UI using presentation values selected by the host.
 
-Use `authorizePrivate` when the host opens an independently built, already scoped publication.
-
 Protected native views use portable content by default. To render one with a Server Component, supply a revision-bound `NativeViews` registry to `openAccessPublication` or attach a trusted `readNativeView` loader to the authorized publication returned by `accessPublication`. The adapter looks up the module after access filtering and skips the native view if part of its canonical document is withheld. Keep private data in the authorized server render and mark its module with `server-only`. Next serves compiled client modules as public assets.
 
 ### Island preloading

@@ -4,7 +4,7 @@ import {
   openPinnedReader,
   readPublicationArtifacts,
   type PublicationHost,
-} from "@docs-sdk-dev/core/document-reader"
+} from "@docs-sdk-dev/reader"
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 

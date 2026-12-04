@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { pathToFileURL } from "node:url"
-import { buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
-import { auditReferenceCoverage } from "@docs-sdk-dev/core/reader"
+import { buildSemanticIndex } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
+import { auditReferenceCoverage } from "@docs-sdk-dev/core"
 import { openApiEntities, extractOpenApi } from "@docs-sdk-dev/openapi"
 import { createHelpPortal } from "./help.ts"
 

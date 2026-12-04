@@ -5,7 +5,7 @@ import { resolveTheme } from "@docs-sdk-dev/core/theme"
 import { themeTokenStyles } from "@docs-sdk-dev/core/theme/css"
 import {
   DocsLayout,
-  defineSolidTheme,
+  defineTheme,
   uiSdkTheme,
   type DocsLayoutProps,
 } from "@docs-sdk-dev/solid/theme"
@@ -25,10 +25,10 @@ const props = {
 }
 
 test("an embedded host inherits page placement, can replace it, and keeps headless article fallback", () => {
-  const theme = defineSolidTheme({
+  const theme = defineTheme({
     Layout: (p) => [p.siteTitle, p.regions.outline(), p.regions.article()],
   })
-  const embedded = defineSolidTheme({
+  const embedded = defineTheme({
     extends: theme,
     EmbeddedLayout: (p) => [p.document.title, p.regions.article()],
   })
@@ -53,7 +53,7 @@ test("the first-party Site shell composes an embedded host's regions in reading 
   const html = renderToString(() =>
     DocsLayout({
       ...props,
-      theme: defineSolidTheme({ extends: uiSdkTheme }),
+      theme: defineTheme({ extends: uiSdkTheme }),
       regions: {
         header: () => "Header",
         search: () => "Search",
@@ -77,8 +77,8 @@ test("Solid and React inherit the same token overrides and region order", async 
   } = await import("@docs-sdk-dev/react/theme")
   const tokens = { colors: { accent: "#527", muted: "#999" } }
   const overrides = { colors: { accent: { dark: "#dbf" } } }
-  const solid = defineSolidTheme({
-    extends: defineSolidTheme({ extends: uiSdkTheme, tokens }),
+  const solid = defineTheme({
+    extends: defineTheme({ extends: uiSdkTheme, tokens }),
     tokens: overrides,
   })
   const react = defineReactTheme({

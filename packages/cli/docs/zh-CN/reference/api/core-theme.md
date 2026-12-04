@@ -20,8 +20,6 @@
 
 ### ThemeTokens
 
-### defineTheme
-
 ### defineTokens
 
 ### resolveTheme

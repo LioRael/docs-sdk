@@ -662,6 +662,10 @@
       "guide": "/reference/configuration/"
     },
     {
+      "name": "site.vite",
+      "guide": "/framework/vite/"
+    },
+    {
       "name": "site.url",
       "guide": "/reference/configuration/"
     },

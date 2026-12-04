@@ -164,6 +164,7 @@ export function createOutlineBehavior(
 function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptions) {
   const { scrollRoot, signal } = options
   const root = scrollRoot && surface.contains(scrollRoot) ? scrollRoot : surface
+  const local = surface.hasAttribute("data-docs-local")
   const owner = surface.closest(pageSelector)
   const owns = (element: Element) => element.closest(pageSelector) === owner
   const target = (anchor: string) => {
@@ -175,7 +176,8 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
   }
   const anchors = createAnchorNavigationBehavior({
     surface,
-    scrollRoot,
+    scrollRoot: local ? (scrollRoot ?? surface) : scrollRoot,
+    local,
     target,
     navigated(anchor) {
       const prefix = surface.dataset.docsAnchorPrefix
@@ -189,29 +191,40 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
   })
   const win = surface.ownerDocument.defaultView!
   let handlingClick = false
-  let pending = fragmentAnchor(win.location.hash)
+  let pending = local ? undefined : fragmentAnchor(win.location.hash)
   if (pending && !scrollRoot && target(pending)) pending = undefined
   function restoreFragment() {
     if (!pending) return
     const element = target(pending)
-    if (!element || surface.ownerDocument.getElementById(pending) !== element) return
+    if (!element || (!local && surface.ownerDocument.getElementById(pending) !== element)) return
     if (!element.getClientRects().length) return
     anchors.open(pending)
     pending = undefined
   }
-  win.addEventListener(
-    "hashchange",
-    () => {
-      if (handlingClick) return
-      pending = fragmentAnchor(win.location.hash)
-      if (pending && !scrollRoot && target(pending)) pending = undefined
+  if (local) {
+    const readTarget = () => {
+      const anchor = surface.dataset.docsTargetAnchor
+      pending = anchor ? documentAnchorId(anchor, surface.dataset.docsAnchorPrefix) : undefined
       restoreFragment()
-    },
-    { signal },
-  )
+    }
+    const observer = new win.MutationObserver(readTarget)
+    observer.observe(surface, { attributes: true, attributeFilter: ["data-docs-target-anchor"] })
+    signal.addEventListener("abort", () => observer.disconnect(), { once: true })
+    readTarget()
+  } else
+    win.addEventListener(
+      "hashchange",
+      () => {
+        if (handlingClick) return
+        pending = fragmentAnchor(win.location.hash)
+        if (pending && !scrollRoot && target(pending)) pending = undefined
+        restoreFragment()
+      },
+      { signal },
+    )
   const spy = createScrollSpyBehavior({
     surface,
-    scrollRoot,
+    scrollRoot: local ? (scrollRoot ?? surface) : scrollRoot,
     target,
     signal,
     observeChanges: true,
@@ -229,7 +242,9 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
         !(event.target instanceof win.Element)
       )
         return
-      const link = event.target.closest<HTMLAnchorElement>(outlineLinkSelector)
+      const link = event.target.closest<HTMLAnchorElement>(
+        local ? "a[href^='#']" : outlineLinkSelector,
+      )
       if (
         !link ||
         !owns(link) ||
@@ -237,8 +252,12 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
         (link.target && link.target !== "_self")
       )
         return
-      const id = fragmentAnchor(link.hash)
-      if (!id) return
+      const fragment = fragmentAnchor(link.hash)
+      if (!fragment) return
+      const id =
+        local && !target(fragment)
+          ? documentAnchorId(fragment, surface.dataset.docsAnchorPrefix)
+          : fragment
       const element = target(id)
       if (!element) {
         event.preventDefault()
@@ -247,7 +266,7 @@ function bindDocumentOutline(surface: HTMLElement, options: DocumentOutlineOptio
       if (!element.getClientRects().length) pending = id
       handlingClick = true
       try {
-        if (anchors.openLocalFragment(link.hash)) event.preventDefault()
+        if (anchors.openLocalFragment(anchors.href(id))) event.preventDefault()
       } finally {
         handlingClick = false
       }
@@ -268,7 +287,11 @@ function observeDocumentOutline(surface: HTMLElement, options: DocumentOutlineOp
   let lifetime: AbortController | undefined
   let binding: ReturnType<typeof bindDocumentOutline>
   function refresh() {
-    const selected = readingScrollRoot(surface)
+    const scrollRoot = readingScrollRoot(surface)
+    const selected =
+      surface.hasAttribute("data-docs-local") && scrollRoot && !surface.contains(scrollRoot)
+        ? surface
+        : scrollRoot
     if (lifetime && selected === root) return
     const previous = binding?.current()
     root = selected

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import type { PublishedNavigation } from "@docs-sdk-dev/core/reader"
+import type { PublishedNavigation } from "@docs-sdk-dev/reader"
 import {
   AdjacentPages,
   Breadcrumb,

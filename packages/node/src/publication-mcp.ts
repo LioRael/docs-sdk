@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs"
 import {
   checkContracts,
-  createSemanticReader,
   defineOperation,
   documentMarkdown,
   encodeSemanticShards,
@@ -13,7 +12,8 @@ import {
   type Identity,
   type JsonSchema,
 } from "@docs-sdk-dev/core"
-import { createReader } from "@docs-sdk-dev/core/reader"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
+import { createReader } from "@docs-sdk-dev/reader"
 import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
 import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import type { WebPublication } from "./web-publication-reader.js"

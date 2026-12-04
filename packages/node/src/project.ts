@@ -1,4 +1,4 @@
-import { localeDimension } from "@docs-sdk-dev/core/reader"
+import { localeDimension } from "@docs-sdk-dev/reader"
 import { bindPageViews } from "./source-views.js"
 import {
   createDimensionRegistry,
@@ -54,8 +54,6 @@ import { dirname, resolve, relative, isAbsolute, sep, posix } from "node:path"
 import { selectFactValue } from "@docs-sdk-dev/reader/composition"
 import {
   type ResolveMdxFact,
-  resolveContext,
-  documentKey,
   documentMarkdown,
   sectionMarkdown,
   sectionEntityId,
@@ -64,7 +62,6 @@ import {
   canonicalJson,
   documentDimensions,
   buildSemanticIndex,
-  createSemanticReader,
   validateFrontmatter,
   componentRegistry,
   semanticComponents,
@@ -93,6 +90,7 @@ import {
   type EditionPolicy,
   type Document,
 } from "@docs-sdk-dev/core"
+import { resolveContext, documentKey, createSemanticReader } from "@docs-sdk-dev/reader"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { register, type NamespacedUnregister } from "tsx/esm/api"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"

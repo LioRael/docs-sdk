@@ -13,7 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/solid/select"
-import { canonicalJson, buildSemanticIndex, createSemanticReader } from "@docs-sdk-dev/core"
+import { canonicalJson, buildSemanticIndex } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import {
   affectedViews,
   composeView,

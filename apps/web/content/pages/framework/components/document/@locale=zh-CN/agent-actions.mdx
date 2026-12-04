@@ -1,5 +1,5 @@
 ---
-translatedFrom: "760ed88459023ad8959078118363dad007700d4d62f9f0a4aeaac97af467ce7a"
+translatedFrom: "82eb4e96425d10acda68a93adbebbab882ac2b5b9ab6caf65776cab507350409"
 description: "向 Agent 公开经过显式授权的文档导航和交互示例操作。"
 ---
 
@@ -13,11 +13,11 @@ description: "向 Agent 公开经过显式授权的文档导航和交互示例�
 
 | 宿主     | 导入路径                     |
 | -------- | ---------------------------- |
-| Solid 2  | `@docs-sdk-dev/solid/agent`  |
+| Solid 2  | `@docs-sdk-dev/web/agent`    |
 | React 19 | `@docs-sdk-dev/react/client` |
 
 ```ts
-import { createDocumentNavigationActions } from "@docs-sdk-dev/solid/agent"
+import { createDocumentNavigationActions } from "@docs-sdk-dev/web/agent"
 
 export const navigation = createDocumentNavigationActions(
   () => [{ href: "/framework/hosts/", label: "Choose a Web host", kind: "document" }],

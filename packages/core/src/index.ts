@@ -7,7 +7,37 @@ export {
   type AccessResource,
   type AccessRule,
 } from "./access.js"
-export * from "./reader.js"
+export {
+  buildNavigation,
+  createNavigation,
+  documentParts,
+  editSource,
+  editionLabel,
+  localeAlternates,
+  pageOutline,
+  scopeBreadcrumbs,
+  type EditionLink,
+  type Navigation,
+  type NavigationOptions,
+  type OutlineItem,
+  type ScopeBreadcrumb,
+} from "./navigation.js"
+export * from "./edition-model.js"
+export * from "./impact.js"
+export * from "./contracts.js"
+export {
+  buildSearchIndex,
+  indexSearchRecords,
+  searchRecords,
+  createSearchRecordBuilder,
+  evaluateRetrieval,
+  evaluateAnswers,
+  type SearchRecord,
+  type RetrievalQuestion,
+  type RetrievalDataset,
+  type EvaluationAnswers,
+} from "./search.js"
+export { auditReferenceCoverage, type CoveragePage } from "./coverage.js"
 export * from "./template.js"
 export * from "./outputs.js"
 export * from "./semantic.js"

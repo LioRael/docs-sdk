@@ -54,7 +54,7 @@ test("independent host hydrates genuine React SSR, keeps snapshots on the mount 
       import {createElement, useState} from "react"
       import {createRoot, hydrateRoot} from "react-dom/client"
       import {mountContentIslands} from "@docs-sdk-dev/solid/islands"
-      import {createIslandLoader, defineIslandAdapter} from "@docs-sdk-dev/solid/island-adapter"
+      import {createIslandLoader, defineIslandAdapter} from "@docs-sdk-dev/web/island-adapter"
       const controller = new AbortController()
       function Counter({label = "React"}) { const [n, set] = useState(0); return createElement("button", {onClick: () => set(n+1)}, label + " " + n) }
       const entry = createIslandLoader(defineIslandAdapter({id:"react",
@@ -190,6 +190,7 @@ test("resource-only intent preloads the closure once without evaluation or activ
           .sort(),
       )
       .toEqual(["/dependency.js", "/entry.js", "/example.css"])
+    await page.locator("#activate").hover()
     await page.locator("#second").hover()
     await expect
       .poll(() =>

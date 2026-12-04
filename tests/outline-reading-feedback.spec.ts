@@ -125,7 +125,7 @@ test("a bound React document resolves async Markdown anchors in two instances", 
       const intro = "## Setup\\n\\n" + "Line\\n".repeat(40)
       const section = intro + "### Installation\\n\\nExtra.\\n\\nSemantic text.\\n" + "Trailing\\n".repeat(20)
       const title = "# Guide\\n\\n"
-      const runtime = createDocsRuntime({
+      const runtime = createDocsRuntime({ reader: { manifest: {
         buildRevision: "test", schemaVersion: 1,
         documents: [{ identity, key: documentKey(identity), route: "/guide/start/",
           title: "Guide", mode: "markdown", markdown: "index.md", provenance: [],
@@ -136,14 +136,14 @@ test("a bound React document resolves async Markdown anchors in two instances", 
             outlineRanges: { notes: [section.indexOf("Semantic text."), section.length] },
           }],
         }],
-      }, async path => {
+      }, readText: async path => {
         await new Promise(resolve => setTimeout(resolve, 25))
         return path === "index.md" ? title + section : section
-      })
+      } } })
       function Demo() {
         const [revision, change] = useState(0)
-        return h(DocsProvider, { value: runtime }, ["left", "right"].map(prefix =>
-          h(Document.Root, { key: prefix, identity, anchorPrefix: prefix },
+        return h(DocsProvider, { runtime }, ["left", "right"].map(prefix =>
+          h(Document.Root, { key: prefix, identity, anchorPrefix: prefix, surface: "page" },
             h(Document.Outline, { view: "full", "aria-label": prefix }),
             prefix === "right" && h("button", { onClick: () => change(value => value + 1) }, "Replace pane"),
             h("div", { key: prefix === "right" ? revision : 0, "data-docs-scroll-root": "", style: { height: 80, overflow: "auto" }},

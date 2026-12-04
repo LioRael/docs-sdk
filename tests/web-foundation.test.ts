@@ -22,9 +22,9 @@ import {
   DocsAccess,
   DocsPage,
   DocumentContent,
-  createDocumentPresenter,
 } from "@docs-sdk-dev/react/server"
-import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/react/validation"
+import { createDocumentPresenter } from "@docs-sdk-dev/web/runtime"
+import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { openPublication, publicPublication } from "../packages/next/src/publication.ts"
 import { buildPublication } from "@docs-sdk-dev/next/build"
 

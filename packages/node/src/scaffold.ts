@@ -3,12 +3,12 @@ import { dirname, join } from "node:path"
 import {
   canonicalJson,
   DocsError,
-  documentKey,
   documentMarkdown,
   markdownAsMdx,
   sectionMarkdown,
   type Identity,
 } from "@docs-sdk-dev/core"
+import { documentKey } from "@docs-sdk-dev/reader"
 import {
   capture,
   captureExpected,

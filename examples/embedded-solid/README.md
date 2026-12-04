@@ -10,11 +10,28 @@ For one publication with declared access policies, have the same host callback o
 
 ```ts
 import { openWebPublicationView } from "@docs-sdk-dev/node/publication"
-import { createCompiledPublication } from "@docs-sdk-dev/solid/publication"
+import { createCompiledPublication } from "@docs-sdk-dev/web/compiled-publication"
 
 const authorize = async (request: Request) => createCompiledPublication(
   await openWebPublicationView(serverFile, access, request, publicBuildRevision),
 )
 ```
 
-The same view can be opened by React through `createCompiledPublication` from `@docs-sdk-dev/react/server`. Use `createDocsRuntime({ reader: publication })` to read sections, present navigation and outlines, search, and resolve facts against that view.
+React hosts use the same `createCompiledPublication` entry. Use `createDocsRuntime({ reader: publication })` to read sections, present navigation and outlines, search, and resolve facts against that view.
+
+To place multiple instances inside the host layout, compose the ready-made surfaces under the same provider:
+
+```tsx
+import { DocsProvider, type DocsRuntime } from "@docs-sdk-dev/solid"
+import { DocsDialog, DocsEmbed, DocsPanel } from "@docs-sdk-dev/solid/experience"
+
+export function HelpCenter({ runtime }: { runtime: DocsRuntime }) {
+  return (
+    <DocsProvider runtime={runtime}>
+      <DocsPanel identity="guide/getting-started" />
+      <DocsEmbed identity="guide/authoring" />
+      <DocsDialog identity="guide/getting-started" title="Getting started" trigger="Open help" />
+    </DocsProvider>
+  )
+}
+```

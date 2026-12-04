@@ -10,9 +10,7 @@ On wider screens, a long default sidebar scrolls independently of the article an
 
 Install `@docs-sdk-dev/solid` for the document runtime, `/composition`, `/theme`, and `/search-ui`. Use `solid-js` at the matching version. The visual entries use `@solidjs/web`, and the optional search control uses `@ui-sdk/solid`. The runtime does not load the site builder.
 
-Site projects install `@docs-sdk-dev/site`, which supplies the build adapter and the component reference provider. Existing low-level `buildSite` and `searchFiles` imports from the Solid root are supported when Site is installed. New integrations should use the Site CLI for project builds. The same low-level functions are available explicitly at `@docs-sdk-dev/solid/legacy-site`. Projects using only the component reference preset can install `@docs-sdk-dev/typescript` alongside Solid.
-
-To migrate from `@docs-sdk-dev/framework-solid`, replace the package name in dependencies and imports with `@docs-sdk-dev/solid`. Keep the same subpath for themes, composition, navigation, search and CSS.
+Install `@docs-sdk-dev/site` for standalone builds, or use the CLI to build a project. Programmatic Site integrations use `@docs-sdk-dev/site/adapter`. A project using only the component reference preset can install `@docs-sdk-dev/typescript` alongside Solid.
 
 ## Server content renderers
 
@@ -38,9 +36,9 @@ Run `node scripts/bench-hybrid.mjs 30` from the built workspace for cold, repeat
 
 A Solid host can use `createNavigationBehavior(view, page.key, placement?)` and `Navigation.Tree` from `@docs-sdk-dev/solid/navigation` to render published groups as native disclosures with real links. For an interactive application, `InteractiveNavigationTree` from `/navigation-tree` uses UI SDK tree navigation and accepts a host router. `Outline.Label` and `createScrollSpyBehavior` from `/outline` share canonical anchors. Pass a surface, optional scroll container, link and target lookups, and an abort signal. Use `observeChanges` for dynamically inserted content.
 
-Pass an already opened publication to a Solid host with `createDocsRuntime({ reader })`. Both `openDocs({ revision, host })` and `openPinnedReader(revision, host)` supply this adapter. Navigation uses its manifest, document reads use its Reader, and search and semantic queries load verified artifacts on demand. A host can supply its own search function. Supplying a scoped registry keeps inferred content and entity builders available at `runtime.registry`, including `runtime.registry.read(runtime.facts, reference)`. The positional manifest and text-loader entry remains available.
+Pass an already opened publication to a Solid host with `createDocsRuntime({ reader })`. Both `openDocs({ revision, host })` and `openPinnedReader(revision, host)` supply this adapter. Navigation uses its manifest, document reads use its Reader, and search and semantic queries load verified artifacts on demand. A host can supply its own search function. Supplying a scoped registry keeps inferred content and entity builders available at `runtime.registry`, including `runtime.registry.read(runtime.facts, reference)`. A custom host can pass `{ manifest, readText }` as its Reader adapter.
 
-In a Node host with declared access policies, call `openWebPublicationView` from `@docs-sdk-dev/node/publication` with the incoming request and the revision-bound server publication. Pass its result to `createCompiledPublication` from `@docs-sdk-dev/solid/publication` before giving that Reader to `createDocsRuntime`. Every lookup then sees the same eligible documents. Return private responses with `Cache-Control: private, no-store` and `Vary: Authorization, Cookie`.
+In a Node host with declared access policies, call `openWebPublicationView` from `@docs-sdk-dev/node/publication` with the incoming request and the revision-bound server publication. Pass its result to `createCompiledPublication` from `@docs-sdk-dev/web/compiled-publication` before giving that Reader to `createDocsRuntime`. Every lookup then sees the same eligible documents. Return private responses with `Cache-Control: private, no-store` and `Vary: Authorization, Cookie`.
 
 Use `createDimensionBehavior(manifest)` from `@docs-sdk-dev/solid/context` to read a page's offered editions and their exact routes. `DimensionSwitcher.Option` renders a link or an unavailable label. `DimensionPicker` from `/dimension-picker` renders the same choices as a keyboard-operable UI SDK Select and passes the selected route to the host.
 

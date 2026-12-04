@@ -7,11 +7,10 @@ import {
   isProviderAssetPath,
   markdownLinks,
   pageAnchors,
-  localizedTitles,
-  localeDimension,
   parsePageFrontmatter,
   scopeBreadcrumbs,
 } from "@docs-sdk-dev/core"
+import { localizedTitles, localeDimension } from "@docs-sdk-dev/reader"
 import {
   captureExpected,
   digest,
@@ -34,7 +33,7 @@ import { writeScaffoldSource } from "@docs-sdk-dev/node/internal/scaffold"
 import { navigationPath } from "@docs-sdk-dev/reader"
 import { discoverConfig } from "@docs-sdk-dev/node/internal/load-config"
 import { extensionIdentity } from "@docs-sdk-dev/core/extensions"
-import { projectSymbols } from "./project-symbols.js"
+import { projectSymbols } from "@docs-sdk-dev/node/internal/project-symbols"
 
 export async function inspectProject(root: string, expectedSnapshot?: string) {
   const snapshot = await captureExpected(root, expectedSnapshot)

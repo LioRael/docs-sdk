@@ -1,16 +1,33 @@
+import type {
+  DocsConfig as ProjectConfig,
+  DocsConfigFactory as ProjectConfigFactory,
+} from "@docs-sdk-dev/node/config"
+import type { SiteViteConfig } from "./vite-options.js"
+export type { SiteViteConfig, SiteViteOptions, SiteVitePhase } from "./vite-options.js"
+
+export type DocsConfig = ProjectConfig & {
+  site?: { vite?: SiteViteConfig }
+}
+export type DocsConfigFactory = (
+  inputs: Parameters<ProjectConfigFactory>[0],
+) => DocsConfig | Promise<DocsConfig>
+
+export function defineConfig(config: DocsConfig): DocsConfig
+export function defineConfig(config: DocsConfigFactory): DocsConfigFactory
+export function defineConfig(config: DocsConfig | DocsConfigFactory) {
+  return config
+}
+
 export {
   defineMeta,
   nav,
   type FolderDefaults,
   type FolderMetadata,
-  defineConfig,
   defineTokens,
   defineComponent,
   type ThemeConfig,
   type ThemeTokens,
   type ThemePreset,
-  type DocsConfig,
-  type DocsConfigFactory,
   type PageView,
   type ViewModule,
   type ComponentDefinition,
@@ -18,26 +35,3 @@ export {
   type FrontmatterSchema,
   type StandardSchemaV1,
 } from "@docs-sdk-dev/node/config"
-
-import { defineTokens, type ThemePreset } from "@docs-sdk-dev/node/config"
-import {
-  defineTheme as composeTheme,
-  type SolidDocsTheme,
-} from "@docs-sdk-dev/solid/theme-definition"
-export { defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme-definition"
-
-type ThemeDefinition = SolidDocsTheme & { extends?: SolidDocsTheme }
-
-function isTokenPreset(theme: ThemeDefinition | ThemePreset): theme is ThemePreset {
-  return (
-    typeof (theme as Partial<ThemePreset>).id === "string" &&
-    typeof (theme as Partial<ThemePreset>).title === "string"
-  )
-}
-
-export function defineTheme(theme: ThemeDefinition): SolidDocsTheme
-/** @deprecated Use defineTokens for a visual token preset. */
-export function defineTheme(preset: ThemePreset): ThemePreset
-export function defineTheme(theme: ThemeDefinition | ThemePreset): SolidDocsTheme | ThemePreset {
-  return isTokenPreset(theme) ? defineTokens(theme) : composeTheme(theme)
-}

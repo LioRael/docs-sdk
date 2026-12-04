@@ -94,8 +94,6 @@
 
 ### Identity
 
-### LegacyHeadingRanges
-
 ### LocalizedText
 
 所有语言共用的文本，或各语言使用自己的文本，例如 `{ "en": "Guides", "fr": "Guides pratiques" }`。
@@ -319,7 +317,7 @@ export interface OutlineView {
 ### createReader
 
 ```typescript
-export declare function createReader(manifest: Manifest, readText: (path: string) => Promise<string>, legacyHeadings?: LegacyHeadingRanges): {
+export declare function createReader(manifest: Manifest, readText: (path: string) => Promise<string>): {
     lookup: (identity: Identity) => {
         key: string;
         identity: Identity & {
@@ -440,7 +438,7 @@ export declare function createReader(manifest: Manifest, readText: (path: string
             section: string;
         })[];
     }>;
-    /** Read a published document using its declared policy. Older manifests keep strict compatible reads. */
+    /** Read a published document using its declared policy. */
     resolveEdition(identity: Identity): Resolution<{
         key: string;
         identity: Identity & {

@@ -1,12 +1,5 @@
 {
-  "site-config": [
-    "defineConfig",
-    "DocsConfig",
-    "defineMeta",
-    "defineComponent",
-    "defineTheme",
-    "defineTokens"
-  ],
+  "site-config": ["defineConfig", "DocsConfig", "defineMeta", "defineComponent", "defineTokens"],
   "core-authoring": [
     "files",
     "defineSource",
@@ -35,10 +28,10 @@
   "web-context-bridge": [
     "createBrowserContextBridge",
     "createRequestContextSnapshot",
-    "ContextSnapshot"
+    "ContextSnapshot",
+    "createPageContextPresenter"
   ],
   "react-client": ["PersistenceProvider"],
-  "react-server": ["createPageContextPresenter"],
   "next-client": ["PersistenceProvider"],
   "core-extensions": [
     "defineExtension",
@@ -62,7 +55,7 @@
   ],
   "reader-node": ["openPackageDocs", "findInstalledPackage", "createDocumentationResolver"],
   "linker": ["resolveIntegration", "compareIntegrationLocks", "resolveModuleImports"],
-  "solid": ["createDocsRuntime", "DocsRuntime", "createDocumentPresenter", "DocsProvider"],
+  "solid": ["DocsRuntime", "DocsProvider"],
   "solid-document": ["Document", "useCurrentDocument"],
   "react-document": ["Document", "DocumentDetails"],
   "react-document-client": ["Document", "useCurrentDocument"],
@@ -98,5 +91,18 @@
     "createAnchorNavigationBehavior"
   ],
   "typescript": ["components", "componentLibrary", "sdkReference", "extractSdkExports"],
-  "openapi": ["apiReference", "extractOpenApi", "openApiEntities"]
+  "openapi": ["apiReference", "extractOpenApi", "openApiEntities"],
+  "web-application": ["createDocs", "DocsApplicationOptions", "DocsHost", "AuthorizedPublication"],
+  "web-runtime": [
+    "createDocsRuntime",
+    "DocsRuntime",
+    "PageRequest",
+    "PageModel",
+    "PageResolution",
+    "ReaderRuntimeOptions",
+    "createDocumentPresenter",
+    "createPublishedDocumentPresenter"
+  ],
+  "solid-experience": ["DocsPage", "DocsEmbed", "DocsPanel", "DocsDialog"],
+  "react-experience": ["DocsPage", "DocsEmbed", "DocsPanel", "DocsDialog"]
 }

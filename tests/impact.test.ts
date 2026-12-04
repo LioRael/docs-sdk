@@ -2,18 +2,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
-import {
-  buildSemanticIndex,
-  createCompiler,
-  type FileChange,
-  type SourceRole,
-} from "@docs-sdk-dev/core"
-import {
-  analyzeImpact,
-  buildSourceIndex,
-  createSemanticReader,
-  diffSemanticIndexes,
-} from "@docs-sdk-dev/core/reader"
+import { buildSemanticIndex, createCompiler, type FileChange } from "@docs-sdk-dev/core"
+import { type SourceRole } from "@docs-sdk-dev/reader"
+import { analyzeImpact, buildSourceIndex, diffSemanticIndexes } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 import { componentReference } from "../packages/solid/src/component-reference.ts"
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex")

@@ -95,7 +95,7 @@ export function DocsLayout(
 
 export type MountTheme = (root: ParentNode, signal: AbortSignal) => void
 
-export { defineTheme, defineTheme as defineSolidTheme } from "./theme-definition.js"
+export { defineTheme } from "./theme-definition.js"
 export { staticRegion } from "@docs-sdk-dev/web/theme"
 import { composeThemes as composeNativeThemes } from "@docs-sdk-dev/web/theme"
 /** Compose theme plugins in order: renderers merge and later plugins wrap earlier ones' regions. */

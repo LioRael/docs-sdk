@@ -139,29 +139,30 @@ export default defineConfig(({ environment }) => ({
 
 ### 呈现与交付
 
-| 字段                          | 作用                                         |
-| --------------------------- | ------------------------------------------ |
-| `site`                      | 集中管理 Web 宿主的发布设置。                          |
-| `site.title`                | 提供站点标题，默认为 `Documentation`。                |
-| `site.url`                  | 设置绝对公开 URL 和可选的挂载前缀。                       |
-| `site.githubUrl`            | 为默认主题顶栏设置 HTTPS GitHub 仓库链接，与页面编辑链接分别配置。   |
-| `site.editUrl`              | 替换项目相对的 `{path}` 以生成编辑链接。                  |
-| `site.image`                | 提供旧式全站社交分享图。新项目可声明元数据或使用 `content/og.png`。 |
-| `site.context`              | 为浏览器读者发布上下文策略。                             |
-| `site.migrateLegacyContext` | 整个源都属于此项目时，导入旧的同源全局偏好键。                    |
-| `site.persistenceId`        | 设置偏好使用的稳定项目标识，默认回退到项目包名。                   |
-| `site.theme`                | 选择主题及呈现设置。                                 |
-| `site.labels`               | 程序化覆盖内置或自动发现的界面文案。                         |
-| `site.searchCode`           | 将代码纳入或排除出搜索投影。                             |
-| `site.outline`              | 设置发布物的默认目录视图。                              |
-| `site.navigation`           | 设置已发布站点的导航呈现。                              |
-| `site.navigation.views`     | 显式注册具名视图。优先通过 `*.navigation.ts` 自动发现。      |
-| `site.navigation.sidebar`   | 选择 `all`、`section`、`window` 或 `auto` 侧栏行为。 |
-| `site.navigation.titles`    | 为导航作用域指定显示标题。                              |
-| `site.access`               | 设置站点访问规则。页面和资源也可以配置规则。                     |
-| `site.auth`                 | 为宿主管理的访问流程提供认证路由。                          |
-| `site.auth.login`           | 将访客链接或重定向到登录路由。                            |
-| `site.auth.denied`          | 指定访问被拒绝时的目标。                               |
-| `site.auth.upgrade`         | 指定申请额外权限的目标。                               |
-| `site.auth.logout`          | 提供宿主的登出链接。                                 |
-| `site.auth.routes`          | 标记由宿主管理的认证路由，供文档服务器识别。                     |
+| 字段                          | 作用                                                             |
+| --------------------------- | -------------------------------------------------------------- |
+| `site`                      | 集中管理 Web 宿主的发布设置。                                              |
+| `site.title`                | 提供站点标题，默认为 `Documentation`。                                    |
+| `site.url`                  | 设置绝对公开 URL 和可选的挂载前缀。                                           |
+| `site.githubUrl`            | 为默认主题顶栏设置 HTTPS GitHub 仓库链接，与页面编辑链接分别配置。                       |
+| `site.editUrl`              | 替换项目相对的 `{path}` 以生成编辑链接。                                      |
+| `site.image`                | 提供旧式全站社交分享图。新项目可声明元数据或使用 `content/og.png`。                     |
+| `site.context`              | 为浏览器读者发布上下文策略。                                                 |
+| `site.migrateLegacyContext` | 整个源都属于此项目时，导入旧的同源全局偏好键。                                        |
+| `site.vite`                 | 通过 [Vite 集成](../framework/vite.md) 配置 Site 插件、开发代理和按阶段生效的选项。 |
+| `site.persistenceId`        | 设置偏好使用的稳定项目标识，默认回退到项目包名。                                       |
+| `site.theme`                | 选择主题及呈现设置。                                                     |
+| `site.labels`               | 程序化覆盖内置或自动发现的界面文案。                                             |
+| `site.searchCode`           | 将代码纳入或排除出搜索投影。                                                 |
+| `site.outline`              | 设置发布物的默认目录视图。                                                  |
+| `site.navigation`           | 设置已发布站点的导航呈现。                                                  |
+| `site.navigation.views`     | 显式注册具名视图。优先通过 `*.navigation.ts` 自动发现。                          |
+| `site.navigation.sidebar`   | 选择 `all`、`section`、`window` 或 `auto` 侧栏行为。                     |
+| `site.navigation.titles`    | 为导航作用域指定显示标题。                                                  |
+| `site.access`               | 设置站点访问规则。页面和资源也可以配置规则。                                         |
+| `site.auth`                 | 为宿主管理的访问流程提供认证路由。                                              |
+| `site.auth.login`           | 将访客链接或重定向到登录路由。                                                |
+| `site.auth.denied`          | 指定访问被拒绝时的目标。                                                   |
+| `site.auth.upgrade`         | 指定申请额外权限的目标。                                                   |
+| `site.auth.logout`          | 提供宿主的登出链接。                                                     |
+| `site.auth.routes`          | 标记由宿主管理的认证路由，供文档服务器识别。                                         |

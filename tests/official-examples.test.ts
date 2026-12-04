@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import ts from "typescript"
-import { generateProjectDeclarations } from "../packages/cli/src/project-symbols.js"
+import { generateProjectDeclarations } from "../packages/node/src/project-symbols.js"
 
 test("official examples compile as consumers of the public packages", async () => {
   const pages = resolve("apps/web/content")

@@ -7,6 +7,7 @@
     "dev": "docs dev"
   },
   "dependencies": {
+    "@docs-sdk-dev/web": "workspace:*",
     "@docs-sdk-dev/cli": "workspace:*",
     "@docs-sdk-dev/core": "workspace:*",
     "@docs-sdk-dev/linker": "workspace:*",

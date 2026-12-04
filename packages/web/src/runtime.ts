@@ -1,32 +1,45 @@
-import { productSearchOptions } from "./product-search.js"
-import { localeDimension } from "@docs-sdk-dev/core/reader"
-import type { Context, EntityVariant, Identity } from "@docs-sdk-dev/core"
+import {
+  createNavigation,
+  documentParts,
+  type Document,
+  type NavigationOptions,
+} from "@docs-sdk-dev/core"
+import type { PublishedContext } from "@docs-sdk-dev/core/context"
+import type { DocumentationEventData } from "@docs-sdk-dev/core/events"
+import type { ResolvedMetadata } from "@docs-sdk-dev/core/metadata"
 import {
   doc,
-  createNavigation,
   createReader,
-  createSearch,
   createSemanticLoader,
-  type SearchQueryOptions,
-  type SearchResult,
-  type SearchIndex,
-  documentParts,
+  isPublicationPath,
+  localeDimension,
   localizedTitles,
+  type Context,
+  type EntityVariant,
+  type Identity,
   type Manifest,
   type OutlineProjection,
-  type NavigableDocument,
-  type NavigationOptions,
   type Resolution,
-} from "@docs-sdk-dev/core/reader"
+} from "@docs-sdk-dev/reader"
+import {
+  createSearch,
+  type SearchIndex,
+  type SearchQueryOptions,
+  type SearchResult,
+} from "@docs-sdk-dev/reader/search"
+import { productSearchOptions } from "./product-search.js"
+import { awaitOperation, createReadCache } from "./runtime-loading.js"
+
+type NavigableDocument = Parameters<typeof createNavigation>[0][number]
 
 export function createDocumentPresenter(
   documents: readonly NavigableDocument[],
   options?: NavigationOptions,
   outline?: Manifest["outlineView"],
 ) {
-  const navigation = createNavigation(documents, options)
+  let navigation: ReturnType<typeof createNavigation> | undefined
   return (document: Parameters<typeof documentParts>[0]) =>
-    documentParts(document, navigation, outline)
+    documentParts(document, (navigation ??= createNavigation(documents, options)), outline)
 }
 
 export function createPublishedDocumentPresenter(manifest: Manifest, options?: NavigationOptions) {
@@ -35,8 +48,7 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
   return (document: Parameters<ReturnType<typeof createDocumentPresenter>>[0]) => {
     const locale =
       document.identity.dimensions[localeKey] ?? manifest.dimensionPolicy?.defaultLocale ?? "en"
-    const key = locale
-    let present = presenters.get(key)
+    let present = presenters.get(locale)
     if (!present) {
       present = createDocumentPresenter(
         manifest.documents,
@@ -54,138 +66,368 @@ export function createPublishedDocumentPresenter(manifest: Manifest, options?: N
         },
         manifest.outlineView,
       )
-      presenters.set(key, present)
+      presenters.set(locale, present)
     }
     return { ...present(document), locale }
   }
 }
 
-export type RuntimeSearchOptions = SearchQueryOptions & { signal?: AbortSignal; product?: string }
+type Awaitable<T> = T | Promise<T>
+type PageEntry = Manifest["documents"][number]
 
-export interface DocsRuntime {
-  reader: ReturnType<typeof createReader>
-  search(text: string, options?: RuntimeSearchOptions): Promise<SearchResult[]>
-  present: ReturnType<typeof createDocumentPresenter>
+export type RuntimeSearchOptions = SearchQueryOptions & { signal?: AbortSignal; product?: string }
+export type LoadOptions = { signal?: AbortSignal }
+export type PageReadOptions = LoadOptions & { heading?: string }
+export type RuntimeVisibility = "public" | "protected"
+export type RuntimeResource = { sha256: string; base64: string }
+
+export interface DocsRouter {
+  href?(route: string): string | undefined
+  navigate?(href: string): void
 }
 
-/** A pinned Reader or an explicit adapter owned by the host. */
+/** A revision-pinned Reader or an explicit adapter for an already authorized view. */
 export interface RuntimeReader {
   manifest: Manifest
-  reader: DocsRuntime["reader"]
-  readText(path: string): Promise<string>
-  resolve?(
-    id: string,
-    context?: Context,
-  ): Resolution<EntityVariant> | Promise<Resolution<EntityVariant>>
-  search?(text: string, options?: RuntimeSearchOptions): SearchResult[] | Promise<SearchResult[]>
+  readText(path: string, options?: LoadOptions): Promise<string>
+  reader?: ReturnType<typeof createReader>
+  metadata?: Readonly<Record<string, ResolvedMetadata>>
+  readDocument?(page: PageEntry, options?: LoadOptions): Awaitable<Document>
+  readContext?(page: PageEntry): PublishedContext | undefined
+  hasNativeView?(page: PageEntry, options?: LoadOptions): Awaitable<boolean>
+  readResource?(path: string, options?: LoadOptions): Awaitable<RuntimeResource | undefined>
+  resolve?(id: string, context?: Context): Awaitable<Resolution<EntityVariant>>
+  search?(text: string, options?: RuntimeSearchOptions): Awaitable<readonly SearchResult[]>
+}
+
+type RuntimeEventName = "document.read" | "section.read" | "search.query" | "search.miss"
+export interface RuntimeEvents {
+  emit<N extends RuntimeEventName>(
+    name: N,
+    data: DocumentationEventData[N],
+    delivery: { visibility: RuntimeVisibility; signal: AbortSignal },
+  ): Promise<void>
 }
 
 export interface ReaderRuntimeOptions<R = undefined> {
   reader: RuntimeReader
   registry?: R
   navigation?: NavigationOptions
-  search?: DocsRuntime["search"]
+  search?: RuntimeReader["search"]
+  context?: Context
+  signal?: AbortSignal
+  visibility?: RuntimeVisibility
+  router?: DocsRouter
+  events?: RuntimeEvents
 }
 
-type RuntimeFacts = { resolve(id: string, context?: Context): Promise<Resolution<EntityVariant>> }
+/** A serializable descriptor. Opening a page never reads an artifact. */
+export interface PageModel {
+  document: PageEntry
+  revision: string
+  context: Context
+  access: RuntimeVisibility
+  metadata?: ResolvedMetadata
+  capabilities: {
+    markdown: true
+    sections: boolean
+    outline: boolean
+    compiled: boolean
+    native: "inspect" | "unavailable"
+    semantic: boolean
+    resources: boolean
+  }
+}
 
-export function createDocsRuntime<R>(
-  options: ReaderRuntimeOptions<R> & { registry: R },
-): DocsRuntime & {
+export type ResolvedDocument = ReturnType<typeof documentParts> &
+  PageModel & {
+    locale: string
+    selectOutline(
+      view?: OutlineProjection | string,
+    ):
+      | NonNullable<ReturnType<NonNullable<RuntimeReader["reader"]>["outline"]>>
+      | ReturnType<typeof documentParts>["outline"]
+    read(
+      section?: string,
+      options?: PageReadOptions,
+    ): ReturnType<NonNullable<RuntimeReader["reader"]>["read"]>
+    loadCompiledDocument(options?: { signal?: AbortSignal }): Promise<Document | undefined>
+    hasNativeView(options?: { signal?: AbortSignal }): Promise<boolean>
+    readContext(): PublishedContext | undefined
+    resources: {
+      read(path: string, options?: { signal?: AbortSignal }): Promise<RuntimeResource | undefined>
+    }
+    actions: { href?: string; navigate?: () => void }
+    toJSON(): PageModel
+  }
+
+export type DocumentState =
+  Exclude<Resolution<PageEntry>, { status: "exact" }> | (ResolvedDocument & { status: "exact" })
+
+export interface PageRequest {
+  identity: Identity | string
+  context?: Context
+  fallback?: Context
+  match?: "edition" | "exact"
+}
+
+export type PageResolution =
+  DocumentState | { status: "denied" } | (ResolvedDocument & { status: "fallback" })
+
+export interface DocsRuntime<R = unknown> {
+  manifest: Manifest
+  reader: NonNullable<RuntimeReader["reader"]>
+  signal: AbortSignal
+  readonly router?: DocsRouter
   registry: R
-  facts: RuntimeFacts
+  facts: { resolve(id: string, context?: Context): Promise<Resolution<EntityVariant>> }
+  search(text: string, options?: RuntimeSearchOptions): Promise<SearchResult[]>
+  present: ReturnType<typeof createDocumentPresenter>
+  resolvePage(request: PageRequest): Exclude<PageResolution, { status: "denied" }>
+  prefetch(
+    request: PageRequest,
+    options?: {
+      signal?: AbortSignal
+      section?: string
+      resources?: readonly string[]
+      format?: "markdown" | "compiled"
+    },
+  ): Promise<PageResolution["status"]>
+  dispose(): void
 }
-export function createDocsRuntime<R = undefined>(
-  options: ReaderRuntimeOptions<R>,
-): DocsRuntime & {
-  registry: R | undefined
-  facts: RuntimeFacts
-}
-export function createDocsRuntime(
-  manifest: Manifest,
-  readText: (path: string) => Promise<string>,
-  navigation?: NavigationOptions,
-): DocsRuntime
-export function createDocsRuntime<R>(
-  source: Manifest | ReaderRuntimeOptions<R>,
-  readText?: (path: string) => Promise<string>,
-  navigation?: NavigationOptions,
-) {
-  const options = "reader" in source ? source : undefined
-  const publication: RuntimeReader =
-    "reader" in source
-      ? source.reader
-      : {
-          manifest: source,
-          reader: createReader(source, readText!),
-          readText: readText!,
-        }
+
+export function createDocsRuntime<T extends ReaderRuntimeOptions<unknown>>(
+  options: T,
+): DocsRuntime<T["registry"]> {
+  const { reader: publication, visibility = "public", router, events } = options
   const { manifest } = publication
-  const search = options?.search ?? publication.search?.bind(publication)
+  const lifetime = new AbortController()
+  const signal = options.signal
+    ? AbortSignal.any([lifetime.signal, options.signal])
+    : lifetime.signal
+  const reader =
+    publication.reader ?? createReader(manifest, (path) => publication.readText(path, { signal }))
+  const search = options.search ?? publication.search?.bind(publication)
+  const present = createPublishedDocumentPresenter(manifest, options.navigation)
+  const readCache = createReadCache(signal)
   let index: Promise<ReturnType<typeof createSearch>> | undefined
   let facts: ReturnType<typeof createSemanticLoader> | undefined
+
+  function readMarkdown(
+    document: PageEntry,
+    section?: string,
+    { signal: request, heading }: PageReadOptions = {},
+  ) {
+    return readCache.load(
+      JSON.stringify(["markdown", document.key, section, heading]),
+      () => reader.read(document.identity, section, heading),
+      request,
+    )
+  }
+
+  function page(document: PageEntry): ResolvedDocument {
+    let presentation: ReturnType<typeof present> | undefined
+    const parts = () => (presentation ??= present(document))
+    async function loadCompiledDocument({ signal: request }: { signal?: AbortSignal } = {}) {
+      if (!publication.readDocument) return
+      return readCache.load(
+        "compiled:" + document.key,
+        async () => {
+          const body = await publication.readDocument!(document, { signal })
+          if (document.key !== body.key || document.route !== body.route)
+            throw new Error("The rendered document does not match the selected publication entry.")
+          return body
+        },
+        request,
+      )
+    }
+    const model: PageModel = {
+      document,
+      revision: manifest.buildRevision,
+      context: document.identity.dimensions,
+      access: visibility,
+      metadata:
+        publication.metadata && Object.hasOwn(publication.metadata, document.key)
+          ? publication.metadata[document.key]
+          : undefined,
+      capabilities: {
+        markdown: true,
+        sections: document.sections.length > 0,
+        outline: document.sections.length > 0,
+        compiled: !!publication.readDocument,
+        native: publication.hasNativeView || publication.readDocument ? "inspect" : "unavailable",
+        semantic: !!(manifest.semantic || publication.resolve),
+        resources: !!publication.readResource,
+      },
+    }
+    return {
+      ...model,
+      get locale() {
+        return (
+          document.identity.dimensions[localeDimension(manifest.dimensionPolicy)] ??
+          manifest.dimensionPolicy?.defaultLocale ??
+          "en"
+        )
+      },
+      get navigation() {
+        return parts().navigation
+      },
+      get outline() {
+        return parts().outline
+      },
+      selectOutline: (view) =>
+        view === undefined ? parts().outline : (reader.outline(document.identity, view) ?? []),
+      async read(section, { signal: request, heading } = {}) {
+        const value = await readMarkdown(document, section, { signal: request, heading })
+        if (events && value) {
+          const subject = {
+            document: document.key,
+            revision: model.revision,
+            context: model.context,
+          }
+          const delivery = {
+            visibility,
+            signal: request ? AbortSignal.any([signal, request]) : signal,
+          }
+          if (section === undefined) void events.emit("document.read", { subject }, delivery)
+          else void events.emit("section.read", { subject: { ...subject, section } }, delivery)
+        }
+        return value
+      },
+      loadCompiledDocument,
+      async hasNativeView({ signal: request }: { signal?: AbortSignal } = {}) {
+        return readCache.load(
+          "native:" + document.key,
+          async () =>
+            publication.hasNativeView
+              ? publication.hasNativeView(document, { signal })
+              : !!(await loadCompiledDocument())?.nativeView,
+          request,
+        )
+      },
+      readContext() {
+        signal.throwIfAborted()
+        return publication.readContext?.(document)
+      },
+      resources: {
+        read: (path, { signal: request } = {}) =>
+          readCache.load(
+            "resource:" + path,
+            () =>
+              isPublicationPath(path) ? publication.readResource?.(path, { signal }) : undefined,
+            request,
+          ),
+      },
+      get actions() {
+        const route = (manifest.basePath ?? "") + document.route
+        const href = router?.href ? router.href(route) : route
+        return {
+          href,
+          ...(href !== undefined &&
+            router?.navigate && {
+              navigate: () => {
+                signal.throwIfAborted()
+                router.navigate!(href)
+              },
+            }),
+        }
+      },
+      toJSON: () => model,
+    }
+  }
+
+  function resolvePage({ identity, context, fallback, match }: PageRequest) {
+    signal.throwIfAborted()
+    const target: Identity = typeof identity === "string" ? doc(identity) : identity
+    const dimensions =
+      match === "exact"
+        ? { ...target.dimensions, ...context }
+        : { ...options.context, ...target.dimensions, ...context }
+    const resolve: typeof reader.resolveEdition =
+      match === "exact" ? reader.resolve : reader.resolveEdition
+    const selection = resolve({ ...target, dimensions })
+    const retry = selection.status === "unsupported-context" && fallback !== undefined
+    const result = retry
+      ? resolve({ ...target, dimensions: { ...dimensions, ...fallback } })
+      : selection
+    if (result.status !== "exact") return result
+    const view = page(result.value)
+    return Object.assign(view, {
+      status:
+        retry || result.resolution?.status === "fallback"
+          ? ("fallback" as const)
+          : ("exact" as const),
+    })
+  }
+
   return {
-    registry: options?.registry,
-    reader: publication.reader,
+    manifest,
+    signal,
+    router,
+    registry: options.registry,
+    reader,
     facts: {
-      async resolve(id: string, context: Context = {}) {
-        if (publication.resolve) return publication.resolve(id, context)
-        if (!manifest.semantic) return { status: "not-found" as const }
-        facts ??= createSemanticLoader(manifest.semantic, (path) => publication.readText(path))
-        return facts.resolve(id, context)
+      async resolve(id, context: Context = options.context ?? {}) {
+        return awaitOperation(signal, () => {
+          if (publication.resolve) return publication.resolve(id, context)
+          if (!manifest.semantic) return { status: "not-found" as const }
+          facts ??= createSemanticLoader(manifest.semantic, (path) =>
+            publication.readText(path, { signal }),
+          )
+          return facts.resolve(id, context)
+        })
       },
     },
-    present: createPublishedDocumentPresenter(manifest, options?.navigation ?? navigation),
-    async search(text: string, queryOptions?: Parameters<DocsRuntime["search"]>[1]) {
-      queryOptions?.signal?.throwIfAborted()
-      if (search) {
-        const hits = await search(text, productSearchOptions(manifest, queryOptions))
-        queryOptions?.signal?.throwIfAborted()
-        return hits
-      }
-      if (!manifest.search || !text.trim()) return []
-      index ??= publication
-        .readText(manifest.search.path)
-        .then((raw) => createSearch(JSON.parse(raw) as SearchIndex))
-        .catch((error) => {
-          index = undefined
-          throw error
-        })
-      // An abandoned query does not cancel a shared index load used by other consumers.
-      const loaded = await index
-      queryOptions?.signal?.throwIfAborted()
-      return loaded.query(text, productSearchOptions(manifest, queryOptions)).results
+    present,
+    resolvePage,
+    async prefetch(target, { signal: request, section, resources = [], format = "markdown" } = {}) {
+      request?.throwIfAborted()
+      const result = resolvePage(target)
+      if (result.status !== "exact" && result.status !== "fallback") return result.status
+      await Promise.all([
+        format === "compiled" && result.capabilities.compiled
+          ? result.loadCompiledDocument({ signal: request })
+          : readMarkdown(result.document, section, { signal: request }),
+        ...resources.map((path) => result.resources.read(path, { signal: request })),
+      ])
+      return result.status
+    },
+    async search(text, queryOptions) {
+      const request = queryOptions?.signal ? AbortSignal.any([signal, queryOptions.signal]) : signal
+      request.throwIfAborted()
+      if (!text.trim()) return []
+      const filters = productSearchOptions(manifest, {
+        ...queryOptions,
+        context: { ...options.context, ...queryOptions?.context },
+        signal: request,
+      })
+      if (events) void events.emit("search.query", {}, { visibility, signal: request })
+      const results = await awaitOperation(request, async () => {
+        if (search) return [...(await search(text, filters))]
+        if (!manifest.search) return []
+        index ??= publication
+          .readText(manifest.search.path, { signal })
+          .then((raw) => createSearch(JSON.parse(raw) as SearchIndex))
+          .catch((error) => {
+            index = undefined
+            throw error
+          })
+        return (await index).query(text, filters).results
+      })
+      if (events && !results.length)
+        void events.emit("search.miss", {}, { visibility, signal: request })
+      return results
+    },
+    dispose() {
+      lifetime.abort()
+      index = undefined
+      facts = undefined
     },
   }
 }
 
-type Page = Manifest["documents"][number]
-export type DocumentState =
-  | Exclude<Resolution<Page>, { status: "exact" }>
-  | (ReturnType<typeof documentParts> & {
-      status: "exact"
-      document: Page
-      selectOutline(
-        view?: OutlineProjection | string,
-      ):
-        | NonNullable<ReturnType<DocsRuntime["reader"]["outline"]>>
-        | ReturnType<typeof documentParts>["outline"]
-      read(section?: string): ReturnType<DocsRuntime["reader"]["read"]>
-    })
-
+/** Strict resolution for document primitives supplied with an exact identity. */
 export function resolveDocument(runtime: DocsRuntime, target: Identity | string): DocumentState {
-  const result = runtime.reader.resolve(typeof target === "string" ? doc(target) : target)
-  if (result.status !== "exact") return result
-  const document = result.value
-  const presented = runtime.present(document)
-  return {
-    status: "exact",
-    document,
-    ...presented,
-    selectOutline: (view) =>
-      view === undefined
-        ? presented.outline
-        : (runtime.reader.outline(document.identity, view) ?? []),
-    read: (section?: string) => runtime.reader.read(document.identity, section),
-  }
+  const view = runtime.resolvePage({ identity: target, match: "exact" })
+  return view.status === "fallback" ? Object.assign(view, { status: "exact" as const }) : view
 }

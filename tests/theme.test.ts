@@ -1,17 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { siteSettings } from "../packages/cli/src/web.ts"
-import {
-  defineConfig,
-  defineTheme,
-  defineTokens,
-  defineRenderers,
-  defineThemeProfile,
-} from "@docs-sdk-dev/site/config"
+import { defineConfig, defineTokens } from "@docs-sdk-dev/site/config"
+import { defineTheme, defineRenderers, defineThemeProfile } from "@docs-sdk-dev/solid/theme"
 import { resolveTheme, type ThemeConfig } from "@docs-sdk-dev/core/theme"
 
 test("theme resolution is isolated, serializable and inherits individual appearance values", () => {
-  const preset = defineTheme({
+  const preset = defineTokens({
     id: "manual",
     title: "Manual",
     tokens: {
@@ -114,7 +109,7 @@ test("validating replacement mode requires a captured stylesheet", () => {
   })
 })
 
-test("Site config composes a complete theme and also accepts legacy token presets", () => {
+test("Solid theme composition preserves layouts and renderer profiles", () => {
   const base = defineTheme({
     Layout: (props) => props.regions.article(),
     renderers: defineRenderers({ heading: null }),
@@ -126,6 +121,4 @@ test("Site config composes a complete theme and also accepts legacy token preset
   assert.equal(theme.Layout, base.Layout)
   assert.equal(theme.renderers?.heading, null)
   assert.equal(theme.profiles?.print?.renderers.link, null)
-  const preset = { id: "manual", title: "Manual" }
-  assert.deepEqual(defineTokens(preset), defineTheme(preset))
 })

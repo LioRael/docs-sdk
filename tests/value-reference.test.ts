@@ -3,12 +3,12 @@ import test from "node:test"
 import {
   componentRegistry,
   createCompiler,
-  createSemanticReader,
   buildSemanticIndex,
   value,
   valueToken,
   resolveValue,
 } from "@docs-sdk-dev/core"
+import { createSemanticReader } from "@docs-sdk-dev/reader"
 
 test("the same entity-field reference produces escaped Markdown, MDX, JSON and typed template output with provenance", async () => {
   const ref = value.entity("component:button", "props.size")

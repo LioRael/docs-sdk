@@ -21,6 +21,10 @@ export declare const Document: {
 };
 ```
 
+### DocumentContentProps
+
+### DocumentRootProps
+
 ### PublishedDocument
 
 ### useCurrentDocument
@@ -29,61 +33,28 @@ export declare const Document: {
 export declare function useCurrentDocument(): Accessor<{
     navigation: import("@docs-sdk-dev/core").Navigation;
     outline: import("@docs-sdk-dev/core").OutlineItem[];
+} & import("@docs-sdk-dev/web/runtime").PageModel & {
+    locale: string;
+    selectOutline(view?: OutlineProjection | string): NonNullable<ReturnType<NonNullable<import("@docs-sdk-dev/web/runtime").RuntimeReader["reader"]>["outline"]>> | ReturnType<typeof import("@docs-sdk-dev/core").documentParts>["outline"];
+    read(section?: string, options?: import("@docs-sdk-dev/web/runtime").PageReadOptions): ReturnType<NonNullable<import("@docs-sdk-dev/web/runtime").RuntimeReader["reader"]>["read"]>;
+    loadCompiledDocument(options?: {
+        signal?: AbortSignal;
+    }): Promise<import("@docs-sdk-dev/core").Document | undefined>;
+    hasNativeView(options?: {
+        signal?: AbortSignal;
+    }): Promise<boolean>;
+    readContext(): import("@docs-sdk-dev/core").PublishedContext | undefined;
+    resources: {
+        read(path: string, options?: {
+            signal?: AbortSignal;
+        }): Promise<import("@docs-sdk-dev/web/runtime").RuntimeResource | undefined>;
+    };
+    actions: {
+        href?: string;
+        navigate?: () => void;
+    };
+    toJSON(): import("@docs-sdk-dev/web/runtime").PageModel;
 } & {
     status: "exact";
-    document: {
-        key: string;
-        identity: Identity & {
-            dimensions: Record<string, string>;
-        };
-        route: string;
-        title: string;
-        navigationHidden?: boolean;
-        outlineView?: import("@docs-sdk-dev/core").OutlineView | null;
-        description?: string;
-        meta?: Record<string, unknown>;
-        origin?: {
-            kind: "generated" | "overlay" | "authored";
-            collection: string;
-            source: string;
-            upstreamRevision: string;
-            authored?: string;
-        };
-        mode: "template" | "replacement" | "markdown";
-        template?: {
-            id: string;
-            revision: string;
-        };
-        provenance: Provenance[];
-        markdown: string;
-        sections: {
-            id: string;
-            title?: string;
-            documentOffset?: number;
-            markdown: string;
-            provenance: Provenance[];
-            outline?: import("@docs-sdk-dev/core").OutlineContribution[];
-            headings?: {
-                id: string;
-                text: string;
-                depth: number;
-            }[];
-            headingRanges?: readonly (readonly [
-                number,
-                number
-            ])[];
-            outlineRanges?: Record<string, readonly [
-                number,
-                number
-            ]>;
-            headingFiles?: Record<number, string>;
-            headingIndexes?: import("@docs-sdk-dev/core").MarkdownHeadingIndexes;
-        }[];
-        losses?: (import("@docs-sdk-dev/core").ProjectionLoss & {
-            section: string;
-        })[];
-    };
-    selectOutline(view?: OutlineProjection | string): NonNullable<ReturnType<import("@docs-sdk-dev/web/runtime").DocsRuntime["reader"]["outline"]>> | ReturnType<typeof import("@docs-sdk-dev/core").documentParts>["outline"];
-    read(section?: string): ReturnType<import("@docs-sdk-dev/web/runtime").DocsRuntime["reader"]["read"]>;
 }>;
 ```

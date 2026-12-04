@@ -10,7 +10,7 @@ declare module "virtual:docs-theme" {
   export const localPage:
     ((input: import("@docs-sdk-dev/site/adapter").SitePageRenderInput) => string) | undefined
   export const localLayout: typeof import("./registry/layout.tsx").default | undefined
-  const theme: import("@docs-sdk-dev/solid").SiteTheme
+  const theme: import("@docs-sdk-dev/solid/theme").SolidDocsTheme
   export default theme
 }
 
