@@ -42,6 +42,9 @@ export function dimensionContext(
     url: axis.kind === "preference" ? axis.url !== false : false,
   }))
   const tabs = host?.grants.Tabs
+  const policy = selection?.policy
+  const hasSelectionRules = !!(policy?.profiles || policy?.compatibility)
+  const names = [...bound].filter(([key, axis]) => hasSelectionRules || key !== axis.name)
   return {
     ...host,
     keys: [
@@ -59,14 +62,11 @@ export function dimensionContext(
       ...keys,
     ],
     dimensionBindings: bindings,
-    ...(bound.size && {
+    ...(names.length && {
       dimensionSelection: {
-        ...(selection &&
-          (selection.policy.profiles || selection.policy.compatibility) && {
-            policy: selection.policy,
-          }),
-        names: Object.fromEntries([...bound].map(([key, axis]) => [key, axis.name])),
-        edition: selection?.identity.dimensions ?? {},
+        ...(hasSelectionRules && { policy }),
+        names: Object.fromEntries(names.map(([key, axis]) => [key, axis.name])),
+        edition: hasSelectionRules ? (selection?.identity.dimensions ?? {}) : {},
       },
     }),
     grants: {

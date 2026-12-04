@@ -48,7 +48,8 @@ The following helpers are part of the workspace distribution. Check your install
 Use `enrichSource` when a catalog entry needs data owned by another Source. The join preserves the primary record's identity and carries the matched records' provenance into the result. For example, add a Markdown note whose record ID and dimensions match the product:
 
 ```ts
-import { enrichSource, files, type SourceInstance } from "@docs-sdk-dev/core/authoring"
+import { files } from "@docs-sdk-dev/core/authoring"
+import { enrichSource, type SourceInstance } from "@docs-sdk-dev/core/sources"
 
 export function documentProducts(products: SourceInstance<{ sku: string }>) {
   return enrichSource(products, {

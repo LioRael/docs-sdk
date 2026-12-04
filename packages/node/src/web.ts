@@ -1600,7 +1600,7 @@ export async function preparePublication(
     )
   const defaultSidebar = site.sidebar === undefined ? "scoped" : undefined
   const revision = digestCanonicalArray([
-    "artifact-inventory-v11",
+    "artifact-inventory-v12",
     snapshot.revision,
     documents,
     web?.identity ?? "portable",
