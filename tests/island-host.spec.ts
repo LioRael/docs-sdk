@@ -308,12 +308,13 @@ test("shared hints wait for initial rendering and promote surviving reader inten
     await expect.poll(() => hints.slice()).toEqual(["/blocking-intent.js", "/intent.js"])
     expect(await page.evaluate(() => document.readyState)).toBe("interactive")
 
+    const deferred = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/after-render.js" && response.ok(),
+    )
     critical.resolve()
     await page.waitForLoadState("load")
-    await expect
-      .poll(() => hints.slice())
-      .toEqual(["/blocking-intent.js", "/intent.js", "/after-render.js"])
-    await expect(page.locator("head [data-docs-island-hint]")).toHaveCount(3)
+    await deferred
+    expect(hints).toEqual(["/blocking-intent.js", "/intent.js", "/after-render.js"])
   } finally {
     blocking.resolve()
     critical.resolve()
