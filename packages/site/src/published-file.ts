@@ -58,21 +58,13 @@ function compression(encoding: Exclude<Encoding, "identity">) {
     : createGzip({ level: 4 })
 }
 
-/** Stream published bytes, including the single ranges used by browser media players. */
-export async function sendAsset(
+function representation(
   request: IncomingMessage,
-  response: ServerResponse,
-  file: string,
   type: string,
   size: number,
   cacheControl: string,
   extraHeaders?: Readonly<Record<string, string>>,
 ) {
-  const media = /^(?:audio|video)\//.test(type)
-  const range =
-    media && request.method === "GET" && !request.headers["if-range"]
-      ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "")
-      : null
   // Shared, read-only representations can negotiate compression independently of request identity.
   const privateDelivery = /(?:^|,)\s*(?:private|no-store)\b/i.test(cacheControl)
   const negotiatesEncoding =
@@ -93,8 +85,68 @@ export async function sendAsset(
     "cache-control": cacheControl,
     ...extraHeaders,
     ...(negotiatesEncoding && { vary: encodingVary }),
-    ...(media && { "accept-ranges": "bytes" }),
   }
+  return { encoding, headers, privateDelivery }
+}
+
+/** Deliver public request-time HTML with the same negotiation used for published text assets. */
+export async function sendHtml(
+  request: IncomingMessage,
+  response: ServerResponse,
+  status: number,
+  body: string,
+  cacheControl: string,
+  vary: string,
+) {
+  const size = Buffer.byteLength(body)
+  const { encoding, headers } = representation(
+    request,
+    publishedTypes[".html"]!,
+    size,
+    cacheControl,
+    { vary },
+  )
+  if (!encoding) {
+    response.writeHead(406, { ...headers, "cache-control": "no-store" }).end()
+    return
+  }
+  response.writeHead(status, {
+    ...headers,
+    ...(encoding === "identity" ? { "content-length": size } : { "content-encoding": encoding }),
+  })
+  if (request.method === "HEAD") response.end()
+  else if (encoding === "identity") response.end(body)
+  else {
+    const stream = compression(encoding)
+    const finished = pipeline(stream, response)
+    stream.end(body)
+    try {
+      await finished
+    } catch (error) {
+      if (!response.destroyed) throw error
+    }
+  }
+}
+
+/** Stream published bytes, including the single ranges used by browser media players. */
+export async function sendAsset(
+  request: IncomingMessage,
+  response: ServerResponse,
+  file: string,
+  type: string,
+  size: number,
+  cacheControl: string,
+  extraHeaders?: Readonly<Record<string, string>>,
+) {
+  const media = /^(?:audio|video)\//.test(type)
+  const range =
+    media && request.method === "GET" && !request.headers["if-range"]
+      ? /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? "")
+      : null
+  const { encoding, headers, privateDelivery } = representation(request, type, size, cacheControl, {
+    ...extraHeaders,
+    ...(media && { "accept-ranges": "bytes" }),
+  })
   if (!encoding) {
     response.writeHead(406, { ...headers, "cache-control": "no-store" }).end()
     return

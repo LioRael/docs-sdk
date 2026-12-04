@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, resolve } from "node:path"
 import { decodeArtifactInventory, type Manifest } from "@docs-sdk-dev/reader"
 import { inventoryPath } from "@docs-sdk-dev/node/internal/artifacts"
-import { prefersMarkdown, publishedTypes, sendAsset } from "./published-file.js"
+import { prefersMarkdown, publishedTypes, sendAsset, sendHtml } from "./published-file.js"
 import { mountHtml } from "@docs-sdk-dev/node/internal/site-mount"
 
 /** Keep the publication and its private renderer on one revision for the server's lifetime. */
@@ -89,18 +89,18 @@ export async function openSiteRequestHandler(root: string, directory: string) {
         if (rendered === undefined) throw new Error("No renderer for the published route " + route)
         const body = base ? mountHtml(rendered.html, base) : rendered.html
         const protectedMiss = access && status === 404
-        response.writeHead(status, {
-          "content-type": "text/html; charset=utf-8",
-          "content-length": Buffer.byteLength(body),
-          "cache-control":
-            protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
-          vary: protectedMiss
+        await sendHtml(
+          request,
+          response,
+          status,
+          body,
+          protectedMiss || rendered.personalized ? "private, no-store" : "no-cache",
+          protectedMiss
             ? "Authorization, Cookie, Save-Data"
             : rendered.personalized
               ? "Accept, Cookie, Save-Data"
               : "Accept, Save-Data",
-        })
-        response.end(request.method === "HEAD" ? undefined : body)
+        )
       } finally {
         response.off("close", stop)
       }
