@@ -38,6 +38,8 @@ Publication `5aeb88167380` passed the expanded gate with 574 documents, 2,301 pu
 
 The larger reference exposed a string-size limit while hashing the complete publication. The publisher now hashes canonical array segments incrementally. A regression test verifies the digest equals the previous canonical format.
 
+The expanded search corpus increased the initial search metadata from 29,837 to 32,224 gzip bytes in English and from 33,847 to 36,512 in Simplified Chinese. The resource check records the measured values and retains the absolute 48 KiB and 72 KiB limits. The CLI keeps each language’s entries in its own offline index, with the Chinese index linked from the English index.
+
 Runtime receipts describe the listed interactions and tested environments. The public member reference describes type contracts and documented defaults for SDK-owned declarations. It links to installed declarations for complete signatures, including types inherited from the host platform.
 
 ## Quickstart and Skill delivery

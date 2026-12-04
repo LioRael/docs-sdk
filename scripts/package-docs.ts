@@ -132,17 +132,18 @@ export async function packagedManuals(root: string) {
     const path = paths.get(doc.route)!
     files.set(path, installedMarkdown(doc, path, paths))
     const group = doc.identity.scope.split("/")[0]!
-    if (group !== currentGroup) {
-      index.push("", `## ${titles?.[group] ?? group}`, "")
-      currentGroup = group
-    }
-    index.push(`- [${doc.title}](./${path})`)
     if (doc.identity.dimensions.locale === "zh-CN") {
       if (group !== currentChineseGroup) {
         chineseIndex.push("", `## ${chineseTitles?.[group] ?? group}`, "")
         currentChineseGroup = group
       }
       chineseIndex.push(`- [${doc.title}](./${path.slice("zh-CN/".length)})`)
+    } else {
+      if (group !== currentGroup) {
+        index.push("", `## ${titles?.[group] ?? group}`, "")
+        currentGroup = group
+      }
+      index.push(`- [${doc.title}](./${path})`)
     }
   }
   if (currentChineseGroup) {
