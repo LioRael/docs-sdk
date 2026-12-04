@@ -16,7 +16,7 @@ import type { CodeAnnotator } from "@docs-sdk-dev/core"
 import { watchProjectInputs } from "@docs-sdk-dev/node/internal/watch-inputs"
 import { checkRenderedDocumentAnchors } from "@docs-sdk-dev/web/content-anchors"
 import { writeNativeRoutes, type NativeRoutes } from "./native-routes.js"
-import { devEventsVariable, serveDevEvents } from "./dev-events.js"
+import { devEventsVariable, devRefreshHint, serveDevEvents } from "./dev-events.js"
 
 export type { NativeRoutes } from "./native-routes.js"
 
@@ -120,6 +120,8 @@ export async function devNext(
   const root = process.cwd()
   const cache = createWebPublicationCache()
   const events = await serveDevEvents()
+  let builds = 0
+  let hinted = false
   try {
     const close = await watchProjectInputs(root, async () => {
       try {
@@ -131,6 +133,12 @@ export async function devNext(
         )
         console.log(`Prepared ${result.documents} documentation pages.`)
         events.built(result.buildRevision, result.documents)
+        // A rebuild no open page heard is the moment a missing DocsDevRefresh matters; say so once.
+        if (++builds > 1 && !hinted && events.listeners() === 0) {
+          hinted = true
+          const hint = await devRefreshHint(root)
+          if (hint) console.log(hint)
+        }
       } catch (error) {
         events.failed(error)
         throw error
