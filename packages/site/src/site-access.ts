@@ -12,12 +12,9 @@ import {
   type Document,
 } from "@docs-sdk-dev/core"
 import { validateAccessRules } from "@docs-sdk-dev/core/access"
-import {
-  createReader,
-  createSearch,
-  createSemanticReader,
-  type Manifest,
-} from "@docs-sdk-dev/core/reader"
+import { createReader, createSemanticReader, type Manifest } from "@docs-sdk-dev/core/reader"
+import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import { requestPublicationAccess } from "@docs-sdk-dev/node/internal/access-publication"
 import { createWebPublicationView } from "@docs-sdk-dev/node/internal/web-publication-reader"
 import {
@@ -341,14 +338,26 @@ export async function openSiteRequestAccess(
     if (operation === "search" || operation === "search-page") {
       const term = (query.get("q") ?? "").trim()
       if (term.length > 500) return json({ error: "Search query is too long" }, 400)
-      const results = term
-        ? createSearch(publication.search).query(term, { context, limit: 30 }).results
-        : []
+      const requested = readingContext(manifest.preferences, context)
+      const reader = createReader(manifest, readText)
+      const options = manifest.dimensionDeclarations?.length
+        ? contextualSearch(manifest, reader, requested).options
+        : { context: requested }
+      const retrieval = createRetrieval({
+        revision: manifest.buildRevision,
+        index: publication.search,
+      })
+      const { hits } = await retrieval.query(term, { ...options, limit: 30, signal: input.signal })
       if (operation === "search")
         return json({
-          results: results.map((result) => ({ ...result, route: base + result.route })),
+          results: hits.map(({ result, rank, citation }) => ({
+            ...result,
+            route: base + result.route,
+            rank,
+            citation: { ...citation, route: base + citation.route },
+          })),
         })
-      authState.search = { query: term, results }
+      authState.search = { query: term, results: hits.map(({ result }) => result) }
       return renderPage(marker("Search documentation"), 200, publication)
     }
     if (operation === "semantic") {

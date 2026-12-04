@@ -17,6 +17,7 @@ import {
   previewScaffold,
   type ScaffoldInput,
 } from "@docs-sdk-dev/node/internal/scaffold"
+import { retrievalHit } from "@docs-sdk-dev/reader/retrieval"
 import type { InstallationRead } from "@docs-sdk-dev/reader/node"
 import {
   contextualSearch,
@@ -1387,7 +1388,7 @@ const searchResults: JsonSchema = {
   type: "array",
   items: {
     type: "object",
-    required: ["section", "document", "route", "title", "context", "sources", "snippet", "score"],
+    required: ["section", "document", "route", "title", "context", "sources", "snippet", "score", "rank", "citation"],
     properties: {
       section: text,
       document: text,
@@ -1399,6 +1400,12 @@ const searchResults: JsonSchema = {
       sources: paths,
       snippet: { type: "string" },
       score: { type: "number" },
+      rank: { type: "integer", minimum: 1 },
+      citation: {
+        type: "object",
+        required: ["revision", "document", "section", "route", "context", "sources"],
+        properties: { revision: text, document: text, section: text, route: text, context, sources: paths },
+      },
     },
   },
 }
@@ -4355,7 +4362,7 @@ export const operations = [
           })
         }
       const results = await Promise.all(
-        matches.results.map(async (match) => {
+        matches.results.map(async (match, position) => {
           const document = documents.get(match.document)!
           const section = document.sections.find(
             (section) =>
@@ -4372,9 +4379,17 @@ export const operations = [
             )
           const resolution = scoped.choices.get(documentEntityId(document.identity))
           const limit = 1600
+          const route = (manifest.basePath ?? "") + match.route
+          const { rank, citation } = retrievalHit(
+            { ...match, route },
+            receipt.buildRevision,
+            position + 1,
+          )
           return {
             title: match.title,
-            route: (manifest.basePath ?? "") + match.route,
+            route,
+            rank,
+            citation,
             document: match.document,
             section: match.section,
             context: match.context,
@@ -4496,7 +4511,14 @@ export const operations = [
       if (offset && !found.results.length) throw invalid()
       return {
         ...found,
-        results: found.results.slice(0, limit),
+        results: found.results.slice(0, limit).map((result, position) => {
+          const { rank, citation } = retrievalHit(
+            result,
+            receipt.buildRevision,
+            offset + position + 1,
+          )
+          return { ...result, rank, citation }
+        }),
         ...receipt,
         ...(found.results.length > limit && { nextCursor: scope + ":" + (offset + limit) }),
       }

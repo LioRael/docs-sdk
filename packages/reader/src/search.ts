@@ -234,9 +234,23 @@ function statistics(index: SearchIndex) {
   }
 }
 
-/** Shared dimensions agree: a page without editions matches any request, a French page does not match an English one. */
-const compatible = (entry: Context, request: Context) =>
-  Object.entries(request).every(([key, value]) => !(key in entry) || entry[key] === value)
+export interface SearchQueryOptions {
+  context?: Context
+  locale?: string
+  limit?: number
+  offset?: number
+  acceptDocument?: (variant: string) => boolean
+}
+
+export function acceptsSearchEntry(entry: SearchEntry, options: SearchQueryOptions) {
+  return (
+    (!options.acceptDocument || options.acceptDocument(entry.document)) &&
+    (!options.context ||
+      Object.entries(options.context).every(
+        ([key, value]) => !(key in entry.context) || entry.context[key] === value,
+      ))
+  )
+}
 
 /** Words this long also match indexed words that start with them ("install" finds "installation"), at reduced weight. */
 const prefixLength = 4
@@ -260,6 +274,21 @@ function closest(
   return best
 }
 
+export function searchEntryResult(
+  entry: SearchEntry,
+  score: number,
+  best?: { anchor: string; text: string },
+): SearchResult {
+  const { terms: _terms, length: _length, subheadings: _subheadings, ...rest } = entry
+  return {
+    ...rest,
+    ...(best
+      ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text }
+      : {}),
+    score,
+  }
+}
+
 /**
  * BM25 ranking over section editions (k1 1.2, b 0.75), filtered to editions compatible with the context. A query
  * ranks with its `queryTerms`, so function words of its locale's language do not count. Prefix matches stand in for
@@ -278,16 +307,7 @@ export function createSearch(index: SearchIndex) {
   // Sorted vocabulary: the words a prefix expands to are one contiguous run, found by binary search.
   const vocabulary = [...frequency.keys()].sort()
   return {
-    query(
-      text: string,
-      options: {
-        context?: Context
-        locale?: string
-        limit?: number
-        offset?: number
-        acceptDocument?: (variant: string) => boolean
-      } = {},
-    ) {
+    query(text: string, options: SearchQueryOptions = {}) {
       const terms = queryTerms(text, options.locale ?? options.context?.locale)
       // Earlier v1 indexes stored uninterrupted CJK runs as whole terms.
       if (cjk.test(text))
@@ -347,8 +367,7 @@ export function createSearch(index: SearchIndex) {
       const scored: { entry: SearchEntry; score: number }[] = []
       for (const position of [...scores.keys()].sort((left, right) => left - right)) {
         const entry = index.entries[position]!
-        if (options.acceptDocument && !options.acceptDocument(entry.document)) continue
-        if (options.context && !compatible(entry.context, options.context)) continue
+        if (!acceptsSearchEntry(entry, options)) continue
         const score = scores.get(position)!
         if (score > 0) scored.push({ entry, score: Number(score.toFixed(4)) })
       }
@@ -360,17 +379,13 @@ export function createSearch(index: SearchIndex) {
       const offset = options.offset ?? 0
       const results: SearchResult[] = scored
         .slice(offset, offset + (options.limit ?? 5))
-        .map(({ entry, score }) => {
-          const { terms: _terms, length: _length, subheadings, ...rest } = entry
-          const best = closest(subheadings, expanded, entry.context.locale)
-          return {
-            ...rest,
-            ...(best
-              ? { route: `${entry.route.split("#")[0]}#${best.anchor}`, subheading: best.text }
-              : {}),
+        .map(({ entry, score }) =>
+          searchEntryResult(
+            entry,
             score,
-          }
-        })
+            closest(entry.subheadings, expanded, entry.context.locale),
+          ),
+        )
       return { query: text, terms, results }
     },
   }

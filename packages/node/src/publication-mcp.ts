@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs"
 import {
   checkContracts,
-  createSearch,
   createSemanticReader,
   defineOperation,
   documentMarkdown,
@@ -15,6 +14,8 @@ import {
   type JsonSchema,
 } from "@docs-sdk-dev/core"
 import { createReader } from "@docs-sdk-dev/core/reader"
+import { contextualSearch, readingContext } from "@docs-sdk-dev/reader"
+import { createRetrieval } from "@docs-sdk-dev/reader/retrieval"
 import type { WebPublication } from "./web-publication-reader.js"
 import { createProtocolServer, type Message } from "./mcp-protocol.js"
 import { digest } from "./digest.js"
@@ -34,7 +35,7 @@ const read = {
   idempotent: true,
 } as const
 
-function publicationHost(publication: WebPublication) {
+function publicationHost(publication: WebPublication, signal: AbortSignal) {
   const { documents, search, semantic } = publication
   const manifest = { ...publication.manifest }
   const shards = encodeSemanticShards(semantic, { digest })
@@ -57,7 +58,8 @@ function publicationHost(publication: WebPublication) {
     manifest,
     readText,
     reader: createReader(manifest, readText),
-    search: createSearch(search),
+    retrieval: createRetrieval({ revision: manifest.buildRevision, index: search }),
+    signal,
     graph: createSemanticReader(semantic),
     semantic,
   }
@@ -87,7 +89,7 @@ const operations = [
     },
     output: { type: "object" },
     async run(input: { query?: string; document?: Identity; context?: Context }, host: Host) {
-      const { reader, search, manifest } = host
+      const { reader, retrieval, manifest, signal } = host
       if (input.document)
         return {
           buildRevision: manifest.buildRevision,
@@ -110,11 +112,17 @@ const operations = [
           ),
         ),
       )
-      const hits = search.query(input.query!, { context: input.context, limit: 3 }).results
+      const requested = readingContext(manifest.preferences, input.context)
+      const filters = manifest.dimensionDeclarations?.length
+        ? contextualSearch(manifest, reader, requested).options
+        : { context: requested }
+      const { hits } = await retrieval.query(input.query!, { ...filters, limit: 3, signal })
       const results = await Promise.all(
-        hits.map(async (hit) => {
+        hits.map(async ({ result: hit, rank, citation }) => {
           const selected = sections.get(hit.section)
-          if (!selected) return hit
+          const route = (manifest.basePath ?? "") + hit.route
+          const result = { ...hit, route, rank, citation: { ...citation, route } }
+          if (!selected) return result
           const heading = hit.subheading ? hit.route.split("#")[1] : undefined
           const excerpt = await reader.read(
             selected.document.identity,
@@ -123,7 +131,7 @@ const operations = [
           )
           const cap = 1600
           return {
-            ...hit,
+            ...result,
             ...(excerpt && {
               markdown: excerpt.markdown.slice(0, cap),
               truncated: excerpt.markdown.length > cap,
@@ -210,7 +218,7 @@ export async function servePublicationMcp(
       { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC request." } },
       { status: 400, headers },
     )
-  const host = publicationHost(publication)
+  const host = publicationHost(publication, request.signal)
   const server = createProtocolServer(
     {
       enabled: operations,
