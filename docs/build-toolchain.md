@@ -1,5 +1,7 @@
 # Build and Toolchain 2.0
 
+For current development commands and package build ownership, see [Package build and watch](package-build.md). The results below describe the original TypeScript 7 migration.
+
 The workspace builds 14 ESM packages with Microsoft TypeScript 7.0.2 project references. The build checks package sources and emits JavaScript, declarations, and linked source maps. Solid uses the same declaration pipeline and compiles its authored TSX directly to SSR and hydratable DOM JavaScript. Bun 1.4.4 formats the workspace and checks apps, tests, scripts, and the package sources those consumers import. Vite continues to build applications and Site publications.
 
 ## Build and publication

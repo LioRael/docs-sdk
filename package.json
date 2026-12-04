@@ -8,15 +8,15 @@
     "examples/*"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "scripts": {
     "format": "bun fmt --no-script .",
     "format:check": "bun fmt --no-script --check .",
     "starter": "node --import tsx scripts/starter.ts",
-    "build:packages": "node scripts/build-packages.mjs",
-    "build:packages:tsdown": "node scripts/build-packages.mjs --clean && node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json --emitDeclarationOnly && tsdown",
-    "watch:packages:tsdown": "node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json --emitDeclarationOnly && tsdown --watch",
+    "build:packages": "tsdown && bun run build:types",
+    "build:types": "node node_modules/typescript-native/bin/tsc -b tsconfig.packages.json",
+    "watch:packages": "tsdown --watch",
     "docs": "bun --silent run build:packages && node packages/cli/dist/cli.js",
     "build": "bun --silent run docs build --root apps/web",
     "dev": "bun run docs dev --root apps/web",
@@ -60,12 +60,13 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "1.10.0",
     "@changesets/cli": "3.0.3",
-    "@jridgewell/remapping": "2.3.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.65.1",
     "@solidjs/compiler": "2.0.2",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@types/node": "22.20.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-vue": "6.1.0",
     "eslint-plugin-solid": "0.20.1",
     "mermaid": "12.4.0",
@@ -77,6 +78,7 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-native": "npm:typescript@7.0.2",
+    "unplugin-solid": "3.0.0",
     "vite": "8.3.8",
     "vue": "3.5.46"
   }

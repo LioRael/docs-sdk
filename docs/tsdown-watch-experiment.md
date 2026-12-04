@@ -1,5 +1,7 @@
 # tsdown package and watch experiment
 
+For the adopted configuration, see [Package build and watch](package-build.md). These measurements describe the earlier experiment.
+
 The candidate uses tsdown 0.23.8 for package JavaScript and TypeScript 7.0.2 project references for declarations. The established build remains the default. The candidate packages pass the exercised shipping checks. Its watcher gives substantially earlier JavaScript feedback for existing files, but it intermittently misses a newly created package source file.
 
 ## Existing-file edits

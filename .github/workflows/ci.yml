@@ -37,9 +37,9 @@ jobs:
       - run: bun run check:packages
       - run: bun run lint
       - name: Verify common authoring workflows fit their step and file budgets
-        run: bun run eval:authoring dx
+        run: node --import tsx scripts/eval-authoring.ts dx
       - name: Verify version-matched manuals, skills and packed installations
-        run: bun run test:pack
+        run: node --import tsx scripts/test-pack.ts
 
   installed-hosts:
     name: Installed hosts (${{ matrix.installer }})
@@ -58,10 +58,11 @@ jobs:
         if: matrix.installer == 'pnpm'
         run: npm install --global pnpm@10.33.0
       - run: bunx playwright install --with-deps chromium
-      - name: Build and exercise the installed Solid, React and Next hosts
-        run: bun run test:framework-pack
+      - run: bun run build:packages
+      - name: Exercise the installed Solid, React and Next hosts
+        run: node --import tsx scripts/test-framework-pack.ts
       - name: Exercise the installed Solid and React Vite hosts
-        run: bun run test:vite-pack
+        run: node --import tsx scripts/test-vite-pack.ts
 
   publications:
     runs-on: ubuntu-latest

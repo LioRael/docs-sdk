@@ -2,7 +2,7 @@
 
 Guidance for coding agents working in this repository.
 
-Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders Solid 2 pages at build time or on request through its Node server. Requires Node 22.12+ and Bun (CI uses Bun 1.4.4). Dependencies are pinned to exact versions.
+Docs SDK publishes and consumes versioned documentation. Reader owns host-independent reads, resolution and composition. Core compiles source inputs. Site renders Solid 2 pages at build time or on request through its Node server. Develop with Node 22.18+ on the Node 22 line and Bun (CI uses Bun 1.4.4). Published packages support Node 22.12 and later. Dependencies are pinned to exact versions.
 
 Record current architectural decisions and verification in the [Docs SDK Space](https://chatgpt.com/space/page_6b07035d9cbc8191b93247f70bf02c11). The [next-generation RFC](docs/next-generation-architecture.md) builds on the existing Runtime, Template and Content Foundation decisions.
 
@@ -20,7 +20,9 @@ This is a Solid 2 project (`solid-js` and `@solidjs/web` 2.0.0 or newer) using `
 bun install --frozen-lockfile
 bun run format                 # format workspace sources
 bun run format:check           # check formatting without editing files
-bun run build:packages         # native TypeScript references and Solid SSR/browser emit
+bun run build:packages         # tsdown ESM packages, then TypeScript project declarations
+bun run watch:packages         # incremental tsdown JavaScript output
+bun run build:types            # refresh package declarations
 bun run check                  # package build, then Bun checks for workspace consumers
 bun run check:packages         # package boundaries and emitted export targets
 bun run lint                   # Oxlint with tsgolint and framework-specific rules

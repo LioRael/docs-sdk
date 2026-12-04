@@ -3,7 +3,6 @@
   "compilerOptions": {
     "rootDir": "src",
     "jsx": "preserve",
-    "emitDeclarationOnly": true,
     "jsxImportSource": "@solidjs/web",
     "outDir": "dist",
     "tsBuildInfoFile": "dist/.tsbuildinfo"

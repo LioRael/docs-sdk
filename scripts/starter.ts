@@ -16,6 +16,8 @@ async function createStarter(target: string) {
     workspaces: ["packages/*"],
     scripts: {
       "build:packages": manifest.scripts["build:packages"],
+      "build:types": manifest.scripts["build:types"],
+      "watch:packages": manifest.scripts["watch:packages"],
       docs: manifest.scripts.docs,
       build: "bun --silent run docs build",
       dev: "bun run docs dev",
@@ -43,8 +45,7 @@ async function createStarter(target: string) {
     "bunfig.toml",
     "tsconfig.package.json",
     "tsconfig.packages.json",
-    "scripts/build-packages.mjs",
-    "scripts/workspace-check.mjs",
+    "tsdown.config.mjs",
     "packages",
     "site",
     "content/templates/components.json",

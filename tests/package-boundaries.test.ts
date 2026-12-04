@@ -330,6 +330,18 @@ test("the public entry points and declaration signatures match the reviewed snap
   )
 })
 
+test("React and Next client entries keep their directive prologues", async () => {
+  for (const pkg of ["react", "next"]) {
+    const sources = await readdir(`packages/${pkg}/src`)
+    for (const file of sources.filter((name) => name.endsWith(".ts"))) {
+      const source = await readFile(`packages/${pkg}/src/${file}`, "utf8")
+      if (!/^["']use client["']/.test(source)) continue
+      const output = await readFile(`packages/${pkg}/dist/${file.replace(/\.ts$/, ".js")}`, "utf8")
+      assert.match(output, /^["']use client["']/, file)
+    }
+  }
+})
+
 test("Solid server and browser source maps trace declarations back to the authored TSX", async () => {
   const source = await readFile("packages/solid/src/document.tsx", "utf8")
   const authored = source.split("\n")
