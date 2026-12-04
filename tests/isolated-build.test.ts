@@ -55,15 +55,32 @@ export default async () => {
   dev = await serveDev(root, { port: 0, log() {} })
   const active = await realpath(join(root, "dist/site"))
   const baseline = await readFile(join(root, ".docs-sdk/snapshot.json"), "utf8")
-  const build = () => execute(root, parseCommand("build", ["--isolated"])!)
+  const build = (profile = false) =>
+    execute(root, parseCommand("build", profile ? ["--isolated", "--profile"] : ["--isolated"])!)
   const [a, b, check] = await Promise.all([
-    build(),
+    build(true),
     build(),
     execute(root, parseCommand("check", [])!),
   ])
   assert.deepEqual([a.status, b.status, check.status], ["ok", "ok", "ok"])
-  const first = a.result as { directory: string; inventoryRevision: string; run: string }
+  const first = a.result as {
+    directory: string
+    inventoryRevision: string
+    run: string
+    phasesMs?: Record<string, number>
+  }
   const second = b.result as typeof first
+  assert.ok(first.phasesMs)
+  assert.deepEqual(Object.keys(first.phasesMs), [
+    "capture",
+    "openCaches",
+    "loadProject",
+    "compile",
+    "publish",
+    "commitCaches",
+  ])
+  assert.ok(Object.values(first.phasesMs).every((ms) => Number.isFinite(ms) && ms >= 0))
+  assert.equal(second.phasesMs, undefined)
   assert.notEqual(first.run, second.run)
   assert.equal(first.inventoryRevision, JSON.parse(baseline).inventoryRevision)
   assert.equal(first.inventoryRevision, second.inventoryRevision)

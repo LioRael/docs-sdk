@@ -135,7 +135,11 @@ export const commands: readonly Command[] = [
     arguments: "publish [--expected-snapshot <sha256>]",
     operation: "module.publish",
   },
-  { name: "build", arguments: "[--ssr] [--expected-snapshot <sha256>]", operation: "docs.build" },
+  {
+    name: "build",
+    arguments: "[--ssr] [--profile] [--expected-snapshot <sha256>]",
+    operation: "docs.build",
+  },
   {
     name: "deploy",
     arguments: "<static|node|vercel|cloudflare> [--hybrid] [--revision <build-sha256>]",
@@ -148,7 +152,7 @@ export const commands: readonly Command[] = [
   },
   {
     name: "build",
-    arguments: "--isolated [--expected-snapshot <sha256>]",
+    arguments: "--isolated [--profile] [--expected-snapshot <sha256>]",
     operation: "docs.build.isolated",
   },
   {
@@ -617,19 +621,23 @@ export function parseCommand(
       const pin = args.indexOf("--expected-snapshot")
       const isolated = args.includes("--isolated")
       const ssr = args.includes("--ssr")
+      const profile = args.includes("--profile")
       if (isolated && ssr)
         throw new Error(
           "Use docs build --ssr for a deployable Site, or --isolated for a private verification build.",
         )
       const flags = args.filter((_, i) => pin < 0 || (i !== pin && i !== pin + 1))
-      if (flags.some((flag) => flag !== "--isolated" && flag !== "--ssr"))
-        throw new Error("Expected docs build [--ssr | --isolated] [--expected-snapshot <sha256>].")
+      if (flags.some((flag) => !["--isolated", "--ssr", "--profile"].includes(flag)))
+        throw new Error(
+          "Expected docs build [--ssr | --isolated] [--profile] [--expected-snapshot <sha256>].",
+        )
       return {
         operation: isolated ? "docs.build.isolated" : "docs.build",
-        ...(ssr || pin >= 0
+        ...(ssr || profile || pin >= 0
           ? {
               input: {
                 ...(ssr && { ssr: true }),
+                ...(profile && { profile: true }),
                 ...(pin >= 0 && { expectedSnapshot: args[pin + 1] ?? "" }),
               },
             }

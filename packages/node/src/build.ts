@@ -22,7 +22,28 @@ import type { WithWeb } from "./web-adapter.js"
 import type { OgCacheObservation } from "./metadata-publication.js"
 import type { PublicationRecord } from "./publications.js"
 
+export const buildPhases = [
+  "capture",
+  "openCaches",
+  "loadProject",
+  "compile",
+  "publish",
+  "commitCaches",
+] as const
+
+type BuildPhase = (typeof buildPhases)[number]
+export type BuildPhaseProfile = Partial<Record<BuildPhase, number>>
+
+export function startBuildPhase(profile: BuildPhaseProfile | undefined, phase: BuildPhase) {
+  if (!profile) return
+  const started = performance.now()
+  return () => {
+    profile[phase] = Math.round((performance.now() - started) * 100) / 100
+  }
+}
+
 export interface BuildOptions {
+  phasesMs?: BuildPhaseProfile
   projections?: ProjectionCache
   providers?: ProviderCacheStore
   assemblies?: ReturnType<typeof createPageAssemblyCache>
@@ -41,6 +62,7 @@ export async function buildSnapshot(
   root: string,
   snapshot: Snapshot,
   {
+    phasesMs,
     projections,
     providers,
     assemblies,
@@ -57,6 +79,7 @@ export async function buildSnapshot(
 ) {
   const indexes = process.env.DOCS_SDK_INDEX_CACHE === "on"
   const isText = (value: unknown): value is string => typeof value === "string"
+  const cachesOpened = startBuildPhase(phasesMs, "openCaches")
   const [disk, search, semantic, entityStore] = await Promise.all([
     !projections && process.env.DOCS_SDK_PROJECTION_CACHE === "on"
       ? openProjectionCache(stateRoot)
@@ -69,6 +92,7 @@ export async function buildSnapshot(
       ? openBuildCache(stateRoot, "semantic-entities", isText)
       : undefined,
   ])
+  cachesOpened?.()
   const outputBuilders = {
     entities:
       builders.entities ??
@@ -87,10 +111,12 @@ export async function buildSnapshot(
     set: (id: string, entry: import("@docs-sdk-dev/core").ProviderCacheEntry) =>
       pending.set(id, entry),
   }
+  const projectLoaded = startBuildPhase(phasesMs, "loadProject")
   const definition = await loadProject(root, snapshot, undefined, staged, false, {
     sourceCache,
     ...sourceHost,
   })
+  projectLoaded?.()
   const compile = () =>
     project(snapshot, definition, undefined, projections ?? disk?.cache, assemblies).compile()
   const deliver = (
@@ -144,20 +170,26 @@ export async function buildSnapshot(
   const run = async () => {
     await lifecycle?.emit("build.started", current, delivery)
     try {
+      const compiled = startBuildPhase(phasesMs, "compile")
       const documents = await compile()
+      compiled?.()
       if (sourceHost.signal?.aborted)
         throw new DocsError("DOCS_SOURCE_CANCELLED", "Source extraction was cancelled.")
       await lifecycle?.emit("publication.started", current, delivery)
+      const published = startBuildPhase(phasesMs, "publish")
       const result = await deliver(documents, trackChanges).catch(async (error) => {
         await lifecycle?.emit("publication.failed", current, delivery)
         throw error
       })
+      published?.()
       await lifecycle?.emit(
         "publication.completed",
         { buildRevision: result.buildRevision, inventoryRevision: result.inventoryRevision },
         delivery,
       )
+      const committed = startBuildPhase(phasesMs, "commitCaches")
       await finish()
+      committed?.()
       await lifecycle?.emit(
         "build.completed",
         { ...current, buildRevision: result.buildRevision },
@@ -178,6 +210,7 @@ export async function buildSnapshot(
     }
   const receipt = {
     ...result,
+    ...(phasesMs && { phasesMs }),
     ...(entityIndex && { entityIndex }),
     snapshotRevision: snapshot.revision,
     ...(disk && { projectionCache: disk.stats }),
