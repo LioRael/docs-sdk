@@ -1,5 +1,5 @@
 {
-  "@docs-sdk-dev/cli": "e0ea491c90d50721160ab65a4378b7278e9f82aaa65500ff717aaba85ce608c4",
+  "@docs-sdk-dev/cli": "9c017537163770618f57aef5d6ac5ed019d3596611b263b82777bd00d962d1a2",
   "@docs-sdk-dev/cli/audit": "313a3bb3615a86bf6f300dc056a2e2cea3a7c0efb5544d9daf80c8289ace6b1e",
   "@docs-sdk-dev/cli/command": null,
   "@docs-sdk-dev/cli/config": "cdd7e45ae1ac4d263aff9ea9deafe2b9fe0ccd3949f853b25f4c96c50834031d",
@@ -86,7 +86,7 @@
   "@docs-sdk-dev/reader/search": "0ad2322af6a1b64765dce13ebe7cc2206795f775eed4bb52e7ce3d2e93a03e28",
   "@docs-sdk-dev/reader/skills": "c7a22d7e4bc8d06687de8655e086c6fd52a6807395fa36b19ecda1203bd0e75a",
   "@docs-sdk-dev/site": "065e72745cbf3b161064f6cffbec0146659b4db81570c6a206c25929bcabb012",
-  "@docs-sdk-dev/site/adapter": "a858e16faeb2ff55fa6aaf7d557d3a20f42964d373a1c2fe5b7b3dfb8201dce1",
+  "@docs-sdk-dev/site/adapter": "b4daa1aa1fbb0d4572494b8d4d2b541aab02f92122219a26a9cc49b04d354053",
   "@docs-sdk-dev/site/build": "79701ded6271137f15f6f21fbef1fe96b30c6db40df9f8799463750e3ec049bd",
   "@docs-sdk-dev/site/build-profile": "23b2fccd275bd51fd7e5e2260774c989605968a6ff74fb03f2bd817d3dc3483f",
   "@docs-sdk-dev/site/config": "833dd6419a186275d206e57aa48618f9a2f5f67ab89bed14ef95adc1dbbabb6d",
