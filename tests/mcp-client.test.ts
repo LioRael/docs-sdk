@@ -520,7 +520,11 @@ test("CLI and MCP pin the active build from ranked search through document reads
     assert.equal(verifiedSearch.status, "ok")
     const verifiedFirst = verifiedSearch.result
     assert.equal(verifiedFirst.inventoryRevision, expectedInventoryRevision)
-    assert.deepEqual(verifiedFirst.results, first.results)
+    const withInventory = (result: { citation: { revision: string } }) => ({
+      ...result,
+      citation: { ...result.citation, inventoryRevision: expectedInventoryRevision },
+    })
+    assert.deepEqual(verifiedFirst.results, first.results.map(withInventory))
     const verifiedNext = await search({
       cursor: verifiedFirst.nextCursor,
       expectedInventoryRevision,
@@ -533,7 +537,10 @@ test("CLI and MCP pin the active build from ranked search through document reads
     }
     assert.equal(verifiedPage.inventoryRevision, expectedInventoryRevision)
     assert.equal(verifiedPage.nextCursor, undefined)
-    assert.deepEqual([...verifiedFirst.results, ...verifiedPage.results], all.results)
+    assert.deepEqual(
+      [...verifiedFirst.results, ...verifiedPage.results],
+      all.results.map(withInventory),
+    )
     assert.match(
       JSON.stringify((await search({ cursor: verifiedFirst.nextCursor })).content),
       /DOCS_SEARCH_CURSOR/,
