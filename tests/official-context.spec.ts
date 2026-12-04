@@ -110,6 +110,8 @@ test("desktop product changes preserve the remembered framework and independent 
 }) => {
   await page.goto(new URL(hosts, site.url).href)
   await choose(page, "React")
+  await expect(selector(page)).toHaveText("React")
+  await expect(article(page)).toContainText("--framework react")
   for (const route of ["/site/authoring/", "/sdk/overview/"]) {
     await page.goto(new URL(route + "?ctx.framework=next", site.url).href)
     await expect(selector(page)).toHaveCount(0)
