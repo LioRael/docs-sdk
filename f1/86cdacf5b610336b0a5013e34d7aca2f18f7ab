@@ -1,0 +1,38 @@
+apps/web/content/pages/framework/@locale=zh-CN/hosts.mdx
+  s_da435c7b8b0908::t_c1f71c539f0dc7 24
+  s_da435c7b8b0908::t_4d9dff08315b3e 2
+packages/create/hosts/react/client.mjs
+  s_da435c7b8b0908::t_c1f71c539f0dc7 4
+docs/convention-first-dx-acceptance.md
+  s_da435c7b8b0908::t_a053478c001653 54-62,66
+  s_da435c7b8b0908::t_97d5e8357ba081 50
+  s_da435c7b8b0908::t_bef009542baee5 32-33
+apps/web/content/pages/framework/hosts.mdx
+  s_da435c7b8b0908::t_c1f71c539f0dc7 24
+packages/create/hosts/next/lib/docs-page.js
+  s_da435c7b8b0908::t_c1f71c539f0dc7 8-9
+packages/react/package.json
+  s_da435c7b8b0908::t_c1f71c539f0dc7 24,28,32
+packages/create/hosts/react/page.mjs
+  s_da435c7b8b0908::t_c1f71c539f0dc7 3-4
+packages/cli/docs/framework/hosts.md
+  s_da435c7b8b0908::t_5f346598283f71 17
+packages/cli/docs/zh-CN/framework/hosts.md
+  s_da435c7b8b0908::t_107c5efad2f253 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f186cdacf5b610336b0a5013e34d7aca2f18f7ab",
+  "prompts": {},
+  "sessions": {
+    "s_da435c7b8b0908": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23e45-f939-7e92-a422-668d14032362",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "LioRael <leo@lenso.dev>"
+    }
+  }
+}
