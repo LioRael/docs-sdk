@@ -26,6 +26,7 @@ export function createFeedbackBehavior(host: FeedbackHost) {
     },
     async send(value: string) {
       if (!available(value)) return false
+      const events = host.events
       update("pending")
       try {
         await host.submit(value)
@@ -34,8 +35,7 @@ export function createFeedbackBehavior(host: FeedbackHost) {
         return false
       }
       update("sent")
-      const events = host.events
-      if (events && events.visibility === "public") {
+      if (events?.visibility === "public" && host.events?.visibility === "public") {
         const subject = events.subject?.()
         void events.channel.emit("feedback.submitted", subject ? { subject } : {}, events)
       }

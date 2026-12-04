@@ -139,6 +139,7 @@ export function createSearchStore<Hit, Filters = undefined>(
   }
   let state = initial
   let pending: AbortController | undefined
+  let resultsFromPublicScope = false
   let disposed = false
   const listeners = new Set<() => void>()
   function update(next: Partial<SearchSnapshot<Hit, Filters>>) {
@@ -149,6 +150,7 @@ export function createSearchStore<Hit, Filters = undefined>(
   async function run(text: string, filters: Filters | undefined) {
     if (disposed) return
     pending?.abort()
+    resultsFromPublicScope = false
     if (!text.trim()) {
       pending = undefined
       update({ text, filters, results: [], status: "idle" })
@@ -169,6 +171,7 @@ export function createSearchStore<Hit, Filters = undefined>(
       const hits = await options.search(text, { signal: controller.signal, filters })
       if (!controller.signal.aborted) {
         pending = undefined
+        resultsFromPublicScope = events?.visibility === "public"
         update({ results: hits, status: hits.length ? "ready" : "empty" })
         if (!hits.length && events && delivery)
           void events.channel.emit("search.miss", {}, delivery)
@@ -209,7 +212,7 @@ export function createSearchStore<Hit, Filters = undefined>(
           ),
         })
       const events = options.events
-      if (events && events.visibility === "public") {
+      if (resultsFromPublicScope && events?.visibility === "public") {
         const subject = events.subject?.(hit)
         void events.channel.emit("search.result-clicked", subject ? { subject } : {}, events)
       }

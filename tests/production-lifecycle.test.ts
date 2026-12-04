@@ -41,7 +41,7 @@ test("event delivery isolates listeners, protected content, duplicate mounts and
   const canceled = client.emit("search.query", {}, publicEvents)
   lifetime.abort()
   await canceled
-  assert.deepEqual(observed, [], "abort before a queued sink skips delivery")
+  assert.equal(observed.length, 0, "abort before a queued sink skips delivery")
 
   const page = {}
   const active = { channel: client, visibility: "public" } as const
@@ -70,11 +70,17 @@ test("browser search and feedback record actions without the query, submission, 
   const feedback = createFeedbackBehavior({ events, allowed: () => true, submit: () => {} })
   await search.query("an unpublished search phrase")
   assert.equal(await feedback.send("feedback with an email@example.test"), true)
+  let authorized = false
   const restricted = createSearchStore({
-    events: { ...events, visibility: "protected" },
-    search: async () => [],
+    get events() {
+      return { ...events, visibility: authorized ? "public" : "protected" } as const
+    },
+    search: async () => ["match"],
   })
   await restricted.query("restricted")
+  authorized = true
+  restricted.select("match")
+  await Promise.resolve()
   assert.deepEqual(
     observed.map(({ name, data }) => [name, data]),
     [
@@ -164,4 +170,28 @@ test("a real Solid prop change produces review tasks and a new verified publicat
   const next = await buildSnapshot(root, await capture(root))
   assert.notEqual(next.buildRevision, baseline.buildRevision)
   assert.notEqual(next.inventoryRevision, baseline.inventoryRevision)
+})
+
+test("the pinned review quality gate can block a removed route without publishing", async (t) => {
+  const root = await fixtureRoot(t)
+  await mkdir(resolve(root, "content"))
+  await writeFile(
+    resolve(root, "docs.config.ts"),
+    'export default { publication: { targets: ["semantic"] } }\n',
+  )
+  await writeFile(resolve(root, "content/start.md"), "# Start\n")
+  await writeFile(resolve(root, "content/retired.md"), "# Retired\n")
+  const baseline = await buildSnapshot(root, await capture(root))
+  const directory = await realpath(resolve(root, "dist/site"))
+  await rm(resolve(root, "content/retired.md"))
+  const options = { against: directory, baselinePin: baseline.inventoryRevision }
+  const strict = await documentationReview(root, { ...options, gate: "strict" })
+  assert.equal(strict.status, "fail")
+  assert.ok(strict.gate.reasons.includes("removed-routes"))
+  assert.ok(
+    strict.tasks.some((task) => task.action === "restore-route" && task.target === "/retired/"),
+  )
+  assert.equal((await documentationReview(root, { ...options, gate: "report" })).status, "pass")
+  await assert.rejects(documentationReview(root, { ...options, baselinePin: "0".repeat(64) }))
+  assert.equal(await realpath(resolve(root, "dist/site")), directory)
 })

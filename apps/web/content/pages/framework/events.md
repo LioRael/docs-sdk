@@ -15,7 +15,7 @@ export default defineExtension({
   version: "1.0.0",
   events: {
     "publication.completed": async ({ data }, signal) => {
-      if (!signal.aborted) console.log(data.buildRevision, data.inventoryRevision)
+      if (!signal.aborted) console.error(data.buildRevision, data.inventoryRevision)
     },
   },
 })

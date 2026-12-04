@@ -76,6 +76,7 @@
   "Resolve applicable knowledge from the published project or a public documentation export of an installed package. Inspect a logical document to explain its scoped dimensions, editions, provenance and fallbacks.": "解析已发布项目或已安装包的公开文档导出。检查逻辑文档可了解其作用域维度、版本、出处和回退。",
   "Restore a registered source cache from its tracked lock.": "根据追踪的锁定记录恢复已注册来源的缓存。",
   "Restore the exact before-bytes of a previously applied refactor.": "恢复此前应用重构前的确切字节。",
+  "Review a pinned publication against current sources, organize maintenance tasks, and check the documentation quality gate.": "将固定发布物与当前来源对比，整理维护任务，并检查文档质量门禁。",
   "Review a registry item before installation.": "安装前复核注册表条目。",
   "Review one section of a Fumadocs migration in pages. Pass the returned planRevision as expectedPlan when continuing or changing sections.": "分页复核 Fumadocs 迁移的一个部分。续读或切换部分时，将返回的 `planRevision` 传作 `expectedPlan`。",
   "Review source, dependencies and version of a local Site resource.": "复核本地 Site 资源的来源、依赖及版本。",

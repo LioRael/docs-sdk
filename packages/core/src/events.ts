@@ -135,7 +135,7 @@ export function createDocumentationEvents<Phase extends DocumentationEventPhase>
         delivery.signal?.aborted ||
         delivery.visibility === "protected" ||
         (delivery.visibility === "host" && phase !== "build") ||
-        !(phases[name] as readonly DocumentationEventPhase[]).includes(phase)
+        !(phases[name] as readonly DocumentationEventPhase[] | undefined)?.includes(phase)
       )
         return
       if (delivery.once) {
